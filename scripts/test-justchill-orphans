@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2034
+set -euo pipefail
+
+source_scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap '/bin/rm -r "$work"' EXIT
+
+failures=0
+total=0
+
+check() {
+  total=$((total + 1))
+  if ! eval "$2"; then
+    echo "FAIL: $1"
+    sed 's/^/    /' "$work/output"
+    failures=$((failures + 1))
+  fi
+}
+
+mkdir -p "$work/bin"
+printf '#!/usr/bin/env bash\ncat "$STUB_DIR/lsof" 2>/dev/null || true\n' >"$work/bin/lsof"
+cat >"$work/bin/ps" <<'STUB'
+#!/usr/bin/env bash
+if [[ $* == *rss=* ]]; then cat "$STUB_DIR/ps-heavy" 2>/dev/null || true; else cat "$STUB_DIR/ps" 2>/dev/null || true; fi
+STUB
+chmod +x "$work/bin/lsof" "$work/bin/ps"
+
+in_repo() { git -C "$repo" -c user.name=t -c user.email=t@example.com "$@"; }
+
+sandbox() {
+  repo="$work/repo-$total"
+  STUB_DIR="$work/stub-$total"
+  worktree="$repo/.claude/worktrees/queue"
+  export STUB_DIR
+  mkdir -p "$STUB_DIR"
+  git init -q --bare "$work/origin-$total.git"
+  git init -q -b trunk "$repo"
+  mkdir "$repo/scripts"
+  cp "$source_scripts/justchill-orphans" "$repo/scripts/"
+  echo '.claude/worktrees/' >"$repo/.gitignore"
+  in_repo add .
+  in_repo commit -qm base
+  in_repo remote add origin "$work/origin-$total.git"
+  in_repo push -q -u origin trunk
+}
+
+peer() { in_repo worktree add -q -b worktree-queue "$worktree" origin/trunk; }
+runs_in() { printf 'p%s\nc%s\nfcwd\nn%s\n' "$1" "$2" "$3" >>"$STUB_DIR/lsof"; }
+
+orphans() {
+  status=0
+  PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 30 "$repo/scripts/justchill-orphans" "$@" >"$work/output" 2>&1 || status=$?
+}
+
+says() { rg -q -F -- "$1" "$work/output"; }
+clean() { [ "$status" -eq 0 ] && [ "$(<"$work/output")" = 'orphans: none' ]; }
+
+sandbox
+orphans
+check "says none on a clean repo" 'clean'
+
+sandbox
+peer
+runs_in 10 claude "$worktree"
+orphans
+check "leaves a live peer alone" 'clean'
+
+sandbox
+peer
+echo '10 /usr/local/bin/claude -n queue -w queue --model opus' >"$STUB_DIR/ps"
+runs_in 10 claude "$repo"
+orphans
+check "counts a session by its name when it runs in the main checkout" 'clean'
+
+sandbox
+peer
+echo '10 /usr/local/bin/claude -n queue --model opus' >"$STUB_DIR/ps"
+runs_in 10 claude /another/repo
+orphans
+check "is not fooled by a session of the same name in another repo" '[ "$status" -eq 1 ] && says "worktree $worktree has no session"'
+
+sandbox
+peer
+runs_in 10 claude "$worktree-other"
+orphans
+check "reports a worktree with no session" '[ "$status" -eq 1 ] && says "worktree $worktree has no session"'
+
+sandbox
+mkdir -p "$repo/.claude/worktrees/report/build"
+orphans
+check "reports a folder that is not a worktree" '[ "$status" -eq 1 ] && says "folder $repo/.claude/worktrees/report is not a worktree"'
+
+sandbox
+in_repo branch worktree-old
+in_repo branch spike/kept
+orphans
+check "reports a worktree branch left behind, and only that one" '[ "$status" -eq 1 ] && says "branch worktree-old" && ! says spike/kept'
+
+sandbox
+in_repo branch feat/1-done
+in_repo push -q -u origin feat/1-done
+in_repo push -q "$work/origin-$total.git" --delete feat/1-done
+orphans --dry-run
+check "a dry run does not refresh origin" 'clean'
+orphans
+check "reports a branch gone on origin" '[ "$status" -eq 1 ] && says "branch feat/1-done, gone on origin"'
+
+sandbox
+in_repo update-ref refs/remotes/pr/1 HEAD
+in_repo update-ref refs/remotes/review/2 HEAD
+orphans
+check "counts the refs a review left behind" '[ "$status" -eq 1 ] && says "2 refs outside origin, such as refs/remotes/pr/1"'
+
+sandbox
+runs_in 11 sleep "$repo/.claude/worktrees/gone"
+runs_in 12 netsimd "$repo/.claude/worktrees/gone"
+runs_in 13 adb "$repo/.claude/worktrees/gone"
+runs_in 14 sleep /elsewhere/gone
+orphans
+check "reports a process in a missing worktree, never a shared server" \
+  '[ "$status" -eq 1 ] && says "process 11 (sleep)" && ! says "process 12" && ! says "process 13" && ! says "process 14"'
+
+sandbox
+cat >"$STUB_DIR/ps-heavy" <<'TABLE'
+    1     0   1000   0:01.00 launchd
+   20     1    900   0:00.10 zsh
+   21    20 2097152   0:10.00 python3.12
+   22     1    900   6:40.00 bash
+   30     1   9000   9:00.00 claude
+   31    30 2097152   9:00.00 node
+   40     1    900   0:01.00 zsh
+TABLE
+orphans
+check "reports a heavy script tree no session owns" '[ "$status" -eq 1 ] && says "heavy process 21 (python3.12, 2048 MB" && says "heavy process 22 (bash"'
+check "leaves a heavy process a session owns" '! says "heavy process 31" && ! says "heavy process 30" && ! says "heavy process 40"'
+
+sandbox
+orphans --keep
+check "refuses an unknown option" '[ "$status" -eq 64 ]'
+
+echo "$((total - failures))/$total passed"
+[ "$failures" -eq 0 ]
