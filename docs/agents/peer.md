@@ -34,7 +34,7 @@ The one playbook a dispatched peer session reads, beside its issue and the docs 
 - Behavior is written test first (`mattpocock-skills:tdd`): a use case, a ViewModel rule, a derived `UiState` field. The PR body quotes, per rule, the test's name and the failing line its red step printed. Layout and restyle tickets skip it.
 - While iterating, run one class: `./gradlew <host-test task> --tests '<Class>'`, with the task the module's `CLAUDE.md` names.
 - What each changed area owes is `.claude/rules/verification.md`.
-- `./gradlew qualityGate assembleDevDebug` is green before every commit that touches Kotlin, a resource or a build file; `iosApp/**` owes its own row in `.claude/rules/verification.md`. `scripts/justchill-ci` runs after every push, before `gh pr create`: it posts `local-gate` on that one SHA, so a push without a rerun leaves the head without it.
+- `./gradlew qualityGate assembleDevDebug` is green before every commit that touches Kotlin, a resource or a build file. `scripts/justchill-ci` runs after every push, before `gh pr create`: it posts `local-gate` on that one SHA, so a push without a rerun leaves the head without it.
 - Conventional commits, no AI attribution in a commit, a PR, an issue or a comment: `scripts/justchill-trailer-check` blocks it. English code and docs, Spanish only in UI strings.
 - A reference file you copy from passes on its debt. Check it against `.claude/rules/` first.
 
