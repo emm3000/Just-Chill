@@ -30,7 +30,7 @@ class ConventionPluginTest {
         assertEquals("17", report["jvmTarget"])
         assertEquals("com.emm.justchill.probe", report["namespace"])
         assertEquals(COROUTINES_OPT_INS, report["optIn"])
-        assertEquals(ANDROID_TEST_DEPENDENCIES, report["testDependencies"])
+        assertEquals(UNIT_TEST_DEPENDENCIES, report["testDependencies"])
         assertEquals(CHECK_PLUGINS, report["plugins"])
     }
 
@@ -43,6 +43,28 @@ class ConventionPluginTest {
 
         assertEquals("testDebugUnitTest", report["gatedTests"])
         assertEquals(GATE_TASKS, report["gateTasks"])
+    }
+
+    @Test
+    fun `jvm library plugin targets java 17 with the shared kotlin configuration`() {
+        val report: Map<String, String> = fixture.report(listOf("justchill.jvm.library"))
+
+        assertEquals("17", report["javaToolchain"])
+        assertEquals("17", report["jvmTarget"])
+        assertEquals(COROUTINES_OPT_INS, report["optIn"])
+        assertEquals(UNIT_TEST_DEPENDENCIES, report["testDependencies"])
+        assertEquals(CHECK_PLUGINS, report["plugins"])
+    }
+
+    @Test
+    fun `jvm library plugin puts the module tests in the quality gate`() {
+        val report: Map<String, String> = fixture.report(
+            pluginIds = listOf("justchill.jvm.library"),
+            arguments = REPORT_GATE_TASKS,
+        )
+
+        assertEquals("test", report["gatedTests"])
+        assertEquals(JVM_GATE_TASKS, report["gateTasks"])
     }
 
     @Test
@@ -193,7 +215,7 @@ class ConventionPluginTest {
         assertEquals("17", report["jvmTarget"])
         assertEquals("true", report["compose"])
         assertEquals(COMPOSE_OPT_INS, report["optIn"])
-        assertEquals(ANDROID_TEST_DEPENDENCIES, report["testDependencies"])
+        assertEquals(UNIT_TEST_DEPENDENCIES, report["testDependencies"])
         assertEquals(CHECK_PLUGINS, report["plugins"])
     }
 
@@ -386,7 +408,7 @@ class ConventionPluginTest {
             "androidx.compose.material3.ExperimentalMaterial3Api,androidx.compose.ui.ExperimentalComposeUiApi," +
                 COROUTINES_OPT_INS
 
-        const val ANDROID_TEST_DEPENDENCIES: String = "junit,kotlin-test-junit,kotlinx-coroutines-test,mockk"
+        const val UNIT_TEST_DEPENDENCIES: String = "junit,kotlin-test-junit,kotlinx-coroutines-test,mockk"
 
         val FEATURE_DEPENDENCIES: List<String> = listOf(
             "koin-bom",
@@ -468,6 +490,11 @@ class ConventionPluginTest {
             "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
                 "checkSqlDelightSnapshots," +
                 "compileDebugAndroidTestKotlin,compileReleaseKotlin,detekt,testDebugUnitTest"
+
+        const val JVM_GATE_TASKS: String =
+            "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
+                "checkSqlDelightSnapshots," +
+                "detekt,test"
 
         const val SCREENSHOT_GATE_TASKS: String = "$GATE_TASKS,validateDebugScreenshotTest"
 

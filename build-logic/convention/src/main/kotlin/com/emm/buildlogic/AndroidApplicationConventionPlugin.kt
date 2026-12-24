@@ -3,7 +3,7 @@ package com.emm.buildlogic
 import com.android.build.api.dsl.ApplicationExtension
 import com.emm.buildlogic.internal.BuildConventions
 import com.emm.buildlogic.internal.configureAndroidCompose
-import com.emm.buildlogic.internal.configureAndroidUnitTestDependencies
+import com.emm.buildlogic.internal.configureUnitTestDependencies
 import com.emm.buildlogic.internal.configureKotlinAndroid
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -22,6 +22,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         configureKotlinAndroid(extension)
         extension.defaultConfig.targetSdk = BuildConventions.TARGET_SDK
         configureAndroidCompose(extension)
-        configureAndroidUnitTestDependencies()
+        configureUnitTestDependencies()
     }
 }

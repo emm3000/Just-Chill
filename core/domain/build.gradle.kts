@@ -1,12 +1,8 @@
 plugins {
-    id("justchill.kmp.library")
+    id("justchill.jvm.library")
 }
 
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.kotlinx.datetime)
-        }
-    }
+dependencies {
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.datetime)
 }

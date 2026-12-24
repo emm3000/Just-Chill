@@ -2,7 +2,7 @@ package com.emm.buildlogic
 
 import com.android.build.api.dsl.LibraryExtension
 import com.emm.buildlogic.internal.BuildConventions
-import com.emm.buildlogic.internal.configureAndroidUnitTestDependencies
+import com.emm.buildlogic.internal.configureUnitTestDependencies
 import com.emm.buildlogic.internal.configureKotlinAndroid
 import com.emm.buildlogic.internal.gateOn
 import org.gradle.api.Plugin
@@ -21,7 +21,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
         extension.namespace = BuildConventions.namespaceOf(path)
         configureKotlinAndroid(extension)
         extension.testOptions.targetSdk = BuildConventions.TARGET_SDK
-        configureAndroidUnitTestDependencies()
+        configureUnitTestDependencies()
         gateOn("testDebugUnitTest")
     }
 }

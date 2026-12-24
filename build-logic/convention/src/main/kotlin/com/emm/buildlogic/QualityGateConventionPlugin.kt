@@ -10,7 +10,6 @@ import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.register
 import org.gradle.language.base.plugins.LifecycleBasePlugin
-import java.io.File
 
 class QualityGateConventionPlugin : Plugin<Project> {
 
@@ -31,7 +30,8 @@ class QualityGateConventionPlugin : Plugin<Project> {
                     "compileAndroidMain and testAndroidHostTest where " +
                     "justchill.kmp.library applies, plus compileAndroidDeviceTest where a module opts into " +
                     "device tests, " +
-                    "the unit tests the library plugins name, plus the tests, the devDebug screenshot " +
+                    "the unit tests the library plugins name (test where justchill.jvm.library applies), " +
+                    "plus the tests, the devDebug screenshot " +
                     "validation and the prodRelease compile :androidApp adds. " +
                     "Invoked by CI."
 
@@ -60,7 +60,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
             modulePath.set(this@registerBoundaryCheck.path)
             dependencyPaths.set(provider { declaredProjectDependencies(tests = false) })
             testDependencyPaths.set(provider { declaredProjectDependencies(tests = true) })
-            platformSourceSets.set(provider { platformSourceSets() })
+            android.set(provider { pluginManager.hasPlugin(ANDROID_BASE_PLUGIN) })
             report.set(layout.buildDirectory.file("reports/$BOUNDARY_TASK.txt"))
         }
 
@@ -123,14 +123,6 @@ class QualityGateConventionPlugin : Plugin<Project> {
     private fun Project.composeFreeSources(): FileCollection =
         fileTree(SOURCE_DIRECTORY) { include(VIEW_MODEL_SOURCES, UI_STATE_SOURCES) }
 
-    private fun Project.platformSourceSets(): Set<String> {
-        val sourceRoot: File = file(SOURCE_DIRECTORY)
-        return fileTree(sourceRoot).files
-            .map { source -> source.relativeTo(sourceRoot).invariantSeparatorsPath.substringBefore('/') }
-            .filter { sourceSet -> sourceSet != COMMON_MAIN && (sourceSet == MAIN || sourceSet.endsWith(MAIN_SUFFIX)) }
-            .toSet()
-    }
-
     // A test fixture declaring its own value-class id would be read as a production declaration
     // and could redden a safe key through the name-only fallback, so the test source sets stay out.
     private fun Project.lazyKeySources(): FileCollection =
@@ -149,6 +141,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
 
         private const val BUILD_LOGIC_BUILD: String = "build-logic"
         private const val TEST_TASK: String = ":convention:test"
+        private const val ANDROID_BASE_PLUGIN: String = "com.android.base"
         // The Kotlin plugin fills its SwiftPM lockfile configurations of one KMP module with every KMP
         // module in the build; no build file declares those edges.
         private const val SWIFT_PM_CONFIGURATION_PREFIX: String = "swiftPM"
@@ -158,9 +151,6 @@ class QualityGateConventionPlugin : Plugin<Project> {
         private fun Configuration.isTestConfiguration(): Boolean =
             TEST_CONFIGURATION_PREFIXES.any { prefix -> name.startsWith(prefix) }
         private const val SOURCE_DIRECTORY: String = "src"
-        private const val COMMON_MAIN: String = "commonMain"
-        private const val MAIN: String = "main"
-        private const val MAIN_SUFFIX: String = "Main"
         private const val VIEW_MODEL_SOURCES: String = "**/*ViewModel.kt"
         private const val UI_STATE_SOURCES: String = "**/*UiState.kt"
         private const val KOTLIN_SOURCES: String = "**/*.kt"

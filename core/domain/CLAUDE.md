@@ -1,6 +1,6 @@
 # :core:domain — CLAUDE.md
 
-KMP library (`justchill.kmp.library`, ADR 024) and the bottom of the graph: no module dependencies at all. Every production source is in `src/commonMain`, on `kotlinx-coroutines-core` and `kotlinx-datetime` alone. `checkModuleBoundaries` fails a production source outside `commonMain`. With Android the only target an `android.*` import compiles there, so it stays out by convention, reviewed, as SQLDelight, Supabase and Ktor do.
+Kotlin JVM library (`justchill.jvm.library`, ADR 025 Decision 5) and the bottom of the graph: no module dependencies at all, on `kotlinx-coroutines-core` and `kotlinx-datetime` alone. `checkModuleBoundaries` fails an Android plugin or a project dependency here, and without that plugin an `android.*` import does not compile. A `java.*` import does compile and stays out by review, as SQLDelight, Supabase and Ktor do: `rg -n '^import (java|javax)\.' core/domain/src/main` prints nothing.
 
 Root package `com.emm.justchill.core.domain.<entity>`: one directory per entity plus `shared/` and `time/`. Read the directory instead of a list. Naming and the use-case admission rule: `.claude/rules/naming.md`, `.claude/rules/architecture.md`. The vocabulary: `CONTEXT.md` at the repo root.
 
@@ -24,4 +24,4 @@ The app is local-first; backup is a snapshot, **one device at a time** (ADR 006,
 
 ## Testing
 
-`./gradlew :core:domain:testAndroidHostTest`: the MockK and JUnit4 suite in `src/androidHostTest`, which `./gradlew test` does not reach. `commonTest` is for new `kotlin.test`-only tests. Use cases are the primary test surface; a behavior test for every rule, fixture locals named by role.
+`./gradlew :core:domain:test`: the MockK and JUnit4 suite in `src/test`, which the gate runs. Use cases are the primary test surface; a behavior test for every rule, fixture locals named by role.
