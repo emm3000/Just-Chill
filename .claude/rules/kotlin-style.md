@@ -53,7 +53,23 @@ When you delete code, delete it. Git has the history.
 - Prefer expression bodies for functions that are genuinely one expression, with the return type still declared.
 - Prefer `sealed interface` over `enum` when the variants carry data.
 - Use `require` / `check` in `init` to reject invalid state at construction — see `principles.md`, fail fast.
+- A dependency is a constructor parameter with no default value. A default lets a forgotten argument compile against the real dependency.
+- A `when` over a sealed type has no `else`: the `else` swallows the member added next.
 - A signature that fits in 120 columns sits on one line; detekt's formatting rules rewrite a hand-wrapped short one.
+
+## Forbidden in production
+
+`!!`, `lateinit var`, `GlobalScope`, `runBlocking`, and a dependency instantiated inside the class that uses it. A test may use the first four. The check prints nothing:
+
+```
+rg -n -e '!!' -e 'lateinit var' -e 'GlobalScope' -e 'runBlocking' -g '**/src/**/*.kt' -g '!**/src/*[tT]est*/**' -g '!core/testing/**' -g '!build-logic/**'
+```
+
+## One public type per file
+
+A `.kt` file holds one public top-level type, or one public composable, and carries its name. Private helpers only it uses may share the file. Three kinds of file hold a set on purpose and are named for the set: `EntityIds.kt`, `<Feature>Routes.kt` and a versioned backup format (`BackupV1.kt`).
+
+It binds a new file, and an existing file from the moment a change would add a type to it. About twenty older files hold several types, `ProfileUiState.kt` and `SeeTransactionsUiState.kt` the most: each is split in its own ticket, never inside another diff.
 
 ## Complexity limits
 

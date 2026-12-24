@@ -38,6 +38,18 @@ A name that needs a comment to be understood is the wrong name. Rename it instea
 - **Lambdas**: use `it` only if the context is obvious in 2 lines or fewer; otherwise name the parameter
 - Prefer `val` over `var`; prefer extension functions over utility classes
 
+## Files and packages
+
+A path answers "what is this" before the file is opened. `principles.md`, the tree test, is how a review checks it.
+
+- **One package per screen**, inside the feature's package. A feature with one screen keeps it at the root.
+- **One prefix per screen.** The package and every file of the screen use the same words: `LoanDetailScreen.kt`, `LoanDetailViewModel.kt` and `LoanDetailUiState.kt` belong in `loandetail/`. A package named `list` full of `SeeTransactions*` files makes the reader learn two words for one screen.
+- **The role is the suffix**, always: `Screen`, `ViewModel`, `UiState`, `Intent`, `Effect`, `Entries`, `Routes`, `Module`, `Sheet`, `Dialog`. `EditTransaction.kt` does not say it is a screen.
+- **What two screens of a feature share** goes in a package named for what it draws or does, or at the feature's root. Never `common`, `shared` or the other screen's package.
+- **One word per feature in every module.** `loan` is `loan` in the domain, the database, the presentation layer and the feature.
+
+It binds a new screen and a new file. The older features do not comply yet (`:feature:account`, `:feature:category` and `:feature:loan` are flat, and `:feature:transaction`'s `capture/` holds two screens): they move in their own tickets, because a move mixed with a behaviour change cannot be reviewed.
+
 ## Patterns by layer
 
 | Type | Pattern | Examples |
