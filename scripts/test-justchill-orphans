@@ -110,7 +110,19 @@ sandbox
 in_repo update-ref refs/remotes/pr/1 HEAD
 in_repo update-ref refs/remotes/review/2 HEAD
 orphans
-check "counts the refs a review left behind" '[ "$status" -eq 1 ] && says "2 refs outside origin, such as refs/remotes/pr/1"'
+in_repo update-ref refs/review/3 HEAD
+in_repo update-ref refs/pr4head HEAD
+in_repo update-ref refs/tmp/pr5 HEAD
+orphans
+check "counts the refs a review left behind, in any namespace" '[ "$status" -eq 1 ] && says "5 refs outside origin"'
+
+sandbox
+in_repo tag v1
+in_repo update-ref refs/claude/checkpoint-1 HEAD
+in_repo update-ref refs/codex/turn-diffs/1 HEAD
+in_repo update-ref refs/stash HEAD
+orphans
+check "leaves tags, the stash and tool checkpoints alone" 'clean'
 
 sandbox
 runs_in 11 sleep "$repo/.claude/worktrees/gone"
