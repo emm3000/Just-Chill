@@ -39,7 +39,7 @@ core:testing      -> core:domain
 - `:core:domain` is pure Kotlin, a KMP module whose every production source is in `commonMain`: `kotlinx-coroutines-core` and `kotlinx-datetime` only. No Android, no SQLDelight, no Supabase, no Ktor. `android.*` cannot resolve in `commonMain`, and `checkModuleBoundaries` fails an `androidMain` or `iosMain` source there; the rest is convention, reviewed.
 - Whatever asks "what day is it" takes an injected `Clock` **and** an injected `TimeZone`, and neither parameter carries a default: a default never blocks an explicit argument, so a test passing a fake clock also passes against the ambient one. `:shared`'s `core/di/SharedModule.kt` is the only place a clock or a zone enters the graph; `AppGraphKoinTest` asserts by identity that every graph-built `com.emm.` class holds the bound instances. `TodayFlow.today()` is the one way a ViewModel derives the date.
 - `:shared` depends on `:core:database` and `:core:backup` for one reason: the modules in its `core/di/` bind interface to implementation in one place, for both apps. `SnapshotStore` is bound there too, which is what keeps `:core:backup` off `:core:database`. A ViewModel takes `:core:domain` interfaces, never a SQLDelight type or a `Default*` implementation.
-- Binding them is `:shared`'s `core/di/` and `:androidApp`'s `wiring/`; nothing else names one. The leak check is `rg -l 'Default[A-Z][A-Za-z]*(Repository|DataSource)' -g '{androidApp,feature,shared}/**/src/**/*.kt' -g '!**/src/*[tT]est*/**' -g '!**/core/di/**' -g '!**/wiring/**'`, run from the repo root, and it returns nothing.
+- Binding them is `:shared`'s `core/di/` and `:androidApp`'s `wiring/`; nothing else names one. The leak check is `rg -l 'Default[A-Z][A-Za-z]*(Repository|DataSource)' -g '{androidApp,feature,shared}/**/src/**/*.kt' -g '!**/src/*[tT]est*/**' -g '!**/core/di/**' -g '!**/wiring/**' .`, run from the repo root, and it returns nothing.
 - SQLDelight on device is the source of truth for reads and writes. Supabase holds snapshot backups (ADR 009); nothing reads rows from it. A snapshot crosses the two modules as a `LocalSnapshot` of domain models, never as a SQLDelight row or a DTO.
 
 ## Dependency inversion is the seam
@@ -80,7 +80,7 @@ Naming lives in `naming.md`. This is the flow. The base class is `mvi/MviViewMod
 - **State is a `StateFlow`, effects are one-shot.** Effects (navigation, snackbars) go through the buffered channel and are consumed once. An effect is never stored in `UiState`, because state replays on recomposition and would fire it twice.
 - **State stores what the user chose, never what was resolved.** A selection is an id; the resolved object is a getter over the catalog held in the same state. A stored resolved object is a cache with no invalidation, and it is how a movement gets filed under a deleted category. A save writes the resolved selection, never the raw id.
 - **Effects ride a `Channel`, never a `SharedFlow`.** Collectors are `LaunchedEffect(vm)` inside an entry and die when it is buried; the channel buffers until the next one, a replay-0 `SharedFlow` drops. An effect is a navigation or a transient message; anything the UI keeps rendering (a sheet, a dialog, a focus) is state.
-- **One exception: a system-presenter payload may sit in screen state.** A payload handed from an effect to a system presenter (SAF `CreateDocument` on Android, `.fileExporter` and the share sheet on iOS) and cleared when that presenter closes is allowed, because moving it into `UiState` would store an effect in state. Only `pendingExport` in `androidApp/.../shell/PlatformHostActions.kt` and `pendingExport` / `pendingCsv` in `iosApp/JustChill/More/` hold one; `swift-screens.md` carries the falsifier, and on Android `rg -nP '^(?!.*\bpendingExport\b).*remember[^\n]*(Effect|Pending|Ready)' -g '{androidApp,feature}/**/src/**/*.kt' -g '!**/src/*[tT]est*/**'` prints any other.
+- **One exception: a system-presenter payload may sit in screen state.** A payload handed from an effect to a system presenter (SAF `CreateDocument` on Android, `.fileExporter` and the share sheet on iOS) and cleared when that presenter closes is allowed, because moving it into `UiState` would store an effect in state. Only `pendingExport` in `androidApp/.../shell/PlatformHostActions.kt` and `pendingExport` / `pendingCsv` in `iosApp/JustChill/More/` hold one; `swift-screens.md` carries the falsifier, and on Android `rg -nP '^(?!.*\bpendingExport\b).*remember[^\n]*(Effect|Pending|Ready)' -g '{androidApp,feature}/**/src/**/*.kt' -g '!**/src/*[tT]est*/**' .` prints any other.
 - **A visibility flag lives in `UiState`, never in `remember` / `rememberSaveable`** (ADR 012). One sheet field per screen: an enum when sheets are mutually exclusive, a `Boolean` when there is one.
 - **A ViewModel never switches dispatcher.** No `withContext` or `Dispatchers.` in a ViewModel; `:core:database` owns its threading.
 - **`launchSafeIn` retries a collector three times (200/400/800 ms), then dies for the ViewModel's life.** It heals lock contention, not a persistent failure; a ViewModel outlives the frames that feed it, so a dead collector stays dead. `stateIn` / `shareIn` upstreams bypass the funnel: today all are fed by `todayFlow()` alone, and a data-backed one has no error door.
@@ -97,12 +97,12 @@ Naming lives in `naming.md`. This is the flow. The base class is `mvi/MviViewMod
 What the task cannot see, and review does, over the same files. It prints nothing:
 
 ```
-rg -n -e 'BuildConfig' -e '\bR\.' -e 'stringResource|painterResource' -e '@Preview|tooling\.preview' -e 'LocalConfiguration' -e 'koin\.androidx' -g 'feature/**/src/**/*ViewModel.kt' -g 'feature/**/src/**/*UiState.kt'
+rg -n -e 'BuildConfig' -e '\bR\.' -e 'stringResource|painterResource' -e '@Preview|tooling\.preview' -e 'LocalConfiguration' -e 'koin\.androidx' -g 'feature/**/src/**/*ViewModel.kt' -g 'feature/**/src/**/*UiState.kt' .
 ```
 
-MockK never leaks into a production source set either: `rg -l 'io\.mockk' -g '**/src/**/*.kt' -g '!**/src/*[tT]est*/**'` returns nothing.
+MockK never leaks into a production source set either: `rg -l 'io\.mockk' -g '**/src/**/*.kt' -g '!**/src/*[tT]est*/**' .` returns nothing.
 
-A check that names a source set by hand goes quiet when the code moves. Every check here globs `src/**` and subtracts the tests, and a new one proves it sees files with `rg --files` and the same globs before it counts.
+A check that names a source set by hand goes quiet when the code moves. Every check here globs `src/**` and subtracts the tests, and a new one proves it sees files with `rg --files` and the same globs before it counts. The closing `.` is load-bearing: with no path, `rg` in an agent's shell reads stdin and waits forever.
 
 ## Koin
 
