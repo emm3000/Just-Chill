@@ -1,17 +1,11 @@
 plugins {
-    id("justchill.kmp.library")
+    id("justchill.android.library")
 }
 
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            api(projects.core.domain)
-            api(libs.jetbrains.lifecycle.viewmodel)
-            api(libs.kotlinx.coroutines.core)
-            api(libs.kotlinx.datetime)
-        }
-        androidHostTest.dependencies {
-            implementation(projects.core.testing)
-        }
-    }
+dependencies {
+    api(projects.core.domain)
+    api(libs.androidx.lifecycle.viewmodel)
+    api(libs.kotlinx.coroutines.core)
+    api(libs.kotlinx.datetime)
+    testImplementation(projects.core.testing)
 }
