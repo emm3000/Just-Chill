@@ -31,9 +31,6 @@ case $(pwd -P)/ in
   "$worktree"/*) refuse "run it from outside $worktree" ;;
 esac
 
-pending=$(git -C "$worktree" status --porcelain --untracked-files=all)
-[ -z "$pending" ] || refuse "uncommitted work in $worktree:"$'\n'"$pending"
-
 landed() {
   local name=$1 tip=$2 merged
   if git -C "$main" merge-base --is-ancestor "$tip" refs/remotes/origin/trunk; then
@@ -42,22 +39,47 @@ landed() {
   [ -n "$name" ] || return 1
   merged=$(cd "$main" && gh pr list --head "$name" --state merged --json headRefOid --jq '.[].headRefOid') ||
     refuse "GitHub did not say whether $name was merged"
-  awk -v tip="$tip" '$0 == tip { found = 1 } END { exit !found }' <<<"$merged"
+  awk -v tip="$tip" '$0 == tip { found = 1 } END { exit !found }' <<<"$merged" || return 1
+  delivered=1
 }
 
-current=$(git -C "$worktree" symbolic-ref -q --short HEAD || true)
-case $current in
-  trunk | assets | assets/*) refuse "$worktree has $current checked out, which no close deletes" ;;
-  '') landed '' "$(git -C "$worktree" rev-parse HEAD)" || refuse "$worktree holds detached commits no merged PR carries" ;;
-esac
-branches=()
-for branch in "$current" "worktree-$peer"; do
-  [ -n "$branch" ] || continue
-  [ "$branch" != "${branches[0]:-}" ] || continue
-  tip=$(git -C "$main" rev-parse -q --verify "refs/heads/$branch") || continue
-  landed "$branch" "$tip" || refuse "$branch is at $tip, which no merged PR carries"
-  branches+=("$branch")
-done
+check_everything_landed() {
+  local pending current branch tip
+  delivered=0
+  branches=()
+  tips=()
+  pending=$(git -C "$worktree" status --porcelain --untracked-files=all)
+  [ -z "$pending" ] || refuse "uncommitted work in $worktree:"$'\n'"$pending"
+  current=$(git -C "$worktree" symbolic-ref -q --short HEAD || true)
+  case $current in
+    trunk | assets | assets/*) refuse "$worktree has $current checked out, which no close deletes" ;;
+    '') landed '' "$(git -C "$worktree" rev-parse HEAD)" || refuse "$worktree holds detached commits no merged PR carries" ;;
+  esac
+  for branch in "$current" "worktree-$peer"; do
+    [ -n "$branch" ] || continue
+    [ "$branch" != "${branches[0]:-}" ] || continue
+    tip=$(git -C "$main" rev-parse -q --verify "refs/heads/$branch") || continue
+    landed "$branch" "$tip" || refuse "$branch is at $tip, which no merged PR carries"
+    branches+=("$branch")
+    tips+=("$tip")
+  done
+}
+
+ignored_files() {
+  git -C "$worktree" status --porcelain --ignored --untracked-files=normal | awk '
+    !/^!! / { next }
+    { path = substr($0, 4); gsub(/^"|"$/, "", path) }
+    path !~ /\/$/ { print path; next }
+    {
+      name = substr(path, 1, length(path) - 1)
+      sub(/.*\//, "", name)
+      folders[name]++
+      last[name] = path
+    }
+    END { for (name in folders) print (folders[name] == 1 ? last[name] : name "/ (" folders[name] " folders)") }' | sort
+}
+
+check_everything_landed
 
 inside_worktree() {
   { lsof -a -d cwd -Fpcn +c 0 2>/dev/null || true; } | awk -v root="$worktree" '
@@ -92,11 +114,17 @@ done <<<"$(ps -axo pid=,command= | awk -v name="$peer" '
     for (i = 3; i < NF; i++) if (($i == "-n" || $i == "-w") && $(i + 1) == name) { print $1; next }
   }')"
 
+[ -z "$processes" ] || [ "$delivered" -eq 1 ] ||
+  refuse "$peer is running and no merged PR carries its work yet; if it is abandoned, end these first:"$'\n'"$processes"
+
 if [ "$dry_run" -eq 1 ]; then
   while IFS=$'\t' read -r pid name; do
     [ -z "$pid" ] || echo "would stop $name (pid $pid)"
   done <<<"$processes"
   echo "would remove worktree $worktree"
+  while read -r path; do
+    [ -z "$path" ] || echo "would delete $path, ignored by git"
+  done <<<"$(ignored_files)"
   for branch in ${branches[@]+"${branches[@]}"}; do
     echo "would delete branch $branch, here and on origin"
   done
@@ -115,20 +143,28 @@ for attempt in 1 2 3 4 5 6 7 8 9 10; do
   sleep 1
 done
 
+check_everything_landed
+ignored=$(ignored_files)
 git -C "$main" worktree unlock "$worktree" 2>/dev/null || true
 git -C "$main" worktree remove "$worktree"
 echo "removed worktree $worktree"
+while read -r path; do
+  [ -z "$path" ] || echo "deleted $path, ignored by git"
+done <<<"$ignored"
 
-for branch in ${branches[@]+"${branches[@]}"}; do
-  tip=$(git -C "$main" rev-parse "refs/heads/$branch")
+for ((i = 0; i < ${#branches[@]}; i++)); do
+  branch=${branches[i]} tip=${tips[i]}
+  if [ "$(git -C "$main" rev-parse "refs/heads/$branch")" != "$tip" ]; then
+    echo "kept $branch, here and on origin: it moved past $tip" >&2
+    continue
+  fi
   git -C "$main" branch -q -D "$branch"
   echo "deleted branch $branch"
-  remote_tip=$(git -C "$main" ls-remote origin "refs/heads/$branch" | awk '{ print $1 }')
-  if [ "$remote_tip" = "$tip" ]; then
-    git -C "$main" push -q origin --delete "$branch"
+  [ -n "$(git -C "$main" ls-remote origin "refs/heads/$branch")" ] || continue
+  if git -C "$main" push -q --force-with-lease="refs/heads/$branch:$tip" origin ":refs/heads/$branch"; then
     echo "deleted $branch on origin"
-  elif [ -n "$remote_tip" ]; then
-    echo "kept $branch on origin: it moved to $remote_tip" >&2
+  else
+    echo "kept $branch on origin: it is not at $tip" >&2
   fi
 done
 

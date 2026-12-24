@@ -106,6 +106,53 @@ check "leaves a process outside the worktree alone" 'alive "$outside"'
 
 sandbox
 merged
+in_repo config user.name t
+in_repo config user.email t@example.com
+run_in "$worktree" bash -c 'trap "git commit -q --allow-empty -m late; git push -q origin feat/1-queue; exit" TERM; for i in {1..60}; do sleep 1; done'
+sleep 1
+close_peer queue
+check "refuses a commit made while the session was ending" '[ "$status" -eq 1 ] && untouched && [ "$(in_repo log -1 --format=%s feat/1-queue)" = late ]'
+
+sandbox
+merged
+run_in "$worktree" bash -c 'trap "echo late > late.txt; exit" TERM; for i in {1..60}; do sleep 1; done'
+sleep 1
+close_peer queue
+check "refuses a file written while the session was ending" '[ "$status" -eq 1 ] && untouched && [ -f "$worktree/late.txt" ] && rg -q "late.txt" "$work/output"'
+
+sandbox
+in_peer reset -q --hard origin/trunk
+run_in "$worktree" sleep 60
+inside=$last
+sleep 1
+close_peer queue
+check "refuses a live peer that has delivered nothing" '[ "$status" -eq 1 ] && untouched && alive "$inside" && rg -q "$inside" "$work/output"'
+
+sandbox
+in_peer reset -q --hard origin/trunk
+in_peer push -q --force origin feat/1-queue
+close_peer queue
+check "closes an empty worktree with no session" '[ "$status" -eq 0 ] && [ ! -d "$worktree" ]'
+
+sandbox
+mkdir -p "$worktree/app/build/deep" "$worktree/core/build"
+echo x | tee "$worktree/app/source.txt" >"$worktree/core/source.txt"
+in_peer add .
+in_peer commit -qm "feat: sources"
+in_peer push -q origin feat/1-queue
+tip=$(in_peer rev-parse HEAD)
+merged
+echo x >"$worktree/app/build/deep/a.txt"
+echo x >"$worktree/app/build/b.txt"
+echo x >"$worktree/core/build/c.txt"
+close_peer --dry-run queue
+check "a dry run names the ignored files it would delete" 'rg -q "supabase.properties" "$work/output" && rg -q "build/ \(2 folders\)" "$work/output"'
+check "does not flood the output with a build folder" '! rg -q "a.txt|b.txt|c.txt" "$work/output"'
+close_peer queue
+check "names the ignored files it deleted" '[ "$status" -eq 0 ] && rg -q "supabase.properties" "$work/output" && rg -q "build/ \(2 folders\)" "$work/output"'
+
+sandbox
+merged
 echo more >"$worktree/new.txt"
 run_in "$worktree" sleep 60
 inside=$last
