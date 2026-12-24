@@ -1,45 +1,52 @@
-#!/usr/bin/env zsh
+#!/usr/bin/env bash
 set -euo pipefail
 
-if (( $# == 0 )); then
+usage() {
   echo "usage: scripts/justchill-wave <name>:<model>:<effort> [...]" >&2
   exit 64
+}
+
+refuse() {
+  echo "refused, nothing launched: $1" >&2
+  exit 1
+}
+
+[ $# -gt 0 ] || usage
+names=' '
+for spec in "$@"; do
+  [[ $spec =~ ^([a-z][a-z0-9-]{0,31}):([a-z0-9.-]+):([a-z]+)$ ]] || { echo "bad spec: $spec" >&2; usage; }
+  [[ $names != *" ${BASH_REMATCH[1]} "* ]] || refuse "two peers are named ${BASH_REMATCH[1]}"
+  names+="${BASH_REMATCH[1]} "
+done
+if [ "${HERDR_ENV:-}" != 1 ] || [ -z "${HERDR_WORKSPACE_ID:-}" ]; then
+  refuse "this session does not run inside herdr"
 fi
 
-repo="${0:A:h:h}"
-config_dir="$HOME/.warp/tab_configs"
-config="$config_dir/justchill-wave.toml"
-mkdir -p "$config_dir"
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+main=$(git -C "$scripts" worktree list --porcelain | awk 'NR == 1 { print substr($0, 10) }')
+[ -f "$main/.worktreeinclude" ] || refuse "$main/.worktreeinclude is missing: pull trunk in the main checkout first"
+git -C "$main" fetch -q origin
 
-names=()
+panes_per_tab=3
+index=0
+pane=''
 for spec in "$@"; do
-  IFS=':' read -r name model effort <<< "$spec"
-  if [[ -z "${name:-}" || -z "${model:-}" || -z "${effort:-}" ]]; then
-    echo "bad spec: $spec (expected name:model:effort)" >&2
-    exit 64
+  IFS=: read -r name model effort <<<"$spec"
+  position=$((index % panes_per_tab))
+  if [ "$position" -eq 0 ]; then
+    waiting=$(($# - index))
+    tab_size=$((waiting < panes_per_tab ? waiting : panes_per_tab))
+    pane=$(herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$main" --label justchill-wave --no-focus |
+      jq -er .result.root_pane.pane_id)
+  else
+    ratio=$(awk -v panes=$((tab_size - position + 1)) 'BEGIN { printf "%.3f", 1 / panes }')
+    pane=$(herdr pane split "$pane" --direction right --ratio "$ratio" --cwd "$main" --no-focus |
+      jq -er .result.pane.pane_id)
   fi
-  names+=("$name")
+  index=$((index + 1))
+  herdr pane rename "$pane" "$name" >/dev/null
+  herdr agent start "$name" --kind claude --pane "$pane" --timeout 60000 -- \
+    -n "$name" -w "$name" --model "$model" --effort "$effort" --permission-mode bypassPermissions >/dev/null ||
+    { echo "$name did not start in pane $pane; the peers after it were not launched" >&2; exit 1; }
+  echo "launched $name in pane $pane"
 done
-
-{
-  echo 'name = "justchill-wave"'
-  echo
-  if (( ${#names[@]} > 1 )); then
-    echo '[[panes]]'
-    echo 'id = "root"'
-    echo 'split = "horizontal"'
-    printf 'children = [%s]\n' "$(printf '"%s", ' "${names[@]}" | sd ', $' '')"
-    echo
-  fi
-  for spec in "$@"; do
-    IFS=':' read -r name model effort <<< "$spec"
-    echo '[[panes]]'
-    echo "id = \"$name\""
-    echo 'type = "terminal"'
-    echo "directory = \"$repo\""
-    echo "commands = [\"scripts/justchill-session $name $model $effort; exit\"]"
-    echo
-  done
-} > "$config"
-
-open "warp://tab_config/justchill-wave"

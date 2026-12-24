@@ -79,6 +79,13 @@ ignored_files() {
     END { for (name in folders) print (folders[name] == 1 ? last[name] : name "/ (" folders[name] " folders)") }' | sort
 }
 
+peer_panes() {
+  [ "${HERDR_ENV:-}" = 1 ] || return 0
+  herdr pane list | jq -r --arg peer "$peer" --arg main "$main" --arg own "${HERDR_PANE_ID:-}" \
+    '.result.panes[] | select(.label == $peer and .cwd == $main and .pane_id != $own) | .pane_id' ||
+    echo "herdr did not list its panes: close the pane of $peer by hand" >&2
+}
+
 check_everything_landed
 
 inside_worktree() {
@@ -128,6 +135,9 @@ if [ "$dry_run" -eq 1 ]; then
   for branch in ${branches[@]+"${branches[@]}"}; do
     echo "would delete branch $branch, here and on origin"
   done
+  while read -r pane; do
+    [ -z "$pane" ] || echo "would close pane $pane"
+  done <<<"$(peer_panes)"
   exit 0
 fi
 
@@ -167,5 +177,14 @@ for ((i = 0; i < ${#branches[@]}; i++)); do
     echo "kept $branch on origin: it is not at $tip" >&2
   fi
 done
+
+while read -r pane; do
+  [ -n "$pane" ] || continue
+  if herdr pane close "$pane" >/dev/null; then
+    echo "closed pane $pane"
+  else
+    echo "herdr did not close pane $pane: close it by hand" >&2
+  fi
+done <<<"$(peer_panes)"
 
 "$scripts/justchill-orphans" || echo "$peer is closed; the orphans above are left to settle"
