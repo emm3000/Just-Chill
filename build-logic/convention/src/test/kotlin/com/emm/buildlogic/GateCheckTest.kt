@@ -650,12 +650,12 @@ class GateCheckTest {
 
         const val COMPOSE_SOURCE: String = "package sample\n\nimport androidx.compose.runtime.Immutable\n"
         const val PLATFORM_SOURCE: String = "package sample\n\nclass Platform\n"
-        const val MIGRATION_DIRECTORY: String = "core/database/src/commonMain/sqldelight/com/sample"
-        const val SNAPSHOT_DIRECTORY: String = "core/database/src/commonMain/sqldelight/databases"
+        const val MIGRATION_DIRECTORY: String = "core/database/src/main/sqldelight/com/sample"
+        const val SNAPSHOT_DIRECTORY: String = "core/database/src/main/sqldelight/databases"
         const val MIGRATION_SOURCE: String = "ALTER TABLE sample ADD COLUMN note TEXT;\n"
         const val SNAPSHOT_SOURCE: String = "SQLite format 3\n"
         const val MISSING_SCHEMA: String =
-            ":core:database pins the snapshot floor 3.db but has no migration under src/commonMain/sqldelight " +
-                "and no snapshot under src/commonMain/sqldelight/databases"
+            ":core:database pins the snapshot floor 3.db but has no migration under src/main/sqldelight " +
+                "and no snapshot under src/main/sqldelight/databases"
     }
 }

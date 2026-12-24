@@ -100,6 +100,6 @@ abstract class CheckSqlDelightSnapshotsTask : DefaultTask() {
                 "SCHEMA_DIRECTORY in SqlDelightConventionPlugin with it"
         const val FIX: String =
             "Pin the oldest committed snapshot with sqlDelightSnapshots { floor.set(N) } and generate " +
-                "a missing one with ./gradlew :core:database:generateCommonMainJustChillDatabaseSchema"
+                "a missing one with ./gradlew :core:database:generateDebugJustChillDatabaseSchema"
     }
 }

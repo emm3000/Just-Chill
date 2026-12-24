@@ -166,7 +166,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
         private const val KOTLIN_SOURCES: String = "**/*.kt"
         private val TEST_SOURCE_SETS: List<String> =
             listOf("test*/**", "androidTest*/**", "commonTest/**", "androidHostTest/**", "androidDeviceTest/**")
-        private const val SQLDELIGHT_DIRECTORY: String = "src/commonMain/sqldelight"
+        private const val SQLDELIGHT_DIRECTORY: String = "src/main/sqldelight"
         private const val MIGRATION_SOURCES: String = "**/*.sqm"
         private const val SNAPSHOT_SOURCES: String = "*.db"
 
