@@ -8,19 +8,47 @@ paths:
 
 Selected for what this project actually is: a single-developer, local-first Android finance app with an opt-in snapshot backup, no third-party users and no public API. Principles that pay off in a large team or a published library are not automatically worth their cost here.
 
-When two principles collide, the order below decides. A finding against a principle must carry the test that makes it falsifiable; a principle with no test is taste, and taste does not enter review.
+When two principles collide, the order below decides. A finding against a principle must carry the test that makes it falsifiable; a principle with no test is taste, and taste does not enter review. Readability comes first and has its own test, so "this name confuses me" is a finding only in the form that test gives it.
 
-## 1. YAGNI — first, and not by accident
+## 1. Readability — a human with no AI
+
+The owner's goal: a person with no AI opens the tree and finds where a thing lives, what a file is for and where a new thing goes. Every other principle here serves that reader.
+
+**Test: the tree test.** The reviewer runs it before reading the diff.
+
+1. List the paths of the source files the change adds or renames, and nothing else.
+2. For each path, write one line: what the file holds, and where its next sibling would go.
+3. Open the files and compare.
+
+A wrong guess is a blocking finding, never polish. It names what misled (the package, the prefix, the role suffix, a word that means something else elsewhere) and proposes a better name or place. A finding that cannot name both is taste and is dropped. The grammar the paths follow is `naming.md`, Files and packages.
+
+A defect of this kind in a file the change does not touch is a follow-up of its own, never dropped and never fixed in passing.
+
+## 2. Flat control flow
+
+A function reads top to bottom, with its happy path at the lowest indentation.
+
+- **Guards first.** Each precondition, refusal and empty case leaves the function at the top; the happy path comes last.
+- **No `else` after a branch that left.** Once a branch returns, throws, breaks or continues, the code that follows sits outside any `else`.
+- **A two-way choice of a value is one expression**, `if (...) a else b`, with no nested choice. More values are a `when` or a named step.
+- **A closed set is matched exhaustively**: a `when` over the `sealed interface` with no `else`, never an `if` chain over the same cases.
+- **A named step instead of nesting.** When nesting hides the happy path, the inner block becomes a function named for what it does.
+
+**Test:** point at the line where the happy path is indented deeper than a refusal, or at the `else` that follows a branch that left. detekt caps nesting and returns, guards included; a function that needs more guards than it allows does several things, so split it.
+
+## 3. YAGNI
 
 Do not build for a requirement that does not exist yet. No extension points for hypothetical variants, no configuration nobody sets, no abstraction with one implementation.
 
 Weigh every "we might need it later" against the app's own history of overbuilding and later deletion: the row-replication sync engine ran for ten productive minutes before ADR 009 removed it.
 
-## 2. KISS
+A guard, a sealed member or a test for a state no production caller reaches is deleted, even when a ticket asks for it: the ticket is what is wrong.
+
+## 4. KISS
 
 The simplest design that satisfies the requirement wins. Clever wins nothing.
 
-## 3. Make illegal states unrepresentable
+## 5. Make illegal states unrepresentable
 
 In Kotlin this buys more than most classic acronyms.
 
@@ -29,17 +57,17 @@ In Kotlin this buys more than most classic acronyms.
 - Never derive identity from displayed content. Two elements that render the same text are not the same element. Key shared state by an explicit id the caller owns, never by the text itself.
 - An invariant the schema can hold belongs in the schema: the category/type relation is a composite foreign key (ADR 008), because the restore path reaches the database without passing through a use case.
 
-## 4. Fail fast
+## 6. Fail fast
 
 An object that exists is valid. Validate in `init` with `require` and reject the construction otherwise.
 
 Do not return a silently degraded object and let the caller discover the problem later.
 
-## 5. SLAP — one level of abstraction per function
+## 7. SLAP — one level of abstraction per function
 
 A function either orchestrates named steps or performs one step. Never both. This is the rule that most directly serves readability.
 
-## 6. SOLID
+## 8. SOLID
 
 | Letter | Status here |
 |---|---|
@@ -49,7 +77,7 @@ A function either orchestrates named steps or performs one step. Never both. Thi
 | **OCP** | Adopted **only after the second real variant appears**. Applied early it is YAGNI with a respectable name. Rule of three — duplicate twice, abstract on the third. |
 | **LSP** | Low ceremony. Inheritance is rare here; sealed hierarchies and composition make it nearly moot. |
 
-## 7. DRY — with the caveat that matters
+## 9. DRY — with the caveat that matters
 
 DRY is about **one source of truth for a piece of knowledge**, not about code that looks alike.
 
@@ -57,7 +85,7 @@ In a layered architecture the two get confused constantly. A domain model, a SQL
 
 Real DRY violations are duplicated **rules**: the same due-date calculation in two places, the same validation in three. Those get extracted. *Duplication is far cheaper than the wrong abstraction.*
 
-## 8. Supporting principles
+## 10. Supporting principles
 
 - **Composition over inheritance.** Idiomatic in Kotlin and required by Compose.
 - **CQS.** A function either changes state or answers a question, never both. This maps onto MVI directly: intents command, state answers.
@@ -69,6 +97,14 @@ Real DRY violations are duplicated **rules**: the same due-date calculation in t
 - **Boy Scout Rule as usually stated.** Opportunistic cleanup pollutes the diff and makes the commit unreviewable. Bounded version — cleanup is allowed inside a file you are already changing for the work unit's own reason. Anything else becomes its own commit.
 - **Law of Demeter as a law.** In Compose and MVI, reading `state.loan.personName` is normal, and enforcing the law produces wrapper bloat. Treat it as a smell worth noticing, not a rule to obey.
 - **Comprehensive KDoc.** See `kotlin-style.md`. The code explains itself or it gets renamed.
+
+## Rejected on sight
+
+- A dumping ground: `Utils`, `Helpers`, `Common`, `Misc`, as a file, a class or a package. A function lives beside the type it serves.
+- A check against a state the type system already forbids.
+- A silent fallback: a missing value is a failure mode or a typed absence, never a default zero or an empty string that reads as data.
+- Performance work with no measurement behind it.
+- `Legacy*` names, or a flag that keeps an old path alive beside its replacement.
 
 The open tension, unresolved: YAGNI and Clean Architecture pull against each other, since Clean Architecture is speculative generality by design, and this repo already paid that bill once in the sync layer.
 
