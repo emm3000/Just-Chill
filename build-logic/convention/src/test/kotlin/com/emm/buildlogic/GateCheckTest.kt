@@ -5,6 +5,7 @@ import org.gradle.testkit.runner.TaskOutcome
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -406,6 +407,28 @@ class GateCheckTest {
     }
 
     @Test
+    fun `a module that pins a floor and has no schema files fails the snapshot check`() {
+        val output: String = fixture.checkAndFail(
+            task = ":core:database:$SNAPSHOT_TASK",
+            modules = mapOf(":core:database" to kmpModule(emptyMap(), snapshotFloor = 3)),
+        )
+
+        assertTrue(output.contains(MISSING_SCHEMA), output)
+    }
+
+    @Test
+    fun `a module that pins a floor over empty schema folders fails the snapshot check`() {
+        File(temporaryFolder.root, SNAPSHOT_DIRECTORY).mkdirs()
+
+        val output: String = fixture.checkAndFail(
+            task = ":core:database:$SNAPSHOT_TASK",
+            modules = mapOf(":core:database" to kmpModule(emptyMap(), snapshotFloor = 3)),
+        )
+
+        assertTrue(output.contains(MISSING_SCHEMA), output)
+    }
+
+    @Test
     fun `a module without sqldelight passes the snapshot check`() {
         val result: BuildResult = fixture.check(
             task = ":core:database:$SNAPSHOT_TASK",
@@ -631,5 +654,8 @@ class GateCheckTest {
         const val SNAPSHOT_DIRECTORY: String = "core/database/src/commonMain/sqldelight/databases"
         const val MIGRATION_SOURCE: String = "ALTER TABLE sample ADD COLUMN note TEXT;\n"
         const val SNAPSHOT_SOURCE: String = "SQLite format 3\n"
+        const val MISSING_SCHEMA: String =
+            ":core:database pins the snapshot floor 3.db but has no migration under src/commonMain/sqldelight " +
+                "and no snapshot under src/commonMain/sqldelight/databases"
     }
 }

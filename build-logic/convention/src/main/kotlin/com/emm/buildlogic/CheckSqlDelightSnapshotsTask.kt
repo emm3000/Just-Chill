@@ -17,6 +17,15 @@ import java.io.File
 
 abstract class CheckSqlDelightSnapshotsTask : DefaultTask() {
 
+    @get:Input
+    abstract val modulePath: Property<String>
+
+    @get:Input
+    abstract val migrationsDirectory: Property<String>
+
+    @get:Input
+    abstract val snapshotsDirectory: Property<String>
+
     @get:InputFiles
     @get:IgnoreEmptyDirectories
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -42,6 +51,7 @@ abstract class CheckSqlDelightSnapshotsTask : DefaultTask() {
         reportFile.parentFile.mkdirs()
 
         if (migrated.isEmpty() && captured.isEmpty()) {
+            if (floor.isPresent) throw GradleException(missingSchema(floor.get()))
             reportFile.writeText("")
             return
         }
@@ -53,6 +63,10 @@ abstract class CheckSqlDelightSnapshotsTask : DefaultTask() {
 
         reportFile.writeText(pairs(migrated, pinned).joinToString(separator = "\n", postfix = "\n"))
     }
+
+    private fun missingSchema(pinned: Int): String =
+        "${modulePath.get()} pins the snapshot floor $pinned.db but has no migration under " +
+            "${migrationsDirectory.get()} and no snapshot under ${snapshotsDirectory.get()}\n$MOVED"
 
     private fun failure(problems: List<String>): String =
         problems.joinToString(separator = "\n", prefix = MISMATCH, postfix = "\n$FIX")
@@ -81,6 +95,9 @@ abstract class CheckSqlDelightSnapshotsTask : DefaultTask() {
         const val MISMATCH: String = "SQLDelight migrations and schema snapshots do not match:\n"
         const val UNPINNED: String =
             "this module has SQLDelight schema sources but no pinned snapshot floor"
+        const val MOVED: String =
+            "If the schema moved, move SQLDELIGHT_DIRECTORY in QualityGateConventionPlugin and " +
+                "SCHEMA_DIRECTORY in SqlDelightConventionPlugin with it"
         const val FIX: String =
             "Pin the oldest committed snapshot with sqlDelightSnapshots { floor.set(N) } and generate " +
                 "a missing one with ./gradlew :core:database:generateCommonMainJustChillDatabaseSchema"

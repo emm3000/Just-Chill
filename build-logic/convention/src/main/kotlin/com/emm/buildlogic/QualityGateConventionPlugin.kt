@@ -78,7 +78,11 @@ class QualityGateConventionPlugin : Plugin<Project> {
         return tasks.register<CheckSqlDelightSnapshotsTask>(SNAPSHOT_TASK) {
             group = LifecycleBasePlugin.VERIFICATION_GROUP
             description =
-                "Fails when a .sqm of this module has no schema snapshot, or a snapshot has no migration."
+                "Fails when a .sqm of this module has no schema snapshot, a snapshot has no migration, " +
+                    "or a pinned floor finds neither."
+            modulePath.set(this@registerSnapshotCheck.path)
+            migrationsDirectory.set(SQLDELIGHT_DIRECTORY)
+            snapshotsDirectory.set(SqlDelightConventionPlugin.SCHEMA_DIRECTORY)
             migrations.from(fileTree(SQLDELIGHT_DIRECTORY) { include(MIGRATION_SOURCES) })
             snapshots.from(fileTree(SqlDelightConventionPlugin.SCHEMA_DIRECTORY) { include(SNAPSHOT_SOURCES) })
             floor.set(extension.floor)
