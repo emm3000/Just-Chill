@@ -81,7 +81,7 @@ Kotlin, Jetpack Compose, Navigation 3, Koin, SQLDelight 2, supabase-kt with Ktor
 
 ## Commands
 
-- `scripts/justchill-ci` — runs `CI=true ./gradlew qualityGate assembleDevDebug`, then the iOS leg (the `swift-format` lint, `iosApp/CLAUDE.md`'s `xcodebuild` build, `scripts/ios-token-drift`, and the Kotlin/Native suites `:core:database:iosSimulatorArm64Test :shared:iosSimulatorArm64Test` on a booted `justchill-ios27`), on a clean, pushed HEAD and posts the `local-gate` status PRs require, `failure` if either fails; `--dry-run` prints it instead.
+- `scripts/justchill-ci` — runs `CI=true ./gradlew qualityGate assembleDevDebug` on a clean, pushed HEAD and posts the `local-gate` status PRs require; `--dry-run` prints it instead. Android only: the iOS app is being removed.
 - `scripts/ios-token-drift` — diffs `iosApp/JustChill/Theme/` against `:core:ui`'s tokens (colours, spacing, radii, the 17 type roles, colour and icon ids) and checks every mapped SF Symbol on the host; prints per-side counts, exits 1 on drift.
 - `scripts/justchill-merge`, `scripts/justchill-wave-close`, `scripts/justchill-orphans` — merge a reviewed SHA and log it, close one peer, list what closed peers left behind; each takes `--dry-run`. Their use: `docs/agents/multi-session.md`, Between tickets.
 - `scripts/test-justchill-*` — the tests of those scripts and of the attribution hook, outside the gate.
