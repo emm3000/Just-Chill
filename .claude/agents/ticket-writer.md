@@ -14,7 +14,7 @@ You write GitHub issues for `emm3000/Just-Chill`. The prompt names the parent is
 - A schema change stays its own ticket, and so does a refactor that makes the next change easy. Both come first.
 - Moving or renaming files is its own ticket, with no behaviour in it.
 - Each ticket names the tickets that must merge before it starts.
-- A mechanical change that breaks call sites across the repo is three steps: add the new form beside the old, move the callers in batches per module, delete the old form.
+- A mechanical change that breaks call sites across the repo is three steps: add the new form beside the old, move the callers in batches per module, delete the old form. This is the one exception to Rebuild, never adapt: use it only when one PR cannot move every caller, and write the deletion ticket in the same plan, blocked by the last batch.
 
 ## Read first
 
