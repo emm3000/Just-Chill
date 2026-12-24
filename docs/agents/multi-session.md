@@ -51,7 +51,7 @@ What binds every peer on every ticket is `docs/agents/peer.md`; a dispatch never
 - Whether the ticket owes red runs (it adds or changes behavior, so it loads `mattpocock-skills:tdd`) and screenshots (it draws a screen).
 - When it names a reference file to model the work on, that file's known gaps in the same breath.
 - The reply it expects: the PR URL and the exit code of `scripts/justchill-ci`.
-- For row 1 and row 2 tickets, this sentence verbatim: `Time matters here: do not spend time that can be avoided, and the earlier a correct result is obtained, the better.` Row 4 leaves it out.
+- For row 1 tickets, and row 2 tickets off the skill's trap list, this sentence verbatim: `Time matters here: do not spend time that can be avoided, and the earlier a correct result is obtained, the better.` The others leave it out.
 - Every dispatch ends with this paragraph, verbatim:
 
   ```
