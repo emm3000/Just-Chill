@@ -1,21 +1,21 @@
 plugins {
-    id("justchill.kmp.feature")
-    id("justchill.kmp.robolectric")
+    id("justchill.android.feature")
 }
 
-kotlin {
-    sourceSets {
-        commonMain.dependencies {
-            implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.kotlinx.datetime)
-        }
-        androidMain.dependencies {
-            implementation(libs.androidx.lifecycle.runtime.compose)
-            implementation(libs.androidx.material.icons.extended)
-        }
-    }
+android {
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 composeCompiler {
     stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_stability.conf"))
+}
+
+dependencies {
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.datetime)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.material.icons.extended)
+    debugImplementation(libs.androidx.ui.test.manifest)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
 }
