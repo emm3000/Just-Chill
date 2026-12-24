@@ -1,6 +1,6 @@
 # :core:domain — CLAUDE.md
 
-KMP library (`justchill.kmp.library`, ADR 024) and the bottom of the graph: no module dependencies at all. Every production source is in `src/commonMain`, on `kotlinx-coroutines-core` and `kotlinx-datetime` alone. `android.*` / `androidx.*` cannot resolve in `commonMain`, a dependency-graph guarantee, and `checkModuleBoundaries` fails an `androidMain` or `iosMain` source here; SQLDelight, Supabase and Ktor stay out by convention, reviewed.
+KMP library (`justchill.kmp.library`, ADR 024) and the bottom of the graph: no module dependencies at all. Every production source is in `src/commonMain`, on `kotlinx-coroutines-core` and `kotlinx-datetime` alone. `checkModuleBoundaries` fails a production source outside `commonMain`. With Android the only target an `android.*` import compiles there, so it stays out by convention, reviewed, as SQLDelight, Supabase and Ktor do.
 
 Root package `com.emm.justchill.core.domain.<entity>`: one directory per entity plus `shared/` and `time/`. Read the directory instead of a list. Naming and the use-case admission rule: `.claude/rules/naming.md`, `.claude/rules/architecture.md`. The vocabulary: `CONTEXT.md` at the repo root.
 

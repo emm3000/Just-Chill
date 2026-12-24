@@ -1,39 +1,21 @@
-import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
-
 plugins {
     id("justchill.kmp.library")
-    alias(libs.plugins.skie)
 }
 
-val exportedModules: List<ProjectDependency> = listOf(
-    projects.core.domain,
-    projects.core.presentation,
-    projects.core.database,
-    projects.core.backup,
-    projects.feature.account,
-    projects.feature.auth,
-    projects.feature.category,
-    projects.feature.loan,
-    projects.feature.profile,
-    projects.feature.report,
-    projects.feature.transaction,
-)
-
 kotlin {
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
-        target.binaries.framework {
-            baseName = "JustChillKit"
-            isStatic = true
-            exportedModules.forEach(::export)
-        }
-        target.binaries.withType<TestExecutable>().configureEach {
-            linkerOpts("-lsqlite3")
-        }
-    }
-
     sourceSets {
         commonMain.dependencies {
-            exportedModules.forEach(::api)
+            api(projects.core.domain)
+            api(projects.core.presentation)
+            api(projects.core.database)
+            api(projects.core.backup)
+            api(projects.feature.account)
+            api(projects.feature.auth)
+            api(projects.feature.category)
+            api(projects.feature.loan)
+            api(projects.feature.profile)
+            api(projects.feature.report)
+            api(projects.feature.transaction)
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
             implementation(libs.multiplatform.settings)
@@ -51,14 +33,4 @@ kotlin {
             implementation(libs.multiplatform.settings.no.arg)
         }
     }
-}
-
-skie {
-    analytics {
-        disableUpload.set(true)
-    }
-}
-
-tasks.named("qualityGate") {
-    dependsOn("linkDebugFrameworkIosSimulatorArm64")
 }

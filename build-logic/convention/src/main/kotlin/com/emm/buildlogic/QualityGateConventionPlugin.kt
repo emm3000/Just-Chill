@@ -28,12 +28,11 @@ class QualityGateConventionPlugin : Plugin<Project> {
                     ":build-logic:convention:test on the root, " +
                     "checkModuleBoundaries, checkComposeFreeViewModels, checkSqlDelightSnapshots, " +
                     "checkLazyListKeys and validateDebugScreenshotTest where justchill.screenshot applies, " +
-                    "compileAndroidMain, compileKotlinIosSimulatorArm64 and testAndroidHostTest where " +
+                    "compileAndroidMain and testAndroidHostTest where " +
                     "justchill.kmp.library applies, plus compileAndroidDeviceTest where a module opts into " +
                     "device tests, " +
                     "the unit tests the library plugins name, plus the tests, the devDebug screenshot " +
-                    "validation and the prodRelease compile :androidApp adds, and the iosSimulatorArm64 " +
-                    "debug framework link :shared adds. " +
+                    "validation and the prodRelease compile :androidApp adds. " +
                     "Invoked by CI."
 
             dependsOn(boundaries, composeFree, snapshots, lazyKeys)
@@ -145,13 +144,12 @@ class QualityGateConventionPlugin : Plugin<Project> {
         const val SNAPSHOT_EXTENSION: String = "sqlDelightSnapshots"
 
         private const val BUILD_LOGIC_BUILD: String = "build-logic"
-        private val IOS_TEST_SOURCE_SETS: List<String> = listOf("iosTest", "iosArm64Test", "iosSimulatorArm64Test")
         private const val TEST_TASK: String = ":convention:test"
         // The Kotlin plugin fills its SwiftPM lockfile configurations of one KMP module with every KMP
         // module in the build; no build file declares those edges.
         private const val SWIFT_PM_CONFIGURATION_PREFIX: String = "swiftPM"
         private val TEST_CONFIGURATION_PREFIXES: List<String> =
-            listOf("test", "androidTest", "commonTest", "androidHostTest", "androidDeviceTest") + IOS_TEST_SOURCE_SETS
+            listOf("test", "androidTest", "commonTest", "androidHostTest", "androidDeviceTest")
 
         private fun Configuration.isTestConfiguration(): Boolean =
             TEST_CONFIGURATION_PREFIXES.any { prefix -> name.startsWith(prefix) }
@@ -163,8 +161,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
         private const val UI_STATE_SOURCES: String = "**/*UiState.kt"
         private const val KOTLIN_SOURCES: String = "**/*.kt"
         private val TEST_SOURCE_SETS: List<String> =
-            listOf("test*/**", "androidTest*/**", "commonTest/**", "androidHostTest/**", "androidDeviceTest/**") +
-                IOS_TEST_SOURCE_SETS.map { sourceSet -> "$sourceSet/**" }
+            listOf("test*/**", "androidTest*/**", "commonTest/**", "androidHostTest/**", "androidDeviceTest/**")
         private const val SQLDELIGHT_DIRECTORY: String = "src/commonMain/sqldelight"
         private const val MIGRATION_SOURCES: String = "**/*.sqm"
         private const val SNAPSHOT_SOURCES: String = "*.db"
@@ -180,7 +177,6 @@ class QualityGateConventionPlugin : Plugin<Project> {
 
         val KMP_GATE_TASKS: Set<String> = setOf(
             "compileAndroidMain",
-            "compileKotlinIosSimulatorArm64",
             "testAndroidHostTest",
         )
 

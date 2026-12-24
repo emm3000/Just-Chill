@@ -1,6 +1,6 @@
 [versions]
 activityCompose = "1.13.0"
-# SQLDelight: gradle plugin + all four drivers/extensions share this version.
+# SQLDelight: gradle plugin + all three drivers/extensions share this version.
 sqldelight = "2.4.1"
 composeBom = "2026.09.00"
 coreKtx = "1.19.1"
@@ -32,8 +32,6 @@ screenshot = "0.0.1-alpha16"
 composeRulesDetekt = "0.6.8"
 supabaseBom = "3.9.0"
 ktorClientOkhttp = "3.6.1"
-# SKIE: the Swift surface of :shared's JustChillKit (ADR 024). Its releases track Kotlin, so a Kotlin bump waits on one.
-skie = "0.10.16"
 
 # okio — the SHA-256 behind the backup integrity check. The Kotlin common stdlib has no digest, and
 # okio's `ByteString.sha256()` needs no provider setup on either target, so it replaces the
@@ -112,14 +110,10 @@ supabase-postgrest-kt = { module = "io.github.jan-tennert.supabase:postgrest-kt"
 # version must never be pinned here, or a BOM bump would split the supabase-kt modules apart.
 supabase-storage-kt = { module = "io.github.jan-tennert.supabase:storage-kt" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktorClientOkhttp" }
-# iOS engine — pinned to the same Ktor version as the OkHttp (Android) engine.
-ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktorClientOkhttp" }
 # TEST ONLY. Lets a host test drive a real SupabaseClient whose transport is scripted, which is the
 # only way to prove what the auth provider does to the local session under a given network outcome.
-# Same Ktor version as the two engines above on purpose — a split would resolve two Ktor versions.
+# Same Ktor version as the engine above on purpose — a split would resolve two Ktor versions.
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktorClientOkhttp" }
-# iOS SQLDelight driver — same SQLDelight version as the Android driver.
-sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 # okio — :core:database only, for `ByteString.sha256()` on the backup payload. See the version note.
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 
@@ -166,4 +160,3 @@ android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 android-compose-screenshot = { id = "com.android.compose.screenshot", version.ref = "screenshot" }
-skie = { id = "co.touchlab.skie", version.ref = "skie" }
