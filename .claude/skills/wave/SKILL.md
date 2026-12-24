@@ -2,7 +2,7 @@
 name: wave
 description: "Trigger: /wave, levantar wave, abrir peers, dispatch wave, lanzar sesiones. Boot one Warp pane per ticket and dispatch each ticket to its peer session."
 argument-hint: <issue numbers>
-allowed-tools: Bash(gh:*) Bash(scripts/justchill-wave:*) Bash(git worktree:*) ListAgents SendMessage Read
+allowed-tools: Bash(gh:*) Bash(scripts/justchill-wave:*) Bash(scripts/justchill-merge:*) Bash(scripts/justchill-wave-close:*) Bash(scripts/justchill-orphans:*) Bash(git worktree:*) ListAgents SendMessage Read
 license: Apache-2.0
 metadata:
   author: "emm3000"
@@ -50,7 +50,7 @@ Every row is a bet; the thresholds that move a row up or down live in `docs/agen
 2. Classify each ticket with the table. The table binds: deviate only with a one-line reason stated in the plan, never silently. Tell the owner the plan in one line per ticket: `@<name> #<n> <model>:<effort>`, before booting anything.
 3. Run `scripts/justchill-wave <name>:<model>:<effort> ...` once with every ticket.
 4. Poll `ListAgents` until every pane name is listed, at most 60 seconds.
-5. Send each peer one dispatch built from the playbook checklist: issue, docs to read, branch `<type>/<n>-<slug>`, its worktree `.claude/worktrees/<name>` under the main checkout, the acceptance-criteria line, the gate (`scripts/justchill-ci` after every push, before `gh pr create`), TDD or visual check per the table, `Closes #<n>`, no merge, reply with the PR URL, the autonomy paragraph and the reporting rule from the playbook checklist, the time sentence for rows 1-2, and every comment that clarifies or rescopes the body, quoted or pointed at. Ask for `notify_when_idle`.
+5. Send each peer one dispatch carrying every item of the playbook's Dispatch prompt checklist, the autonomy paragraph included, on branch `<type>/<n>-<slug>` in its worktree `.claude/worktrees/<name>` under the main checkout, with TDD or the visual check per the table. `docs/agents/peer.md` is the first thing it reads; restate nothing that file already says. Ask for `notify_when_idle`.
 6. Report to the owner in one or two lines: peers booted, tickets dispatched.
 
 ## Output Contract
@@ -60,6 +60,8 @@ Return the list `@<name> #<n> <model>:<effort>` and nothing else until a peer re
 ## References
 
 - `docs/agents/multi-session.md` — dispatch checklist, isolation, review cycle.
+- `docs/agents/peer.md` — the one playbook a peer reads.
 - `docs/agents/dispatch-log.md` — the outcomes per table row.
 - `scripts/justchill-wave` — Warp tab config generator.
 - `scripts/justchill-session` — `claude -w` launcher; `.worktreeinclude` lists the gitignored files each worktree gets.
+- `scripts/justchill-merge`, `scripts/justchill-wave-close`, `scripts/justchill-orphans` — merge the reviewed SHA and log it, close one peer, list what closed cycles left behind; their use is the playbook's Between tickets.
