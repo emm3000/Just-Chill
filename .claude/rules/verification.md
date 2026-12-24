@@ -9,7 +9,8 @@ Pick the evidence from the whole change: staged, unstaged and new files, or the 
 
 | Changed area | Required evidence |
 |---|---|
-| Kotlin, Swift, a resource or a build file | `./gradlew qualityGate assembleDevDebug` before the commit; `scripts/justchill-ci` on the pushed head before the PR |
+| Kotlin, a resource or a build file | `./gradlew qualityGate assembleDevDebug` before the commit; `scripts/justchill-ci` on the pushed head before the PR |
+| `iosApp/**` | The `xcodebuild` build and the `swift-format` lint in `iosApp/CLAUDE.md`, Build, before the commit; no Gradle gate compiles Swift. A change under `Theme/` also owes `scripts/ios-token-drift` |
 | A use case, a mapper, a ViewModel rule | The host-test task the module's `CLAUDE.md` names, with the new rule's red run quoted |
 | A ViewModel or a `UiState` | The row above; the purity check in `architecture.md` prints nothing |
 | A repository, a data source, a Koin module | The leak check in `architecture.md` returns nothing; `./gradlew :androidApp:testDevDebugUnitTest`, which runs `AppGraphKoinTest`. A binding that suite cannot see (`androidApp/CLAUDE.md`, Testing) is opened on a device |
@@ -30,7 +31,7 @@ A diff outside the first row owes no local Gradle run before the commit. Its PR 
 
 ## Reporting
 
-- Run the checks after the last edit. A result counts only while its inputs are unchanged, and `UP-TO-DATE` or `FROM-CACHE` on a test task is not a run (root `CLAUDE.md`, Commands).
+- Run the checks after the last edit. A result counts only while its inputs are unchanged. A cached gate is a valid gate; a quoted red or green run of a test is not one when its task says `UP-TO-DATE` or `FROM-CACHE` (root `CLAUDE.md`, Commands).
 - Report each command, its exit code and the decisive line. A command that did not start, a missing tool or an absent device is **not run**, never passed.
 - A failure outside the change is reported as found. It is never fixed in silence and never used to shrink the scope.
 - That the change works, that it was reviewed and that it may be committed are three facts. Report each one.
