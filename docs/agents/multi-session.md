@@ -31,7 +31,7 @@ One GitHub issue of `emm3000/Just-Chill` labelled `ready-for-agent`. The label v
 - Fable is for architecture and design decisions only: identity, tokens, component rules, mockups, visual judgment, a new ADR, an adversarial audit, an ambiguous triage, and diagnosing a peer that failed the same ticket twice. Reviews, implementation and doc checks go to Opus or Sonnet, with one exception: a downward pilot on row 3 may run `fable:low` (see `docs/agents/dispatch-log.md` for the thresholds).
 - `model` is explicit on every Agent call: the parameter overrides an agent's frontmatter `model:`, and omitting it silently runs the definition or session default. The Agent tool overrides `model` only; effort comes from the agent file's frontmatter when it has an `effort:` line, otherwise from the session, so a review that must run at a different effort gets its own agent file.
 - A session cannot see its own reasoning effort; `ListAgents` does not show it, and asking a session returns a guess.
-- Skill routing: an unknown-cause bug gets `mattpocock-skills:diagnosing-bugs` first; reading legwork goes to `mattpocock-skills:research`; a diff that is not a PR gets `mattpocock-skills:code-review`; an architecture or domain decision loads `mattpocock-skills:domain-modeling`.
+- Skill routing is root `CLAUDE.md`, Skill routing.
 
 ## Slicing and waves
 

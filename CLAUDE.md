@@ -41,6 +41,7 @@ Manual capture of income and spending in soles, in under fifteen seconds per mov
 
 These bind on every change, including a new file created before any Kotlin has been read.
 
+- **Readable by a human with no AI.** A person opens the tree and finds where a thing lives, what a file is for and where a new thing goes. A path that misleads blocks review. The test: `.claude/rules/principles.md`, the tree test.
 - **No comments.** No KDoc, no `//`, no banners, no commented-out code. The code explains itself or it gets renamed. Three narrow exceptions in `.claude/rules/kotlin-style.md`.
 - **Explicit types** on every property and local `val` / `var`, and the supertype when the abstraction is what matters. Omit only when the right-hand side is a constructor call that already names the type.
 - **Only the repo's atoms** (`:core:ui`'s `core/ui/atoms/`) in feature screens. Never a raw Material3 control. See `.claude/rules/ui-components.md`.
@@ -48,11 +49,11 @@ These bind on every change, including a new file created before any Kotlin has b
 - **`:core:domain` stays pure Kotlin.** If it needs to reach outward, invert with an interface in `:core:domain`. Failure modes extend sealed `DomainException`, never a new exception type.
 - **Dates take an injected `Clock` and `TimeZone`, no defaults.**
 - **Rebuild, never adapt.** When existing code, config or structure does not fit the target architecture, replace it with a clean implementation. No shims, wrappers or compatibility patches over legacy.
-- **`./gradlew qualityGate assembleDevDebug` green** before every commit. `qualityGate` is the gate; its task list is the `qualityGate` task `description`, never a prose copy.
+- **`./gradlew qualityGate assembleDevDebug` green** before every commit that touches Kotlin, Swift, a resource or a build file. `qualityGate` is the gate; its task list is the `qualityGate` task `description`, never a prose copy.
 - **Every route the nav host can push is `@Serializable`.** The crash is on process-death restore only, invisible to the compiler; `RouteSerializationTest` is the net.
 - **A `CREATE TABLE` change ships its three artifacts**: the `.sq` edit, the `N.sqm`, the `databases/(N+1).db`, plus an instrumented test per starting version. See `.claude/rules/sqldelight.md`.
 - **English for every identifier; Spanish only in user-facing values**, addressing the reader as tú, never vos.
-- **Never add `Co-Authored-By`** from Claude, Anthropic or any AI assistant to a commit message; a hook blocks it. Conventional commits, linear history. Never push `trunk` without being asked, with one exception: the orchestrator pushes the docs-only commits that close a wave (the dispatch log) on its own, as Gema does.
+- **Never add `Co-Authored-By`** or any AI attribution to a commit, a PR, an issue or a comment; a hook blocks it (`scripts/justchill-trailer-check`). Conventional commits, linear history. Never push `trunk` without being asked, with one exception: the orchestrator pushes the docs-only commits that close a wave (the dispatch log) on its own, as Gema does.
 
 ## Detailed rules
 
@@ -61,9 +62,11 @@ Path-scoped, loaded when matching files are touched:
 | File | Covers |
 |---|---|
 | `.claude/rules/architecture.md` | Layer boundaries, dependency inversion, use-case admission, errors, the MVI contract, Koin, routes |
-| `.claude/rules/naming.md` | Uncle Bob, official Kotlin, naming patterns by layer, English identifiers |
-| `.claude/rules/kotlin-style.md` | Explicit types, comment policy, Kotlin idioms, complexity limits, Compose sizing |
-| `.claude/rules/principles.md` | YAGNI, KISS, SOLID with its tests, DRY with its caveat, what is rejected |
+| `.claude/rules/naming.md` | Uncle Bob, official Kotlin, files and packages, naming patterns by layer, English identifiers |
+| `.claude/rules/kotlin-style.md` | Explicit types, comment policy, Kotlin idioms, what production forbids, complexity limits, Compose sizing |
+| `.claude/rules/principles.md` | Readability and its tree test, flat control flow, YAGNI, KISS, SOLID with its tests, DRY with its caveat, what is rejected |
+| `.claude/rules/testing.md` | What a test proves, fakes first, ViewModel tests |
+| `.claude/rules/verification.md` | The evidence each changed area owes, and how to report it |
 | `.claude/rules/ui-components.md` | The atoms iron rule, which token to reach for and why |
 | `.claude/rules/sqldelight.md` | Schema changes: the three artifacts a migration ships, the migration test |
 | `.claude/rules/github-workflows.md` | CI, the gate's definition, pinned actions, the release upload |
@@ -80,11 +83,13 @@ Kotlin, Jetpack Compose, Navigation 3, Koin, SQLDelight 2, supabase-kt with Ktor
 
 - `scripts/justchill-ci` — runs `CI=true ./gradlew qualityGate assembleDevDebug`, then the iOS leg (the `swift-format` lint, `iosApp/CLAUDE.md`'s `xcodebuild` build, `scripts/ios-token-drift`, and the Kotlin/Native suites `:core:database:iosSimulatorArm64Test :shared:iosSimulatorArm64Test` on a booted `justchill-ios27`), on a clean, pushed HEAD and posts the `local-gate` status PRs require, `failure` if either fails; `--dry-run` prints it instead.
 - `scripts/ios-token-drift` — diffs `iosApp/JustChill/Theme/` against `:core:ui`'s tokens (colours, spacing, radii, the 17 type roles, colour and icon ids) and checks every mapped SF Symbol on the host; prints per-side counts, exits 1 on drift.
+- `scripts/justchill-merge`, `scripts/justchill-wave-close`, `scripts/justchill-orphans` — merge a reviewed SHA and log it, close one peer, list what closed peers left behind; each takes `--dry-run`. Their use: `docs/agents/multi-session.md`, Between tickets.
+- `scripts/test-justchill-*` — the tests of those scripts and of the attribution hook, outside the gate.
 - `./gradlew qualityGate` — the gate CI runs, defined in `QualityGateConventionPlugin.kt`; its `qualityGate` task `description` is the task list. `ConventionPluginTest`'s gate constants pin the per-module closure only.
 - `./gradlew detekt` — the lint the gate runs on every module (ADR 018), one config in `config/detekt/detekt.yml` and no baseline. Locally it rewrites formatting in place; with `CI=true` it reports it instead, and that is how CI fails on it.
 - `./gradlew assembleDevDebug` — dev debug build; `assembleProdRelease` for the release.
 - `./gradlew :androidApp:validateDevDebugScreenshotTest` — the capture pad's screenshot matrix (`@PreviewWindowEdges`), on the gate; `updateDevDebugScreenshotTest --rerun` re-renders the references after an intended visual change. It lives in `:androidApp` because the screenshot plugin does not support KMP modules (ADR 024 Decision 5). Update never deletes a stale PNG: clear `androidApp/src/screenshotTestDevDebug/reference/` first when a cell is renamed or dropped.
-- `./gradlew test` — every Android module's host tests; per module `:<module>:testDebugUnitTest`, and `:androidApp:testDevDebugUnitTest` for the MockK ViewModel suite. A KMP module's host tests run under `:<module>:testAndroidHostTest`, which `test` never reaches and the gate names; `rg -l justchill.kmp -g "{core,feature}/*/build.gradle.kts" -g "shared/build.gradle.kts"` lists those modules.
+- `./gradlew test` — every Android module's host tests; per module `:<module>:testDebugUnitTest`, and `:androidApp:testDevDebugUnitTest` for the MockK ViewModel suite. A KMP module's host tests run under `:<module>:testAndroidHostTest`, which `test` never reaches and the gate names; `rg -l justchill.kmp -g "{core,feature}/*/build.gradle.kts" -g "shared/build.gradle.kts" .` lists those modules.
 - `./gradlew :core:database:connectedAndroidDeviceTest` — the migration suite, on `justchill-api36`. `docs/agents/multi-session.md` `## Isolation: emulators` holds the pool split.
 - Test tasks go `UP-TO-DATE` or `FROM-CACHE` across sessions: `--rerun-tasks` re-runs every task in the invocation, `--no-build-cache` stops a stale cache hit.
 
@@ -105,6 +110,15 @@ JUnit4, MockK, `kotlinx-coroutines-test`, plain `kotlin.test` where it suffices.
 If a doc contradicts the current code, the code wins and the doc gets updated afterwards.
 
 ## Agent skills
+
+### Skill routing
+
+Load the skill before the work starts:
+
+- An unknown-cause bug: `mattpocock-skills:diagnosing-bugs`. New or changed behavior: `mattpocock-skills:tdd`.
+- An architecture or domain decision, an ADR, a `CONTEXT.md` term: `mattpocock-skills:domain-modeling`.
+- A plan to stress-test before it is ticketed: `mattpocock-skills:grilling`. Reading legwork: `mattpocock-skills:research`.
+- A diff that is not a PR: `mattpocock-skills:code-review`. Editing a skill, a rule, an agent or this file: `mattpocock-skills:writing-for-agents`.
 
 ### Issue tracker
 
@@ -127,4 +141,4 @@ Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/
 
 ### Multi-session orchestration
 
-Playbook for the writer/reviewer loop and for dispatching to parallel peer sessions. Read it before dispatching any ticket. See `docs/agents/multi-session.md`.
+The orchestrator reads `docs/agents/multi-session.md` before dispatching any ticket; a dispatched peer reads `docs/agents/peer.md` instead.
