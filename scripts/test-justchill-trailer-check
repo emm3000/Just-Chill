@@ -11,6 +11,8 @@ footer='Generated with [Claude Code](https://claude.com/claude-code)'
 printf 'feat: x\n\n%s\n' "$trailer" >"$work/bad.txt"
 printf 'Closes #1\n\n%s\n' "$footer" >"$work/bad body.md"
 printf 'feat: x\n' >"$work/good.txt"
+mkdir "$work/sub"
+cp "$work/bad.txt" "$work/sub/only.txt"
 
 failures=0
 total=0
@@ -56,6 +58,44 @@ blocked "a body read by cat" "gh pr create --title x --body \"\$(cat bad.txt)\""
 blocked "an api field read from a file" "gh api repos/a/b/issues -F body=@bad.txt"
 blocked "a body on stdin" "gh pr create --title x --body-file - < bad.txt"
 
+blocked "a message file behind bundled flags" "git commit -aF bad.txt"
+blocked "a message file after a change of folder" "cd sub && git commit -F only.txt"
+blocked "a message file in the folder git -C names" "git -C sub commit -F only.txt"
+blocked "a message read by cat after a change of folder" "cd sub && git commit -m \"\$(cat only.txt)\""
+blocked "a body piped from a file" "cat bad.txt | gh pr create --title x --body-file -"
+blocked "a body piped from a file it cannot find" "cd sub && cat only.txt | gh pr create --title x --body-file -"
+blocked "a message file that does not exist" "git commit -F nowhere.txt"
+blocked "a body file after a title full of separators" "gh pr create --title 'a & b; c | d' --body-file nowhere.md"
+blocked "a trailer behind a quoted git option" "git -c user.name=\"A B\" commit -m '$trailer'"
+blocked "a trailer behind --git-dir" "git --git-dir .git commit -m '$trailer'"
+blocked "a trailer after a line continuation" "git \\
+  commit -m '$trailer'"
+blocked "a footer posted through the api with a method" "gh api -X POST repos/a/b/issues --input - <<'EOF'
+{\"body\": \"$footer\"}
+EOF"
+
+allowed "a read-only api call that looks for the trailer" "gh api repos/a/b/commits --jq '.[] | select(.commit.message | test(\"$trailer\"))'"
+allowed "a pull request query that names a write" "gh pr list --search '$trailer create' --json number"
+allowed "a fixed-string search beside a commit" "rg -F 'a|b' docs && git commit -m 'feat: x'"
+allowed "a field separator beside a commit" "awk -F '\t' '{ print \$1 }' rows.tsv && git commit -m 'feat: x'"
+allowed "a commit about file flags" "git commit -m 'docs: explain rg -F pattern and --file name'"
+allowed "a forced tag" "git tag -f v1.0"
+allowed "an attached message" "git commit -mFix"
+allowed "a heredoc message" "git commit -m \"\$(cat <<'EOF'
+feat: x
+
+It's done; \"quoted\" & piped | text.
+EOF
+)\""
+allowed "a clean message on stdin" "git commit -F - <<'EOF'
+feat: x
+EOF"
+allowed "an absolute message file" "git commit -F $work/good.txt"
+allowed "an absolute message file written by the same command" "printf 'feat: x' > $work/new.txt && git commit -F $work/new.txt"
+allowed "a message file named by a variable" "git commit -F \"\$message\""
+allowed "a placeholder in a doc" "printf '%s' x > notes.md # then gh pr merge <n> --rebase"
+allowed "a typed api field" "gh api repos/a/b/issues -f title=x -F milestone=3"
+allowed "a look at a file beside a commit" "cat bad.txt && git commit -m 'feat: x'"
 allowed "a plain commit" "git commit -m 'feat: x'"
 allowed "a clean message file" "git commit -F good.txt"
 allowed "a clean pull request" "gh pr create --title x --body 'Closes #1'"
@@ -65,8 +105,6 @@ allowed "a search for the trailer" "git log --grep='Co-Authored-By: Claude'"
 allowed "a search in files" "rg -n 'Co-Authored-By: Claude' docs"
 allowed "a doc that quotes the trailer" "printf '%s' '$trailer' > notes.md"
 allowed "a build" "./gradlew qualityGate assembleDevDebug"
-allowed "a missing message file" "git commit -F nowhere.txt"
-allowed "a message file named by a variable" "git commit -F \"\$message\""
 allowed "a view of a pull request" "gh pr view 7 --json body"
 allowed "an empty command" ""
 
@@ -79,6 +117,17 @@ total=$((total + 1))
 got=0
 printf 'not json' | /usr/bin/timeout -k 1 5 "$hook" >/dev/null 2>&1 || got=$?
 [ "$got" -eq 0 ] || { echo "FAIL: lets unrelated input through: exit $got"; failures=$((failures + 1)); }
+
+large() {
+  local name=$1 text=$2
+  while [ "${#text}" -lt 200000 ]; do text="$text$text"; done
+  allowed "a large command of $name" "git commit -m 'feat: x' && printf '%s' \"$text\" > page.html"
+  allowed "a large unquoted command of $name" "git commit -m 'feat: x' && echo $text"
+}
+large "tags" '<div class=a> text </div> '
+large "flags" 'cat f -F x --file y '
+large "continuations" 'word \
+'
 
 echo "$((total - failures))/$total passed"
 [ "$failures" -eq 0 ]
