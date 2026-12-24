@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2034
+set -euo pipefail
+
+source_scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap '/bin/rm -r "$work"' EXIT
+
+reviewed=1111111111111111111111111111111111111111
+moved=2222222222222222222222222222222222222222
+failures=0
+total=0
+
+check() {
+  total=$((total + 1))
+  if ! eval "$2"; then
+    echo "FAIL: $1"
+    sed 's/^/    /' "$work/output"
+    failures=$((failures + 1))
+  fi
+}
+
+mkdir -p "$work/bin"
+cat >"$work/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+echo "gh $*" >>"$STUB_DIR/calls"
+case "$1 $2" in
+  'pr merge') sed 's/"state": "OPEN"/"state": "MERGED"/' "$STUB_DIR/view.json" >"$STUB_DIR/view.next" && mv "$STUB_DIR/view.next" "$STUB_DIR/view.json" ;;
+  'pr view') if [[ $* == *--jq* ]]; then jq -r .state "$STUB_DIR/view.json"; else jq . "$STUB_DIR/view.json"; fi ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$work/bin/gh"
+
+row() { echo "| #$1 | #$2 | $3 | $4 | $5 | $6 | $7 | $8 | $9 |"; }
+
+sandbox() {
+  local rows=$1 number
+  repo="$work/repo-$total"
+  STUB_DIR="$work/stub-$total"
+  export STUB_DIR
+  mkdir -p "$repo/scripts" "$repo/docs/agents" "$repo/.claude/worktrees/queue" "$STUB_DIR"
+  : >"$STUB_DIR/calls"
+  cp "$source_scripts/justchill-merge" "$repo/scripts/"
+  cat >"$repo/scripts/justchill-wave-close" <<'STUB'
+#!/usr/bin/env bash
+echo "close $*" >>"$STUB_DIR/calls"
+exit "${CLOSE_EXIT:-0}"
+STUB
+  chmod +x "$repo/scripts/justchill-wave-close"
+  log="$repo/docs/agents/dispatch-log.md"
+  {
+    printf '# Dispatch log\n\n## Summary\n\nTotals.\n\n'
+    echo '| Row | Model:effort | PRs | MERGE | FIX FIRST checklist | FIX FIRST judgment | FIX FIRST spec | Review overturned | Nudges |'
+    echo '|---|---|---|---|---|---|---|---|---|'
+    echo '| 1 | sonnet:low | 12 | 10 | 1 | 1 | 0 | 0 | 0 |'
+    echo '| 2 | sonnet:medium | 47 | 22 | 12 | 10 | 3 | - | - |'
+    echo '| 4 | opus:high | 56 | 30 | 16 | 7 | 3 | 1 | 0 |'
+    printf '\n## Recent\n\nLast 20.\n\n'
+    echo '| PR | Issue | Row | Model:effort | First review | Cause | Review | Nudges | Minutes |'
+    echo '|---|---|---|---|---|---|---|---|---|'
+    [ -z "${FIRST_ROW:-}" ] || echo "$FIRST_ROW"
+    for ((number = 1; number <= rows; number++)); do
+      row "$((600 + number))" "$((500 + number))" 1 sonnet:low MERGE - ok 0 10
+    done
+    printf '\n## Changes\n\n- 2026-10-01: a note.\n'
+  } >"$log"
+  git -C "$repo" init -q
+  git -C "$repo" -c user.name=t -c user.email=t@example.com add .
+  git -C "$repo" -c user.name=t -c user.email=t@example.com commit -qm base
+}
+
+pull_request() {
+  jq -n --arg state "$1" --arg head "$2" --arg gate "$3" --argjson issues "$4" '{
+    state: $state, headRefOid: $head,
+    statusCheckRollup: (if $gate == "" then [] else [{context: "local-gate", state: $gate}] end),
+    closingIssuesReferences: ($issues | map({number: .}))}' >"$STUB_DIR/view.json"
+}
+
+merge() {
+  status=0
+  PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 30 "$repo/scripts/justchill-merge" "$@" >"$work/output" 2>&1 || status=$?
+}
+
+unchanged() { git -C "$repo" diff --quiet; }
+called() { rg -q -F -- "$1" "$STUB_DIR/calls"; }
+logged() { rg -q -F -- "$1" "$log"; }
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "merges a reviewed green head" '[ "$status" -eq 0 ]'
+check "pins the merge to the reviewed SHA" 'called "gh pr merge 701 --rebase --match-head-commit $reviewed"'
+check "logs the row with the issue the PR closes" 'logged "| #701 | #700 | 2 | opus:high | MERGE | - | ok | 0 | 12 |"'
+check "keeps the sections after the table" '[ "$(tail -1 "$log")" = "- 2026-10-01: a note." ]'
+check "closes the peer after logging" 'called "close queue"'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses a PR that already has a row" '[ "$status" -eq 1 ] && rg -q "already has a row" "$work/output"'
+
+sandbox 3
+pull_request OPEN "$moved" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses a head the review never read" '[ "$status" -eq 1 ] && ! called "pr merge" && ! called close && unchanged'
+
+for gate in FAILURE PENDING ''; do
+  sandbox 3
+  pull_request OPEN "$reviewed" "$gate" '[700]'
+  merge 701 "$reviewed" queue 2 opus:high merge 0 12
+  check "refuses a local-gate that is '${gate:-missing}'" '[ "$status" -eq 1 ] && ! called "pr merge" && ! called close && unchanged'
+done
+
+sandbox 3
+pull_request CLOSED "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses a closed PR" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged'
+
+for issues in '[]' '[700, 702]'; do
+  sandbox 3
+  pull_request OPEN "$reviewed" SUCCESS "$issues"
+  merge 701 "$reviewed" queue 2 opus:high merge 0 12
+  check "refuses a PR that closes $issues" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged'
+done
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge --dry-run 701 "$reviewed" queue 2 opus:high judgment 1 12
+check "a dry run merges, logs and closes nothing" '[ "$status" -eq 0 ] && ! called "pr merge" && called "close --dry-run queue" && unchanged'
+check "a dry run prints the row" 'rg -q -F "| #701 | #700 | 2 | opus:high | FIX FIRST | judgment | ok | 1 | 12 |" "$work/output"'
+
+sandbox 3
+pull_request MERGED "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "logs and closes a PR merged by a run that stopped halfway" '[ "$status" -eq 0 ] && ! called "pr merge" && logged "| #701 |" && called "close queue"'
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+CLOSE_EXIT=1 merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "says the PR is merged and logged when the close refuses" '[ "$status" -eq 1 ] && logged "| #701 |" && rg -q "merged and logged" "$work/output"'
+
+sandbox 20
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "keeps twenty rows and folds the oldest" '[ "$(rg -c "^\| #" "$log")" -eq 20 ] && ! logged "| #601 |" && logged "| 1 | sonnet:low | 13 | 11 | 1 | 1 | 0 | 0 | 0 |"'
+
+sandbox 0
+FIRST_ROW=$(row 599 499 4 opus:high "FIX FIRST" spec overturned 2 27) sandbox 20
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "folds a cause, an overturned review and the nudges" 'logged "| 4 | opus:high | 57 | 30 | 16 | 7 | 4 | 2 | 2 |"'
+
+FIRST_ROW=$(row 599 499 3 opus:high MERGE - ok 1 27) sandbox 20
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "opens a Summary line in row order for a model with none" \
+  '[ "$(rg -A1 -F "| 2 | sonnet:medium |" "$log" | tail -1)" = "| 3 | opus:high | 1 | 1 | 0 | 0 | 0 | 0 | 1 |" ]'
+
+FIRST_ROW=$(row 599 499 2 sonnet:medium MERGE - ok 1 27) sandbox 20
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "starts an unmeasured column at zero" 'logged "| 2 | sonnet:medium | 48 | 23 | 12 | 10 | 3 | 0 | 1 |"'
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge --overturned 701 "$reviewed" queue 2 opus:high spec 0 12
+check "logs an overturned review" 'logged "| #701 | #700 | 2 | opus:high | FIX FIRST | spec | overturned | 0 | 12 |"'
+
+usage() {
+  local name=$1
+  shift
+  sandbox 1
+  pull_request OPEN "$reviewed" SUCCESS '[700]'
+  merge "$@"
+  check "refuses $name" '[ "$status" -eq 64 ] && [ ! -s "$STUB_DIR/calls" ] && unchanged'
+}
+usage "a short SHA" 701 1111111 queue 2 opus:high merge 0 12
+usage "a row the table lacks" 701 "$reviewed" queue 5 opus:high merge 0 12
+usage "an unknown model" 701 "$reviewed" queue 2 gpt:high merge 0 12
+usage "an unknown outcome" 701 "$reviewed" queue 2 opus:high fine 0 12
+usage "an overturned MERGE" --overturned 701 "$reviewed" queue 2 opus:high merge 0 12
+usage "a missing argument" 701 "$reviewed" queue 2 opus:high merge 0
+usage "a peer name that is a path" 701 "$reviewed" ../queue 2 opus:high merge 0 12
+
+echo "$((total - failures))/$total passed"
+[ "$failures" -eq 0 ]

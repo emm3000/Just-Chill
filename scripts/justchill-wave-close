@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+usage() {
+  echo "usage: scripts/justchill-wave-close [--dry-run] <peer>" >&2
+  exit 64
+}
+
+refuse() {
+  echo "refused, nothing removed: $1" >&2
+  exit 1
+}
+
+dry_run=0
+if [ "${1:-}" = --dry-run ]; then
+  dry_run=1
+  shift
+fi
+[ $# -eq 1 ] || usage
+peer=$1
+[[ $peer =~ ^[a-z0-9][a-z0-9-]*$ ]] || usage
+
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+worktrees=$(git -C "$scripts" worktree list --porcelain)
+main=$(awk 'NR == 1 { print substr($0, 10) }' <<<"$worktrees")
+worktree="$main/.claude/worktrees/$peer"
+awk -v line="worktree $worktree" '$0 == line { found = 1 } END { exit !found }' <<<"$worktrees" ||
+  refuse "no worktree at $worktree"
+case $(pwd -P)/ in
+  "$worktree"/*) refuse "run it from outside $worktree" ;;
+esac
+
+pending=$(git -C "$worktree" status --porcelain --untracked-files=all)
+[ -z "$pending" ] || refuse "uncommitted work in $worktree:"$'\n'"$pending"
+
+landed() {
+  local name=$1 tip=$2 merged
+  if git -C "$main" merge-base --is-ancestor "$tip" refs/remotes/origin/trunk; then
+    return 0
+  fi
+  [ -n "$name" ] || return 1
+  merged=$(cd "$main" && gh pr list --head "$name" --state merged --json headRefOid --jq '.[].headRefOid') ||
+    refuse "GitHub did not say whether $name was merged"
+  awk -v tip="$tip" '$0 == tip { found = 1 } END { exit !found }' <<<"$merged"
+}
+
+current=$(git -C "$worktree" symbolic-ref -q --short HEAD || true)
+case $current in
+  trunk | assets | assets/*) refuse "$worktree has $current checked out, which no close deletes" ;;
+  '') landed '' "$(git -C "$worktree" rev-parse HEAD)" || refuse "$worktree holds detached commits no merged PR carries" ;;
+esac
+branches=()
+for branch in "$current" "worktree-$peer"; do
+  [ -n "$branch" ] || continue
+  [ "$branch" != "${branches[0]:-}" ] || continue
+  tip=$(git -C "$main" rev-parse -q --verify "refs/heads/$branch") || continue
+  landed "$branch" "$tip" || refuse "$branch is at $tip, which no merged PR carries"
+  branches+=("$branch")
+done
+
+inside_worktree() {
+  { lsof -a -d cwd -Fpcn +c 0 2>/dev/null || true; } | awk -v root="$worktree" '
+    /^p/ { pid = substr($0, 2) }
+    /^c/ { name = substr($0, 2) }
+    /^n/ {
+      path = substr($0, 2)
+      if (path != root && index(path, root "/") != 1) next
+      if (name != "adb" && name != "netsimd") print pid "\t" name
+    }'
+}
+
+processes=$(inside_worktree)
+
+ancestor=$$
+while [ "${ancestor:-0}" -gt 1 ]; do
+  awk -F '\t' -v pid="$ancestor" '$1 == pid { found = 1 } END { exit found }' <<<"$processes" ||
+    refuse "this session itself runs inside $worktree"
+  ancestor=$(ps -o ppid= -p "$ancestor" | tr -d ' ')
+done
+
+while read -r pid; do
+  [ -n "$pid" ] || continue
+  folder=$({ lsof -a -p "$pid" -d cwd -Fn 2>/dev/null || true; } | awk '/^n/ { print substr($0, 2) }')
+  [[ $folder/ == "$main"/* && $folder/ != "$worktree"/* ]] || continue
+  refuse "the session $peer (pid $pid) does not run inside $worktree: end it with kill $pid, then run this again"
+done <<<"$(ps -axo pid=,command= | awk -v name="$peer" '
+  {
+    command = $2
+    sub(/.*\//, "", command)
+    if (command != "claude") next
+    for (i = 3; i < NF; i++) if (($i == "-n" || $i == "-w") && $(i + 1) == name) { print $1; next }
+  }')"
+
+if [ "$dry_run" -eq 1 ]; then
+  while IFS=$'\t' read -r pid name; do
+    [ -z "$pid" ] || echo "would stop $name (pid $pid)"
+  done <<<"$processes"
+  echo "would remove worktree $worktree"
+  for branch in ${branches[@]+"${branches[@]}"}; do
+    echo "would delete branch $branch, here and on origin"
+  done
+  exit 0
+fi
+
+while IFS=$'\t' read -r pid name; do
+  [ -n "$pid" ] || continue
+  kill "$pid" 2>/dev/null || continue
+  echo "stopped $name (pid $pid)"
+done <<<"$processes"
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  processes=$(inside_worktree)
+  [ -n "$processes" ] || break
+  [ "$attempt" -lt 10 ] || refuse "still running after 10 s:"$'\n'"$processes"
+  sleep 1
+done
+
+git -C "$main" worktree unlock "$worktree" 2>/dev/null || true
+git -C "$main" worktree remove "$worktree"
+echo "removed worktree $worktree"
+
+for branch in ${branches[@]+"${branches[@]}"}; do
+  tip=$(git -C "$main" rev-parse "refs/heads/$branch")
+  git -C "$main" branch -q -D "$branch"
+  echo "deleted branch $branch"
+  remote_tip=$(git -C "$main" ls-remote origin "refs/heads/$branch" | awk '{ print $1 }')
+  if [ "$remote_tip" = "$tip" ]; then
+    git -C "$main" push -q origin --delete "$branch"
+    echo "deleted $branch on origin"
+  elif [ -n "$remote_tip" ]; then
+    echo "kept $branch on origin: it moved to $remote_tip" >&2
+  fi
+done
+
+"$scripts/justchill-orphans" || echo "$peer is closed; the orphans above are left to settle"

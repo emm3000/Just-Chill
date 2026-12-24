@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+dry_run=0
+case $* in
+  '') ;;
+  --dry-run) dry_run=1 ;;
+  *)
+    echo "usage: scripts/justchill-orphans [--dry-run]" >&2
+    exit 64 ;;
+esac
+
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+porcelain=$(git -C "$scripts" worktree list --porcelain)
+main=$(awk 'NR == 1 { print substr($0, 10) }' <<<"$porcelain")
+found=0
+
+report() {
+  echo "orphan: $1"
+  found=1
+}
+
+if [ "$dry_run" -eq 0 ]; then
+  git -C "$main" fetch -q --prune origin || echo "orphans: git fetch failed, remote branches may be stale" >&2
+fi
+
+cwds=$({ lsof -a -d cwd -Fpcn +c 0 2>/dev/null || true; } | awk '
+  /^p/ { pid = substr($0, 2) }
+  /^c/ { name = substr($0, 2) }
+  /^n/ { print pid "\t" name "\t" substr($0, 2) }')
+sessions=$(ps -axo pid=,command= | awk '
+  {
+    command = $2
+    sub(/.*\//, "", command)
+    if (command != "claude") next
+    for (i = 3; i < NF; i++) if ($i == "-n" || $i == "-w") print $1 "\t" $(i + 1)
+  }')
+
+is_live() {
+  awk -F '\t' -v root="$1" '$3 == root || index($3, root "/") == 1 { found = 1 } END { exit !found }' <<<"$cwds" ||
+    awk -F '\t' -v name="${1##*/}" -v main="$main" '
+      FNR == NR { if ($3 == main || index($3, main "/") == 1) here[$1] = 1; next }
+      $2 == name && ($1 in here) { found = 1 }
+      END { exit !found }' <(printf '%s\n' "$cwds") <(printf '%s\n' "$sessions")
+}
+
+is_registered() {
+  awk -v line="worktree $1" '$0 == line { found = 1 } END { exit !found }' <<<"$porcelain"
+}
+
+while read -r path; do
+  [ -n "$path" ] && [ "$path" != "$main" ] || continue
+  is_live "$path" || report "worktree $path has no session"
+done <<<"$(awk '/^worktree / { print substr($0, 10) }' <<<"$porcelain")"
+
+for folder in "$main"/.claude/worktrees/*/; do
+  folder=${folder%/}
+  [ -d "$folder" ] || continue
+  is_registered "$folder" || report "folder $folder is not a worktree"
+done
+
+while IFS=$'\t' read -r branch track path; do
+  [ -n "$branch" ] && [ -z "$path" ] || continue
+  if [ "$track" = '[gone]' ]; then
+    report "branch $branch, gone on origin"
+  elif [[ $branch == worktree-* ]]; then
+    report "branch $branch, its worktree is gone"
+  fi
+done <<<"$(git -C "$main" for-each-ref --format='%(refname:short)%09%(upstream:track)%09%(worktreepath)' refs/heads |
+  awk -F '\t' '{ print $1 "\t" ($2 == "" ? "-" : $2) "\t" $3 }')"
+
+strays=$(git -C "$main" for-each-ref --format='%(refname)' refs/remotes | awk '!/^refs\/remotes\/origin\//')
+[ -z "$strays" ] ||
+  report "$(awk 'END { print NR }' <<<"$strays") refs outside origin, such as $(awk 'NR == 1' <<<"$strays")"
+
+while IFS=$'\t' read -r pid name path; do
+  [[ $path == "$main"/.claude/worktrees/* ]] || continue
+  [ ! -d "$path" ] || continue
+  [ "$name" != adb ] && [ "$name" != netsimd ] || continue
+  report "process $pid ($name) in missing $path"
+done <<<"$cwds"
+
+while IFS=$'\t' read -r pid name megabytes cpu; do
+  [ -n "$pid" ] || continue
+  report "heavy process $pid ($name, $megabytes MB, cpu $cpu) in $(awk -F '\t' -v pid="$pid" '$1 == pid { print $3 }' <<<"$cwds")"
+done <<<"$(ps -axo pid=,ppid=,rss=,time=,ucomm= | awk '
+  function is_script_host(name) { return name ~ /^(sh|bash|zsh|node|[Pp]ython[0-9.]*)$/ }
+  function seconds(time,    parts, count, i, total) {
+    count = split(time, parts, ":")
+    for (i = 1; i <= count; i++) total = total * 60 + parts[i]
+    return total
+  }
+  { parent[$1] = $2; rss[$1] = $3; cpu[$1] = $4; name[$1] = $5 }
+  END {
+    for (pid in parent) {
+      if (!is_script_host(name[pid]) || (rss[pid] < 1048576 && seconds(cpu[pid]) < 300)) continue
+      ancestor = parent[pid]
+      for (depth = 0; depth < 64 && ancestor != 1 && is_script_host(name[ancestor]); depth++) ancestor = parent[ancestor]
+      if (ancestor == 1) print pid "\t" name[pid] "\t" int(rss[pid] / 1024) "\t" cpu[pid]
+    }
+  }')"
+
+[ "$found" -eq 1 ] || echo "orphans: none"
+exit "$found"

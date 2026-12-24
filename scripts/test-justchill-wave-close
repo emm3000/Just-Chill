@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2034
+set -euo pipefail
+
+source_scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+work=$(cd "$(mktemp -d)" && pwd -P)
+started=()
+
+cleanup() {
+  local pid
+  for pid in ${started[@]+"${started[@]}"}; do
+    kill "$pid" 2>/dev/null || true
+  done
+  /bin/rm -r "$work"
+}
+trap cleanup EXIT
+
+failures=0
+total=0
+
+check() {
+  total=$((total + 1))
+  if ! eval "$2"; then
+    echo "FAIL: $1"
+    sed 's/^/    /' "$work/output"
+    failures=$((failures + 1))
+  fi
+}
+
+mkdir -p "$work/bin"
+cat >"$work/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+[ "${GH_FAILS:-0}" -eq 0 ] || exit 1
+[ "$1 $2 $3" = 'pr list --head' ] || exit 1
+cat "$STUB_DIR/merged-${4//\//_}" 2>/dev/null || true
+STUB
+chmod +x "$work/bin/gh"
+
+in_repo() { git -C "$repo" -c user.name=t -c user.email=t@example.com "$@"; }
+in_peer() { git -C "$worktree" -c user.name=t -c user.email=t@example.com "$@"; }
+
+sandbox() {
+  repo="$work/repo-$total"
+  STUB_DIR="$work/stub-$total"
+  worktree="$repo/.claude/worktrees/queue"
+  export STUB_DIR
+  mkdir -p "$STUB_DIR"
+  git init -q --bare "$work/origin-$total.git"
+  git init -q -b trunk "$repo"
+  mkdir "$repo/scripts"
+  cp "$source_scripts/justchill-wave-close" "$source_scripts/justchill-orphans" "$repo/scripts/"
+  printf '.claude/worktrees/\nsupabase.properties\nbuild/\n' >"$repo/.gitignore"
+  in_repo add .
+  in_repo commit -qm base
+  in_repo remote add origin "$work/origin-$total.git"
+  in_repo push -q -u origin trunk
+  in_repo worktree add -q -b worktree-queue "$worktree" origin/trunk
+  in_repo worktree lock "$worktree"
+  in_peer switch -q -c feat/1-queue origin/trunk
+  echo work >"$worktree/work.txt"
+  echo secret >"$worktree/supabase.properties"
+  in_peer add work.txt
+  in_peer commit -qm "feat: work"
+  in_peer push -q -u origin feat/1-queue
+  tip=$(in_peer rev-parse HEAD)
+}
+
+merged() { echo "$tip" >"$STUB_DIR/merged-feat_1-queue"; }
+
+run_in() {
+  local folder=$1
+  shift
+  (cd "$folder" && exec "$@") >/dev/null 2>&1 &
+  last=$!
+  started+=("$last")
+  disown "$last"
+}
+
+close_peer() {
+  status=0
+  (cd "${from:-$work}" && PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 60 "$repo/scripts/justchill-wave-close" "$@") >"$work/output" 2>&1 || status=$?
+}
+
+alive() { kill -0 "$1" 2>/dev/null; }
+has_branch() { in_repo show-ref --verify --quiet "refs/heads/$1"; }
+on_origin() { [ -n "$(in_repo ls-remote origin "refs/heads/$1")" ]; }
+untouched() { [ -d "$worktree" ] && has_branch feat/1-queue && has_branch worktree-queue && on_origin feat/1-queue; }
+
+sandbox
+merged
+in_repo push -q origin origin/trunk:refs/heads/assets
+run_in "$worktree" sleep 60
+inside=$last
+run_in "$repo" sleep 60
+outside=$last
+sleep 1
+close_peer --dry-run queue
+check "a dry run changes nothing" '[ "$status" -eq 0 ] && untouched && alive "$inside"'
+check "a dry run names the process it would stop" 'rg -q "would stop sleep \(pid $inside\)" "$work/output"'
+close_peer queue
+check "closes a merged peer" '[ "$status" -eq 0 ] && [ ! -d "$worktree" ]'
+check "deletes both branches and the remote one" '! has_branch feat/1-queue && ! has_branch worktree-queue && ! on_origin feat/1-queue'
+check "keeps trunk and assets on origin" 'on_origin trunk && on_origin assets'
+check "stops the process inside the worktree" '! alive "$inside"'
+check "leaves a process outside the worktree alone" 'alive "$outside"'
+
+sandbox
+merged
+echo more >"$worktree/new.txt"
+run_in "$worktree" sleep 60
+inside=$last
+sleep 1
+close_peer queue
+check "refuses an untracked file" '[ "$status" -eq 1 ] && untouched && alive "$inside" && rg -q "new.txt" "$work/output"'
+
+sandbox
+merged
+echo changed >"$worktree/work.txt"
+close_peer queue
+check "refuses a modified file" '[ "$status" -eq 1 ] && untouched'
+
+sandbox
+run_in "$worktree" sleep 60
+inside=$last
+sleep 1
+close_peer queue
+check "refuses a branch with no merged PR" '[ "$status" -eq 1 ] && untouched && alive "$inside"'
+
+sandbox
+merged
+echo later >"$worktree/later.txt"
+in_peer add later.txt
+in_peer commit -qm "feat: later"
+close_peer queue
+check "refuses a commit made after the merged head" '[ "$status" -eq 1 ] && untouched'
+
+sandbox
+merged
+GH_FAILS=1 close_peer queue
+check "refuses when GitHub does not answer" '[ "$status" -eq 1 ] && untouched'
+
+sandbox
+merged
+in_repo switch -q worktree-queue 2>/dev/null || true
+in_repo update-ref refs/heads/worktree-queue "$(in_repo commit-tree 'HEAD^{tree}' -p HEAD -m stray)"
+close_peer queue
+check "refuses unmerged commits on the worktree's own branch" '[ "$status" -eq 1 ] && untouched'
+
+sandbox
+merged
+in_peer switch -q --detach
+echo loose >"$worktree/loose.txt"
+in_peer add loose.txt
+in_peer commit -qm "feat: loose"
+close_peer queue
+check "refuses detached commits" '[ "$status" -eq 1 ] && untouched'
+
+sandbox
+merged
+from="$worktree" close_peer queue
+check "refuses to run from inside the worktree" '[ "$status" -eq 1 ] && untouched'
+
+sandbox
+merged
+run_in "$repo" bash -c 'exec -a claude bash -c "for i in {1..60}; do sleep 1; done" -n queue'
+session=$last
+sleep 1
+close_peer queue
+check "refuses while the peer's session runs in the main checkout" '[ "$status" -eq 1 ] && untouched && alive "$session" && rg -q "pid $session" "$work/output"'
+
+sandbox
+merged
+mkdir "$work/another-repo"
+run_in "$work/another-repo" bash -c 'exec -a claude bash -c "for i in {1..60}; do sleep 1; done" -n queue'
+stranger=$last
+sleep 1
+close_peer queue
+check "leaves a session of the same name in another repo alone" '[ "$status" -eq 0 ] && alive "$stranger" && [ ! -d "$worktree" ]'
+
+sandbox
+merged
+run_in "$worktree" bash -c 'exec -a claude bash -c "for i in {1..60}; do sleep 1; done" -n queue'
+session=$last
+sleep 1
+close_peer queue
+check "ends the peer's session inside the worktree" '[ "$status" -eq 0 ] && ! alive "$session" && [ ! -d "$worktree" ]'
+
+sandbox
+merged
+run_in "$worktree" bash -c 'trap "" TERM; for i in {1..40}; do sleep 1; done'
+stubborn=$last
+sleep 1
+close_peer queue
+check "removes nothing while a process ignores the stop" '[ "$status" -eq 1 ] && untouched && alive "$stubborn"'
+kill -9 "$stubborn" 2>/dev/null || true
+
+sandbox
+merged
+git clone -q "$work/origin-$((total)).git" "$work/other-$total" 2>/dev/null
+git -C "$work/other-$total" switch -q feat/1-queue
+git -C "$work/other-$total" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m "feat: elsewhere"
+git -C "$work/other-$total" push -q origin feat/1-queue
+close_peer queue
+check "keeps a remote branch that moved past the merged head" '[ "$status" -eq 0 ] && [ ! -d "$worktree" ] && on_origin feat/1-queue'
+
+sandbox
+close_peer nobody
+check "refuses a peer with no worktree" '[ "$status" -eq 1 ] && untouched'
+for name in '' '../queue' '-x' 'Queue'; do
+  close_peer "$name"
+  check "refuses the peer name '$name'" '[ "$status" -eq 64 ] && untouched'
+done
+
+echo "$((total - failures))/$total passed"
+[ "$failures" -eq 0 ]

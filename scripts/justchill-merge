@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+usage() {
+  echo "usage: scripts/justchill-merge [--dry-run] [--overturned] <pr> <reviewed sha> <peer> <row> <model:effort> <merge|checklist|judgment|spec> <nudges> <minutes>" >&2
+  exit 64
+}
+
+refuse() {
+  echo "refused: $1" >&2
+  exit 1
+}
+
+dry_run=0
+review=ok
+while [ $# -gt 0 ]; do
+  case $1 in
+    --dry-run) dry_run=1; shift ;;
+    --overturned) review=overturned; shift ;;
+    -*) usage ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 8 ] || usage
+pr=$1 sha=$2 peer=$3 row=$4 model=$5 outcome=$6 nudges=$7 minutes=$8
+
+[[ $pr =~ ^[1-9][0-9]*$ ]] || usage
+[[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "the reviewed SHA is the full 40 characters pr-reviewer reports" >&2; exit 64; }
+[[ $peer =~ ^[a-z0-9][a-z0-9-]*$ ]] || usage
+[[ $row =~ ^[1-4]$ ]] || usage
+[[ $model =~ ^(haiku|sonnet|opus|fable):(low|medium|high|xhigh|max)$ ]] || usage
+[[ $nudges =~ ^[0-9]+$ && $minutes =~ ^[0-9]+$ ]] || usage
+case $outcome in
+  merge)
+    verdict=MERGE cause=-
+    [ "$review" = ok ] || { echo "only a FIX FIRST can be overturned" >&2; exit 64; } ;;
+  checklist | judgment | spec) verdict='FIX FIRST' cause=$outcome ;;
+  *) usage ;;
+esac
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+cd "$repo"
+log=docs/agents/dispatch-log.md
+[ -f "$log" ] || refuse "no $log in $repo"
+
+if awk -v key="| #$pr |" 'index($0, key) == 1 { found = 1 } END { exit !found }' "$log" ||
+  [ -n "$(git log -1 --format=%h -S"| #$pr | " -- "$log")" ]; then
+  refuse "#$pr already has a row in $log"
+fi
+
+view=$(gh pr view "$pr" --json state,headRefOid,statusCheckRollup,closingIssuesReferences)
+state=$(jq -r .state <<<"$view")
+head=$(jq -r .headRefOid <<<"$view")
+gate=$(jq -r '[.statusCheckRollup[] | select(.context == "local-gate") | .state] | if . == [] then "missing" else join(",") end' <<<"$view")
+issue=$(jq -r '[.closingIssuesReferences[].number] | join(",")' <<<"$view")
+
+case $state in
+  OPEN | MERGED) ;;
+  *) refuse "#$pr is $state" ;;
+esac
+[ "$head" = "$sha" ] || refuse "#$pr is at $head, but the review read $sha: review the new head"
+[ "$gate" = SUCCESS ] || refuse "local-gate is $gate on $sha: the peer runs scripts/justchill-ci"
+[[ $issue =~ ^[0-9]+$ ]] || refuse "#$pr must close exactly one issue, and it closes: ${issue:-none}"
+
+entry="| #$pr | #$issue | $row | $model | $verdict | $cause | $review | $nudges | $minutes |"
+next_log=$(mktemp)
+trap 'rm -f "$next_log"' EXIT
+ENTRY=$entry python3 -I -c '
+import os, sys
+
+lines = open(sys.argv[1]).read().split("\n")
+
+
+def cells(line):
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def table(heading):
+    start = next(i for i in range(lines.index(heading), len(lines)) if lines[i].startswith("|---")) + 1
+    end = start
+    while lines[end].startswith("| "):
+        end += 1
+    return start, end
+
+
+def fold(row):
+    _, _, tier, model, verdict, cause, review, nudges, _ = cells(row)
+    start, end = table("## Summary")
+    at = next((i for i in range(start, end) if cells(lines[i])[:2] == [tier, model]), None)
+    if at is None:
+        at = next((i for i in range(start, end) if cells(lines[i])[0] > tier), end)
+        lines.insert(at, f"| {tier} | {model} | 0 | 0 | 0 | 0 | 0 | 0 | 0 |")
+    counts = cells(lines[at])
+
+    def add(column, amount):
+        counts[column] = str((0 if counts[column] == "-" else int(counts[column])) + amount)
+
+    add(2, 1)
+    add(3 if verdict == "MERGE" else {"checklist": 4, "judgment": 5, "spec": 6}[cause], 1)
+    if review != "-":
+        add(7, int(review == "overturned"))
+        add(8, int(nudges))
+    lines[at] = "| " + " | ".join(counts) + " |"
+
+
+_, end = table("## Recent")
+lines.insert(end, os.environ["ENTRY"])
+while True:
+    start, end = table("## Recent")
+    if end - start <= 20:
+        break
+    fold(lines.pop(start))
+sys.stdout.write("\n".join(lines))
+' "$log" >"$next_log"
+
+if [ "$dry_run" -eq 1 ]; then
+  if [ "$state" = OPEN ]; then echo "would merge #$pr at $sha"; else echo "#$pr is merged already"; fi
+  echo "would log $entry"
+  if [ -d "$(git worktree list --porcelain | awk 'NR == 1 { print substr($0, 10) }')/.claude/worktrees/$peer" ]; then
+    scripts/justchill-wave-close --dry-run "$peer"
+  fi
+  exit 0
+fi
+
+if [ "$state" = OPEN ]; then
+  gh pr merge "$pr" --rebase --match-head-commit "$sha"
+  state=$(gh pr view "$pr" --json state --jq .state)
+  [ "$state" = MERGED ] || refuse "GitHub reports #$pr as $state after the merge: nothing logged, nothing closed"
+fi
+cp "$next_log" "$log"
+echo "logged $entry"
+scripts/justchill-wave-close "$peer" ||
+  { echo "#$pr is merged and logged; run scripts/justchill-wave-close $peer once the above is settled" >&2; exit 1; }
