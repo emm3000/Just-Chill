@@ -63,9 +63,17 @@ blocked "a message file after a change of folder" "cd sub && git commit -F only.
 blocked "a message file in the folder git -C names" "git -C sub commit -F only.txt"
 blocked "a message read by cat after a change of folder" "cd sub && git commit -m \"\$(cat only.txt)\""
 blocked "a body piped from a file" "cat bad.txt | gh pr create --title x --body-file -"
-blocked "a body piped from a file it cannot find" "cd sub && cat only.txt | gh pr create --title x --body-file -"
-blocked "a message file that does not exist" "git commit -F nowhere.txt"
-blocked "a body file after a title full of separators" "gh pr create --title 'a & b; c | d' --body-file nowhere.md"
+blocked "a body piped from a file after a change of folder" "cd sub && cat only.txt | gh pr create --title x --body-file -"
+blocked "a body file after a title full of separators" "gh pr create --title 'a & b; c | d' --body-file bad.txt"
+blocked "a body file inside a substitution" "url=\$(gh pr create --title x --body-file $work/bad.txt)"
+blocked "a quoted body file inside a substitution" "url=\$(gh pr create --title x --body-file '$work/bad.txt')"
+blocked "a body file inside a quoted substitution" "url=\"\$(gh pr create --title x --body-file $work/bad.txt)\""
+blocked "a message file inside a subshell" "(cd sub && git commit -F $work/bad.txt)"
+blocked "a relative message file inside a subshell" "(cd sub && git commit -F only.txt)"
+blocked "a body file behind a bundled draft flag" "gh pr create -dF $work/bad.txt"
+blocked "a message file attached to its flag" "git commit -F$work/bad.txt"
+blocked "a message file after a body of several lines" "gh pr comment 5 --body 'a
+b' && git commit -F $work/bad.txt -m x"
 blocked "a trailer behind a quoted git option" "git -c user.name=\"A B\" commit -m '$trailer'"
 blocked "a trailer behind --git-dir" "git --git-dir .git commit -m '$trailer'"
 blocked "a trailer after a line continuation" "git \\
@@ -79,6 +87,14 @@ allowed "a pull request query that names a write" "gh pr list --search '$trailer
 allowed "a fixed-string search beside a commit" "rg -F 'a|b' docs && git commit -m 'feat: x'"
 allowed "a field separator beside a commit" "awk -F '\t' '{ print \$1 }' rows.tsv && git commit -m 'feat: x'"
 allowed "a commit about file flags" "git commit -m 'docs: explain rg -F pattern and --file name'"
+allowed "a clean message file inside a subshell" "(git commit -F good.txt)"
+allowed "a message of several lines that names a file flag" "git commit -m 'docs: x
+
+The hook reads git commit -F msg.txt now'"
+allowed "a message file git will not find" "git commit -F nowhere.txt"
+allowed "a script that holds a commit with a relative file" "python3 - <<'EOF'
+print('git commit -F relative.txt')
+EOF"
 allowed "a forced tag" "git tag -f v1.0"
 allowed "an attached message" "git commit -mFix"
 allowed "a heredoc message" "git commit -m \"\$(cat <<'EOF'

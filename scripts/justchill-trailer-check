@@ -15,49 +15,55 @@ cwd=$(jq -r '.cwd // empty' <<<"$input") || block "jq could not read the hook in
 
 flat=$(awk '{ if (sub(/\\$/, " ")) printf "%s", $0; else print }' <<<"$command")
 
-start='(^|[^[:alnum:]_./-]|/)'
-quoted='"([^"\\]|\\.)*"|'\''[^'\'']*'\'
-word="([^[:space:];&|\"']|$quoted)+"
-git_option="(-[Cc]|--(git-dir|work-tree|namespace|config-env))[[:space:]]+$word|-$word"
-git_write="${start}git([[:space:]]+($git_option))*[[:space:]]+(commit|commit-tree|tag|merge|notes)([[:space:]]|$)"
-gh_write="${start}gh[[:space:]]+([^;&|]*[[:space:]])?(create|edit|comment|review|merge|close)([[:space:]]|$)"
-api_input="(-X|--method)[[:space:]=]*[\"']?(POST|PUT|PATCH|DELETE)|-[fF]|--(field|raw-field|input)[[:space:]=]"
-api_write="${start}gh([[:space:]]+$word)*[[:space:]]+api([[:space:]]+$word)*[[:space:]]+($api_input)"
-write="$git_write|$gh_write|$api_write"
-grep -qE -e "$write" <<<"$flat" || exit 0
+start='(^|[^[:alnum:]_.-])'
+git_write="${start}git[[:space:]]([^;&|]*[[:space:]])?(commit|commit-tree|tag|merge|notes)([[:space:]]|$)"
+gh_write="${start}gh[[:space:]]([^;&|]*[[:space:]])?(create|edit|comment|review|merge|close)([[:space:]]|$)"
+api_input="(-X|--method)[[:space:]=]*[\"']?(POST|PUT|PATCH|DELETE)|-F|--(field|raw-field|input)[[:space:]=]"
+api_write="${start}gh[[:space:]]([^;&|]*[[:space:]])?api[[:space:]]([^;&|]*[[:space:]])?($api_input)"
+grep -qiE -e "$git_write|$gh_write|$api_write" <<<"$flat" || exit 0
 
-has_attribution() {
-  local trailer='co-authored-by['\''"[:space:]]*[:=]|claude-session[[:space:]]*:'
-  local footer='generated[[:space:]]+(with|by)[[:space:]]+\[?(claude|anthropic|codex|copilot|chatgpt|gemini|cursor)'
-  local address='noreply@anthropic\.com|claude\.com/claude-code|claude\.ai/code/session'
-  [[ $1 =~ $trailer || $1 =~ $footer || $1 =~ $address ]]
+trailer='co-authored-by['\''"[:space:]]*[:=]|claude-session[[:space:]]*:'
+footer='generated[[:space:]]+(with|by)[[:space:]]+\[?(claude|anthropic|codex|copilot|chatgpt|gemini|cursor)'
+address='noreply@anthropic\.com|claude\.com/claude-code|claude\.ai/code/session'
+attribution="$trailer|$footer|$address"
+reason="AI attribution is forbidden in commits, PRs, issues and comments (CLAUDE.md). Remove it and run again"
+! grep -qiE -e "$attribution" <<<"$command" || block "$reason"
+
+file_flag='(-[A-Za-z]*F|--(file|body-file|notes-file|input))'
+words=$(
+  sed -E 's/cat[[:space:]]+([^[:space:];&|]+)[[:space:]]*\|/ --file \1 /g; s/\$\(cat[[:space:]]/ --file /g; s/[<@]/ --file /g' <<<"$flat" |
+    tr "\"'\`(){};|&=" ' '
+)
+files=$(
+  awk -v flag="^$file_flag\$" '
+    {
+      for (i = 1; i <= NF; i++) {
+        if (after_flag && $i !~ /^-/) print $i
+        after_flag = $i ~ flag
+        if (!after_flag && $i ~ /^-[A-Za-z]*F/) { sub(/^-[A-Za-z]*F/, "", $i); print $i }
+      }
+    }' <<<"$words" | sort -u
+  grep -oE -e "${file_flag}[[:space:]=]*(\"[^\"]+\"|'[^']+')" <<<"$flat" | sed -E "s/^[^\"']*[\"']//; s/[\"']$//" | sort -u || true
+)
+folders=$(awk '{ for (i = 1; i <= NF; i++) { if (after_cd) print $i; after_cd = $i ~ /^(cd|pushd|-C)$/ } }' <<<"$words" | sort -u)
+
+check() {
+  [ -f "$1" ] || return 0
+  ! grep -qiE -e "$attribution" -- "$1" || block "$reason: $1"
 }
 
-reason="AI attribution is forbidden in commits, PRs, issues and comments (CLAUDE.md). Remove it and run again"
-! has_attribution "$command" || block "$reason"
-
-piped="cat[[:space:]]+${word}[[:space:]]*\|"
-calls=$(grep -oE -e "$quoted|$start(${piped}[[:space:]]*)?(git|gh)([[:space:]]+$word)+" <<<"$flat" |
-  grep -vE "^[\"']" | grep -E -e "$write" || true)
-file_flag='(-[aeinopqsvz]*F|--(file|body-file|notes-file|input|field))[[:space:]=]*'
-files=$(
-  grep -oE -e "$quoted|[[:space:]]$file_flag$word|<[[:space:]]*$word|$piped" <<<"$calls" |
-    grep -vE "^[\"']" | sed -E "s/^[[:space:]]$file_flag//; s/^(<|cat)[[:space:]]*//; s/[[:space:]]*\|$//" || true
-  grep -oE '\$\((cat[[:space:]]|<)[[:space:]]*["'\'']?[^[:space:]"'\'')]+' <<<"$calls" |
-    sed -E 's/^\$\((cat|<)[[:space:]]*//' || true
-)
-while read -r path; do
-  [[ $path != *=@* ]] || path=${path#*=@}
-  path=${path#[\"\']}
-  path=${path%[\"\']}
-  case $path in
-    '' | - | *=* | *\$* | *\`* | *\> | [\<\(]*) continue ;;
-  esac
-  path=${path/#\~/$HOME}
-  if [[ $path != /* ]]; then
-    path="$cwd/$path"
-    [ -f "$path" ] || block "it cannot read the message file $path. Pass an absolute path"
+while read -r file; do
+  [ -n "$file" ] || continue
+  file=${file/#\~/$HOME}
+  if [[ $file == /* ]]; then
+    check "$file"
+    continue
   fi
-  [ -f "$path" ] || continue
-  ! has_attribution "$(<"$path")" || block "$reason: $path"
+  check "$cwd/$file"
+  while read -r folder; do
+    [ -n "$folder" ] || continue
+    folder=${folder/#\~/$HOME}
+    [[ $folder == /* ]] || folder="$cwd/$folder"
+    check "$folder/$file"
+  done <<<"$folders"
 done <<<"$files"
