@@ -44,13 +44,25 @@ cd "$repo"
 log=docs/agents/dispatch-log.md
 [ -f "$log" ] || refuse "no $log in $repo"
 
+logged=0
 if awk -v key="| #$pr |" 'index($0, key) == 1 { found = 1 } END { exit !found }' "$log" ||
   [ -n "$(git log -1 --format=%h -S"| #$pr | " -- "$log")" ]; then
-  refuse "#$pr already has a row in $log"
+  logged=1
 fi
 
-view=$(gh pr view "$pr" --json state,headRefOid,statusCheckRollup,closingIssuesReferences)
+worktrees=$(git worktree list --porcelain)
+worktree="$(awk 'NR == 1 { print substr($0, 10) }' <<<"$worktrees")/.claude/worktrees/$peer"
+peer_open=0
+peer_branch=
+if awk -v line="worktree $worktree" '$0 == line { found = 1 } END { exit !found }' <<<"$worktrees"; then
+  peer_open=1
+  peer_branch=$(git -C "$worktree" symbolic-ref -q --short HEAD || true)
+fi
+
+view=$(gh pr view "$pr" --json state,baseRefName,headRefName,headRefOid,statusCheckRollup,closingIssuesReferences)
 state=$(jq -r .state <<<"$view")
+base=$(jq -r .baseRefName <<<"$view")
+branch=$(jq -r .headRefName <<<"$view")
 head=$(jq -r .headRefOid <<<"$view")
 gate=$(jq -r '[.statusCheckRollup[] | select(.context == "local-gate") | .state] | if . == [] then "missing" else join(",") end' <<<"$view")
 issue=$(jq -r '[.closingIssuesReferences[].number] | join(",")' <<<"$view")
@@ -59,9 +71,18 @@ case $state in
   OPEN | MERGED) ;;
   *) refuse "#$pr is $state" ;;
 esac
+[ "$base" = trunk ] || refuse "#$pr targets $base, not trunk"
 [ "$head" = "$sha" ] || refuse "#$pr is at $head, but the review read $sha: review the new head"
 [ "$gate" = SUCCESS ] || refuse "local-gate is $gate on $sha: the peer runs scripts/justchill-ci"
 [[ $issue =~ ^[0-9]+$ ]] || refuse "#$pr must close exactly one issue, and it closes: ${issue:-none}"
+if [ "$peer_open" -eq 1 ]; then
+  [ "$peer_branch" = "$branch" ] || refuse "#$pr comes from $branch, but $peer is on ${peer_branch:-a detached commit}"
+elif [ "$state" = OPEN ]; then
+  refuse "no worktree at $worktree, so $peer is not the author of #$pr"
+fi
+if [ "$logged" -eq 1 ]; then
+  [ "$state" = MERGED ] && [ "$peer_open" -eq 1 ] || refuse "#$pr already has a row in $log"
+fi
 
 entry="| #$pr | #$issue | $row | $model | $verdict | $cause | $review | $nudges | $minutes |"
 next_log=$(mktemp)
@@ -115,9 +136,11 @@ sys.stdout.write("\n".join(lines))
 ' "$log" >"$next_log"
 
 if [ "$dry_run" -eq 1 ]; then
-  if [ "$state" = OPEN ]; then echo "would merge #$pr at $sha"; else echo "#$pr is merged already"; fi
-  echo "would log $entry"
-  if [ -d "$(git worktree list --porcelain | awk 'NR == 1 { print substr($0, 10) }')/.claude/worktrees/$peer" ]; then
+  [ "$logged" -eq 1 ] || echo "would log $entry"
+  if [ "$state" = OPEN ]; then
+    echo "would merge #$pr at $sha and close $peer"
+  elif [ "$peer_open" -eq 1 ]; then
+    echo "#$pr is merged already"
     scripts/justchill-wave-close --dry-run "$peer"
   fi
   exit 0
@@ -128,7 +151,13 @@ if [ "$state" = OPEN ]; then
   state=$(gh pr view "$pr" --json state --jq .state)
   [ "$state" = MERGED ] || refuse "GitHub reports #$pr as $state after the merge: nothing logged, nothing closed"
 fi
-cp "$next_log" "$log"
-echo "logged $entry"
+if [ "$logged" -eq 0 ]; then
+  cp "$next_log" "$log"
+  echo "logged $entry"
+fi
+if [ "$peer_open" -eq 0 ]; then
+  echo "$peer has no worktree: nothing to close"
+  exit 0
+fi
 scripts/justchill-wave-close "$peer" ||
-  { echo "#$pr is merged and logged; run scripts/justchill-wave-close $peer once the above is settled" >&2; exit 1; }
+  { echo "#$pr is merged and logged; settle the above and run this again, or scripts/justchill-wave-close $peer" >&2; exit 1; }
