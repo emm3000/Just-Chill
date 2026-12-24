@@ -39,7 +39,8 @@ sandbox() {
   repo="$work/repo-$total"
   STUB_DIR="$work/stub-$total"
   export STUB_DIR
-  mkdir -p "$repo/scripts" "$repo/docs/agents" "$repo/.claude/worktrees/queue" "$STUB_DIR"
+  worktree="$repo/.claude/worktrees/queue"
+  mkdir -p "$repo/scripts" "$repo/docs/agents" "$STUB_DIR"
   : >"$STUB_DIR/calls"
   cp "$source_scripts/justchill-merge" "$repo/scripts/"
   cat >"$repo/scripts/justchill-wave-close" <<'STUB'
@@ -65,14 +66,16 @@ STUB
     done
     printf '\n## Changes\n\n- 2026-10-01: a note.\n'
   } >"$log"
-  git -C "$repo" init -q
+  echo '.claude/worktrees/' >"$repo/.gitignore"
+  git -C "$repo" init -q -b trunk
   git -C "$repo" -c user.name=t -c user.email=t@example.com add .
   git -C "$repo" -c user.name=t -c user.email=t@example.com commit -qm base
+  git -C "$repo" worktree add -q -b feat/700-queue "$worktree"
 }
 
 pull_request() {
-  jq -n --arg state "$1" --arg head "$2" --arg gate "$3" --argjson issues "$4" '{
-    state: $state, headRefOid: $head,
+  jq -n --arg state "$1" --arg head "$2" --arg gate "$3" --argjson issues "$4" --arg branch "${5:-feat/700-queue}" --arg base "${6:-trunk}" '{
+    state: $state, headRefOid: $head, headRefName: $branch, baseRefName: $base,
     statusCheckRollup: (if $gate == "" then [] else [{context: "local-gate", state: $gate}] end),
     closingIssuesReferences: ($issues | map({number: .}))}' >"$STUB_DIR/view.json"
 }
@@ -94,8 +97,35 @@ check "pins the merge to the reviewed SHA" 'called "gh pr merge 701 --rebase --m
 check "logs the row with the issue the PR closes" 'logged "| #701 | #700 | 2 | opus:high | MERGE | - | ok | 0 | 12 |"'
 check "keeps the sections after the table" '[ "$(tail -1 "$log")" = "- 2026-10-01: a note." ]'
 check "closes the peer after logging" 'called "close queue"'
+git -C "$repo" worktree remove "$worktree"
 merge 701 "$reviewed" queue 2 opus:high merge 0 12
-check "refuses a PR that already has a row" '[ "$status" -eq 1 ] && rg -q "already has a row" "$work/output"'
+check "refuses a PR already merged, logged and closed" '[ "$status" -eq 1 ] && [ "$(rg -c -F "| #701 |" "$log")" -eq 1 ]'
+
+FIRST_ROW=$(row 701 700 2 opus:high MERGE - ok 0 12) sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses an open PR that already has a row" '[ "$status" -eq 1 ] && ! called "pr merge" && ! called close && unchanged'
+
+sandbox 3
+git -C "$repo" worktree add -q -b feat/800-other "$repo/.claude/worktrees/other"
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" other 2 opus:high merge 0 12
+check "refuses a peer that is not on the PR's branch" '[ "$status" -eq 1 ] && ! called "pr merge" && ! called close && unchanged && rg -q "feat/800-other" "$work/output"'
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+merge 701 "$reviewed" nobody 2 opus:high merge 0 12
+check "refuses a peer with no worktree before merging" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged'
+
+sandbox 3
+pull_request MERGED "$reviewed" SUCCESS '[700]' feat/900-else
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses to close the wrong peer for a merged PR" '[ "$status" -eq 1 ] && ! called close && unchanged'
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]' feat/700-queue release
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses a PR that does not target trunk" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged && rg -q "release" "$work/output"'
 
 sandbox 3
 pull_request OPEN "$moved" SUCCESS '[700]'
@@ -124,11 +154,14 @@ done
 sandbox 3
 pull_request OPEN "$reviewed" SUCCESS '[700]'
 merge --dry-run 701 "$reviewed" queue 2 opus:high judgment 1 12
-check "a dry run merges, logs and closes nothing" '[ "$status" -eq 0 ] && ! called "pr merge" && called "close --dry-run queue" && unchanged'
+check "a dry run merges, logs and closes nothing" '[ "$status" -eq 0 ] && ! called "pr merge" && ! called close && unchanged'
 check "a dry run prints the row" 'rg -q -F "| #701 | #700 | 2 | opus:high | FIX FIRST | judgment | ok | 1 | 12 |" "$work/output"'
 
 sandbox 3
 pull_request MERGED "$reviewed" SUCCESS '[700]'
+merge --dry-run 701 "$reviewed" queue 2 opus:high merge 0 12
+check "a dry run on a merged PR lists what the close would remove" '[ "$status" -eq 0 ] && called "close --dry-run queue" && unchanged'
+: >"$STUB_DIR/calls"
 merge 701 "$reviewed" queue 2 opus:high merge 0 12
 check "logs and closes a PR merged by a run that stopped halfway" '[ "$status" -eq 0 ] && ! called "pr merge" && logged "| #701 |" && called "close queue"'
 
@@ -136,13 +169,21 @@ sandbox 3
 pull_request OPEN "$reviewed" SUCCESS '[700]'
 CLOSE_EXIT=1 merge 701 "$reviewed" queue 2 opus:high merge 0 12
 check "says the PR is merged and logged when the close refuses" '[ "$status" -eq 1 ] && logged "| #701 |" && rg -q "merged and logged" "$work/output"'
+: >"$STUB_DIR/calls"
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "a rerun after a refused close only closes" '[ "$status" -eq 0 ] && ! called "pr merge" && called "close queue" && [ "$(rg -c -F "| #701 |" "$log")" -eq 1 ]'
+
+sandbox 3
+pull_request MERGED "$reviewed" SUCCESS '[700]'
+git -C "$repo" worktree remove "$worktree"
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "logs a merged PR whose peer was closed by hand" '[ "$status" -eq 0 ] && logged "| #701 |" && ! called close'
 
 sandbox 20
 pull_request OPEN "$reviewed" SUCCESS '[700]'
 merge 701 "$reviewed" queue 2 opus:high merge 0 12
 check "keeps twenty rows and folds the oldest" '[ "$(rg -c "^\| #" "$log")" -eq 20 ] && ! logged "| #601 |" && logged "| 1 | sonnet:low | 13 | 11 | 1 | 1 | 0 | 0 | 0 |"'
 
-sandbox 0
 FIRST_ROW=$(row 599 499 4 opus:high "FIX FIRST" spec overturned 2 27) sandbox 20
 pull_request OPEN "$reviewed" SUCCESS '[700]'
 merge 701 "$reviewed" queue 2 opus:high merge 0 12
