@@ -25,23 +25,30 @@ Run when the owner invokes `/wave` with one or more issue numbers, or when the o
 
 Rows are ordered by blast radius: how much a mistake breaks and whether a gate catches it. A ticket that matches several rows takes the highest-numbered row that matches. The table lives only here; `docs/agents/dispatch-log.md` records the outcomes per row.
 
-| Row | Work | Model:effort | Extra instruction |
-|---|---|---|---|
-| 1 | `.md` edits, strings, renames, applying a diff already designed; every criterion is a command with empty output | sonnet:low | none: tests and the criteria fail loudly |
-| 2 | Code where the compiler or a test catches the error: one screen, a ViewModel rule, a use case | opus:high | load `mattpocock-skills:tdd` for behavior; visual check on the peer's pool AVD for a screen |
-| 3 | Code on the trap list, where nothing catches the error: a route, a Koin binding, ViewModel purity, an atom default that changes N screens, `.github/` | opus:high | visual check of every affected screen |
-| 4 | Migration, backup/restore, auth, DI graph, cross-module architecture | opus:high | the restore drill in `.claude/rules/sqldelight.md` when the schema moves |
+| Row | Work | Model:effort |
+|---|---|---|
+| 1 | `.md` edits, strings, renames, applying a diff already designed; every criterion is a command with empty output | sonnet:low |
+| 2 | Everything else: screens, ViewModels, use cases, routes, Koin, module and Gradle structure, `.github/`, `scripts/` | opus:medium |
+| 4 | Anything that can lose or expose the owner's data: the schema and its migrations, the snapshot backup and its restore, account deletion, the session store | opus:high |
+
+There is no row 3: it was folded into row 2, and the numbers stay so the log's older counts keep their meaning.
+
+The model does not rise with the risk inside row 2; the evidence does. What a dispatch adds, by the kind of work:
+
+- Behavior: load `mattpocock-skills:tdd`, and quote each new rule's red run in the PR body.
+- A screen: the visual check on the peer's pool AVD.
+- The trap list, where nothing catches the error (a route, a Koin binding, ViewModel purity, an atom default that changes N screens): the visual check of every affected screen, and the leak and purity checks in `.claude/rules/architecture.md`.
+- The gate, a convention plugin or a Gradle file: the `qualityGate --dry-run` task list before and after, with every task that left explained.
+- `.github/` or `scripts/`: what the code may delete and what it must never touch (the owner's checkout, a live peer, another project, `trunk`), and a run that shows both.
+- Row 4: the restore drill in `.claude/rules/sqldelight.md` when the schema moves, and a test from the oldest version the change can meet.
 
 Review tiers, `ticket-writer` and design roles are in `docs/agents/multi-session.md` `## Model and effort` and `## Review cycle`.
 
 Every row is a bet; the thresholds that move a row up or down live in `docs/agents/dispatch-log.md`, and each move gets a note here.
 
-- A module-wide sweep that needs judgment per line (which comment survives, which rationale is a duplicate) takes row 3, opus:medium. Wave #129-#133 ran it on sonnet:medium: all 5 PRs came back FIX FIRST, 3 for judgment (partial sweeps, kept history, repeated rationale).
+- A module-wide sweep that needs judgment per line (which comment survives, which rationale is a duplicate) takes row 2. Wave #129-#133 ran it on sonnet:medium: all 5 PRs came back FIX FIRST, 3 for judgment (partial sweeps, kept history, repeated rationale).
 - A dispatch that names a reference file to model the work on inherits that file's debt, so name its known gaps in the same breath. Wave #208-#220 pointed three tickets at `DeleteCategoryDialog`, whose `val type` carries no explicit type: #223 and #224 both came back FIX FIRST on exactly that line. Raising the row would have been the wrong lesson, because the model was not the cause.
-- Row 2 runs sonnet:high since 2026-09-28. The Summary showed 10 FIX FIRST judgment on 45 row-2 PRs at sonnet:medium, which the raise rule already required; the raise went one effort step, not to Opus, and the log decides whether it holds.
-- Row 2 runs opus:medium since 2026-09-30. Recent held two first-review FIX FIRST judgment on row 2 at sonnet:high (#569; #596 split the report hero on a plain space its own screenshot showed broken); high is the top effort, so the raise moved the model.
-- Row 2 runs opus:high since 2026-10-01. Recent held two first-review FIX FIRST judgment on row 2 at opus:medium (#645 claimed a pixel-identical row its own shots contradicted; #648 added a duplicate TalkBack label); the raise went one effort step, and the log decides whether it holds.
-- Row 3 runs opus:high since 2026-09-29. Recent held two first-review FIX FIRST judgment on row 3 at opus:medium (#519 policy wording, #552 line pitch that ignored each font's own line height), which the raise rule requires; the raise went one effort step, and the log decides whether it holds.
+- Row 2 runs opus:medium since 2026-12-24, rows 2 and 3 of the old table together. The owner approved a pilot on #726, #727 and #728, and all three got MERGE on the first review; the owner's myGame repo runs the same tier. Those three were pure moves, so the first tickets that change behavior are the real test. Two earlier tries at opus:medium ended in FIX FIRST judgment (#645 and #648, then #694). #645 and #694 claimed something their own screenshots did not show, so a row 2 dispatch asks for the output, never the claim.
 
 ## Execution Steps
 
@@ -49,7 +56,7 @@ Every row is a bet; the thresholds that move a row up or down live in `docs/agen
 2. Classify each ticket with the table. The table binds: deviate only with a one-line reason stated in the plan, never silently. Tell the owner the plan in one line per ticket: `@<name> #<n> <model>:<effort>`, before booting anything.
 3. Run `scripts/justchill-wave <name>:<model>:<effort> ...` once with every ticket.
 4. Poll `ListAgents` until every pane name is listed, at most 60 seconds. A name still missing: check `herdr agent list` and report it to the owner instead of dispatching to it.
-5. Send each peer one dispatch carrying every item of the playbook's Dispatch prompt checklist, the autonomy paragraph included, on branch `<type>/<n>-<slug>` in its worktree `.claude/worktrees/<name>` under the main checkout, with TDD or the visual check per the table. `docs/agents/peer.md` is the first thing it reads; restate nothing that file already says. Ask for `notify_when_idle`.
+5. Send each peer one dispatch carrying every item of the playbook's Dispatch prompt checklist, the autonomy paragraph included, on branch `<type>/<n>-<slug>` in its worktree `.claude/worktrees/<name>` under the main checkout, with the evidence its kind of work owes, listed under Decision Gates. `docs/agents/peer.md` is the first thing it reads; restate nothing that file already says. Ask for `notify_when_idle`.
 6. Report to the owner in one or two lines: peers booted, tickets dispatched.
 
 ## Output Contract

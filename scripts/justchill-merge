@@ -28,7 +28,7 @@ pr=$1 sha=$2 peer=$3 row=$4 model=$5 outcome=$6 nudges=$7 minutes=$8
 [[ $pr =~ ^[1-9][0-9]*$ ]] || usage
 [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "the reviewed SHA is the full 40 characters pr-reviewer reports" >&2; exit 64; }
 [[ $peer =~ ^[a-z0-9][a-z0-9-]*$ ]] || usage
-[[ $row =~ ^[1-4]$ ]] || usage
+[[ $row =~ ^[124]$ ]] || usage
 [[ $model =~ ^(haiku|sonnet|opus|fable):(low|medium|high|xhigh|max)$ ]] || usage
 [[ $nudges =~ ^[0-9]+$ && $minutes =~ ^[0-9]+$ ]] || usage
 case $outcome in
