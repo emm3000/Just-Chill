@@ -24,7 +24,7 @@ Measured on 2026-12-24 against trunk `84251e42`.
    waits on owner steps that were never taken (#700).
 3. **Every screen is written twice**, the price ADR 024 booked as "forever".
 4. **The source sets hide the features.** A feature's ViewModel is in `commonMain` and its screen in
-   `androidMain`, so a reader opens two trees to follow one screen. 623 files sit in KMP source sets;
+   `androidMain`, so a reader opens two trees to follow one screen. 628 files sit in KMP source sets;
    24 more are iOS only.
 5. **This is the second removal.** ADR 011 dropped KMP on 2026-08-26 and ADR 024 brought it back 33
    days later, with no condition that said when. That is what this ADR adds.
@@ -38,23 +38,31 @@ Measured on 2026-12-24 against trunk `84251e42`.
 2. **The tag `kmp-ios-final` keeps the way back.** It is on `84251e42`, the last commit whose gate
    still built and tested the iOS app; PR #717 dropped that leg.
 3. **The iOS half is deleted**: `iosApp/`, every `iosMain` and `iosTest`, the Kotlin/Native targets,
-   SKIE, the `JustChillKit` framework, the Ktor darwin engine, `scripts/ios-token-drift`, the Swift rules
-   and the `compileKotlinIosSimulatorArm64` gate leg.
+   SKIE, the `JustChillKit` framework, the Ktor darwin engine and the SQLDelight native driver; in
+   `build-logic`, the Kotlin/Native gate legs, `stageSqlDelightSnapshots`, the simulator test setup
+   and the `swiftPM` filter; `scripts/ios-token-drift`, the Swift rules, and the iOS lines and
+   simulator pool in the agent docs.
 4. **`:core:presentation` stays**, as an Android library. Folding it back into `:core:ui` would move
    files and buy nothing, and it keeps a Compose import in the MVI base a compile error.
    `checkComposeFreeViewModels` covers the feature ViewModels.
-5. **`:core:domain` and `:core:testing` become `kotlin("jvm")`.** No `android.*` resolves in the
-   domain, which is a stronger guard than a review. `:core:testing` follows because a JVM module
-   cannot consume an Android library, and the domain's tests use its fakes.
+5. **`:core:domain` and `:core:testing` become `kotlin("jvm")`, in one PR.** `:core:testing` exposes
+   the domain as `api`, and a JVM module cannot resolve a KMP module that has only an Android
+   target. No `android.*` resolves in the domain, as today. `checkModuleBoundaries` now fails a
+   domain source outside `commonMain`, so that rule changes in the same PR.
 6. **`:shared` dissolves into `:androidApp`**: the Koin modules, the feature wirings, the backup
-   orchestrator and the preference stores. The four `expect` functions become plain functions.
+   orchestrator, the preference stores and their tests. Its two lifecycle `expect` functions become
+   plain functions.
 7. **Every other module is one Android library** with `src/main`, `src/test` and, for the migration
-   suite, `src/androidTest`.
+   suite, `src/androidTest`. The two `expect` functions of `:core:database`, the SQLite exception
+   checks, become plain functions.
 8. **Moves carry no logic.** A conversion PR moves files, edits build files and changes imports.
-   Splitting a screen or renaming a file is another ticket.
+   No package, class or route is renamed. Splitting a screen or renaming a file is another ticket.
 9. **The order is consumer before dependency**, because a `commonMain` cannot resolve a plain Android
    or JVM artifact: the iOS half, `:shared`, the seven features, `:core:backup`, `:core:database`,
-   `:core:presentation`, then `:core:testing` with `:core:domain`.
+   `:core:presentation`, then `:core:testing` with `:core:domain`. A last ticket deletes what nothing
+   uses by then: the three `justchill.kmp.*` plugins, the KMP gate tasks, the `SHARED` module role
+   and the KMP catalog entries. `androidx.lifecycle` replaces the JetBrains ViewModel artifact when
+   `:core:presentation` converts.
 
 ## Consequences
 
@@ -67,15 +75,27 @@ Measured on 2026-12-24 against trunk `84251e42`.
 
 - Coming back means redoing the source-set split on about 600 files and catching the Swift screens up
   with whatever Android became. The tag keeps the starting point, not the work.
-- **A module can stop being tested in silence.** Its host tests move from `testAndroidHostTest` to
-  `testDebugUnitTest`, or `test` for a JVM module. If the new task does not reach `qualityGate`, the
-  gate stays green and runs less. Each conversion PR states the module's test count before and after.
+- **The schema check can go quiet, and it guards the author's data.** `checkSqlDelightSnapshots`
+  reads `src/commonMain/sqldelight` by a hard-coded path and passes when it finds no file, so moving
+  the schema would switch it off with the gate green. The `:core:database` ticket first makes the
+  check fail when a module pins a floor and has no schema files, then moves the path, and quotes the
+  check's report listing every migration and snapshot pair.
+- **A module can stop being tested in silence.** `justchill.android.library` puts
+  `testDebugUnitTest` on the gate, and `:shared`'s tests join `:androidApp:testDevDebugUnitTest`. No
+  JVM convention plugin exists: it is written with `test` on the gate. Each conversion PR states the
+  module's test count before and after.
+- Two guards end. `java.*` resolves in `:core:domain`. In a feature, only `*ViewModel.kt` and
+  `*UiState.kt` stay checked for Compose, where `commonMain` refused it in every file.
 
 ### Unchanged
 
 - The SQLDelight schema, its migrations and `databases/`, the `com.emm.data.db` name, the preference
-  files and keys, the snapshot format, `com.emm.justchill.MainActivity` and the `applicationId`. The
-  author's phone holds real data, so an update over the installed release is checked before a release.
+  files and keys, the session store and its Keystore alias, the snapshot format,
+  `com.emm.justchill.MainActivity` and the `applicationId`.
+- Every package and class name. The back stack restores a route by its class name, and
+  `proguard-rules.pro` keeps `core.domain.transaction.TransactionType` by its full name.
+- The author's phone holds real data, so an update over the installed release is checked on a device
+  before the converted app is released.
 - `multiplatform-settings` stays: it is a KMP library with an Android artifact, and replacing it
   would rewrite where the preferences live.
 
