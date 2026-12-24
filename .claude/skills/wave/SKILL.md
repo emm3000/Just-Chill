@@ -1,8 +1,8 @@
 ---
 name: wave
-description: "Trigger: /wave, levantar wave, abrir peers, dispatch wave, lanzar sesiones. Boot one Warp pane per ticket and dispatch each ticket to its peer session."
+description: "Trigger: /wave, levantar wave, abrir peers, dispatch wave, lanzar sesiones. Boot one herdr pane per ticket and dispatch each ticket to its peer session."
 argument-hint: <issue numbers>
-allowed-tools: Bash(gh:*) Bash(scripts/justchill-wave:*) Bash(scripts/justchill-merge:*) Bash(scripts/justchill-wave-close:*) Bash(scripts/justchill-orphans:*) Bash(git worktree:*) ListAgents SendMessage Read
+allowed-tools: Bash(gh:*) Bash(scripts/justchill-wave:*) Bash(scripts/justchill-merge:*) Bash(scripts/justchill-wave-close:*) Bash(scripts/justchill-orphans:*) Bash(herdr agent list:*) Bash(herdr agent get:*) Bash(herdr agent read:*) Bash(git worktree:*) ListAgents SendMessage Read
 license: Apache-2.0
 metadata:
   author: "emm3000"
@@ -18,7 +18,7 @@ Run when the owner invokes `/wave` with one or more issue numbers, or when the o
 - Read `docs/agents/multi-session.md` first. Its dispatch checklist, model table and isolation rules bind every dispatch.
 - Never queue two tickets on one peer. Never dispatch a ticket while a PR from the same wave is unmerged.
 - One explicit model and one explicit effort per ticket, stated to the owner before booting.
-- Never touch the owner's main checkout. Peers get their own worktree from `scripts/justchill-session`.
+- Never touch the owner's main checkout. Peers get their own worktree from `scripts/justchill-wave`.
 - No wave carries two tickets touching the same module, and a schema change (`.sq` / `.sqm`) is always a wave of one.
 - `iosApp/` only: two tickets may share a wave when they touch different screen-family folders under `iosApp/JustChill/` and neither edits a shared file (`iosApp/CLAUDE.md`, `project.pbxproj`, any non-screen-family entry under `iosApp/JustChill/`); the list is in `docs/agents/multi-session.md` `## Slicing and waves`.
 
@@ -49,7 +49,7 @@ Every row is a bet; the thresholds that move a row up or down live in `docs/agen
 1. For each issue run `gh issue view <n> --json title,body,labels,comments`. Read the comments as part of the ticket: one may clarify or rescope the body. Confirm the label and derive a short lowercase pane name from the title (one word, no digits).
 2. Classify each ticket with the table. The table binds: deviate only with a one-line reason stated in the plan, never silently. Tell the owner the plan in one line per ticket: `@<name> #<n> <model>:<effort>`, before booting anything.
 3. Run `scripts/justchill-wave <name>:<model>:<effort> ...` once with every ticket.
-4. Poll `ListAgents` until every pane name is listed, at most 60 seconds.
+4. Poll `ListAgents` until every pane name is listed, at most 60 seconds. A name still missing: check `herdr agent list` and report it to the owner instead of dispatching to it.
 5. Send each peer one dispatch carrying every item of the playbook's Dispatch prompt checklist, the autonomy paragraph included, on branch `<type>/<n>-<slug>` in its worktree `.claude/worktrees/<name>` under the main checkout, with TDD or the visual check per the table. `docs/agents/peer.md` is the first thing it reads; restate nothing that file already says. Ask for `notify_when_idle`.
 6. Report to the owner in one or two lines: peers booted, tickets dispatched.
 
@@ -62,6 +62,5 @@ Return the list `@<name> #<n> <model>:<effort>` and nothing else until a peer re
 - `docs/agents/multi-session.md` — dispatch checklist, isolation, review cycle.
 - `docs/agents/peer.md` — the one playbook a peer reads.
 - `docs/agents/dispatch-log.md` — the outcomes per table row.
-- `scripts/justchill-wave` — Warp tab config generator.
-- `scripts/justchill-session` — `claude -w` launcher; `.worktreeinclude` lists the gitignored files each worktree gets.
+- `scripts/justchill-wave` — opens the herdr panes and starts `claude -w` in each; `.worktreeinclude` lists the gitignored files each worktree gets.
 - `scripts/justchill-merge`, `scripts/justchill-wave-close`, `scripts/justchill-orphans` — merge the reviewed SHA and log it, close one peer, list what closed cycles left behind; their use is the playbook's Between tickets.

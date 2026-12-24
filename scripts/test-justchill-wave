@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2034
+set -euo pipefail
+
+source_scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap '/bin/rm -r "$work"' EXIT
+
+failures=0
+total=0
+
+check() {
+  total=$((total + 1))
+  if ! eval "$2"; then
+    echo "FAIL: $1"
+    sed 's/^/    /' "$work/output" "$calls"
+    failures=$((failures + 1))
+  fi
+}
+
+mkdir -p "$work/bin"
+cat >"$work/bin/herdr" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >>"$CALLS"
+count=$(grep -cE '^(tab create|pane split)' "$CALLS")
+case "$1 $2" in
+  'tab create') echo "{\"result\":{\"root_pane\":{\"pane_id\":\"w1:p$count\"}}}" ;;
+  'pane split') echo "{\"result\":{\"pane\":{\"pane_id\":\"w1:p$count\"}}}" ;;
+  'agent start') [ "$3" != "${FAILING_PEER:-}" ] ;;
+esac
+STUB
+chmod +x "$work/bin/herdr"
+export HERDR_ENV=1 HERDR_WORKSPACE_ID=w1
+
+repo="$work/repo"
+calls="$work/calls"
+git init -q --bare "$work/origin.git"
+git init -q -b trunk "$repo"
+mkdir "$repo/scripts"
+cp "$source_scripts/justchill-wave" "$repo/scripts/"
+echo supabase.properties >"$repo/.worktreeinclude"
+git -C "$repo" add .
+git -C "$repo" -c user.name=t -c user.email=t@example.com commit -qm base
+git -C "$repo" remote add origin "$work/origin.git"
+git -C "$repo" push -q origin trunk
+git -C "$repo" worktree add -q "$repo/.claude/worktrees/other" -b other
+
+launch() {
+  status=0
+  : >"$calls"
+  CALLS="$calls" PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 30 "${from:-$repo}/scripts/justchill-wave" "$@" >"$work/output" 2>&1 || status=$?
+}
+
+said() { rg -qF -- "$1" "$calls"; }
+times() { rg -c -- "$1" "$calls" || true; }
+
+launch loans:sonnet:low
+check "opens one tab in this workspace, in the main checkout, without taking the focus" '[ "$status" -eq 0 ] && said "tab create --workspace w1 --cwd $repo --label justchill-wave --no-focus" && [ "$(times "^pane split")" = "" ]'
+check "names the pane after the peer" 'said "pane rename w1:p1 loans"'
+check "starts the peer with its name, worktree, model and effort" 'said "agent start loans --kind claude --pane w1:p1 --timeout 60000 -- -n loans -w loans --model sonnet --effort low --permission-mode bypassPermissions"'
+
+launch a:opus:high b:opus:high c:opus:high d:sonnet:low
+check "puts three equal panes in a tab and the fourth peer in a new one" '[ "$status" -eq 0 ] && [ "$(times "^tab create")" = 2 ] && said "pane split w1:p1 --direction right --ratio 0.333" && said "pane split w1:p2 --direction right --ratio 0.500" && said "pane rename w1:p4 d"'
+
+launch a:opus:high b:opus:high
+check "splits a pair in half" '[ "$status" -eq 0 ] && said "pane split w1:p1 --direction right --ratio 0.500"'
+
+from="$repo/.claude/worktrees/other" launch loans:sonnet:low
+check "uses the main checkout when it runs from a linked worktree" '[ "$status" -eq 0 ] && said "--cwd $repo --label"'
+
+FAILING_PEER=b launch a:opus:high b:opus:high c:opus:high
+check "stops at the peer that does not start and names it" '[ "$status" -eq 1 ] && ! said "agent start c" && rg -q "^b did not start in pane w1:p2" "$work/output"'
+
+HERDR_ENV='' launch loans:sonnet:low
+check "refuses outside herdr" '[ "$status" -eq 1 ] && [ ! -s "$calls" ]'
+launch loans:sonnet:low loans:opus:high
+check "refuses two peers with one name" '[ "$status" -eq 1 ] && [ ! -s "$calls" ]'
+for spec in loans loans:sonnet loans:sonnet: Loans:sonnet:low ../loans:sonnet:low '-x:sonnet:low' loans:sonnet:low:more; do
+  launch ok:sonnet:low "$spec"
+  check "refuses the spec '$spec' before launching any peer" '[ "$status" -eq 64 ] && [ ! -s "$calls" ]'
+done
+launch
+check "refuses an empty wave" '[ "$status" -eq 64 ]'
+
+/bin/rm "$repo/.worktreeinclude"
+launch loans:sonnet:low
+check "refuses without .worktreeinclude in the main checkout" '[ "$status" -eq 1 ] && [ ! -s "$calls" ]'
+
+echo "$((total - failures))/$total passed"
+[ "$failures" -eq 0 ]

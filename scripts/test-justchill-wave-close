@@ -34,7 +34,16 @@ cat >"$work/bin/gh" <<'STUB'
 [ "$1 $2 $3" = 'pr list --head' ] || exit 1
 cat "$STUB_DIR/merged-${4//\//_}" 2>/dev/null || true
 STUB
-chmod +x "$work/bin/gh"
+cat >"$work/bin/herdr" <<'STUB'
+#!/usr/bin/env bash
+case "$1 $2" in
+  'pane list') [ "${HERDR_FAILS:-0}" -eq 0 ] && cat "$STUB_DIR/panes" ;;
+  'pane close') echo "$3" >>"$STUB_DIR/closed-panes" ;;
+  *) exit 1 ;;
+esac
+STUB
+chmod +x "$work/bin/gh" "$work/bin/herdr"
+export HERDR_ENV=1 HERDR_PANE_ID=w1:p1
 
 in_repo() { git -C "$repo" -c user.name=t -c user.email=t@example.com "$@"; }
 in_peer() { git -C "$worktree" -c user.name=t -c user.email=t@example.com "$@"; }
@@ -45,6 +54,7 @@ sandbox() {
   worktree="$repo/.claude/worktrees/queue"
   export STUB_DIR
   mkdir -p "$STUB_DIR"
+  echo '{"result":{"panes":[]}}' >"$STUB_DIR/panes"
   git init -q --bare "$work/origin-$total.git"
   git init -q -b trunk "$repo"
   mkdir "$repo/scripts"
@@ -64,6 +74,16 @@ sandbox() {
   in_peer push -q -u origin feat/1-queue
   tip=$(in_peer rev-parse HEAD)
 }
+
+panes() {
+  local id label folder list=''
+  while read -r id label folder; do
+    list+="${list:+,}{\"pane_id\":\"$id\",\"label\":\"$label\",\"cwd\":\"$folder\"}"
+  done
+  echo "{\"result\":{\"panes\":[$list,{\"pane_id\":\"w1:p9\",\"cwd\":\"$repo\"}]}}" >"$STUB_DIR/panes"
+}
+
+closed_panes() { cat "$STUB_DIR/closed-panes" 2>/dev/null || true; }
 
 merged() { echo "$tip" >"$STUB_DIR/merged-feat_1-queue"; }
 
@@ -249,6 +269,35 @@ git -C "$work/other-$total" -c user.name=t -c user.email=t@example.com commit -q
 git -C "$work/other-$total" push -q origin feat/1-queue
 close_peer queue
 check "keeps a remote branch that moved past the merged head" '[ "$status" -eq 0 ] && [ ! -d "$worktree" ] && on_origin feat/1-queue'
+
+sandbox
+merged
+panes <<PANES
+w1:p1 queue $repo
+w1:p2 queue $repo
+w1:p3 loans $repo
+w2:p4 queue $work/another-repo
+PANES
+close_peer --dry-run queue
+check "a dry run names the pane and keeps it" '[ "$status" -eq 0 ] && [ -z "$(closed_panes)" ] && rg -q "would close pane w1:p2" "$work/output"'
+close_peer queue
+check "closes the peer's pane and no other" '[ "$status" -eq 0 ] && [ "$(closed_panes)" = w1:p2 ]'
+
+sandbox
+panes <<<"w1:p2 queue $repo"
+close_peer queue
+check "keeps the pane of a peer it refuses to close" '[ "$status" -eq 1 ] && untouched && [ -z "$(closed_panes)" ]'
+
+sandbox
+merged
+panes <<<"w1:p2 queue $repo"
+HERDR_ENV='' close_peer queue
+check "leaves panes alone outside herdr" '[ "$status" -eq 0 ] && [ -z "$(closed_panes)" ] && [ ! -d "$worktree" ]'
+
+sandbox
+merged
+HERDR_FAILS=1 close_peer queue
+check "says the pane stays when herdr does not answer" '[ "$status" -eq 0 ] && [ ! -d "$worktree" ] && rg -q "close the pane of queue by hand" "$work/output"'
 
 sandbox
 close_peer nobody
