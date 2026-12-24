@@ -29,17 +29,18 @@ Rows are ordered by blast radius: how much a mistake breaks and whether a gate c
 |---|---|---|
 | 1 | `.md` edits, strings, renames, applying a diff already designed; every criterion is a command with empty output | sonnet:low |
 | 2 | Everything else: screens, ViewModels, use cases, routes, Koin, module and Gradle structure, `.github/`, `scripts/` | opus:medium |
-| 4 | Anything that can lose or expose the owner's data: the schema and its migrations, the snapshot backup and its restore, account deletion, the session store | opus:high |
+| 4 | Anything that can lose or expose the owner's data: `:core:database` (the schema, its migrations, its queries and writes), the snapshot backup and its restore, sign-in, the session and account deletion | opus:high |
 
 There is no row 3: it was folded into row 2, and the numbers stay so the log's older counts keep their meaning.
 
 The model does not rise with the risk inside row 2; the evidence does. What a dispatch adds, by the kind of work:
 
+- Every ticket: the PR body quotes output, never a claim. A fix scoped to one path never moves into a helper another caller shares unless the ticket names that caller. A precondition the change introduces gets a guard in code and one line in the doc that drives it.
 - Behavior: load `mattpocock-skills:tdd`, and quote each new rule's red run in the PR body.
-- A screen: the visual check on the peer's pool AVD.
+- A screen: the visual check on the peer's pool AVD. Any non-zero pixel diff against trunk is drift until the ticket names it.
 - The trap list, where nothing catches the error (a route, a Koin binding, ViewModel purity, an atom default that changes N screens): the visual check of every affected screen, and the leak and purity checks in `.claude/rules/architecture.md`.
 - The gate, a convention plugin or a Gradle file: the `qualityGate --dry-run` task list before and after, with every task that left explained.
-- `.github/` or `scripts/`: what the code may delete and what it must never touch (the owner's checkout, a live peer, another project, `trunk`), and a run that shows both.
+- `.github/` or `scripts/`: what the code may delete and what it must never touch (the owner's checkout, a live peer, another project, `trunk`), and a run that shows both. A workflow that cannot run from its PR is reported as not run.
 - Row 4: the restore drill in `.claude/rules/sqldelight.md` when the schema moves, and a test from the oldest version the change can meet.
 
 Review tiers, `ticket-writer` and design roles are in `docs/agents/multi-session.md` `## Model and effort` and `## Review cycle`.
@@ -48,7 +49,7 @@ Every row is a bet; the thresholds that move a row up or down live in `docs/agen
 
 - A module-wide sweep that needs judgment per line (which comment survives, which rationale is a duplicate) takes row 2. Wave #129-#133 ran it on sonnet:medium: all 5 PRs came back FIX FIRST, 3 for judgment (partial sweeps, kept history, repeated rationale).
 - A dispatch that names a reference file to model the work on inherits that file's debt, so name its known gaps in the same breath. Wave #208-#220 pointed three tickets at `DeleteCategoryDialog`, whose `val type` carries no explicit type: #223 and #224 both came back FIX FIRST on exactly that line. Raising the row would have been the wrong lesson, because the model was not the cause.
-- Row 2 runs opus:medium since 2026-12-24, rows 2 and 3 of the old table together. The owner approved a pilot on #726, #727 and #728, and all three got MERGE on the first review; the owner's myGame repo runs the same tier. Those three were pure moves, so the first tickets that change behavior are the real test. Two earlier tries at opus:medium ended in FIX FIRST judgment (#645 and #648, then #694). #645 and #694 claimed something their own screenshots did not show, so a row 2 dispatch asks for the output, never the claim.
+- Row 2 runs opus:medium since 2026-12-24, rows 2 and 3 of the old table together. The owner approved a pilot on #726, #727 and #728, and all three got MERGE on the first review; the owner's myGame repo runs the same tier. Those three were pure moves, so the first tickets that change behavior are the real test. Two earlier tries at opus:medium ended in FIX FIRST judgment (#645 and #648, then #694). #645 and #694 claimed something their own screenshots did not show.
 
 ## Execution Steps
 
