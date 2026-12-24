@@ -1,8 +1,8 @@
 # :feature:account — CLAUDE.md
 
-Accounts: the month list, create, edit, delete, and the Loan balance row that sits under them. One package, `com.emm.justchill.feature.account`, split by source set (ADR 024 Decision 5): `commonMain` holds the two ViewModels, their `UiState` / `Intent` / `Effect`, `AccountMonthUi` and `accountModule`; `androidMain` holds the screens, `AccountPalette`, the `@Serializable` routes, `accountRoutes` and `accountEntries`. Nothing in `commonMain` imports Compose, Android, Navigation 3 or kotlinx-serialization.
+Accounts: the month list, create, edit, delete, and the Loan balance row that sits under them. One package, `com.emm.justchill.feature.account`, in one source set (ADR 025 Decision 7): `src/main` holds the two ViewModels, their `UiState` / `Intent` / `Effect`, `AccountMonthUi`, `accountModule`, the screens, `AccountPalette`, the `@Serializable` routes, `accountRoutes` and `accountEntries`. `checkComposeFreeViewModels` keeps Compose out of `*ViewModel.kt` and `*UiState.kt`, and out of no other file.
 
-`justchill.kmp.feature`, which brings `:core:domain`, `:core:presentation` and Koin to `commonMain`, `:core:ui`, koin-compose, navigation3-runtime and serialization to `androidMain`, and `:core:testing` to `androidHostTest`. The build file adds one library of its own on `androidMain`, `androidx-material-icons-extended`, for the account type glyphs, and a `compose_stability.conf` declaring `com.emm.justchill.**` stable, because the screens take `:core:presentation`'s `PersonBalanceUi`.
+`justchill.android.feature`, which brings `:core:domain`, `:core:presentation`, `:core:ui`, Koin, the lifecycle ViewModel, navigation3-runtime and serialization, and `:core:testing` to the tests. The build file adds one library of its own, `androidx-material-icons-extended`, for the account type glyphs, and a `compose_stability.conf` declaring `com.emm.justchill.**` stable, because the screens take `:core:presentation`'s `PersonBalanceUi`.
 
 ## DI and navigation
 
@@ -20,4 +20,4 @@ Accounts: the month list, create, edit, delete, and the Loan balance row that si
 
 ## Testing
 
-`./gradlew :feature:account:testAndroidHostTest`; `./gradlew test` never reaches it. The tests live in `androidHostTest`, which sees `androidMain`. `AccountsViewModelTest` uses MockK with `MainDispatcherRule` and `FakeTodayFlow` from `:core:testing`; `AccountRowToneTest`, `LoansSectionToneTest` and `AccountsCopyTest` are plain `kotlin.test` over the pure functions next to the screens.
+`./gradlew :feature:account:testDebugUnitTest`. `AccountsViewModelTest` uses MockK with `MainDispatcherRule` and `FakeTodayFlow` from `:core:testing`; `AccountRowToneTest`, `LoansSectionToneTest` and `AccountsCopyTest` are plain `kotlin.test` over the pure functions next to the screens.
