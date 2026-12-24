@@ -81,7 +81,6 @@ tasks.named("qualityGate") {
 
 dependencies {
 
-    implementation(projects.shared)
     implementation(projects.core.domain)
     implementation(projects.core.backup)
     implementation(projects.core.database)
@@ -105,6 +104,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.process)
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
@@ -130,7 +130,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.google.identity.googleid)
 
-    // AndroidPlatformModule builds the SharedPreferencesSettings :shared's preference stores sit on.
+    // AndroidPlatformModule builds the SharedPreferencesSettings the preference stores sit on.
     implementation(libs.multiplatform.settings)
 
     // The Snapshot's end-to-end tests live here: only the app sees both :core:backup, which writes

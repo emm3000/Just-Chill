@@ -1,8 +1,8 @@
 # :androidApp — CLAUDE.md
 
-Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, the Navigation 3 host, its entry graph and the SAF host actions in `shell/`, the Koin graph in `core/AppGraph.kt` over `:shared`'s `kitModules` and `featureWirings`, the platform halves of the ports the features declare (the platform Koin module, the Crashlytics `DiagnosticsLogger` sink, `CurrentActivityHolder`, the Google sign-in launcher), and the `@Preview` host in `components/`. Every screen, ViewModel and route belongs to a `:feature:*`.
+Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, the Navigation 3 host, its entry graph and the SAF host actions in `shell/`, the Koin graph in `core/AppGraph.kt` over `kitModules` and `featureWirings`, the backup orchestrator, the preference stores, the platform halves of the ports the features declare (the platform Koin module, the Crashlytics `DiagnosticsLogger` sink, `CurrentActivityHolder`, the Google sign-in launcher), and the `@Preview` host in `components/`. Every screen, ViewModel and route belongs to a `:feature:*`.
 
-`com.android.application` on AGP 9's built-in Kotlin, root package `com.emm.justchill`, `minSdk = 28`, `compileSdk = 37`. Depends on `:shared`, the eight `:feature:*` modules, `:core:ui`, `:core:presentation`, `:core:domain`, `:core:database` and `:core:backup`: `:shared`'s `core/di/DataModule.kt` binds every repository and `SnapshotStore`, and `AndroidPlatformModule` constructs the SQLDelight driver itself.
+`com.android.application` on AGP 9's built-in Kotlin, root package `com.emm.justchill`, `minSdk = 28`, `compileSdk = 37`. Depends on the eight `:feature:*` modules, `:core:ui`, `:core:presentation`, `:core:domain`, `:core:database` and `:core:backup`: `core/di/DataModule.kt` binds every repository and `SnapshotStore`, and `AndroidPlatformModule` constructs the SQLDelight driver itself.
 
 ## The shell
 
@@ -10,11 +10,31 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 - `HOME_ROUTE` (`shell/AppEntryGraph.kt`) is the Movimientos list, `SeeTransactionRoute`, and it is the only thing that sits at index 0 (ADR 022): the app opens on it, the manifesto's `replaceAll` lands on it, and the system back gesture exits the app from it.
 - The bottom bar (`shell/AppBottomBar.kt`) has five slots, no more; a new destination swaps a tab out. `AppNavHost`'s `Scaffold` draws it only while the top of the stack is a `BottomBarRoute` (the four tab roots) and the keyboard is closed, so every pushed screen hides it and the content keeps the IME inset. A tab tap is `AppNavigator.selectTab`, which keeps the root entry and swaps what sits above it; the add key pushes `AddTransactionRoute()`. The bar never touches Koin: `AppNavHost` collects `BackupDisclosureSignal.isPending` and passes `profileNeedsAttention`, which draws a `warning` dot on the Más slot and names it `Más, requiere tu atención`.
 - `shell/ShortcutRoutes.kt` is the launcher intent contract: `MainActivity` flattens an `Intent` into `ShortcutIntent`, `ShortcutPublisher` writes the same action and extra keys, and `ShortcutXmlActionsTest` pins them against both `shortcuts.xml` copies.
-- The feature wirings live in `:shared`'s `wiring/` (`shared/CLAUDE.md`), one per feature that binds something, collected in `featureWirings`, which `appModules()` starts; onboarding injects nothing, so it has none.
+
+## The Koin graph
+
+`appModules()` (`core/AppGraph.kt`) is `kitModules + featureWirings + androidPlatformModule`.
+
+- `kitModules` (`core/di/KitModules.kt`): `dataModule` (repositories, data sources, `SnapshotStore`, the backup ports), `backupModule` (the orchestrator, its metadata store, export history, disclosure signal), `supabaseModule` (the lazy `SupabaseClient`, `AuthRepository`, `GetSessionStatusUseCase`), `sharedModule` (`UniqueIdProvider`, `TodayFlow`, the only `Clock` and `TimeZone` in the graph) and `commonCoreModule` (`core/CoreModule.kt`: `AppPreferences`, the app scope). A kit module never names a platform type; its platform inputs come from `androidPlatformModule`.
+- `featureWirings` (`wiring/`): one `<Feature>Wiring.kt` per feature that binds something, binding its use cases and `includes(<feature>Module)`. Onboarding injects nothing, so it has none.
 
 ## Platform Koin module
 
-`androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits, including the `GoogleSignInLauncher` implementation (`core/auth/ActivityGoogleSignInLauncher.kt`) bound against `:feature:auth`'s interface. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `:shared` `wiring/` file, never here. `AndroidPlatformModuleTest` covers most of these bindings one test at a time, but not the sign-in launcher; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
+`androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits, including the `GoogleSignInLauncher` implementation (`core/auth/ActivityGoogleSignInLauncher.kt`) bound against `:feature:auth`'s interface. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers most of these bindings one test at a time, but not the sign-in launcher; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
+
+The kit modules need every binding below from it; `KitGraphKoinTest` resolves `kitModules` against `kitTestPlatformModule`, which holds exactly these.
+
+| Binding | Implementation |
+|---|---|
+| `SqlDriver`, `JustChillDatabase` | `provideSqlDriver(context)` |
+| `Settings` | `SharedPreferencesSettings` over `justchill_prefs` |
+| `SessionManager` | `KeystoreSessionManager` |
+| `DiagnosticsLogger` | `CrashReportingDiagnosticsLogger` |
+| `named("appVersion")` | `BuildConfig.VERSION_NAME` |
+| `SupabaseConfig` | `BuildConfig` via `withOfflineFallback` |
+| `BackupAvailability` | `FlavorBackupAvailability` |
+
+It also binds `named("googleServerClientId")` and `GoogleSignInLauncher`, which only `:feature:auth` reads, and `CommitHash`, whose one reader is `AppNavHost`.
 
 ## Product flavors
 
@@ -43,13 +63,18 @@ Dimension `tier`. `dev` adds `applicationIdSuffix = ".dev"`. `justchill.android.
 
 ## Backup
 
-The cycle lives in `:shared` (`shared/CLAUDE.md` `## Backup`); the file format and the account are `:core:backup`, the rows `:core:database`, the Perfil rows `:feature:profile`. What stays here is the flavor switch.
+The cycle lives here, in `core/backup/`; the file format and the account are `:core:backup`, the rows `:core:database`, the Perfil rows `:feature:profile`. It runs on `backgroundEvents()` and `resumeEvents()` (`core/lifecycle/LifecycleEvents.kt`), the two edges of `ProcessLifecycleOwner`.
 
-- `BackupAvailability` (`:core:domain`) is `FlavorBackupAvailability`, bound in `AndroidPlatformModule.kt` over the `SNAPSHOT_BACKUP_ENABLED` `buildConfigField` each flavor declares in `build.gradle.kts`: `dev` true, `prod` false. Its readers in `:shared`, both skipping when it is false: `startSnapshotBackup`, called by `bootstrapAppGraph` at launch, leaves `BackupOrchestrator` bound and lazily resolvable without calling `start()`, and `BackupDisclosureSignal`, whose `isPending` gates to `flowOf(false)` because with the orchestrator stopped `canUploadToDestination` stays false for every account and an ungated signal would announce a gate that cannot run. Its reader is `AppNavHost`'s bar, through a `koinInject` `AppGraphKoinTest` cannot see; `singleOf` in `:shared`'s `backupModule` is what puts it in the sweep.
+- `startSnapshotBackup(koin)` (`core/backup/SnapshotBackupStart.kt`) is the one start: it calls `BackupOrchestrator.start()` only when `BackupAvailability.isAvailable`. `bootstrapAppGraph` calls it.
+- No prod install holds a backup preference key yet (`prod` keeps backup off), so renaming one is free. Keys live in `DefaultBackupMetadataStore` over raw `Settings`. The prefixes, the `-1L` "never" value and the `'|'` separator are load-bearing. The streak count and its reason share one key (`count|REASON`) because `Settings` has no transaction. `LocalExportHistory`'s unscoped `last_local_export_at` is the one exception, and a saved export records itself only when the SAF write succeeded.
+- The disclosure check comes first in `takeSnapshot`, before the due check a manual request skips; `uploader.upload` has that one call site. `DestinationUndisclosed` and `OwnerChanged` are refusals: no streak, no reason, no watermark; only a manual `OwnerChanged` emits `BackupEvent.Failed`. Failure state is booked against the captured account and published only while it is still signed in (`publishHealth`); the watermark is rechecked after upload.
+- Stale means both more than `BACKUP_STALE_AFTER_DAYS` and a ledger that moved since the last verified snapshot.
+- The `SupabaseClient` is a plain `single`, built on first resolution and never with `createdAtStart`; building it with no stored session sends no request, which keeps the app usable without an account (PRD §2 Offline).
+- `BackupAvailability` (`:core:domain`) is `FlavorBackupAvailability`, bound in `AndroidPlatformModule.kt` over the `SNAPSHOT_BACKUP_ENABLED` `buildConfigField` each flavor declares in `build.gradle.kts`: `dev` true, `prod` false. Its two readers, both skipping when it is false: `startSnapshotBackup`, called by `bootstrapAppGraph` at launch, leaves `BackupOrchestrator` bound and lazily resolvable without calling `start()`, and `BackupDisclosureSignal`, whose `isPending` gates to `flowOf(false)` because with the orchestrator stopped `canUploadToDestination` stays false for every account and an ungated signal would announce a gate that cannot run. Its reader is `AppNavHost`'s bar, through a `koinInject` `AppGraphKoinTest` cannot see; `singleOf` in `backupModule` is what puts it in the sweep.
 - Flipping `prod` is a disclosure change first: `docs/play/privacy-policy.md`, `docs/play/listing.md`, the in-app `PrivacyPolicyScreen` and the Play Data Safety form change in the same release. It is also blocked by the verify phrase: `EmmSnackbar` draws two lines and `toPhrase()` appends table clauses in order, so the last tables' counts get cut off, and ADR 009 makes those counts part of the ship gate.
 ## Testing
 
-`./gradlew :androidApp:testDevDebugUnitTest`; no instrumented source set. A feature's ViewModel suite lives with its ViewModel; what stays here is what needs a module a feature may not see. `AppGraphKoinTest`, `RouteSerializationTest` and `ShortcutRoutesTest` live here because the shell does; `RouteSerializationTest` concatenates each module's route registry and round-trips the union. `ProfileViewModelBackupFailureTest` and `TransactionDateEndToEndTest` sit under their feature's package here, because they wire a real `BackupOrchestrator` and a real repository over in-memory SQLite. `MainDispatcherRule` (`:core:testing`) goes in every ViewModel test that touches `viewModelScope`.
+`./gradlew :androidApp:testDevDebugUnitTest`; no instrumented source set. A feature's ViewModel suite lives with its ViewModel; what stays here is what needs a module a feature may not see. `AppGraphKoinTest`, `KitGraphKoinTest`, `RouteSerializationTest` and `ShortcutRoutesTest` live here because the graph and the shell do; `RouteSerializationTest` concatenates each module's route registry and round-trips the union. `ProfileViewModelBackupFailureTest` and `TransactionDateEndToEndTest` sit under their feature's package here, because they wire a real `BackupOrchestrator` and a real repository over in-memory SQLite. `MainDispatcherRule` (`:core:testing`) goes in every ViewModel test that touches `viewModelScope`.
 
 `AppGraphKoinTest` resolves the whole graph off-device against `TestPlatformModule`; a missing binding compiles clean, so it is the only net before a launch. It cannot see a definition nothing in the graph resolves: `EXPECTED_VIEW_MODELS` and `every single bootstrapAppGraph resolves is bound` plug the two ways in, and `CommitHash`, whose sole consumer is a `koinInject` in `AppNavHost`, is covered by `AndroidPlatformModuleTest` instead. With a sentinel `Clock` and `TimeZone` bound, it also asserts by identity that every `Clock` / `TimeZone` field on a `com.emm.` class is the bound instance.
 
