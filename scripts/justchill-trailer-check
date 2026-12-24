@@ -13,10 +13,18 @@ input=$(</dev/stdin)
 command=$(jq -r '.tool_input.command // empty' <<<"$input") || block "jq could not read the hook input"
 cwd=$(jq -r '.cwd // empty' <<<"$input") || block "jq could not read the hook input"
 
+flat=$(awk '{ if (sub(/\\$/, " ")) printf "%s", $0; else print }' <<<"$command")
+
 start='(^|[^[:alnum:]_./-]|/)'
-git_write="${start}git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|-[^[:space:]]+))*[[:space:]]+(commit|commit-tree|tag|merge|notes)([[:space:]]|$)"
-gh_write="${start}gh[[:space:]]+([^;&|]*[[:space:]])?(create|edit|comment|review|merge|close|api)([[:space:]]|$)"
-[[ $command =~ $git_write || $command =~ $gh_write ]] || exit 0
+quoted='"([^"\\]|\\.)*"|'\''[^'\'']*'\'
+word="([^[:space:];&|\"']|$quoted)+"
+git_option="(-[Cc]|--(git-dir|work-tree|namespace|config-env))[[:space:]]+$word|-$word"
+git_write="${start}git([[:space:]]+($git_option))*[[:space:]]+(commit|commit-tree|tag|merge|notes)([[:space:]]|$)"
+gh_write="${start}gh[[:space:]]+([^;&|]*[[:space:]])?(create|edit|comment|review|merge|close)([[:space:]]|$)"
+api_input="(-X|--method)[[:space:]=]*[\"']?(POST|PUT|PATCH|DELETE)|-[fF]|--(field|raw-field|input)[[:space:]=]"
+api_write="${start}gh([[:space:]]+$word)*[[:space:]]+api([[:space:]]+$word)*[[:space:]]+($api_input)"
+write="$git_write|$gh_write|$api_write"
+grep -qE -e "$write" <<<"$flat" || exit 0
 
 has_attribution() {
   local trailer='co-authored-by['\''"[:space:]]*[:=]|claude-session[[:space:]]*:'
@@ -28,15 +36,28 @@ has_attribution() {
 reason="AI attribution is forbidden in commits, PRs, issues and comments (CLAUDE.md). Remove it and run again"
 ! has_attribution "$command" || block "$reason"
 
-file_argument='(-F|--file|--body-file|--notes-file|--input|\$\(cat|<)[[:space:]=]*("[^"]*"|'\''[^'\'']*'\''|[^[:space:])]+)'
-while read -r match; do
-  [[ $match =~ $file_argument ]] || continue
-  path=${BASH_REMATCH[2]}
+piped="cat[[:space:]]+${word}[[:space:]]*\|"
+calls=$(grep -oE -e "$quoted|$start(${piped}[[:space:]]*)?(git|gh)([[:space:]]+$word)+" <<<"$flat" |
+  grep -vE "^[\"']" | grep -E -e "$write" || true)
+file_flag='(-[aeinopqsvz]*F|--(file|body-file|notes-file|input|field))[[:space:]=]*'
+files=$(
+  grep -oE -e "$quoted|[[:space:]]$file_flag$word|<[[:space:]]*$word|$piped" <<<"$calls" |
+    grep -vE "^[\"']" | sed -E "s/^[[:space:]]$file_flag//; s/^(<|cat)[[:space:]]*//; s/[[:space:]]*\|$//" || true
+  grep -oE '\$\((cat[[:space:]]|<)[[:space:]]*["'\'']?[^[:space:]"'\'')]+' <<<"$calls" |
+    sed -E 's/^\$\((cat|<)[[:space:]]*//' || true
+)
+while read -r path; do
+  [[ $path != *=@* ]] || path=${path#*=@}
   path=${path#[\"\']}
   path=${path%[\"\']}
-  [[ $path != *=@* ]] || path=${path#*=@}
+  case $path in
+    '' | - | *=* | *\$* | *\`* | *\> | [\<\(]*) continue ;;
+  esac
   path=${path/#\~/$HOME}
-  [[ $path == /* ]] || path="$cwd/$path"
+  if [[ $path != /* ]]; then
+    path="$cwd/$path"
+    [ -f "$path" ] || block "it cannot read the message file $path. Pass an absolute path"
+  fi
   [ -f "$path" ] || continue
   ! has_attribution "$(<"$path")" || block "$reason: $path"
-done < <(grep -oE -e "$file_argument" <<<"$command" || true)
+done <<<"$files"
