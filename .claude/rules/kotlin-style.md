@@ -62,7 +62,7 @@ When you delete code, delete it. Git has the history.
 `!!`, `lateinit var`, `GlobalScope`, `runBlocking`, and a dependency instantiated inside the class that uses it. A test may use the first four. The check prints nothing:
 
 ```
-rg -n -e '!!' -e 'lateinit var' -e 'GlobalScope' -e 'runBlocking' -g '**/src/**/*.kt' -g '!**/src/*[tT]est*/**' -g '!core/testing/**' -g '!build-logic/**'
+rg -n -e '!!' -e 'lateinit var' -e 'GlobalScope' -e 'runBlocking' -g '**/src/**/*.kt' -g '!**/src/*[tT]est*/**' -g '!core/testing/**' -g '!build-logic/**' .
 ```
 
 ## One public type per file
