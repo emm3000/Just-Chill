@@ -1,18 +1,8 @@
 plugins {
-    id("justchill.kmp.feature")
+    id("justchill.android.feature")
 }
 
-kotlin {
-    android {
-        androidResources {
-            enable = true
-        }
-    }
-
-    sourceSets {
-        androidMain.dependencies {
-            implementation(libs.androidx.activity.compose)
-            implementation(libs.androidx.material.icons.extended)
-        }
-    }
+dependencies {
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.material.icons.extended)
 }
