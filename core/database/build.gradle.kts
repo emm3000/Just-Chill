@@ -1,7 +1,7 @@
 import com.emm.buildlogic.SqlDelightConventionPlugin
 
 plugins {
-    id("justchill.kmp.library")
+    id("justchill.android.library")
     id("justchill.sqldelight")
 }
 
@@ -9,36 +9,25 @@ sqlDelightSnapshots {
     floor.set(3)
 }
 
-kotlin {
-    android {
-        withDeviceTest {
-            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        }
+android {
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    sourceSets.named("androidTest") {
+        resources.srcDir(SqlDelightConventionPlugin.SCHEMA_DIRECTORY)
+    }
+}
 
-    sourceSets {
-        commonMain.dependencies {
-            implementation(projects.core.domain)
-            implementation(libs.coroutines.extensions)
-            implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.kotlinx.datetime)
-        }
-        androidMain.dependencies {
-            api(libs.android.driver)
-        }
-        androidHostTest.dependencies {
-            implementation(libs.sqlite.driver)
-        }
-        getByName("androidDeviceTest") {
-            resources.srcDir(SqlDelightConventionPlugin.SCHEMA_DIRECTORY)
-            dependencies {
-                implementation(kotlin("test-junit"))
-                implementation(libs.junit)
-                implementation(libs.androidx.junit)
-                implementation(libs.androidx.test.runner)
-                implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.android.driver)
-            }
-        }
-    }
+dependencies {
+    implementation(projects.core.domain)
+    api(libs.android.driver)
+    implementation(libs.coroutines.extensions)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.datetime)
+    testImplementation(libs.sqlite.driver)
+    androidTestImplementation(kotlin("test-junit"))
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }
