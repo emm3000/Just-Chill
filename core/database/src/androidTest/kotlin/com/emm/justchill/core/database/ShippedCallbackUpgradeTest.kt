@@ -284,10 +284,18 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
     }
 
     companion object {
+        private const val OLDEST_SNAPSHOT_VERSION: Int = 3
         private const val INSTANT_DATES_VERSION: Int = 3
 
         @JvmStatic
         @Parameterized.Parameters(name = "from version {0}")
-        fun writtenVersions(): List<Int> = listOf(3, 4, 5)
+        fun writtenVersions(): List<Int> {
+            val currentVersion: Int = JustChillDatabase.Schema.version.toInt()
+            val olderVersions: List<Int> = (OLDEST_SNAPSHOT_VERSION until currentVersion).toList()
+            check(olderVersions.isNotEmpty()) {
+                "No version from $OLDEST_SNAPSHOT_VERSION is older than the current version $currentVersion"
+            }
+            return olderVersions
+        }
     }
 }
