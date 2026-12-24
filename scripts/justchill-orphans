@@ -70,7 +70,8 @@ while IFS=$'\t' read -r branch track path; do
 done <<<"$(git -C "$main" for-each-ref --format='%(refname:short)%09%(upstream:track)%09%(worktreepath)' refs/heads |
   awk -F '\t' '{ print $1 "\t" ($2 == "" ? "-" : $2) "\t" $3 }')"
 
-strays=$(git -C "$main" for-each-ref --format='%(refname)' refs/remotes | awk '!/^refs\/remotes\/origin\//')
+strays=$(git -C "$main" for-each-ref --format='%(refname)' |
+  awk '!/^refs\/(heads\/|tags\/|stash$|remotes\/origin\/|claude\/checkpoint|codex\/turn-diffs\/)/')
 [ -z "$strays" ] ||
   report "$(awk 'END { print NR }' <<<"$strays") refs outside origin, such as $(awk 'NR == 1' <<<"$strays")"
 
