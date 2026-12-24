@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s nocasematch
+
+block() {
+  echo "Blocked by scripts/justchill-trailer-check: $1" >&2
+  exit 2
+}
+
+input=$(</dev/stdin)
+[[ $input =~ git.*(commit|tag|merge|notes)|gh.*(create|edit|comment|review|merge|close|api) ]] || exit 0
+
+command=$(jq -r '.tool_input.command // empty' <<<"$input") || block "jq could not read the hook input"
+cwd=$(jq -r '.cwd // empty' <<<"$input") || block "jq could not read the hook input"
+
+start='(^|[^[:alnum:]_./-]|/)'
+git_write="${start}git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|-[^[:space:]]+))*[[:space:]]+(commit|commit-tree|tag|merge|notes)([[:space:]]|$)"
+gh_write="${start}gh[[:space:]]+([^;&|]*[[:space:]])?(create|edit|comment|review|merge|close|api)([[:space:]]|$)"
+[[ $command =~ $git_write || $command =~ $gh_write ]] || exit 0
+
+has_attribution() {
+  local trailer='co-authored-by['\''"[:space:]]*[:=]|claude-session[[:space:]]*:'
+  local footer='generated[[:space:]]+(with|by)[[:space:]]+\[?(claude|anthropic|codex|copilot|chatgpt|gemini|cursor)'
+  local address='noreply@anthropic\.com|claude\.com/claude-code|claude\.ai/code/session'
+  [[ $1 =~ $trailer || $1 =~ $footer || $1 =~ $address ]]
+}
+
+reason="AI attribution is forbidden in commits, PRs, issues and comments (CLAUDE.md). Remove it and run again"
+! has_attribution "$command" || block "$reason"
+
+file_argument='(-F|--file|--body-file|--notes-file|--input|\$\(cat|<)[[:space:]=]*("[^"]*"|'\''[^'\'']*'\''|[^[:space:])]+)'
+while read -r match; do
+  [[ $match =~ $file_argument ]] || continue
+  path=${BASH_REMATCH[2]}
+  path=${path#[\"\']}
+  path=${path%[\"\']}
+  [[ $path != *=@* ]] || path=${path#*=@}
+  path=${path/#\~/$HOME}
+  [[ $path == /* ]] || path="$cwd/$path"
+  [ -f "$path" ] || continue
+  ! has_attribution "$(<"$path")" || block "$reason: $path"
+done < <(grep -oE -e "$file_argument" <<<"$command" || true)

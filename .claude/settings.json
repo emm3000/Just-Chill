@@ -93,6 +93,16 @@
       "Bash(rm * key/*)",
       "Bash(chmod 777:*)",
       "Bash(chmod -R 777:*)",
+      "Bash(pkill:*)",
+      "Bash(killall:*)",
+      "Bash(./gradlew --stop:*)",
+      "Bash(*/gradlew --stop)",
+      "Bash(*/gradlew --stop *)",
+      "Bash(*/gradlew * --stop)",
+      "Bash(*/gradlew * --stop *)",
+      "Bash(gradle --stop:*)",
+      "Bash(gradle * --stop)",
+      "Bash(gradle * --stop *)",
       "Bash(sudo:*)",
       "Bash(curl * | sh)",
       "Bash(curl * | bash)",
@@ -135,7 +145,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -e '.tool_input.command | (test(\"git +commit\") and test(\"co-authored-by\"; \"i\")) | not' > /dev/null || { echo 'Blocked: Co-Authored-By trailers are forbidden in this repo (CLAUDE.md)' >&2; exit 2; }"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/justchill-trailer-check"
           }
         ]
       }
