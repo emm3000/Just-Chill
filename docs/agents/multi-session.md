@@ -28,7 +28,7 @@ One GitHub issue of `emm3000/Just-Chill` labelled `ready-for-agent`. The label v
 
 - Every dispatch states model and **one** explicit effort (low / medium / high, never a range), with a one-line reason. The row comes from the table in `.claude/skills/wave/SKILL.md`: the table decides, and a deviation carries its reason in the plan.
 - The orchestrator session itself runs opus:medium: it scopes, dispatches, reads verdicts and merges, which is coordination, not deep reasoning. Sonnet loses the playbook discipline over a long session and re-asks routine steps. Model and effort are fixed for the life of a session; an ambiguous FIX FIRST gets a second `pr-reviewer` run, and a conflicting rebase goes back to the peer, which owns its rebase and `--force-with-lease`.
-- Fable is for architecture and design decisions only: identity, tokens, component rules, mockups, visual judgment, a new ADR, an adversarial audit, an ambiguous triage, and diagnosing a peer that failed the same ticket twice. Reviews, implementation and doc checks go to Opus or Sonnet, with one exception: a downward pilot on row 3 may run `fable:low` (see `docs/agents/dispatch-log.md` for the thresholds).
+- Fable is for architecture and design decisions only: identity, tokens, component rules, mockups, visual judgment, a new ADR, an adversarial audit, an ambiguous triage, and diagnosing a peer that failed the same ticket twice. Reviews, implementation and doc checks go to Opus or Sonnet.
 - `model` is explicit on every Agent call: the parameter overrides an agent's frontmatter `model:`, and omitting it silently runs the definition or session default. The Agent tool overrides `model` only; effort comes from the agent file's frontmatter when it has an `effort:` line, otherwise from the session, so a review that must run at a different effort gets its own agent file.
 - A session cannot see its own reasoning effort; `ListAgents` does not show it, and asking a session returns a guess.
 - Skill routing is root `CLAUDE.md`, Skill routing.
@@ -51,7 +51,7 @@ What binds every peer on every ticket is `docs/agents/peer.md`; a dispatch never
 - Whether the ticket owes red runs (it adds or changes behavior, so it loads `mattpocock-skills:tdd`) and screenshots (it draws a screen).
 - When it names a reference file to model the work on, that file's known gaps in the same breath.
 - The reply it expects: the PR URL and the exit code of `scripts/justchill-ci`.
-- For row 1-2 tickets, this sentence verbatim: `Time matters here: do not spend time that can be avoided, and the earlier a correct result is obtained, the better.` Rows 3-4 leave it out.
+- For row 1 and row 2 tickets, this sentence verbatim: `Time matters here: do not spend time that can be avoided, and the earlier a correct result is obtained, the better.` Row 4 leaves it out.
 - Every dispatch ends with this paragraph, verbatim:
 
   ```
