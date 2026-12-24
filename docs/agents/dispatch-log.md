@@ -16,9 +16,9 @@ Totals of rows already folded out of Recent.
 | 2 | sonnet:medium | 47 | 22 | 12 | 10 | 3 | - | - |
 | 2 | sonnet:high | 10 | 3 | 4 | 2 | 1 | 0 | 0 |
 | 2 | opus:medium | 18 | 11 | 4 | 3 | 0 | 0 | 0 |
-| 2 | opus:high | 7 | 5 | 1 | 1 | 0 | 0 | 0 |
+| 2 | opus:high | 9 | 7 | 1 | 1 | 0 | 0 | 0 |
 | 3 | opus:medium | 102 | 69 | 8 | 15 | 10 | 0 | 0 |
-| 3 | opus:high | 18 | 7 | 5 | 5 | 1 | 0 | 0 |
+| 3 | opus:high | 19 | 7 | 5 | 6 | 1 | 0 | 0 |
 | 4 | opus:high | 56 | 30 | 16 | 7 | 3 | 1 | 0 |
 
 ## Recent
@@ -27,9 +27,6 @@ Last 20 PRs, oldest first. Model:effort is what actually ran, which may differ f
 
 | PR | Issue | Row | Model:effort | First review | Cause | Review | Nudges | Minutes |
 |---|---|---|---|---|---|---|---|---|
-| #688 | #668 | 3 | opus:high | FIX FIRST | judgment | ok | 0 | 16 |
-| #689 | #673 | 2 | opus:high | MERGE | - | ok | 0 | 8 |
-| #690 | #672 | 2 | opus:high | MERGE | - | ok | 0 | 12 |
 | #691 | #669 | 2 | opus:high | MERGE | - | ok | 0 | 12 |
 | #692 | #676 | 4 | opus:high | FIX FIRST | judgment | ok | 0 | 9 |
 | #693 | #675 | 2 | opus:high | MERGE | - | ok | 0 | 17 |
@@ -47,9 +44,13 @@ Last 20 PRs, oldest first. Model:effort is what actually ran, which may differ f
 | #739 | #720 | 1 | sonnet:low | FIX FIRST | checklist | ok | 0 | 1 |
 | #740 | #721 | 4 | opus:high | MERGE | - | ok | 0 | 7 |
 | #742 | #722 | 4 | opus:high | MERGE | - | ok | 0 | 7 |
+| #745 | #725 | 2 | opus:high | MERGE | - | ok | 0 | 5 |
+| #747 | #724 | 2 | opus:high | MERGE | - | ok | 0 | 5 |
+| #746 | #723 | 2 | opus:high | MERGE | - | ok | 0 | 5 |
 
 ## Changes
 
+- 2026-12-24: row 2 pilot at opus:medium for wave 12.5 (#726, #727, #728), approved by the owner: the three are pure moves the compiler and the module tests check, and myGame runs Opus 5.6 there at medium. If all three get MERGE on the first review, the table takes the two rows of myGame, with backup and database work kept at opus:high.
 - 2026-10-01: row 4 held at opus:high despite two first-review FIX FIRST judgment in Recent (#660; #692 moved a submit-path fix into `launchSubmitting`, the helper the Google path shares, and changed that path untested). High is the top effort and Fable stays reserved for design, so the raise goes into the dispatch: every row-4 dispatch now names it, a fix scoped to one path never moves into a helper another caller shares unless the ticket names that caller.
 - 2026-10-01: the row 2 pilot at opus:medium (#674, PR #694) came back FIX FIRST judgment: the PR body cited shots the assets branch did not hold, and a copied beside-or-under rule dropped its source's height guard. Row 2 stays at opus:high.
 - 2026-10-01: row 2 at opus:high reached five consecutive MERGE across three kinds of ticket (#667 iOS chrome, #687 and #689 iOS screens, #690 an Android layout rule with tests, #691 an atom move), so one pilot one step down runs on #674 at opus:medium. Its outcome moves the row or keeps it.
@@ -59,4 +60,3 @@ Last 20 PRs, oldest first. Model:effort is what actually ran, which may differ f
 - 2026-10-01: row 3 held at opus:high on a third first-review FIX FIRST judgment in Recent (#644: the reviewer said MERGE, the orchestrator promoted a test that could never fail, presented as a reproduction that fails on trunk). High is the top effort and Fable stays reserved for design. Every row-3 dispatch now also names it: a test offered as proof must go red when the fix is reverted, and the PR body states only what a run showed.
 - 2026-09-30: row 3 held at opus:high on a third first-review FIX FIRST judgment in Recent (#627: a new precondition, the main checkout holding `.worktreeinclude`, shipped with no guard and no doc line). #618 and #619 merged clean in between, and Fable stays reserved for design. Every row-3 dispatch now also names it: a precondition the change introduces gets a guard in code and one line in the doc that drives it.
 - 2026-09-30: row 3 held at opus:high despite two first-review FIX FIRST judgment in Recent (#599 a false doc claim, #603 a size drift reported as intended): high is the table's top effort and Fable is reserved for design. The raise goes into the dispatch instead: every row-3 dispatch names both errors (check each doc claim with `rg`; any non-zero pixel diff against trunk is drift until the ticket names it).
-- 2026-09-30: row 2 sonnet:high -> opus:medium: two first-review FIX FIRST judgment in Recent (#569; #596, the report hero split on a plain space, visible in the peer's own shot). High is the table's top effort, so the raise moves the model. #595 counts as FIX FIRST judgment: the reviewer said MERGE and the orchestrator promoted its minor (an uncaught observed query froze the backup row).
