@@ -1,6 +1,7 @@
 # ADR 024 — Kotlin Multiplatform returns: shared logic, native UI per platform
 
-- **Status**: Accepted
+- **Status**: Superseded by [ADR 025](025-android-first-ios-waits-for-ten-users.md), except
+  Decision 2
 - **Date**: 2026-09-28
 - **Deciders**: Edgardo Muñoz
 - **Supersedes**: [ADR 011](011-android-only-drop-the-kmp-build-and-the-ios-target.md) **in full**.
