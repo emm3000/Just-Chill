@@ -10,7 +10,6 @@ Pick the evidence from the whole change: staged, unstaged and new files, or the 
 | Changed area | Required evidence |
 |---|---|
 | Kotlin, a resource or a build file | `./gradlew qualityGate assembleDevDebug` before the commit; `scripts/justchill-ci` on the pushed head before the PR |
-| `iosApp/**` | The `xcodebuild` build and the `swift-format` lint in `iosApp/CLAUDE.md`, Build, before the commit; no Gradle gate compiles Swift. A change under `Theme/` also owes `scripts/ios-token-drift` |
 | A use case, a mapper, a ViewModel rule | The host-test task the module's `CLAUDE.md` names, with the new rule's red run quoted |
 | A ViewModel or a `UiState` | The row above; the purity check in `architecture.md` prints nothing |
 | A repository, a data source, a Koin module | The leak check in `architecture.md` returns nothing; `./gradlew :androidApp:testDevDebugUnitTest`, which runs `AppGraphKoinTest`. A binding that suite cannot see (`androidApp/CLAUDE.md`, Testing) is opened on a device |

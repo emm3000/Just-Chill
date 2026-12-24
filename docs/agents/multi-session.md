@@ -38,7 +38,6 @@ One GitHub issue of `emm3000/Just-Chill` labelled `ready-for-agent`. The label v
 - One slice = one small PR: a migration + domain change, or one screen, or one integration. A ticket naming more than 2 screens, or a migration plus a screen, gets split into sub-issues with `gh` first.
 - If a session passes ~60% context without a PR, it commits, opens a partial PR, clears, and continues.
 - Waves are ordered by dependency; parallelism is safe only within a wave (shared `:core:domain` or atom changes first, then independent slices). No wave carries two tickets touching the same module; a schema change (`.sq` / `.sqm`) is always a wave of one. A wave starts only after the previous one is merged.
-- `iosApp/` only: two tickets may share a wave when they touch different screen-family folders under `iosApp/JustChill/` and neither edits a shared file. Shared: `iosApp/CLAUDE.md`, `project.pbxproj`, and every entry of `git ls-tree --name-only origin/trunk iosApp/JustChill/` that is not a screen-family folder (today `JustChillApp.swift`, `AppShell.swift`, `Bridge/`; `Theme/` once #527 merges).
 - Before dispatching tickets filed by an audit, re-verify each against current `trunk`; the finding may already be fixed.
 
 ## Dispatch prompt checklist
@@ -46,7 +45,7 @@ One GitHub issue of `emm3000/Just-Chill` labelled `ready-for-agent`. The label v
 What binds every peer on every ticket is `docs/agents/peer.md`; a dispatch never restates it. Every dispatch carries:
 
 - The issue number, the branch name, the peer's **own** worktree path, and the device it may use, or none (Isolation below). A peer shoots on its pool AVD, never on `emulator-5554`, and the dispatch overrides a ticket body that still names it.
-- Read first: `docs/agents/peer.md`, then the ADRs, rules, module `CLAUDE.md` files and engram memos the ticket turns on; for `iosApp/**`, `.claude/rules/swift-style.md` and `.claude/rules/swift-screens.md`. Never this file.
+- Read first: `docs/agents/peer.md`, then the ADRs, rules, module `CLAUDE.md` files and engram memos the ticket turns on. Never this file.
 - The line: *"The issue's acceptance criteria are the contract and win over any file list here; run every criterion check before opening the PR."*
 - The file list (`fd -e kt`) and their tests, plus the pre-scoped blockers and every comment that rescopes the body. For a move or refactor, a dependency-closure directive: transitive imports mapped from the consuming layer, non-platform dependencies co-moved, platform symbols hoisted to callbacks.
 - Whether the ticket owes red runs (it adds or changes behavior, so it loads `mattpocock-skills:tdd`) and screenshots (it draws a screen).
@@ -76,7 +75,7 @@ What binds every peer on every ticket is `docs/agents/peer.md`; a dispatch never
 ## Isolation: worktrees
 
 - Every peer works in its own git worktree (`.claude/worktrees/<name>/` under the main checkout, branched off `origin/trunk`), never in the owner's main checkout, which holds owner-only uncommitted files. All sessions open in the same folder by default, so a checkout there changes the branch under every other session.
-- `supabase.properties` is gitignored, and `androidApp/build.gradle.kts` and the iOS Debug phase `Supabase From Properties` read it from the root. The root `.worktreeinclude` copies it from the main checkout into every worktree `-w` creates; the peer never commits it. Nothing committed excludes `.claude/worktrees/` from Android Studio indexing (`.idea/` is gitignored), a known gap. *Why: on 2026-09-25 @mas skipped the signed-in shot of #443 because a hand-rolled worktree lacked the file.*
+- `supabase.properties` is gitignored, and `androidApp/build.gradle.kts` reads it from the root. The root `.worktreeinclude` copies it from the main checkout into every worktree `-w` creates; the peer never commits it. Nothing committed excludes `.claude/worktrees/` from Android Studio indexing (`.idea/` is gitignored), a known gap. *Why: on 2026-09-25 @mas skipped the signed-in shot of #443 because a hand-rolled worktree lacked the file.*
 - Before changing the state of any checkout, find out who is using it; an unexpected branch may be a live peer, not a leftover.
 - Review and verification prompts are read-only on every existing checkout. If gradle must run on a branch, or a red/green check needs a source edit, use a throwaway worktree under the session scratchpad and remove it afterward.
 - The process and stdin rules of `docs/agents/peer.md`, Isolation, bind the orchestrator and every subagent it launches too.
@@ -88,7 +87,6 @@ What binds every peer on every ticket is `docs/agents/peer.md`; a dispatch never
 - `emulator-5554` (`Medium_Phone_2`) is the owner's. It is used for screenshots only when the dispatch says so, and never for an install that changes data, a clear, a seed or the migration suite: it runs `system-images/android-37.0/google_apis/arm64-v8a`, and AGP 9.x skips API 37 as "Unknown API Level".
 - When a wave needs two device peers, the second AVD is created once with `avdmanager create avd -n justchill-api36-b -k "system-images;android-36;google_apis_playstore;arm64-v8a" -d medium_phone` and booted on port 5560. One AVD per session still holds, and a second instance of the same AVD needs `-read-only` on every instance, the first included, or the failure lands on the follower.
 - Scoped installs, the hang recipe and shutting an emulator down are the peer's side: `docs/agents/peer.md`, Isolation. Keep the AVDs when a cycle closes. Never shut down an emulator another session still uses.
-- iOS pool (ADR 024 `## Amendments (2026-09-29)`): `justchill-ios27` and `justchill-ios27-b`, iPhone 17 on the one iOS 27 runtime, one device per peer. The second was created once with `xcrun simctl create justchill-ios27-b com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-0`; never `simctl clone`, which needs the source shut down while peers use it. Only the dispatch boots a device, and it names each peer's. A peer installs, launches and shoots only on its device by name, never through the `booted` alias, which is ambiguous with two booted. Kotlin/Native simulator tests stay pinned to `justchill-ios27` and share it safely, because they never install the app and each run opens a per-run database and preferences suite. Recipe: `iosApp/CLAUDE.md` `## Simulator`.
 
 ## Review cycle
 

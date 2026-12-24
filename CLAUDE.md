@@ -70,8 +70,6 @@ Path-scoped, loaded when matching files are touched:
 | `.claude/rules/ui-components.md` | The atoms iron rule, which token to reach for and why |
 | `.claude/rules/sqldelight.md` | Schema changes: the three artifacts a migration ships, the migration test |
 | `.claude/rules/github-workflows.md` | CI, the gate's definition, pinned actions, the release upload |
-| `.claude/rules/swift-style.md` | `iosApp/`: how each Kotlin rule carries to Swift, comments, types, naming, the swift-format lint |
-| `.claude/rules/swift-screens.md` | `iosApp/`: the MVI contract through the store, the `Theme/` tokens, their falsifiers |
 
 Each module carries a `CLAUDE.md` with its build and test facts and its feature gotchas.
 
@@ -81,8 +79,7 @@ Kotlin, Jetpack Compose, Navigation 3, Koin, SQLDelight 2, supabase-kt with Ktor
 
 ## Commands
 
-- `scripts/justchill-ci` — runs `CI=true ./gradlew qualityGate assembleDevDebug` on a clean, pushed HEAD and posts the `local-gate` status PRs require; `--dry-run` prints it instead. Android only: the iOS app is being removed.
-- `scripts/ios-token-drift` — diffs `iosApp/JustChill/Theme/` against `:core:ui`'s tokens (colours, spacing, radii, the 17 type roles, colour and icon ids) and checks every mapped SF Symbol on the host; prints per-side counts, exits 1 on drift.
+- `scripts/justchill-ci` — runs `CI=true ./gradlew qualityGate assembleDevDebug` on a clean, pushed HEAD and posts the `local-gate` status PRs require; `--dry-run` prints it instead.
 - `scripts/justchill-merge`, `scripts/justchill-wave-close`, `scripts/justchill-orphans` — merge a reviewed SHA and log it, close one peer, list what closed peers left behind; each takes `--dry-run`. Their use: `docs/agents/multi-session.md`, Between tickets.
 - `scripts/test-justchill-*` — the tests of those scripts and of the attribution hook, outside the gate.
 - `./gradlew qualityGate` — the gate CI runs, defined in `QualityGateConventionPlugin.kt`; its `qualityGate` task `description` is the task list. `ConventionPluginTest`'s gate constants pin the per-module closure only.
