@@ -9,7 +9,7 @@ Pick the evidence from the whole change: staged, unstaged and new files, or the 
 
 | Changed area | Required evidence |
 |---|---|
-| Any code or build file | `./gradlew qualityGate assembleDevDebug` before the commit; `scripts/justchill-ci` on the pushed head before the PR |
+| Kotlin, Swift, a resource or a build file | `./gradlew qualityGate assembleDevDebug` before the commit; `scripts/justchill-ci` on the pushed head before the PR |
 | A use case, a mapper, a ViewModel rule | The host-test task the module's `CLAUDE.md` names, with the new rule's red run quoted |
 | A ViewModel or a `UiState` | The row above; the purity check in `architecture.md` prints nothing |
 | A repository, a data source, a Koin module | The leak check in `architecture.md` returns nothing; `./gradlew :androidApp:testDevDebugUnitTest`, which runs `AppGraphKoinTest`. A binding that suite cannot see (`androidApp/CLAUDE.md`, Testing) is opened on a device |
@@ -26,7 +26,7 @@ Pick the evidence from the whole change: staged, unstaged and new files, or the 
 | `.claude/`, any `CLAUDE.md` | Frontmatter parses, `jq . .claude/settings.json` passes; every path, command and task it names exists; every `rg` check it cites was run |
 | Other docs | Every fact checked against the code it describes |
 
-A diff of `.md` files alone owes no local Gradle run before the commit. Its PR still needs `local-gate`.
+A diff outside the first row owes no local Gradle run before the commit. Its PR still needs `local-gate`.
 
 ## Reporting
 

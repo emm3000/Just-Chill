@@ -15,4 +15,6 @@ Locally the gate's `detekt` rewrites formatting in place instead of failing on i
 
 Group findings by module (`:core:*`, `:feature:*`, `:androidApp`, `:build-logic`). For each violation include `file:line` and the check or test name. Test tasks go `UP-TO-DATE` across sessions; add `--rerun` per task when a real run is needed.
 
+A task that did not start is reported as not run, never as passed (`.claude/rules/verification.md`).
+
 Do NOT fix anything in this turn — only report. End with one line: **"ready to commit"** if both pass, or a short list of what to fix next.
