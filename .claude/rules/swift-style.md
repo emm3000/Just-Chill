@@ -46,7 +46,7 @@ The [Swift API Design Guidelines](https://www.swift.org/documentation/api-design
 
 ## swift-format
 
-`iosApp/.swift-format` is the lint `scripts/justchill-ci` runs: `xcrun swift-format lint --strict -r iosApp`. Fix a finding with `xcrun swift-format format -i -r iosApp/JustChill`, or change the rule in that file; there is no baseline. It departs from swift-format's defaults in four keys:
+`iosApp/.swift-format` configures the lint, which no gate runs: `xcrun swift-format lint --strict -r iosApp`. Fix a finding with `xcrun swift-format format -i -r iosApp/JustChill`, or change the rule in that file; there is no baseline. It departs from swift-format's defaults in four keys:
 
 - `indentation.spaces` 4 and `lineLength` 120: Xcode's indent and the Kotlin line width.
 - `GroupNumericLiterals` off: a Swift ARGB literal is spelled exactly as its twin in `:core:ui`'s `EmmColors.kt` (`0xFF6FA876`), the pair the token drift check (#557) compares.

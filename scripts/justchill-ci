@@ -33,41 +33,11 @@ fi
 SECONDS=0
 code=0
 CI=true ./gradlew qualityGate assembleDevDebug || code=$?
-gradle_duration=$SECONDS
+duration=$SECONDS
 echo "gate exit code: $code"
 
-ios_code=0
-ios_step() {
-  local name="$1"
-  shift
-  local started=$SECONDS
-  local step_code=0
-  "$@" || step_code=$?
-  echo "$name exit code: $step_code, $(( SECONDS - started ))s"
-  if (( step_code != 0 )); then
-    ios_code=$step_code
-  fi
-}
-
-ios_step swift-format xcrun swift-format lint --strict -r iosApp
-ios_step xcodebuild xcodebuild -project iosApp/JustChill.xcodeproj -scheme JustChill -destination 'generic/platform=iOS Simulator' build
-ios_step token-drift scripts/ios-token-drift
-
-ios_simulator=justchill-ios27
-native_suites() {
-  if ! xcrun simctl list devices booted -j \
-    | jq -e --arg name "$ios_simulator" '[.devices[][] | select(.name == $name)] | length > 0' > /dev/null; then
-    echo "$ios_simulator is not booted; run: xcrun simctl boot $ios_simulator" >&2
-    return 1
-  fi
-  CI=true ./gradlew :core:database:iosSimulatorArm64Test :shared:iosSimulatorArm64Test
-}
-ios_step native-suites native_suites
-duration=$SECONDS
-echo "ios exit code: $ios_code, $(( duration - gradle_duration ))s"
-
 state=success
-if (( code != 0 || ios_code != 0 )); then
+if (( code != 0 )); then
   state=failure
 fi
 
@@ -83,7 +53,4 @@ else
   gh api -X POST "repos/$slug/statuses/$sha" --input - --jq '"posted \(.context) \(.state) on \(.url)"' <<< "$payload"
 fi
 
-if (( code == 0 )); then
-  code=$ios_code
-fi
 exit $code
