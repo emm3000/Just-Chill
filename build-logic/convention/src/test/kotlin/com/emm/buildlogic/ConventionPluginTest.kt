@@ -46,7 +46,7 @@ class ConventionPluginTest {
     }
 
     @Test
-    fun `kmp library plugin targets android and ios with the shared android configuration`() {
+    fun `kmp library plugin targets android alone with the shared android configuration`() {
         val report: Map<String, String> = fixture.report(listOf("justchill.kmp.library"))
 
         assertEquals(KMP_TARGETS, report["kmpTargets"])
@@ -63,21 +63,14 @@ class ConventionPluginTest {
     }
 
     @Test
-    fun `kmp library plugin runs the simulator tests on the one booted justchill-ios27 without booting it`() {
-        val report: Map<String, String> = fixture.report(listOf("justchill.kmp.library"))
-
-        assertEquals("iosSimulatorArm64Test:justchill-ios27:false", report["simulatorTests"])
-    }
-
-    @Test
-    fun `kmp library plugin puts the ios compile, the android compile and the host tests in the quality gate`() {
+    fun `kmp library plugin puts the android compile and the host tests in the quality gate`() {
         val report: Map<String, String> = fixture.report(
             pluginIds = listOf("justchill.kmp.library"),
             arguments = REPORT_GATE_TASKS,
         )
 
         assertTrue(
-            QualityGateConventionPlugin.KMP_GATE_TASKS.containsAll(listOf("compileKotlinIosSimulatorArm64", "testAndroidHostTest")),
+            QualityGateConventionPlugin.KMP_GATE_TASKS.containsAll(listOf("compileAndroidMain", "testAndroidHostTest")),
             QualityGateConventionPlugin.KMP_GATE_TASKS.toString(),
         )
         assertEquals(KMP_GATE_TASKS, report["gateTasks"])
@@ -209,19 +202,6 @@ class ConventionPluginTest {
         val report: Map<String, String> = fixture.report(listOf("justchill.android.library", "justchill.sqldelight"))
 
         assertEquals("JustChillDatabase,com.emm.justchill.core.database,src/commonMain/sqldelight/databases,true", report["database"])
-    }
-
-    @Test
-    fun `sqldelight plugin stages the schema snapshots outside the checkout for every simulator test without tracking the path`() {
-        val report: Map<String, String> = fixture.report(
-            pluginIds = listOf("justchill.kmp.library", "justchill.sqldelight"),
-            arguments = WITHOUT_SWIFT_PM_IMPORT,
-            files = mapOf("probe/${SqlDelightConventionPlugin.SCHEMA_DIRECTORY}/1.db" to ""),
-        )
-
-        assertEquals("${SqlDelightConventionPlugin.SCHEMA_DIRECTORY}/1.db", report["stagedSources"])
-        assertEquals("justchill-sqldelight-snapshots-<projectHash>", report["stagedInto"])
-        assertEquals("iosSimulatorArm64Test:input+environment", report["simulatorSnapshots"])
     }
 
     @Test
@@ -446,8 +426,6 @@ class ConventionPluginTest {
 
         val REPORT_GATE_TASKS: List<String> = listOf("-Pjustchill.reportGateTasks=true")
 
-        val WITHOUT_SWIFT_PM_IMPORT: List<String> = listOf("-Pkotlin.disableSwiftPMImport=true")
-
         val FLAVORED_ANDROID_CONFIGURATION: String = """
             android {
                 namespace = "com.emm.justchill.probe"
@@ -493,9 +471,9 @@ class ConventionPluginTest {
 
         const val SCREENSHOT_GATE_TASKS: String = "$GATE_TASKS,validateDebugScreenshotTest"
 
-        const val KMP_TARGETS: String = "android,iosArm64,iosSimulatorArm64"
+        const val KMP_TARGETS: String = "android"
 
-        val KMP_SOURCE_SETS: List<String> = listOf("commonMain", "androidMain", "iosMain", "commonTest", "androidHostTest")
+        val KMP_SOURCE_SETS: List<String> = listOf("commonMain", "androidMain", "commonTest", "androidHostTest")
 
         const val DEVICE_TEST_SOURCE_SET: String = "androidDeviceTest"
 
@@ -518,12 +496,12 @@ class ConventionPluginTest {
         const val KMP_GATE_TASKS: String =
             "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
                 "checkSqlDelightSnapshots," +
-                "compileAndroidMain,compileKotlinIosSimulatorArm64,detekt,testAndroidHostTest"
+                "compileAndroidMain,detekt,testAndroidHostTest"
 
         const val KMP_DEVICE_GATE_TASKS: String =
             "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
                 "checkSqlDelightSnapshots," +
-                "compileAndroidDeviceTest,compileAndroidMain,compileKotlinIosSimulatorArm64,detekt,testAndroidHostTest"
+                "compileAndroidDeviceTest,compileAndroidMain,detekt,testAndroidHostTest"
 
         val DEVICE_TEST_CONFIGURATION: String = """
             kotlin {

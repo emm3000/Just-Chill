@@ -24,9 +24,6 @@ kotlin {
         androidMain.dependencies {
             api(libs.android.driver)
         }
-        iosMain.dependencies {
-            implementation(libs.sqldelight.native.driver)
-        }
         androidHostTest.dependencies {
             implementation(libs.sqlite.driver)
         }

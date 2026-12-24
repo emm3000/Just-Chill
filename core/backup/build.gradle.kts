@@ -20,9 +20,6 @@ kotlin {
         androidMain.dependencies {
             api(libs.ktor.client.okhttp)
         }
-        iosMain.dependencies {
-            api(libs.ktor.client.darwin)
-        }
         androidHostTest.dependencies {
             implementation(libs.ktor.client.mock)
         }

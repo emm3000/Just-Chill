@@ -207,7 +207,6 @@ internal class ConventionPluginFixture(
                     if (kmp != null) {
                         println("REPORT kmpTargets=" + kmp.targets.names.filter { it != "metadata" }.sorted().joinToString(","))
                         println("REPORT kmpSourceSets=" + kmp.sourceSets.names.sorted().joinToString(","))
-                        println("REPORT simulatorTests=" + project.tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest::class.java).map { it.name + ":" + it.device.get() + ":" + it.standalone.get() }.sorted().joinToString(","))
                         kmp.targets.withType(com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget::class.java).forEach { target ->
                             println("REPORT compileSdk=" + target.compileSdk)
                             println("REPORT minSdk=" + target.minSdk)
@@ -228,20 +227,6 @@ internal class ConventionPluginFixture(
                     val sqldelight = project.extensions.findByType(app.cash.sqldelight.gradle.SqlDelightExtension::class.java)
                     sqldelight?.databases?.forEach { database ->
                         println("REPORT database=" + listOf(database.name, database.packageName.get(), database.schemaOutputDirectory.get().asFile.relativeTo(project.projectDir).invariantSeparatorsPath, database.verifyMigrations.get()).joinToString(","))
-                    }
-                    val stage: org.gradle.api.tasks.Sync? = project.tasks.findByName("stageSqlDelightSnapshots") as? org.gradle.api.tasks.Sync
-                    if (stage != null) {
-                        val staged: File = stage.destinationDir
-                        println("REPORT stagedSources=" + stage.source.files.map { it.relativeTo(project.projectDir).invariantSeparatorsPath }.sorted().joinToString(","))
-                        println("REPORT stagedInto=" + staged.relativeTo(File(System.getProperty("java.io.tmpdir"))).invariantSeparatorsPath.replace(project.projectDir.absolutePath.hashCode().toString(), "<projectHash>"))
-                        println("REPORT simulatorSnapshots=" + project.tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest::class.java).map { test ->
-                            val traits: List<String> = listOfNotNull(
-                                "input".takeIf { test.inputs.files.files.contains(staged) },
-                                "environment".takeIf { test.environment["SIMCTL_CHILD_SQLDELIGHT_SNAPSHOTS"] == staged.absolutePath },
-                                "tracked".takeIf { test.trackedEnvironment.containsKey("SIMCTL_CHILD_SQLDELIGHT_SNAPSHOTS") },
-                            )
-                            test.name + ":" + traits.joinToString("+")
-                        }.sorted().joinToString(","))
                     }
                     val compilations = project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile::class.java)
                     println("REPORT jvmTarget=" + compilations.map { it.compilerOptions.jvmTarget.get().target }.distinct().sorted().joinToString(","))

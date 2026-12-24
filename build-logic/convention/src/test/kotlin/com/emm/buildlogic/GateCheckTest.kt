@@ -191,18 +191,14 @@ class GateCheckTest {
     }
 
     @Test
-    fun `core domain that carries an android main or ios main source fails the boundary check`() {
+    fun `core domain that carries an android main source fails the boundary check`() {
         val output: String = fixture.checkAndFail(
             task = ":core:domain:$BOUNDARY_TASK",
             modules = mapOf(":core:domain" to kmpModule(emptyMap())),
-            sources = mapOf(
-                "core/domain/src/androidMain/kotlin/Platform.kt" to PLATFORM_SOURCE,
-                "core/domain/src/iosMain/kotlin/Platform.kt" to PLATFORM_SOURCE,
-            ),
+            sources = mapOf("core/domain/src/androidMain/kotlin/Platform.kt" to PLATFORM_SOURCE),
         )
 
         assertTrue(output.contains(":core:domain carries production sources in androidMain"), output)
-        assertTrue(output.contains(":core:domain carries production sources in iosMain"), output)
     }
 
     @Test
@@ -266,18 +262,6 @@ class GateCheckTest {
         )
 
         assertTrue(output.contains("src/test/kotlin/LoanUiState.kt"), output)
-    }
-
-    @Test
-    fun `a common main ViewModel of a kmp feature that imports compose fails the ios compile`() {
-        val output: String = fixture.checkAndFail(
-            task = ":feature:loan:compileKotlinIosSimulatorArm64",
-            modules = KMP_FEATURE_MODULES,
-            sources = mapOf(COMMON_VIEW_MODEL_PATH to COMPOSE_VIEW_MODEL_SOURCE),
-        )
-
-        assertTrue(output.contains("LoanViewModel.kt"), output)
-        assertTrue(output.contains("Unresolved reference 'compose'"), output)
     }
 
     @Test
@@ -594,8 +578,7 @@ class GateCheckTest {
     }
 
     private companion object {
-        val KMP_TEST_SOURCE_SETS: List<String> =
-            listOf("commonTest", "androidHostTest", "androidDeviceTest", "iosTest", "iosArm64Test", "iosSimulatorArm64Test")
+        val KMP_TEST_SOURCE_SETS: List<String> = listOf("commonTest", "androidHostTest", "androidDeviceTest")
 
         val KMP_FEATURE_MODULES: Map<String, String> = mapOf(
             ":feature:loan" to """plugins { id("justchill.kmp.feature") }""",
