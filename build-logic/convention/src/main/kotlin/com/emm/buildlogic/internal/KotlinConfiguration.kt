@@ -27,7 +27,7 @@ internal fun Project.configureKotlinAndroid(extension: CommonExtension) {
     configureKotlin(BuildConventions.COROUTINES_OPT_INS)
 }
 
-internal fun Project.configureAndroidUnitTestDependencies() {
+internal fun Project.configureUnitTestDependencies() {
     dependencies {
         add("testImplementation", kotlin("test-junit"))
         add("testImplementation", libs.library("junit"))

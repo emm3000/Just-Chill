@@ -192,14 +192,13 @@ class GateCheckTest {
     }
 
     @Test
-    fun `core domain that carries an android main source fails the boundary check`() {
+    fun `core domain on an android plugin fails the boundary check`() {
         val output: String = fixture.checkAndFail(
             task = ":core:domain:$BOUNDARY_TASK",
-            modules = mapOf(":core:domain" to kmpModule(emptyMap())),
-            sources = mapOf("core/domain/src/androidMain/kotlin/Platform.kt" to PLATFORM_SOURCE),
+            modules = mapOf(":core:domain" to """plugins { id("justchill.android.library") }"""),
         )
 
-        assertTrue(output.contains(":core:domain carries production sources in androidMain"), output)
+        assertTrue(output.contains(":core:domain applies an Android plugin"), output)
     }
 
     @Test
@@ -216,14 +215,20 @@ class GateCheckTest {
     }
 
     @Test
-    fun `core domain with common main and host test sources passes the boundary check`() {
+    fun `core domain that depends on another module fails the boundary check`() {
+        val output: String = fixture.checkAndFail(
+            task = ":core:domain:$BOUNDARY_TASK",
+            modules = mapOf(":core:domain" to module(":core:testing"), ":core:testing" to module()),
+        )
+
+        assertTrue(output.contains(":core:domain depends on :core:testing"), output)
+    }
+
+    @Test
+    fun `core domain on the jvm library plugin passes the boundary check`() {
         val result: BuildResult = fixture.check(
             task = ":core:domain:$BOUNDARY_TASK",
-            modules = mapOf(":core:domain" to kmpModule(emptyMap())),
-            sources = mapOf(
-                "core/domain/src/commonMain/kotlin/Platform.kt" to PLATFORM_SOURCE,
-                "core/domain/src/androidHostTest/kotlin/PlatformTest.kt" to PLATFORM_SOURCE,
-            ),
+            modules = mapOf(":core:domain" to """plugins { id("justchill.jvm.library") }"""),
         )
 
         assertSucceeded(result, ":core:domain:$BOUNDARY_TASK")
@@ -575,7 +580,7 @@ class GateCheckTest {
         testDependencies: Array<String> = emptyArray(),
         snapshotFloor: Int? = null,
     ): String = buildString {
-        appendLine("""plugins { id("justchill.android.library") }""")
+        appendLine("""plugins { id("justchill.jvm.library") }""")
         if (snapshotFloor != null) {
             appendLine("sqlDelightSnapshots { floor.set($snapshotFloor) }")
         }
@@ -649,7 +654,6 @@ class GateCheckTest {
             "package sample\n\nfun rows() = items(loans, key = { it.pendingId }) { }\n"
 
         const val COMPOSE_SOURCE: String = "package sample\n\nimport androidx.compose.runtime.Immutable\n"
-        const val PLATFORM_SOURCE: String = "package sample\n\nclass Platform\n"
         const val MIGRATION_DIRECTORY: String = "core/database/src/main/sqldelight/com/sample"
         const val SNAPSHOT_DIRECTORY: String = "core/database/src/main/sqldelight/databases"
         const val MIGRATION_SOURCE: String = "ALTER TABLE sample ADD COLUMN note TEXT;\n"

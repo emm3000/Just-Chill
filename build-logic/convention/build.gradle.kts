@@ -64,6 +64,10 @@ gradlePlugin {
             id = "justchill.kmp.robolectric"
             implementationClass = "com.emm.buildlogic.KmpRobolectricConventionPlugin"
         }
+        register("jvmLibrary") {
+            id = "justchill.jvm.library"
+            implementationClass = "com.emm.buildlogic.JvmLibraryConventionPlugin"
+        }
         register("detekt") {
             id = "justchill.detekt"
             implementationClass = "com.emm.buildlogic.DetektConventionPlugin"
