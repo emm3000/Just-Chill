@@ -3,6 +3,8 @@ package com.emm.justchill.core.backup
 import android.content.Context
 import android.os.Looper
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.emm.justchill.core.SupabaseConfig
@@ -44,7 +46,9 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.headersOf
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -57,7 +61,7 @@ import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -65,6 +69,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -93,14 +98,14 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-// The client, the auth repository, the uploader and the process lifecycle are the production ones:
+// The client, the auth repository, the uploader and the lifecycle flows are the production ones:
 // what this suite pins is how supabase-kt's session behaves on the edge that starts the backup.
 @OptIn(ExperimentalCoroutinesApi::class, SupabaseInternal::class)
 class BackgroundBackupTest {
 
     private val mainThread = SingleThreadMain()
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val processLifecycle: LifecycleRegistry = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
+    private val process = FakeProcess()
     private val sessions = MemorySessionManager()
     private val server = FakeSupabase()
     private val metadata = RecordingBackupMetadataStore(DefaultBackupMetadataStore(MapSettings()))
@@ -117,6 +122,8 @@ class BackgroundBackupTest {
     fun setUp() {
         val mainLooper: Looper = mockk { every { thread } returns mainThread.thread }
         mockkStatic(Looper::class)
+        mockkObject(ProcessLifecycleOwner)
+        every { ProcessLifecycleOwner.get() } returns process
         every { Looper.getMainLooper() } returns mainLooper
         Dispatchers.setMain(mainThread)
         SettingsInitializer().create(mockk<Context>(relaxed = true))
@@ -125,11 +132,13 @@ class BackgroundBackupTest {
 
     @After
     fun tearDown() {
-        scope.cancel()
-        client.auth.authScope.cancel()
-        runBlocking { moveAppTo(Lifecycle.Event.ON_STOP) }
+        runBlocking {
+            scope.coroutineContext.job.cancelAndJoin()
+            client.auth.authScope.coroutineContext.job.cancelAndJoin()
+        }
         Dispatchers.resetMain()
         mainThread.close()
+        unmockkObject(ProcessLifecycleOwner)
         unmockkStatic(Looper::class)
     }
 
@@ -185,7 +194,7 @@ class BackgroundBackupTest {
         server.refreshGate = CompletableDeferred()
 
         val statusOnReturn: SessionStatus = withContext(Dispatchers.Main) {
-            processLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            process.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
             client.auth.sessionStatus.value
         }
 
@@ -195,12 +204,13 @@ class BackgroundBackupTest {
     @Test
     fun `an offline return with an expired session never asks to sign in again`() = runBlocking {
         val ledger = FakeBackupRepository()
-        val shortSession: UserSession = session(lifetime = SHORT_LIFETIME)
-        val orchestrator: BackupOrchestrator = openApp(ledger, shortSession)
+        val orchestrator: BackupOrchestrator = openApp(ledger)
         server.isReachable = false
         moveAppTo(Lifecycle.Event.ON_STOP)
         assertEquals(CycleEnd.Failed(BackupFailureReason.Network), metadata.awaitCycleEnd())
-        delay(shortSession.expiresAt - Clock.System.now())
+        val registrationsBeforeExpiry: Int = process.lifecycle.registrations.value
+        expireSession()
+        awaitRegistrations(registrationsBeforeExpiry + BACKUP_OBSERVERS)
 
         returnWhileTheMainThreadIsBusy(untilStarted = ledger.exports)
         awaitStatus<SessionStatus.RefreshFailure>()
@@ -243,7 +253,7 @@ class BackgroundBackupTest {
     private suspend fun signInWithoutBackup() {
         sessions.saveSession(session())
         client.auth.awaitInitialization()
-        awaitLifecycleObservers(count = SESSION_OBSERVER)
+        awaitRegistrations(SESSION_OBSERVERS)
     }
 
     private suspend fun expireSession() {
@@ -263,8 +273,8 @@ class BackgroundBackupTest {
     private suspend fun returnWhileTheMainThreadIsBusy(untilStarted: StateFlow<Int>): Unit =
         withContext(Dispatchers.Main) {
             val startedBefore: Int = untilStarted.value
-            processLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
-            processLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            process.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            process.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
             runBlocking { withTimeoutOrNull(FIRST_FRAME) { untilStarted.first { it > startedBefore } } }
         }
 
@@ -275,10 +285,10 @@ class BackgroundBackupTest {
         withTimeout(DEADLOCK_GUARD) { answer.await() }
     }
 
-    private suspend fun openApp(ledger: BackupRepository, session: UserSession = session()): BackupOrchestrator {
+    private suspend fun openApp(ledger: BackupRepository): BackupOrchestrator {
         moveAppTo(Lifecycle.Event.ON_START)
         client.auth.awaitInitialization()
-        client.auth.importSession(session)
+        client.auth.importSession(session())
         val orchestrator = BackupOrchestrator(
             backupRepository = ledger,
             uploader = DefaultBackupUploader(client),
@@ -296,25 +306,22 @@ class BackgroundBackupTest {
         )
         orchestrator.start()
         orchestrator.health.first { it.canUploadToDestination }
-        awaitLifecycleObservers()
+        awaitRegistrations(SESSION_OBSERVERS + BACKUP_OBSERVERS)
         return orchestrator
     }
 
-    private suspend fun awaitLifecycleObservers(count: Int = SESSION_AND_BACKUP_OBSERVERS): Unit =
-        withTimeout(DEADLOCK_GUARD) {
-            withContext(Dispatchers.Main) {
-                while (processLifecycle.observerCount < count) delay(OBSERVER_POLL)
-            }
-        }
-
-    private suspend fun moveAppTo(event: Lifecycle.Event): Unit = withContext(Dispatchers.Main) {
-        processLifecycle.handleLifecycleEvent(event)
+    private suspend fun awaitRegistrations(count: Int) {
+        withTimeout(DEADLOCK_GUARD) { process.lifecycle.registrations.first { it >= count } }
     }
 
-    private fun session(lifetime: Duration = 1.hours): UserSession = UserSession(
+    private suspend fun moveAppTo(event: Lifecycle.Event): Unit = withContext(Dispatchers.Main) {
+        process.lifecycle.handleLifecycleEvent(event)
+    }
+
+    private fun session(): UserSession = UserSession(
         accessToken = "access-token",
         refreshToken = "refresh-token",
-        expiresIn = lifetime.inWholeSeconds,
+        expiresIn = 3600L,
         tokenType = "bearer",
         user = UserInfo(id = USER_ID, aud = "authenticated", email = "user@example.com"),
     )
@@ -325,12 +332,10 @@ private const val SNAPSHOT_KEY = "$USER_ID/backup-v4-2026-08-14T12-00-00Z.json"
 private val NOW: Instant = Instant.parse("2026-08-14T12:00:00Z")
 private val CHANGED_AT: Long = Instant.parse("2026-08-14T10:00:00Z").toEpochMilliseconds()
 private val DISCLOSED_AT: Long = Instant.parse("2026-08-01T00:00:00Z").toEpochMilliseconds()
-private const val SESSION_OBSERVER = 1
-private const val SESSION_AND_BACKUP_OBSERVERS = 3
-private val OBSERVER_POLL: Duration = 5.milliseconds
+private const val SESSION_OBSERVERS = 1
+private const val BACKUP_OBSERVERS = 2
 private val EXPORT_DURATION: Duration = 200.milliseconds
 private val DEADLOCK_GUARD: Duration = 30.seconds
-private val SHORT_LIFETIME: Duration = 3.seconds
 private val FIRST_FRAME: Duration = 200.milliseconds
 private val REFRESH_DURATION: Duration = 200.milliseconds
 private const val REFRESHED_TOKEN = "refreshed-access-token"
@@ -356,6 +361,20 @@ private class SingleThreadMain :
     override fun dispatch(context: CoroutineContext, block: Runnable): Unit = executor.execute(block)
 
     override fun close(): Unit = executor.shutdown()
+}
+
+private class FakeProcess : LifecycleOwner {
+    override val lifecycle = ObservedLifecycle(this)
+}
+
+private class ObservedLifecycle(owner: LifecycleOwner) : LifecycleRegistry(owner) {
+
+    val registrations: MutableStateFlow<Int> = MutableStateFlow(0)
+
+    override fun addObserver(observer: LifecycleObserver) {
+        super.addObserver(observer)
+        registrations.value++
+    }
 }
 
 private object FixedClock : Clock {

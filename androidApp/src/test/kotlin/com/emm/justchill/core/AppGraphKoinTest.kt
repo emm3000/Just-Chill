@@ -189,8 +189,8 @@ class AppGraphKoinTest {
         }
     }
 
-    // supabase-kt's Auth startup runs on Dispatchers.Default and SessionAutoRefresh on Dispatchers.Main;
-    // left running past the test, they race MainDispatcherRule's next setMain (#630).
+    // SessionAutoRefresh runs on Dispatchers.Main and the refresh job it schedules on the client's own
+    // dispatcher; left running past the test, they race MainDispatcherRule's next setMain (#630).
     private fun Koin.closeGraph() {
         val authJob: Job = get<SupabaseClient>().auth.authScope.coroutineContext.job
         authJob.cancel()
