@@ -42,9 +42,9 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(protected v
         viewModelScope.launch { funnel(onError, block) }
 
     protected fun <T> Flow<T>.launchSafeIn(onError: (DomainException) -> E): Job =
-        viewModelScope.launch { funnel(onError) { retryPastSqliteLockContention().collect() } }
+        viewModelScope.launch { funnel(onError) { retryUnlessCancelled().collect() } }
 
-    private fun <T> Flow<T>.retryPastSqliteLockContention(): Flow<T> = retryWhen { cause, attempt ->
+    private fun <T> Flow<T>.retryUnlessCancelled(): Flow<T> = retryWhen { cause, attempt ->
         val retryable: Boolean = cause !is CancellationException && attempt < COLLECTOR_RETRIES
         if (retryable) delay(COLLECTOR_RETRY_BASE_DELAY_MS shl attempt.toInt())
         retryable

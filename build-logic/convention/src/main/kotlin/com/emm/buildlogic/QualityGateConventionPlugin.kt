@@ -35,13 +35,13 @@ class QualityGateConventionPlugin : Plugin<Project> {
             dependsOn(boundaries, composeFree, snapshots, lazyKeys)
             dependsOn(target.provider { target.tasks.names.filter(::gates).map(target.tasks::named) })
 
-            if (target.isRootUnderProjectIsolation()) {
+            if (target.isRootWithoutCrossProjectAccess()) {
                 dependsOn(target.gradle.includedBuild(BUILD_LOGIC_BUILD).task(TEST_TASK))
             }
         }
     }
 
-    private fun Project.isRootUnderProjectIsolation(): Boolean = parent == null
+    private fun Project.isRootWithoutCrossProjectAccess(): Boolean = parent == null
 
     private fun gates(taskName: String): Boolean =
         taskName in COMPILE_GATE_TASKS ||
