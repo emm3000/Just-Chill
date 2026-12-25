@@ -10,6 +10,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.emm.justchill.core.SupabaseConfig
 import com.emm.justchill.core.backup.auth.DefaultAuthRepository
 import com.emm.justchill.core.di.provideSupabaseClient
+import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
@@ -43,6 +44,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.mockk.every
 import io.mockk.mockk
@@ -97,6 +99,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import com.emm.justchill.core.domain.auth.SessionStatus as DomainSessionStatus
 
 @OptIn(ExperimentalCoroutinesApi::class, SupabaseInternal::class)
 class BackgroundBackupTest {
@@ -235,6 +238,37 @@ class BackgroundBackupTest {
     }
 
     @Test
+    fun `a refresh refused by the rate limit leaves the account signed in`() = runBlocking {
+        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
+
+        openAppWithExpiredSession()
+
+        assertEquals(DomainSessionStatus.Authenticated(ACCOUNT), settledAccountStatus())
+    }
+
+    @Test
+    fun `the return after a rate limited refresh refreshes the session`() = runBlocking {
+        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
+        openAppWithExpiredSession()
+        awaitStatus<SessionStatus.RefreshFailure>()
+        server.refreshRefusal = null
+
+        moveAppTo(Lifecycle.Event.ON_STOP)
+        moveAppTo(Lifecycle.Event.ON_START)
+
+        assertEquals(REFRESHED_TOKEN, awaitStatus<SessionStatus.Authenticated>().session.accessToken)
+    }
+
+    @Test
+    fun `a refresh token the server no longer knows signs the account out`() = runBlocking {
+        server.refreshRefusal = RefreshRefusal(HttpStatusCode.BadRequest, REFRESH_TOKEN_NOT_FOUND)
+
+        openAppWithExpiredSession()
+
+        assertEquals(DomainSessionStatus.NotAuthenticated, settledAccountStatus())
+    }
+
+    @Test
     fun `a storage request with no session never leaves the phone`() = runBlocking {
         client.auth.awaitInitialization()
 
@@ -249,6 +283,16 @@ class BackgroundBackupTest {
         sessions.saveSession(session())
         client.auth.awaitInitialization()
         awaitRegistrations(SESSION_OBSERVERS)
+    }
+
+    private suspend fun openAppWithExpiredSession() {
+        sessions.saveSession(session().copy(expiresAt = Clock.System.now() - 1.hours))
+        client.auth.awaitInitialization()
+        moveAppTo(Lifecycle.Event.ON_START)
+    }
+
+    private suspend fun settledAccountStatus(): DomainSessionStatus = withTimeout(DEADLOCK_GUARD) {
+        DefaultAuthRepository(client).sessionStatus.first { it !is DomainSessionStatus.Initializing }
     }
 
     private suspend fun expireSession() {
@@ -330,6 +374,11 @@ private val EXPORT_OUTLASTING_THE_AUTH_REACTION: Duration = 200.milliseconds
 private val DEADLOCK_GUARD: Duration = 30.seconds
 private val FIRST_FRAME: Duration = 200.milliseconds
 private val REFRESH_DURATION: Duration = 200.milliseconds
+private val ACCOUNT = AuthUser(userId = USER_ID, email = "user@example.com")
+private const val RATE_LIMITED =
+    """{"code":429,"error_code":"over_request_rate_limit","msg":"Request rate limit reached"}"""
+private const val REFRESH_TOKEN_NOT_FOUND =
+    """{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"}"""
 private const val REFRESHED_TOKEN = "refreshed-access-token"
 private const val REFRESHED_SESSION =
     """{"access_token":"$REFRESHED_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
@@ -395,6 +444,8 @@ private class FakeBackupRepository(private val onExport: suspend () -> Unit = {}
     override fun observeLatestLocalChangeAt(): Flow<Long?> = emptyFlow()
 }
 
+private data class RefreshRefusal(val status: HttpStatusCode, val body: String)
+
 private class FakeSupabase {
 
     val objects: MutableMap<String, ByteArray> = ConcurrentHashMap()
@@ -405,6 +456,9 @@ private class FakeSupabase {
     @Volatile
     var refreshGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
+    @Volatile
+    var refreshRefusal: RefreshRefusal? = null
+
     suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         if (!isReachable) throw IOException("network is unreachable")
         val path: String = request.url.encodedPath
@@ -412,7 +466,12 @@ private class FakeSupabase {
         return when {
             path == "/auth/v1/token" -> {
                 refreshGate.await()
-                respond(REFRESHED_SESSION, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                val refusal: RefreshRefusal? = refreshRefusal
+                respond(
+                    content = refusal?.body ?: REFRESHED_SESSION,
+                    status = refusal?.status ?: HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
             }
 
             key.isEmpty() -> respondOk()
