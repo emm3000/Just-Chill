@@ -21,12 +21,14 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -37,8 +39,8 @@ import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Test
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -120,11 +122,12 @@ class SessionAboutToExpireTest {
     @Test
     fun `an expired token is never signed in while its first refresh runs`() = runTest {
         val auth: Auth = authWithStored(session(expiresAt = Clock.System.now() - 1.hours)) { awaitCancellation() }
+        val signedInUsers: List<String?> = backgroundScope.recordSignedInUsers(auth)
 
         backgroundScope.launch { SessionAutoRefresh(auth, Clock.System).follow(emptyFlow()) }
         attempts.first { it >= 1 }
 
-        assertEquals(SessionStatus.Initializing, auth.sessionStatus.value)
+        assertEquals(emptyList(), signedInUsers)
     }
 
     @Test
@@ -132,10 +135,11 @@ class SessionAboutToExpireTest {
         val auth: Auth = retrying()
 
         DefaultAuthRepository(clients.single()).signOut()
+        val signedInUsers: List<String?> = backgroundScope.recordSignedInUsers(auth)
         isReachable.value = true
         outlastSeveralRetries()
 
-        assertIs<SessionStatus.NotAuthenticated>(auth.sessionStatus.value)
+        assertEquals(emptyList(), signedInUsers)
     }
 
     @Test
@@ -143,10 +147,11 @@ class SessionAboutToExpireTest {
         val auth: Auth = retrying()
 
         DefaultAuthRepository(clients.single()).deleteAccount()
+        val signedInUsers: List<String?> = backgroundScope.recordSignedInUsers(auth)
         isReachable.value = true
         outlastSeveralRetries()
 
-        assertIs<SessionStatus.NotAuthenticated>(auth.sessionStatus.value)
+        assertEquals(emptyList(), signedInUsers)
     }
 
     @Test
@@ -154,10 +159,19 @@ class SessionAboutToExpireTest {
         val auth: Auth = retrying()
 
         DefaultAuthRepository(clients.single()).signIn("other@example.com", "password")
+        val signedInUsers: List<String?> = backgroundScope.recordSignedInUsers(auth)
         isReachable.value = true
         outlastSeveralRetries()
 
-        assertEquals(OTHER_USER.userId, auth.currentUserOrNull()?.id)
+        assertEquals(listOf<String?>(OTHER_USER.userId), signedInUsers)
+    }
+
+    private fun CoroutineScope.recordSignedInUsers(auth: Auth): List<String?> {
+        val users: MutableList<String?> = CopyOnWriteArrayList()
+        launch(Dispatchers.Unconfined) {
+            auth.sessionStatus.filterIsInstance<SessionStatus.Authenticated>().collect { users += it.session.user?.id }
+        }
+        return users
     }
 
     private suspend fun attemptsAfterLeaving(answer: RefreshAnswer): Int {
