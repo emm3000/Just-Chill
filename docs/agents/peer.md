@@ -48,18 +48,32 @@ They are published under the folder `<n>/`, the issue number, on the one orphan 
 `assets` is append-only: each round adds one commit with a plain push. Never force it, rewrite it or delete it, and no script does, so the links outlive the ticket. The commit is built from a temporary index, which touches no working file and publishes only the images you name. `$shots` is a scratchpad folder holding only this round's images:
 
 ```bash
-git fetch origin assets
-GIT_INDEX_FILE="$shots.index" git read-tree origin/assets
-for file in "$shots"/*.png; do
-  GIT_INDEX_FILE="$shots.index" git update-index --add --cacheinfo "100644,$(git hash-object -w "$file"),<n>/${file##*/}"
-done
-tree=$(GIT_INDEX_FILE="$shots.index" git write-tree)
-commit=$(git commit-tree "$tree" -p origin/assets -m "chore(assets): visual check for #<n> at <short sha>")
-rm "$shots.index"
-git push origin "${commit}:refs/heads/assets"
+(
+  set -e
+  export GIT_INDEX_FILE="$shots.index"
+  heads=$(git ls-remote --heads origin refs/heads/assets)
+  if [ -n "$heads" ]; then
+    git fetch origin assets
+    base=$(git rev-parse --verify origin/assets)
+    git read-tree "$base"
+    parent=(-p "$base")
+  else
+    git read-tree --empty
+    parent=()
+  fi
+  for file in "$shots"/*.png; do
+    blob=$(git hash-object -w "$file")
+    git update-index --add --cacheinfo "100644,$blob,<n>/${file##*/}"
+  done
+  tree=$(git write-tree)
+  commit=$(git commit-tree "$tree" "${parent[@]}" -m "chore(assets): visual check for #<n> at <short sha>")
+  rm "$GIT_INDEX_FILE"
+  git push origin "${commit:?}:refs/heads/assets"
+)
 ```
 
-- When `git ls-remote --heads origin assets` prints nothing, the branch does not exist yet: leave out the `fetch`, the `read-tree` and `-p origin/assets`.
+- Run the block whole, in one call. The first failed step ends it with a non-zero exit before the push.
+- The commit has no parent only when `git ls-remote` succeeds and prints nothing: the branch does not exist yet.
 - A rejected push means another peer appended first: run the block again.
 - `git ls-tree --name-only origin/assets <n>/` lists every file the PR body links, before you open it.
 
