@@ -14,7 +14,7 @@ Two migrations are destructive, and they are why the instrumented suite exists. 
 
 What this module exports: `app.cash.sqldelight:coroutines-extensions` is `implementation` (the `LocalDataSource`s use it for `asFlow()`) and does NOT reach consumers. Only the Android driver is `api`-exposed, for the `SqlDriver` `:androidApp` builds.
 
-`DatabaseDriver.android.kt` holds `DATABASE_NAME`, `provideSqlDriver(context)` and `csm()`, the open callback of the installed app; `DefaultCategoriesSeed.kt` holds the category seed that callback writes when it creates the database.
+`DatabaseDriver.kt` holds `DATABASE_NAME`, `provideSqlDriver(context)` and `installedDatabaseCallback()`, the open callback of the installed app; `DefaultCategoriesSeed.kt` holds the category seed that callback writes when it creates the database.
 
 ## Snapshots
 
@@ -29,4 +29,4 @@ What this module exports: `app.cash.sqldelight:coroutines-extensions` is `implem
 ## Testing
 
 - Host tests (JUnit4 + MockK) in `core/database/src/test/kotlin/`: mappers, enum parsing, the snapshot store, plus plain `kotlin.test` suites. `./gradlew :core:database:testDebugUnitTest`. A snapshot test that starts from a JSON file lives in `:androidApp`, the only module that sees `:core:backup` too.
-- Instrumented tests in `core/database/src/androidTest/`: the `MigrationV*Test`s, `DeleteUseCasesE2ETest`, `RecurringMovementFkTest`, and the two that open a database through `csm()` itself: `ShippedCallbackUpgradeTest`, from each committed `N.db` older than the current version, and `ShippedCallbackFreshInstallTest`. `./gradlew :core:database:connectedDebugAndroidTest` on `justchill-api36`; the only thing that exercises migrations against the real `AndroidSqliteDriver`.
+- Instrumented tests in `core/database/src/androidTest/`: the `MigrationV*Test`s, `DeleteUseCasesE2ETest`, `RecurringMovementFkTest`, and the two that open a database through `installedDatabaseCallback()` itself: `ShippedCallbackUpgradeTest`, from each committed `N.db` older than the current version, and `ShippedCallbackFreshInstallTest`. `./gradlew :core:database:connectedDebugAndroidTest` on `justchill-api36`; the only thing that exercises migrations against the real `AndroidSqliteDriver`.

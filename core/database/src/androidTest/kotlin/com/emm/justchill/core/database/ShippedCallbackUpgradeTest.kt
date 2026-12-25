@@ -34,7 +34,7 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
             schema = JustChillDatabase.Schema,
             context = context,
             name = databaseName,
-            callback = csm(),
+            callback = installedDatabaseCallback(),
         )
         database = JustChillDatabase(driver)
     }

@@ -12,16 +12,17 @@ fun provideSqlDriver(context: Context): SqlDriver = AndroidSqliteDriver(
     schema = JustChillDatabase.Schema,
     context = context,
     name = DATABASE_NAME,
-    callback = csm(),
+    callback = installedDatabaseCallback(),
 )
 
-fun csm(): AndroidSqliteDriver.Callback = object : AndroidSqliteDriver.Callback(schema = JustChillDatabase.Schema) {
-    override fun onOpen(db: SupportSQLiteDatabase) {
-        db.setForeignKeyConstraintsEnabled(true)
-    }
+fun installedDatabaseCallback(): AndroidSqliteDriver.Callback =
+    object : AndroidSqliteDriver.Callback(schema = JustChillDatabase.Schema) {
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            db.setForeignKeyConstraintsEnabled(true)
+        }
 
-    override fun onCreate(db: SupportSQLiteDatabase) {
-        super.onCreate(db)
-        db.execSQL(SEED_DEFAULT_CATEGORIES)
+        override fun onCreate(db: SupportSQLiteDatabase) {
+            super.onCreate(db)
+            db.execSQL(SEED_DEFAULT_CATEGORIES)
+        }
     }
-}
