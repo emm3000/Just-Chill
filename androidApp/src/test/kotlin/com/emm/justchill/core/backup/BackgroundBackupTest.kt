@@ -10,6 +10,7 @@ import com.emm.justchill.core.backup.auth.DefaultAuthRepository
 import com.emm.justchill.core.di.provideSupabaseClient
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
+import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
@@ -26,8 +27,11 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.SessionRequiredException
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
+import io.github.jan.supabase.storage.storage
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -44,30 +48,47 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
+import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -77,23 +98,24 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class, SupabaseInternal::class)
 class BackgroundBackupTest {
 
-    private val mainThread: ExecutorCoroutineDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val processLifecycle = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
-    private val bucket = FakeBucket()
+    private val mainThread = SingleThreadMain()
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val processLifecycle: LifecycleRegistry = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
+    private val sessions = MemorySessionManager()
+    private val server = FakeSupabase()
     private val metadata = RecordingBackupMetadataStore(DefaultBackupMetadataStore(MapSettings()))
     private val client: SupabaseClient by lazy {
         provideSupabaseClient(
             config = SupabaseConfig(url = "https://project.supabase.co", anonKey = "test-anon-key"),
-            sessions = MemorySessionManager(),
+            sessions = sessions,
             clock = Clock.System,
-            engine = MockEngine { request -> with(bucket) { answer(request) } },
+            engine = MockEngine { request -> with(server) { answer(request) } },
         )
     }
 
     @Before
     fun setUp() {
-        val mainLooper: Looper = mockk { every { thread } returns runBlocking(mainThread) { Thread.currentThread() } }
+        val mainLooper: Looper = mockk { every { thread } returns mainThread.thread }
         mockkStatic(Looper::class)
         every { Looper.getMainLooper() } returns mainLooper
         Dispatchers.setMain(mainThread)
@@ -118,7 +140,7 @@ class BackgroundBackupTest {
         moveAppTo(Lifecycle.Event.ON_STOP)
 
         assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
-        assertEquals(setOf("$SNAPSHOT_KEY.manifest.json", SNAPSHOT_KEY), bucket.objects.keys.toSet())
+        assertEquals(setOf("$SNAPSHOT_KEY.manifest.json", SNAPSHOT_KEY), server.objects.keys.toSet())
     }
 
     @Test
@@ -128,14 +150,136 @@ class BackgroundBackupTest {
         moveAppTo(Lifecycle.Event.ON_STOP)
 
         assertEquals(CycleEnd.Failed(BackupFailureReason.Unauthorized), metadata.awaitCycleEnd())
-        assertEquals(emptySet(), bucket.objects.keys.toSet())
+        assertEquals(emptySet(), server.objects.keys.toSet())
     }
 
-    private suspend fun openApp(ledger: BackupRepository) {
+    @Test
+    fun `leaving the app stops the token refresh`() = runBlocking {
+        openApp(FakeBackupRepository())
+
+        moveAppTo(Lifecycle.Event.ON_STOP)
+
+        assertFalse(client.auth.isAutoRefreshRunning)
+    }
+
+    @Test
+    fun `an expired session is refreshed when the app comes back`() = runBlocking {
+        signInWithoutBackup()
+        moveAppTo(Lifecycle.Event.ON_START)
+        moveAppTo(Lifecycle.Event.ON_STOP)
+        expireSession()
+
+        moveAppTo(Lifecycle.Event.ON_START)
+
+        assertEquals(
+            REFRESHED_TOKEN,
+            awaitStatus<SessionStatus.Authenticated> { !it.session.isExpired() }.session.accessToken,
+        )
+    }
+
+    @Test
+    fun `an expired session stops reading as signed in before the return can start a backup`() = runBlocking {
+        openApp(FakeBackupRepository())
+        moveAppTo(Lifecycle.Event.ON_STOP)
+        expireSession()
+        server.refreshGate = CompletableDeferred()
+
+        val statusOnReturn: SessionStatus = withContext(Dispatchers.Main) {
+            processLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            client.auth.sessionStatus.value
+        }
+
+        assertEquals(SessionStatus.Initializing, statusOnReturn)
+    }
+
+    @Test
+    fun `an offline return with an expired session never asks to sign in again`() = runBlocking {
+        val ledger = FakeBackupRepository()
+        val shortSession: UserSession = session(lifetime = SHORT_LIFETIME)
+        val orchestrator: BackupOrchestrator = openApp(ledger, shortSession)
+        server.isReachable = false
+        moveAppTo(Lifecycle.Event.ON_STOP)
+        assertEquals(CycleEnd.Failed(BackupFailureReason.Network), metadata.awaitCycleEnd())
+        delay(shortSession.expiresAt - Clock.System.now())
+
+        returnWhileTheMainThreadIsBusy(untilStarted = ledger.exports)
+        awaitStatus<SessionStatus.RefreshFailure>()
+        orchestrator.awaitQueuedCycles()
+
+        assertEquals(setOf(BackupFailureReason.Network), metadata.failures.toSet())
+    }
+
+    @Test
+    fun `a session that expired before the app was first opened never reads as signed out`() = runBlocking {
+        signInWithoutBackup()
+        expireSession()
+        server.refreshGate = CompletableDeferred()
+        val statuses: MutableList<SessionStatus> = CopyOnWriteArrayList()
+        val recording: Job = scope.launch(
+            Dispatchers.Unconfined,
+        ) { client.auth.sessionStatus.collect { statuses += it } }
+
+        moveAppTo(Lifecycle.Event.ON_START)
+        delay(REFRESH_DURATION)
+        server.refreshGate.complete(Unit)
+        awaitStatus<SessionStatus.Authenticated> { !it.session.isExpired() }
+        recording.cancel()
+
+        assertEquals(emptyList(), statuses.filterIsInstance<SessionStatus.NotAuthenticated>())
+    }
+
+    @Test
+    fun `a storage request with no session never leaves the phone`() = runBlocking {
+        client.auth.awaitInitialization()
+
+        assertFailsWith<SessionRequiredException> {
+            client.storage.from("backups").upload(SNAPSHOT_KEY, "{}".encodeToByteArray())
+        }
+
+        assertEquals(emptySet(), server.objects.keys.toSet())
+    }
+
+    // No orchestrator: an upload refreshes an expired token by itself and would hide a return that does not.
+    private suspend fun signInWithoutBackup() {
+        sessions.saveSession(session())
+        client.auth.awaitInitialization()
+        awaitLifecycleObservers(count = SESSION_OBSERVER)
+    }
+
+    private suspend fun expireSession() {
+        val expired: UserSession = session().copy(expiresAt = Clock.System.now() - 1.hours)
+        sessions.saveSession(expired)
+        client.auth.setSessionStatus(SessionStatus.Authenticated(expired))
+    }
+
+    private fun UserSession.isExpired(): Boolean = expiresAt <= Clock.System.now()
+
+    private suspend inline fun <reified T : SessionStatus> awaitStatus(
+        crossinline isExpected: (T) -> Boolean = { true },
+    ): T = withTimeout(DEADLOCK_GUARD) { client.auth.sessionStatus.first { it is T && isExpected(it) } as T }
+
+    // On a phone the first frame keeps the main thread busy, so whatever the return only posts to it
+    // runs after the backup cycle has started.
+    private suspend fun returnWhileTheMainThreadIsBusy(untilStarted: StateFlow<Int>): Unit =
+        withContext(Dispatchers.Main) {
+            val startedBefore: Int = untilStarted.value
+            processLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            processLifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+            runBlocking { withTimeoutOrNull(FIRST_FRAME) { untilStarted.first { it > startedBefore } } }
+        }
+
+    // Signed out, a manual request is answered at once, and only after the cycles queued before it.
+    private suspend fun BackupOrchestrator.awaitQueuedCycles(): Unit = coroutineScope {
+        val answer: Deferred<BackupEvent> = async(start = CoroutineStart.UNDISPATCHED) { events.first() }
+        requestBackup(manual = true)
+        withTimeout(DEADLOCK_GUARD) { answer.await() }
+    }
+
+    private suspend fun openApp(ledger: BackupRepository, session: UserSession = session()): BackupOrchestrator {
         moveAppTo(Lifecycle.Event.ON_START)
         client.auth.awaitInitialization()
-        client.auth.importSession(session())
-        BackupOrchestrator(
+        client.auth.importSession(session)
+        val orchestrator = BackupOrchestrator(
             backupRepository = ledger,
             uploader = DefaultBackupUploader(client),
             pruner = NothingToPrune,
@@ -149,22 +293,28 @@ class BackgroundBackupTest {
             backgroundEvents = backgroundEvents(),
             resumeEvents = resumeEvents(),
             logger = NoOpDiagnosticsLogger(),
-        ).also { it.start() }.health.first { it.canUploadToDestination }
-        withTimeout(DEADLOCK_GUARD) { awaitLifecycleObservers() }
+        )
+        orchestrator.start()
+        orchestrator.health.first { it.canUploadToDestination }
+        awaitLifecycleObservers()
+        return orchestrator
     }
 
-    private suspend fun awaitLifecycleObservers() = withContext(Dispatchers.Main) {
-        while (processLifecycle.observerCount < SESSION_AND_BACKUP_OBSERVERS) delay(OBSERVER_POLL)
-    }
+    private suspend fun awaitLifecycleObservers(count: Int = SESSION_AND_BACKUP_OBSERVERS): Unit =
+        withTimeout(DEADLOCK_GUARD) {
+            withContext(Dispatchers.Main) {
+                while (processLifecycle.observerCount < count) delay(OBSERVER_POLL)
+            }
+        }
 
-    private suspend fun moveAppTo(event: Lifecycle.Event) = withContext(Dispatchers.Main) {
+    private suspend fun moveAppTo(event: Lifecycle.Event): Unit = withContext(Dispatchers.Main) {
         processLifecycle.handleLifecycleEvent(event)
     }
 
-    private fun session(): UserSession = UserSession(
+    private fun session(lifetime: Duration = 1.hours): UserSession = UserSession(
         accessToken = "access-token",
         refreshToken = "refresh-token",
-        expiresIn = 3600L,
+        expiresIn = lifetime.inWholeSeconds,
         tokenType = "bearer",
         user = UserInfo(id = USER_ID, aud = "authenticated", email = "user@example.com"),
     )
@@ -175,23 +325,55 @@ private const val SNAPSHOT_KEY = "$USER_ID/backup-v4-2026-08-14T12-00-00Z.json"
 private val NOW: Instant = Instant.parse("2026-08-14T12:00:00Z")
 private val CHANGED_AT: Long = Instant.parse("2026-08-14T10:00:00Z").toEpochMilliseconds()
 private val DISCLOSED_AT: Long = Instant.parse("2026-08-01T00:00:00Z").toEpochMilliseconds()
+private const val SESSION_OBSERVER = 1
 private const val SESSION_AND_BACKUP_OBSERVERS = 3
 private val OBSERVER_POLL: Duration = 5.milliseconds
 private val EXPORT_DURATION: Duration = 200.milliseconds
 private val DEADLOCK_GUARD: Duration = 30.seconds
+private val SHORT_LIFETIME: Duration = 3.seconds
+private val FIRST_FRAME: Duration = 200.milliseconds
+private val REFRESH_DURATION: Duration = 200.milliseconds
+private const val REFRESHED_TOKEN = "refreshed-access-token"
+private const val REFRESHED_SESSION =
+    """{"access_token":"$REFRESHED_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
+        """"token_type":"bearer","user":{"id":"$USER_ID","aud":"authenticated"}}"""
+
+// Like Android's: work already on the main thread runs at once through `immediate` and is posted otherwise.
+private class SingleThreadMain :
+    MainCoroutineDispatcher(),
+    AutoCloseable {
+
+    private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+
+    val thread: Thread = executor.submit(Callable { Thread.currentThread() }).get()
+
+    override val immediate: MainCoroutineDispatcher = object : MainCoroutineDispatcher() {
+        override val immediate: MainCoroutineDispatcher get() = this
+        override fun isDispatchNeeded(context: CoroutineContext): Boolean = Thread.currentThread() !== thread
+        override fun dispatch(context: CoroutineContext, block: Runnable): Unit = executor.execute(block)
+    }
+
+    override fun dispatch(context: CoroutineContext, block: Runnable): Unit = executor.execute(block)
+
+    override fun close(): Unit = executor.shutdown()
+}
 
 private object FixedClock : Clock {
     override fun now(): Instant = NOW
 }
 
 private object NothingToPrune : BackupPruner {
-    override suspend fun prune() = BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
+    override suspend fun prune(): BackupPruneReport =
+        BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
 }
 
 private class FakeBackupRepository(private val onExport: suspend () -> Unit = {}) : BackupRepository {
 
+    val exports: MutableStateFlow<Int> = MutableStateFlow(0)
+
     // The export outlasts supabase-kt's own reaction to the edge, as it does on a phone.
     override suspend fun exportToJson(exportedAt: Long, appVersion: String): String {
+        exports.value++
         onExport()
         delay(EXPORT_DURATION)
         return checkNotNull(javaClass.getResource("/backup/snapshot-v4-trunk.json")).readText()
@@ -204,14 +386,26 @@ private class FakeBackupRepository(private val onExport: suspend () -> Unit = {}
     override fun observeLatestLocalChangeAt(): Flow<Long?> = emptyFlow()
 }
 
-private class FakeBucket {
+private class FakeSupabase {
 
     val objects: MutableMap<String, ByteArray> = ConcurrentHashMap()
 
+    @Volatile
+    var isReachable: Boolean = true
+
+    @Volatile
+    var refreshGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+
     suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
+        if (!isReachable) throw IOException("network is unreachable")
         val path: String = request.url.encodedPath
         val key: String = path.substringAfter("/backups/", missingDelimiterValue = "")
         return when {
+            path == "/auth/v1/token" -> {
+                refreshGate.await()
+                respond(REFRESHED_SESSION, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            }
+
             key.isEmpty() -> respondOk()
 
             request.method == HttpMethod.Get -> respond(objects.getValue(key))
@@ -234,6 +428,8 @@ private sealed interface CycleEnd {
 
 private class RecordingBackupMetadataStore(private val store: BackupMetadataStore) : BackupMetadataStore by store {
 
+    val failures: MutableList<BackupFailureReason> = CopyOnWriteArrayList()
+
     private val cycleEnd: CompletableDeferred<CycleEnd> = CompletableDeferred()
 
     suspend fun awaitCycleEnd(): CycleEnd = withTimeout(DEADLOCK_GUARD) { cycleEnd.await() }
@@ -244,6 +440,7 @@ private class RecordingBackupMetadataStore(private val store: BackupMetadataStor
     }
 
     override fun recordFailure(userId: String, reason: BackupFailureReason): BackupFailureState {
+        failures += reason
         cycleEnd.complete(CycleEnd.Failed(reason))
         return store.recordFailure(userId, reason)
     }

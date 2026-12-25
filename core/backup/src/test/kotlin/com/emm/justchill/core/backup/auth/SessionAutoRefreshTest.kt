@@ -18,13 +18,16 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -41,8 +44,26 @@ class SessionAutoRefreshTest {
     private var refreshAnswer: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
     @Test
+    fun `a stored session is signed in at startup`() = runTest {
+        val auth: Auth = authWithStored(liveSession)
+
+        SessionAutoRefresh(auth, Clock.System).follow(emptyFlow())
+
+        assertEquals(liveSession, auth.currentSessionOrNull())
+    }
+
+    @Test
+    fun `nothing stored reads as signed out at startup`() = runTest {
+        val auth: Auth = client().auth
+
+        SessionAutoRefresh(auth, Clock.System).follow(emptyFlow())
+
+        assertIs<SessionStatus.NotAuthenticated>(auth.sessionStatus.value)
+    }
+
+    @Test
     fun `leaving the app keeps the session signed in`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
+        val auth: Auth = authWithStored(liveSession)
 
         SessionAutoRefresh(auth, Clock.System).follow(flowOf(false))
 
@@ -51,7 +72,7 @@ class SessionAutoRefreshTest {
 
     @Test
     fun `leaving the app stops the scheduled refresh`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
+        val auth: Auth = authWithStored(liveSession)
 
         SessionAutoRefresh(auth, Clock.System).follow(flowOf(false))
 
@@ -60,43 +81,40 @@ class SessionAutoRefreshTest {
 
     @Test
     fun `coming back with an expired session refreshes it`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
-        val autoRefresh = SessionAutoRefresh(auth, Clock.System)
-        autoRefresh.follow(flowOf(false))
-        auth.importSession(expiredSession, autoRefresh = false)
+        val auth: Auth = authWithStored(liveSession)
 
-        autoRefresh.follow(flowOf(true))
+        SessionAutoRefresh(auth, Clock.System).follow(awayWhile { auth.expire() })
 
         assertEquals(REFRESHED_TOKEN, auth.awaitLiveSession().accessToken)
     }
 
     @Test
     fun `an expired session never reads as signed in while it is refreshed`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
-        val autoRefresh = SessionAutoRefresh(auth, Clock.System)
-        autoRefresh.follow(flowOf(false))
-        auth.importSession(expiredSession, autoRefresh = false)
+        val auth: Auth = authWithStored(liveSession)
         refreshAnswer = CompletableDeferred()
 
-        autoRefresh.follow(flowOf(true))
+        SessionAutoRefresh(auth, Clock.System).follow(awayWhile { auth.expire() })
 
         assertEquals(SessionStatus.Initializing, auth.sessionStatus.value)
     }
 
     @Test
     fun `a refresh that was still scheduled does not hide an expired session`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
-        auth.setSessionStatus(SessionStatus.Authenticated(expiredSession))
-        auth.sessionManager.saveSession(expiredSession)
+        val auth: Auth = authWithStored(liveSession)
 
-        SessionAutoRefresh(auth, Clock.System).follow(flowOf(true))
+        SessionAutoRefresh(auth, Clock.System).follow(
+            flow {
+                auth.expire()
+                emit(true)
+            },
+        )
 
         assertEquals(REFRESHED_TOKEN, auth.awaitLiveSession().accessToken)
     }
 
     @Test
     fun `coming back with a live session schedules its refresh again`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
+        val auth: Auth = authWithStored(liveSession)
 
         SessionAutoRefresh(auth, Clock.System).follow(flowOf(false, true))
 
@@ -105,25 +123,33 @@ class SessionAutoRefreshTest {
 
     @Test
     fun `coming back with a live session keeps it signed in throughout`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
-        val statuses: MutableList<SessionStatus> = mutableListOf()
-        val recording: Job = launch(Dispatchers.Unconfined) { auth.sessionStatus.toList(statuses) }
+        val auth: Auth = authWithStored(liveSession)
+        val statuses: MutableList<SessionStatus> = CopyOnWriteArrayList()
+        var recording: Job? = null
 
-        SessionAutoRefresh(auth, Clock.System).follow(flowOf(false, true))
-        recording.cancel()
+        SessionAutoRefresh(auth, Clock.System).follow(
+            flow {
+                recording = launch(Dispatchers.Unconfined) { auth.sessionStatus.collect { statuses += it } }
+                emit(false)
+                emit(true)
+            },
+        )
+        recording?.cancel()
 
         assertTrue(statuses.all { it is SessionStatus.Authenticated }, "the session was dropped: $statuses")
     }
 
     @Test
     fun `a refresh that failed is tried again on return`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
-        val autoRefresh = SessionAutoRefresh(auth, Clock.System)
-        autoRefresh.follow(flowOf(false))
-        auth.sessionManager.saveSession(expiredSession)
-        auth.setSessionStatus(SessionStatus.RefreshFailure(RefreshFailureCause.NetworkError(IOException("offline"))))
+        val auth: Auth = authWithStored(liveSession)
+        val offline = SessionStatus.RefreshFailure(RefreshFailureCause.NetworkError(IOException("offline")))
 
-        autoRefresh.follow(flowOf(true))
+        SessionAutoRefresh(auth, Clock.System).follow(
+            awayWhile {
+                auth.expire()
+                auth.setSessionStatus(offline)
+            },
+        )
 
         assertEquals(REFRESHED_TOKEN, auth.awaitLiveSession().accessToken)
     }
@@ -139,29 +165,44 @@ class SessionAutoRefreshTest {
 
     @Test
     fun `an expired session with nothing stored ends signed out`() = runTest {
-        val auth: Auth = signedInAuth(liveSession)
-        val autoRefresh = SessionAutoRefresh(auth, Clock.System)
-        autoRefresh.follow(flowOf(false))
-        auth.setSessionStatus(SessionStatus.Authenticated(expiredSession))
-        auth.sessionManager.deleteSession()
+        val auth: Auth = authWithStored(liveSession)
 
-        autoRefresh.follow(flowOf(true))
+        SessionAutoRefresh(auth, Clock.System).follow(
+            awayWhile {
+                auth.expire()
+                auth.sessionManager.deleteSession()
+            },
+        )
 
         assertIs<SessionStatus.NotAuthenticated>(auth.sessionStatus.value)
     }
 
     @Test
-    fun `a client that keeps the library's own callbacks is refused`() {
-        val auth: Auth = client(libraryCallbacks = true).auth
+    fun `a client that still loads its own session is refused`() {
+        val auth: Auth = client(loadsItself = true).auth
 
         assertFailsWith<IllegalArgumentException> { SessionAutoRefresh(auth, Clock.System) }
     }
 
-    private suspend fun signedInAuth(session: UserSession): Auth {
-        val auth: Auth = client().auth
-        auth.awaitInitialization()
-        auth.importSession(session)
-        return auth
+    @Test
+    fun `a client that still follows the app lifecycle is refused`() {
+        val auth: Auth = client(followsLifecycle = true).auth
+
+        assertFailsWith<IllegalArgumentException> { SessionAutoRefresh(auth, Clock.System) }
+    }
+
+    private fun awayWhile(block: suspend () -> Unit): Flow<Boolean> = flow {
+        emit(false)
+        block()
+        emit(true)
+    }
+
+    private suspend fun authWithStored(session: UserSession): Auth =
+        client().auth.also { it.sessionManager.saveSession(session) }
+
+    private suspend fun Auth.expire() {
+        sessionManager.saveSession(expiredSession)
+        setSessionStatus(SessionStatus.Authenticated(expiredSession))
     }
 
     private suspend fun Auth.awaitLiveSession(): UserSession {
@@ -171,21 +212,23 @@ class SessionAutoRefreshTest {
         return (signedIn as SessionStatus.Authenticated).session
     }
 
-    private fun client(libraryCallbacks: Boolean = false): SupabaseClient = createSupabaseClient(
-        supabaseUrl = "https://project.supabase.co",
-        supabaseKey = "test-anon-key",
-    ) {
-        httpEngine = MockEngine {
-            refreshAnswer.await()
-            respond(REFRESH_RESPONSE, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+    private fun client(loadsItself: Boolean = false, followsLifecycle: Boolean = false): SupabaseClient =
+        createSupabaseClient(
+            supabaseUrl = "https://project.supabase.co",
+            supabaseKey = "test-anon-key",
+        ) {
+            httpEngine = MockEngine {
+                refreshAnswer.await()
+                respond(REFRESH_RESPONSE, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            }
+            install(Auth) {
+                sessionManager = MemorySessionManager()
+                codeVerifierCache = MemoryCodeVerifierCache()
+                autoLoadFromStorage = loadsItself
+                autoSetupPlatform = followsLifecycle
+                enableLifecycleCallbacks = false
+            }
         }
-        install(Auth) {
-            sessionManager = MemorySessionManager()
-            codeVerifierCache = MemoryCodeVerifierCache()
-            enableLifecycleCallbacks = libraryCallbacks
-            autoSetupPlatform = !libraryCallbacks
-        }
-    }
 
     private companion object {
 

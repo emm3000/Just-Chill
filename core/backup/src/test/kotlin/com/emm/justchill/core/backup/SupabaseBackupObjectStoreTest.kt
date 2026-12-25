@@ -2,10 +2,15 @@ package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.annotations.SupabaseExperimental
+import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.SessionRequiredException
 import io.github.jan.supabase.auth.minimalConfig
+import io.github.jan.supabase.auth.status.RefreshFailureCause
+import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
@@ -23,10 +28,12 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Test
+import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
+@OptIn(SupabaseInternal::class, SupabaseExperimental::class)
 class SupabaseBackupObjectStoreTest {
 
     private val listPages: ArrayDeque<String> = ArrayDeque()
@@ -65,6 +72,41 @@ class SupabaseBackupObjectStoreTest {
                 "so there is no prefix to store it under.",
             failure.message,
         )
+    }
+
+    @Test
+    fun `a session that could not be refreshed is a network failure, not a request to sign in`() = runTest {
+        val client: SupabaseClient = clientWithSession()
+        client.auth.setSessionStatus(refreshFailure)
+
+        val failure: DomainException = assertFailsWith<DomainException.NetworkUnavailable> {
+            SupabaseBackupObjectStore(client).ownedPrefix()
+        }
+
+        assertEquals(
+            "Snapshot backup failed: the session expired and could not be refreshed, " +
+                "so there is no prefix to store it under.",
+            failure.message,
+        )
+    }
+
+    @Test
+    fun `an upload caught by a session being refreshed is a network failure`() = runTest {
+        val client: SupabaseClient = clientWithSession()
+        client.auth.setSessionStatus(SessionStatus.Initializing)
+
+        assertFailsWith<DomainException.NetworkUnavailable> {
+            SupabaseBackupObjectStore(client).upload("$USER_ID/backup-v3.json", "{}".encodeToByteArray())
+        }
+    }
+
+    @Test
+    fun `an upload after a sign-out still says that nobody is signed in`() = runTest {
+        val client: SupabaseClient = clientWithoutSession()
+
+        assertFailsWith<SessionRequiredException> {
+            SupabaseBackupObjectStore(client).upload("$USER_ID/backup-v3.json", "{}".encodeToByteArray())
+        }
     }
 
     @Test
@@ -186,7 +228,10 @@ class SupabaseBackupObjectStoreTest {
             respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }
         install(Auth) { minimalConfig() }
-        install(Storage) { resumable { cache = MemoryResumableCache() } }
+        install(Storage) {
+            requireValidSession = true
+            resumable { cache = MemoryResumableCache() }
+        }
     }
 
     private fun session(): UserSession = UserSession(
@@ -216,6 +261,9 @@ class SupabaseBackupObjectStoreTest {
         entries.joinToString(separator = ",", prefix = "[", postfix = "]")
 
     private companion object {
+
+        val refreshFailure: SessionStatus =
+            SessionStatus.RefreshFailure(RefreshFailureCause.NetworkError(IOException("offline")))
 
         const val USER_ID = "5f1a2b3c-0000-4000-8000-000000000001"
         const val SUPABASE_URL = "https://project.supabase.co"
