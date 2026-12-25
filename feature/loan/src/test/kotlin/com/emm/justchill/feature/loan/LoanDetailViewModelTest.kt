@@ -605,7 +605,7 @@ class LoanDetailViewModelTest {
             payments.value = listOf(payment("pay-1", amount = 110_000L))
             gate.await()
         }
-        val vm = viewModel()
+        val vm: LoanDetailViewModel = viewModel()
         advanceUntilIdle()
 
         vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick)
