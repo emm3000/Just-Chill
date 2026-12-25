@@ -120,6 +120,19 @@ class BackupOrchestratorHealthTest {
     }
 
     @Test
+    fun `an expired session being refreshed keeps the health of its account`() = runTest(testDispatcher) {
+        failures[USER_ID] = BackupFailureState(2, BackupFailureReason.Network)
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+
+        sessionFlow.value = SessionStatus.Initializing
+        advanceUntilIdle()
+
+        assertEquals(health(null, 2, BackupFailureReason.Network), orchestrator.health.value)
+    }
+
+    @Test
     fun `signing in publishes the streak this account already had on disk`() = runTest(testDispatcher) {
         val lastSuccess = Instant.parse("2026-08-10T12:00:00Z").toEpochMilliseconds()
         every { metadata.lastSuccessfulBackupAt(USER_ID) } returns lastSuccess
