@@ -22,8 +22,6 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 `androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits, including the `GoogleSignInLauncher` implementation (`core/auth/ActivityGoogleSignInLauncher.kt`) bound against `:feature:auth`'s interface. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers five of these bindings, `Settings`, `CommitHash`, `KeystoreSessionManager`, `SessionManager` and `ShortcutPublisher`, and none of the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
 
-The handler of `EmmApp`'s startup scope logs through `Log`, not `DiagnosticsLogger`: resolving that logger is one of the lookups it catches.
-
 `coreModules` needs every binding below from it; `CoreGraphKoinTest` resolves `coreModules` against `coreTestPlatformModule`, which holds exactly these.
 
 | Binding | Implementation |
@@ -38,6 +36,8 @@ The handler of `EmmApp`'s startup scope logs through `Log`, not `DiagnosticsLogg
 
 It also binds `named("googleServerClientId")` and `GoogleSignInLauncher`, which only `:feature:auth` reads; `GoogleCredentialClient` and `CurrentActivityHolder`, which `ActivityGoogleSignInLauncher` takes and the second of which `EmmApp` registers for the activity callbacks; `ShortcutPublisher`, which `EmmApp` publishes through; and `CommitHash`, whose one reader is `AppNavHost`.
 
+The handler of `EmmApp`'s startup scope logs through `Log`, not `DiagnosticsLogger`: resolving that logger is one of the lookups it catches.
+
 ## Product flavors
 
 Dimension `tier`. `dev` adds `applicationIdSuffix = ".dev"`. `justchill.android.release` owns the version from git, R8 and the `release` signing config from `keystore.properties`; `prod` opts into that config. Crashlytics is declared for every variant, but `src/dev/AndroidManifest.xml` sets `firebase_crashlytics_collection_enabled=false`, which keeps the privacy policy's "the dev flavor is telemetry-free" claim true. Firebase Analytics is not used.
@@ -48,7 +48,7 @@ Dimension `tier`. `dev` adds `applicationIdSuffix = ".dev"`. `justchill.android.
 - `SessionManager` is bound once, in `AndroidPlatformModule.kt`. A credential added later inherits that backing store, so the binding is what gets reviewed, never the call site.
 - `allowBackup="false"` stays. A Keystore key is device-bound and does not survive a restore, so encrypting the store does not make Auto Backup safe.
 - The cleartext sweep is eager and never throws: `EmmApp` runs `sweepLegacySession` at launch under `runCatching`, because `SessionManager` is a lazy Koin `single` nothing on the startup path resolves. Moving a credential does not rotate it.
-- A malformed payload is rejected in `SessionPayloadCodec`, never left to the cipher. Only `IllegalArgumentException` matches `willNeverReadBack()`; `Cipher.init` throws `InvalidAlgorithmParameterException`, which lands in the KEEP path and re-warns forever from a site no host test reaches.
+- A malformed payload is rejected in `SessionPayloadCodec`, never left to the cipher. Only `IllegalArgumentException` matches `willNeverReadBack()`; `Cipher.init` throws `InvalidAlgorithmParameterException`, which lands in the KEEP path and re-warns forever which no host test can provoke, because the JVM provider accepts other IV lengths.
 - `:core:backup`'s `SessionAutoRefresh` owns the session, not supabase-kt: `provideSupabaseClient` (`core/di/SupabaseModule.kt`) turns `autoLoadFromStorage` and `autoSetupPlatform` off and hands it `isInForeground()`. It loads the stored session, stops the refresh on leaving without touching the session, and refreshes an expired one on return. The library's own `onStop` drops the session on the edge the backup starts on, and its first load can mark a refreshing session as signed out. `SessionAutoRefresh` refuses a client with either flag on. It runs on `Dispatchers.Main.immediate`, so an expired session stops reading as signed in before `ON_RESUME` starts a backup. `BackgroundBackupTest` pins it on the production client.
 - `KeystoreSessionCipher.encrypt` passes no IV and no tag length: an AndroidKeyStore key refuses a caller's IV unless `setRandomizedEncryptionRequired(false)`, and its own default tag is 128 bits, which `TAG_SIZE_BITS` repeats for the decrypt.
 - Host tests run `KeystoreSessionCipher` over an in-memory JCA provider; only the device check in `docs/release.md` proves the real AndroidKeyStore.
