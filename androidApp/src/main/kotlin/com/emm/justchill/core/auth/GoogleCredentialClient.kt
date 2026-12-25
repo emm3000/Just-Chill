@@ -15,8 +15,6 @@ import java.util.UUID
 
 class GoogleCredentialClient {
 
-    // Intentional broad catch: this is the adapter boundary for the Credential Manager —
-    // any unexpected failure maps to GoogleSignInResult.Failure for the ViewModel to translate.
     @Suppress("TooGenericExceptionCaught")
     suspend fun signIn(activityContext: Context, serverClientId: String): GoogleSignInResult = try {
         val rawNonce = UUID.randomUUID().toString()

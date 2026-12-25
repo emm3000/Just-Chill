@@ -13,9 +13,6 @@ import org.koin.dsl.module
 val appScopeQualifier: Qualifier = named("appScope")
 
 val appScopeModule: Module = module {
-    // The handler is a backstop, not the primary defence: BackupOrchestrator catches its own
-    // failures. Without it, anything it misses reaches Android's default handler, which crashes
-    // the app for a feature it is fully usable without.
     single<CoroutineScope>(appScopeQualifier) {
         val logger = get<DiagnosticsLogger>()
         val handler = CoroutineExceptionHandler { _, throwable ->

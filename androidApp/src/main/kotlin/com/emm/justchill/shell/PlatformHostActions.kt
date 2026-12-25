@@ -70,8 +70,6 @@ internal suspend fun <D : Any> settleImportResult(
     onImport(text)
 }
 
-// Call at the AppNavHost root, never inside an `entry<...> { }` body: a picker result arriving after
-// its entry left composition is dropped.
 @Composable
 fun rememberPlatformHostActions(
     snackbarHostState: SnackbarHostState,

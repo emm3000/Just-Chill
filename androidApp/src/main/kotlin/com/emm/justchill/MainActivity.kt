@@ -28,8 +28,6 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        // Only a fresh process consumes the launch intent — a rotation or a process-death restore
-        // re-delivers the same intent and would otherwise yank the user back to the shortcut route.
         if (savedInstanceState == null) {
             shortcut = intent.toShortcutIntent()
             shortcutRequestId++
@@ -49,8 +47,6 @@ class MainActivity : ComponentActivity() {
         shortcutRequestId++
     }
 
-    // MainActivity is exported (it is the launcher activity), so any app on the device can start it
-    // with arbitrary extras — read only plain strings here, never a nav-runtime or :core:domain type.
     private fun Intent?.toShortcutIntent(): ShortcutIntent = ShortcutIntent(
         action = this?.action,
         accountId = this?.getStringExtra(EXTRA_ACCOUNT_ID),

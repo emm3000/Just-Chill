@@ -118,8 +118,6 @@ class BackupLoanRoundTripTest {
 
     @Test
     fun `a v4 backup exported after an edit carries the edited amount, not the original`() = runTest {
-        // Driven through LoanPaymentLocalDataSource.update, the app's real write path for editing an
-        // abono, rather than a raw query, so the edit reaches the export payload the way the app makes it.
         val localDataSource = LoanPaymentLocalDataSource(
             db,
             clock = object : Clock {
@@ -259,7 +257,6 @@ class BackupLoanRoundTripTest {
         db.loan_paymentsQueries.softDeleteByLoan(deletedAt = SEEDED_AT, updatedAt = SEEDED_AT, loanId = "loan-dead")
     }
 
-    // Mirrors loansQueries.insert's own column list 1:1 — nothing here groups naturally.
     @Suppress("LongParameterList")
     private fun insertLoan(
         loanId: String,
@@ -285,7 +282,6 @@ class BackupLoanRoundTripTest {
         )
     }
 
-    // Mirrors loan_paymentsQueries.insert's own column list 1:1 — nothing here groups naturally.
     @Suppress("LongParameterList")
     private fun insertPayment(
         paymentId: String,

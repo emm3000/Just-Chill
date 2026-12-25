@@ -25,6 +25,7 @@ import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -65,8 +66,6 @@ class BackupOrchestratorTest {
     private val backgroundFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
     private val resumeFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
 
-    // Seeded with USER_ID already disclosed: every test that is not about the disclosure gate is
-    // about what happens once it is open. The gate's own tests clear this first.
     private val disclosed = mutableMapOf(USER_ID to DISCLOSED_AT)
 
     @Before
@@ -658,9 +657,6 @@ class BackupOrchestratorTest {
         coVerify(exactly = 1) { uploader.upload(USER_ID, backupSnapshotName(NOW), PAYLOAD) }
     }
 
-    // An automatic cycle is headless — it never passes through `ProfileViewModel` — so a banner
-    // cannot satisfy "disclosed before the first upload"; only a refusal to upload can. It is a
-    // refusal and not a failure: no streak, no reason, no watermark.
     @Test
     fun `an undisclosed destination uploads nothing and books no failure`() = runTest(testDispatcher) {
         disclosed.clear()
@@ -695,8 +691,6 @@ class BackupOrchestratorTest {
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
     }
 
-    // A gate that never opens means backups silently never run again, and nothing else in this
-    // repo would turn red for that.
     @Test
     fun `acknowledging the destination lets the very next cycle upload`() = runTest(testDispatcher) {
         disclosed.clear()
@@ -764,7 +758,7 @@ class BackupOrchestratorTest {
         orchestrator.start()
         authenticate()
         backgroundFlow.emit(Unit)
-        advanceTimeBy(WAITING_ON_LOCK_MILLIS)
+        advanceTimeBy(SHORTER_THAN_THE_LOCK_TIMEOUT_MILLIS)
 
         coVerify(exactly = 1) { backupRepository.exportToJson(any(), any()) }
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
@@ -775,6 +769,28 @@ class BackupOrchestratorTest {
 
         coVerify(exactly = 1) { uploader.upload(USER_ID, backupSnapshotName(NOW), PAYLOAD) }
         verify(exactly = 1) { metadata.setLastSuccessfulBackupAt(USER_ID, NOW.toEpochMilliseconds()) }
+    }
+
+    @Test
+    fun `pruning never holds the lock an account deletion waits on`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        val pruning: CompletableDeferred<Unit> = CompletableDeferred<Unit>()
+        coEvery { pruner.prune() } coAnswers {
+            pruning.await()
+            BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
+        }
+
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+        backgroundFlow.emit(Unit)
+        advanceUntilIdle()
+        val deletion: Job = launch { remoteWriteMutex.withLock { } }
+        advanceTimeBy(SHORTER_THAN_THE_LOCK_TIMEOUT_MILLIS)
+
+        coVerify(exactly = 1) { pruner.prune() }
+        assertTrue(deletion.isCompleted)
+        pruning.complete(Unit)
     }
 
     @Test
@@ -820,8 +836,7 @@ class BackupOrchestratorTest {
         const val PAYLOAD = """{"schemaVersion":3}"""
         const val RETRY_BACKOFF_MILLIS = 6_000L
 
-        // Well inside RemoteWriteMutex's acquisition timeout: this test is about the wait, not the give-up.
-        const val WAITING_ON_LOCK_MILLIS = 5_000L
+        const val SHORTER_THAN_THE_LOCK_TIMEOUT_MILLIS = 5_000L
         const val UPLOAD_DURATION_MILLIS = 1_000L
     }
 }

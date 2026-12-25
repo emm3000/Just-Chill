@@ -34,8 +34,6 @@ val supabaseModule: Module = module {
     factoryOf(::GetSessionStatusUseCase)
 }
 
-// The session manager is injected rather than defaulted: supabase-kt persists the refresh token to
-// the platform's default preference store, and each platform needs one the OS will not copy off.
 internal fun provideSupabaseClient(
     config: SupabaseConfig,
     sessions: SessionManager,
@@ -67,6 +65,5 @@ internal fun provideSupabaseClient(
 @OptIn(SupabaseInternal::class)
 private fun Auth.startSessionAutoRefresh(clock: Clock) {
     val autoRefresh = SessionAutoRefresh(auth = this, clock = clock)
-    // Immediate: an expired session has to stop reading as signed in before ON_RESUME starts a backup.
     authScope.launch(Dispatchers.Main.immediate) { autoRefresh.follow(isInForeground()) }
 }

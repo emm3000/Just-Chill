@@ -30,6 +30,18 @@ class SessionPayloadCodecTest {
     }
 
     @Test
+    fun `no iv can spell the separator, whichever base64 symbols it encodes to`() {
+        val everySymbol = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+        val ivs: List<ByteArray> = everySymbol.chunked(16).map(Base64.getDecoder()::decode)
+
+        ivs.forEach { iv ->
+            val (unwrappedIv, _) = SessionPayloadCodec.unwrap(SessionPayloadCodec.wrap(iv, byteArrayOf(1, 2, 3)))
+
+            assertContentEquals(iv, unwrappedIv)
+        }
+    }
+
+    @Test
     fun `a payload with no separator throws IllegalArgumentException`() {
         assertFailsWith<IllegalArgumentException> { SessionPayloadCodec.unwrap("no-separator-here") }
     }

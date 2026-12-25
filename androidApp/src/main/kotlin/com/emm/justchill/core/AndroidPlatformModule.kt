@@ -28,8 +28,6 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
-// A fixed name, never Build.ID: Build.ID changes on every OS update, and a new name opens an
-// empty file that drops every stored preference.
 private const val PREFS_NAME = "justchill_prefs"
 internal const val AUTH_PREFS_NAME = "justchill_auth"
 private const val PREFS_MIGRATED_FLAG = "_migrated_from_build_id"
@@ -41,9 +39,6 @@ val androidPlatformModule = module {
 
     single<Settings> { SharedPreferencesSettings(provideSharedPreferences(androidContext())) }
 
-    // A file of its own so the extraction rules can exclude the refresh token under a name no
-    // applicationId suffix can move; supabase-kt would otherwise default it into
-    // "<applicationId>_preferences", which device-to-device migration still copies.
     single {
         KeystoreSessionManager(
             prefs = androidContext().getSharedPreferences(AUTH_PREFS_NAME, Context.MODE_PRIVATE),

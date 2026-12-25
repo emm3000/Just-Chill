@@ -71,10 +71,6 @@ composeCompiler {
     stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_stability.conf"))
 }
 
-// Android lint is deliberately absent; .github/workflows/uploadApk.yml runs it on every trunk push.
-// The gate's own `compileReleaseKotlin` and `validateDebugScreenshotTest` never match here: this
-// module's flavors name the tasks `compileProdReleaseKotlin` and `validateDevDebugScreenshotTest`,
-// and `assembleProdRelease` is not on the gate.
 tasks.named("qualityGate") {
     dependsOn("testDevDebugUnitTest", "compileProdReleaseKotlin", "validateDevDebugScreenshotTest")
 }
@@ -97,7 +93,6 @@ dependencies {
     implementation(projects.feature.onboarding)
 
     implementation(libs.androidx.core.ktx)
-    // res/values/themes.xml inherits Theme.Material3.DayNight.NoActionBar from it.
     implementation(libs.material)
 
     implementation(libs.androidx.activity.compose)
@@ -130,17 +125,12 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.google.identity.googleid)
 
-    // AndroidPlatformModule builds the SharedPreferencesSettings the preference stores sit on.
     implementation(libs.multiplatform.settings)
 
-    // The Snapshot's end-to-end tests live here: only the app sees both :core:backup, which writes
-    // the file, and :core:database, which holds the rows it restores into.
     testImplementation(projects.core.testing)
     testImplementation(libs.sqlite.driver)
     testImplementation(libs.ktor.client.mock)
 
-    // AppGraphKoinTest's JVM stand-in for the platform module: in-memory Settings plus the
-    // androidx.startup hook supabaseModule's install(Auth) needs.
     testImplementation(libs.multiplatform.settings.test)
     testImplementation(libs.multiplatform.settings.no.arg)
 }

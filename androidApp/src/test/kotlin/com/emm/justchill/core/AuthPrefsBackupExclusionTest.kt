@@ -5,8 +5,6 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-// Nothing in the compiler connects the manifest, the extraction rules and the preference file
-// name the session manager writes to. Each one alone silently re-exposes the refresh token.
 class AuthPrefsBackupExclusionTest {
 
     @Test
@@ -23,7 +21,6 @@ class AuthPrefsBackupExclusionTest {
         val exclusion = """path="$AUTH_PREFS_NAME.xml""""
         val rules = read("src/main/res/xml/data_extraction_rules.xml")
 
-        // cloud-backup and device-transfer are separate sections; neither inherits the other's rules.
         assertEquals(
             2,
             rules.split(exclusion).size - 1,

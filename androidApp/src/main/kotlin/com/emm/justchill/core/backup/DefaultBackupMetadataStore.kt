@@ -5,8 +5,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupFailureState
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.russhwolf.settings.Settings
 
-// Key strings and the -1L "never" sentinel are load-bearing: an install already holds values under
-// them, and renaming one reads as "this device never backed up".
 class DefaultBackupMetadataStore(private val settings: Settings) : BackupMetadataStore {
 
     override fun lastSuccessfulBackupAt(userId: String): Long? {
@@ -18,9 +16,6 @@ class DefaultBackupMetadataStore(private val settings: Settings) : BackupMetadat
         settings.putLong(userKey(KEY_LAST_SUCCESSFUL_BACKUP_AT_PREFIX, userId), epochMillis)
     }
 
-    // The count gates the whole reading: parse the halves independently and `abc|Network` yields
-    // (0, Network), the disagreeing pair the single key exists to make unrepresentable. Nothing
-    // throws on the way — this is the read that runs while the app is reporting a failure.
     override fun failureState(userId: String): BackupFailureState {
         val stored: String = settings.getStringOrNull(userKey(KEY_BACKUP_FAILURE_PREFIX, userId)).orEmpty()
         val count: Int = stored.substringBefore(FAILURE_SEPARATOR).toIntOrNull() ?: return BackupFailureState.None
@@ -54,9 +49,6 @@ class DefaultBackupMetadataStore(private val settings: Settings) : BackupMetadat
         settings.remove(userKey(KEY_DESTINATION_DISCLOSED_AT_PREFIX, userId))
     }
 
-    // Both halves of the streak go under ONE key, `count|REASON_NAME`: Settings has no transaction,
-    // so two keys are two commits and a process killed between them leaves a count carrying the
-    // previous outage's reason.
     private fun writeFailure(userId: String, state: BackupFailureState) {
         settings.putString(
             userKey(KEY_BACKUP_FAILURE_PREFIX, userId),

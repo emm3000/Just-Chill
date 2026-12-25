@@ -1,19 +1,30 @@
 package com.emm.justchill.core.session
 
 import android.content.SharedPreferences
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import io.github.jan.supabase.auth.exception.NoSessionFoundException
 import io.github.jan.supabase.auth.user.UserSession
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.security.KeyStoreException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import javax.crypto.AEADBadTagException
+import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 class KeystoreSessionManagerTest {
 
@@ -71,6 +82,68 @@ class KeystoreSessionManagerTest {
 
         assertEquals(newer, manager.loadSession())
         assertFalse(prefs.values.containsKey(LEGACY_SESSION_KEY))
+    }
+
+    @Test
+    fun `a session this install already encrypted is still found`() = runTest {
+        prefs.values["session_encrypted"] = cipher.encrypt(sessionJson.encodeToString(session))
+
+        assertEquals(session, manager.loadSession())
+    }
+
+    @Test
+    fun `a plaintext session an older build left behind is still found`() = runTest {
+        prefs.values["session"] = sessionJson.encodeToString(session)
+
+        assertEquals(session, manager.loadSession())
+    }
+
+    @Test
+    fun `the launch sweep never puts an older session back over the one just saved`() = runTest {
+        val older: String = sessionJson.encodeToString(session)
+        val newer: UserSession = session.copy(refreshToken = "saved-during-the-sweep")
+        val sweepIsWriting = CountDownLatch(1)
+        val newerIsSaved = CountDownLatch(1)
+        prefs.values[LEGACY_SESSION_KEY] = older
+        cipher.beforeEncrypt = { plaintext ->
+            if (plaintext == older) {
+                sweepIsWriting.countDown()
+                newerIsSaved.await(RACE_WINDOW_MILLIS, TimeUnit.MILLISECONDS)
+            }
+        }
+
+        val sweep: Thread = thread { manager.sweepLegacySession() }
+        assertTrue(sweepIsWriting.await(DEADLOCK_GUARD_SECONDS, TimeUnit.SECONDS))
+        manager.saveSession(newer)
+        newerIsSaved.countDown()
+        sweep.join()
+
+        assertEquals(newer, manager.loadSession())
+    }
+
+    @Test
+    fun `a session read back later keeps the expiry it was issued with`() = runTest {
+        val issuedAt: Instant = Instant.parse("2026-08-14T12:00:00Z")
+        mockkObject(Clock.System)
+        try {
+            every { Clock.System.now() } returns issuedAt
+            manager.saveSession(session.copy(expiresAt = issuedAt + 1.hours))
+            every { Clock.System.now() } returns issuedAt + 5.hours
+
+            assertEquals(issuedAt + 1.hours, manager.loadSession().expiresAt)
+        } finally {
+            unmockkObject(Clock.System)
+        }
+    }
+
+    @Test
+    fun `a session whose key was invalidated stops occupying the file`() = runTest {
+        manager.saveSession(session)
+        cipher.failure = mockk<KeyPermanentlyInvalidatedException>(relaxed = true)
+
+        assertFailsWith<NoSessionFoundException> { manager.loadSession() }
+
+        assertFalse(prefs.values.containsKey(ENCRYPTED_SESSION_KEY))
     }
 
     @Test
@@ -205,14 +278,19 @@ class KeystoreSessionManagerTest {
     }
 }
 
+private const val RACE_WINDOW_MILLIS: Long = 300L
+private const val DEADLOCK_GUARD_SECONDS: Long = 5L
+
 private class FakeSessionCipher : SessionCipher {
 
     var failure: Throwable? = null
     var writable: Boolean = true
     var encryptions: Int = 0
+    var beforeEncrypt: (String) -> Unit = {}
 
     override fun encrypt(plaintext: String): String {
         check(writable) { "keystore unavailable" }
+        beforeEncrypt(plaintext)
         encryptions++
         return plaintext.reversed()
     }

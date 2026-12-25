@@ -44,12 +44,12 @@ class RouteSerializationTest {
     @Test
     fun `every registered route has a sample`() {
         val registered: Set<KClass<out AppRoute>> = registries.flatten().toSet()
-        val missing: Set<KClass<out AppRoute>> = registered - samples.keys
-        val extra: Set<KClass<out AppRoute>> = samples.keys - registered
+        val missing: Set<KClass<out AppRoute>> = registered - samplesWithNonDefaultFields.keys
+        val extra: Set<KClass<out AppRoute>> = samplesWithNonDefaultFields.keys - registered
 
         assertTrue(
             missing.isEmpty() && extra.isEmpty(),
-            "samples must hold exactly one instance per registered AppRoute.\n" +
+            "samplesWithNonDefaultFields must hold exactly one instance per registered AppRoute.\n" +
                 "  missing (in a route registry but not sampled here): ${missing.render()}\n" +
                 "  extra (sampled here but in no route registry): ${extra.render()}",
         )
@@ -70,11 +70,10 @@ class RouteSerializationTest {
 
     @Test
     fun `every route survives a round trip through the Android reflection serializer`() {
-        // The exact pair rememberNavBackStack(vararg NavKey) builds internally on Android.
         val serializer: KSerializer<NavBackStack<NavKey>> =
             NavBackStackSerializer(elementSerializer = NavKeySerializer())
 
-        samples.forEach { (routeClass, route) ->
+        samplesWithNonDefaultFields.forEach { (routeClass, route) ->
             val encoded: String = Json.encodeToString(serializer, NavBackStack<NavKey>(route))
             val decoded: NavBackStack<NavKey> = Json.decodeFromString(serializer, encoded)
 
@@ -99,11 +98,7 @@ class RouteSerializationTest {
             profileRoutes,
         )
 
-    /**
-     * Data classes get NON-DEFAULT field values on purpose: a field whose serializer is broken then
-     * fails the round trip instead of hiding behind a default.
-     */
-    private val samples: Map<KClass<out AppRoute>, AppRoute> = listOf<AppRoute>(
+    private val samplesWithNonDefaultFields: Map<KClass<out AppRoute>, AppRoute> = listOf<AppRoute>(
         ManifestoRoute(isRevisit = true),
         PrivacyPolicyRoute,
         SeeTransactionRoute,

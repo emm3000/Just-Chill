@@ -12,8 +12,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 
-// ADR 009: the backup orchestrator triggers on this edge because backgrounding is when a snapshot
-// is cheap — nothing on screen still needs the CPU or the network at that moment.
 fun backgroundEvents(): Flow<Unit> = processLifecycleEvents(Lifecycle.Event.ON_STOP)
 
 fun resumeEvents(): Flow<Unit> = processLifecycleEvents(Lifecycle.Event.ON_RESUME)
@@ -29,8 +27,6 @@ fun isInForeground(): Flow<Boolean> = processLifecycleEvents().mapNotNull { even
 private fun processLifecycleEvents(edge: Lifecycle.Event): Flow<Unit> =
     processLifecycleEvents().filter { it == edge }.map { }
 
-// flowOn(Main): LifecycleRegistry enforces main-thread addObserver/removeObserver, but the
-// orchestrator collects these flows on its Dispatchers.Default application scope.
 private fun processLifecycleEvents(): Flow<Lifecycle.Event> = callbackFlow {
     val observer = LifecycleEventObserver { _, event -> trySend(event) }
     val lifecycle: Lifecycle = ProcessLifecycleOwner.get().lifecycle

@@ -15,7 +15,6 @@ class LocalExportHistoryTest {
 
     private val august28 = LocalDate(2026, 8, 28)
 
-    // The clock stamps writes only; the day a read is measured against arrives as an argument.
     private fun writingAt(now: String, settings: MapSettings = MapSettings()) = LocalExportHistory(
         settings = settings,
         clock = object : Clock {
@@ -27,6 +26,14 @@ class LocalExportHistoryTest {
     @Test
     fun `never exported reads as null, not as zero days`() {
         assertNull(writingAt("2026-08-28T15:00:00Z").daysSinceLastExport(august28))
+    }
+
+    @Test
+    fun `an export this install already recorded is still found`() {
+        val exportedAt: Long = Instant.parse("2026-08-25T15:00:00Z").toEpochMilliseconds()
+        val settings = MapSettings("last_local_export_at" to exportedAt)
+
+        assertEquals(3, writingAt("2026-08-28T15:00:00Z", settings).daysSinceLastExport(august28))
     }
 
     @Test
@@ -51,8 +58,8 @@ class LocalExportHistoryTest {
     @Test
     fun `the stored instant lands on its own day in the injected zone, not in UTC`() {
         val settings = MapSettings()
-        // 20:00 in Lima on the 27th, 01:00 UTC on the 28th: a UTC reading would call this same-day.
-        writingAt("2026-08-28T01:00:00Z", settings).recordExport()
+        val eveningOfThe27thInLima: String = "2026-08-28T01:00:00Z"
+        writingAt(eveningOfThe27thInLima, settings).recordExport()
 
         assertEquals(1, writingAt("2026-08-28T15:00:00Z", settings).daysSinceLastExport(august28))
     }

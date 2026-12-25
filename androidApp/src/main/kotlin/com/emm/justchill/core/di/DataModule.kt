@@ -57,9 +57,6 @@ val dataModule: Module = module {
     factoryOf(::SqlDelightSnapshotStore) { bind<SnapshotStore>() }
     factoryOf(::DefaultBackupRepository) { bind<BackupRepository>() }
 
-    // Written out rather than factoryOf(::DefaultBackupUploader): the class has a second, internal
-    // constructor taking its storage seam, which only :core:database (and its tests) can see, and the
-    // constructor DSL would have to resolve a reference this module cannot name.
     factory<BackupUploader> { DefaultBackupUploader(get()) }
     factory<BackupVerifier> { DefaultBackupVerifier(get()) }
     factory<BackupPruner> { DefaultBackupPruner(get(), get(), get()) }
