@@ -39,6 +39,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import io.github.jan.supabase.auth.status.SessionStatus as SupabaseSessionStatus
@@ -106,6 +107,18 @@ class KeepSessionOnRefusedRefreshTest {
         client.awaitFailedRefreshes(FAILURES_OF_A_LONG_REFUSAL)
 
         clock.moveBy(60.seconds)
+
+        assertEquals(NEXT_REFRESH_TOKEN, client.awaitRefreshedSession().refreshToken)
+    }
+
+    @Test
+    fun `a server that asks for an endless wait is asked again after five minutes`() = runTest(timeout = HANG_BOUND) {
+        val client: SupabaseClient = openedWithExpiredSession { attempt ->
+            if (attempt == 1) refuse(TOO_MANY_REQUESTS, retryAfter = "999999999999") else grantSession(USER)
+        }
+        client.awaitFailedRefreshes(FAILURES_OF_A_LONG_REFUSAL)
+
+        clock.moveBy(5.minutes)
 
         assertEquals(NEXT_REFRESH_TOKEN, client.awaitRefreshedSession().refreshToken)
     }

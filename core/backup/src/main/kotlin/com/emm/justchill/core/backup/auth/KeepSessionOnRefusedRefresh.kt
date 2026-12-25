@@ -12,6 +12,7 @@ import io.ktor.http.encodedPath
 import java.io.IOException
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -36,11 +37,13 @@ private class ServerWait(private val clock: Clock) {
 
     fun start(duration: Duration) {
         val now: Instant = clock.now()
-        window = now..<now + duration
+        window = now..<now + duration.coerceAtMost(LONGEST_SERVER_WAIT)
     }
 
     fun isRunning(): Boolean = window?.contains(clock.now()) == true
 }
+
+private val LONGEST_SERVER_WAIT: Duration = 5.minutes
 
 private val PASSING_CLIENT_ERRORS: Set<HttpStatusCode> = setOf(
     HttpStatusCode.PaymentRequired,
