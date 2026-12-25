@@ -2,8 +2,6 @@ package com.emm.justchill.core.domain.loan
 
 private val WHITESPACE_RUN = Regex("\\s+")
 
-// Unicode "Combining Diacritical Marks" block (U+0300..U+036F): NFD-decomposed input (e.g.
-// contacts pasted from macOS/iCloud) carries the accent as one of these trailing a plain base letter.
 private const val COMBINING_MARK_RANGE_START = '\u0300'
 private const val COMBINING_MARK_RANGE_END = '\u036F'
 
@@ -13,13 +11,10 @@ private val ACCENT_FOLD_MAP: Map<Char, Char> = mapOf(
     'í' to 'i', 'ì' to 'i', 'î' to 'i', 'ï' to 'i',
     'ó' to 'o', 'ò' to 'o', 'ô' to 'o', 'ö' to 'o', 'õ' to 'o',
     'ú' to 'u', 'ù' to 'u', 'û' to 'u', 'ü' to 'u',
-    // `ñ` folds to `n` deliberately: "Muñoz" typed as "Munoz" is the exact split this feature exists
-    // to prevent.
     'ñ' to 'n',
     'ç' to 'c',
 )
 
-// Accepted cost: two different people whose names normalize to the same key share one row.
 internal fun personKey(personName: String): String {
     val lowercased = personName.lowercase()
     val folded = buildString {

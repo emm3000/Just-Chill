@@ -195,8 +195,6 @@ class DeleteUserAccountUseCaseTest {
         val syncGate = CompletableDeferred<Unit>()
         val syncJob = launch { remoteWriteMutex.withLock { syncGate.await() } }
         val deleteJob = launch { useCase() }
-        // runCurrent, never advanceUntilIdle: virtual time would jump past RemoteWriteMutex's acquisition
-        // timeout and turn this waiting deletion into a Busy failure.
         testScheduler.runCurrent()
 
         coVerify(exactly = 0) { backupEraser.eraseOwnedBackups(userId) }

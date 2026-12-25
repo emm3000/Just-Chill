@@ -46,7 +46,11 @@ class DefaultBackupVerifierTest {
     fun `a manifest of an unknown manifestVersion is not trusted, and the walk back skips its pair`() = runTest {
         bucket.seedPair(OLDER, payloadJson())
         val payload = payloadJson()
-        bucket.seed(NEWEST, payload, manifest = manifestJson(NEWEST, FUTURE_MANIFEST_VERSION, digestOf(payload)))
+        bucket.seed(
+            NEWEST,
+            payload,
+            manifest = manifestJsonMisstatingThePayload(NEWEST, FUTURE_MANIFEST_VERSION, digestOf(payload)),
+        )
 
         val verified = assertIs<BackupVerification.Verified>(verifier().verifyLatest())
 
@@ -56,7 +60,11 @@ class DefaultBackupVerifierTest {
     @Test
     fun `a payload whose bytes do not match the digest its manifest states walks back`() = runTest {
         bucket.seedPair(OLDER, payloadJson())
-        bucket.seed(NEWEST, payloadJson(), manifest = manifestJson(NEWEST, BACKUP_MANIFEST_VERSION, WRONG_DIGEST))
+        bucket.seed(
+            NEWEST,
+            payloadJson(),
+            manifest = manifestJsonMisstatingThePayload(NEWEST, BACKUP_MANIFEST_VERSION, WRONG_DIGEST),
+        )
 
         val verified = assertIs<BackupVerification.Verified>(verifier().verifyLatest())
 
@@ -259,7 +267,11 @@ private class FakeVerifiableBucket : BackupObjectStore {
 }
 
 private fun FakeVerifiableBucket.seedPair(fileName: String, payload: String) {
-    seed(fileName, payload, manifest = manifestJson(fileName, BACKUP_MANIFEST_VERSION, digestOf(payload)))
+    seed(
+        fileName,
+        payload,
+        manifest = manifestJsonMisstatingThePayload(fileName, BACKUP_MANIFEST_VERSION, digestOf(payload)),
+    )
 }
 
 private fun FakeVerifiableBucket.seed(fileName: String, payload: String, manifest: String) {
@@ -267,9 +279,7 @@ private fun FakeVerifiableBucket.seed(fileName: String, payload: String, manifes
     objects[PREFIX + manifestNameFor(fileName)] = manifest.encodeToByteArray()
 }
 
-// payloadSchemaVersion and rowCounts are deliberately wrong in every fixture: the verifier must read
-// both from the payload, and a manifest that agreed with it could not tell the two apart.
-private fun manifestJson(fileName: String, manifestVersion: Int, digest: String): String = """
+private fun manifestJsonMisstatingThePayload(fileName: String, manifestVersion: Int, digest: String): String = """
     {
       "manifestVersion": $manifestVersion,
       "fileName": "$fileName",

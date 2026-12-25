@@ -21,9 +21,6 @@ interface TodayFlow {
     operator fun invoke(): Flow<LocalDate>
 }
 
-// resumeEvents is not redundant: delay on Android is scheduled against SystemClock.uptimeMillis(),
-// which does not advance in deep sleep, so a phone dozing across midnight fires the wake late by
-// the whole doze duration. distinctUntilChanged swallows the late wake once it finally arrives.
 class ClockTodayFlow(private val clock: Clock, private val zone: TimeZone, private val resumeEvents: Flow<Unit>) :
     TodayFlow {
 

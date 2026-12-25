@@ -9,9 +9,6 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-// Stands in for supabase-kt's own startup. Its lifecycle callbacks drop the session when the app leaves
-// the screen, the edge the backup starts on (ADR 009), and its first load can end long after startup by
-// marking a session that is being refreshed as signed out.
 @OptIn(SupabaseInternal::class)
 class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
 
@@ -29,7 +26,6 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
         }
     }
 
-    // A scheduled refresh does not prove a live token: its delay does not count the time the device slept.
     private suspend fun resume() {
         val isExpired: Boolean = hasExpiredSession()
         if (auth.isAutoRefreshRunning && !isExpired) return

@@ -25,8 +25,6 @@ class MigrationV3ToV4Test {
     private val schemaV3 = object : SqlSchema<QueryResult.Value<Unit>> {
         override val version: Long = 3
 
-        // Four CREATE TABLEs and five indexes, verbatim. Splitting them up would hide the one
-        // thing this block is for: being readable as the schema it claims to reproduce.
         @Suppress("LongMethod")
         override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
             driver.execute(
@@ -159,7 +157,6 @@ class MigrationV3ToV4Test {
 
     @Test
     fun migration_v3_to_v4_converts_the_instant_to_local_text() {
-        // 1_754_000_000_000 ms is 2025-07-31 22:13:20 UTC, which is 17:13:20 in Lima.
         insertV3Transaction(id = "TX1", date = 1_754_000_000_000L)
 
         JustChillDatabase.Schema.migrate(driver, oldVersion = 3, newVersion = JustChillDatabase.Schema.version)
@@ -206,9 +203,6 @@ class MigrationV3ToV4Test {
 
     @Test
     fun migration_v3_to_v4_survives_a_date_no_conversion_can_read() {
-        // strftime() returns NULL outside its range, and a NULL into a NOT NULL column aborts
-        // onUpgrade — leaving user_version at 3 and failing the same way on every later open. The
-        // row is allowed to be visibly wrong; it is not allowed to cost the user the app.
         insertV3Transaction(id = "TX-OK", date = 1_754_000_000_000L)
         insertV3Transaction(id = "TX-BROKEN", date = Long.MAX_VALUE)
 

@@ -21,9 +21,6 @@ private const val SESSION_RESOLVE_TIMEOUT_MS = 10_000L
 
 internal class SupabaseBackupObjectStore(private val client: SupabaseClient) : BackupObjectStore {
 
-    // The await is load-bearing, not defensive: the Storage calls that follow this prefix resolve
-    // their JWT synchronously from auth.sessionStatus.value, which loads asynchronously. Reading the
-    // id before that settles attaches no token and the request is downgraded to the anon key (403 under RLS).
     override suspend fun ownedPrefix(): String {
         val status: SessionStatus = settledStatus()
         if (status is SessionStatus.RefreshFailure) {
@@ -67,7 +64,6 @@ internal class SupabaseBackupObjectStore(private val client: SupabaseClient) : B
             this.offset = offset
             sortBy(column = NAME_COLUMN, order = SortOrder.ASC)
         }
-        // A row with a null id is not an object: it is the pseudo-row Storage emits to name a folder.
         val (objects, folders) = page.partition { it.id != null }
         ObjectPage(
             names = objects.map { it.name.removePrefix(prefix) },
@@ -76,7 +72,6 @@ internal class SupabaseBackupObjectStore(private val client: SupabaseClient) : B
         )
     }
 
-    // An expired session is taken away while it is refreshed: only a signed-out one asks to sign in again.
     private suspend fun <T> withSession(request: suspend () -> T): T = withContext(ioDispatcher) {
         try {
             request()

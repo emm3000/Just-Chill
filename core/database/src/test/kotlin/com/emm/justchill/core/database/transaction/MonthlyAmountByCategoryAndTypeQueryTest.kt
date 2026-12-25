@@ -49,9 +49,6 @@ class MonthlyAmountByCategoryAndTypeQueryTest {
 
     @Test
     fun `the two types are never netted against each other`() {
-        // The uncategorized pair is what carries the property: the LEFT JOIN collapses every
-        // null-category movement into a single group per type, so those two rows share a grouping
-        // key in everything except `t.type` — remove it and 900 in is netted against 500 out.
         insertTransaction(id = "t-1", type = SPEND, categoryId = "cat-live", amount = 1_000)
         insertTransaction(id = "t-2", type = SPEND, categoryId = "cat-live", amount = 500)
         insertTransaction(id = "t-3", type = INCOME, categoryId = "cat-income", amount = 700)

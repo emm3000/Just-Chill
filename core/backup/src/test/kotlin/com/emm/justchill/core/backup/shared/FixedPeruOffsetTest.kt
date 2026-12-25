@@ -6,12 +6,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class FixedPeruOffsetTest {
 
     @Test
     fun encodes_at_a_fixed_minus_five_offset() {
-        // 2025-07-31 17:13:20 in Lima is 22:13:20 UTC.
         val occurredAt = LocalDateTime(2025, Month.JULY, 31, 17, 13, 20)
 
         assertEquals(1_754_000_000_000L, occurredAt.toFixedPeruEpochMillis())
@@ -46,6 +46,16 @@ class FixedPeruOffsetTest {
         val januaryUtcHour = (january.toFixedPeruEpochMillis() / 3_600_000) % 24
         val julyUtcHour = (july.toFixedPeruEpochMillis() / 3_600_000) % 24
         assertEquals(januaryUtcHour, julyUtcHour)
+    }
+
+    @Test
+    fun the_offset_stays_at_minus_five_on_a_day_Peru_kept_summer_time() {
+        val summerTimeNoon = LocalDateTime(1994, Month.JANUARY, 15, 12, 0, 0)
+
+        assertEquals(
+            Instant.parse("1994-01-15T17:00:00Z").toEpochMilliseconds(),
+            summerTimeNoon.toFixedPeruEpochMillis(),
+        )
     }
 
     @Test

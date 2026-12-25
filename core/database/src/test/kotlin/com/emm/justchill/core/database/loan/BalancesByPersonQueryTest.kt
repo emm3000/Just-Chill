@@ -45,7 +45,6 @@ class BalancesByPersonQueryTest {
 
         val row = balances().single()
 
-        // A direct join would fan out loan-a's totalDue once per payment (1000 * 2 + 500 = 2500).
         assertEquals(1_500L, row.totalDue)
         assertEquals(500L, row.paidSoFar)
     }
@@ -74,10 +73,7 @@ class BalancesByPersonQueryTest {
     }
 
     @Test
-    fun `two loans whose names fold to the same personKey collapse into one row named after the most recent loan`() {
-        // The max-lentAt row ("Anita") sits in the MIDDLE of rowid order on purpose: a naive pick
-        // that takes either end of insert order would return "Ana" or "Anna" instead, so only the
-        // real min()/max() guarantee makes this assertion pass.
+    fun `two loans whose names fold to the same personKey share a row named after the latest loan`() {
         insertLoan(
             loanId = "loan-1",
             personName = "Ana",

@@ -3,7 +3,6 @@ package com.emm.justchill.core.domain.auth
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 
-// Public because the UI states the number in its own copy — one source of truth.
 const val MIN_SIGNUP_PASSWORD_LENGTH = 8
 
 internal fun ensure(condition: Boolean, error: DomainException) {

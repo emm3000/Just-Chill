@@ -15,7 +15,6 @@ interface TransactionStatsRepository {
         endExclusive: String,
     ): List<CategoryAmount>
 
-    // One entry per range, in the same order as [ranges]: callers pair the two lists by index.
     suspend fun monthlyAmountByCategoryForRanges(ranges: List<MonthRange>): List<MonthCategoryAmounts>
 
     suspend fun monthlyStats(type: TransactionType, startInclusive: String, endExclusive: String): MonthlySectionStats

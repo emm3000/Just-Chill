@@ -16,8 +16,6 @@ class DefaultBackupEraser internal constructor(private val store: BackupObjectSt
         refuseIfAnythingSurvives(prefix)
     }
 
-    // Every refusal reaches the UI as one message naming that the account survived, so no failure
-    // inside the sweep may leave here wearing another type.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun asNotErased(sweep: suspend () -> Unit) = try {
         sweep()
@@ -44,8 +42,6 @@ class DefaultBackupEraser internal constructor(private val store: BackupObjectSt
         return here + nested
     }
 
-    // A failed delete is collected rather than fatal: this is the last moment anything can reach
-    // these objects, so the sweep removes as many as it can before it refuses.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun deleteEach(keys: List<String>): List<String> {
         val failed = mutableListOf<String>()
@@ -61,8 +57,6 @@ class DefaultBackupEraser internal constructor(private val store: BackupObjectSt
         return failed
     }
 
-    // A delete answering 200 does not assert the row is gone, and an object written after the
-    // listing was never in it — only a second listing that comes back empty proves the prefix is.
     private suspend fun refuseIfAnythingSurvives(prefix: String) {
         val page: ObjectPage = storageCall(SURVIVOR_CHECK_FAILED) { store.list(prefix, BACKUP_LIST_PAGE_SIZE, 0) }
         if (page.serverReturned != 0) throw survivorsRemain(page.serverReturned)

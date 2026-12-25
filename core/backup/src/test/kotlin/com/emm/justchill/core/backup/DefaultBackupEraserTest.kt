@@ -137,6 +137,18 @@ class DefaultBackupEraserTest {
     }
 
     @Test
+    fun `an object left inside a folder refuses the erase, though the prefix lists only the folder`() = runTest {
+        val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY, PINNED_KEY)
+        store.survivesDeleteSilently += PINNED_KEY
+
+        val failure: DomainException.BackupsNotErased =
+            assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
+
+        assertEquals(1, failure.failedCount)
+        assertEquals(listOf(PINNED_KEY), store.remaining())
+    }
+
+    @Test
     fun `an empty prefix is a successful sweep, not a failure`() = runTest {
         val store = storeOf()
 
@@ -182,9 +194,6 @@ private fun eraserOver(store: FakeErasableObjectStore): DefaultBackupEraser = De
 
 private fun storeOf(vararg keys: String): FakeErasableObjectStore = FakeErasableObjectStore(keys.toList())
 
-// Models what SupabaseBackupObjectStore.list returns for one prefix: the objects directly under it
-// as prefix-relative names, plus one folder pseudo-row per distinct first segment below it. Both
-// kinds count towards serverReturned, and a folder is only reachable by listing it in turn.
 private class FakeErasableObjectStore(keys: List<String>) : BackupObjectStore {
 
     private val objects: MutableList<String> = keys.toMutableList()

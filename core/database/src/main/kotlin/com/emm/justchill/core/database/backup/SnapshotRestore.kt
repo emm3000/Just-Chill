@@ -9,8 +9,6 @@ import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.recurring.RecurringMovement
 import com.emm.justchill.core.domain.transaction.Transaction
 
-// The ledger holds one currency (PRODUCT_REQUIREMENTS.md, soles), and every other write path
-// stamps the column with it too; the value never travels with an Account.
 private const val LEDGER_CURRENCY: String = "PEN"
 
 internal fun JustChillDatabase.restore(account: Account, now: Long) {

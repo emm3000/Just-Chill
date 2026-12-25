@@ -53,7 +53,6 @@ class SessionStatusMapperTest {
     fun `RefreshFailure maps to domain NotAuthenticated`() {
         val cause = RefreshFailureCause.NetworkError(RuntimeException("timeout"))
 
-        // The deprecated constructor is the only way to reach the RefreshFailure branch of toDomain.
         @Suppress("DEPRECATION")
         val result = SupabaseSessionStatus.RefreshFailure(cause = cause).toDomain()
         assertIs<SessionStatus.NotAuthenticated>(result)

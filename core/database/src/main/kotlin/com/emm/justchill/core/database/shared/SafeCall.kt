@@ -5,8 +5,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlin.coroutines.cancellation.CancellationException
 
-// CancellationException is rethrown first because it is an Exception on every target: folded into
-// DomainException it would stop propagating, and a cancelled caller would run on to its next line.
 @Suppress("TooGenericExceptionCaught")
 suspend fun <T> safeDbCall(block: suspend () -> T): T = try {
     block()
