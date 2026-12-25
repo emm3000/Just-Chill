@@ -40,6 +40,8 @@ The caveat: outside a `NavDisplay`, `LocalLifecycleOwner` is the Robolectric hos
 
 `TodayFlow` decides the day, the injected `Clock` only ever supplies the time of day. Both payment sheets open on `TodayFlow`'s day, a new loan is lent on `TodayFlow`'s day at the clock's hour, and editing a payment composes the newly picked date with the payment's **original** time of day. Writing the clock's day instead is the regression these tests exist for.
 
+`LoanDetailViewModel` takes `Clock` and `TimeZone` as two parameters: a holder built in `loanModule` hides both from `AppGraphKoinTest`'s identity check, and a wrong zone saves a payment at the wrong hour.
+
 ## Interest
 
 Stored in basis points. `percentTextToBps` deliberately does not clamp: `MAX_INTEREST_BPS` in `:core:domain` is the one place an out-of-range rate is rejected, so a clamp here would silently accept what the domain means to refuse. `sanitizeInterestPercentInput` drops exactly the keystrokes the parser would discard — decimals past two, separators past the first — so the field never shows text it does not parse.

@@ -7,7 +7,7 @@ The Compose-free half of the shared UI vocabulary (ADR 024 Decision 2): the MVI 
 ## MVI base
 
 - `MviViewModel<S, I, E>` owns the state flow, the buffered effect channel and the two error funnels. The contract each feature owes: `.claude/rules/architecture.md` `## MVI contract`.
-- `launchSafe` catches once per job; `launchSafeIn` retries a failed collector three times with a doubling delay, because a dead collector never comes back for the ViewModel's life.
+- `launchSafe` catches once per job; `launchSafeIn` retries a failed collector three times with a doubling delay, because a dead collector never comes back for the ViewModel's life. The retry is for SQLite lock contention, gone before a user could act on a snackbar; a persistent failure still reaches the error effect.
 - Rethrow `CancellationException` before any broad catch, or every cancelled job turns into an error effect.
 
 ## Formatters
