@@ -18,6 +18,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
         val composeFree: TaskProvider<CheckComposeFreeViewModelsTask> = target.registerComposeCheck()
         val snapshots: TaskProvider<CheckSqlDelightSnapshotsTask> = target.registerSnapshotCheck()
         val lazyKeys: TaskProvider<CheckLazyListKeysTask> = target.registerLazyKeyCheck()
+        val commentFree: TaskProvider<CheckCommentFreeKotlinTask> = target.registerCommentCheck()
 
         target.tasks.register(GATE_TASK) {
             group = LifecycleBasePlugin.VERIFICATION_GROUP
@@ -25,6 +26,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
                 "Runs every check that must pass before pushing: " +
                     "detekt, compileDebugAndroidTestKotlin, compileReleaseKotlin, verifySqlDelightMigration, " +
                     ":build-logic:convention:test on the root, " +
+                    "checkCommentFreeKotlin, which on the root also reads build-logic, " +
                     "checkModuleBoundaries, checkComposeFreeViewModels, checkSqlDelightSnapshots, " +
                     "checkLazyListKeys and validateDebugScreenshotTest where justchill.screenshot applies, " +
                     "the unit tests the library plugins name (test where justchill.jvm.library applies), " +
@@ -32,7 +34,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
                     "validation and the prodRelease compile :androidApp adds. " +
                     "Invoked by CI."
 
-            dependsOn(boundaries, composeFree, snapshots, lazyKeys)
+            dependsOn(boundaries, composeFree, snapshots, lazyKeys, commentFree)
             dependsOn(target.provider { target.tasks.names.filter(::gates).map(target.tasks::named) })
 
             if (target.isRootWithoutCrossProjectAccess()) {
@@ -103,6 +105,16 @@ class QualityGateConventionPlugin : Plugin<Project> {
             report.set(layout.buildDirectory.file("reports/$LAZY_KEY_TASK.txt"))
         }
 
+    private fun Project.registerCommentCheck(): TaskProvider<CheckCommentFreeKotlinTask> =
+        tasks.register<CheckCommentFreeKotlinTask>(COMMENT_TASK) {
+            group = LifecycleBasePlugin.VERIFICATION_GROUP
+            description =
+                "Fails when a Kotlin source or script of this module holds a comment, test sources " +
+                    "included. On the root it also reads the scripts and sources of build-logic."
+            sources.from(commentFreeSources())
+            report.set(layout.buildDirectory.file("reports/$COMMENT_TASK.txt"))
+        }
+
     private fun Project.declaredProjectDependencies(tests: Boolean): Set<String> = configurations
         .filter { it.isTestConfiguration() == tests }
         .flatMap { it.dependencies }
@@ -120,12 +132,19 @@ class QualityGateConventionPlugin : Plugin<Project> {
             exclude(TEST_SOURCE_SETS)
         }
 
+    private fun Project.commentFreeSources(): FileCollection {
+        val own: FileCollection = fileTree(projectDir) { include(MODULE_KOTLIN) }
+        if (!isRootWithoutCrossProjectAccess()) return own
+        return own + fileTree(BUILD_LOGIC_BUILD) { include(MODULE_KOTLIN + INCLUDED_MODULE_KOTLIN) }
+    }
+
     companion object {
         const val GATE_TASK: String = "qualityGate"
         const val BOUNDARY_TASK: String = "checkModuleBoundaries"
         const val COMPOSE_TASK: String = "checkComposeFreeViewModels"
         const val SNAPSHOT_TASK: String = "checkSqlDelightSnapshots"
         const val LAZY_KEY_TASK: String = "checkLazyListKeys"
+        const val COMMENT_TASK: String = "checkCommentFreeKotlin"
         const val SNAPSHOT_EXTENSION: String = "sqlDelightSnapshots"
 
         private const val BUILD_LOGIC_BUILD: String = "build-logic"
@@ -139,6 +158,8 @@ class QualityGateConventionPlugin : Plugin<Project> {
         private const val VIEW_MODEL_SOURCES: String = "**/*ViewModel.kt"
         private const val UI_STATE_SOURCES: String = "**/*UiState.kt"
         private const val KOTLIN_SOURCES: String = "**/*.kt"
+        private val MODULE_KOTLIN: List<String> = listOf("*.kts", "src/**/*.kt", "src/**/*.kts")
+        private val INCLUDED_MODULE_KOTLIN: List<String> = MODULE_KOTLIN.map { pattern -> "*/$pattern" }
         private val TEST_SOURCE_SETS: List<String> = listOf("test*/**", "androidTest*/**")
         private const val SQLDELIGHT_DIRECTORY: String = "src/main/sqldelight"
         private const val MIGRATION_SOURCES: String = "**/*.sqm"
