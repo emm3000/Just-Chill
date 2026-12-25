@@ -7,6 +7,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GateCheckTest {
@@ -493,6 +494,147 @@ class GateCheckTest {
         assertSucceeded(result, ":feature:loan:$LAZY_KEY_TASK")
     }
 
+    @Test
+    fun `a line comment fails the comment check, alone on its line or trailing code`() {
+        val source: String = "// alone\nval loans: Int = 1 // trailing\nval people: Int = 2\n"
+
+        assertEquals(setOf(1, 2), commentLines(source))
+    }
+
+    @Test
+    fun `a block comment and a KDoc fail the comment check at the line they open`() {
+        val source: String = "/* block */\nval loans: Int = 1 /* trailing */\n/**\n * KDoc\n */\nclass Loan\n"
+
+        assertEquals(setOf(1, 2, 3), commentLines(source))
+    }
+
+    @Test
+    fun `a nested block comment ends with its outer delimiter`() {
+        val source: String = "/* outer /* inner */\n// still inside\n*/\nval loans: Int = 1 // outside\n"
+
+        assertEquals(setOf(1, 4), commentLines(source))
+    }
+
+    @Test
+    fun `a comment in a test source set fails the comment check`() {
+        val path: String = "feature/loan/src/test/kotlin/LoanTest.kt"
+
+        assertEquals(setOf(1), commentLines(path = path, source = "// reason\nclass LoanTest\n"))
+    }
+
+    @Test
+    fun `a comment in the build script of a module fails the comment check`() {
+        val output: String = fixture.checkAndFail(
+            task = ":feature:loan:$COMMENT_TASK",
+            modules = mapOf(":feature:loan" to "$GATE_ONLY_MODULE // reason"),
+        )
+
+        assertTrue(output.contains("feature/loan/build.gradle.kts:1"), output)
+    }
+
+    @Test
+    fun `a comment in the root scripts or in build-logic fails the comment check of the root`() {
+        val commented: List<String> = listOf(
+            "init.gradle.kts",
+            "build-logic/settings.gradle.kts",
+            "build-logic/convention/build.gradle.kts",
+            "build-logic/convention/src/main/kotlin/Convention.kt",
+            "build-logic/convention/src/test/kotlin/ConventionTest.kt",
+        )
+        val generated: String = "build-logic/convention/build/generated/Accessors.kt"
+
+        val output: String = fixture.checkAndFail(
+            task = ":$COMMENT_TASK",
+            modules = emptyMap(),
+            sources = (commented + generated).associateWith { "// reason\n" } +
+                ("build.gradle.kts" to GATE_ONLY_MODULE),
+        )
+
+        commented.forEach { path -> assertTrue(output.contains("$path:1"), "$path is not reported: $output") }
+        assertFalse(output.contains(generated), output)
+    }
+
+    @Test
+    fun `comment delimiters inside strings and templates pass the comment check`() {
+        val source: String = "val url: String = \"https://sample.com/*\"\n" +
+            "val raw: String = \"\"\"\n// raw\n/* raw */\n\"\"\"\n" +
+            "val path: String = \"\${url}//\${url}/*\"\n"
+
+        val result: BuildResult = fixture.check(
+            task = ":feature:loan:$COMMENT_TASK",
+            modules = mapOf(":feature:loan" to GATE_ONLY_MODULE),
+            sources = mapOf(LOAN_SOURCE to source),
+        )
+
+        assertSucceeded(result, ":feature:loan:$COMMENT_TASK")
+    }
+
+    @Test
+    fun `an escaped quote does not end a string`() {
+        val source: String = "val url: String = \"\\\" // \\\\\"\nval loans: Int = 1 // reason\n"
+
+        assertEquals(setOf(2), commentLines(source))
+    }
+
+    @Test
+    fun `a raw string that ends in extra quotes ends at the last one`() {
+        val source: String = "val raw: String = \"\"\"a \"b\" // \\\"\"\"\"\"\nval loans: Int = 1 // reason\n"
+
+        assertEquals(setOf(2), commentLines(source))
+    }
+
+    @Test
+    fun `a string nested in a template keeps its delimiters`() {
+        val source: String = "val url: String = \"\${names.map { \"{ // \${it}\" }} // \"\n" +
+            "val raw: String = \"\"\"\${\"\"\" // \"\"\"} // \"\"\"\n" +
+            "val loans: Int = 1 // reason\n"
+
+        assertEquals(setOf(3), commentLines(source))
+    }
+
+    @Test
+    fun `a comment inside a template fails the comment check`() {
+        val source: String = "val total: String = \"\${loans /* reason */}\"\n" +
+            "val raw: String = \"\"\"\n\${\n    loans // reason\n}\"\"\"\n"
+
+        assertEquals(setOf(1, 4), commentLines(source))
+    }
+
+    @Test
+    fun `a multi-dollar string opens a template only at its own dollar count`() {
+        val source: String = "val schema: String = \$\$\"\"\"\${ // \$\${loans /* reason */} // \"\"\"\n" +
+            "val loans: Int = 1 // reason\n"
+
+        assertEquals(setOf(1, 2), commentLines(source))
+    }
+
+    @Test
+    fun `a quote or a slash in a char literal opens nothing`() {
+        val source: String = "val marks: List<Char> = listOf('\"', '/', '\\'', '\\\\', '\"')\n" +
+            "val url: String = \"//\"\n" +
+            "val loans: Int = 1 // reason\n"
+
+        assertEquals(setOf(3), commentLines(source))
+    }
+
+    @Test
+    fun `a backtick identifier keeps its delimiters`() {
+        val source: String = "fun `reads https://sample and a \" mark`(): Int = 1\nval loans: Int = 1 // reason\n"
+
+        assertEquals(setOf(2), commentLines(source))
+    }
+
+    private fun commentLines(source: String): Set<Int> = commentLines(path = LOAN_SOURCE, source = source)
+
+    private fun commentLines(path: String, source: String): Set<Int> {
+        val output: String = fixture.checkAndFail(
+            task = ":feature:loan:$COMMENT_TASK",
+            modules = mapOf(":feature:loan" to GATE_ONLY_MODULE),
+            sources = mapOf(path to source),
+        )
+        return Regex("""${Regex.escape(path)}:(\d+)""").findAll(output).map { it.groupValues[1].toInt() }.toSet()
+    }
+
     private fun assertSucceeded(result: BuildResult, taskPath: String) {
         assertEquals(TaskOutcome.SUCCESS, result.task(taskPath)?.outcome, taskPath)
     }
@@ -530,6 +672,10 @@ class GateCheckTest {
         const val SNAPSHOT_TASK: String = QualityGateConventionPlugin.SNAPSHOT_TASK
 
         const val LAZY_KEY_TASK: String = QualityGateConventionPlugin.LAZY_KEY_TASK
+
+        const val COMMENT_TASK: String = QualityGateConventionPlugin.COMMENT_TASK
+        const val GATE_ONLY_MODULE: String = """plugins { id("justchill.quality.gate") }"""
+        const val LOAN_SOURCE: String = "feature/loan/src/main/kotlin/Loan.kt"
 
         const val TYPED_ID_MODEL: String =
             "package sample\n\ndata class LoanRowUi(\n    val loanId: LoanId,\n)\n"

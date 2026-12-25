@@ -32,7 +32,7 @@ Primary constructor parameters always carry their type — Kotlin requires it.
 
 ## Comments
 
-**Zero.** No `//`, no `/* */`, no KDoc, no banner, no commented-out code, in production, tests, `build-logic` and `*.kts`. There are no exceptions.
+**Zero.** No `//`, no `/* */`, no KDoc, no banner, no commented-out code, in production, tests, `build-logic` and `*.kts`. There are no exceptions. `checkCommentFreeKotlin` fails the gate on each one, with its file and line.
 
 The code says what it does. When it cannot say why, the reason goes to the first of these that can hold it:
 

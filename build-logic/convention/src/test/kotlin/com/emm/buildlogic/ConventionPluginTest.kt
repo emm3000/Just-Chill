@@ -410,7 +410,7 @@ class ConventionPluginTest {
         """.trimIndent()
 
         const val FLAVORED_GATE_TASKS: String =
-            "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
+            "checkCommentFreeKotlin,checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
                 "checkSqlDelightSnapshots," +
                 "compileProdReleaseKotlin,detekt"
 
@@ -424,12 +424,12 @@ class ConventionPluginTest {
         const val FLAVORED_SCREENSHOT_GATE_TASKS: String = "$FLAVORED_GATE_TASKS,validateDevDebugScreenshotTest"
 
         const val GATE_TASKS: String =
-            "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
+            "checkCommentFreeKotlin,checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
                 "checkSqlDelightSnapshots," +
                 "compileDebugAndroidTestKotlin,compileReleaseKotlin,detekt,testDebugUnitTest"
 
         const val JVM_GATE_TASKS: String =
-            "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
+            "checkCommentFreeKotlin,checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
                 "checkSqlDelightSnapshots," +
                 "detekt,test"
 
