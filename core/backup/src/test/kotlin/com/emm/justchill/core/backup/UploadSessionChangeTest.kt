@@ -24,7 +24,6 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-// The session changes after the uploader checked the owner and before the payload leaves.
 class UploadSessionChangeTest {
 
     private val uploads: MutableList<HttpRequestData> = mutableListOf()
