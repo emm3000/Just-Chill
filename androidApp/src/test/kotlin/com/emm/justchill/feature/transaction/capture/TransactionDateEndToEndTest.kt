@@ -50,9 +50,6 @@ import kotlin.test.assertNotNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-// The date, driven the whole way down: ViewModel -> use case -> data source -> SQLite, and back.
-// Nothing here is mocked except collaborators that have nothing to do with a date; the transaction
-// repository is the real one over a real in-memory database.
 class TransactionDateEndToEndTest {
 
     private val testDispatcher = StandardTestDispatcher()
@@ -68,7 +65,6 @@ class TransactionDateEndToEndTest {
 
     private val lima = TimeZone.of("America/Lima")
 
-    // Movable so a test can hold a screen across midnight.
     private class MovableClock(var instant: Instant) : Clock {
         override fun now(): Instant = instant
     }
@@ -115,16 +111,18 @@ class TransactionDateEndToEndTest {
         }
     }
 
-    // A collector resuming after MainDispatcherRule's resetMain, or after tearDown's driver.close(),
-    // throws off-test, and the next runTest reports it as UncaughtExceptionsBeforeTest.
     private fun endToEndTest(body: suspend TestScope.() -> Unit): TestResult = runTest(testDispatcher) {
         try {
             body()
         } finally {
-            liveViewModels.forEach { viewModel -> viewModel.viewModelScope.cancel() }
-            liveViewModels.forEach { viewModel -> viewModel.viewModelScope.coroutineContext.job.join() }
-            liveViewModels.clear()
+            stopViewModelsWhileMainAndTheDriverAreAlive()
         }
+    }
+
+    private suspend fun stopViewModelsWhileMainAndTheDriverAreAlive() {
+        liveViewModels.forEach { viewModel -> viewModel.viewModelScope.cancel() }
+        liveViewModels.forEach { viewModel -> viewModel.viewModelScope.coroutineContext.job.join() }
+        liveViewModels.clear()
     }
 
     @Test
@@ -143,8 +141,6 @@ class TransactionDateEndToEndTest {
     fun `a transaction saved just after midnight is booked on the new day`() = endToEndTest {
         val vm = addViewModel().awaitReady()
 
-        // Screen opened at 23:59 on the 10th, saved at 00:05 on the 11th. This booked the movement
-        // on the previous day for as long as the date was resolved when the screen opened.
         clock.instant = instantAt(LocalDate(2026, Month.AUGUST, 11), hour = 0, minute = 5)
         vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
         vm.onIntent(AddTransactionIntent.OnSave)
@@ -168,7 +164,6 @@ class TransactionDateEndToEndTest {
 
     @Test
     fun `an evening transaction survives an amount-only edit without moving a day`() = endToEndTest {
-        // 23:30 local is past midnight UTC, the case a naive instant conversion shifts a day forward.
         val stored = seedTransaction("2026-03-04T23:30:00")
 
         val vm = editViewModel().awaitLoaded()
@@ -211,8 +206,6 @@ class TransactionDateEndToEndTest {
 
         val karachi = editViewModel(zone = TimeZone.of("Asia/Karachi")).awaitLoaded()
 
-        // Same value, other side of the planet — and the day the screen thinks it is has already
-        // rolled over there. The row carries no zone to be re-read in.
         assertEquals(LocalDate(2026, Month.MARCH, 4), karachi.state.value.date)
     }
 
@@ -233,7 +226,7 @@ class TransactionDateEndToEndTest {
         },
         accountRepository = accountRepository,
         categoryRepository = categoryRepository,
-        todayFlow = todayFlowIn(lima),
+        todayFlow = todayFlowOnTheTestClock(lima),
         clock = clock,
         zone = lima,
     ).also { viewModel -> liveViewModels += viewModel }
@@ -246,19 +239,15 @@ class TransactionDateEndToEndTest {
         transactionRepository = transactionRepository,
         deleteTransaction = mockk<DeleteTransactionUseCase>(relaxed = true),
         getTopUsedCategoryIds = getTopUsedCategoryIds,
-        todayFlow = todayFlowIn(zone),
+        todayFlow = todayFlowOnTheTestClock(zone),
     ).also { viewModel -> liveViewModels += viewModel }
 
-    // Reads the same movable clock the rest of this test drives, so "today" can never disagree
-    // with the instant being stored.
-    private fun todayFlowIn(zone: TimeZone): TodayFlow = object : TodayFlow {
+    private fun todayFlowOnTheTestClock(zone: TimeZone): TodayFlow = object : TodayFlow {
         override fun today(): LocalDate = clock.now().toLocalDateTime(zone).date
 
         override fun invoke(): Flow<LocalDate> = flowOf(today())
     }
 
-    // The writes run on Dispatchers.IO, which the test scheduler does not drive — so these wait on
-    // the ViewModel's own signals rather than advanceUntilIdle, which would return mid-write.
     private suspend fun AddTransactionViewModel.awaitReady(): AddTransactionViewModel {
         state.first { it.accountSelected != null }
         return this

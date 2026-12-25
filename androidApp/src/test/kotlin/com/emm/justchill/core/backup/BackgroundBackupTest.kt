@@ -98,12 +98,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-// The client, the auth repository, the uploader and the lifecycle flows are the production ones:
-// what this suite pins is how supabase-kt's session behaves on the edge that starts the backup.
 @OptIn(ExperimentalCoroutinesApi::class, SupabaseInternal::class)
 class BackgroundBackupTest {
 
-    private val mainThread = SingleThreadMain()
+    private val mainThread = AndroidLikeMain()
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val process = FakeProcess()
     private val sessions = MemorySessionManager()
@@ -173,7 +171,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `an expired session is refreshed when the app comes back`() = runBlocking {
-        signInWithoutBackup()
+        signInWithNoUploadToRefreshTheToken()
         moveAppTo(Lifecycle.Event.ON_START)
         moveAppTo(Lifecycle.Event.ON_STOP)
         expireSession()
@@ -221,7 +219,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `a session that expired before the app was first opened never reads as signed out`() = runBlocking {
-        signInWithoutBackup()
+        signInWithNoUploadToRefreshTheToken()
         expireSession()
         server.refreshGate = CompletableDeferred()
         val statuses: MutableList<SessionStatus> = CopyOnWriteArrayList()
@@ -249,8 +247,7 @@ class BackgroundBackupTest {
         assertEquals(emptySet(), server.objects.keys.toSet())
     }
 
-    // No orchestrator: an upload refreshes an expired token by itself and would hide a return that does not.
-    private suspend fun signInWithoutBackup() {
+    private suspend fun signInWithNoUploadToRefreshTheToken() {
         sessions.saveSession(session())
         client.auth.awaitInitialization()
         awaitRegistrations(SESSION_OBSERVERS)
@@ -268,8 +265,6 @@ class BackgroundBackupTest {
         crossinline isExpected: (T) -> Boolean = { true },
     ): T = withTimeout(DEADLOCK_GUARD) { client.auth.sessionStatus.first { it is T && isExpected(it) } as T }
 
-    // On a phone the first frame keeps the main thread busy, so whatever the return only posts to it
-    // runs after the backup cycle has started.
     private suspend fun returnWhileTheMainThreadIsBusy(untilStarted: StateFlow<Int>): Unit =
         withContext(Dispatchers.Main) {
             val startedBefore: Int = untilStarted.value
@@ -278,7 +273,6 @@ class BackgroundBackupTest {
             runBlocking { withTimeoutOrNull(FIRST_FRAME) { untilStarted.first { it > startedBefore } } }
         }
 
-    // Signed out, a manual request is answered at once, and only after the cycles queued before it.
     private suspend fun BackupOrchestrator.awaitQueuedCycles(): Unit = coroutineScope {
         val answer: Deferred<BackupEvent> = async(start = CoroutineStart.UNDISPATCHED) { events.first() }
         requestBackup(manual = true)
@@ -334,7 +328,7 @@ private val CHANGED_AT: Long = Instant.parse("2026-08-14T10:00:00Z").toEpochMill
 private val DISCLOSED_AT: Long = Instant.parse("2026-08-01T00:00:00Z").toEpochMilliseconds()
 private const val SESSION_OBSERVERS = 1
 private const val BACKUP_OBSERVERS = 2
-private val EXPORT_DURATION: Duration = 200.milliseconds
+private val EXPORT_OUTLASTING_THE_AUTH_REACTION: Duration = 200.milliseconds
 private val DEADLOCK_GUARD: Duration = 30.seconds
 private val FIRST_FRAME: Duration = 200.milliseconds
 private val REFRESH_DURATION: Duration = 200.milliseconds
@@ -343,8 +337,7 @@ private const val REFRESHED_SESSION =
     """{"access_token":"$REFRESHED_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
         """"token_type":"bearer","user":{"id":"$USER_ID","aud":"authenticated"}}"""
 
-// Like Android's: work already on the main thread runs at once through `immediate` and is posted otherwise.
-private class SingleThreadMain :
+private class AndroidLikeMain :
     MainCoroutineDispatcher(),
     AutoCloseable {
 
@@ -390,11 +383,10 @@ private class FakeBackupRepository(private val onExport: suspend () -> Unit = {}
 
     val exports: MutableStateFlow<Int> = MutableStateFlow(0)
 
-    // The export outlasts supabase-kt's own reaction to the edge, as it does on a phone.
     override suspend fun exportToJson(exportedAt: Long, appVersion: String): String {
         exports.value++
         onExport()
-        delay(EXPORT_DURATION)
+        delay(EXPORT_OUTLASTING_THE_AUTH_REACTION)
         return checkNotNull(javaClass.getResource("/backup/snapshot-v4-trunk.json")).readText()
     }
 

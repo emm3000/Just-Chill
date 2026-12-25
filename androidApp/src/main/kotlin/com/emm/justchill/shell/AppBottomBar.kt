@@ -56,7 +56,6 @@ import com.emm.justchill.feature.profile.ProfileRoute
 import com.emm.justchill.feature.report.ReportRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 
-// "Movimientos" at font scale 1.3 fits a 360dp-wide bar's slot only from three quarters of caption down.
 private const val LABEL_MIN_SCALE: Float = 0.75f
 
 private class BarTab(val route: BottomBarRoute, val label: String, val icon: ImageVector)

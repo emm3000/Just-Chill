@@ -293,8 +293,6 @@ class BackupOrchestratorHealthTest {
         }
     }
 
-    // InjectDispatcher: a real multithreaded dispatcher is the subject under test — the interleaving
-    // this test forces cannot occur on a single-threaded test dispatcher.
     @Suppress("InjectDispatcher")
     @Test
     fun `a sign-out inside publishHealth leaves no stale account health`() = runBlocking {
@@ -317,15 +315,15 @@ class BackupOrchestratorHealthTest {
             LAST_SUCCESS
         }
 
-        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        val multithreadedScope: CoroutineScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
         try {
-            orchestrator = orchestratorOn(scope)
+            orchestrator = orchestratorOn(multithreadedScope)
             orchestrator.start()
             sessionFlow.value = SessionStatus.Authenticated(AuthUser(userId = USER_ID, email = "a@b.com"))
             awaitOrFail("the orchestrator to subscribe to its triggers") {
                 backgroundFlow.subscriptionCount.first { it > 0 }
             }
-            val cycle = scope.watchBackupCycles(orchestrator)
+            val cycle = multithreadedScope.watchBackupCycles(orchestrator)
 
             backgroundFlow.emit(Unit)
             awaitOrFail("the cycle to start") { cycle.started.await() }
@@ -338,7 +336,7 @@ class BackupOrchestratorHealthTest {
                 "A signed-out device must not be showing the departed account's backup health",
             )
         } finally {
-            scope.cancel()
+            multithreadedScope.cancel()
         }
     }
 

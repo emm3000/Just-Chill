@@ -3,7 +3,9 @@ package com.emm.justchill.core
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import com.emm.justchill.core.backup.BackupOrchestrator
+import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.category.AddCategoryViewModel
@@ -23,6 +25,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.TimeZone
 import org.junit.After
@@ -53,15 +56,13 @@ class AppGraphKoinTest {
 
     private lateinit var koin: Koin
 
-    // Standard, not Unconfined: init-block coroutines stay queued, so the test never reads the
-    // database or the network.
+    private val mainThatOnlyQueues: TestDispatcher = StandardTestDispatcher()
+
     @get:Rule
-    val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
+    val mainDispatcherRule = MainDispatcherRule(mainThatOnlyQueues)
 
     @Before
     fun setUp() {
-        // supabaseModule's install(Auth) takes its Context from an androidx.startup Initializer that
-        // runs only inside a real app; SettingsInitializer.create is the documented hook for tests.
         SettingsInitializer().create(mockk<Context>(relaxed = true))
         koin = koinApplication { modules(appModules(testPlatformModule)) }.koin
     }
@@ -131,6 +132,19 @@ class AppGraphKoinTest {
     }
 
     @Test
+    fun `an upload and an account deletion wait on the same lock`() {
+        assertSame(
+            remoteWriteMutexOf(koin.get<BackupOrchestrator>()),
+            remoteWriteMutexOf(koin.get<DeleteUserAccountUseCase>()),
+        )
+    }
+
+    private fun remoteWriteMutexOf(owner: Any): Any? = owner::class.java.declaredFields
+        .single { it.type == RemoteWriteMutex::class.java }
+        .apply { isAccessible = true }
+        .get(owner)
+
+    @Test
     fun `every graph-built class holds the Clock and TimeZone the graph bound`() {
         val boundClock: Clock = object : Clock {
             override fun now(): Instant = Instant.parse("2026-08-11T15:04:05Z")
@@ -171,8 +185,6 @@ class AppGraphKoinTest {
         )
     }
 
-    // Third-party singles are skipped: Supabase and Ktor carry clocks of their own that this
-    // project does not bind and has no business asserting on.
     private fun Koin.ownTimeFields(): List<Pair<Any, Field>> = definitions().flatMap { definition ->
         val instance: Any = get(
             definition.primaryType,
@@ -189,8 +201,6 @@ class AppGraphKoinTest {
         }
     }
 
-    // SessionAutoRefresh runs on Dispatchers.Main and the refresh job it schedules on the client's own
-    // dispatcher; left running past the test, they race MainDispatcherRule's next setMain (#630).
     private fun Koin.closeGraph() {
         val authJob: Job = get<SupabaseClient>().auth.authScope.coroutineContext.job
         authJob.cancel()
@@ -244,7 +254,6 @@ class AppGraphKoinTest {
 
         const val OWN_PACKAGE_PREFIX: String = "com.emm."
 
-        // A floor, deliberately under the real count: adding an injected date field must not fail this.
         const val MIN_EXPECTED_TIME_FIELDS: Int = 20
 
         val EXPECTED_VIEW_MODELS: Set<String> = sortedSetOf(

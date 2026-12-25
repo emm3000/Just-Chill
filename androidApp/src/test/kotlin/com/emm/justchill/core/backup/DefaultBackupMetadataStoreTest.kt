@@ -82,8 +82,6 @@ class DefaultBackupMetadataStoreTest {
         assertEquals(BackupFailureState(2, BackupFailureReason.Unverified), store.failureState("user-a"))
     }
 
-    // Fails if the persisted form ever quietly becomes the ordinal — reordering the enum would
-    // then rewrite history on every device that already had a value.
     @Test
     fun `the reason is persisted under its own name`() {
         store.recordFailure("user-a", BackupFailureReason.LocalDatabase)
@@ -101,8 +99,6 @@ class DefaultBackupMetadataStoreTest {
         assertEquals(BackupFailureState.None, store.failureState("user-a"))
     }
 
-    // Asserted over the backing map rather than a round-trip, because a round-trip passes just as
-    // happily with two keys — Settings has no transaction, so two writes could tear on a kill.
     @Test
     fun `both halves of the streak are stored under a single key`() {
         store.recordFailure("user-a", BackupFailureReason.Network)
@@ -110,8 +106,6 @@ class DefaultBackupMetadataStoreTest {
         assertEquals(1, settings.keys.size, "The streak must be one key, not a pair: ${settings.keys}")
     }
 
-    // Must never throw: this is the read that runs while the app is trying to REPORT a backup
-    // failure, and crashing there loses the failure and the app with it.
     @Test
     fun `an unparseable stored value reads as no failure at all`() {
         store.recordFailure("user-a", BackupFailureReason.Network)
@@ -120,17 +114,19 @@ class DefaultBackupMetadataStoreTest {
         settings.putString(key, "not-a-streak")
         assertEquals(BackupFailureState.None, store.failureState("user-a"))
 
-        // An unparseable count discards the whole reading, reason included: parsing the two halves
-        // independently would answer (0, Network), the disagreeing pair the single key rules out.
         settings.putString(key, "abc|Network")
         assertEquals(BackupFailureState.None, store.failureState("user-a"))
 
         settings.putString(key, "99999999999999|Network")
         assertEquals(BackupFailureState.None, store.failureState("user-a"))
+    }
 
-        // A count with a reason this build no longer has a name for keeps the count: (5, null) is a
-        // real BackupHealth value.
-        settings.putString(key, "5|HashMismatch")
+    @Test
+    fun `a reason this build has no name for keeps the count it came with`() {
+        store.recordFailure("user-a", BackupFailureReason.Network)
+
+        settings.putString(settings.keys.single(), "5|HashMismatch")
+
         assertEquals(BackupFailureState(5, null), store.failureState("user-a"))
     }
 
@@ -230,7 +226,6 @@ class DefaultBackupMetadataStoreTest {
         )
     }
 
-    // Every key in this class is built the same concatenation, so proving it once covers all of them.
     @Test
     fun `keys built for one user never collide with another whose id extends it`() {
         store.setLastSuccessfulBackupAt("user", 100L)

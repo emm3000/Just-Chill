@@ -8,16 +8,11 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-// Alias of the AES key held by the AndroidKeyStore. It is storage identity, not a name: change it
-// and every session already encrypted under the old alias becomes unreadable, forcing a re-login.
 private const val KEY_ALIAS = "justchill_session_v1"
 private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
 private const val TRANSFORMATION = "AES/GCM/NoPadding"
 private const val KEY_SIZE_BITS = 256
 
-// Applied on decrypt only: an AndroidKeyStore key defaults setRandomizedEncryptionRequired(true), so
-// encrypt cannot supply a caller IV, and GCMParameterSpec has no constructor for a tag length
-// without one — encrypt trusts AndroidKeyStore's own 128-bit GCM tag default instead.
 private const val TAG_SIZE_BITS = 128
 
 internal class KeystoreSessionCipher : SessionCipher {
@@ -32,8 +27,6 @@ internal class KeystoreSessionCipher : SessionCipher {
         return SessionPayloadCodec.wrap(cipher.iv, ciphertext)
     }
 
-    // runCatching catches Throwable, which would swallow a CancellationException — decipher neither
-    // suspends nor polls for cancellation, so there is none here to swallow.
     override fun decrypt(payload: String): Result<String> = runCatching { decipher(payload) }
 
     private fun decipher(payload: String): String {
@@ -44,8 +37,6 @@ internal class KeystoreSessionCipher : SessionCipher {
         return String(cipher.doFinal(ciphertext), Charsets.UTF_8)
     }
 
-    // Serialised because two first-use calls racing on the auth dispatcher would each generate a
-    // key, and the second replaces the alias — orphaning whatever the first already encrypted.
     private fun sessionKey(): SecretKey = synchronized(keyLock) {
         val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
         val existing = runCatching { keyStore.getKey(KEY_ALIAS, null) }.getOrNull()
@@ -53,9 +44,6 @@ internal class KeystoreSessionCipher : SessionCipher {
     }
 
     private fun generateSessionKey(keyStore: KeyStore): SecretKey {
-        // An alias present but unreadable is the documented keystore-corruption state. Left in
-        // place it dead-ends the app: encrypt throws forever, so no sign-in can ever persist
-        // again. Dropping it costs one re-login.
         runCatching { keyStore.deleteEntry(KEY_ALIAS) }
 
         val purposes = KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
@@ -63,8 +51,6 @@ internal class KeystoreSessionCipher : SessionCipher {
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(KEY_SIZE_BITS)
-            // Supabase refreshes the token before any screen is drawn, so the key has to be usable
-            // with nobody watching; a lock-screen requirement would deadlock the cold start.
             .setUserAuthenticationRequired(false)
             .build()
 

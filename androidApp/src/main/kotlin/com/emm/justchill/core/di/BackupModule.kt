@@ -29,8 +29,6 @@ val backupModule: Module = module {
 
     factoryOf(::LocalExportHistory) { bind<ExportHistory>() }
 
-    // Shared between BackupOrchestrator and DeleteUserAccountUseCase so a backup upload and an
-    // account deletion never race each other.
     single { RemoteWriteMutex() }
 
     single {

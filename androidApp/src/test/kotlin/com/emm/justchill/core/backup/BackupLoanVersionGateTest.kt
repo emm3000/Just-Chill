@@ -13,8 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-// A pre-v4 file carries no loans, and a sweep that ran anyway would erase the ones on the device —
-// the hazard ADR 009 names for `recurring_movements`, closed by the same frozen version gate.
 class BackupLoanVersionGateTest {
 
     private lateinit var driver: SqlDriver

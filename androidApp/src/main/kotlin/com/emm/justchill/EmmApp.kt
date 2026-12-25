@@ -21,14 +21,13 @@ import org.koin.core.context.startKoin
 
 private const val TAG = "JustChill"
 
+internal fun crashProofScope(onFailure: (Throwable) -> Unit): CoroutineScope =
+    CoroutineScope(SupervisorJob() + CoroutineExceptionHandler { _, error -> onFailure(error) })
+
 class EmmApp : Application() {
 
-    // Net for every startup task: a Koin lookup a task needs can throw as readily as its body, and
-    // an unhandled throw here would reach the thread's default handler and kill the launch. It logs
-    // through Log, not DiagnosticsLogger, because resolving that logger is one of the lookups this net catches.
-    private val startupScope = CoroutineScope(
-        SupervisorJob() + CoroutineExceptionHandler { _, error -> Log.w(TAG, "Startup task failed", error) },
-    )
+    private val startupScope: CoroutineScope =
+        crashProofScope { error -> Log.w(TAG, "Startup task failed", error) }
 
     override fun onCreate() {
         super.onCreate()

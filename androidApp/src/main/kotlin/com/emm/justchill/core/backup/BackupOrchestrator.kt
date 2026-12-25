@@ -71,8 +71,6 @@ class BackupOrchestrator(
     @Volatile
     private var currentUserId: String? = null
 
-    // Visibility only, not atomicity: a manual tap landing between runBackup's read and its reset
-    // is swallowed rather than counted.
     @Volatile
     private var manualRequestPending: Boolean = false
 
@@ -196,8 +194,6 @@ class BackupOrchestrator(
         return state.consecutiveFailures
     }
 
-    // Re-checked after the write: currentUserId can change on another thread between the first check
-    // and this write; compareAndSet reverts only the value this call itself wrote.
     private fun publishHealth(userId: String, state: BackupFailureState) {
         if (currentUserId != userId) return
         val published = BackupHealth(
@@ -207,7 +203,7 @@ class BackupOrchestrator(
             canUploadToDestination = metadata.destinationDisclosedAt(userId) != null,
         )
         _health.value = published
-        if (currentUserId != userId) _health.compareAndSet(published, BackupHealth.None)
+        if (currentUserId != userId) _health.withdrawUnlessReplaced(published)
     }
 
     private suspend fun takeSnapshot(userId: String, manual: Boolean): SnapshotOutcome {
@@ -232,8 +228,6 @@ class BackupOrchestrator(
             exportedAt = takenAt.toEpochMilliseconds(),
             appVersion = appVersion,
         )
-        // exportToJson and prune stay outside the lock: neither writes anything a deletion clears, and
-        // both would only widen a process-wide lock across Storage calls the delete button waits on.
         val stillTheSameAccount: Boolean = remoteWriteMutex.withLock {
             uploader.upload(userId, backupSnapshotName(takenAt), payload)
             val sameAccount: Boolean = currentUserId == userId
@@ -290,6 +284,10 @@ class BackupOrchestrator(
 }
 
 private enum class SnapshotOutcome { Recorded, NotDue, OwnerChanged, DestinationUndisclosed }
+
+private fun MutableStateFlow<BackupHealth>.withdrawUnlessReplaced(published: BackupHealth) {
+    compareAndSet(published, BackupHealth.None)
+}
 
 private fun Exception.asDomainException(): DomainException = this as? DomainException ?: DomainException.Unknown(this)
 

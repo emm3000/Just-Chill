@@ -13,8 +13,6 @@ import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-// The fixture is the byte-for-byte output of DefaultBackupRepository.exportToJson at 31b37217, the
-// commit before :core:backup existed. A Snapshot on the owner's device was written by that code.
 private const val TRUNK_SNAPSHOT: String = "/backup/snapshot-v4-trunk.json"
 
 class GoldenSnapshotRestoreTest {

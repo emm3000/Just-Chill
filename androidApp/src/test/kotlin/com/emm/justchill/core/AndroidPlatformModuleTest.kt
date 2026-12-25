@@ -1,19 +1,25 @@
 package com.emm.justchill.core
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.emm.justchill.BuildInfo
 import com.emm.justchill.core.session.KeystoreSessionManager
 import com.emm.justchill.core.shortcuts.ShortcutPublisher
 import com.emm.justchill.feature.transaction.capture.GetSpendShortcutCombos
+import com.russhwolf.settings.Settings
 import io.github.jan.supabase.auth.SessionManager
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Test
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class AndroidPlatformModuleTest {
 
@@ -49,6 +55,45 @@ class AndroidPlatformModuleTest {
                 koin.get<SessionManager>(),
                 "The launch sweep and the Supabase client no longer share one session manager.",
             )
+        } finally {
+            koin.close()
+        }
+    }
+
+    @Test
+    fun `the preferences this install already wrote are still the ones the app reads`() {
+        val installed: SharedPreferences = mockk {
+            every { getBoolean("_migrated_from_build_id", any()) } returns true
+            every { getBoolean("first_launch_seen", any()) } returns true
+        }
+        val context: Context = mockk(relaxed = true) {
+            every { getSharedPreferences("justchill_prefs", Context.MODE_PRIVATE) } returns installed
+        }
+        val koin: Koin = koinApplication {
+            androidContext(context)
+            modules(androidPlatformModule)
+        }.koin
+
+        try {
+            assertTrue(koin.get<Settings>().getBoolean("first_launch_seen", false))
+        } finally {
+            koin.close()
+        }
+    }
+
+    @Test
+    fun `the session is kept in the one file the extraction rules exclude`() {
+        val context: Context = mockk(relaxed = true)
+        val koin: Koin = koinApplication {
+            androidContext(context)
+            modules(androidPlatformModule)
+        }.koin
+
+        try {
+            koin.get<SessionManager>()
+
+            verify(exactly = 1) { context.getSharedPreferences(any(), any()) }
+            verify(exactly = 1) { context.getSharedPreferences("justchill_auth", Context.MODE_PRIVATE) }
         } finally {
             koin.close()
         }

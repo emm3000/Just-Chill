@@ -17,8 +17,6 @@ class CurrentActivityHolder : Application.ActivityLifecycleCallbacks {
     }
 
     override fun onActivityPaused(activity: Activity) {
-        // Only clear if this is the same activity we are holding — avoids race where a new
-        // activity resumes before the old one fires onPaused.
         if (activityRef?.get() === activity) {
             activityRef = null
         }

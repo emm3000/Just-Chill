@@ -14,26 +14,22 @@ import com.emm.justchill.shell.EXTRA_ACCOUNT_ID
 import com.emm.justchill.shell.EXTRA_CATEGORY_ID
 import com.emm.justchill.shell.EXTRA_TYPE
 
-// The static loans shortcut is declared in shortcuts.xml, not here, so it survives every call to
-// setDynamicShortcuts untouched.
 class ShortcutPublisher(private val context: Context, private val getShortcutCombos: GetSpendShortcutCombos) {
 
     suspend fun publish() {
-        val shortcuts = getShortcutCombos().mapIndexed { rank, combo -> combo.toShortcutInfo(rank) }
+        val shortcuts = getShortcutCombos().mapIndexed { rank, combo -> shortcutInfoFor(combo, rank) }
         ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
     }
 
-    // No `Intent.apply { }`: Intent's own `type` property (the MIME type) would shadow
-    // ShortcutCombo.type inside that lambda's implicit receiver and silently extra a null.
-    private fun ShortcutCombo.toShortcutInfo(rank: Int): ShortcutInfoCompat {
+    private fun shortcutInfoFor(combo: ShortcutCombo, rank: Int): ShortcutInfoCompat {
         val intent = Intent(context, MainActivity::class.java)
         intent.action = ACTION_ADD_TRANSACTION
-        intent.putExtra(EXTRA_ACCOUNT_ID, accountId)
-        intent.putExtra(EXTRA_CATEGORY_ID, categoryId)
-        intent.putExtra(EXTRA_TYPE, type)
-        return ShortcutInfoCompat.Builder(context, "combo-$accountId-$categoryId-$type")
-            .setShortLabel(title)
-            .setLongLabel(subtitle)
+        intent.putExtra(EXTRA_ACCOUNT_ID, combo.accountId)
+        intent.putExtra(EXTRA_CATEGORY_ID, combo.categoryId)
+        intent.putExtra(EXTRA_TYPE, combo.type)
+        return ShortcutInfoCompat.Builder(context, "combo-${combo.accountId}-${combo.categoryId}-${combo.type}")
+            .setShortLabel(combo.title)
+            .setLongLabel(combo.subtitle)
             .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher_round))
             .setRank(rank)
             .setIntent(intent)
