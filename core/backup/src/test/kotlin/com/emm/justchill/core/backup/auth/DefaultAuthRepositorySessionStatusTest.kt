@@ -163,9 +163,9 @@ class DefaultAuthRepositorySessionStatusTest {
 
     private companion object {
 
-        const val ATTEMPTS_OF_A_LONG_OUTAGE = 5
+        const val ATTEMPTS_OF_A_LONG_OUTAGE: Int = 5
 
-        const val REVOKED_TOKEN =
+        const val REVOKED_TOKEN: String =
             """{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token"}"""
 
         val JSON: Headers = headersOf(HttpHeaders.ContentType, "application/json")
