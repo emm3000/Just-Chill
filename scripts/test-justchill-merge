@@ -215,7 +215,8 @@ usage() {
 }
 usage "a short SHA" 701 1111111 queue 2 opus:high merge 0 12
 usage "a row the table lacks" 701 "$reviewed" queue 5 opus:high merge 0 12
-usage "the row that was folded away" 701 "$reviewed" queue 3 opus:high merge 0 12
+usage "row 3, folded into row 2" 701 "$reviewed" queue 3 opus:high merge 0 12
+usage "row 4, folded into row 2" 701 "$reviewed" queue 4 opus:high merge 0 12
 usage "an unknown model" 701 "$reviewed" queue 2 gpt:high merge 0 12
 usage "an unknown outcome" 701 "$reviewed" queue 2 opus:high fine 0 12
 usage "an overturned MERGE" --overturned 701 "$reviewed" queue 2 opus:high merge 0 12
