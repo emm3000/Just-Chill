@@ -41,7 +41,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-// A call inside MockK's verify { } records an expectation, so its unused result is not a bug.
 @Suppress("IgnoredReturnValue")
 class AccountsViewModelTest {
 

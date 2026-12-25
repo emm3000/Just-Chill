@@ -63,7 +63,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import org.koin.compose.viewmodel.koinViewModel
 
-// Every account-type tile shares this one height and no EmmSpacing step is 52dp, so it cannot become a token.
 private val TypeTileHeight: Dp = 52.dp
 
 @Composable

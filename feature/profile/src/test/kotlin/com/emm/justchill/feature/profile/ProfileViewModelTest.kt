@@ -68,14 +68,13 @@ class ProfileViewModelTest {
     private val backingUpFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
     private val backupEvents: MutableSharedFlow<BackupEvent> = MutableSharedFlow<BackupEvent>(extraBufferCapacity = 4)
 
-    // Disclosed, because an undisclosed destination refuses every manual tap in this suite.
-    private val healthFlow: MutableStateFlow<BackupHealth> = MutableStateFlow(
+    private val disclosedHealthFlow: MutableStateFlow<BackupHealth> = MutableStateFlow(
         BackupHealth.None.copy(canUploadToDestination = true),
     )
     private val backupController: BackupController = mockk(relaxed = true) {
         every { isBackingUp } returns backingUpFlow
         every { events } returns backupEvents
-        every { health } returns healthFlow
+        every { health } returns disclosedHealthFlow
     }
 
     private val backupVerifier: BackupVerifier = mockk()

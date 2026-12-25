@@ -37,8 +37,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// Mid-month, so nothing in these tests depends on where a month boundary falls.
-private val TODAY = LocalDate(2026, 8, 15)
+private val MID_MONTH_TODAY = LocalDate(2026, 8, 15)
 
 private data class FilterSnapshot(
     val query: String,
@@ -75,7 +74,11 @@ class SeeTransactionsViewModelTest {
         every { searchWithCategory(any()) } returns flowOf(emptyList())
     }
 
-    private fun buildViewModel(today: MutableStateFlow<LocalDate> = MutableStateFlow(TODAY)) = SeeTransactionsViewModel(
+    private fun buildViewModel(
+        today: MutableStateFlow<LocalDate> = MutableStateFlow(
+            MID_MONTH_TODAY,
+        ),
+    ) = SeeTransactionsViewModel(
         categoryRepository,
         transactionRepository,
         FakeTodayFlow(today),
@@ -168,7 +171,6 @@ class SeeTransactionsViewModelTest {
 
         vm.onIntent(SeeTransactionsIntent.OnMonthSelected(currentMonth.next()))
 
-        // No advanceUntilIdle: the label must move before any query answers.
         assertEquals(currentMonth.next(), vm.state.value.month)
     }
 
@@ -469,7 +471,6 @@ class SeeTransactionsViewModelTest {
 
     @Test
     fun `sheet items rank by the usage counts map, not by folding transactions`() = runTest(testDispatcher) {
-        // Names are alphabetical in id order, so only a usage-ranked sort answers b, c, a.
         categoriesFlow.value = listOf(category("cat-a"), category("cat-b"), category("cat-c"))
         usageCountsFlow.value = mapOf(CategoryId("cat-b") to 5, CategoryId("cat-c") to 2)
         val vm: SeeTransactionsViewModel = buildViewModel()
@@ -481,7 +482,6 @@ class SeeTransactionsViewModelTest {
 
     @Test
     fun `categories tied on usage fall back to their name, ascending`() = runTest(testDispatcher) {
-        // Zapatos is emitted first, so only the name tiebreak puts Almuerzo before it.
         categoriesFlow.value = listOf(
             category("cat-1", name = "Zapatos"),
             category("cat-2", name = "Almuerzo"),
@@ -579,8 +579,8 @@ class SeeTransactionsViewModelTest {
 
     @Test
     fun `OnCategoryToggled twice with same id toggles off and returns to month mode`() = runTest(testDispatcher) {
-        // Without the category in the catalog, the deleted-category reset clears the filter between the toggles.
-        categoriesFlow.value = listOf(category("cat-1"))
+        val categoryStillInCatalog: Category = category("cat-1")
+        categoriesFlow.value = listOf(categoryStillInCatalog)
         val vm: SeeTransactionsViewModel = buildViewModel()
         advanceUntilIdle()
 

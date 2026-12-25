@@ -54,7 +54,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-// The fixture repeats ProfileViewModelTest's on purpose: a shared base class would couple the two suites.
 class ProfileViewModelBackupRowTest {
 
     private val testDispatcher: TestDispatcher = StandardTestDispatcher()

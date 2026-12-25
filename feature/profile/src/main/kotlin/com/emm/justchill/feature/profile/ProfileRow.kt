@@ -36,7 +36,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// No EmmSpacing step sits at 2dp; s1 doubles the label-to-meta gap, s0 removes it.
 private val LabelMetaGap: Dp = 2.dp
 
 @Composable

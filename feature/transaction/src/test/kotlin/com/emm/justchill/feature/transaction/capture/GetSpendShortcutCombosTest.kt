@@ -114,7 +114,6 @@ class GetSpendShortcutCombosTest {
     }
 
     @Test
-    // A call inside MockK's verify { } records an expectation, so its unused result is not a bug.
     @Suppress("IgnoredReturnValue")
     fun `no combos in the window returns an empty list without touching the repositories`() = runTest {
         coEvery { getFrequentCombos(any(), any(), any()) } returns emptyList()

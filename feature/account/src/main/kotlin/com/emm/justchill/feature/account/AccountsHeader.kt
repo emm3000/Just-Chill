@@ -45,7 +45,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// The summary strip's divider; 36dp sits evenly between s8 (32dp) and s10 (40dp), so no step fits.
 private val SummaryDividerHeight: Dp = 36.dp
 
 @Composable

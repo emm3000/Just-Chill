@@ -9,7 +9,6 @@ import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.positiveMoneyFormatted
 
-// An account has no opening balance, so net is a monthly net and never a balance.
 data class AccountMonthUi(val account: Account, val movementCount: Int, val net: String, val netIsPositive: Boolean) {
 
     val id: String get() = account.accountId.value
@@ -40,7 +39,6 @@ internal fun accountsMonthSlice(
     transactions: List<Transaction>,
     month: YearMonth,
 ): AccountsMonthSlice {
-    // Not redundant: on a month rollover the caller can pair the new month with the old month's rows.
     val byAccount = transactions
         .filter { YearMonth.of(it.occurredAt.date) == month }
         .groupBy { it.accountId }

@@ -13,6 +13,7 @@ import com.emm.justchill.core.domain.report.SavingsRate
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import com.emm.justchill.core.testing.FakeTodayFlow
@@ -179,6 +180,20 @@ class ReportViewModelTest {
             vm.state.value.month,
             "a month reached by JumpToCurrent stays put too",
         )
+    }
+
+    @Test
+    fun `a failed trends load still corrects isCurrentMonth on a month rollover`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        val dates: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))
+        val vm: ReportViewModel = buildViewModel(dates)
+        advanceUntilIdle()
+        coEvery { getSavingsRate(any(), any()) } throws DomainException.DatabaseError(RuntimeException("locked"))
+
+        dates.value = LocalDate(2026, Month.SEPTEMBER, 1)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.isCurrentMonth)
     }
 
     @Test

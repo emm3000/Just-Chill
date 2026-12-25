@@ -15,7 +15,6 @@ data class AccountsUiState(
     val pendingEdit: Account? = null,
     val editName: String = "",
     val pendingDelete: Account? = null,
-    // Loans are a parallel ledger (ADR 010): this total never folds into any account's monthly net.
     val loansTotalOwed: String = formatNeutral(Money.Zero.format()),
     val loansTotalOwedIsPositive: Boolean = false,
     val loansPeople: List<String> = emptyList(),

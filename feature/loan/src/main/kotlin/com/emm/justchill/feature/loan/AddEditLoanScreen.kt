@@ -200,7 +200,6 @@ private fun AddEditLoanContent(
     }
 }
 
-// The ViewModel rewrites the input, so the caret is placed against the text that comes back, not the one typed.
 @Composable
 private fun InterestPercentField(text: String, error: String?, onTextChange: (String) -> Unit) {
     var lastEdit by rememberSaveable(stateSaver = TextFieldValue.Saver) {

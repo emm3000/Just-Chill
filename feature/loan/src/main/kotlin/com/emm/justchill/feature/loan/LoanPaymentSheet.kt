@@ -37,8 +37,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import kotlinx.datetime.LocalDate
 
-// No token: the body is weighted, so an unbounded preview measures it at zero and renders empty.
-private val PREVIEW_FRAME_HEIGHT: Dp = 560.dp
+private val PREVIEW_HEIGHT_FOR_WEIGHTED_BODY: Dp = 560.dp
 
 @Composable
 fun LoanPaymentSheet(form: LoanPaymentFormUi, onIntent: (LoanDetailIntent) -> Unit) {
@@ -192,7 +191,7 @@ private fun LoanPaymentSheetContentPreviewFrame(form: LoanPaymentFormUi) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(PREVIEW_FRAME_HEIGHT)
+                .height(PREVIEW_HEIGHT_FOR_WEIGHTED_BODY)
                 .background(LocalEmmColors.current.bg),
         ) {
             LoanPaymentSheetContent(

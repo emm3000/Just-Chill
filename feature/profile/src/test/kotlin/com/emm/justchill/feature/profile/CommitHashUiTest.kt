@@ -15,12 +15,12 @@ class CommitHashUiTest {
 
     @Test
     fun `the generator's fallback is not a hash and says so in Spanish`() {
-        val ui = commitHashUi(GENERATOR_SENTINEL)
+        val ui = commitHashUi(LITERAL_GENERATOR_SENTINEL)
 
         assertEquals(
             CommitHashUi.Unavailable,
             ui,
-            "commitHashUi() no longer classifies \"$GENERATOR_SENTINEL\" — the word " +
+            "commitHashUi() no longer classifies \"$LITERAL_GENERATOR_SENTINEL\" — the word " +
                 "GenerateBuildInfoTask writes when git cannot answer — as an absent commit. The " +
                 "footer would abbreviate it: \"Commit unknow\", with a copy button.",
         )
@@ -35,7 +35,6 @@ class CommitHashUiTest {
     private companion object {
         const val FULL_SHA = "4e47828d1f2a3b4c5d6e7f8091a2b3c4d5e6f708"
 
-        // Spelled out: read from UNKNOWN_COMMIT_HASH, the test would compare the constant with itself.
-        const val GENERATOR_SENTINEL = "unknown"
+        const val LITERAL_GENERATOR_SENTINEL = "unknown"
     }
 }

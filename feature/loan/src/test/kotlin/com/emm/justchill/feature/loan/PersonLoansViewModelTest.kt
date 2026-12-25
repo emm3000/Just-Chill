@@ -30,7 +30,6 @@ class PersonLoansViewModelTest {
 
     private val loanRepository = mockk<LoanRepository>()
 
-    // Six defaults, each asserted by the mapping test; totalDue is written here, never derived from LoanMath.
     @Suppress("LongParameterList")
     private fun loanBalance(
         loanId: String = "loan-1",
