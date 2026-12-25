@@ -3,6 +3,7 @@ package com.emm.justchill.core.di
 import com.emm.justchill.core.SupabaseConfig
 import com.emm.justchill.core.backup.auth.DefaultAuthRepository
 import com.emm.justchill.core.backup.auth.SessionAutoRefresh
+import com.emm.justchill.core.backup.auth.keepSessionOnRefusedRefresh
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.lifecycle.isInForeground
@@ -41,6 +42,8 @@ internal fun provideSupabaseClient(
     engine: HttpClientEngine,
 ): SupabaseClient = createSupabaseClient(supabaseUrl = config.url, supabaseKey = config.anonKey) {
     httpEngine = engine
+    @OptIn(SupabaseInternal::class)
+    httpConfig { install(keepSessionOnRefusedRefresh(clock)) }
     install(Auth) {
         sessionManager = sessions
         autoLoadFromStorage = false
