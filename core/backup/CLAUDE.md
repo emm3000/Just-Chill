@@ -26,5 +26,7 @@ Root package `com.emm.justchill.core.backup`, `minSdk = 28`. Every production so
 
 ### Building a `SupabaseClient` in a test
 
+- The client is real, over `MockEngine`: a mocked `Auth` only proves which calls the repository makes, not how supabase-kt reacts to them.
 - **`awaitInitialization()` goes between `createSupabaseClient` and `importSession`, always**; every call site wraps it as `settled()`. `Auth.init()` launches on the client's own dispatcher and ends at `initDone()`, whose check-then-act on `sessionStatus` is not atomic: an `importSession()` landing between its read and its write is overwritten with `NotAuthenticated`, and every test then runs on a session that is gone.
 - **`Dispatchers.setMain` / `resetMain` are inert here; do not add them.** `minimalConfig()` sets `enableLifecycleCallbacks = false`, and `addLifecycleCallbacks` returns on that flag before the single `scope.launch(Dispatchers.Main)` that is auth-kt's only Main dispatch on Android. The production client never registers them either (`autoSetupPlatform = false`): `auth/SessionAutoRefresh` stands in, and `:androidApp` launches it on Main, so `AppGraphKoinTest` and `BackgroundBackupTest` there do reach that dispatcher.
+- A test that cancels a request uses `DISABLED_REQUEST_TIMEOUT`: at any finite value ktor starts a timeout coroutine that competes with the cancellation and wins under load.
