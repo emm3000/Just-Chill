@@ -15,8 +15,8 @@ person actually promotes in Play Console. Nothing on this page is optional.
   - sign-out
   - a real upgrade over an old APK with `adb install -r` — never a fresh install; only an upgrade
     runs the migrations against real data
-- **Session device check.** Host tests stop at `SessionPayloadCodec`; the `AndroidKeyStore` round
-  trip and the 128-bit GCM tag only run on a device (`androidApp/CLAUDE.md` `## Session`).
+- **Session device check.** Host tests run the cipher over an in-memory JCA provider; the real
+  `AndroidKeyStore` round trip and its 128-bit GCM tag only run on a device (`androidApp/CLAUDE.md` `## Session`).
   - Round trip: plant a cleartext session under `LEGACY_SESSION_KEY` by hand (`adb push` a crafted
     `shared_prefs/justchill_auth.xml`, `run-as <applicationId> cp` it into place), cold start, and
     confirm `user.email` surfaces in Perfil. That proves the sweep encrypted into
@@ -27,8 +27,6 @@ person actually promotes in Play Console. Nothing on this page is optional.
     value, cold start; the app lands on the login screen and logs "discarded and signed out"
     (`AEADBadTagException` through `willNeverReadBack()` into `reportUnreadableSession`'s
     `prefs.edit { remove(...) }`). An untouched value keeps the session.
-  - Named gap: `generateSessionKey`'s delete-and-regenerate path fires only when the Keystore alias
-    is present but unreadable, and nothing short of instrumented Keystore corruption reaches it.
 - **Restore drill.** [ADR 009](adr/009-backup-is-a-snapshot-not-row-replication.md) Decision 4
   requires a continuously proven restore before backup ships, and this line is its only
   enforcement: delete it and nothing in the repo asks for the drill again.
