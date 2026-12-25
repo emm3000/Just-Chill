@@ -45,7 +45,7 @@ Review the pending changes (staged + unstaged) against `CLAUDE.md` and `.claude/
    - Which rows of `.claude/rules/verification.md` does the diff owe, and which of them were not run?
 
 7. **Hygiene**
-   - Comments beyond the three exceptions in `kotlin-style.md`? Explicit types on properties and locals?
+   - Any comment in Kotlin? Any deleted warning with no new home (`kotlin-style.md`)? Explicit types on properties and locals?
    - Spanish only in user-facing values, tuteo never voseo; English identifiers?
    - Sensitive files in the diff (`keystore.properties`, `local.properties`, `key/`, `google-services.json`)?
 
