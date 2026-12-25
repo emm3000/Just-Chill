@@ -18,6 +18,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,8 +94,7 @@ private fun AmountInputSheetContent(
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
-    // Seeded once per opening: a caller that hides the sheet but keeps it composed would reopen on the old draft.
-    var draftDigits: String by rememberSaveable { mutableStateOf(sanitizeCentsInput(amountDigits)) }
+    var draftDigits: String by rememberSaveable { seedDraftOncePerOpening(amountDigits) }
     val draftValue: Double = remember(draftDigits) { centsToSoles(draftDigits) }
     val formattedDraft: String = remember(draftDigits) {
         if (draftDigits.isEmpty()) "0.00" else formatCentsForDisplay(draftDigits)
@@ -165,6 +165,9 @@ private fun AmountInputSheetContent(
         )
     }
 }
+
+private fun seedDraftOncePerOpening(amountDigits: String): MutableState<String> =
+    mutableStateOf(sanitizeCentsInput(amountDigits))
 
 @Preview
 @Composable

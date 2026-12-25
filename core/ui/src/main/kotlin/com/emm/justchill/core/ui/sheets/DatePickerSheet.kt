@@ -253,7 +253,6 @@ private fun DayCell(
     val type: EmmType = LocalEmmType.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 
-    // Seven columns share the grid's 20dp gutters, so under ~376dp of width the slot cannot also be 48dp wide.
     Box(
         modifier = modifier.height(spacing.s12),
         contentAlignment = Alignment.Center,

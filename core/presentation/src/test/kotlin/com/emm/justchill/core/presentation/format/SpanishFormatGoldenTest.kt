@@ -64,6 +64,10 @@ class SpanishFormatGoldenTest {
         assertEquals("0.13", NumberFormatEs.decimal2(0.125))
     }
 
+    @Test fun `cents drops the sign for the caller to write`() {
+        assertEquals("12.34", NumberFormatEs.cents(-1234))
+    }
+
     @Test fun integer_matches_esPE_IntegerInstance() {
         assertEquals("0", NumberFormatEs.integer(0))
         assertEquals("999", NumberFormatEs.integer(999))

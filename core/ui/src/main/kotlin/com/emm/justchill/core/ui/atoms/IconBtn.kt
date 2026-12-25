@@ -32,7 +32,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
-// Dims, never hides: `DatePickerSheet` centres its month label between two, and losing one would shift it.
 private const val DISABLED_ALPHA = 0.35f
 
 @Suppress("LongParameterList")
@@ -40,7 +39,6 @@ private const val DISABLED_ALPHA = 0.35f
 fun IconBtn(
     icon: ImageVector,
     onClick: () -> Unit,
-    // No default: an unlabelled button is mute to TalkBack, so a decorative icon has to pass `null` and say so.
     contentDescription: String?,
     modifier: Modifier = Modifier,
     tone: IconBtnTone = IconBtnTone.Neutral,

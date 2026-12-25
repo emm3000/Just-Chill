@@ -138,6 +138,12 @@ fun AccountPickerSheet(
 
         if (onAddNew != null) {
             val onAdd: () -> Unit = onAddNew
+            val addLeavingPickerOpenForReturn: () -> Unit = {
+                scope.launch {
+                    sheetState.hide()
+                    onAdd()
+                }
+            }
             val addButtonShape: RoundedCornerShape = radii.rM
             Row(
                 modifier = Modifier
@@ -146,13 +152,7 @@ fun AccountPickerSheet(
                     .height(spacing.s12)
                     .clip(addButtonShape)
                     .border(spacing.hairline, colors.borderFocus, addButtonShape)
-                    // No `onDismiss`: the caller's flag stays set, so the picker is open when the user returns.
-                    .clickable {
-                        scope.launch {
-                            sheetState.hide()
-                            onAdd()
-                        }
-                    },
+                    .clickable(onClick = addLeavingPickerOpenForReturn),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {

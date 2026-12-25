@@ -63,11 +63,9 @@ fun IconTile(
 
 private data class IconTileGeometry(val tileSize: Dp, val glyphSize: Dp, val shape: Shape)
 
-// Every tile rounds at about 0.3 of its side, as Lg's rM does on 40dp; no EmmRadii step is 7dp or 9dp.
 private val SM_TILE_RADIUS: Dp = 7.dp
 private val MD_TILE_RADIUS: Dp = 9.dp
 
-// Every glyph is about half its tile, as Sm's s3 is on 24dp; no EmmSpacing step is 15dp or 18dp.
 private val MD_GLYPH_SIZE: Dp = 15.dp
 private val LG_GLYPH_SIZE: Dp = 18.dp
 

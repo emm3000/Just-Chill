@@ -15,7 +15,6 @@ class BuildInfoConventionPlugin : Plugin<Project> {
 
             extensions.configure<ApplicationAndroidComponentsExtension> {
                 onVariants { variant ->
-                    // One per variant: `addGeneratedSourceDirectory` sets the output, and variants would overwrite it.
                     val generate = tasks.register<GenerateBuildInfoTask>(
                         "generate${variant.name.replaceFirstChar(Char::uppercase)}BuildInfo",
                     ) {
@@ -27,7 +26,6 @@ class BuildInfoConventionPlugin : Plugin<Project> {
                             "the generated BuildInfo.kt would never be compiled. The " +
                             "justchill.build.info plugin needs the Kotlin plugin on this module."
                     }
-                    // Not `srcDir`: AGP 9 allows a task there only through a flag that drops the task dependency.
                     kotlinSources.addGeneratedSourceDirectory(
                         generate,
                         GenerateBuildInfoTask::outputDirectory,

@@ -61,7 +61,6 @@ class AppNavigator internal constructor(
     }
 }
 
-// Call it inside an `entry`: above `NavDisplay` the owner is the always-RESUMED Activity and `isReady` never refuses.
 @Composable
 fun rememberAppNavigator(backStack: NavBackStack<NavKey>): AppNavigator {
     val lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current

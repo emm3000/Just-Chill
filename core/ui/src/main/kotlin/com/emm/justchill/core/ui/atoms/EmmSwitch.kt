@@ -18,7 +18,6 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
-// Material3's default unchecked colors are two near-identical grays in this palette: the OFF thumb disappears.
 @Composable
 fun emmSwitchColors(checkedColor: Color): SwitchColors {
     val colors = LocalEmmColors.current

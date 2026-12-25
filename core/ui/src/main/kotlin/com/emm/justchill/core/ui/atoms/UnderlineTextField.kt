@@ -42,7 +42,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// No EmmType role is Inter 18sp; the input and its placeholder share this size until the field takes a role.
 private val UnderlineFieldFontSize: TextUnit = 18.sp
 
 private val UnderlineFieldTextStyle = TextStyle(
@@ -92,7 +91,6 @@ fun UnderlineTextField(
     )
 }
 
-// For an owner that rewrites the typed text and so has to place the caret; the `String` overload keeps it alone.
 @Composable
 fun UnderlineTextField(
     value: TextFieldValue,

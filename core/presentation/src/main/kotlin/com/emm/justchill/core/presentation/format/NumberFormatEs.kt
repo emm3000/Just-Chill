@@ -28,8 +28,7 @@ object NumberFormatEs {
         return sb.toString()
     }
 
-    // Takes no negative and does not check: -123456 comes out as "-,123,456".
-    fun integer(value: Long): String = groupDigits(value.toString())
+    fun integer(nonNegative: Long): String = groupDigits(nonNegative.toString())
 
     fun integerRounded(value: Double): String = groupDigits(roundHalfEven(abs(value)).toString())
 
@@ -49,7 +48,6 @@ object NumberFormatEs {
 
     private const val CENTS_PER_SOL = 100L
 
-    // Drops the sign: a caller whose amount can be negative writes it.
     fun cents(cents: Long): String {
         val abs: Long = abs(cents)
         val grouped: String = groupDigits((abs / CENTS_PER_SOL).toString())

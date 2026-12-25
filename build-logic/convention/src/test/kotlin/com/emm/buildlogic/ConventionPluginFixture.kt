@@ -45,6 +45,8 @@ internal class ConventionPluginFixture(
             .associate { it.removePrefix(REPORT_PREFIX).substringBefore('=') to it.substringAfter('=') }
     }
 
+    fun configureCached(): String = runner(listOf(":probe:help", "--configuration-cache")).build().output
+
     fun check(
         task: String,
         modules: Map<String, String>,

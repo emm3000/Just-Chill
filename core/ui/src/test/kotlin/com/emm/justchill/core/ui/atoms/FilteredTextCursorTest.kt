@@ -59,7 +59,7 @@ class FilteredTextCursorTest {
     }
 
     @Test
-    fun `an unchanged rewrite hands back the very same value`() {
+    fun `an unchanged rewrite hands back the very same value, keeping the IME composition`() {
         val typed = TextFieldValue("12.5", TextRange(2))
         assertSame(typed, typed.rewrittenTo("12.5"))
     }

@@ -35,12 +35,13 @@ class QualityGateConventionPlugin : Plugin<Project> {
             dependsOn(boundaries, composeFree, snapshots, lazyKeys)
             dependsOn(target.provider { target.tasks.names.filter(::gates).map(target.tasks::named) })
 
-            // `parent == null`, not `rootProject`: that cross-project access blocks Gradle's Project Isolation.
-            if (target.parent == null) {
+            if (target.isRootUnderProjectIsolation()) {
                 dependsOn(target.gradle.includedBuild(BUILD_LOGIC_BUILD).task(TEST_TASK))
             }
         }
     }
+
+    private fun Project.isRootUnderProjectIsolation(): Boolean = parent == null
 
     private fun gates(taskName: String): Boolean =
         taskName in COMPILE_GATE_TASKS ||
@@ -144,13 +145,10 @@ class QualityGateConventionPlugin : Plugin<Project> {
         private const val SNAPSHOT_SOURCES: String = "*.db"
 
         val COMPILE_GATE_TASKS: Set<String> = setOf(
-            // Nothing else on the gate catches a signature change that breaks the instrumented suite.
             "compileDebugAndroidTestKotlin",
-            // Named because `assembleProdRelease`, the build that ships this variant, is not on the gate.
             "compileReleaseKotlin",
         )
 
-        // The only check that a `.sq` change ships its `.sqm`: SQLDelight hangs it on `check`, which the gate skips.
         val SCHEMA_GATE_TASKS: Set<String> = setOf("verifySqlDelightMigration")
     }
 }

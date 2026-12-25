@@ -4,7 +4,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 
 fun TextFieldValue.rewrittenTo(filtered: String): TextFieldValue {
-    // The same value keeps the IME composition; a rebuilt one drops it.
     if (text == filtered) return this
     val start = cursorAfterFiltering(text, selection.start, filtered)
     val end = cursorAfterFiltering(text, selection.end, filtered)

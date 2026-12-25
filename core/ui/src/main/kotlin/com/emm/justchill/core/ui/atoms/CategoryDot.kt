@@ -31,7 +31,6 @@ fun CategoryDot(color: Color, modifier: Modifier = Modifier) {
     )
 }
 
-// A row that draws the dot on some lines puts the slot on all of them, or its text column starts at two edges.
 @Composable
 fun CategoryDotSlot(color: Color?, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
