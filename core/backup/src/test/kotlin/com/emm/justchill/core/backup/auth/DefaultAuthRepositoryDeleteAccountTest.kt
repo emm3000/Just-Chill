@@ -4,7 +4,7 @@ import com.emm.justchill.core.backup.DefaultBackupEraser
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.annotations.SupabaseInternal
@@ -168,7 +168,7 @@ class DefaultAuthRepositoryDeleteAccountTest {
         backupEraser = DefaultBackupEraser(client),
         backupMetadataStore = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
-        logger = SilentDiagnosticsLogger,
+        logger = NoOpDiagnosticsLogger(),
     )
 
     @OptIn(SupabaseExperimental::class)
@@ -234,8 +234,4 @@ class DefaultAuthRepositoryDeleteAccountTest {
         const val LOGOUT_PATH = "/auth/v1/logout"
         const val RPC_FAILURE_BODY = """{"code":"XX000","message":"delete_account failed"}"""
     }
-}
-
-private object SilentDiagnosticsLogger : DiagnosticsLogger {
-    override fun warn(message: String, throwable: Throwable?) = Unit
 }

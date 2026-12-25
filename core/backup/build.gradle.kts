@@ -14,5 +14,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.datetime)
     implementation(libs.okio)
+    testImplementation(projects.core.testing)
     testImplementation(libs.ktor.client.mock)
 }
