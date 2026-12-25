@@ -18,6 +18,7 @@ import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.user.UserInfo
+import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.exceptions.UnauthorizedRestException
@@ -26,6 +27,7 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -35,7 +37,8 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
 
     override val sessionStatus: Flow<SessionStatus>
         get() = client.auth.sessionStatus
-            .map { it.toDomain() }
+            .map { status -> status.toDomain(::storedSessionOrNull) }
+            .distinctUntilChanged()
             .flowOn(ioDispatcher)
 
     override suspend fun signIn(email: String, password: String): AuthUser = authCall {
@@ -69,9 +72,10 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     override suspend fun signOut(): SignOutResult = authCall {
-        val revoked = try {
+        val isRefreshFailing: Boolean = client.auth.sessionStatus.value is SupabaseSessionStatus.RefreshFailure
+        val revoked: Boolean = try {
             client.auth.signOut(SignOutScope.LOCAL)
-            true
+            !isRefreshFailing
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -87,7 +91,7 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     override suspend fun deleteAccount(): Unit = authCall {
-        client.postgrest.rpc("delete_account")
+        requestAccountDeletion()
         try {
             client.auth.signOut(SignOutScope.LOCAL)
         } catch (e: CancellationException) {
@@ -96,6 +100,24 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
         } finally {
             withContext(NonCancellable) { client.auth.clearSession() }
         }
+    }
+
+    private suspend fun requestAccountDeletion() {
+        try {
+            client.postgrest.rpc("delete_account")
+        } catch (e: SessionRequiredException) {
+            if (client.auth.sessionStatus.value is SupabaseSessionStatus.NotAuthenticated) throw e
+            throw DomainException.NetworkUnavailable(e)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private suspend fun storedSessionOrNull(): UserSession? = try {
+        client.auth.sessionManager.loadSession()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (unreadableAsSupabaseTreatsIt: Exception) {
+        null
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -112,21 +134,17 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
     }
 }
 
-internal fun SupabaseSessionStatus.toDomain(): SessionStatus = when (this) {
-    is SupabaseSessionStatus.Authenticated -> {
-        val user = session.user
-        if (user != null) {
-            SessionStatus.Authenticated(AuthUser(userId = user.id, email = user.email))
-        } else {
-            SessionStatus.NotAuthenticated
-        }
+internal suspend fun SupabaseSessionStatus.toDomain(storedSession: suspend () -> UserSession?): SessionStatus =
+    when (this) {
+        is SupabaseSessionStatus.Authenticated -> session.toDomainStatus()
+        is SupabaseSessionStatus.Initializing -> SessionStatus.Initializing
+        is SupabaseSessionStatus.NotAuthenticated -> SessionStatus.NotAuthenticated
+        is SupabaseSessionStatus.RefreshFailure -> storedSession().toDomainStatus()
     }
 
-    is SupabaseSessionStatus.Initializing -> SessionStatus.Initializing
-
-    is SupabaseSessionStatus.NotAuthenticated -> SessionStatus.NotAuthenticated
-
-    is SupabaseSessionStatus.RefreshFailure -> SessionStatus.NotAuthenticated
+private fun UserSession?.toDomainStatus(): SessionStatus {
+    val user: UserInfo = this?.user ?: return SessionStatus.NotAuthenticated
+    return SessionStatus.Authenticated(user.toDomain())
 }
 
 internal fun UserInfo.toDomain(): AuthUser = AuthUser(userId = id, email = email)

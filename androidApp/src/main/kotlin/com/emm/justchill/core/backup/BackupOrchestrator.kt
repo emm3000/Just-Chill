@@ -26,8 +26,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -106,20 +109,14 @@ class BackupOrchestrator(
         }
 
         launchResilientTrigger("lifecycle") {
-            getSessionStatus().flatMapLatest { status ->
-                when (status) {
-                    is SessionStatus.Authenticated -> {
-                        val userId: String = status.user.userId
-                        currentUserId = userId
-                        publishHealth(userId, metadata.failureState(userId))
-                        merge(backgroundEvents, resumeEvents)
-                    }
-
-                    else -> {
-                        currentUserId = null
-                        _health.value = BackupHealth.None
-                        flowOf()
-                    }
+            getSessionStatus().settledUserId().flatMapLatest { userId ->
+                currentUserId = userId
+                if (userId == null) {
+                    _health.value = BackupHealth.None
+                    emptyFlow()
+                } else {
+                    publishHealth(userId, metadata.failureState(userId))
+                    merge(backgroundEvents, resumeEvents)
                 }
             }.collect { requestBackup() }
         }
@@ -284,6 +281,11 @@ class BackupOrchestrator(
 }
 
 private enum class SnapshotOutcome { Recorded, NotDue, OwnerChanged, DestinationUndisclosed }
+
+private fun Flow<SessionStatus>.settledUserId(): Flow<String?> = this
+    .filter { status -> status !is SessionStatus.Initializing }
+    .map { status -> (status as? SessionStatus.Authenticated)?.user?.userId }
+    .distinctUntilChanged()
 
 private fun MutableStateFlow<BackupHealth>.withdrawUnlessReplaced(published: BackupHealth) {
     compareAndSet(published, BackupHealth.None)

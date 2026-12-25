@@ -206,9 +206,7 @@ class BackgroundBackupTest {
         server.isReachable = false
         moveAppTo(Lifecycle.Event.ON_STOP)
         assertEquals(CycleEnd.Failed(BackupFailureReason.Network), metadata.awaitCycleEnd())
-        val registrationsBeforeExpiry: Int = process.lifecycle.registrations.value
         expireSession()
-        awaitRegistrations(registrationsBeforeExpiry + BACKUP_OBSERVERS)
 
         returnWhileTheMainThreadIsBusy(untilStarted = ledger.exports)
         awaitStatus<SessionStatus.RefreshFailure>()

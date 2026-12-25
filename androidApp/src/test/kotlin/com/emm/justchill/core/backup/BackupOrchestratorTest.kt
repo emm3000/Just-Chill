@@ -28,6 +28,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -82,7 +83,11 @@ class BackupOrchestratorTest {
         }
     }
 
-    private fun TestScope.buildOrchestrator(now: Instant = NOW, zone: TimeZone = TimeZone.UTC): BackupOrchestrator {
+    private fun TestScope.buildOrchestrator(
+        now: Instant = NOW,
+        zone: TimeZone = TimeZone.UTC,
+        resumeEvents: Flow<Unit> = resumeFlow,
+    ): BackupOrchestrator {
         val sharedDispatcher = StandardTestDispatcher(testScheduler)
         return BackupOrchestrator(
             backupRepository = backupRepository,
@@ -96,7 +101,7 @@ class BackupOrchestratorTest {
             timeZone = zone,
             externalScope = CoroutineScope(sharedDispatcher + SupervisorJob()),
             backgroundEvents = backgroundFlow,
-            resumeEvents = resumeFlow,
+            resumeEvents = resumeEvents,
             logger = logger,
         )
     }
@@ -220,6 +225,25 @@ class BackupOrchestratorTest {
 
         verify(exactly = 1) { logger.warn(match { it.startsWith(PRUNE_FAILED) }, any()) }
         verify(exactly = 0) { logger.warn(match { it.startsWith(CYCLE_FAILED) }, any()) }
+    }
+
+    @Test
+    fun `a resume runs one cycle when the session is refreshed behind it`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        coEvery { uploader.upload(any(), any(), any()) } throws
+            DomainException.NetworkUnavailable(RuntimeException("no net"))
+        val lastEdgeReplayedToNewObservers: MutableSharedFlow<Unit> = MutableSharedFlow(replay = 1)
+        val orchestrator: BackupOrchestrator = buildOrchestrator(resumeEvents = lastEdgeReplayedToNewObservers)
+        orchestrator.start()
+        authenticate()
+        lastEdgeReplayedToNewObservers.emit(Unit)
+        advanceUntilIdle()
+
+        sessionFlow.value = SessionStatus.Initializing
+        advanceUntilIdle()
+        authenticate()
+
+        verify(exactly = 1) { metadata.recordFailure(USER_ID, BackupFailureReason.Network) }
     }
 
     @Test
