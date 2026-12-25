@@ -47,7 +47,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.report.MonthlyBarItem
 import kotlinx.coroutines.delay
 
-// A plot height, not a gap: no EmmSpacing step reaches it (s16 is 64dp).
 private val CHART_HEIGHT: Dp = 120.dp
 private const val BAR_STAGGER_MS: Long = 50L
 

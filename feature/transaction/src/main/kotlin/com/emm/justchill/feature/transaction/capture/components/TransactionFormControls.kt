@@ -33,7 +33,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// One width for both segments, so the pill neither resizes nor shifts when the selection moves.
 private val SignSegmentWidth: Dp = 96.dp
 
 @Composable
@@ -69,7 +68,6 @@ private fun SignSegment(label: String, selected: Boolean, onClick: () -> Unit, m
     val type = LocalEmmType.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 
-    // The whole segment is the tap target; selected is stated because TalkBack reads neither fill nor weight.
     Box(
         modifier = modifier
             .widthIn(min = SignSegmentWidth)
@@ -108,6 +106,5 @@ private fun SignSegment(label: String, selected: Boolean, onClick: () -> Unit, m
     }
 }
 
-// A category name is the longest label on the form, so its chip takes the wider share of the row.
 internal const val ACCOUNT_CHIP_WEIGHT: Float = 1f
 internal const val CATEGORY_CHIP_WEIGHT: Float = 1.6f

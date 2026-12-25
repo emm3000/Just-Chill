@@ -72,9 +72,8 @@ class AddEditLoanViewModelTest {
     private val createLoan = mockk<CreateLoanUseCase>(relaxed = true)
     private val updateLoan = mockk<UpdateLoanUseCase>(relaxed = true)
 
-    // 09:15:33 is a time the fixed clock (14:30) never produces.
     private val marchDay = LocalDate(2026, Month.MARCH, 4)
-    private val marchLentAt = LocalDateTime(marchDay, LocalTime(9, 15, 33))
+    private val lentAtOffTheClockHour = LocalDateTime(marchDay, LocalTime(9, 15, 33))
 
     private val storedLoan = Loan(
         id = LoanId("loan-1"),
@@ -84,7 +83,7 @@ class AddEditLoanViewModelTest {
         interestBps = 750,
         totalDue = Money(161_250L),
         note = "Prestado en efectivo",
-        lentAt = marchLentAt,
+        lentAt = lentAtOffTheClockHour,
     )
 
     private val interestOutOfRange: DomainException = DomainException.ValidationError(
@@ -354,7 +353,7 @@ class AddEditLoanViewModelTest {
 
         val update: CapturingSlot<LoanUpdate> = slot<LoanUpdate>()
         coVerify { updateLoan(LoanId("loan-1"), capture(update)) }
-        assertEquals(marchLentAt, update.captured.lentAt)
+        assertEquals(lentAtOffTheClockHour, update.captured.lentAt)
     }
 
     @Test

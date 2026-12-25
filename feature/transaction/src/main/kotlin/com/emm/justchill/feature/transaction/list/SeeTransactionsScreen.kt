@@ -200,7 +200,6 @@ private fun TransactionListColumn(
         state = listState,
         contentPadding = PaddingValues(bottom = spacing.s4),
     ) {
-        // fillParentMaxHeight sets no width: without fillMaxWidth the centred column hugs the left edge.
         val emptyStateModifier: LazyItemScope.() -> Modifier = { Modifier.fillMaxWidth().fillParentMaxHeight() }
 
         when (state.listDisplayState) {

@@ -34,7 +34,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// Items, not a composable: the detail screen owns the only scroll, and a lazy list cannot nest inside it.
 internal fun LazyListScope.loanPaymentItems(
     payments: List<LoanPaymentRowUi>,
     onEditClick: (String) -> Unit,

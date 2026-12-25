@@ -57,7 +57,6 @@ class EditTransactionViewModelTest {
 
     private val account = Account(AccountId("bcp"), "BCP")
 
-    // Neither stored nor first: only a live pick can put this one on screen or in a write.
     private val pickedAccount = Account(AccountId("yape"), "Yape")
 
     private val accounts = listOf(decoyAccount, account, pickedAccount)
@@ -80,9 +79,8 @@ class EditTransactionViewModelTest {
 
     private val categories = listOf(decoyCategory, category)
 
-    // Neither today nor yesterday, so its label can read neither Hoy nor Ayer.
-    private val marchDay = LocalDate(2026, Month.MARCH, 4)
-    private val marchOccurredAt = LocalDateTime(marchDay, LocalTime(9, 15, 33))
+    private val dayOlderThanAyer = LocalDate(2026, Month.MARCH, 4)
+    private val marchOccurredAt = LocalDateTime(dayOlderThanAyer, LocalTime(9, 15, 33))
 
     private val storedTransaction = Transaction(
         transactionId = TransactionId("tx-1"),
@@ -128,7 +126,7 @@ class EditTransactionViewModelTest {
         val vm: EditTransactionViewModel = buildViewModel()
         advanceUntilIdle()
 
-        assertEquals(marchDay, vm.state.value.date)
+        assertEquals(dayOlderThanAyer, vm.state.value.date)
     }
 
     @Test
@@ -166,13 +164,13 @@ class EditTransactionViewModelTest {
 
     @Test
     fun `an evening transaction keeps its own day`() = runTest(testDispatcher) {
-        val evening = storedTransaction.copy(occurredAt = LocalDateTime(marchDay, LocalTime(23, 30)))
+        val evening = storedTransaction.copy(occurredAt = LocalDateTime(dayOlderThanAyer, LocalTime(23, 30)))
         coEvery { transactionRepository.find(TransactionId("tx-1")) } returns evening
 
         val vm: EditTransactionViewModel = buildViewModel()
         advanceUntilIdle()
 
-        assertEquals(marchDay, vm.state.value.date)
+        assertEquals(dayOlderThanAyer, vm.state.value.date)
     }
 
     @Test
@@ -203,7 +201,7 @@ class EditTransactionViewModelTest {
         val vm: EditTransactionViewModel = buildViewModel()
         advanceUntilIdle()
 
-        vm.onIntent(EditTransactionIntent.OnDateSelected(marchDay))
+        vm.onIntent(EditTransactionIntent.OnDateSelected(dayOlderThanAyer))
         advanceUntilIdle()
 
         assertEquals(false, vm.state.value.isEnabled)
@@ -345,7 +343,6 @@ class EditTransactionViewModelTest {
 
     @Test
     fun `switching the type of an uncategorized movement still leaves it uncategorized`() = runTest(testDispatcher) {
-        // Without an Income category, firstOrNull() would be null for the wrong reason.
         val incomeCategory = Category(
             categoryId = CategoryId("salary"),
             name = "Sueldo",

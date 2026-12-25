@@ -76,8 +76,7 @@ class AddTransactionViewModelTest {
     private val fixedClock = MovableClock(instantAt(today, hour = 14, minute = 30))
     private val todayDates: MutableStateFlow<LocalDate> = MutableStateFlow(today)
 
-    // The clock and TodayFlow move together here, so a test using this cannot tell the two apart.
-    private fun crossMidnightInto(date: LocalDate, hour: Int, minute: Int) {
+    private fun moveClockAndTodayInto(date: LocalDate, hour: Int, minute: Int) {
         fixedClock.instant = instantAt(date, hour, minute)
         todayDates.value = date
     }
@@ -100,8 +99,7 @@ class AddTransactionViewModelTest {
         categoryType = CategoryType.Income,
     )
 
-    // Listed before category2, so the default Income category is never the "salary" the preselect tests use.
-    private val category3 = Category(
+    private val defaultIncomeCategory = Category(
         categoryId = CategoryId("bonus"),
         name = "Bono",
         icon = "gift",
@@ -115,8 +113,8 @@ class AddTransactionViewModelTest {
 
     private val categoryRepository: CategoryRepository = mockk {
         every { all() } returns flowOf(
-            listOf(category1, category3, category2),
-            listOf(category1, category3, category2),
+            listOf(category1, defaultIncomeCategory, category2),
+            listOf(category1, defaultIncomeCategory, category2),
         )
     }
 
@@ -160,7 +158,7 @@ class AddTransactionViewModelTest {
         val vm: AddTransactionViewModel = buildViewModel()
         advanceUntilIdle()
 
-        crossMidnightInto(tomorrow, hour = 0, minute = 5)
+        moveClockAndTodayInto(tomorrow, hour = 0, minute = 5)
 
         vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
         advanceUntilIdle()
@@ -182,7 +180,7 @@ class AddTransactionViewModelTest {
         vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
         advanceUntilIdle()
 
-        crossMidnightInto(tomorrow, hour = 0, minute = 5)
+        moveClockAndTodayInto(tomorrow, hour = 0, minute = 5)
 
         vm.onIntent(AddTransactionIntent.OnSave)
         advanceUntilIdle()
@@ -238,7 +236,7 @@ class AddTransactionViewModelTest {
         advanceUntilIdle()
         assertEquals(today, vm.state.value.today)
 
-        crossMidnightInto(tomorrow, hour = 0, minute = 5)
+        moveClockAndTodayInto(tomorrow, hour = 0, minute = 5)
         vm.onIntent(AddTransactionIntent.OnAmountChange("1"))
         advanceUntilIdle()
 
@@ -254,7 +252,7 @@ class AddTransactionViewModelTest {
         advanceUntilIdle()
         assertEquals("Hoy", vm.state.value.dateLabel)
 
-        crossMidnightInto(tomorrow, hour = 0, minute = 5)
+        moveClockAndTodayInto(tomorrow, hour = 0, minute = 5)
         vm.onIntent(AddTransactionIntent.OnAmountChange("1"))
         advanceUntilIdle()
 
@@ -513,6 +511,20 @@ class AddTransactionViewModelTest {
     }
 
     @Test
+    fun `no account is offered while the last-used one is still loading`() = runTest(testDispatcher) {
+        val lastUsedAccountId = CompletableDeferred<AccountId?>()
+        coEvery { transactionStatsRepository.lastUsedAccountId() } coAnswers { lastUsedAccountId.await() }
+
+        val vm: AddTransactionViewModel = buildViewModel()
+        advanceUntilIdle()
+        assertNull(vm.state.value.accountSelected)
+
+        lastUsedAccountId.complete(AccountId("bcp"))
+        advanceUntilIdle()
+        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
+    }
+
+    @Test
     fun `accountSelected falls back to firstOrNull when no history`() = runTest(testDispatcher) {
         val vm: AddTransactionViewModel = buildViewModel()
         advanceUntilIdle()
@@ -645,7 +657,7 @@ class AddTransactionViewModelTest {
             "the type still switches even when the ids do not resolve",
         )
         assertEquals(defaultAccountId, state.accountSelected?.accountId?.value)
-        assertEquals(category3.categoryId.value, state.categorySelected?.categoryId?.value)
+        assertEquals(defaultIncomeCategory.categoryId.value, state.categorySelected?.categoryId?.value)
     }
 
     @Test
@@ -719,7 +731,9 @@ class AddTransactionViewModelTest {
             color = "red",
             categoryType = CategoryType.Spend,
         )
-        every { categoryRepository.all() } returns flowOf(listOf(category1, otherSpendCategory, category3, category2))
+        every { categoryRepository.all() } returns flowOf(
+            listOf(category1, otherSpendCategory, defaultIncomeCategory, category2),
+        )
 
         val vm: AddTransactionViewModel = buildViewModel()
         advanceUntilIdle()
@@ -728,7 +742,7 @@ class AddTransactionViewModelTest {
         vm.onIntent(AddTransactionIntent.OnCategorySelected(picked))
         vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
         advanceUntilIdle()
-        assertEquals(category3.categoryId.value, vm.state.value.categorySelected?.categoryId?.value)
+        assertEquals(defaultIncomeCategory.categoryId.value, vm.state.value.categorySelected?.categoryId?.value)
 
         vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Spend))
         advanceUntilIdle()
@@ -752,7 +766,7 @@ class AddTransactionViewModelTest {
 
             val state = vm.state.value
             assertEquals("bcp", state.accountSelected?.accountId?.value)
-            assertEquals(category3.categoryId.value, state.categorySelected?.categoryId?.value)
+            assertEquals(defaultIncomeCategory.categoryId.value, state.categorySelected?.categoryId?.value)
         }
 
     @Test
@@ -910,7 +924,9 @@ class AddTransactionViewModelTest {
             color = "red",
             categoryType = CategoryType.Spend,
         )
-        every { categoryRepository.all() } returns flowOf(listOf(category1, transport, category3, category2))
+        every { categoryRepository.all() } returns flowOf(
+            listOf(category1, transport, defaultIncomeCategory, category2),
+        )
         val largeAmountCombo = FrequentCombo(AccountId("yape"), CategoryId("food"), TransactionType.Spend)
         coEvery {
             getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>(), Money(50000L))

@@ -27,7 +27,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-// Nine minimal dependencies: a holder for Clock and TimeZone would hide both from AppGraphKoinTest's identity check.
 @Suppress("LongParameterList")
 class LoanDetailViewModel(
     private val loanId: String,
@@ -64,7 +63,6 @@ class LoanDetailViewModel(
                     copy(
                         summary = nextSummary,
                         payments = payments.toUi(),
-                        // Mid-save, the write's own re-emission would lower the cap under the abono being saved.
                         payment = payment?.let { form -> if (form.isSaving) form else form.withCap() },
                     )
                 }

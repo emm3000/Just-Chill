@@ -156,8 +156,7 @@ private fun AuthFormStep(
     val type: EmmType = LocalEmmType.current
     val radii: EmmRadii = LocalEmmRadii.current
 
-    // Deliberately not rememberSaveable: a config change re-masks the password.
-    var passwordVisible: Boolean by remember { mutableStateOf(false) }
+    var passwordVisibleUntilRecreated: Boolean by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -189,7 +188,6 @@ private fun AuthFormStep(
                     label = "Continuar con Google",
                     interaction = state.submitting.toCtaInteraction(busyWhen = Submitting.Google),
                     leading = {
-                        // Image, not Icon: Google's sign-in branding requires the multicolor G untinted.
                         Image(
                             painter = painterResource(R.drawable.ic_google),
                             contentDescription = null,
@@ -232,7 +230,7 @@ private fun AuthFormStep(
                 onValueChange = { onIntent(AuthIntent.PasswordChanged(it)) },
                 placeholder = "Mínimo 8 caracteres",
                 keyboardType = KeyboardType.Password,
-                visualTransformation = if (passwordVisible) {
+                visualTransformation = if (passwordVisibleUntilRecreated) {
                     VisualTransformation.None
                 } else {
                     PasswordVisualTransformation()
@@ -240,8 +238,8 @@ private fun AuthFormStep(
                 error = state.passwordError,
                 trailing = {
                     PasswordVisibilityToggle(
-                        passwordVisible = passwordVisible,
-                        onToggle = { passwordVisible = !passwordVisible },
+                        passwordVisible = passwordVisibleUntilRecreated,
+                        onToggle = { passwordVisibleUntilRecreated = !passwordVisibleUntilRecreated },
                     )
                 },
             )

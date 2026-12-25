@@ -50,7 +50,6 @@ fun SavingsRateBlock(
             horizontalArrangement = Arrangement.spacedBy(spacing.s3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // A negative rate is a deficit, a broken state and not a spend amount, so it keeps danger.
             val rateColor: Color = if (ratePercent < 0) colors.danger else colors.textPrimary
             val rateAnnotated: AnnotatedString = buildAnnotatedString {
                 withStyle(SpanStyle(color = rateColor)) {

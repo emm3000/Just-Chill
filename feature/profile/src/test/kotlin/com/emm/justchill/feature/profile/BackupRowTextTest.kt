@@ -183,9 +183,8 @@ class BackupRowTextTest {
         assertTrue("Sin respaldo" !in text)
     }
 
-    // ADR 009 Decision 5 requires each of these facts on screen.
     @Test
-    fun `the disclosure names the whole ledger and the previous account`() {
+    fun `the disclosure names the whole ledger and the previous account, as ADR 009 requires`() {
         assertTrue("TODO" in BACKUP_DESTINATION_DISCLOSURE, BACKUP_DESTINATION_DISCLOSURE)
         assertTrue("a esta cuenta" in BACKUP_DESTINATION_DISCLOSURE, BACKUP_DESTINATION_DISCLOSURE)
         assertTrue("otra cuenta" in BACKUP_DESTINATION_DISCLOSURE, BACKUP_DESTINATION_DISCLOSURE)

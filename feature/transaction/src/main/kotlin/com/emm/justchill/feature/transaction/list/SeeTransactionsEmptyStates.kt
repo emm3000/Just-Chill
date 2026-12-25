@@ -40,13 +40,10 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// The receipt tile; 56dp sits evenly between s12 (48dp) and s16 (64dp), so no step fits.
 private val EmptyGlyphTileSize: Dp = 56.dp
 
-// Measured so the hint breaks into two centred lines; no EmmSpacing step comes near 260dp.
-private val NoTransactionsHintMaxWidth: Dp = 260.dp
+private val TwoLineHintMaxWidth: Dp = 260.dp
 
-// Caps the month and filter hints to a centred column narrower than the headline; no EmmSpacing step comes near 240dp.
 private val EmptyHintMaxWidth: Dp = 240.dp
 
 @Composable
@@ -89,7 +86,7 @@ internal fun EmptyNoTransactionsAtAll(modifier: Modifier = Modifier) {
             style = type.caption,
             color = colors.textTertiary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = NoTransactionsHintMaxWidth),
+            modifier = Modifier.widthIn(max = TwoLineHintMaxWidth),
         )
     }
 }

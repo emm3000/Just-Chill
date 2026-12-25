@@ -58,7 +58,6 @@ class ReportViewModel(
 
     init {
         reloadReport()
-        // The seed emission is the first trends load, and a failed load still leaves isCurrentMonth corrected here.
         calendarMonth
             .onEach {
                 updateState { copy(isCurrentMonth = isCurrent(month)) }
@@ -145,12 +144,12 @@ class ReportViewModel(
     private fun reloadTrends() {
         trendsJob?.cancel()
         trendsJob = launchSafe(onError = { e -> ReportEffect.ShowError(e.toUserMessage()) }) {
-            val currentYm: YearMonth = calendarMonth.value
+            val currentMonthOfThisPass: YearMonth = calendarMonth.value
 
-            val savingsRate: SavingsRate = getSavingsRate(currentYm, months = TRENDS_WINDOW_MONTHS)
+            val savingsRate: SavingsRate = getSavingsRate(currentMonthOfThisPass, months = TRENDS_WINDOW_MONTHS)
             val topExpenses: List<CategoryAggregate> = getTopCategories(
                 TransactionType.Spend,
-                currentYm,
+                currentMonthOfThisPass,
                 months = TRENDS_WINDOW_MONTHS,
                 topN = TOP_EXPENSES_SHOWN,
             )
@@ -172,7 +171,7 @@ class ReportViewModel(
             val barItems: List<MonthlyBarItem> = savingsRate.monthly.map { m ->
                 MonthlyBarItem(
                     monthShortLabel = m.yearMonth.monthAbbrevLabel(),
-                    isCurrentMonth = m.yearMonth == currentYm,
+                    isCurrentMonth = m.yearMonth == currentMonthOfThisPass,
                     incomeAmount = m.income.cents,
                     expenseAmount = m.expense.cents,
                     incomeFormatted = formatSoles(m.income.cents),
@@ -185,9 +184,8 @@ class ReportViewModel(
             val topItems: List<TopCategoryItem> = topExpenses.map { it.toTopCategoryItem() }
 
             updateState {
-                // The captured currentYm, not isCurrent(): the bars above used it, and one pass must not answer twice.
                 copy(
-                    isCurrentMonth = month == currentYm,
+                    isCurrentMonth = month == currentMonthOfThisPass,
                     trends = TrendsUiData(
                         savingsRatePercent = savingsRate.currentRatePercent,
                         deltaText = deltaText,

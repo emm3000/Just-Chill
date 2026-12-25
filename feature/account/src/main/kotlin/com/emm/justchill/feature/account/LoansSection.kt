@@ -30,7 +30,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// Mounted even with an empty ledger: gated on having loans, this door could never lead to the first one.
 @Composable
 internal fun LoansSection(totalOwed: String, totalOwedIsPositive: Boolean, people: List<String>, onClick: () -> Unit) {
     val colors = LocalEmmColors.current

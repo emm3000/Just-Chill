@@ -56,7 +56,6 @@ private fun DateAction(label: String, onClick: () -> Unit, modifier: Modifier = 
     val spacing = LocalEmmSpacing.current
     val type = LocalEmmType.current
 
-    // "Hoy" and its chevron measure under 48dp both ways, so the row stretches to the touch floor.
     Row(
         modifier = modifier
             .fillMaxHeight()

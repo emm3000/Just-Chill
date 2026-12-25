@@ -594,4 +594,27 @@ class LoanDetailViewModelTest {
 
         assertNull(vm.state.value.payment)
     }
+
+    @Test
+    fun `a save in flight keeps the cap it was confirmed under when its own write re-emits`() = runTest {
+        val payments = MutableStateFlow(emptyList<LoanPayment>())
+        every { loanRepository.byId(loanIdValue) } returns flowOf(loan)
+        every { loanPaymentRepository.byLoan(loanIdValue) } returns payments
+        val gate = CompletableDeferred<Unit>()
+        coEvery { registerLoanPayment(any()) } coAnswers {
+            payments.value = listOf(payment("pay-1", amount = 110_000L))
+            gate.await()
+        }
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick)
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange("110000"))
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentConfirm)
+        advanceUntilIdle()
+
+        assertEquals("pay-1", vm.state.value.payments.single().paymentId)
+        assertEquals(110_000L, vm.state.value.payment?.remainingCents)
+        gate.complete(Unit)
+    }
 }

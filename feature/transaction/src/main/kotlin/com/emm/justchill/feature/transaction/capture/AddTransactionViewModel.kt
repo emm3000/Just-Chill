@@ -56,7 +56,6 @@ class AddTransactionViewModel(
 ) {
 
     init {
-        // Nested: collected any earlier, the catalog flashes accounts.first() before the last-used account lands.
         launchSafe(onError = { AddTransactionEffect.ShowError(it.toUserMessage()) }) {
             val lastUsedAccountId: AccountId? = loadOrNull { transactionStatsRepository.lastUsedAccountId() }
             updateState { copy(lastUsedAccountId = lastUsedAccountId) }

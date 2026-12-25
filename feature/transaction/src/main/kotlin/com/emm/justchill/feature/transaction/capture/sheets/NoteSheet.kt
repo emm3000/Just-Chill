@@ -49,7 +49,6 @@ private const val NOTE_MAX_CHARS = 120
 
 private const val FOCUS_DELAY_AFTER_SHEET_SLIDE_IN_MS = 150L
 
-// No EmmSpacing step sits near 140dp.
 private val NoteFieldMaxHeight: Dp = 140.dp
 
 @Composable

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.presentation.format.centsToSoles
 import com.emm.justchill.core.ui.atoms.AmountHero
 import com.emm.justchill.core.ui.atoms.AmountTone
@@ -61,7 +62,6 @@ fun AmountCard(amountDigits: String, onClick: () -> Unit, modifier: Modifier = M
             .padding(vertical = spacing.s5),
         contentAlignment = Alignment.Center,
     ) {
-        // One hero, empty or typed: the first digit must change neither the typeface nor the height of the card.
         AmountHero(
             value = centsToSoles(amountDigits),
             tone = if (amountDigits.isEmpty()) AmountTone.Mute else AmountTone.Neutral,
@@ -75,6 +75,7 @@ fun DateRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val radii: EmmRadii = LocalEmmRadii.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
+    val touchFloor: Dp = spacing.s12
     val type: EmmType = LocalEmmType.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isPressed: Boolean by interactionSource.collectIsPressedAsState()
@@ -83,8 +84,7 @@ fun DateRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // The padded label alone measures under the 48dp touch floor at a small font scale.
-            .heightIn(min = spacing.s12)
+            .heightIn(min = touchFloor)
             .clip(radii.rM)
             .background(ground)
             .border(spacing.hairline, colors.border, radii.rM)
