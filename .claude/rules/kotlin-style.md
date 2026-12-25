@@ -38,10 +38,10 @@ The code says what it does. When it cannot say why, the reason goes to the first
 
 1. **A name.** A better name, a type, or an extracted function whose name states the reason — see `naming.md`.
 2. **A test.** Its name states the rule, and it fails when someone breaks it. Prefer it for anything that breaks in silence: the installed database name, an exclusive bound, an ordering.
-3. **The module's `CLAUDE.md`**, one line that names the symbol, only for what no host test can see: a platform bug, a branding rule, a measured touch target.
+3. **The module's `CLAUDE.md`**, one line that names the symbol, only for what no host test can see: a platform bug, a branding rule, a measured touch target. For `build-logic` and the root build file that is `build-logic/CLAUDE.md`, created with its first line.
 4. **An ADR**, for a decision.
 
-A reason that fits none of them is not needed. A `TODO` is a GitHub issue. A file already in the diff loses its comments in the same commit, and a warning is never deleted before its new home exists. A pure `git mv` changes no content.
+A reason is written once, in the present tense, with no history. One that fits none of them is not needed. A `TODO` is a GitHub issue. A file already in the diff loses its comments in the same commit, and a warning is never deleted before its new home exists. A pure `git mv` changes no content.
 
 Comments in `libs.versions.toml`, YAML, SQL, shell and ProGuard files are outside this rule.
 
