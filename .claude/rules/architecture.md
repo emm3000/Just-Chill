@@ -16,7 +16,7 @@ Clean Architecture across the module layout in `CLAUDE.md`. Gradle enforces the 
 | `:core:backup` | Android library, the Ktor engine `okhttp` among its dependencies. The snapshot file and its account: DTOs, decoder, Supabase Storage, the backup cycle, auth. |
 | `:core:presentation` | Android library, Compose-free, on `androidx.lifecycle`'s `lifecycle-viewmodel` (ADR 024 Decision 2): the MVI base in `mvi/`, the error copy (`DomainException.toUserMessage()`) in `error/`, the Spanish money, date and search formatters in `format/`, the presentation models `CategoryUi`, `SelectableCategory`, `TransactionUi`, `Catalog` and `PersonBalanceUi` with its owed-total helpers, and the category icon and colour catalog (ids, Spanish names, keywords, search) in `category/`. |
 | `:core:ui` | Compose: the navigation vocabulary (`AppRoute`, `CaptureRoute`, `BottomBarRoute`, `AppNavigator`, `rememberAppNavigator`, `NavHostBindings`, the `PlatformHostActions` interface) in `navigation/`, the design system (theme tokens, atoms, `Emm*` widgets, fonts), the shared sheets, the render half of the category catalog (the icon vectors and colour tokens), `TransactionRow`. |
-| `:core:testing` | JVM module. Test fixtures on `:core:domain` alone: the fakes and the JUnit4 `MainDispatcherRule`; wired into feature modules, `:androidApp` and `:core:presentation` as `testImplementation`. Fixture list: `core/testing/CLAUDE.md`. |
+| `:core:testing` | JVM module. Test fixtures on `:core:domain` alone: the fakes and the JUnit4 `MainDispatcherRule`; wired into feature modules, `:androidApp`, `:core:backup` and `:core:presentation` as `testImplementation`. Fixture list: `core/testing/CLAUDE.md`. |
 | `:feature:*` | One screen family: its Compose-free ViewModels, its Compose screens and nav entries, its `@Serializable` routes and its Koin module. |
 | `:androidApp` | `MainActivity`, `EmmApp`, the app shell (nav host, entry graph, shortcut routes, the SAF host actions), the Koin graph over `coreModules` (`core/di/`) and one wiring file per feature that binds something, the platform Koin module, the backup orchestrator, the preference stores, the lifecycle edges, flavors, shortcuts, the session keystore. |
 
@@ -25,7 +25,7 @@ Allowed dependencies, and nothing else:
 ```
 androidApp        -> feature:*, core:backup, core:database, core:ui, core:presentation, core:domain
 feature:*         -> core:ui, core:presentation, core:domain, core:testing
-core:backup       -> core:domain
+core:backup       -> core:domain (+ core:testing, test)
 core:database     -> core:domain
 core:ui           -> core:presentation, core:domain
 core:presentation -> core:domain (+ core:testing, test)
