@@ -52,18 +52,6 @@ gradlePlugin {
             id = "justchill.android.feature"
             implementationClass = "com.emm.buildlogic.AndroidFeatureConventionPlugin"
         }
-        register("kmpLibrary") {
-            id = "justchill.kmp.library"
-            implementationClass = "com.emm.buildlogic.KmpLibraryConventionPlugin"
-        }
-        register("kmpFeature") {
-            id = "justchill.kmp.feature"
-            implementationClass = "com.emm.buildlogic.KmpFeatureConventionPlugin"
-        }
-        register("kmpRobolectric") {
-            id = "justchill.kmp.robolectric"
-            implementationClass = "com.emm.buildlogic.KmpRobolectricConventionPlugin"
-        }
         register("jvmLibrary") {
             id = "justchill.jvm.library"
             implementationClass = "com.emm.buildlogic.JvmLibraryConventionPlugin"

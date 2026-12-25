@@ -2,8 +2,8 @@ package com.emm.buildlogic
 
 import com.android.build.api.dsl.LibraryExtension
 import com.emm.buildlogic.internal.BuildConventions
-import com.emm.buildlogic.internal.configureUnitTestDependencies
 import com.emm.buildlogic.internal.configureKotlinAndroid
+import com.emm.buildlogic.internal.configureUnitTestDependencies
 import com.emm.buildlogic.internal.gateOn
 import org.gradle.api.Plugin
 import org.gradle.api.Project

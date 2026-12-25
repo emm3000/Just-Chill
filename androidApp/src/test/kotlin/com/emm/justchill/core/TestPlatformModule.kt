@@ -54,7 +54,7 @@ val testPlatformModule: Module = module {
     // id, so the launcher below is never actually invoked.
     single(named("googleServerClientId")) { "" }
 
-    // The offline/anonymous fallback both platforms apply when supabase.properties is absent.
+    // The offline/anonymous fallback androidPlatformModule applies when supabase.properties is absent.
     // createSupabaseClient requires a non-blank URL but performs no network I/O at construction.
     single<SupabaseConfig> {
         SupabaseConfig(

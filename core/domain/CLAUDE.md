@@ -1,6 +1,6 @@
 # :core:domain — CLAUDE.md
 
-Kotlin JVM library (`justchill.jvm.library`, ADR 025 Decision 5) and the bottom of the graph: no module dependencies at all, on `kotlinx-coroutines-core` and `kotlinx-datetime` alone. `checkModuleBoundaries` fails an Android plugin or a project dependency here, and without that plugin an `android.*` import does not compile. A `java.*` import does compile and stays out by review, as SQLDelight, Supabase and Ktor do: `rg -n '^import (java|javax)\.' core/domain/src/main` prints nothing.
+Kotlin JVM library (`justchill.jvm.library`, ADR 025 Decision 5) and the bottom of the graph: no module dependencies at all, on `kotlinx-coroutines-core` and `kotlinx-datetime` alone. `checkModuleBoundaries` fails any plugin but `justchill.jvm.library` and any project dependency here, and on that plugin an `android.*` import does not compile. A `java.*` import does compile and stays out by review, as SQLDelight, Supabase and Ktor do: `rg -n '^import (java|javax)\.' core/domain/src/main` prints nothing.
 
 Root package `com.emm.justchill.core.domain.<entity>`: one directory per entity plus `shared/` and `time/`. Read the directory instead of a list. Naming and the use-case admission rule: `.claude/rules/naming.md`, `.claude/rules/architecture.md`. The vocabulary: `CONTEXT.md` at the repo root.
 

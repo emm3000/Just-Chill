@@ -24,7 +24,7 @@ Scaffold a new feature called **$ARGUMENTS** as its own Gradle module, `:feature
 
 Add `include(":feature:<feature>")` to `settings.gradle.kts` and `implementation(projects.feature.<feature>)` to `androidApp/build.gradle.kts`.
 
-A `compose_stability.conf` is only for a module whose screens read state declared elsewhere; copy `feature/report/`'s if that applies.
+A `compose_stability.conf` is only for a module whose screens read state declared elsewhere; copy `feature/report/`'s if that applies, with the `composeCompiler { }` block of its `build.gradle.kts` that wires it.
 
 ## Kotlin files
 
@@ -43,10 +43,10 @@ Placeholder copy in the screen is a literal Spanish string, tuteo. A message a V
 
 ## Wiring in `:androidApp`
 
-1. `wiring/$ARGUMENTSWiring.kt` — `includes(<feature>Module)` plus this feature's use cases, and add it to `appModules()` (`androidApp/.../core/AppGraph.kt`). Skip the file only if the feature injects nothing.
+1. `wiring/$ARGUMENTSWiring.kt` — `includes(<feature>Module)` plus this feature's use cases, and add it to `featureWirings` (`androidApp/.../wiring/FeatureWirings.kt`). Skip the file only if the feature injects nothing.
 2. Add `$ARGUMENTSViewModel::class` to `EXPECTED_VIEW_MODELS` in `androidApp/src/test/.../core/AppGraphKoinTest.kt`.
 3. Add `<feature>Routes` to the registry list in `androidApp/src/test/.../shell/RouteSerializationTest.kt`, and one sample per route to its `samples` map with non-default field values.
-4. Call `<feature>Entries(bindings)` inside `entryProvider { }` in `androidApp/.../shell/AppNavHost.kt`.
+4. Call `<feature>Entries(bindings)` inside `appEntryGraph` in `androidApp/.../shell/AppEntryGraph.kt`.
 5. Give the route a door: a `nav.push($ARGUMENTSRoute)` from an existing entry, and a second one if the first is gated (`architecture.md`, one door is no door). Navigation out of the feature arrives as an `(AppNavigator) -> Unit` callback the host supplies, never as a route value.
 
 ## Hard rules (from `CLAUDE.md` and `.claude/rules/`)

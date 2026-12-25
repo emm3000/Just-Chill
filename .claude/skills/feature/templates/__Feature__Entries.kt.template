@@ -8,7 +8,7 @@ import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 
 fun EntryProviderScope<NavKey>.__feature__Entries(bindings: NavHostBindings) {
     entry<__Feature__Route> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack, bindings.startTab)
+        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
         __Feature__Screen(
             onBack = { nav.pop() },
             snackbarHostState = bindings.snackbarHostState,
