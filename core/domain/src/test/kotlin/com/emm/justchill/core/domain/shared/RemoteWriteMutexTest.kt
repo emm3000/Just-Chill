@@ -170,13 +170,13 @@ class RemoteWriteMutexTest {
         val RACE_TIMEOUT = 2.milliseconds
         val UNREACHED_TIMEOUT: Duration = 1.seconds
 
-        const val ROUNDS_THAT_SAMPLE_THE_LEAK = 200
+        const val ROUNDS_THAT_SAMPLE_THE_LEAK: Int = 200
         const val RACE_WIDTH = 200
         const val MIN_RACE_CORES = 2
     }
 }
 
-private const val PROBES_OUTLASTING_ONE_PAUSE = 50
+private const val PROBES_OUTLASTING_ONE_PAUSE: Int = 50
 
 private suspend fun RemoteWriteMutex.isFree(): Boolean {
     repeat(PROBES_OUTLASTING_ONE_PAUSE) { if (acquires()) return true }

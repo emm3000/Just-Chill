@@ -48,10 +48,10 @@ class DefaultAuthRepositorySignOutTest {
     @Test
     fun `signOut reports LocalOnly on a request timeout too, the one failure supabase-kt rethrows unwrapped`() =
         runTest {
-            val client = timedOutClientWithSession()
+            val client: SupabaseClient = timedOutClientWithSession()
             val repository = DefaultAuthRepository(client)
 
-            val result = repository.signOut()
+            val result: SignOutResult = repository.signOut()
 
             assertEquals(SignOutResult.LocalOnly, result)
             assertTrue(

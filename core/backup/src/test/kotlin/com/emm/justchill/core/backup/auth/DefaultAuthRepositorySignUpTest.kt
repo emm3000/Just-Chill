@@ -40,10 +40,10 @@ class DefaultAuthRepositorySignUpTest {
 
     private companion object {
 
-        const val EMAIL = "user@example.com"
-        const val PASSWORD = "long-enough"
-        const val UNCONFIRMED_USER = """{"id":"user-1","aud":"authenticated","email":"$EMAIL"}"""
-        const val SESSION =
+        const val EMAIL: String = "user@example.com"
+        const val PASSWORD: String = "long-enough"
+        const val UNCONFIRMED_USER: String = """{"id":"user-1","aud":"authenticated","email":"$EMAIL"}"""
+        const val SESSION: String =
             """{"access_token":"access-token","refresh_token":"refresh-token","expires_in":3600,""" +
                 """"token_type":"bearer","user":$UNCONFIRMED_USER}"""
     }
