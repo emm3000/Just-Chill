@@ -137,6 +137,7 @@ dependencies {
     // the file, and :core:database, which holds the rows it restores into.
     testImplementation(projects.core.testing)
     testImplementation(libs.sqlite.driver)
+    testImplementation(libs.ktor.client.mock)
 
     // AppGraphKoinTest's JVM stand-in for the platform module: in-memory Settings plus the
     // androidx.startup hook supabaseModule's install(Auth) needs.
