@@ -25,6 +25,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.datetime)
     testImplementation(libs.sqlite.driver)
+    testImplementation(libs.robolectric)
     androidTestImplementation(kotlin("test-junit"))
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

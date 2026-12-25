@@ -28,13 +28,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import io.github.jan.supabase.auth.status.SessionStatus as SupabaseSessionStatus
 
-// The SupabaseClient has to be real, same reasoning as DefaultAuthRepositorySignOutTest: what these
-// tests pin is deleteAccount()'s call shape against supabase-kt's own Postgrest/Auth behaviour, not
-// a mock of this repository's own dependency.
 class DefaultAuthRepositoryDeleteAccountTest {
 
-    // A network failure on the revoke POST could escape before clearSession() ran, leaving the
-    // device Authenticated for an account the RPC had already deleted.
     @Test
     fun `deleteAccount clears the session when the RPC succeeds but the revoke POST fails`() = runTest {
         val client = clientWithSession { request ->
@@ -59,9 +54,6 @@ class DefaultAuthRepositoryDeleteAccountTest {
         assertNull(client.auth.currentSessionOrNull())
     }
 
-    // The mirror image of DefaultAuthRepositorySignOutTest's cancellation case: signOut() leaves the
-    // session alone because the user may still own it, while here the RPC already destroyed the
-    // account, so the clear cannot be skipped for any reason — cancellation included.
     @Test
     fun `deleteAccount clears the session even when a cancellation interrupts the revoke POST`() =
         runTest(timeout = HANG_BOUND) {
@@ -84,8 +76,6 @@ class DefaultAuthRepositoryDeleteAccountTest {
             assertNull(client.auth.currentSessionOrNull())
         }
 
-    // The RPC itself failing must short-circuit before signOut()/clearSession() ever run: the
-    // account still exists, so the session it belongs to must not be torn down.
     @Test
     fun `deleteAccount propagates a failing RPC and leaves the session untouched`() = runTest {
         val client = clientWithSession { request ->

@@ -37,7 +37,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
-// The Auth plugin is real: what these tests pin is how supabase-kt's session and refresh job react.
 @OptIn(SupabaseInternal::class)
 class SessionAutoRefreshTest {
 

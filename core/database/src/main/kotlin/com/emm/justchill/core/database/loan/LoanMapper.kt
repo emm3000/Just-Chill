@@ -66,6 +66,4 @@ fun LoansWithBalance.asExternalModelOrNull(): LoanBalance? {
     return LoanBalance(loan = loan, paidSoFar = Money(paidSoFar))
 }
 
-// Named distinctly from the `List<LoanEntity>.asExternalModel()` above: `List<T>.asExternalModel()`
-// erases to the same JVM signature for any two element types, and the two would clash.
 fun List<LoansWithBalance>.asLoanBalances() = mapNotNull(LoansWithBalance::asExternalModelOrNull)

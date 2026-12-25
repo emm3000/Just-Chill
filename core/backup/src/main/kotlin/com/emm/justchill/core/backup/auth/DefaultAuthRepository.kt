@@ -53,8 +53,6 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
             this.email = email
             this.password = password
         }
-        // signUpWith's own UserInfo? carries the same answer, but only the live session is
-        // guaranteed consistent with sessionStatus.
         client.auth.currentUserOrNull()?.toDomain()
     }
 
@@ -69,8 +67,6 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
         user.toDomain()
     }
 
-    // clearSession sits outside the swallow on purpose: it cannot fail on network, so a failure of it
-    // means the session store itself broke and the user is still signed in — the caller has to hear that.
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     override suspend fun signOut(): SignOutResult = authCall {
         val revoked = try {
@@ -89,9 +85,6 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
         client.auth.resendEmail(OtpType.Email.SIGNUP, email)
     }
 
-    // Fires the RPC without awaiting initialization: DeleteUserAccountUseCase.resolveAuthenticatedUserId
-    // already waited out Initializing under the same lock. Once the RPC succeeds the local clear must
-    // run whatever the revoke does, cancellation included, so only the clear sits under NonCancellable.
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     override suspend fun deleteAccount(): Unit = authCall {
         client.postgrest.rpc("delete_account")
@@ -99,17 +92,12 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
             client.auth.signOut(SignOutScope.LOCAL)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            // Swallowed unlogged because nothing is lost: the RPC above already ran
-            // `delete from auth.users` (supabase/migrations/20260610180000_delete_account.sql),
-            // so this POST has no account left to revoke.
+        } catch (ignoredAsTheAccountIsGone: Exception) {
         } finally {
             withContext(NonCancellable) { client.auth.clearSession() }
         }
     }
 
-    // Catches Throwable because this is the only funnel; anything supabase-kt or ktor can raise has
-    // to leave as a DomainException.
     @Suppress("TooGenericExceptionCaught")
     private suspend inline fun <T> authCall(crossinline block: suspend () -> T): T = withContext(ioDispatcher) {
         try {
@@ -124,8 +112,6 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
     }
 }
 
-// RefreshFailure maps to NotAuthenticated because the session is still structurally present but its
-// token may be expired, and every consumer of this flow gates a call that would then be rejected.
 internal fun SupabaseSessionStatus.toDomain(): SessionStatus = when (this) {
     is SupabaseSessionStatus.Authenticated -> {
         val user = session.user
@@ -145,9 +131,6 @@ internal fun SupabaseSessionStatus.toDomain(): SessionStatus = when (this) {
 
 internal fun UserInfo.toDomain(): AuthUser = AuthUser(userId = id, email = email)
 
-// These reach the UI as a corrective hint instead of Unauthorized's "wrong credentials", which on
-// sign-up would be nonsense. The server's errorDescription is English, so the ValidationCode — not
-// the message — is what the UI translates.
 private val VALIDATION_AUTH_CODES: Map<AuthErrorCode, ValidationCode> = mapOf(
     AuthErrorCode.WeakPassword to ValidationCode.PasswordTooWeak,
     AuthErrorCode.EmailExists to ValidationCode.EmailAlreadyRegistered,
@@ -157,8 +140,6 @@ private val VALIDATION_AUTH_CODES: Map<AuthErrorCode, ValidationCode> = mapOf(
     AuthErrorCode.SamePassword to ValidationCode.PasswordUnchanged,
 )
 
-// Branch order is load-bearing: on supabase-kt 3.7.0 both AuthRestException and
-// UnauthorizedRestException extend RestException, so the plain RestException branch must stay below them.
 internal fun Throwable.toAuthDomainException(): DomainException = when (this) {
     is AuthRestException -> VALIDATION_AUTH_CODES[errorCode]?.let { validationCode ->
         DomainException.ValidationError(

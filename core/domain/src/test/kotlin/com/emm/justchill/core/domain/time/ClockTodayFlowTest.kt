@@ -11,6 +11,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.atStartOfDayIn
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -20,24 +21,18 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-// Every collector here runs on backgroundScope on purpose: this flow's delay never completes on its
-// own, so a foreground collector would make advanceUntilIdle spin forever waiting for an event that
-// is always about to be rescheduled (MviViewModelTest.settle documents the same trap).
 class ClockTodayFlowTest {
 
-    // Reads the virtual clock, so moving time moves the date too. slept is the one thing virtual
-    // time cannot model — real time passing while delay is frozen, which is what deep sleep does to
-    // Android's uptime-scheduled delay.
     private class MovingClock(private val start: Instant, private val scheduler: TestCoroutineScheduler) : Clock {
 
-        var slept: Duration = Duration.ZERO
+        var sleptWhileDelayWasFrozen: Duration = Duration.ZERO
 
         var reads: Int = 0
             private set
 
         override fun now(): Instant {
             reads++
-            return start + scheduler.currentTime.milliseconds + slept
+            return start + scheduler.currentTime.milliseconds + sleptWhileDelayWasFrozen
         }
     }
 
@@ -64,9 +59,11 @@ class ClockTodayFlowTest {
 
         advanceTimeBy(12.hours - 1.seconds)
 
-        // Clock reads, not emissions: a poll re-reads the same date and distinctUntilChanged
-        // swallows it, so the emitted list alone cannot tell a tick apart from a day boundary.
-        assertEquals(1, clock.reads, "a day boundary is the event; nothing may wake this flow in between")
+        assertEquals(
+            1,
+            clock.reads,
+            "a poll re-reads the clock without emitting, so the reads are what may not grow before the day boundary",
+        )
     }
 
     @Test
@@ -89,11 +86,9 @@ class ClockTodayFlowTest {
 
     @Test
     fun `the emitted date is read in the injected zone, not the device default`() = runTest {
-        // Both zones asserted from the SAME instant: on a machine whose own clock sits in the
-        // asserted zone, checking only one zone would let the bug hide.
-        val nearMidnight = MovingClock(Instant.parse("2026-09-01T02:00:00Z"), testScheduler)
-        val lima = ClockTodayFlow(nearMidnight, UtcOffset(hours = -5).asTimeZone(), emptyFlow())
-        val utc = ClockTodayFlow(nearMidnight, UtcOffset(hours = 0).asTimeZone(), emptyFlow())
+        val oneInstantTwoDates = MovingClock(Instant.parse("2026-09-01T02:00:00Z"), testScheduler)
+        val lima = ClockTodayFlow(oneInstantTwoDates, UtcOffset(hours = -5).asTimeZone(), emptyFlow())
+        val utc = ClockTodayFlow(oneInstantTwoDates, UtcOffset(hours = 0).asTimeZone(), emptyFlow())
         val limaDates = mutableListOf<LocalDate>()
         val utcDates = mutableListOf<LocalDate>()
 
@@ -107,10 +102,9 @@ class ClockTodayFlowTest {
 
     @Test
     fun `a day whose local midnight is not 24h after the previous one still lands on the right date`() = runTest {
-        // Spring-forward in Los Angeles: 2026-03-08 has only 23 hours, because 02:00 PST becomes
-        // 03:00 PDT partway through it. A delay hard-coded to a fixed 24h would miss this rollover.
         val laZone = TimeZone.of("America/Los_Angeles")
-        val clock = MovingClock(Instant.parse("2026-03-08T08:00:00Z"), testScheduler) // 2026-03-08T00:00 PST
+        val startOfThe23HourDay: Instant = LocalDate(2026, 3, 8).atStartOfDayIn(laZone)
+        val clock = MovingClock(startOfThe23HourDay, testScheduler)
         val todayFlow = ClockTodayFlow(clock, laZone, emptyFlow())
         val dates = mutableListOf<LocalDate>()
 
@@ -128,9 +122,6 @@ class ClockTodayFlowTest {
 
     @Test
     fun `a foreground resume delivers the date the midnight wake has not fired for yet`() = runTest {
-        // A device dozing across midnight: 13 real hours pass, but Android schedules `delay`
-        // against uptime, which does not advance in deep sleep — so the midnight wake is still
-        // pending. Returning to the app is what must show the user the right day.
         val resumes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val clock = MovingClock(Instant.parse("2026-08-15T12:00:00Z"), testScheduler)
         val todayFlow = ClockTodayFlow(clock, TimeZone.UTC, resumes)
@@ -140,7 +131,7 @@ class ClockTodayFlowTest {
         runCurrent()
         assertEquals(listOf(LocalDate(2026, 8, 15)), dates)
 
-        clock.slept = 13.hours
+        clock.sleptWhileDelayWasFrozen = 13.hours
         resumes.emit(Unit)
         runCurrent()
 

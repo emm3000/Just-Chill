@@ -1,5 +1,3 @@
-// The file is named for the schema version it freezes, not for the single type it declares —
-// `ExportPayloadV2Dto` and `BackupV2.kt` intentionally do not match.
 @file:Suppress("MatchingDeclarationName")
 
 package com.emm.justchill.core.backup

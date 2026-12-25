@@ -147,8 +147,6 @@ class MigrationV4ToV5Test {
             context = context,
             name = null,
             callback = object : AndroidSqliteDriver.Callback(schema = schemaV4) {
-                // Deliberately NOT enabling foreign keys here: seeding the orphan row needs them
-                // off. The handle is captured instead so a test can flip them on when it chooses.
                 override fun onOpen(db: SupportSQLiteDatabase) {
                     openedDb = db
                 }
@@ -192,7 +190,6 @@ class MigrationV4ToV5Test {
 
     @Test
     fun migration_v4_to_v5_keeps_a_category_that_already_matches() {
-        // Without this case, a repair that nulled every categoryId would pass the mismatch test.
         insertV4Transaction(id = "TX-OK", type = "Income", categoryId = "'C-INCOME'")
 
         migrate()
@@ -304,8 +301,6 @@ class MigrationV4ToV5Test {
         assertEquals(before, rawCount("SELECT COUNT(*) FROM recurring_movements"))
     }
 
-    // The only case that can fail on statement order: `INSERT INTO transactions_new SELECT` is
-    // validated against the new key as it copies, so 4.sqm has to repair before it rebuilds.
     @Test
     fun the_migration_completes_with_foreign_keys_enabled() {
         insertV4Transaction(id = "TX-MISMATCH", type = "Income", categoryId = "'C-SPEND'")
@@ -388,9 +383,6 @@ class MigrationV4ToV5Test {
         migrate()
         enableForeignKeys()
 
-        // SQLiteConstraintException specifically: a missing parent unique index refuses the insert
-        // too, as a plain SQLiteException nothing in :core:database catches.
-
         assertFailsWith<SQLiteConstraintException> {
             database.transactionsQueries.insert(
                 transactionId = "TX-NEW-MISMATCH",
@@ -424,7 +416,6 @@ class MigrationV4ToV5Test {
             )
         }
 
-        // The matching pair still writes — a key that rejects everything would also pass the above.
         database.transactionsQueries.insert(
             transactionId = "TX-NEW-OK",
             type = "Income",
@@ -455,9 +446,6 @@ class MigrationV4ToV5Test {
     private fun migrate() =
         JustChillDatabase.Schema.migrate(driver, oldVersion = 4, newVersion = JustChillDatabase.Schema.version)
 
-    // setForeignKeyConstraintsEnabled is illegal inside a transaction; both call sites are outside
-    // one, and Schema.migrate opens none of its own (the real upgrade's transaction belongs to
-    // SQLiteOpenHelper, which this test bypasses).
     private fun enableForeignKeys() {
         val db = openedDb ?: error("onOpen never fired — the driver was never used")
         db.setForeignKeyConstraintsEnabled(true)
@@ -478,14 +466,12 @@ class MigrationV4ToV5Test {
 
     private fun exec(sql: String) = driver.execute(null, sql, 0)
 
-    // categoryId is raw SQL — either a quoted literal or NULL, so the null case is expressible.
     private fun insertV4Transaction(id: String, type: String, categoryId: String) = exec(
         "INSERT INTO transactions(transactionId, type, amount, description, occurredAt, categoryId, " +
             "accountId, createdAt, updatedAt) " +
             "VALUES ('$id', '$type', 350000, 'Sueldo mayo', '2025-07-31T17:13:20', $categoryId, 'A1', 2000, 2000)",
     )
 
-    // categoryId is raw SQL, same reason as insertV4Transaction.
     private fun insertV4Recurring(id: String, type: String, categoryId: String) = exec(
         "INSERT INTO recurring_movements(id, name, type, amount, description, categoryId, accountId, " +
             "frequency, dayOfMonth, isActive, createdAt, updatedAt) " +

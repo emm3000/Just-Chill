@@ -61,18 +61,16 @@ class UploadSessionChangeTest {
         }
     }
 
-    // InjectDispatcher: Auth.init() runs on the client's own dispatcher, so the wait needs a real one.
     @Suppress("InjectDispatcher")
     private suspend fun signedInClient(): SupabaseClient {
-        val client: SupabaseClient = client()
+        val client: SupabaseClient = clientBehindRowLevelSecurity()
         withContext(Dispatchers.Default) { client.auth.awaitInitialization() }
         client.auth.importSession(sessionOf(OWNER_ID), autoRefresh = false)
         return client
     }
 
-    // Answers as the bucket's row-level security does: a folder belongs to the account in the token.
     @OptIn(SupabaseExperimental::class)
-    private fun client(): SupabaseClient = createSupabaseClient(
+    private fun clientBehindRowLevelSecurity(): SupabaseClient = createSupabaseClient(
         supabaseUrl = "https://project.supabase.co",
         supabaseKey = "test-anon-key",
     ) {

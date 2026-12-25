@@ -27,8 +27,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import io.github.jan.supabase.auth.status.SessionStatus as SupabaseSessionStatus
 
-// The SupabaseClient has to be real: what these tests pin is supabase-kt's own behaviour, and a
-// mocked Auth would only assert what this repository calls.
 class DefaultAuthRepositorySignOutTest {
 
     @Test
@@ -47,23 +45,21 @@ class DefaultAuthRepositorySignOutTest {
         assertNull(client.auth.currentSessionOrNull())
     }
 
-    // Not a duplicate of the unreachable-host case: `KtorSupabaseHttpClient.request` rethrows
-    // HttpRequestTimeoutException raw and wraps every other exception, so this is the only case
-    // that turns red if the repository narrows its `catch (e: Exception)` to HttpRequestException.
     @Test
-    fun `signOut clears the local session and reports LocalOnly when the logout request times out`() = runTest {
-        val client = timedOutClientWithSession()
-        val repository = DefaultAuthRepository(client)
+    fun `signOut reports LocalOnly on a request timeout too, the one failure supabase-kt rethrows unwrapped`() =
+        runTest {
+            val client = timedOutClientWithSession()
+            val repository = DefaultAuthRepository(client)
 
-        val result = repository.signOut()
+            val result = repository.signOut()
 
-        assertEquals(SignOutResult.LocalOnly, result)
-        assertTrue(
-            client.auth.sessionStatus.value is SupabaseSessionStatus.NotAuthenticated,
-            "A logout post that times out must not keep the local clear from running.",
-        )
-        assertNull(client.auth.currentSessionOrNull())
-    }
+            assertEquals(SignOutResult.LocalOnly, result)
+            assertTrue(
+                client.auth.sessionStatus.value is SupabaseSessionStatus.NotAuthenticated,
+                "A logout post that times out must not keep the local clear from running.",
+            )
+            assertNull(client.auth.currentSessionOrNull())
+        }
 
     @Test
     fun `signOut reports Revoked and clears the session when the server-side revoke succeeds`() = runTest {
@@ -77,8 +73,6 @@ class DefaultAuthRepositorySignOutTest {
         assertNull(client.auth.currentSessionOrNull())
     }
 
-    // `deferred.await()` throws CancellationException whether or not signOut rethrows it, so the
-    // session-status assertion is the only discriminating one here.
     @Test
     fun `signOut propagates CancellationException instead of swallowing it and clearing the session`() =
         runTest(timeout = HANG_BOUND) {
@@ -116,6 +110,14 @@ class DefaultAuthRepositorySignOutTest {
         )
     }
 
+    @Test
+    fun `signOut types whatever the session store throws, an Error included`() = runTest {
+        val client: SupabaseClient =
+            respondingClientWithFailingLocalClear(NotImplementedError("no session store on this device"))
+
+        assertFailsWith<DomainException.Unknown> { DefaultAuthRepository(client).signOut() }
+    }
+
     private suspend fun offlineClientWithSession(): SupabaseClient = createSupabaseClient(
         supabaseUrl = "https://project.supabase.co",
         supabaseKey = "test-anon-key",
@@ -126,8 +128,6 @@ class DefaultAuthRepositorySignOutTest {
         client.auth.importSession(session(), autoRefresh = false)
     }
 
-    // Raises the exception directly instead of installing a real ktor timeout and waiting for it,
-    // so the outcome never races the wall clock.
     private suspend fun timedOutClientWithSession(): SupabaseClient = createSupabaseClient(
         supabaseUrl = "https://project.supabase.co",
         supabaseKey = "test-anon-key",
@@ -162,16 +162,16 @@ class DefaultAuthRepositorySignOutTest {
         client.auth.importSession(session(), autoRefresh = false)
     }
 
-    // The server-side revoke succeeds so the local clear is the only thing that can fail — the
-    // override has to run after minimalConfig(), which installs its own in-memory manager first.
-    private suspend fun respondingClientWithFailingLocalClear(): SupabaseClient = createSupabaseClient(
+    private suspend fun respondingClientWithFailingLocalClear(
+        failure: Throwable = IllegalStateException("local session deletion failed"),
+    ): SupabaseClient = createSupabaseClient(
         supabaseUrl = "https://project.supabase.co",
         supabaseKey = "test-anon-key",
     ) {
         httpEngine = MockEngine { respondOk() }
         install(Auth) {
             minimalConfig()
-            sessionManager = SessionManagerWithFailingDelete()
+            sessionManager = SessionManagerWithFailingDelete(failure)
         }
     }.settled().also { client ->
         client.auth.importSession(session(), autoRefresh = false)
@@ -185,9 +185,7 @@ class DefaultAuthRepositorySignOutTest {
         user = UserInfo(id = "user-1", aud = "authenticated", email = "user@example.com"),
     )
 
-    // saveSession/loadSession delegate to a real in-memory manager so importSession() still works;
-    // only deleteSession() fails, to isolate the local clear as the one broken step.
-    private class SessionManagerWithFailingDelete : SessionManager {
+    private class SessionManagerWithFailingDelete(private val failure: Throwable) : SessionManager {
 
         private val delegate = MemorySessionManager()
 
@@ -195,6 +193,6 @@ class DefaultAuthRepositorySignOutTest {
 
         override suspend fun loadSession(): UserSession = delegate.loadSession()
 
-        override suspend fun deleteSession(): Unit = error("local session deletion failed")
+        override suspend fun deleteSession(): Unit = throw failure
     }
 }

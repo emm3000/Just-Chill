@@ -1,4 +1,3 @@
-// See BackupV2.kt: same naming rationale for this frozen version.
 @file:Suppress("MatchingDeclarationName")
 
 package com.emm.justchill.core.backup

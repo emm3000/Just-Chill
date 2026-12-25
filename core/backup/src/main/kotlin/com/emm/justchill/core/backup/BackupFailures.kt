@@ -8,8 +8,6 @@ import io.github.jan.supabase.exceptions.UnauthorizedRestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlin.coroutines.cancellation.CancellationException
 
-// Caught broadly and translated into a DomainException below, never swallowed; CancellationException
-// is rethrown first so a cancelled operation is never reported as a failure.
 @Suppress("TooGenericExceptionCaught")
 internal suspend fun <T> storageCall(reason: String, block: suspend () -> T): T = try {
     block()
@@ -26,7 +24,6 @@ internal fun Throwable.asBackupFailure(reason: String): DomainException = when (
 
     is SessionRequiredException -> DomainException.Unauthorized(reason, this)
 
-    // Branch order load-bearing, same reason as DefaultAuthRepository.toAuthDomainException.
     is RestException -> DomainException.RemoteRejected(
         "$reason The server answered HTTP $statusCode: $error.",
         statusCode,

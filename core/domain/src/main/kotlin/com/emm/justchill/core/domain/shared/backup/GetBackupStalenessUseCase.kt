@@ -7,7 +7,6 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-// Exclusive: > BACKUP_STALE_AFTER_DAYS, not >=. A snapshot taken exactly 3 days ago is not yet stale.
 const val BACKUP_STALE_AFTER_DAYS: Int = 3
 
 data class BackupStaleness(val daysSinceLastBackup: Int, val isStale: Boolean)

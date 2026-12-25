@@ -86,8 +86,6 @@ class LoanPaymentLocalDataSourceTest {
 
     @Test
     fun `update bumps updatedAt and sets syncState to Pending, even starting from Synced`() = runTest {
-        // Inserted by raw SQL, not the generated `insert:` query, because that query hardcodes
-        // syncState = 'Pending' — a prior sync is the only way to start this row as 'Synced'.
         driver.execute(
             identifier = null,
             sql = "INSERT INTO loan_payments(paymentId, loanId, amount, method, paidAt, note, " +
@@ -110,12 +108,10 @@ class LoanPaymentLocalDataSourceTest {
 
         localDataSource.update(payment(amount = 999_00L))
 
-        // `all()` filters `deletedAt IS NULL`, so a tombstoned row never comes back through it —
-        // read the column directly to prove `update:`'s own `AND deletedAt IS NULL` blocked the write.
-        assertEquals(300L, rawAmount("pay-1"))
+        assertEquals(300L, storedAmountEvenIfDeleted("pay-1"))
     }
 
-    private fun rawAmount(paymentId: String): Long? = driver.executeQuery(
+    private fun storedAmountEvenIfDeleted(paymentId: String): Long? = driver.executeQuery(
         identifier = null,
         sql = "SELECT amount FROM loan_payments WHERE paymentId = '$paymentId'",
         mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null) },

@@ -11,6 +11,8 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -73,6 +75,15 @@ class BackupFailuresTest {
     @Test
     fun `a throwable that never reached the server stays Unknown`() {
         assertIs<DomainException.Unknown>(IllegalStateException("nobody saw this coming").asBackupFailure(REASON))
+    }
+
+    @Test
+    fun `a cancelled storage call stays a cancellation, never a failure`() = runTest {
+        val cancellation = CancellationException("the app is leaving")
+
+        val thrown: Throwable? = runCatching { storageCall(REASON) { throw cancellation } }.exceptionOrNull()
+
+        assertEquals<Throwable?>(cancellation, thrown)
     }
 
     @Test

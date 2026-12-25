@@ -200,6 +200,22 @@ class BackupMappersTest {
     }
 
     @Test
+    fun `a movement typed by a build that no longer exists is skipped, never counted as the other type`() {
+        val movement = TransactionDto(
+            transactionId = "transaction-1",
+            type = "INCOME",
+            amountCents = 350_000L,
+            description = "Sueldo",
+            occurredAt = "2026-08-10T21:47:33",
+            accountId = "account-1",
+            categoryId = null,
+        )
+
+        assertNull(movement.toEntityOrNull())
+        assertEquals(TransactionType.Income, movement.copy(type = "Income").toEntityOrNull()?.type)
+    }
+
+    @Test
     fun `a category typed by a build that no longer exists is skipped, never coerced`() {
         val dto = CategoryDto(
             categoryId = "cat-both",

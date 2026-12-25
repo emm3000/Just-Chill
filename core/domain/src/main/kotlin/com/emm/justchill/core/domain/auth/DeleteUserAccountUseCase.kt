@@ -11,9 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.seconds
 
-// Step order is fixed: sweep, then metadata clear, then the RPC. `deleteAccount()` kills the
-// session, so a sweep or clear placed after it throws `Unauthorized`; a clear before an aborted
-// sweep drops `destinationDisclosedAt` and leaves backups off with nothing actually deleted.
 class DeleteUserAccountUseCase(
     private val authRepository: AuthRepository,
     private val backupEraser: BackupEraser,
@@ -31,9 +28,6 @@ class DeleteUserAccountUseCase(
         withStepLogging("remote delete") { authRepository.deleteAccount() }
     }
 
-    // @Suppress: catches everything so the log names which step broke, then rethrows unchanged.
-    // CancellationException is excluded — it is not a failure, and re-wrapping it breaks structured
-    // concurrency.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> withStepLogging(step: String, block: suspend () -> T): T = try {
         block()

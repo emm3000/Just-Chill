@@ -19,15 +19,9 @@ class UpdateLoanPaymentUseCase(
     suspend operator fun invoke(update: LoanPaymentUpdate) {
         ensurePositiveAmount(update.amount)
         ensureNotFutureDated(update.paidAt, clock, zone)
-        // The loan is derived from the existing payment's own loanId, never taken from the
-        // caller: a `loanId` on `LoanPaymentUpdate` would be persisted nowhere (a payment's loan
-        // never changes) yet could still steer this balance check at the wrong loan.
         val existing = requireExistingPayment(update.id)
         val loan = loanRepository.byId(existing.loanId).first() ?: throw DomainException.NotFound("Loan")
         val paidSoFar = loanPaymentRepository.paidSoFar(loan.id)
-        // The balance excludes the abono being edited: its old amount is subtracted out of
-        // paidSoFar before checking the new one, otherwise editing the only abono on a settled
-        // loan always fails against its own already-counted amount.
         val remainingBeforeThis = remaining(loan.totalDue, paidSoFar - existing.amount)
         if (update.amount.cents > remainingBeforeThis.cents) {
             throw DomainException.ValidationError(

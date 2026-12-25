@@ -13,7 +13,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.datetime)
-    // Declared so the digest backups are verified against is pinned here, not by supabase-kt.
     implementation(libs.okio)
     testImplementation(libs.ktor.client.mock)
 }
