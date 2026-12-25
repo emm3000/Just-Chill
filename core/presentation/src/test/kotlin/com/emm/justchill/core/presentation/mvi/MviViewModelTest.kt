@@ -22,9 +22,7 @@ import kotlin.test.assertTrue
 
 class MviViewModelTest {
 
-    // Standard rather than Unconfined so the test drives the suspend/cancel ordering explicitly;
-    // runTest adopts this dispatcher's scheduler, which is what makes runCurrent/advanceUntilIdle
-    // steer the VM.
+    // Not the rule's Unconfined default: each test drives the order of suspension and cancellation itself.
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
@@ -182,8 +180,7 @@ class MviViewModelTest {
         return effects
     }
 
-    // advanceUntilIdle stops as soon as no FOREGROUND task is left, and collectEffects' collector
-    // runs in backgroundScope; runCurrent has no such filter and is what actually drains it.
+    // `advanceUntilIdle` does not drain `backgroundScope`, where `collectEffects` runs; `runCurrent` does.
     private fun TestScope.settle() {
         advanceUntilIdle()
         runCurrent()

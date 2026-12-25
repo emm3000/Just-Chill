@@ -93,8 +93,7 @@ private fun AmountInputSheetContent(
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
-    // Seeded once per opening: every caller renders the sheet inside an `if (show…)`, so leaving
-    // the composition drops the draft and the next opening reads the owner's amount again.
+    // Seeded once per opening: a caller that hides the sheet but keeps it composed would reopen on the old draft.
     var draftDigits: String by rememberSaveable { mutableStateOf(sanitizeCentsInput(amountDigits)) }
     val draftValue: Double = remember(draftDigits) { centsToSoles(draftDigits) }
     val formattedDraft: String = remember(draftDigits) {

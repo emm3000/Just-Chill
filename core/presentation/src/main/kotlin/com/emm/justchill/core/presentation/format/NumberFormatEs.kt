@@ -6,8 +6,6 @@ import kotlin.math.roundToLong
 
 object NumberFormatEs {
 
-    // Reversed from conventional Spanish (dot-thousands, comma-decimal) to match es-PE;
-    // SpanishFormatGoldenTest pins it.
     private const val GROUP = ','
     private const val DECIMAL = '.'
 
@@ -30,11 +28,9 @@ object NumberFormatEs {
         return sb.toString()
     }
 
-    // value must be >= 0; unchecked.
+    // Takes no negative and does not check: -123456 comes out as "-,123,456".
     fun integer(value: Long): String = groupDigits(value.toString())
 
-    // Rounds like NumberFormat.getNumberInstance(es-PE) at 0 fraction digits: HALF_EVEN (banker's),
-    // not HALF_UP.
     fun integerRounded(value: Double): String = groupDigits(roundHalfEven(abs(value)).toString())
 
     private const val MIDPOINT = 0.5
@@ -53,7 +49,7 @@ object NumberFormatEs {
 
     private const val CENTS_PER_SOL = 100L
 
-    // Callers needing a sign prefix add it themselves.
+    // Drops the sign: a caller whose amount can be negative writes it.
     fun cents(cents: Long): String {
         val abs: Long = abs(cents)
         val grouped: String = groupDigits((abs / CENTS_PER_SOL).toString())
@@ -61,7 +57,5 @@ object NumberFormatEs {
         return "$grouped$DECIMAL$centsStr"
     }
 
-    // Rounds HALF_UP to the nearest cent before delegating to cents(), unlike integerRounded's
-    // HALF_EVEN.
     fun decimal2(value: Double): String = cents((abs(value) * CENTS_PER_SOL).roundToLong())
 }

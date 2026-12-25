@@ -133,10 +133,6 @@ fun DialogAction(
     }
 }
 
-/**
- * A write already in flight lands whatever happens here, so every gesture the user reads as
- * "abort" — the scrim, the back press, the dismiss button — has to stop until it does.
- */
 fun inFlightDialogProperties(isInFlight: Boolean): DialogProperties = DialogProperties(
     dismissOnBackPress = !isInFlight,
     dismissOnClickOutside = !isInFlight,

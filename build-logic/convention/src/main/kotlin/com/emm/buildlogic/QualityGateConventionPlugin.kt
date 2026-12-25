@@ -35,9 +35,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
             dependsOn(boundaries, composeFree, snapshots, lazyKeys)
             dependsOn(target.provider { target.tasks.names.filter(::gates).map(target.tasks::named) })
 
-            // Task-name matching never reaches an included build, so this suite has to be named or
-            // it silently stops running. `parent == null` rather than `rootProject`: that is the
-            // cross-project access which blocks Gradle's Project Isolation.
+            // `parent == null`, not `rootProject`: that cross-project access blocks Gradle's Project Isolation.
             if (target.parent == null) {
                 dependsOn(target.gradle.includedBuild(BUILD_LOGIC_BUILD).task(TEST_TASK))
             }
@@ -104,8 +102,6 @@ class QualityGateConventionPlugin : Plugin<Project> {
             report.set(layout.buildDirectory.file("reports/$LAZY_KEY_TASK.txt"))
         }
 
-    // Split so the task can allow :core:testing from a test configuration alone: a fixture module
-    // reached from src/test never reaches a user, while every other edge binds in both.
     private fun Project.declaredProjectDependencies(tests: Boolean): Set<String> = configurations
         .filter { it.isTestConfiguration() == tests }
         .flatMap { it.dependencies }
@@ -114,13 +110,9 @@ class QualityGateConventionPlugin : Plugin<Project> {
         .filterNot { it == path }
         .toSet()
 
-    // Every source set of every module roots under src/, and AGP 9's DSL no longer exposes a source
-    // set's directories, so this follows a module's sources without naming a variant.
     private fun Project.composeFreeSources(): FileCollection =
         fileTree(SOURCE_DIRECTORY) { include(VIEW_MODEL_SOURCES, UI_STATE_SOURCES) }
 
-    // A test fixture declaring its own value-class id would be read as a production declaration
-    // and could redden a safe key through the name-only fallback, so the test source sets stay out.
     private fun Project.lazyKeySources(): FileCollection =
         fileTree(SOURCE_DIRECTORY) {
             include(KOTLIN_SOURCES)
@@ -151,16 +143,14 @@ class QualityGateConventionPlugin : Plugin<Project> {
         private const val MIGRATION_SOURCES: String = "**/*.sqm"
         private const val SNAPSHOT_SOURCES: String = "*.db"
 
-        // Compiling `androidTest` is the only thing that catches a signature change breaking the
-        // instrumented suite. `compileReleaseKotlin` is named because `assembleProdRelease` is not
-        // on the gate and no library module's release variant is type-checked anywhere else.
         val COMPILE_GATE_TASKS: Set<String> = setOf(
+            // Nothing else on the gate catches a signature change that breaks the instrumented suite.
             "compileDebugAndroidTestKotlin",
+            // Named because `assembleProdRelease`, the build that ships this variant, is not on the gate.
             "compileReleaseKotlin",
         )
 
-        // The only check that a `.sq` change shipped its `.sqm`. SQLDelight wires it into `check`
-        // alone, which the gate never runs.
+        // The only check that a `.sq` change ships its `.sqm`: SQLDelight hangs it on `check`, which the gate skips.
         val SCHEMA_GATE_TASKS: Set<String> = setOf("verifySqlDelightMigration")
     }
 }

@@ -36,10 +36,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-/**
- * [onClickLabel] is what TalkBack reads as the action: the chip's own text is the current value —
- * "BCP", "Supermercado" — and says nothing about what tapping it does.
- */
 @Composable
 fun SelectorChip(
     label: String,

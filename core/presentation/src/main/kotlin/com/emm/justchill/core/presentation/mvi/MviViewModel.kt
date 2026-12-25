@@ -44,19 +44,14 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(protected v
     protected fun <T> Flow<T>.launchSafeIn(onError: (DomainException) -> E): Job =
         viewModelScope.launch { funnel(onError) { retryOnFailure().collect() } }
 
-    // A collector that dies is dead for the ViewModel's life: funnel catches outside collect(), so
-    // a bottom-bar tab never gets a fresh one. This heals SQLite lock contention, gone long before a
-    // user could act on a snackbar, not a persistent failure.
+    // Sized for SQLite lock contention: a collector that dies is not collected again for the ViewModel's life.
     private fun <T> Flow<T>.retryOnFailure(): Flow<T> = retryWhen { cause, attempt ->
-        // retryWhen rethrows only the collecting job's own cancellation cause; any other one reaches
-        // this predicate and would otherwise count as retryable.
         val retryable: Boolean = cause !is CancellationException && attempt < COLLECTOR_RETRIES
         if (retryable) delay(COLLECTOR_RETRY_BASE_DELAY_MS shl attempt.toInt())
         retryable
     }
 
-    // Intentional broad catch: CancellationException is rethrown first — it is an Exception, so the
-    // broad catch below would otherwise turn every cancelled job into a spurious error effect.
+    // The broad catch is the last resort, and `CancellationException` is an `Exception`: it is rethrown first.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun funnel(onError: (DomainException) -> E?, block: suspend () -> Unit) {
         try {

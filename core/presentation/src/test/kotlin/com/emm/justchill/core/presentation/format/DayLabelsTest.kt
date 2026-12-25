@@ -39,8 +39,6 @@ class DayLabelsTest {
 
     @Test
     fun the_label_moves_only_when_today_moves() {
-        // The whole reason `today` is a parameter: every row in one mapping pass agrees, and the
-        // caller — not this function — decides when "Hoy" rolls over.
         val date = LocalDate(2026, Month.AUGUST, 10)
         assertEquals("Hoy", relativeDayLabel(date, today))
         assertEquals("Ayer", relativeDayLabel(date, LocalDate(2026, Month.AUGUST, 11)))

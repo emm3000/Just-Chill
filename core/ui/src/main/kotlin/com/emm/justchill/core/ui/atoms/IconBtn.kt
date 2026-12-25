@@ -32,12 +32,9 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
+// Dims, never hides: `DatePickerSheet` centres its month label between two, and losing one would shift it.
 private const val DISABLED_ALPHA = 0.35f
 
-/**
- * Disabled dims the button without collapsing its box. `DatePickerSheet` flanks the month label
- * with two of these in a `SpaceBetween` row, so hiding one at the boundary would shift the label.
- */
 @Suppress("LongParameterList")
 @Composable
 fun IconBtn(

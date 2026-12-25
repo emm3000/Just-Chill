@@ -53,9 +53,7 @@ import com.emm.justchill.core.ui.theme.PlexMonoFontFamily
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-// showCaret draws a caret that never moves: every caller that shows one feeds a cents
-// accumulator, where digits only ever enter at the right edge, so there is no other position for
-// it to be in.
+// `showCaret` is for a cents accumulator alone: the caret is drawn at the right edge, where every digit enters.
 @Composable
 fun AmountHero(
     value: Double,

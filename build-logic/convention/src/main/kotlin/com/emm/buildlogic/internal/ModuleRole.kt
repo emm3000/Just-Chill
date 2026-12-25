@@ -44,8 +44,6 @@ internal enum class ModuleRole {
         private const val CORE_PREFIX: String = ":core:"
         private const val FEATURE_PREFIX: String = ":feature:"
 
-        // No fallback role: an unrecognised path is a module nobody gave a boundary rule, not one
-        // the check should wave through.
         fun of(modulePath: String): ModuleRole = when {
             modulePath == ROOT_PATH -> ROOT
             modulePath == APP_PATH -> APP

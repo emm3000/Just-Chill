@@ -29,8 +29,6 @@ class AndroidReleaseConventionPlugin : Plugin<Project> {
     private fun Project.releaseVersionCode(): Int =
         gitOutput("rev-list", "--count", "HEAD")?.toIntOrNull() ?: FALLBACK_VERSION_CODE
 
-    // --match is not optional: the repo carries non-release tags (pre-kmp, post-s5) and a bare
-    // describe returns whichever is nearest.
     private fun Project.releaseVersionName(): String =
         gitOutput("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*")?.removePrefix("v") ?: FALLBACK_VERSION_NAME
 
@@ -40,8 +38,6 @@ class AndroidReleaseConventionPlugin : Plugin<Project> {
         return Properties().apply { content.reader().use(::load) }
     }
 
-    // Credentials are absent on fresh clones, forks and Dependabot runs; the release must still
-    // configure and build unsigned there.
     private fun Project.configureReleaseSigning(extension: ApplicationExtension, keystore: Properties) {
         if (keystore.getProperty("keyAlias") == null) return
         extension.signingConfigs.create(RELEASE) {
