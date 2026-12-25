@@ -107,7 +107,10 @@ data class ProfileUiState(
         get() = if (isVerifyingBackup) "Verificando…" else "Revisa que el último se pueda restaurar"
 
     val showsSignInRow: Boolean
-        get() = isCloudBackupAvailable && !isSignedIn
+        get() = isCloudBackupAvailable && session == SessionUiState.SignedOut
+
+    val lastBackupMeta: String
+        get() = if (session == SessionUiState.Initializing) "Cargando…" else backupRow.toMetaText()
 
     val showsBackupDestinationDisclosure: Boolean
         get() = backupRow == BackupRowUi.DisclosurePending

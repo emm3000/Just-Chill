@@ -86,7 +86,7 @@ private fun CloudBackupRows(state: ProfileUiState, onSignIn: () -> Unit, snapsho
         if (state.showsBackupDestinationDisclosure) {
             BackupDestinationDisclosure(onAcknowledge = snapshotActions.onAcknowledgeDestination)
         }
-        if (state.session !is SessionUiState.SignedIn) {
+        if (state.showsSignInRow) {
             ProfileRow(
                 icon = Icons.Outlined.Shield,
                 label = "Iniciar sesión",
@@ -106,7 +106,7 @@ private fun CloudBackupRows(state: ProfileUiState, onSignIn: () -> Unit, snapsho
             trailing = {},
         )
         VerifyBackupRow(state = state, onVerifyClick = snapshotActions.onVerify)
-        LastBackupRow(row = state.backupRow)
+        LastBackupRow(row = state.backupRow, meta = state.lastBackupMeta)
     }
 }
 
@@ -163,7 +163,7 @@ private fun BackupDestinationDisclosure(onAcknowledge: () -> Unit) {
 }
 
 @Composable
-private fun LastBackupRow(row: BackupRowUi) {
+private fun LastBackupRow(row: BackupRowUi, meta: String) {
     val colors: EmmColors = LocalEmmColors.current
     val metaColor: Color? = when (row.severity()) {
         BackupRowSeverity.Normal -> null
@@ -173,7 +173,7 @@ private fun LastBackupRow(row: BackupRowUi) {
     ProfileRowWithTrailing(
         icon = Icons.Outlined.CloudDone,
         label = "Último respaldo",
-        meta = row.toMetaText(),
+        meta = meta,
         metaIsPrimary = true,
         metaColor = metaColor,
         onClick = null,

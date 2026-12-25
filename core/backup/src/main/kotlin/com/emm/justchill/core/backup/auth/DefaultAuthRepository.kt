@@ -37,7 +37,7 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
 
     override val sessionStatus: Flow<SessionStatus>
         get() = client.auth.sessionStatus
-            .map { status -> status.toDomain(::storedSessionOrNull) }
+            .map { status -> status.toDomain { client.auth.sessionManager.storedSessionOrNull() } }
             .distinctUntilChanged()
             .flowOn(ioDispatcher)
 
@@ -109,15 +109,6 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
             if (client.auth.sessionStatus.value is SupabaseSessionStatus.NotAuthenticated) throw e
             throw DomainException.NetworkUnavailable(e)
         }
-    }
-
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    private suspend fun storedSessionOrNull(): UserSession? = try {
-        client.auth.sessionManager.loadSession()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (unreadableAsSupabaseTreatsIt: Exception) {
-        null
     }
 
     @Suppress("TooGenericExceptionCaught")
