@@ -75,21 +75,21 @@ class BalancesByPersonQueryTest {
     @Test
     fun `two loans whose names fold to the same personKey share a row named after the latest loan`() {
         insertLoan(
-            loanId = "loan-1",
+            loanId = "inserted-first",
             personName = "Ana",
             personKey = "ana",
             totalDue = 1_000L,
             lentAt = "2026-08-01T12:00:00",
         )
         insertLoan(
-            loanId = "loan-2",
+            loanId = "latest-loan-inserted-between-the-others",
             personName = "Anita",
             personKey = "ana",
             totalDue = 500L,
             lentAt = "2026-08-20T12:00:00",
         )
         insertLoan(
-            loanId = "loan-3",
+            loanId = "inserted-last",
             personName = "Anna",
             personKey = "ana",
             totalDue = 200L,

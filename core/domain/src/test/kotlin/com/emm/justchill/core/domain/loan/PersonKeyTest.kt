@@ -27,7 +27,7 @@ class PersonKeyTest {
 
     @Test
     fun `a decomposed NFD surname keys the same as its precomposed and unaccented spellings`() {
-        val decomposed = "Pe\u0301rez"
+        val decomposed: String = "Pe\u0301rez"
 
         assertEquals(personKey("Pérez"), personKey(decomposed))
         assertEquals(personKey("Perez"), personKey(decomposed))

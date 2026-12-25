@@ -86,9 +86,9 @@ class ClockTodayFlowTest {
 
     @Test
     fun `the emitted date is read in the injected zone, not the device default`() = runTest {
-        val oneInstantTwoDates = MovingClock(Instant.parse("2026-09-01T02:00:00Z"), testScheduler)
-        val lima = ClockTodayFlow(oneInstantTwoDates, UtcOffset(hours = -5).asTimeZone(), emptyFlow())
-        val utc = ClockTodayFlow(oneInstantTwoDates, UtcOffset(hours = 0).asTimeZone(), emptyFlow())
+        val clockOnTwoDatesAtOnce = MovingClock(Instant.parse("2026-09-01T02:00:00Z"), testScheduler)
+        val lima = ClockTodayFlow(clockOnTwoDatesAtOnce, UtcOffset(hours = -5).asTimeZone(), emptyFlow())
+        val utc = ClockTodayFlow(clockOnTwoDatesAtOnce, UtcOffset(hours = 0).asTimeZone(), emptyFlow())
         val limaDates = mutableListOf<LocalDate>()
         val utcDates = mutableListOf<LocalDate>()
 

@@ -52,8 +52,8 @@ class MonthlyAmountByCategoryAndTypeQueryTest {
         insertTransaction(id = "t-1", type = SPEND, categoryId = "cat-live", amount = 1_000)
         insertTransaction(id = "t-2", type = SPEND, categoryId = "cat-live", amount = 500)
         insertTransaction(id = "t-3", type = INCOME, categoryId = "cat-income", amount = 700)
-        insertTransaction(id = "t-4", type = SPEND, categoryId = null, amount = 500)
-        insertTransaction(id = "t-5", type = INCOME, categoryId = null, amount = 900)
+        insertTransaction(id = "uncategorized-spend", type = SPEND, categoryId = null, amount = 500)
+        insertTransaction(id = "uncategorized-income", type = INCOME, categoryId = null, amount = 900)
 
         val rows = monthRows()
 
@@ -61,7 +61,11 @@ class MonthlyAmountByCategoryAndTypeQueryTest {
         assertEquals(700L, rows.single { it.type == INCOME && it.categoryId == "cat-income" }.totalAmount)
         assertEquals(500L, rows.single { it.type == SPEND && it.categoryId == null }.totalAmount)
         assertEquals(900L, rows.single { it.type == INCOME && it.categoryId == null }.totalAmount)
-        assertEquals(4, rows.size, "four groups: two categorized, and one uncategorized per type")
+        assertEquals(
+            4,
+            rows.size,
+            "two categorized groups, and an uncategorized pair that only its type keeps from being netted together",
+        )
     }
 
     @Test
