@@ -3,8 +3,8 @@ package com.emm.justchill.core.backup.auth
 import com.emm.justchill.core.backup.DefaultBackupEraser
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
-import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.annotations.SupabaseInternal
@@ -25,8 +25,6 @@ import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
-import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -44,6 +42,8 @@ import io.github.jan.supabase.auth.status.SessionStatus as SupabaseSessionStatus
 
 @OptIn(SupabaseInternal::class)
 class DefaultAuthRepositoryDeleteAccountTest {
+
+    private val metadata = FakeBackupMetadataStore().apply { setDestinationDisclosed(USER_ID, DISCLOSED_AT) }
 
     @Test
     fun `deleteAccount clears the session when the RPC succeeds but the revoke POST fails`() = runTest {
@@ -126,32 +126,54 @@ class DefaultAuthRepositoryDeleteAccountTest {
     }
 
     @Test
-    fun `deleting the account with an unrefreshed session erases nothing and never asks to sign in`() = runBlocking {
+    fun `deleting the account with an unrefreshed session never asks to sign in`() = runBlocking<Unit> {
+        val client: SupabaseClient = clientRequiringSession { throw IOException("network is unreachable") }
+        client.failToRefresh()
+
+        assertFailsWith<DomainException.BackupsNotErased> { deleteUserAccount(client)() }
+    }
+
+    @Test
+    fun `deleting the account with an unrefreshed session keeps its backup metadata`() = runBlocking {
+        val client: SupabaseClient = clientRequiringSession { throw IOException("network is unreachable") }
+        client.failToRefresh()
+
+        assertFailsWith<DomainException> { deleteUserAccount(client)() }
+
+        assertEquals(DISCLOSED_AT, metadata.destinationDisclosedAt(USER_ID))
+    }
+
+    @Test
+    fun `deleting the account with an unrefreshed session is refused before any request`() = runBlocking {
         val requests: MutableList<String> = CopyOnWriteArrayList()
-        val client: SupabaseClient = clientRequiringSession { request ->
+        val client: SupabaseClient = clientRequiringSession(isRequiredByTheLibrary = false) { request ->
             requests += request.url.encodedPath
             throw IOException("network is unreachable")
         }
-        val offline = RefreshFailureCause.NetworkError(IOException("offline"))
-        client.auth.sessionManager.saveSession(session())
-        client.auth.setSessionStatus(SupabaseSessionStatus.RefreshFailure(offline))
-        val metadata: BackupMetadataStore = mockk(relaxed = true)
-        val deleteUserAccount = DeleteUserAccountUseCase(
-            authRepository = DefaultAuthRepository(client),
-            backupEraser = DefaultBackupEraser(client),
-            backupMetadataStore = metadata,
-            remoteWriteMutex = RemoteWriteMutex(),
-            logger = mockk(relaxed = true),
-        )
+        client.failToRefresh()
 
-        assertFailsWith<DomainException.BackupsNotErased> { deleteUserAccount() }
+        assertFailsWith<DomainException> { deleteUserAccount(client)() }
 
         assertEquals(emptyList(), requests)
-        verify(exactly = 0) { metadata.clear(any()) }
     }
+
+    private suspend fun SupabaseClient.failToRefresh() {
+        val offline = RefreshFailureCause.NetworkError(IOException("offline"))
+        auth.sessionManager.saveSession(session())
+        auth.setSessionStatus(SupabaseSessionStatus.RefreshFailure(offline))
+    }
+
+    private fun deleteUserAccount(client: SupabaseClient): DeleteUserAccountUseCase = DeleteUserAccountUseCase(
+        authRepository = DefaultAuthRepository(client),
+        backupEraser = DefaultBackupEraser(client),
+        backupMetadataStore = metadata,
+        remoteWriteMutex = RemoteWriteMutex(),
+        logger = SilentDiagnosticsLogger,
+    )
 
     @OptIn(SupabaseExperimental::class)
     private suspend fun clientRequiringSession(
+        isRequiredByTheLibrary: Boolean = true,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): SupabaseClient = createSupabaseClient(
         supabaseUrl = "https://project.supabase.co",
@@ -159,9 +181,9 @@ class DefaultAuthRepositoryDeleteAccountTest {
     ) {
         httpEngine = MockEngine { request -> handler(request) }
         install(Auth) { minimalConfig() }
-        install(Postgrest) { requireValidSession = true }
+        install(Postgrest) { requireValidSession = isRequiredByTheLibrary }
         install(Storage) {
-            requireValidSession = true
+            requireValidSession = isRequiredByTheLibrary
             resumable { cache = MemoryResumableCache() }
         }
     }.settled()
@@ -200,13 +222,20 @@ class DefaultAuthRepositoryDeleteAccountTest {
         refreshToken = "refresh-token",
         expiresIn = 3600L,
         tokenType = "bearer",
-        user = UserInfo(id = "user-1", aud = "authenticated", email = "user@example.com"),
+        user = UserInfo(id = USER_ID, aud = "authenticated", email = "user@example.com"),
     )
 
     private companion object {
+
+        const val USER_ID: String = "user-1"
+        const val DISCLOSED_AT: Long = 1_786_000_000_000L
 
         const val RPC_PATH = "/rest/v1/rpc/delete_account"
         const val LOGOUT_PATH = "/auth/v1/logout"
         const val RPC_FAILURE_BODY = """{"code":"XX000","message":"delete_account failed"}"""
     }
+}
+
+private object SilentDiagnosticsLogger : DiagnosticsLogger {
+    override fun warn(message: String, throwable: Throwable?) = Unit
 }
