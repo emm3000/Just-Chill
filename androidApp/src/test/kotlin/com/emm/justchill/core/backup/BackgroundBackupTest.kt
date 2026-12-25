@@ -375,9 +375,9 @@ private val DEADLOCK_GUARD: Duration = 30.seconds
 private val FIRST_FRAME: Duration = 200.milliseconds
 private val REFRESH_DURATION: Duration = 200.milliseconds
 private val ACCOUNT = AuthUser(userId = USER_ID, email = "user@example.com")
-private const val RATE_LIMITED =
+private const val RATE_LIMITED: String =
     """{"code":429,"error_code":"over_request_rate_limit","msg":"Request rate limit reached"}"""
-private const val REFRESH_TOKEN_NOT_FOUND =
+private const val REFRESH_TOKEN_NOT_FOUND: String =
     """{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"}"""
 private const val REFRESHED_TOKEN = "refreshed-access-token"
 private const val REFRESHED_SESSION =
