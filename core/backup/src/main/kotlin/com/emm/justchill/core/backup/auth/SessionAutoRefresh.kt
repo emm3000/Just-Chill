@@ -3,7 +3,9 @@ package com.emm.justchill.core.backup.auth
 import com.emm.justchill.core.backup.shared.ioDispatcher
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.status.SessionSource
 import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.UserSession
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
@@ -36,9 +38,18 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
     }
 
     private suspend fun loadSession() {
+        signInWhileTheTokenIsLive()
         val isSessionStored: Boolean = withContext(ioDispatcher) { auth.loadFromStorage() }
         if (!isSessionStored && auth.sessionStatus.value is SessionStatus.Initializing) {
             auth.setSessionStatus(SessionStatus.NotAuthenticated())
+        }
+    }
+
+    private suspend fun signInWhileTheTokenIsLive() {
+        if (auth.sessionStatus.value !is SessionStatus.Initializing) return
+        val stored: UserSession = withContext(ioDispatcher) { auth.sessionManager.storedSessionOrNull() } ?: return
+        if (stored.expiresAt > clock.now() && auth.sessionStatus.value is SessionStatus.Initializing) {
+            auth.setSessionStatus(SessionStatus.Authenticated(stored, SessionSource.Storage))
         }
     }
 

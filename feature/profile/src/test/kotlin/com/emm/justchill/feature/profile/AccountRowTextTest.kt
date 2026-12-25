@@ -10,9 +10,13 @@ class AccountRowTextTest {
     @Test
     fun `the sign-in row shows only with the backup on and no session`() {
         assertTrue(ProfileUiState(isCloudBackupAvailable = true, session = SessionUiState.SignedOut).showsSignInRow)
-        assertTrue(ProfileUiState(isCloudBackupAvailable = true, session = SessionUiState.Initializing).showsSignInRow)
         assertFalse(signedInProfile.copy(isCloudBackupAvailable = true).showsSignInRow)
         assertFalse(ProfileUiState(isCloudBackupAvailable = false, session = SessionUiState.SignedOut).showsSignInRow)
+    }
+
+    @Test
+    fun `a session that is still loading is not asked to sign in`() {
+        assertFalse(ProfileUiState(isCloudBackupAvailable = true, session = SessionUiState.Initializing).showsSignInRow)
     }
 
     @Test

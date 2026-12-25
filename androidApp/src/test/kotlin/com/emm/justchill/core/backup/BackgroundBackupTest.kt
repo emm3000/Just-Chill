@@ -97,6 +97,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import com.emm.justchill.core.domain.auth.SessionStatus as DomainSessionStatus
@@ -269,6 +270,46 @@ class BackgroundBackupTest {
     }
 
     @Test
+    fun `an offline cold start with a token about to expire shows the account`() = runBlocking {
+        server.isReachable = false
+
+        openAppWithSessionAboutToExpire()
+
+        assertEquals(DomainSessionStatus.Authenticated(ACCOUNT), settledAccountStatus())
+    }
+
+    @Test
+    fun `a cold start with a token about to expire and a refused refresh shows the account`() = runBlocking {
+        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
+
+        openAppWithSessionAboutToExpire()
+
+        assertEquals(DomainSessionStatus.Authenticated(ACCOUNT), settledAccountStatus())
+    }
+
+    @Test
+    fun `leaving the app with a token about to expire stops the refused refresh`() = runBlocking {
+        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
+        openAppWithSessionAboutToExpire()
+        awaitRegistrations(SESSION_OBSERVERS)
+
+        moveAppTo(Lifecycle.Event.ON_STOP)
+
+        assertFalse(client.auth.isAutoRefreshRunning)
+    }
+
+    @Test
+    fun `a token about to expire still uploads the snapshot when its refresh is refused`() = runBlocking {
+        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
+        openAppWithSessionAboutToExpire()
+        startBackup(FakeBackupRepository())
+
+        moveAppTo(Lifecycle.Event.ON_STOP)
+
+        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
+    }
+
+    @Test
     fun `a storage request with no session never leaves the phone`() = runBlocking {
         client.auth.awaitInitialization()
 
@@ -288,6 +329,12 @@ class BackgroundBackupTest {
     private suspend fun openAppWithExpiredSession() {
         sessions.saveSession(session().copy(expiresAt = Clock.System.now() - 1.hours))
         client.auth.awaitInitialization()
+        moveAppTo(Lifecycle.Event.ON_START)
+    }
+
+    private suspend fun openAppWithSessionAboutToExpire() {
+        sessions.saveSession(session().copy(expiresAt = Clock.System.now() + 5.minutes))
+        client.auth
         moveAppTo(Lifecycle.Event.ON_START)
     }
 
@@ -325,6 +372,10 @@ class BackgroundBackupTest {
         moveAppTo(Lifecycle.Event.ON_START)
         client.auth.awaitInitialization()
         client.auth.importSession(session())
+        return startBackup(ledger)
+    }
+
+    private suspend fun startBackup(ledger: BackupRepository): BackupOrchestrator {
         val orchestrator = BackupOrchestrator(
             backupRepository = ledger,
             uploader = DefaultBackupUploader(client),
@@ -341,7 +392,7 @@ class BackgroundBackupTest {
             logger = NoOpDiagnosticsLogger(),
         )
         orchestrator.start()
-        orchestrator.health.first { it.canUploadToDestination }
+        withTimeout(DEADLOCK_GUARD) { orchestrator.health.first { it.canUploadToDestination } }
         awaitRegistrations(SESSION_OBSERVERS + BACKUP_OBSERVERS)
         return orchestrator
     }
