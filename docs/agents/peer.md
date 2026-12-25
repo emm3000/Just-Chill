@@ -49,30 +49,29 @@ They are published under the folder `<n>/`, the issue number, on the one orphan 
 
 ```bash
 (
-  set -e
   export GIT_INDEX_FILE="$shots.index"
-  heads=$(git ls-remote --heads origin refs/heads/assets)
+  heads=$(git ls-remote --heads origin refs/heads/assets) || exit 1
   if [ -n "$heads" ]; then
-    git fetch origin assets
-    base=$(git rev-parse --verify origin/assets)
-    git read-tree "$base"
+    git fetch origin assets || exit 1
+    base=$(git rev-parse --verify origin/assets) || exit 1
+    git read-tree "$base" || exit 1
     parent=(-p "$base")
   else
-    git read-tree --empty
+    git read-tree --empty || exit 1
     parent=()
   fi
   for file in "$shots"/*.png; do
-    blob=$(git hash-object -w "$file")
-    git update-index --add --cacheinfo "100644,$blob,<n>/${file##*/}"
+    blob=$(git hash-object -w "$file") || exit 1
+    git update-index --add --cacheinfo "100644,$blob,<n>/${file##*/}" || exit 1
   done
-  tree=$(git write-tree)
-  commit=$(git commit-tree "$tree" "${parent[@]}" -m "chore(assets): visual check for #<n> at <short sha>")
-  rm "$GIT_INDEX_FILE"
+  tree=$(git write-tree) || exit 1
+  commit=$(git commit-tree "$tree" "${parent[@]}" -m "chore(assets): visual check for #<n> at <short sha>") || exit 1
+  rm "$GIT_INDEX_FILE" || exit 1
   git push origin "${commit:?}:refs/heads/assets"
 )
 ```
 
-- Run the block whole, in one call. The first failed step ends it with a non-zero exit before the push.
+- Run the block whole, in one call. The first failed step ends it with a non-zero exit before the push: each step carries its own `|| exit 1`, because `set -e` does nothing in the Bash tool.
 - The commit has no parent only when `git ls-remote` succeeds and prints nothing: the branch does not exist yet.
 - A rejected push means another peer appended first: run the block again.
 - `git ls-tree --name-only origin/assets <n>/` lists every file the PR body links, before you open it.
