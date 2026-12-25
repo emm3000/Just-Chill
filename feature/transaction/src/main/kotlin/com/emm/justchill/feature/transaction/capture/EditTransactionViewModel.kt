@@ -52,9 +52,6 @@ class EditTransactionViewModel(
     }
 
     override fun onIntent(intent: EditTransactionIntent) {
-        // Every interaction re-reads the date, so a screen left open overnight stops labelling
-        // yesterday's transaction "Hoy". StateFlow drops the emission when the day has not changed.
-        // Only the label moves: `date` is the transaction's own day and is never re-resolved.
         updateState { copy(today = todayFlow.today()) }
         when (intent) {
             is EditTransactionIntent.OnAmountChange -> updateState { copy(amount = intent.value) }
@@ -73,8 +70,6 @@ class EditTransactionViewModel(
         }
     }
 
-    // The schema refuses a cross-type (categoryId, type) pair; the screen always asks for the
-    // movement's own type, so this guard should never fire.
     private fun addCategoryFromOthers(category: SelectableCategory) {
         if (category.categoryType != currentState.transactionType.categoryType) return
         updateState {
@@ -83,8 +78,6 @@ class EditTransactionViewModel(
         }
     }
 
-    // The category list is cut from the catalog per type at read time, so nothing here has to
-    // clear a selection the new type cannot offer.
     private fun changeTransactionType(type: TransactionType) {
         updateState { copy(transactionType = type) }
         launchSafe(onError = { EditTransactionEffect.ShowError(it.toUserMessage()) }) { loadFrequent(type) }
@@ -130,9 +123,6 @@ class EditTransactionViewModel(
     }
 }
 
-// The hour comes from the row, never from the clock; and when the date is untouched, `date` still
-// IS `stored.occurredAt.date`, so an amount-only edit rebuilds identical bytes by construction
-// rather than through a special-cased branch.
 private fun EditTransactionUiState.toUpdate(stored: Transaction): TransactionUpdate = TransactionUpdate(
     type = transactionType,
     description = description,

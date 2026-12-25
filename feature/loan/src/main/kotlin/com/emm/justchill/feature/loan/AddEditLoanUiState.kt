@@ -19,7 +19,6 @@ data class AddEditLoanUiState(
     val isSaving: Boolean = false,
     val amountError: String? = null,
     val interestError: String? = null,
-    // null means no sheet is open (ADR 012 Decision 2).
     val openSheet: LoanFormSheet? = null,
 ) : UiState {
     val dateLabel: String get() = relativeDayLabel(pickerDate, today)

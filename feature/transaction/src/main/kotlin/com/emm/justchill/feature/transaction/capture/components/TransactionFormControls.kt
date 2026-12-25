@@ -33,8 +33,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// Both segments hold the same width so the pill keeps its size and its centre when the selection
-// moves; sizing each to its own label would shift "Ingreso"/"Gasto" sideways on every tap.
+// One width for both segments, so the pill neither resizes nor shifts when the selection moves.
 private val SignSegmentWidth: Dp = 96.dp
 
 @Composable
@@ -70,9 +69,7 @@ private fun SignSegment(label: String, selected: Boolean, onClick: () -> Unit, m
     val type = LocalEmmType.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 
-    // The target is the whole segment; the fill sits inset inside it, so a tap on the pill's edge
-    // still selects. Selection is a surface step and a weight — neither reaches TalkBack, so it
-    // is stated.
+    // The whole segment is the tap target; selected is stated because TalkBack reads neither fill nor weight.
     Box(
         modifier = modifier
             .widthIn(min = SignSegmentWidth)
@@ -111,7 +108,6 @@ private fun SignSegment(label: String, selected: Boolean, onClick: () -> Unit, m
     }
 }
 
-// The two chips share a row and not its width: a category name ("Supermercado") is the longest
-// label the form carries, an account is a bank's four letters.
+// A category name is the longest label on the form, so its chip takes the wider share of the row.
 internal const val ACCOUNT_CHIP_WEIGHT: Float = 1f
 internal const val CATEGORY_CHIP_WEIGHT: Float = 1.6f

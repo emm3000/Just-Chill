@@ -37,8 +37,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import kotlinx.datetime.LocalDate
 
-// No token: the body is weighted, so an unbounded preview measures it against zero and renders
-// empty; this bounds the frame instead.
+// No token: the body is weighted, so an unbounded preview measures it at zero and renders empty.
 private val PREVIEW_FRAME_HEIGHT: Dp = 560.dp
 
 @Composable

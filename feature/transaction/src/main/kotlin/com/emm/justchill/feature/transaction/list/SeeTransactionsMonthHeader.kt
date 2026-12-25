@@ -67,8 +67,7 @@ internal fun MonthHeader(
     }
 }
 
-// The chevron marks a sheet, not a pushed screen (ADR 022): the eyebrow row is the one door into
-// the month picker, so it keeps the affordance the row-chevron rule reserves for navigation.
+// The chevron marks a sheet, not a pushed screen (ADR 022).
 @Composable
 private fun MonthEyebrowRow(month: YearMonth, currentYear: Int, onIntent: (SeeTransactionsIntent) -> Unit) {
     val colors: EmmColors = LocalEmmColors.current

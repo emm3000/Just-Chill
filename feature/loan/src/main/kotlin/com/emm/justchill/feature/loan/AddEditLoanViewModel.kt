@@ -31,15 +31,12 @@ class AddEditLoanViewModel(
     private val createLoan: CreateLoanUseCase,
     private val updateLoan: UpdateLoanUseCase,
     private val todayFlow: TodayFlow,
-    // Only the hour a loan is stamped with comes from these; the day is TodayFlow's answer.
     private val clock: Clock,
     private val zone: TimeZone,
 ) : MviViewModel<AddEditLoanUiState, AddEditLoanIntent, AddEditLoanEffect>(
     AddEditLoanUiState(today = todayFlow.today(), isEdit = loanId != null),
 ) {
 
-    // Set by loadLoan on the edit path; save() reuses its time-of-day so an edit never rewrites
-    // lentAt to "now", which loansWithBalance and balancesByPerson both order and pick by.
     private var loadedLentAt: LocalDateTime? = null
 
     private var allPersonNames: List<String> = emptyList()

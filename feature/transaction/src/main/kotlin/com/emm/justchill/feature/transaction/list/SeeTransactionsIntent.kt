@@ -11,7 +11,6 @@ sealed interface SeeTransactionsIntent : UiIntent {
     data object OnClearCategoryFilter : SeeTransactionsIntent
     data object OnClearFilters : SeeTransactionsIntent
 
-    // Grouped for the same CyclomaticComplexMethod reason as LoanDetailIntent.PaymentFormIntent.
     sealed interface ScreenChromeIntent : SeeTransactionsIntent {
         data object OnFilterSheetRequested : ScreenChromeIntent
         data object OnFilterSheetDismissed : ScreenChromeIntent

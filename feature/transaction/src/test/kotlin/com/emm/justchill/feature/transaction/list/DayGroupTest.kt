@@ -10,8 +10,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-// Every date here is fixed, including the reference "today" — it is an input to DayGroup, not an
-// ambient clock read, so a run that crosses midnight cannot change any answer below.
 class DayGroupTest {
 
     private val today = LocalDate(2026, 8, 10)

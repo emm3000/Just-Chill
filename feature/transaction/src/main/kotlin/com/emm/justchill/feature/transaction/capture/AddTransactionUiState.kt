@@ -29,7 +29,6 @@ data class FrequentUsage(
 
 data class AddTransactionUiState(
     val today: LocalDate,
-    // null is not "no date" — it is the day this gets saved on, staying unresolved until save.
     val date: LocalDate? = null,
     val amount: String = "",
     val description: String = "",
@@ -40,13 +39,8 @@ data class AddTransactionUiState(
     val lastUsedAccountId: AccountId? = null,
     val accountId: AccountId? = null,
     val categoryId: CategoryId? = null,
-    // Bridges the frame between creating a category here and the repository flow re-emitting with
-    // it. The catalog's row supersedes it by id, so this can never serve a stale copy.
     val extraCategories: List<SelectableCategory> = emptyList(),
     val frequentUsage: FrequentUsage? = null,
-    // nav3 disposes and recreates this screen's composition on events the ViewModel survives —
-    // rotation, and popping back from CategoryRoute in particular — which re-sends the same
-    // preselect. Only the first registration may act; every repeat is a no-op.
     val preselectConsumed: Boolean = false,
     val openSheet: TransactionSheet? = null,
     val monthSpend: MonthSpend = MonthSpend(YearMonth.of(today), Money.Zero),

@@ -3,8 +3,6 @@ package com.emm.justchill.feature.loan
 private const val BPS_PER_PERCENT_POINT = 100
 private const val PERCENT_DECIMALS = 2
 
-// Out-of-range values pass through unclamped, so the domain's own range check is the one place
-// that rejects them.
 internal fun percentTextToBps(rawText: String): Int {
     val normalized = rawText.replace(',', '.')
     val digitsAndDot = normalized.filter { it.isDigit() || it == '.' }
@@ -25,8 +23,6 @@ internal fun bpsToPercentText(bps: Int): String {
     return if (fraction == 0) whole.toString() else "$whole.${fraction.toString().padStart(PERCENT_DECIMALS, '0')}"
 }
 
-// Drops any keystroke percentTextToBps would silently discard, so the field never displays text it
-// does not parse: digits past PERCENT_DECIMALS and every decimal separator past the first.
 internal fun sanitizeInterestPercentInput(rawText: String): String {
     val builder = StringBuilder()
     var hasSeparator = false

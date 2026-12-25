@@ -7,8 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-// The date is the state, and the label is derived from it, so those two can never disagree and
-// there is nothing left for a call site to substitute.
 class TransactionDateStateTest {
 
     private val today = LocalDate(2026, Month.AUGUST, 10)
@@ -44,15 +42,12 @@ class TransactionDateStateTest {
 
     @Test
     fun add_state_reads_an_unset_day_as_Hoy_whatever_today_is() {
-        // No clock is consulted for this label, so it cannot go stale: an unset day *is* Hoy, on
-        // whichever day the transaction ends up being saved.
         assertEquals("Hoy", AddTransactionUiState(today = today).dateLabel)
         assertEquals("Hoy", AddTransactionUiState(today = LocalDate(2027, Month.JANUARY, 1)).dateLabel)
     }
 
     @Test
     fun add_state_picked_day_is_labelled_against_today() {
-        // A day the user picked is a fact and stays put; only its label moves as today does.
         val picked = AddTransactionUiState(today = today, date = today)
 
         assertEquals("Hoy", picked.dateLabel)

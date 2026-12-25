@@ -41,9 +41,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-// Every call inside MockK's `verify { }` records an expectation rather than consuming a result,
-// so IgnoredReturnValue fires here and means nothing. Suppressed per-class, not repo-wide: outside
-// a verification block, "called it and dropped the result" is still a real bug worth catching.
+// A call inside MockK's verify { } records an expectation, so its unused result is not a bug.
 @Suppress("IgnoredReturnValue")
 class AccountsViewModelTest {
 
@@ -123,8 +121,6 @@ class AccountsViewModelTest {
         assertEquals(1, rowFor(bcp).movementCount)
         assertEquals("S/\u00A00.00", rowFor(cash).net)
         assertEquals(0, rowFor(cash).movementCount)
-        // Proves the exact bounds queried, not just that some list came back and got filtered: an
-        // inverted start/end would still pass every assertion above via the mock's `any()` stub.
         val august = YearMonth(2026, Month.AUGUST)
         verify { transactionRepository.allInRange(august.startInclusiveDay(), august.endExclusiveDay()) }
     }
@@ -189,8 +185,6 @@ class AccountsViewModelTest {
         assertEquals(YearMonth(2026, Month.SEPTEMBER), viewModel.state.value.month)
         assertEquals("S/\u00A00.00", viewModel.state.value.monthSpent)
         assertEquals("S/\u00A00.00", rowFor(bcp).net)
-        // Proves the rollover re-queries rather than only relabeling the August result: a dead
-        // flatMapLatest would leave this call never made, while the assertions above still pass.
         val september = YearMonth(2026, Month.SEPTEMBER)
         verify { transactionRepository.allInRange(september.startInclusiveDay(), september.endExclusiveDay()) }
     }
@@ -278,8 +272,6 @@ class AccountsViewModelTest {
 
     @Test
     fun `no loan or abono moves an account net by one cent, however large the loans flow emits`() = runTest {
-        // ADR 010: loans are a parallel ledger. balancesByPerson() and all() are two separate flows
-        // over two different tables — a huge loans emission must leave every monthly net untouched.
         every { accountRepository.all() } returns flowOf(listOf(bcp))
         every { transactionRepository.allInRange(any(), any()) } returns flowOf(
             listOf(movement("t-1", bcp, TransactionType.Spend, 19_345L)),

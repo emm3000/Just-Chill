@@ -332,8 +332,6 @@ class LoanDetailViewModelTest {
             assertEquals(loanIdValue, insert.captured.loanId)
             assertEquals(Money(400_000L), insert.captured.amount)
             assertEquals(PaymentMethod.Transfer, insert.captured.method)
-            // The date comes from the picked value, but the time of day comes from the injected
-            // Clock/TimeZone (14:30, the fixture's fixedClock) — never from the picked date's midnight.
             assertEquals(LocalDateTime(paymentDate, LocalTime(14, 30)), insert.captured.paidAt)
             assertEquals("Abono parcial", insert.captured.note)
             assertNull(vm.state.value.payment)
@@ -425,9 +423,6 @@ class LoanDetailViewModelTest {
             coVerify(exactly = 0) { registerLoanPayment(any()) }
             assertEquals(LoanPaymentId("pay-1"), update.captured.id)
             assertEquals(Money(45_000L), update.captured.amount)
-            // The picked value only ever carries a date; the time of day comes from the loaded
-            // payment's own paidAt (09:00 in the payment() fixture), never the clock's 14:30 — an
-            // edit must not silently rewrite a real historical time to "now".
             assertEquals(LocalDateTime.parse("2026-08-05T09:00:00"), update.captured.paidAt)
             assertNull(vm.state.value.payment)
         }

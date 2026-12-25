@@ -152,9 +152,6 @@ class ReportShareFormatterTest {
 
     @Test
     fun `buildTrendsShareText signs the delta itself, since plain text has no arrow icon`() {
-        // The pill on screen gets its direction from a leading icon, so deltaText carries no
-        // glyph. Shared text has no icon to lean on: "(10 pts vs. 6 meses previos)" would not
-        // say whether the user improved or slipped.
         val worse = ReportUiState(
             month = may2026,
             trends = TrendsUiData(savingsRatePercent = 20, deltaText = "10 pts", deltaIsPositive = false),

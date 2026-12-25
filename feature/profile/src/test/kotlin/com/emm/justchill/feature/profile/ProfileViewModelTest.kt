@@ -68,8 +68,7 @@ class ProfileViewModelTest {
     private val backingUpFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
     private val backupEvents: MutableSharedFlow<BackupEvent> = MutableSharedFlow<BackupEvent>(extraBufferCapacity = 4)
 
-    // Disclosed: this suite is about the ops, and an undisclosed destination refuses every one of
-    // the manual taps below. The gate has its own tests.
+    // Disclosed, because an undisclosed destination refuses every manual tap in this suite.
     private val healthFlow: MutableStateFlow<BackupHealth> = MutableStateFlow(
         BackupHealth.None.copy(canUploadToDestination = true),
     )

@@ -72,7 +72,7 @@ class AddEditLoanViewModelTest {
     private val createLoan = mockk<CreateLoanUseCase>(relaxed = true)
     private val updateLoan = mockk<UpdateLoanUseCase>(relaxed = true)
 
-    // Recorded on 4 March 2026 at 09:15:33 — a time the fixed clock (14:30) never produces.
+    // 09:15:33 is a time the fixed clock (14:30) never produces.
     private val marchDay = LocalDate(2026, Month.MARCH, 4)
     private val marchLentAt = LocalDateTime(marchDay, LocalTime(9, 15, 33))
 

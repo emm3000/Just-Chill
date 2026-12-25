@@ -26,8 +26,6 @@ data class EditTransactionUiState(
     val catalog: Catalog = Catalog.Loading,
     val accountId: AccountId? = null,
     val categoryId: CategoryId? = null,
-    // Bridges the frame between creating a category here and the repository flow re-emitting with
-    // it. The catalog's row supersedes it by id, so this can never serve a stale copy.
     val extraCategories: List<SelectableCategory> = emptyList(),
     val frequentCategoryIds: List<String> = emptyList(),
     val openSheet: TransactionSheet? = null,
@@ -52,8 +50,6 @@ data class EditTransactionUiState(
 
     val accountSelected: Account? get() = accounts.find { it.accountId == accountId }
 
-    // "Uncategorized" is a choice, so there is no fall back to the first row. The stored id is the
-    // second candidate rather than the first: a pick of the current type always wins.
     val categorySelected: SelectableCategory?
         get() = categories.find { it.categoryId == categoryId }
             ?: categories.find { it.categoryId == original?.categoryId }
@@ -73,14 +69,10 @@ data class EditTransactionUiState(
                 description != stored.description ||
                 date != stored.occurredAt.date ||
                 transactionType != stored.type ||
-                // An unresolvable account leaves accountSelected null, which reads as an edit
-                // here but is held shut by missingField; the category has no such second guard.
                 accountSelected?.accountId != stored.accountId ||
                 categoryEdited(stored.categoryId)
         }
 
-    // Compares the RESOLVED selection: a stored category the catalog can no longer offer is not an
-    // edit the user made, or the CTA would be armed the moment such a screen opens.
     private fun categoryEdited(storedId: CategoryId?): Boolean = when {
         storedId == null -> categorySelected != null
         categories.none { it.categoryId == storedId } -> false

@@ -30,11 +30,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-/**
- * Always mounted, however empty the ledger is: this row is the only door to the ledger, the one
- * caller of the feature's `onOpenLoans` callback, and gating a feature's entry point on that
- * feature already having data leaves it unreachable.
- */
+// Mounted even with an empty ledger: gated on having loans, this door could never lead to the first one.
 @Composable
 internal fun LoansSection(totalOwed: String, totalOwedIsPositive: Boolean, people: List<String>, onClick: () -> Unit) {
     val colors = LocalEmmColors.current
@@ -92,10 +88,6 @@ internal fun LoansSection(totalOwed: String, totalOwedIsPositive: Boolean, peopl
     }
 }
 
-/**
- * The total's own sign is what matters, not [people]'s emptiness — two balances can offset to a
- * zero total while the debtor still names someone.
- */
 internal fun loansTotalTone(totalOwedIsPositive: Boolean): AmountTone =
     if (totalOwedIsPositive) AmountTone.Pos else AmountTone.Mute
 

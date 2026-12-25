@@ -1,12 +1,20 @@
 package com.emm.justchill.feature.transaction.capture
 
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.transaction.Transaction
+import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.date.dateShortcutsOf
 import com.emm.justchill.core.presentation.transaction.Catalog
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class EditTransactionUiStateTest {
 
@@ -31,6 +39,24 @@ class EditTransactionUiStateTest {
         val state: EditTransactionUiState = stateWithFrequent(emptyList()).copy(description = "Mercado del lunes")
 
         assertEquals("Mercado del lunes", state.note)
+    }
+
+    @Test
+    fun `an account the catalog cannot resolve keeps save disabled`() {
+        val day = LocalDate(2026, Month.AUGUST, 10)
+        val stored = Transaction(
+            transactionId = TransactionId("tx-1"),
+            type = TransactionType.Spend,
+            amount = Money(8_000L),
+            description = "",
+            occurredAt = LocalDateTime(day, LocalTime(9, 15)),
+            accountId = AccountId("deleted"),
+            categoryId = null,
+        )
+        val state: EditTransactionUiState = stateWithFrequent(emptyList())
+            .copy(original = stored, amount = "8000", accountId = stored.accountId)
+
+        assertFalse(state.isEnabled)
     }
 
     private fun stateWithFrequent(categoryIds: List<String>): EditTransactionUiState = EditTransactionUiState(

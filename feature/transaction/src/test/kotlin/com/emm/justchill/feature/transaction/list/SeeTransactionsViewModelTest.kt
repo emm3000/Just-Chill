@@ -123,8 +123,6 @@ class SeeTransactionsViewModelTest {
 
     @Test
     fun `the initial month is the month of the date todayFlow reports`() = runTest(testDispatcher) {
-        // The initial month and its first range query come from todayFlow's date, not from a
-        // clock the ViewModel reads for itself.
         val august = YearMonth(2026, Month.AUGUST)
         val september = YearMonth(2026, Month.SEPTEMBER)
         stubRange(august, flowOf(emptyList()))
@@ -170,8 +168,7 @@ class SeeTransactionsViewModelTest {
 
         vm.onIntent(SeeTransactionsIntent.OnMonthSelected(currentMonth.next()))
 
-        // No advanceUntilIdle on purpose: nothing has been collected and no query has answered,
-        // yet the month the user picked must already be reflected in the eyebrow's label.
+        // No advanceUntilIdle: the label must move before any query answers.
         assertEquals(currentMonth.next(), vm.state.value.month)
     }
 
@@ -285,7 +282,6 @@ class SeeTransactionsViewModelTest {
             advanceUntilIdle()
 
             verify { transactionRepository.searchWithCategory(TransactionFilter(query = "café")) }
-            // flatMapLatest switched away: the range query ran only for the initial subscription.
             verify(exactly = 1) { transactionRepository.fetchAllWithCategoryInRange(any(), any()) }
         }
 
@@ -473,8 +469,7 @@ class SeeTransactionsViewModelTest {
 
     @Test
     fun `sheet items rank by the usage counts map, not by folding transactions`() = runTest(testDispatcher) {
-        // Names are alphabetical in id order here, so an alphabetical sort would answer a, b, c —
-        // only a usage-ranked sort answers b, c, a.
+        // Names are alphabetical in id order, so only a usage-ranked sort answers b, c, a.
         categoriesFlow.value = listOf(category("cat-a"), category("cat-b"), category("cat-c"))
         usageCountsFlow.value = mapOf(CategoryId("cat-b") to 5, CategoryId("cat-c") to 2)
         val vm: SeeTransactionsViewModel = buildViewModel()
@@ -486,8 +481,7 @@ class SeeTransactionsViewModelTest {
 
     @Test
     fun `categories tied on usage fall back to their name, ascending`() = runTest(testDispatcher) {
-        // Emission order is Zapatos, Almuerzo, Mercado: a sort on usage alone would leave the tied
-        // pair in that order. Only the name tiebreak puts Almuerzo before Zapatos.
+        // Zapatos is emitted first, so only the name tiebreak puts Almuerzo before it.
         categoriesFlow.value = listOf(
             category("cat-1", name = "Zapatos"),
             category("cat-2", name = "Almuerzo"),
@@ -506,8 +500,6 @@ class SeeTransactionsViewModelTest {
 
     @Test
     fun `a category nobody has used yet is still offered in the sheet`() = runTest(testDispatcher) {
-        // Ranking must reorder the list, never shorten it: a brand-new category has no usage row
-        // at all, and dropping it would make it unreachable from the only filter entry point.
         categoriesFlow.value = listOf(category("used"), category("never-used"))
         usageCountsFlow.value = mapOf(CategoryId("used") to 3)
         val vm: SeeTransactionsViewModel = buildViewModel()
@@ -587,8 +579,7 @@ class SeeTransactionsViewModelTest {
 
     @Test
     fun `OnCategoryToggled twice with same id toggles off and returns to month mode`() = runTest(testDispatcher) {
-        // The category must exist, or the deleted-category auto-reset clears the filter
-        // between the two toggles and the second one re-activates instead of toggling off.
+        // Without the category in the catalog, the deleted-category reset clears the filter between the toggles.
         categoriesFlow.value = listOf(category("cat-1"))
         val vm: SeeTransactionsViewModel = buildViewModel()
         advanceUntilIdle()
@@ -598,7 +589,6 @@ class SeeTransactionsViewModelTest {
         vm.onIntent(SeeTransactionsIntent.OnCategoryToggled("cat-1"))
         advanceUntilIdle()
 
-        // An empty filter re-subscribes the month window instead of searching — that's the second call.
         verify(exactly = 2) { transactionRepository.fetchAllWithCategoryInRange(any(), any()) }
     }
 

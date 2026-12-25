@@ -27,9 +27,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-// Nine independent dependencies, each already minimal: Clock/TimeZone are kept separate because the
-// graph binds them by identity (AppGraphKoinTest), and folding either into a holder would lose that
-// identity check, not the count.
+// Nine minimal dependencies: a holder for Clock and TimeZone would hide both from AppGraphKoinTest's identity check.
 @Suppress("LongParameterList")
 class LoanDetailViewModel(
     private val loanId: String,
@@ -43,13 +41,8 @@ class LoanDetailViewModel(
     private val zone: TimeZone,
 ) : MviViewModel<LoanDetailUiState, LoanDetailIntent, LoanDetailEffect>(LoanDetailUiState()) {
 
-    // `byId` re-emits null for this ViewModel's own soft delete, so the delete path and the
-    // vanished-loan path both reach the same exit; only the first one may pop the back stack.
     private var hasExited = false
 
-    // The domain models behind `state.summary`/`state.payments`, kept for OnEditPaymentClick to
-    // prefill the form and compute its amount ceiling — LoanSummaryUi/LoanPaymentRowUi only carry
-    // already-formatted display strings, and Compose must not do money arithmetic on those.
     private var loadedLoan: Loan? = null
     private var loadedPayments: List<LoanPayment> = emptyList()
 
@@ -71,8 +64,7 @@ class LoanDetailViewModel(
                     copy(
                         summary = nextSummary,
                         payments = payments.toUi(),
-                        // An open form's cap follows what is left — except mid-save, where the
-                        // write's own re-emission would lower it under an abono that is winning.
+                        // Mid-save, the write's own re-emission would lower the cap under the abono being saved.
                         payment = payment?.let { form -> if (form.isSaving) form else form.withCap() },
                     )
                 }
@@ -201,8 +193,6 @@ class LoanDetailViewModel(
         updateState { copy(pendingDeletePaymentId = null, isDeletingPayment = false) }
     }
 
-    // Left open on failure, unlike confirmDeletePayment: the form still holds a typed amount worth
-    // fixing, where the delete dialog has nothing left to edit.
     private fun confirmPayment() = launchSafe(
         onError = { e ->
             updateState { copy(payment = payment?.copy(isSaving = false)) }
@@ -225,9 +215,6 @@ class LoanDetailViewModel(
                 ),
             )
         } else {
-            // Preserves the edited payment's original time-of-day: the date picker only ever
-            // offers a date, and `loan_payments.byLoan` is `ORDER BY paidAt DESC`, so stamping
-            // "now" here would silently reorder the abono list on every edit.
             val timeOfDay = form.originalPaidAt?.time ?: clock.now().toLocalDateTime(zone).time
             updateLoanPayment(
                 LoanPaymentUpdate(

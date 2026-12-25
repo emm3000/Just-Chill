@@ -34,8 +34,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// Items rather than a composable: the detail screen owns the only scroll, so the abonos cannot
-// carry a lazy list of their own without nesting one inside it.
+// Items, not a composable: the detail screen owns the only scroll, and a lazy list cannot nest inside it.
 internal fun LazyListScope.loanPaymentItems(
     payments: List<LoanPaymentRowUi>,
     onEditClick: (String) -> Unit,
@@ -138,7 +137,6 @@ private fun LoanPaymentsEmptyState(modifier: Modifier = Modifier) {
     }
 }
 
-// No token: an arbitrary preview-frame height with no relation to any measured screen element.
 private val PREVIEW_FRAME_HEIGHT: Dp = 240.dp
 
 private val previewLoanPayments = listOf(

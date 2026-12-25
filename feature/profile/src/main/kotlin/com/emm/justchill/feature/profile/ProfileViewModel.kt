@@ -150,8 +150,6 @@ class ProfileViewModel(
         }
     }
 
-    // Not a backup cycle: a failure is a Notify like every other backup failure, never a ShowError,
-    // which would read as expired credentials.
     private fun verifyBackup() {
         val refusal: ProfileMessage? = when {
             currentState.op != ProfileOp.None -> ProfileMessage.OperationInProgress
@@ -170,8 +168,6 @@ class ProfileViewModel(
         }
     }
 
-    // The disclosure is written regardless of op, so the user's acknowledgement is never lost; only
-    // the follow-on cycle is gated.
     private fun acknowledgeBackupDestination() {
         backupController.acknowledgeDestination(requestCycle = currentState.op == ProfileOp.None)
     }
@@ -312,9 +308,6 @@ private suspend fun resolveBackupRow(
     return when {
         sessionUiState !is SessionUiState.SignedIn -> BackupRowUi.NeedsAccount
 
-        // Above BackingUp for the same reason NeedsAccount is: the orchestrator raises isBackingUp
-        // for the whole cycle, including the one that is about to refuse, so ranking it lower would
-        // flash "Respaldando…" over a device that is uploading nothing.
         !health.canUploadToDestination -> BackupRowUi.DisclosurePending
 
         backingUp -> BackupRowUi.BackingUp

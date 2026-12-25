@@ -13,7 +13,6 @@ class LoanPaymentFormUiTest {
         assertNull(paymentForm("5000").amountError)
     }
 
-    // The domain admits the abono that settles the loan exactly, so the CTA has to as well.
     @Test fun an_amount_that_settles_what_remains_exactly_is_savable() {
         assertTrue(paymentForm("16000").isSaveEnabled)
         assertNull(paymentForm("16000").amountError)
@@ -34,8 +33,6 @@ class LoanPaymentFormUiTest {
         assertNull(paymentForm("000").amountError)
     }
 
-    // Neither can be produced through sanitizeCentsInput, and neither is an amount, so the form
-    // refuses both without claiming they are over the cap — it cannot know that.
     @Test fun an_amount_too_long_for_Long_is_not_savable_and_claims_nothing_about_the_cap() {
         assertFalse(paymentForm("9".repeat(25)).isSaveEnabled)
         assertNull(paymentForm("9".repeat(25)).amountError)
