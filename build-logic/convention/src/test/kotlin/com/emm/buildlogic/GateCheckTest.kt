@@ -18,17 +18,23 @@ class GateCheckTest {
         get() = ConventionPluginFixture(temporaryFolder.root)
 
     @Test
-    fun `every edge ADR 015 and ADR 024 allow passes the boundary check`() {
+    fun `every edge ADR 015 and ADR 025 allow passes the boundary check`() {
         val modules: Map<String, String> = mapOf(
-            ":androidApp" to module(":shared", ":feature:loan", ":core:ui", ":core:presentation", ":core:domain"),
-            ":shared" to module(":feature:loan", ":core:backup", ":core:database", ":core:presentation", ":core:domain"),
+            ":androidApp" to module(
+                ":feature:loan",
+                ":core:backup",
+                ":core:database",
+                ":core:ui",
+                ":core:presentation",
+                ":core:domain",
+            ),
             ":core:backup" to module(":core:domain"),
             ":core:database" to module(":core:domain"),
             ":feature:loan" to module(":core:domain", ":core:presentation", ":core:ui"),
             ":core:ui" to module(":core:domain", ":core:presentation"),
             ":core:presentation" to module(":core:domain"),
-            ":core:domain" to module(),
-            ":core:testing" to module(":core:domain"),
+            ":core:domain" to jvmModule(),
+            ":core:testing" to jvmModule(":core:domain"),
         )
 
         val result: BuildResult = fixture.check(task = BOUNDARY_TASK, modules = modules)
@@ -55,7 +61,7 @@ class GateCheckTest {
             task = ":core:ui:$BOUNDARY_TASK",
             modules = mapOf(
                 ":core:ui" to module(":core:testing"),
-                ":core:testing" to module(),
+                ":core:testing" to jvmModule(),
             ),
         )
 
@@ -89,14 +95,19 @@ class GateCheckTest {
     }
 
     @Test
-    fun `a feature that takes the fixtures module as a test dependency passes the boundary check`() {
-        fixture.check(
+    fun `a feature that takes the fixtures module in its host and instrumented tests passes the boundary check`() {
+        val result: BuildResult = fixture.check(
             task = ":feature:loan:$BOUNDARY_TASK",
             modules = mapOf(
-                ":feature:loan" to module(testDependencies = arrayOf(":core:testing")),
-                ":core:testing" to module(),
+                ":feature:loan" to module(
+                    testDependencies = arrayOf(":core:testing"),
+                    instrumentedTestDependencies = arrayOf(":core:testing"),
+                ),
+                ":core:testing" to jvmModule(),
             ),
         )
+
+        assertSucceeded(result, ":feature:loan:$BOUNDARY_TASK")
     }
 
     @Test
@@ -105,33 +116,7 @@ class GateCheckTest {
             task = ":feature:loan:$BOUNDARY_TASK",
             modules = mapOf(
                 ":feature:loan" to module(":core:testing"),
-                ":core:testing" to module(),
-            ),
-        )
-
-        assertTrue(output.contains(":feature:loan depends on :core:testing"), output)
-    }
-
-    @Test
-    fun `a kmp feature that takes the fixtures module on its test source sets passes the boundary check`() {
-        val result: BuildResult = fixture.check(
-            task = ":feature:loan:$BOUNDARY_TASK",
-            modules = mapOf(
-                ":feature:loan" to kmpModule(KMP_TEST_SOURCE_SETS.associateWith { ":core:testing" }),
-                ":core:testing" to module(),
-            ),
-        )
-
-        assertSucceeded(result, ":feature:loan:$BOUNDARY_TASK")
-    }
-
-    @Test
-    fun `a kmp feature that ships the fixtures module from common main fails the boundary check`() {
-        val output: String = fixture.checkAndFail(
-            task = ":feature:loan:$BOUNDARY_TASK",
-            modules = mapOf(
-                ":feature:loan" to kmpModule(mapOf("commonMain" to ":core:testing")),
-                ":core:testing" to module(),
+                ":core:testing" to jvmModule(),
             ),
         )
 
@@ -155,40 +140,10 @@ class GateCheckTest {
     fun `a module outside the three families fails the boundary check`() {
         val output: String = fixture.checkAndFail(
             task = ":legacy:$BOUNDARY_TASK",
-            modules = mapOf(":legacy" to module(":core:domain"), ":core:domain" to module()),
+            modules = mapOf(":legacy" to module(":core:domain"), ":core:domain" to jvmModule()),
         )
 
-        assertTrue(output.contains(":legacy is neither :androidApp, :shared nor a :core: or :feature: module"), output)
-    }
-
-    @Test
-    fun `the shared umbrella that depends on the app fails the boundary check`() {
-        val output: String = fixture.checkAndFail(
-            task = ":shared:$BOUNDARY_TASK",
-            modules = mapOf(":shared" to module(":androidApp"), ":androidApp" to module()),
-        )
-
-        assertTrue(output.contains(":shared depends on :androidApp"), output)
-    }
-
-    @Test
-    fun `the shared umbrella that depends on core ui fails the boundary check`() {
-        val output: String = fixture.checkAndFail(
-            task = ":shared:$BOUNDARY_TASK",
-            modules = mapOf(":shared" to module(":core:ui"), ":core:ui" to module()),
-        )
-
-        assertTrue(output.contains(":shared depends on :core:ui"), output)
-    }
-
-    @Test
-    fun `the shared umbrella that ships the fixtures module in production fails the boundary check`() {
-        val output: String = fixture.checkAndFail(
-            task = ":shared:$BOUNDARY_TASK",
-            modules = mapOf(":shared" to module(":core:testing"), ":core:testing" to module()),
-        )
-
-        assertTrue(output.contains(":shared depends on :core:testing"), output)
+        assertTrue(output.contains(":legacy is neither :androidApp nor a :core: or :feature: module"), output)
     }
 
     @Test
@@ -198,27 +153,24 @@ class GateCheckTest {
             modules = mapOf(":core:domain" to """plugins { id("justchill.android.library") }"""),
         )
 
-        assertTrue(output.contains(":core:domain applies an Android plugin"), output)
+        assertTrue(output.contains(":core:domain does not apply justchill.jvm.library"), output)
     }
 
     @Test
-    fun `kotlin's swiftpm lockfile configuration listing every kmp module passes the boundary check`() {
-        val result: BuildResult = fixture.check(
+    fun `core domain without the jvm library plugin fails the boundary check`() {
+        val output: String = fixture.checkAndFail(
             task = ":core:domain:$BOUNDARY_TASK",
-            modules = mapOf(
-                ":core:domain" to kmpModule(emptyMap()),
-                ":core:testing" to kmpModule(mapOf("commonMain" to ":core:domain")),
-            ),
+            modules = mapOf(":core:domain" to """plugins { id("justchill.quality.gate") }"""),
         )
 
-        assertSucceeded(result, ":core:domain:$BOUNDARY_TASK")
+        assertTrue(output.contains(":core:domain does not apply justchill.jvm.library"), output)
     }
 
     @Test
     fun `core domain that depends on another module fails the boundary check`() {
         val output: String = fixture.checkAndFail(
             task = ":core:domain:$BOUNDARY_TASK",
-            modules = mapOf(":core:domain" to module(":core:testing"), ":core:testing" to module()),
+            modules = mapOf(":core:domain" to jvmModule(":core:testing"), ":core:testing" to jvmModule()),
         )
 
         assertTrue(output.contains(":core:domain depends on :core:testing"), output)
@@ -228,7 +180,7 @@ class GateCheckTest {
     fun `core domain on the jvm library plugin passes the boundary check`() {
         val result: BuildResult = fixture.check(
             task = ":core:domain:$BOUNDARY_TASK",
-            modules = mapOf(":core:domain" to """plugins { id("justchill.jvm.library") }"""),
+            modules = mapOf(":core:domain" to jvmModule()),
         )
 
         assertSucceeded(result, ":core:domain:$BOUNDARY_TASK")
@@ -271,14 +223,14 @@ class GateCheckTest {
     }
 
     @Test
-    fun `a common main ViewModel of a kmp feature that imports compose fails the compose check`() {
+    fun `a ViewModel that imports compose fails the compose check`() {
         val output: String = fixture.checkAndFail(
             task = ":feature:loan:$COMPOSE_TASK",
-            modules = KMP_FEATURE_MODULES,
-            sources = mapOf(COMMON_VIEW_MODEL_PATH to COMPOSE_VIEW_MODEL_SOURCE),
+            modules = mapOf(":feature:loan" to module()),
+            sources = mapOf("feature/loan/src/main/kotlin/LoanViewModel.kt" to COMPOSE_VIEW_MODEL_SOURCE),
         )
 
-        assertTrue(output.contains("src/commonMain/kotlin/LoanViewModel.kt"), output)
+        assertTrue(output.contains("src/main/kotlin/LoanViewModel.kt"), output)
     }
 
     @Test
@@ -394,28 +346,10 @@ class GateCheckTest {
     }
 
     @Test
-    fun `a kmp module whose migration shipped no snapshot fails the snapshot check`() {
-        val migrations: Map<String, String> = (0..5).associate { version ->
-            "$MIGRATION_DIRECTORY/$version.sqm" to MIGRATION_SOURCE
-        }
-        val surviving: Map<String, String> = (3..5).associate { version ->
-            "$SNAPSHOT_DIRECTORY/$version.db" to SNAPSHOT_SOURCE
-        }
-
-        val output: String = fixture.checkAndFail(
-            task = ":core:database:$SNAPSHOT_TASK",
-            modules = mapOf(":core:database" to kmpModule(emptyMap(), snapshotFloor = 3)),
-            sources = migrations + surviving,
-        )
-
-        assertTrue(output.contains("5.sqm has no snapshot 6.db"), output)
-    }
-
-    @Test
     fun `a module that pins a floor and has no schema files fails the snapshot check`() {
         val output: String = fixture.checkAndFail(
             task = ":core:database:$SNAPSHOT_TASK",
-            modules = mapOf(":core:database" to kmpModule(emptyMap(), snapshotFloor = 3)),
+            modules = mapOf(":core:database" to module(snapshotFloor = 3)),
         )
 
         assertTrue(output.contains(MISSING_SCHEMA), output)
@@ -427,7 +361,7 @@ class GateCheckTest {
 
         val output: String = fixture.checkAndFail(
             task = ":core:database:$SNAPSHOT_TASK",
-            modules = mapOf(":core:database" to kmpModule(emptyMap(), snapshotFloor = 3)),
+            modules = mapOf(":core:database" to module(snapshotFloor = 3)),
         )
 
         assertTrue(output.contains(MISSING_SCHEMA), output)
@@ -545,27 +479,15 @@ class GateCheckTest {
     }
 
     @Test
-    fun `a value class declared by a test fixture alone passes the lazy key check`() {
+    fun `a value class declared by the host and instrumented fixtures alone passes the lazy key check`() {
         val result: BuildResult = fixture.check(
             task = ":feature:loan:$LAZY_KEY_TASK",
             modules = mapOf(":feature:loan" to module()),
             sources = mapOf(
                 "feature/loan/src/test/kotlin/LoanFixtures.kt" to TYPED_ID_FIXTURE,
+                "feature/loan/src/androidTest/kotlin/LoanFixtures.kt" to TYPED_ID_FIXTURE,
                 "feature/loan/src/main/kotlin/PersonLoansScreen.kt" to FIXTURE_NAMED_KEY,
             ),
-        )
-
-        assertSucceeded(result, ":feature:loan:$LAZY_KEY_TASK")
-    }
-
-    @Test
-    fun `a value class declared by a kmp test source set alone passes the lazy key check`() {
-        val result: BuildResult = fixture.check(
-            task = ":feature:loan:$LAZY_KEY_TASK",
-            modules = mapOf(":feature:loan" to module()),
-            sources = KMP_TEST_SOURCE_SETS.associate { sourceSet ->
-                "feature/loan/src/$sourceSet/kotlin/LoanFixtures.kt" to TYPED_ID_FIXTURE
-            } + mapOf("feature/loan/src/commonMain/kotlin/PersonLoansScreen.kt" to FIXTURE_NAMED_KEY),
         )
 
         assertSucceeded(result, ":feature:loan:$LAZY_KEY_TASK")
@@ -578,45 +500,28 @@ class GateCheckTest {
     private fun module(
         vararg dependencies: String,
         testDependencies: Array<String> = emptyArray(),
+        instrumentedTestDependencies: Array<String> = emptyArray(),
         snapshotFloor: Int? = null,
     ): String = buildString {
-        appendLine("""plugins { id("justchill.jvm.library") }""")
+        appendLine("""plugins { id("justchill.android.library") }""")
         if (snapshotFloor != null) {
             appendLine("sqlDelightSnapshots { floor.set($snapshotFloor) }")
         }
-        if (dependencies.isNotEmpty() || testDependencies.isNotEmpty()) {
-            appendLine("dependencies {")
-            dependencies.forEach { appendLine("""    implementation(project("$it"))""") }
-            testDependencies.forEach { appendLine("""    testImplementation(project("$it"))""") }
-            appendLine("}")
-        }
+        appendLine("dependencies {")
+        dependencies.forEach { appendLine("""    implementation(project("$it"))""") }
+        testDependencies.forEach { appendLine("""    testImplementation(project("$it"))""") }
+        instrumentedTestDependencies.forEach { appendLine("""    androidTestImplementation(project("$it"))""") }
+        appendLine("}")
     }
 
-    private fun kmpModule(dependencies: Map<String, String>, snapshotFloor: Int? = null): String = buildString {
-        appendLine("""plugins { id("justchill.kmp.library") }""")
-        if (snapshotFloor != null) {
-            appendLine("sqlDelightSnapshots { floor.set($snapshotFloor) }")
-        }
-        appendLine("kotlin {")
-        appendLine("    android { withDeviceTest {} }")
-        dependencies.forEach { (sourceSet, path) ->
-            appendLine("""    sourceSets.maybeCreate("$sourceSet").dependencies { implementation(project("$path")) }""")
-        }
+    private fun jvmModule(vararg dependencies: String): String = buildString {
+        appendLine("""plugins { id("justchill.jvm.library") }""")
+        appendLine("dependencies {")
+        dependencies.forEach { appendLine("""    implementation(project("$it"))""") }
         appendLine("}")
     }
 
     private companion object {
-        val KMP_TEST_SOURCE_SETS: List<String> = listOf("commonTest", "androidHostTest", "androidDeviceTest")
-
-        val KMP_FEATURE_MODULES: Map<String, String> = mapOf(
-            ":feature:loan" to """plugins { id("justchill.kmp.feature") }""",
-            ":core:domain" to """plugins { id("justchill.kmp.library") }""",
-            ":core:presentation" to """plugins { id("justchill.kmp.library") }""",
-            ":core:ui" to "",
-            ":core:testing" to "",
-        )
-
-        const val COMMON_VIEW_MODEL_PATH: String = "feature/loan/src/commonMain/kotlin/LoanViewModel.kt"
         const val COMPOSE_VIEW_MODEL_SOURCE: String =
             "package sample\n\nimport androidx.compose.runtime.Immutable\n\n@Immutable\nclass LoanViewModel\n"
 

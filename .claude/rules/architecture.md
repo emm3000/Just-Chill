@@ -34,7 +34,7 @@ core:testing      -> core:domain
 
 `checkModuleBoundaries` fails the gate on any other edge; only `:androidApp` may depend on a feature.
 
-- `:core:domain` is pure Kotlin, a JVM module: `kotlinx-coroutines-core` and `kotlinx-datetime` only. No Android, no SQLDelight, no Supabase, no Ktor. `checkModuleBoundaries` fails an Android plugin there, and without one an `android.*` import does not compile. A `java.*` import does compile and stays out by review; `rg -n '^import (java|javax)\.' core/domain/src/main` prints nothing.
+- `:core:domain` is pure Kotlin, a JVM module: `kotlinx-coroutines-core` and `kotlinx-datetime` only. No Android, no SQLDelight, no Supabase, no Ktor. `checkModuleBoundaries` fails it on any plugin but `justchill.jvm.library`, and on that one an `android.*` import does not compile. A `java.*` import does compile and stays out by review; `rg -n '^import (java|javax)\.' core/domain/src/main` prints nothing.
 - Whatever asks "what day is it" takes an injected `Clock` **and** an injected `TimeZone`, and neither parameter carries a default: a default never blocks an explicit argument, so a test passing a fake clock also passes against the ambient one. `:androidApp`'s `core/di/SharedModule.kt` is the only place a clock or a zone enters the graph; `AppGraphKoinTest` asserts by identity that every graph-built `com.emm.` class holds the bound instances. `TodayFlow.today()` is the one way a ViewModel derives the date.
 - The modules in `:androidApp`'s `core/di/` bind interface to implementation in one place. `SnapshotStore` is bound there too, which is what keeps `:core:backup` off `:core:database`. A ViewModel takes `:core:domain` interfaces, never a SQLDelight type or a `Default*` implementation.
 - Binding them is `:androidApp`'s `core/di/` and `wiring/`; nothing else names one. The leak check is `rg -l 'Default[A-Z][A-Za-z]*(Repository|DataSource)' -g '{androidApp,feature}/**/src/**/*.kt' -g '!**/src/*[tT]est*/**' -g '!**/core/di/**' -g '!**/wiring/**' .`, run from the repo root, and it returns nothing.
@@ -90,7 +90,7 @@ Naming lives in `naming.md`. This is the flow. The base class is `mvi/MviViewMod
 
 ## A ViewModel is compose-free
 
-`checkComposeFreeViewModels` is on the gate: it fails any `*ViewModel.kt` or `*UiState.kt` in the module carrying an `import androidx.compose` line. Every module runs it, `:androidApp` included. In a feature's `commonMain` it is the only check, and it reads those two file names alone: with Android the only target, a Compose import compiles there.
+`checkComposeFreeViewModels` is on the gate: it fails any `*ViewModel.kt` or `*UiState.kt` in the module carrying an `import androidx.compose` line. Every module runs it, `:androidApp` included. In a feature it is the only check, and it reads those two file names alone: a Compose import compiles in every other file of the module.
 
 What the task cannot see, and review does, over the same files. It prints nothing:
 

@@ -2,7 +2,7 @@
 
 Accounts: the month list, create, edit, delete, and the Loan balance row that sits under them. One package, `com.emm.justchill.feature.account`, in one source set (ADR 025 Decision 7): `src/main` holds the two ViewModels, their `UiState` / `Intent` / `Effect`, `AccountMonthUi`, `accountModule`, the screens, `AccountPalette`, the `@Serializable` routes, `accountRoutes` and `accountEntries`. `checkComposeFreeViewModels` keeps Compose out of `*ViewModel.kt` and `*UiState.kt`, and out of no other file.
 
-`justchill.android.feature`, which brings `:core:domain`, `:core:presentation`, `:core:ui`, Koin, the lifecycle ViewModel, navigation3-runtime and serialization, and `:core:testing` to the tests. The build file adds one library of its own, `androidx-material-icons-extended`, for the account type glyphs, and a `compose_stability.conf` declaring `com.emm.justchill.**` stable, because the screens take `:core:presentation`'s `PersonBalanceUi`.
+`justchill.android.feature`, which brings `:core:domain`, `:core:presentation`, `:core:ui`, Koin, the lifecycle ViewModel, navigation3-runtime and serialization, and `:core:testing` to the tests. The build file adds one library of its own, `androidx-material-icons-extended`, for the account type glyphs, and a `compose_stability.conf` declaring `com.emm.justchill.**` stable, because `AccountsUiState` and `AccountMonthUi` carry `:core:domain` types (`Account`, `YearMonth`), which are unstable without it.
 
 ## DI and navigation
 

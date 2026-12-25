@@ -1,14 +1,11 @@
 package com.emm.buildlogic
 
 import com.emm.buildlogic.internal.BuildConventions
-import org.gradle.testkit.runner.BuildResult
-import org.gradle.testkit.runner.TaskOutcome
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ConventionPluginTest {
@@ -65,93 +62,6 @@ class ConventionPluginTest {
 
         assertEquals("test", report["gatedTests"])
         assertEquals(JVM_GATE_TASKS, report["gateTasks"])
-    }
-
-    @Test
-    fun `kmp library plugin targets android alone with the shared android configuration`() {
-        val report: Map<String, String> = fixture.report(listOf("justchill.kmp.library"))
-
-        assertEquals(KMP_TARGETS, report["kmpTargets"])
-        assertEquals("com.emm.justchill.probe", report["namespace"])
-        assertEquals("37", report["compileSdk"])
-        assertEquals("28", report["minSdk"])
-        assertEquals("17", report["jvmTarget"])
-        assertEquals(COROUTINES_OPT_INS, report["optIn"])
-        assertTrue(report.getValue("kmpSourceSets").split(',').containsAll(KMP_SOURCE_SETS), report["kmpSourceSets"])
-        assertFalse(report.getValue("kmpSourceSets").split(',').contains(DEVICE_TEST_SOURCE_SET), report["kmpSourceSets"])
-        assertEquals("kotlin-test", report["commonTestDependencies"])
-        assertEquals(KMP_HOST_TEST_DEPENDENCIES, report["androidHostTestDependencies"])
-        assertEquals(CHECK_PLUGINS, report["plugins"])
-    }
-
-    @Test
-    fun `kmp library plugin puts the android compile and the host tests in the quality gate`() {
-        val report: Map<String, String> = fixture.report(
-            pluginIds = listOf("justchill.kmp.library"),
-            arguments = REPORT_GATE_TASKS,
-        )
-
-        assertTrue(
-            QualityGateConventionPlugin.KMP_GATE_TASKS.containsAll(listOf("compileAndroidMain", "testAndroidHostTest")),
-            QualityGateConventionPlugin.KMP_GATE_TASKS.toString(),
-        )
-        assertEquals(KMP_GATE_TASKS, report["gateTasks"])
-    }
-
-    @Test
-    fun `a kmp library that opts into device tests gates their compile`() {
-        val report: Map<String, String> = fixture.report(
-            pluginIds = listOf("justchill.kmp.library"),
-            androidConfiguration = DEVICE_TEST_CONFIGURATION,
-            arguments = REPORT_GATE_TASKS,
-        )
-
-        assertTrue(report.getValue("kmpSourceSets").split(',').contains(DEVICE_TEST_SOURCE_SET), report["kmpSourceSets"])
-        assertEquals(KMP_DEVICE_GATE_TASKS, report["gateTasks"])
-    }
-
-    @Test
-    fun `kmp feature plugin splits the core modules between common and android over the kmp library`() {
-        val report: Map<String, String> = fixture.report(listOf("justchill.kmp.feature"))
-
-        assertEquals(KMP_TARGETS, report["kmpTargets"])
-        assertEquals("com.emm.justchill.probe", report["namespace"])
-        assertEquals("28", report["minSdk"])
-        assertTrue(report.getValue("kmpSourceSets").split(',').containsAll(KMP_SOURCE_SETS), report["kmpSourceSets"])
-        assertEquals(KMP_FEATURE_COMMON_DEPENDENCIES, report["commonMainDependencies"])
-        assertEquals(KMP_FEATURE_ANDROID_DEPENDENCIES, report["androidMainDependencies"])
-        assertEquals(":core:testing,$KMP_HOST_TEST_DEPENDENCIES", report["androidHostTestDependencies"])
-        assertEquals("false", report["hostTestResources"])
-        assertEquals("ui-tooling", report["androidRuntimeDependencies"])
-        assertEquals("org.jetbrains.kotlin.plugin.compose,org.jetbrains.kotlin.plugin.serialization", report["compilerPlugins"])
-        assertEquals("androidJvm", report["composePlatforms"])
-        assertEquals(COMPOSE_OPT_INS, report["optIn"])
-        assertEquals(CHECK_PLUGINS, report["plugins"])
-    }
-
-    @Test
-    fun `a kmp feature that opts into robolectric runs its host tests on robolectric and ui-test with the android resources`() {
-        val report: Map<String, String> = fixture.report(listOf("justchill.kmp.feature", "justchill.kmp.robolectric"))
-
-        assertEquals(":core:testing,$KMP_ROBOLECTRIC_HOST_TEST_DEPENDENCIES", report["androidHostTestDependencies"])
-        assertEquals("true", report["hostTestResources"])
-    }
-
-    @Test
-    fun `a kmp feature compiles a material3 composable in android main with koin versioned by the common bom`() {
-        val result: BuildResult = fixture.check(
-            task = ":feature:loan:compileAndroidMain",
-            modules = mapOf(
-                ":feature:loan" to """plugins { id("justchill.kmp.feature") }""",
-                ":core:domain" to """plugins { id("justchill.kmp.library") }""",
-                ":core:presentation" to """plugins { id("justchill.kmp.library") }""",
-                ":core:ui" to """plugins { id("justchill.android.library") }""",
-                ":core:testing" to "",
-            ),
-            sources = mapOf("feature/loan/src/androidMain/kotlin/LoanRow.kt" to COMPOSABLE_SOURCE),
-        )
-
-        assertEquals(TaskOutcome.SUCCESS, result.task(":feature:loan:compileAndroidMain")?.outcome)
     }
 
     @Test
@@ -334,25 +244,26 @@ class ConventionPluginTest {
     }
 
     @Test
-    fun `detekt fails on a violation in the common and the host test source sets of a kmp library`() {
+    fun `detekt fails on a violation in the main and both test source sets of an android library`() {
         val output: String = fixture.checkAndFail(
             task = ":probe:detekt",
-            modules = mapOf(":probe" to """plugins { id("justchill.kmp.library") }"""),
-            sources = DETEKT_CONFIG + KMP_VIOLATIONS,
+            modules = mapOf(":probe" to """plugins { id("justchill.android.library") }"""),
+            sources = DETEKT_CONFIG + VIOLATIONS,
         )
 
-        assertTrue(output.contains("src/commonMain/kotlin/CommonProbe.kt"), output)
-        assertTrue(output.contains("src/androidHostTest/kotlin/HostProbeTest.kt"), output)
+        assertTrue(output.contains("src/main/kotlin/Probe.kt"), output)
+        assertTrue(output.contains("src/test/kotlin/ProbeTest.kt"), output)
+        assertTrue(output.contains("src/androidTest/kotlin/ProbeMigrationTest.kt"), output)
     }
 
     @Test
-    fun `detekt adds no per-variant or per-source-set task to a flavored application or a kmp library`() {
+    fun `detekt adds no per-variant or per-source-set task to a flavored application or an android library`() {
         val application: Map<String, String> = fixture.report(
             pluginIds = listOf("justchill.android.application"),
             androidConfiguration = FLAVORED_APPLICATION_CONFIGURATION,
         )
-        val library: Map<String, String> = ConventionPluginFixture(temporaryFolder.newFolder("kmp"))
-            .report(listOf("justchill.kmp.library"))
+        val library: Map<String, String> = ConventionPluginFixture(temporaryFolder.newFolder("library"))
+            .report(listOf("justchill.android.library"))
 
         assertEquals("detekt", application["detektTasks"])
         assertEquals("detekt", library["detektTasks"])
@@ -436,9 +347,10 @@ class ConventionPluginTest {
                 File(System.getProperty("justchill.rootDir"), "config/detekt/detekt.yml").readText(),
         )
 
-        val KMP_VIOLATIONS: Map<String, String> = mapOf(
-            "probe/src/commonMain/kotlin/CommonProbe.kt" to EMPTY_FUNCTION_SOURCE,
-            "probe/src/androidHostTest/kotlin/HostProbeTest.kt" to EMPTY_FUNCTION_SOURCE,
+        val VIOLATIONS: Map<String, String> = mapOf(
+            "probe/src/main/kotlin/Probe.kt" to EMPTY_FUNCTION_SOURCE,
+            "probe/src/test/kotlin/ProbeTest.kt" to EMPTY_FUNCTION_SOURCE,
+            "probe/src/androidTest/kotlin/ProbeMigrationTest.kt" to EMPTY_FUNCTION_SOURCE,
         )
 
         const val EMPTY_FUNCTION_SOURCE: String = "package sample\n\nfun probe() {\n}\n"
@@ -497,46 +409,6 @@ class ConventionPluginTest {
                 "detekt,test"
 
         const val SCREENSHOT_GATE_TASKS: String = "$GATE_TASKS,validateDebugScreenshotTest"
-
-        const val KMP_TARGETS: String = "android"
-
-        val KMP_SOURCE_SETS: List<String> = listOf("commonMain", "androidMain", "commonTest", "androidHostTest")
-
-        const val DEVICE_TEST_SOURCE_SET: String = "androidDeviceTest"
-
-        const val KMP_FEATURE_COMMON_DEPENDENCIES: String =
-            ":core:domain,:core:presentation,koin-bom,koin-core,koin-core-viewmodel"
-
-        const val KMP_FEATURE_ANDROID_DEPENDENCIES: String =
-            ":core:ui,compose-bom,foundation,koin-compose-viewmodel,kotlinx-serialization-json,material3," +
-                "navigation3-runtime,runtime,ui,ui-tooling-preview"
-
-        const val COMPOSABLE_SOURCE: String =
-            "package sample\n\nimport androidx.compose.material3.Text\nimport androidx.compose.runtime.Composable\n\n" +
-                "@Composable\nfun LoanRow() {\n    Text(\"Préstamo\")\n}\n"
-
-        const val KMP_HOST_TEST_DEPENDENCIES: String = "junit,kotlinx-coroutines-test,mockk"
-
-        const val KMP_ROBOLECTRIC_HOST_TEST_DEPENDENCIES: String =
-            "junit,kotlinx-coroutines-test,mockk,robolectric,ui-test-junit4,ui-test-manifest"
-
-        const val KMP_GATE_TASKS: String =
-            "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
-                "checkSqlDelightSnapshots," +
-                "compileAndroidMain,detekt,testAndroidHostTest"
-
-        const val KMP_DEVICE_GATE_TASKS: String =
-            "checkComposeFreeViewModels,checkLazyListKeys,checkModuleBoundaries," +
-                "checkSqlDelightSnapshots," +
-                "compileAndroidDeviceTest,compileAndroidMain,detekt,testAndroidHostTest"
-
-        val DEVICE_TEST_CONFIGURATION: String = """
-            kotlin {
-                android {
-                    withDeviceTest {}
-                }
-            }
-        """.trimIndent()
 
         val SCREENSHOT_PROPERTIES: Map<String, String> =
             mapOf("gradle.properties" to "android.experimental.enableScreenshotTest=true")

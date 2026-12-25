@@ -27,9 +27,6 @@ class QualityGateConventionPlugin : Plugin<Project> {
                     ":build-logic:convention:test on the root, " +
                     "checkModuleBoundaries, checkComposeFreeViewModels, checkSqlDelightSnapshots, " +
                     "checkLazyListKeys and validateDebugScreenshotTest where justchill.screenshot applies, " +
-                    "compileAndroidMain and testAndroidHostTest where " +
-                    "justchill.kmp.library applies, plus compileAndroidDeviceTest where a module opts into " +
-                    "device tests, " +
                     "the unit tests the library plugins name (test where justchill.jvm.library applies), " +
                     "plus the tests, the devDebug screenshot " +
                     "validation and the prodRelease compile :androidApp adds. " +
@@ -60,7 +57,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
             modulePath.set(this@registerBoundaryCheck.path)
             dependencyPaths.set(provider { declaredProjectDependencies(tests = false) })
             testDependencyPaths.set(provider { declaredProjectDependencies(tests = true) })
-            android.set(provider { pluginManager.hasPlugin(ANDROID_BASE_PLUGIN) })
+            jvmLibrary.set(provider { pluginManager.hasPlugin(JVM_LIBRARY_PLUGIN) })
             report.set(layout.buildDirectory.file("reports/$BOUNDARY_TASK.txt"))
         }
 
@@ -110,7 +107,6 @@ class QualityGateConventionPlugin : Plugin<Project> {
     // Split so the task can allow :core:testing from a test configuration alone: a fixture module
     // reached from src/test never reaches a user, while every other edge binds in both.
     private fun Project.declaredProjectDependencies(tests: Boolean): Set<String> = configurations
-        .filterNot { it.name.startsWith(SWIFT_PM_CONFIGURATION_PREFIX) }
         .filter { it.isTestConfiguration() == tests }
         .flatMap { it.dependencies }
         .filterIsInstance<ProjectDependency>()
@@ -141,12 +137,8 @@ class QualityGateConventionPlugin : Plugin<Project> {
 
         private const val BUILD_LOGIC_BUILD: String = "build-logic"
         private const val TEST_TASK: String = ":convention:test"
-        private const val ANDROID_BASE_PLUGIN: String = "com.android.base"
-        // The Kotlin plugin fills its SwiftPM lockfile configurations of one KMP module with every KMP
-        // module in the build; no build file declares those edges.
-        private const val SWIFT_PM_CONFIGURATION_PREFIX: String = "swiftPM"
-        private val TEST_CONFIGURATION_PREFIXES: List<String> =
-            listOf("test", "androidTest", "commonTest", "androidHostTest", "androidDeviceTest")
+        private const val JVM_LIBRARY_PLUGIN: String = "justchill.jvm.library"
+        private val TEST_CONFIGURATION_PREFIXES: List<String> = listOf("test", "androidTest")
 
         private fun Configuration.isTestConfiguration(): Boolean =
             TEST_CONFIGURATION_PREFIXES.any { prefix -> name.startsWith(prefix) }
@@ -154,8 +146,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
         private const val VIEW_MODEL_SOURCES: String = "**/*ViewModel.kt"
         private const val UI_STATE_SOURCES: String = "**/*UiState.kt"
         private const val KOTLIN_SOURCES: String = "**/*.kt"
-        private val TEST_SOURCE_SETS: List<String> =
-            listOf("test*/**", "androidTest*/**", "commonTest/**", "androidHostTest/**", "androidDeviceTest/**")
+        private val TEST_SOURCE_SETS: List<String> = listOf("test*/**", "androidTest*/**")
         private const val SQLDELIGHT_DIRECTORY: String = "src/main/sqldelight"
         private const val MIGRATION_SOURCES: String = "**/*.sqm"
         private const val SNAPSHOT_SOURCES: String = "*.db"
@@ -166,12 +157,6 @@ class QualityGateConventionPlugin : Plugin<Project> {
         val COMPILE_GATE_TASKS: Set<String> = setOf(
             "compileDebugAndroidTestKotlin",
             "compileReleaseKotlin",
-            "compileAndroidDeviceTest",
-        )
-
-        val KMP_GATE_TASKS: Set<String> = setOf(
-            "compileAndroidMain",
-            "testAndroidHostTest",
         )
 
         // The only check that a `.sq` change shipped its `.sqm`. SQLDelight wires it into `check`

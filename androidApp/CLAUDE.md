@@ -20,7 +20,7 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 ## Platform Koin module
 
-`androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits, including the `GoogleSignInLauncher` implementation (`core/auth/ActivityGoogleSignInLauncher.kt`) bound against `:feature:auth`'s interface. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers most of these bindings one test at a time, but not the sign-in launcher; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
+`androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits, including the `GoogleSignInLauncher` implementation (`core/auth/ActivityGoogleSignInLauncher.kt`) bound against `:feature:auth`'s interface. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers four of these bindings, `CommitHash`, `KeystoreSessionManager`, `SessionManager` and `ShortcutPublisher`, and none of the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
 
 The kit modules need every binding below from it; `KitGraphKoinTest` resolves `kitModules` against `kitTestPlatformModule`, which holds exactly these.
 
@@ -34,7 +34,7 @@ The kit modules need every binding below from it; `KitGraphKoinTest` resolves `k
 | `SupabaseConfig` | `BuildConfig` via `withOfflineFallback` |
 | `BackupAvailability` | `FlavorBackupAvailability` |
 
-It also binds `named("googleServerClientId")` and `GoogleSignInLauncher`, which only `:feature:auth` reads, and `CommitHash`, whose one reader is `AppNavHost`.
+It also binds `named("googleServerClientId")` and `GoogleSignInLauncher`, which only `:feature:auth` reads; `GoogleCredentialClient` and `CurrentActivityHolder`, which `ActivityGoogleSignInLauncher` takes and the second of which `EmmApp` registers for the activity callbacks; `ShortcutPublisher`, which `EmmApp` publishes through; and `CommitHash`, whose one reader is `AppNavHost`.
 
 ## Product flavors
 

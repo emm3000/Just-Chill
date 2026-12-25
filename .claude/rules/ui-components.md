@@ -2,7 +2,6 @@
 paths:
   - "core/ui/src/main/kotlin/**"
   - "androidApp/src/main/kotlin/**"
-  - "feature/*/src/androidMain/kotlin/**"
   - "feature/*/src/main/kotlin/**"
 ---
 

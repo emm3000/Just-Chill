@@ -5,14 +5,6 @@ complexity:
     excludes: &testSources
       - '**/test/**'
       - '**/androidTest/**'
-      - '**/commonTest/**'
-      - '**/jvmTest/**'
-      - '**/androidUnitTest/**'
-      - '**/androidInstrumentedTest/**'
-      - '**/androidHostTest/**'
-      - '**/androidDeviceTest/**'
-      - '**/jsTest/**'
-      - '**/iosTest/**'
   LongMethod:
     allowedLines: 60
     ignoreAnnotated: ['Composable', 'Preview', 'PreviewRedmi15C', 'PreviewRedmi15CWidth', 'PreviewWindowEdges']
@@ -51,7 +43,7 @@ potential-bugs:
 style:
   MagicNumber:
     ignoreAnnotated: ['Preview', 'PreviewRedmi15C', 'PreviewRedmi15CWidth', 'PreviewWindowEdges']
-    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/jsTest/**', '**/iosTest/**', '**/*.kts']
+    excludes: ['**/test/**', '**/androidTest/**', '**/*.kts']
   ReturnCount:
     max: 2
     excludeReturnFromLambda: true
