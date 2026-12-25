@@ -1,6 +1,8 @@
 ---
 paths:
   - "**/src/*/kotlin/**"
+  - "**/*.kts"
+  - "build-logic/**/*.kt"
 ---
 
 # Kotlin style rules
@@ -34,7 +36,7 @@ Primary constructor parameters always carry their type — Kotlin requires it.
 
 The code is the explanation. If a line needs a comment to be understood, the fix is a better name or an extracted function with a name that says it — see `naming.md`. A test method's name is its documentation.
 
-Three exceptions survive, and only these. Each is one to three lines of present-tense fact; a surviving comment names a constraint the code cannot show.
+Three exceptions survive, and only these. Each is one line of present-tense fact; a surviving comment names a constraint the reader cannot derive from the code.
 
 1. **Why a non-obvious constraint exists.** The code can show *what* the value is, never *why* it was chosen: the exclusive `>` on `BACKUP_STALE_AFTER_DAYS`, `ñ` folding to `n` in `personKey`. Without it, someone "fixes" the value back.
 2. **A warning of consequences.** A workaround, an ordering requirement, a known platform bug, an invariant no test pins.
@@ -42,7 +44,7 @@ Three exceptions survive, and only these. Each is one to three lines of present-
 
 A constraint lives once, at the declaration it constrains, never at a call site or on a consuming type. A comment describing behaviour enforced elsewhere is a copy, and copies diverge. Zero history: a sentence about what the code used to be or what a review said is deleted, not rephrased.
 
-Never acceptable: restating what the code does, `// region` headers, `// maps the state`, dead code left commented, or a `TODO` committed without an owner and a reason. A file already in the diff gets its non-surviving comments stripped in the same commit; no repo-wide sweep.
+Never acceptable: restating what the code does, `// region` headers, `// maps the state`, dead code left commented, or a `TODO` committed without an owner and a reason. A file already in the diff gets its non-surviving comments stripped and its surviving ones cut to one line in the same commit, except a pure `git mv`, which changes no content.
 
 When you delete code, delete it. Git has the history.
 
