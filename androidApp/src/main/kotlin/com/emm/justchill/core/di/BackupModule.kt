@@ -1,6 +1,5 @@
 package com.emm.justchill.core.di
 
-import com.emm.justchill.core.appScopeQualifier
 import com.emm.justchill.core.backup.BackupDisclosureSignal
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
