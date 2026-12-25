@@ -45,7 +45,9 @@ internal fun provideSupabaseClient(
     httpEngine = engine
     install(Auth) {
         sessionManager = sessions
-        enableLifecycleCallbacks = false
+        autoLoadFromStorage = false
+        @OptIn(SupabaseInternal::class)
+        autoSetupPlatform = false
     }
     install(Postgrest) {
         @OptIn(SupabaseExperimental::class)
@@ -60,10 +62,11 @@ internal fun provideSupabaseClient(
             ignoreUnknownKeys = true
         },
     )
-}.also { client -> client.auth.refreshOnlyInForeground(clock) }
+}.also { client -> client.auth.startSessionAutoRefresh(clock) }
 
 @OptIn(SupabaseInternal::class)
-private fun Auth.refreshOnlyInForeground(clock: Clock) {
+private fun Auth.startSessionAutoRefresh(clock: Clock) {
     val autoRefresh = SessionAutoRefresh(auth = this, clock = clock)
-    authScope.launch(Dispatchers.Main) { autoRefresh.follow(isInForeground()) }
+    // Immediate: an expired session has to stop reading as signed in before ON_RESUME starts a backup.
+    authScope.launch(Dispatchers.Main.immediate) { autoRefresh.follow(isInForeground()) }
 }
