@@ -110,7 +110,14 @@ data class ProfileUiState(
         get() = isCloudBackupAvailable && session == SessionUiState.SignedOut
 
     val lastBackupMeta: String
-        get() = if (session == SessionUiState.Initializing) "Cargando…" else backupRow.toMetaText()
+        get() = if (isBackupRowLoading) "Cargando…" else backupRow.toMetaText()
+
+    private val isBackupRowLoading: Boolean
+        get() = when (session) {
+            SessionUiState.Initializing -> true
+            SessionUiState.SignedOut -> false
+            is SessionUiState.SignedIn -> backupRow == BackupRowUi.NeedsAccount
+        }
 
     val showsBackupDestinationDisclosure: Boolean
         get() = backupRow == BackupRowUi.DisclosurePending

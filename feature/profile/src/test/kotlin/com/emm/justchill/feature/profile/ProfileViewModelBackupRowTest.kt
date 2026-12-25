@@ -142,6 +142,20 @@ class ProfileViewModelBackupRowTest {
     }
 
     @Test
+    fun `a stored account is never asked to sign in while its backup row resolves`() = runTest(testDispatcher) {
+        healthFlow.value = health(lastSuccessfulBackupAt = null, consecutiveFailures = 0, lastFailureReason = null)
+        val vm: ProfileViewModel = buildViewModel()
+        val metas: MutableList<String> = mutableListOf()
+        val recordedMetas: Flow<String> = vm.state.map { it.lastBackupMeta }.distinctUntilChanged()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { recordedMetas.toList(metas) }
+
+        sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
+        advanceUntilIdle()
+
+        assertEquals(listOf("Cargando…", "Todavía no hay ningún respaldo"), metas)
+    }
+
+    @Test
     fun `a signed-in device with no snapshot is Never`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = buildViewModel()
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
