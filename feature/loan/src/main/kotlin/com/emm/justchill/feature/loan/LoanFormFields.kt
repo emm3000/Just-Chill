@@ -61,9 +61,7 @@ fun AmountCard(amountDigits: String, onClick: () -> Unit, modifier: Modifier = M
             .padding(vertical = spacing.s5),
         contentAlignment = Alignment.Center,
     ) {
-        // One hero for both branches: an empty accumulator reads as 0.00 and the mute tone is what
-        // says "nothing typed yet", so the first digit changes neither the typeface nor the height
-        // and the card stops shoving the form down.
+        // One hero, empty or typed: the first digit must change neither the typeface nor the height of the card.
         AmountHero(
             value = centsToSoles(amountDigits),
             tone = if (amountDigits.isEmpty()) AmountTone.Mute else AmountTone.Neutral,

@@ -76,8 +76,7 @@ class AddTransactionViewModelTest {
     private val fixedClock = MovableClock(instantAt(today, hour = 14, minute = 30))
     private val todayDates: MutableStateFlow<LocalDate> = MutableStateFlow(today)
 
-    // A real midnight: the clock's hour and TodayFlow's day move together, the way a device does,
-    // which is exactly why a test using this cannot tell the two sources apart on its own.
+    // The clock and TodayFlow move together here, so a test using this cannot tell the two apart.
     private fun crossMidnightInto(date: LocalDate, hour: Int, minute: Int) {
         fixedClock.instant = instantAt(date, hour, minute)
         todayDates.value = date
@@ -101,9 +100,7 @@ class AddTransactionViewModelTest {
         categoryType = CategoryType.Income,
     )
 
-    // Ordered before category2 so "the first Income category" (the ordinary default a type switch
-    // picks) is never "salary" — the id the resolved-preselect tests below use — keeping a test that
-    // asserts on the default unambiguous from one that asserts on a resolved match.
+    // Listed before category2, so the default Income category is never the "salary" the preselect tests use.
     private val category3 = Category(
         categoryId = CategoryId("bonus"),
         name = "Bono",

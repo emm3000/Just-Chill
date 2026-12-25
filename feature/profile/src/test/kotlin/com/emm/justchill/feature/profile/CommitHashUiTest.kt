@@ -35,10 +35,7 @@ class CommitHashUiTest {
     private companion object {
         const val FULL_SHA = "4e47828d1f2a3b4c5d6e7f8091a2b3c4d5e6f708"
 
-        /**
-         * Spelled out, never read from [UNKNOWN_COMMIT_HASH]: fed the constant it pins, this test
-         * would compare the classifier against its own input and pass for any value.
-         */
+        // Spelled out: read from UNKNOWN_COMMIT_HASH, the test would compare the constant with itself.
         const val GENERATOR_SENTINEL = "unknown"
     }
 }

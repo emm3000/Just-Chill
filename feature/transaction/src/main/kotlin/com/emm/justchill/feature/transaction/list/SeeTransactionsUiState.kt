@@ -50,7 +50,6 @@ data class SeeTransactionsUiState(
     val spendCount: Int = 0,
     val minAmount: Money? = null,
     val maxAmount: Money? = null,
-    // null means the amount sheet is closed (ADR 012 Decision 2).
     val amountSheetTarget: AmountRangeTarget? = null,
     val currentMonth: YearMonth = month,
     val showFilterSheet: Boolean = false,

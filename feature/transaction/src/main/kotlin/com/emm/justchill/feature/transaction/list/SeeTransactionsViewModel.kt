@@ -38,13 +38,9 @@ class SeeTransactionsViewModel(
     transactionRepository: TransactionRepository,
     todayFlow: TodayFlow,
 ) : MviViewModel<SeeTransactionsUiState, SeeTransactionsIntent, SeeTransactionsEffect>(
-    // Same seed `today`'s stateIn below uses, read before that StateFlow's first collection — so
-    // it always equals today.value here.
     SeeTransactionsUiState(month = YearMonth.of(todayFlow.today())),
 ) {
 
-    // The screen's only derivation of "what day is it" — which is why no Clock reaches this class.
-    // A second one would let the month selector and the HOY/AYER headers disagree about the date.
     private val today: StateFlow<LocalDate> = todayFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, todayFlow.today())
 
@@ -91,9 +87,6 @@ class SeeTransactionsViewModel(
             .debounce { (_, currentFilter) -> if (currentFilter.query.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
             .distinctUntilChanged()
             .flatMapLatest { (month, currentFilter) ->
-                // Both branches catch their own failures: a top-level .catch would kill the whole
-                // collector on the first database error, leaving the month selector dead until the
-                // ViewModel is recreated.
                 if (currentFilter.isEmpty) {
                     combine(
                         transactionRepository
@@ -222,14 +215,11 @@ class SeeTransactionsViewModel(
         }
     }
 
-    // Advances the month synchronously so the tap gets instant feedback; the list stream lands the
-    // actual rows later.
     private fun selectMonth(month: YearMonth) {
         selectedMonth.value = month
         updateState { copy(month = month) }
     }
 
-    // Name breaks ties so two categories tied at zero usage don't swap places between emissions.
     private fun buildCategoryFilterState(
         categories: List<Category>,
         usageCounts: Map<CategoryId, Int>,
@@ -280,9 +270,6 @@ internal data class ListSlice(val month: YearMonth?, val days: List<DayGroup>, v
     }
 }
 
-// Applies a slice, unless it is a late answer for a month the user has already left — that one
-// would pair the new month's label with the old month's rows and totals. Search slices carry no
-// month and always apply.
 internal fun SeeTransactionsUiState.withListSlice(slice: ListSlice, selectedMonth: YearMonth): SeeTransactionsUiState {
     val isStale = slice.month != null && slice.month != selectedMonth
     return if (isStale) this else copy(days = slice.days, summary = slice.summary)

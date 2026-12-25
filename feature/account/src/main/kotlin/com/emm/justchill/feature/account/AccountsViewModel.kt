@@ -42,9 +42,6 @@ class AccountsViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialState.month)
 
-    // flatMapLatest, not combine: a query captured once at init would survive the midnight rollover
-    // `month` already tracks, leaving every row attributed to the wrong month. This re-subscribes
-    // instead, so a month change re-queries the bounded slice rather than only relabeling it.
     private val monthTransactions: Flow<List<Transaction>> = month
         .flatMapLatest { current ->
             transactionRepository.allInRange(current.startInclusiveDay(), current.endExclusiveDay())
@@ -72,7 +69,6 @@ class AccountsViewModel(
             }
             .launchSafeIn(onError = onDomainError)
 
-        // A separate flow on purpose (ADR 010): loans never fold into the accounts query.
         loanRepository.balancesByPerson()
             .onEach { balances ->
                 updateState {

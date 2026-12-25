@@ -59,8 +59,6 @@ fun AddEditLoanScreen(
     ),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    // Only the effect below needs this: it outlives the recomposition that swaps onBack. Reading it
-    // in the composition body instead would subscribe the composable to it and undo the point.
     val currentOnBack by rememberUpdatedState(onBack)
 
     LaunchedEffect(vm) {
@@ -202,9 +200,7 @@ private fun AddEditLoanContent(
     }
 }
 
-// sanitizeInterestPercentInput rewrites what was typed, so the caret has to be placed against
-// the text that came back, not the text that went in. lastEdit caches only that caret; what
-// renders is always text, straight off the state.
+// The ViewModel rewrites the input, so the caret is placed against the text that comes back, not the one typed.
 @Composable
 private fun InterestPercentField(text: String, error: String?, onTextChange: (String) -> Unit) {
     var lastEdit by rememberSaveable(stateSaver = TextFieldValue.Saver) {

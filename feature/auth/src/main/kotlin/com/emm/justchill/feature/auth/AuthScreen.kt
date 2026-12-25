@@ -189,8 +189,7 @@ private fun AuthFormStep(
                     label = "Continuar con Google",
                     interaction = state.submitting.toCtaInteraction(busyWhen = Submitting.Google),
                     leading = {
-                        // Image, not Icon: Google's sign-in branding requires the multicolor G
-                        // ship untinted.
+                        // Image, not Icon: Google's sign-in branding requires the multicolor G untinted.
                         Image(
                             painter = painterResource(R.drawable.ic_google),
                             contentDescription = null,

@@ -94,7 +94,6 @@ class LoansViewModelTest {
 
         assertTrue(effects.isEmpty(), "a failure the retry absorbs never reaches the user")
 
-        // No new LoansViewModel here on purpose: the screen the user came back to holds this one.
         balances.value = listOf(PersonBalance(personKey = "ana", personName = "Ana", remaining = Money(150_000L)))
         advanceUntilIdle()
 

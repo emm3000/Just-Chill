@@ -58,8 +58,7 @@ class ReportViewModel(
 
     init {
         reloadReport()
-        // The seed emission is the initial trends load, so init never calls reloadTrends() itself;
-        // this updateState is the only isCurrentMonth correction that survives a failed trends load.
+        // The seed emission is the first trends load, and a failed load still leaves isCurrentMonth corrected here.
         calendarMonth
             .onEach {
                 updateState { copy(isCurrentMonth = isCurrent(month)) }

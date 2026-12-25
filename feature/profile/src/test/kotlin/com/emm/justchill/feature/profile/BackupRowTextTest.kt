@@ -101,9 +101,6 @@ class BackupRowTextTest {
         )
     }
 
-    // toFailureAction is private, so group membership is observed through toMetaText() instead.
-    // EXPECTED_REMEDY_GROUP must cover BackupFailureReason.entries exactly, so a reason added
-    // without a matching entry fails here instead of silently joining the no-remedy group.
     @Test
     fun `group membership is pinned per reason, and a new reason cannot join a group silently`() {
         assertEquals(
@@ -186,8 +183,7 @@ class BackupRowTextTest {
         assertTrue("Sin respaldo" !in text)
     }
 
-    // ADR 009 Decision 5 requires every one of these facts on screen, so each is asserted
-    // separately rather than matching the whole string.
+    // ADR 009 Decision 5 requires each of these facts on screen.
     @Test
     fun `the disclosure names the whole ledger and the previous account`() {
         assertTrue("TODO" in BACKUP_DESTINATION_DISCLOSURE, BACKUP_DESTINATION_DISCLOSURE)

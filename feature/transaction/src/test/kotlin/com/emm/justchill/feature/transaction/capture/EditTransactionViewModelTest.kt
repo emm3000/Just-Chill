@@ -80,7 +80,7 @@ class EditTransactionViewModelTest {
 
     private val categories = listOf(decoyCategory, category)
 
-    // Recorded on 4 March 2026 at 09:15 — a day that is neither today nor yesterday.
+    // Neither today nor yesterday, so its label can read neither Hoy nor Ayer.
     private val marchDay = LocalDate(2026, Month.MARCH, 4)
     private val marchOccurredAt = LocalDateTime(marchDay, LocalTime(9, 15, 33))
 
@@ -256,7 +256,6 @@ class EditTransactionViewModelTest {
         val vm: EditTransactionViewModel = buildViewModel()
         advanceUntilIdle()
 
-        // Neither stored nor first in the catalog, so nothing but the id lookup can answer with it.
         vm.onIntent(EditTransactionIntent.OnAccountSelected(pickedAccount))
         advanceUntilIdle()
         assertEquals(pickedAccount.accountId, vm.state.value.accountSelected?.accountId)
@@ -279,7 +278,6 @@ class EditTransactionViewModelTest {
         vm.onIntent(EditTransactionIntent.OnCategorySelected(picked))
         advanceUntilIdle()
 
-        // The stored category is still on offer, so only the live pick can produce this answer.
         assertEquals(decoyCategory.categoryId, vm.state.value.categorySelected?.categoryId)
 
         vm.onIntent(EditTransactionIntent.OnSave)
@@ -313,8 +311,6 @@ class EditTransactionViewModelTest {
         vm.onIntent(EditTransactionIntent.OnTransactionTypeChange(TransactionType.Spend))
         advanceUntilIdle()
 
-        // The live pick is an Income id the Spend list cannot resolve: only the stored-id tier
-        // can answer here, and answering null would be a silent uncategorize on the next save.
         assertEquals(category.categoryId, vm.state.value.categorySelected?.categoryId)
     }
 
@@ -349,8 +345,7 @@ class EditTransactionViewModelTest {
 
     @Test
     fun `switching the type of an uncategorized movement still leaves it uncategorized`() = runTest(testDispatcher) {
-        // The Income category has to exist for this to be able to fail: with an empty list for
-        // the new type, `firstOrNull()` is null for the wrong reason.
+        // Without an Income category, firstOrNull() would be null for the wrong reason.
         val incomeCategory = Category(
             categoryId = CategoryId("salary"),
             name = "Sueldo",
@@ -389,8 +384,6 @@ class EditTransactionViewModelTest {
 
     @Test
     fun `a stored category the catalog can no longer offer does not arm save at rest`() = runTest(testDispatcher) {
-        // DeleteCategoryUseCase soft-deletes unconditionally and categories.sq:all filters
-        // `deletedAt IS NULL`, so the row keeps a categoryId nothing in the catalog resolves.
         every { categoryRepository.all() } returns flowOf(emptyList())
 
         val vm: EditTransactionViewModel = buildViewModel()
