@@ -36,8 +36,6 @@ val testPlatformModule: Module = module {
     } onClose { it?.close() }
     single { provideDb(get()) }
 
-    // In-memory Settings (multiplatform-settings-test), replacing SharedPreferencesSettings.
-    // AppPreferences sits on top of it in commonCoreModule.
     single<Settings> { MapSettings() }
 
     single<SessionManager> { SettingsSessionManager(MapSettings()) }

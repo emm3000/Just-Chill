@@ -1,7 +1,6 @@
-package com.emm.justchill.core
+package com.emm.justchill.core.di
 
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
-import com.emm.justchill.core.preferences.AppPreferences
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,9 +12,7 @@ import org.koin.dsl.module
 
 val appScopeQualifier: Qualifier = named("appScope")
 
-val commonCoreModule: Module = module {
-    single { AppPreferences(get()) }
-
+val appScopeModule: Module = module {
     // The handler is a backstop, not the primary defence: BackupOrchestrator catches its own
     // failures. Without it, anything it misses reaches Android's default handler, which crashes
     // the app for a feature it is fully usable without.

@@ -9,7 +9,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-val sharedModule: Module = module {
+val clockAndIdModule: Module = module {
     factory { DefaultUniqueIdProvider } bind UniqueIdProvider::class
 
     // resumeEvents() is supplied here rather than called inside the class, so ClockTodayFlow holds

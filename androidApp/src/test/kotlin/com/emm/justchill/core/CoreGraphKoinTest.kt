@@ -1,7 +1,7 @@
 package com.emm.justchill.core
 
 import android.content.Context
-import com.emm.justchill.core.di.kitModules
+import com.emm.justchill.core.di.coreModules
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.russhwolf.settings.SettingsInitializer
 import io.github.jan.supabase.SupabaseClient
@@ -31,7 +31,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(KoinInternalApi::class, SupabaseInternal::class)
-class KitGraphKoinTest {
+class CoreGraphKoinTest {
 
     @get:Rule
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
@@ -41,7 +41,7 @@ class KitGraphKoinTest {
     @Before
     fun setUp() {
         SettingsInitializer().create(mockk<Context>(relaxed = true))
-        koin = koinApplication { modules(kitModules + kitTestPlatformModule) }.koin
+        koin = koinApplication { modules(coreModules + coreTestPlatformModule) }.koin
     }
 
     @After
@@ -50,7 +50,7 @@ class KitGraphKoinTest {
     }
 
     @Test
-    fun `every kit definition resolves with nothing but a platform module beside it`() {
+    fun `every core definition resolves with nothing but a platform module beside it`() {
         val boundTypes: List<Pair<KClass<*>, Qualifier?>> = koin.boundTypes()
 
         val failures: List<String> = boundTypes.mapNotNull { (type, qualifier) ->

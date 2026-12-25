@@ -1,6 +1,6 @@
 # :androidApp — CLAUDE.md
 
-Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, the Navigation 3 host, its entry graph and the SAF host actions in `shell/`, the Koin graph in `core/AppGraph.kt` over `kitModules` and `featureWirings`, the backup orchestrator, the preference stores, the platform halves of the ports the features declare (the platform Koin module, the Crashlytics `DiagnosticsLogger` sink, `CurrentActivityHolder`, the Google sign-in launcher), and the `@Preview` host in `components/`. Every screen, ViewModel and route belongs to a `:feature:*`.
+Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, the Navigation 3 host, its entry graph and the SAF host actions in `shell/`, the Koin graph in `core/AppGraph.kt` over `coreModules` and `featureWirings`, the backup orchestrator, the preference stores, the platform halves of the ports the features declare (the platform Koin module, the Crashlytics `DiagnosticsLogger` sink, `CurrentActivityHolder`, the Google sign-in launcher). Every screen, ViewModel and route belongs to a `:feature:*`.
 
 `com.android.application` on AGP 9's built-in Kotlin, root package `com.emm.justchill`, `minSdk = 28`, `compileSdk = 37`. Depends on the eight `:feature:*` modules, `:core:ui`, `:core:presentation`, `:core:domain`, `:core:database` and `:core:backup`: `core/di/DataModule.kt` binds every repository and `SnapshotStore`, and `AndroidPlatformModule` constructs the SQLDelight driver itself.
 
@@ -13,16 +13,16 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 ## The Koin graph
 
-`appModules()` (`core/AppGraph.kt`) is `kitModules + featureWirings + androidPlatformModule`.
+`appModules()` (`core/AppGraph.kt`) is `coreModules + featureWirings + androidPlatformModule`.
 
-- `kitModules` (`core/di/KitModules.kt`): `dataModule` (repositories, data sources, `SnapshotStore`, the backup ports), `backupModule` (the orchestrator, its metadata store, export history, disclosure signal), `supabaseModule` (the lazy `SupabaseClient`, `AuthRepository`, `GetSessionStatusUseCase`), `sharedModule` (`UniqueIdProvider`, `TodayFlow`, the only `Clock` and `TimeZone` in the graph) and `commonCoreModule` (`core/CoreModule.kt`: `AppPreferences`, the app scope). A kit module never names a platform type; its platform inputs come from `androidPlatformModule`.
+- `coreModules` (`core/di/CoreModules.kt`), one file each in `core/di/`: `dataModule` (repositories, data sources, `SnapshotStore`, the backup ports, `AppPreferences`), `backupModule` (the orchestrator, its metadata store, export history, disclosure signal, `RemoteWriteMutex`, the import and staleness use cases), `supabaseModule` (the lazy `SupabaseClient`, `AuthRepository`, `GetSessionStatusUseCase`), `clockAndIdModule` (`UniqueIdProvider`, `TodayFlow`, the only `Clock` and `TimeZone` in the graph) and `appScopeModule` (the app scope and its qualifier). None of them imports an Android type; their platform inputs come from `androidPlatformModule`.
 - `featureWirings` (`wiring/`): one `<Feature>Wiring.kt` per feature that binds something, binding its use cases and `includes(<feature>Module)`. Onboarding injects nothing, so it has none.
 
 ## Platform Koin module
 
 `androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits, including the `GoogleSignInLauncher` implementation (`core/auth/ActivityGoogleSignInLauncher.kt`) bound against `:feature:auth`'s interface. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers four of these bindings, `CommitHash`, `KeystoreSessionManager`, `SessionManager` and `ShortcutPublisher`, and none of the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
 
-The kit modules need every binding below from it; `KitGraphKoinTest` resolves `kitModules` against `kitTestPlatformModule`, which holds exactly these.
+`coreModules` needs every binding below from it; `CoreGraphKoinTest` resolves `coreModules` against `coreTestPlatformModule`, which holds exactly these.
 
 | Binding | Implementation |
 |---|---|
@@ -76,7 +76,7 @@ The cycle lives here, in `core/backup/`; the file format and the account are `:c
 - Flipping `prod` is a disclosure change first: `docs/play/privacy-policy.md`, `docs/play/listing.md`, the in-app `PrivacyPolicyScreen` and the Play Data Safety form change in the same release. It is also blocked by the verify phrase: `EmmSnackbar` draws two lines and `toPhrase()` appends table clauses in order, so the last tables' counts get cut off, and ADR 009 makes those counts part of the ship gate.
 ## Testing
 
-`./gradlew :androidApp:testDevDebugUnitTest`; no instrumented source set. A feature's ViewModel suite lives with its ViewModel; what stays here is what needs a module a feature may not see. `AppGraphKoinTest`, `KitGraphKoinTest`, `RouteSerializationTest` and `ShortcutRoutesTest` live here because the graph and the shell do; `RouteSerializationTest` concatenates each module's route registry and round-trips the union. `ProfileViewModelBackupFailureTest` and `TransactionDateEndToEndTest` sit under their feature's package here, because they wire a real `BackupOrchestrator` and a real repository over in-memory SQLite. `MainDispatcherRule` (`:core:testing`) goes in every ViewModel test that touches `viewModelScope`.
+`./gradlew :androidApp:testDevDebugUnitTest`; no instrumented source set. A feature's ViewModel suite lives with its ViewModel; what stays here is what needs a module a feature may not see. `AppGraphKoinTest`, `CoreGraphKoinTest`, `RouteSerializationTest` and `ShortcutRoutesTest` live here because the graph and the shell do; `RouteSerializationTest` concatenates each module's route registry and round-trips the union. `ProfileViewModelBackupFailureTest` and `TransactionDateEndToEndTest` sit under their feature's package here, because they wire a real `BackupOrchestrator` and a real repository over in-memory SQLite. `MainDispatcherRule` (`:core:testing`) goes in every ViewModel test that touches `viewModelScope`.
 
 `AppGraphKoinTest` resolves the whole graph off-device against `TestPlatformModule`; a missing binding compiles clean, so it is the only net before a launch. It cannot see a definition nothing in the graph resolves: `EXPECTED_VIEW_MODELS` and `every single bootstrapAppGraph resolves is bound` plug the two ways in, and `CommitHash`, whose sole consumer is a `koinInject` in `AppNavHost`, is covered by `AndroidPlatformModuleTest` instead. With a sentinel `Clock` and `TimeZone` bound, it also asserts by identity that every `Clock` / `TimeZone` field on a `com.emm.` class is the bound instance.
 
