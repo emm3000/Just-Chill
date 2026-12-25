@@ -31,8 +31,7 @@ fun CategoryDot(color: Color, modifier: Modifier = Modifier) {
     )
 }
 
-// A row whose lines take the dot one at a time keeps the slot on every line: a text column that
-// starts 8dp further right on the lines without one is the ragged column the rules forbid.
+// A row that draws the dot on some lines puts the slot on all of them, or its text column starts at two edges.
 @Composable
 fun CategoryDotSlot(color: Color?, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current

@@ -5,7 +5,6 @@ import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-// allLabelsComeFromTheOneMonthTable fails the moment a second Spanish month table reappears here.
 class MonthLabelsTest {
 
     private val september = YearMonth(2026, Month.SEPTEMBER)
@@ -32,9 +31,6 @@ class MonthLabelsTest {
 
     @Test
     fun monthAbbrevLabel_truncates_the_four_char_september_abbreviation() {
-        // SpanishDateFormat.shortMonth(SEPTEMBER) is "sept" — four characters, and the only month
-        // that is. A fixed-width column one character wider than its eleven neighbours reads as a
-        // rendering bug, so the grid and the chart axis take three.
         assertEquals("Sep", september.monthAbbrevLabel())
         assertEquals("Ene", YearMonth(2026, Month.JANUARY).monthAbbrevLabel())
     }

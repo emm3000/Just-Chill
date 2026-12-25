@@ -23,9 +23,7 @@ fun DomainException.toUserMessage(): String = when (this) {
     is DomainException.SerializationError -> "No pudimos preparar tus datos — intenta de nuevo"
 }
 
-// Keep every branch on one line: a multiline branch makes ktlint demand a blank line between all
-// twenty of them. Suppressed: a flat dispatch table over an enum raises the cyclomatic count by one
-// per case added while staying exactly as simple; splitting it trades exhaustiveness for nothing.
+// Suppressed: a flat table over an enum gains one branch per code, and splitting it loses the exhaustive `when`.
 @Suppress("CyclomaticComplexMethod")
 fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.NameRequired -> "El nombre no puede estar vacío"

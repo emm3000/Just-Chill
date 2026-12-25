@@ -146,8 +146,7 @@ fun AccountPickerSheet(
                     .height(spacing.s12)
                     .clip(addButtonShape)
                     .border(spacing.hairline, colors.borderFocus, addButtonShape)
-                    // hide() does not fire onDismissRequest, so the caller's "sheet is open" flag
-                    // stays set and the picker is back on screen when the user returns.
+                    // No `onDismiss`: the caller's flag stays set, so the picker is open when the user returns.
                     .clickable {
                         scope.launch {
                             sheetState.hide()

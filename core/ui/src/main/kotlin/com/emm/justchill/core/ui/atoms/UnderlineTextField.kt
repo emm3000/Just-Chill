@@ -92,8 +92,7 @@ fun UnderlineTextField(
     )
 }
 
-// The TextFieldValue form is for an owner that rewrites what was typed: only it can say where the caret
-// lands once the rewrite arrives. A pass-through owner takes the String overload, which keeps the caret.
+// For an owner that rewrites the typed text and so has to place the caret; the `String` overload keeps it alone.
 @Composable
 fun UnderlineTextField(
     value: TextFieldValue,

@@ -18,11 +18,7 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
-/**
- * Material3's own unchecked colors land on this palette's `border` over `surface3` — two grays one
- * hex step apart — so the OFF thumb and its outline disappear inside the track. The explicit
- * unchecked tokens keep them visible.
- */
+// Material3's default unchecked colors are two near-identical grays in this palette: the OFF thumb disappears.
 @Composable
 fun emmSwitchColors(checkedColor: Color): SwitchColors {
     val colors = LocalEmmColors.current

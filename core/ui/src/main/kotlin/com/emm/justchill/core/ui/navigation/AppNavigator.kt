@@ -15,22 +15,12 @@ class AppNavigator internal constructor(
     private val isReady: () -> Boolean,
 ) {
 
-    /**
-     * Refuses [route] anywhere in the stack, not only on top: equal keys share a `contentKey`, and
-     * both the saveable-state and the view-model decorators key on it — the second entry would open
-     * holding the first one's content, saveable state and `ViewModelStore`. The stack's root is
-     * always in the stack, so anything sending the user home takes [pushToTop] instead.
-     */
     fun push(route: AppRoute) {
         if (!isReady()) return
         if (backStack.contains(route)) return
         backStack.add(route)
     }
 
-    /**
-     * Never empties the stack: `NavDisplay` opens with `require(backStack.isNotEmpty())`, so reaching
-     * zero crashes instead of closing the app.
-     */
     fun pop() {
         if (!isReady()) return
         if (backStack.size <= 1) return
@@ -71,11 +61,7 @@ class AppNavigator internal constructor(
     }
 }
 
-/**
- * Call inside every `entry<...> { }` body that navigates: only there is `LocalLifecycleOwner` nav3's
- * per-scene owner, so the mid-transition guard can fire. Hoisted above `NavDisplay` it reads the
- * Activity's owner, which stays RESUMED, and only [AppNavigator.push]'s duplicate check survives.
- */
+// Call it inside an `entry`: above `NavDisplay` the owner is the always-RESUMED Activity and `isReady` never refuses.
 @Composable
 fun rememberAppNavigator(backStack: NavBackStack<NavKey>): AppNavigator {
     val lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current

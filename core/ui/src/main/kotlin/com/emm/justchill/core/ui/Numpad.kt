@@ -23,8 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.emm.justchill.core.ui.atoms.CtaHeight
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
@@ -106,8 +106,7 @@ private fun KeyGlyph(text: String, color: Color) {
     )
 }
 
-// Matches CtaHeight so the keys and the save button below them read as one height; no EmmSpacing step is 52dp.
-private val NumpadKeyHeight: Dp = 52.dp
+private val NumpadKeyHeight: Dp = CtaHeight
 
 // Sits between amountLead (18sp) and amountCard (32sp); no EmmType amount role is 22sp.
 private val KEY_GLYPH_FONT_SIZE: TextUnit = 22.sp
