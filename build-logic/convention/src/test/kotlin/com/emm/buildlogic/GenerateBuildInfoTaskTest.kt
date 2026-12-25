@@ -2,10 +2,39 @@ package com.emm.buildlogic
 
 import com.emm.buildlogic.GenerateBuildInfoTask.Companion.UNKNOWN_COMMIT
 import com.emm.buildlogic.GenerateBuildInfoTask.Companion.normalizeCommitHash
+import org.gradle.kotlin.dsl.register
+import org.gradle.testfixtures.ProjectBuilder
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 import kotlin.test.assertEquals
 
 class GenerateBuildInfoTaskTest {
+
+    @get:Rule
+    val temporaryFolder: TemporaryFolder = TemporaryFolder()
+
+    @Test
+    fun `the generated hash is no const, which would recompile every reader on each commit`() {
+        val output: File = temporaryFolder.newFolder("generated")
+        val task: GenerateBuildInfoTask = ProjectBuilder.builder()
+            .withProjectDir(temporaryFolder.newFolder("project"))
+            .build()
+            .tasks
+            .register<GenerateBuildInfoTask>("generateBuildInfo") {
+                commitHash.set(FULL_SHA)
+                outputDirectory.set(output)
+            }
+            .get()
+
+        task.generate()
+
+        val declaration: String = File(output, "com/emm/justchill/BuildInfo.kt")
+            .readLines()
+            .single { it.contains("commitHash") }
+        assertEquals("    val commitHash: String = \"$FULL_SHA\"", declaration)
+    }
 
     @Test
     fun `the sentinel is the exact word the app side spells out`() {

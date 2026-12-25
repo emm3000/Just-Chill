@@ -5,6 +5,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -137,6 +138,16 @@ class ConventionPluginTest {
     }
 
     @Test
+    fun `sqldelight plugin puts the migration verification in the quality gate`() {
+        val report: Map<String, String> = fixture.report(
+            pluginIds = listOf("justchill.android.library", "justchill.sqldelight"),
+            arguments = REPORT_GATE_TASKS,
+        )
+
+        assertContains(report.getValue("gateTasks").split(','), "verifySqlDelightMigration")
+    }
+
+    @Test
     fun `release plugin minifies and shrinks the release unsigned and without mapping upload by default`() {
         val report: Map<String, String> = fixture.report(RELEASE_PLUGINS, APPLICATION_CONFIGURATION)
 
@@ -214,6 +225,20 @@ class ConventionPluginTest {
         assertEquals("3", report["versionCode"])
         assertEquals("1.2.3", report["versionName"])
         assertEquals("outsider", keeper.git("log", "--format=%s"))
+    }
+
+    @Test
+    fun `a new commit invalidates the configuration cache that holds the versions`() {
+        val probe: ConventionPluginFixture = fixture
+        probe.git("init", "-q")
+        probe.git("commit", "-q", "--allow-empty", "-m", "first")
+        probe.report(RELEASE_PLUGINS, APPLICATION_CONFIGURATION)
+        probe.configureCached()
+
+        assertContains(probe.configureCached(), "Reusing configuration cache.")
+        probe.git("commit", "-q", "--allow-empty", "-m", "second")
+
+        assertContains(probe.configureCached(), "external process 'git' has changed")
     }
 
     @Test

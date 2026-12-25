@@ -27,7 +27,6 @@ abstract class GenerateBuildInfoTask : DefaultTask() {
             """
             |package com.emm.justchill
             |
-            |// Not `const val`: a const is inlined into its readers, so every commit would recompile them.
             |object BuildInfo {
             |    val commitHash: String = "$full"
             |}

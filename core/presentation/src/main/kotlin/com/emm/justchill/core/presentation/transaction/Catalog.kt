@@ -6,7 +6,6 @@ import com.emm.justchill.core.presentation.category.SelectableCategory
 
 sealed interface Catalog {
 
-    // Empty while `Loading` too: only `loaded` tells "no accounts yet" from "the rows have not arrived".
     val accounts: List<Account>
 
     val loaded: Loaded?

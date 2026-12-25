@@ -36,10 +36,8 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// Every CTA shares this one height and no EmmSpacing step is 52dp, so it cannot become a token.
 val CtaHeight: Dp = 52.dp
 
-// A progress stroke is not a hairline; 2dp keeps the 16dp spinner legible and no EmmSpacing step is 2dp.
 internal val CtaSpinnerStroke: Dp = 2.dp
 
 enum class CtaInteraction {

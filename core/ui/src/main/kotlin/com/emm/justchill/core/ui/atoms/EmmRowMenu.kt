@@ -35,7 +35,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-// The artwork callers hand to EmmSpacing.edgeGiveback; no EmmSpacing step is 18dp.
 val EmmRowMenuGlyphSize: Dp = 18.dp
 
 @Composable

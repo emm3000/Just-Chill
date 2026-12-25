@@ -23,7 +23,6 @@ fun DomainException.toUserMessage(): String = when (this) {
     is DomainException.SerializationError -> "No pudimos preparar tus datos — intenta de nuevo"
 }
 
-// Suppressed: a flat table over an enum gains one branch per code, and splitting it loses the exhaustive `when`.
 @Suppress("CyclomaticComplexMethod")
 fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.NameRequired -> "El nombre no puede estar vacío"

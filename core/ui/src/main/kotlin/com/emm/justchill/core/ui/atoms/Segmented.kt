@@ -46,7 +46,7 @@ fun <T> Segmented(options: List<SegmentOption<T>>, selected: T, onSelect: (T) ->
             .height(spacing.s12)
             .clip(shape)
             .border(width = spacing.hairline, color = colors.border, shape = shape)
-            .padding(horizontal = CELL_INSET),
+            .padding(horizontal = CONCENTRIC_CELL_INSET),
     ) {
         options.forEach { option ->
             val isSelected: Boolean = option.value == selected
@@ -83,7 +83,7 @@ private fun SegmentCell(label: String, isSelected: Boolean, onClick: () -> Unit,
                 indication = null,
                 onClick = onClick,
             )
-            .padding(vertical = CELL_INSET),
+            .padding(vertical = CONCENTRIC_CELL_INSET),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -103,8 +103,7 @@ private fun SegmentCell(label: String, isSelected: Boolean, onClick: () -> Unit,
     }
 }
 
-// The track's rM less the cell's rS, plus the hairline: keeps the selected cell's corners concentric with the track's.
-private val CELL_INSET: Dp = 3.dp
+private val CONCENTRIC_CELL_INSET: Dp = 3.dp
 
 @Preview
 @PreviewRedmi15CWidth

@@ -108,7 +108,6 @@ private fun KeyGlyph(text: String, color: Color) {
 
 private val NumpadKeyHeight: Dp = CtaHeight
 
-// Sits between amountLead (18sp) and amountCard (32sp); no EmmType amount role is 22sp.
 private val KEY_GLYPH_FONT_SIZE: TextUnit = 22.sp
 
 private sealed interface NumKey {

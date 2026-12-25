@@ -53,7 +53,6 @@ import com.emm.justchill.core.ui.theme.PlexMonoFontFamily
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-// `showCaret` is for a cents accumulator alone: the caret is drawn at the right edge, where every digit enters.
 @Composable
 fun AmountHero(
     value: Double,
@@ -158,10 +157,8 @@ private val TIGHT_TRACKING: TextUnit = (-0.04).em
 
 private const val AUTO_SIZE_MIN_DIVISOR: Int = 4
 
-// The TextAutoSize search step (#293), not a type role: no EmmType token is a step.
 private val AUTO_SIZE_STEP: TextUnit = 2.sp
 
-// A text caret, not a hairline or a gap: s1 draws it 60% wider and no EmmSpacing step is 2.5dp.
 private val CARET_WIDTH: Dp = 2.5.dp
 
 @Composable

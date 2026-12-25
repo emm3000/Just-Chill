@@ -22,7 +22,6 @@ import kotlin.test.assertTrue
 
 class MviViewModelTest {
 
-    // Not the rule's Unconfined default: each test drives the order of suspension and cancellation itself.
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
@@ -34,7 +33,7 @@ class MviViewModelTest {
         val job: Job = viewModel.runSafe { awaitCancellation() }
         runCurrent()
         job.cancel()
-        settle()
+        drainForegroundThenBackground()
 
         assertTrue(job.isCancelled, "the job must end cancelled")
         assertEquals(emptyList(), effects, "cancellation is not a failure: no effect may be emitted")
@@ -47,7 +46,7 @@ class MviViewModelTest {
         val failure = DomainException.NotFound("Transaction")
 
         viewModel.runSafe { throw failure }
-        settle()
+        drainForegroundThenBackground()
 
         assertSame(failure, effects.single().error, "a DomainException must be handed over as-is")
     }
@@ -59,7 +58,7 @@ class MviViewModelTest {
         val failure = IllegalStateException("boom")
 
         viewModel.runSafe { throw failure }
-        settle()
+        drainForegroundThenBackground()
 
         val unknown: DomainException.Unknown = assertIs<DomainException.Unknown>(effects.single().error)
         assertSame(failure, unknown.cause, "the original throwable must survive as the cause")
@@ -71,7 +70,7 @@ class MviViewModelTest {
         val effects: List<TestEffect> = collectEffects(viewModel)
 
         val job: Job = viewModel.runSafeWithoutEffect { throw DomainException.NotFound("Account") }
-        settle()
+        drainForegroundThenBackground()
 
         assertTrue(job.isCompleted, "the job must end once the failure is funnelled")
         assertEquals(emptyList(), effects, "a null from onError means the failure lives in state, not an effect")
@@ -85,7 +84,7 @@ class MviViewModelTest {
         val job: Job = viewModel.collectSafe(flow { awaitCancellation() })
         runCurrent()
         job.cancel()
-        settle()
+        drainForegroundThenBackground()
 
         assertTrue(job.isCancelled, "the collector must end cancelled")
         assertEquals(emptyList(), effects, "cancellation is not a failure: no effect may be emitted")
@@ -98,7 +97,7 @@ class MviViewModelTest {
         val failure = DomainException.NotFound("Loan")
 
         viewModel.collectSafe(flow { throw failure })
-        settle()
+        drainForegroundThenBackground()
 
         assertSame(failure, effects.single().error, "a DomainException must be handed over as-is")
     }
@@ -115,7 +114,7 @@ class MviViewModelTest {
                 throw DomainException.DatabaseError(RuntimeException("database is locked"))
             },
         )
-        settle()
+        drainForegroundThenBackground()
 
         assertEquals(4, subscriptions, "the policy is one attempt plus three retries")
         assertEquals(1, effects.size, "a failure episode is one snackbar, however many attempts it took")
@@ -134,7 +133,7 @@ class MviViewModelTest {
                 emit(Unit)
             },
         )
-        settle()
+        drainForegroundThenBackground()
 
         assertEquals(2, subscriptions, "the retry must re-subscribe, and stop once it succeeds")
         assertEquals(emptyList(), effects, "a failure the retry absorbs never reaches the user")
@@ -153,7 +152,7 @@ class MviViewModelTest {
                 throw CancellationException("upstream gave up")
             },
         )
-        settle()
+        drainForegroundThenBackground()
 
         assertEquals(1, subscriptions, "cancellation is not a retryable failure")
         assertEquals(emptyList(), effects, "cancellation is not a failure: no effect may be emitted")
@@ -167,7 +166,7 @@ class MviViewModelTest {
         val failure = IllegalStateException("boom")
 
         viewModel.collectSafe(flow { throw failure })
-        settle()
+        drainForegroundThenBackground()
 
         val unknown: DomainException.Unknown = assertIs<DomainException.Unknown>(effects.single().error)
         assertSame(failure, unknown.cause, "the original throwable must survive as the cause")
@@ -180,8 +179,7 @@ class MviViewModelTest {
         return effects
     }
 
-    // `advanceUntilIdle` does not drain `backgroundScope`, where `collectEffects` runs; `runCurrent` does.
-    private fun TestScope.settle() {
+    private fun TestScope.drainForegroundThenBackground() {
         advanceUntilIdle()
         runCurrent()
     }
