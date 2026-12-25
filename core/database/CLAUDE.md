@@ -14,7 +14,7 @@ Two migrations are destructive, and they are why the instrumented suite exists. 
 
 What this module exports: `app.cash.sqldelight:coroutines-extensions` is `implementation` (the `LocalDataSource`s use it for `asFlow()`) and does NOT reach consumers. Only the Android driver is `api`-exposed, for the `SqlDriver` `:androidApp` builds.
 
-`DatabaseDriver.android.kt` holds `provideSqlDriver(context)` and `csm()`, the open callback of the installed app; `DatabaseDriver.kt` holds `DATABASE_NAME` and the category seed `csm()` writes.
+`DatabaseDriver.android.kt` holds `DATABASE_NAME`, `provideSqlDriver(context)` and `csm()`, the open callback of the installed app; `DefaultCategoriesSeed.kt` holds the category seed that callback writes when it creates the database.
 
 ## Snapshots
 

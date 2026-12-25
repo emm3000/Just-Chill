@@ -5,6 +5,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 
+// Changing this name orphans every existing user's local database.
+internal const val DATABASE_NAME: String = "com.emm.data.db"
+
 fun provideSqlDriver(context: Context): SqlDriver = AndroidSqliteDriver(
     schema = JustChillDatabase.Schema,
     context = context,

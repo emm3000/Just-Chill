@@ -1,8 +1,5 @@
 package com.emm.justchill.core.database
 
-// Changing this name orphans every existing user's local database.
-internal const val DATABASE_NAME: String = "com.emm.data.db"
-
 internal val SEED_DEFAULT_CATEGORIES: String =
     """
     INSERT INTO categories (categoryId, name, icon, color, categoryType, isDefault, updatedAt, createdAt) VALUES
