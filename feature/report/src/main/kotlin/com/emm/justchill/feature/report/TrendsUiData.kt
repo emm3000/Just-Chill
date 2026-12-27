@@ -16,23 +16,13 @@ data class TrendsUiData(
 
     val isSavingsRateDeficit: Boolean
         get() = savingsRatePercent < 0
+
+    val deltaDescription: String?
+        get() = deltaText?.let { text ->
+            when (deltaIsPositive) {
+                true -> "Subió $text"
+                false -> "Bajó $text"
+                null -> "Sin cambio, $text"
+            }
+        }
 }
-
-data class MonthlyBarItem(
-    val monthShortLabel: String,
-    val isCurrentMonth: Boolean,
-    val incomeAmount: Long,
-    val expenseAmount: Long,
-    val incomeFormatted: String,
-    val expenseFormatted: String,
-    val incomeFraction: Float = 0f,
-    val expenseFraction: Float = 0f,
-)
-
-data class TopCategoryItem(
-    val categoryId: String,
-    val name: String,
-    val iconKey: String,
-    val totalFormatted: String,
-    val topMetaText: String,
-)

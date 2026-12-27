@@ -60,6 +60,14 @@ class ReportMappersTest {
         assertEquals(listOf(0.75f, 0.25f), shares.map { it.fraction })
     }
 
+    @Test
+    fun `a share is spoken by its name before its amount and percentage`() {
+        val share: CategoryShare = categorized(id = "cat-1", name = "Sueldo", color = "green", cents = 2_000)
+            .toCategoryShare(percentage = 40)
+
+        assertEquals("Sueldo: S/\u00A020, 40 por ciento del total", share.spokenSummary)
+    }
+
     private fun uncategorized(cents: Long) = CategoryAmount(
         categoryId = null,
         categoryName = null,

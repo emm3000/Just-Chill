@@ -17,26 +17,26 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
-class ReportTopBarTest {
+class ReportHeaderTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val shareGlyphEndGap: Dp = 28.dp
+    private val contentColumn: Dp = 16.dp
 
     private val roundingTolerance: Float = 0.5f
 
     @Test
-    fun `keeps the share glyph on the content column at the top bar end`() {
+    fun `the share button ends on the content column`() {
         renderReport()
 
         val rootEnd: Dp = composeRule.onRoot().getUnclippedBoundsInRoot().right
-        val glyphEnd: Dp = composeRule
-            .onNodeWithContentDescription("Compartir reporte", useUnmergedTree = true)
+        val buttonEnd: Dp = composeRule
+            .onNodeWithContentDescription("Compartir reporte")
             .getUnclippedBoundsInRoot()
             .right
 
-        assertEquals(shareGlyphEndGap.value, (rootEnd - glyphEnd).value, roundingTolerance)
+        assertEquals(contentColumn.value, (rootEnd - buttonEnd).value, roundingTolerance)
     }
 
     private fun renderReport() {

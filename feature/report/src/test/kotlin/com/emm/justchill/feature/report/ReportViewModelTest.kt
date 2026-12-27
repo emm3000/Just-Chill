@@ -18,8 +18,8 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
-import com.emm.justchill.core.ui.atoms.PillTone
-import com.emm.justchill.feature.report.components.comparisonPillTone
+import com.emm.justchill.core.ui.atoms.AmountTone
+import com.emm.justchill.feature.report.components.comparisonTone
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -440,7 +440,7 @@ class ReportViewModelTest {
 
         assertEquals(true, vm.state.value.comparisonDirectionUp)
         assertEquals(false, vm.state.value.comparisonIsPositive)
-        assertEquals(PillTone.Neutral, comparisonPillTone(vm.state.value.comparisonIsPositive))
+        assertEquals(AmountTone.Neutral, comparisonTone(vm.state.value.comparisonIsPositive))
     }
 
     @Test
@@ -449,7 +449,7 @@ class ReportViewModelTest {
 
         assertEquals(false, vm.state.value.comparisonDirectionUp)
         assertEquals(true, vm.state.value.comparisonIsPositive)
-        assertEquals(PillTone.Pos, comparisonPillTone(vm.state.value.comparisonIsPositive))
+        assertEquals(AmountTone.Pos, comparisonTone(vm.state.value.comparisonIsPositive))
     }
 
     @Test
@@ -458,7 +458,7 @@ class ReportViewModelTest {
 
         assertEquals(false, vm.state.value.comparisonDirectionUp)
         assertEquals(false, vm.state.value.comparisonIsPositive)
-        assertEquals(PillTone.Neutral, comparisonPillTone(vm.state.value.comparisonIsPositive))
+        assertEquals(AmountTone.Neutral, comparisonTone(vm.state.value.comparisonIsPositive))
     }
 
     @Test
@@ -467,7 +467,7 @@ class ReportViewModelTest {
 
         assertEquals(true, vm.state.value.comparisonDirectionUp)
         assertEquals(true, vm.state.value.comparisonIsPositive)
-        assertEquals(PillTone.Pos, comparisonPillTone(vm.state.value.comparisonIsPositive))
+        assertEquals(AmountTone.Pos, comparisonTone(vm.state.value.comparisonIsPositive))
     }
 
     @Test
@@ -488,24 +488,24 @@ class ReportViewModelTest {
     fun `a rising spend pill reads its direction in words with the percent`() = runTest(testDispatcher) {
         val vm: ReportViewModel = viewModelFor(TransactionType.Spend, deltaPercent = 25)
 
-        assertEquals("S/\u00A020 · 25%", vm.state.value.comparisonPillText)
-        assertEquals("Subió S/\u00A020, 25%", vm.state.value.comparisonPillDescription)
+        assertEquals("S/\u00A020 · 25%", vm.state.value.comparisonValueText)
+        assertEquals("Subió S/\u00A020, 25%", vm.state.value.comparisonValueDescription)
     }
 
     @Test
     fun `a falling income pill reads its direction in words with the percent`() = runTest(testDispatcher) {
         val vm: ReportViewModel = viewModelFor(TransactionType.Income, deltaPercent = -66)
 
-        assertEquals("S/\u00A020 · 66%", vm.state.value.comparisonPillText)
-        assertEquals("Bajó S/\u00A020, 66%", vm.state.value.comparisonPillDescription)
+        assertEquals("S/\u00A020 · 66%", vm.state.value.comparisonValueText)
+        assertEquals("Bajó S/\u00A020, 66%", vm.state.value.comparisonValueDescription)
     }
 
     @Test
     fun `a tiny-base percent caps in the pill text and its description`() = runTest(testDispatcher) {
         val vm: ReportViewModel = viewModelFor(TransactionType.Spend, deltaPercent = 44499)
 
-        assertEquals("S/\u00A020 · más de 999%", vm.state.value.comparisonPillText)
-        assertEquals("Subió S/\u00A020, más de 999%", vm.state.value.comparisonPillDescription)
+        assertEquals("S/\u00A020 · más de 999%", vm.state.value.comparisonValueText)
+        assertEquals("Subió S/\u00A020, más de 999%", vm.state.value.comparisonValueDescription)
     }
 
     @Test
@@ -514,7 +514,7 @@ class ReportViewModelTest {
 
         assertEquals(false, vm.state.value.comparisonDirectionUp)
         assertEquals(true, vm.state.value.comparisonIsPositive)
-        assertEquals("Bajó ${CURRENCY_PREFIX}5, 0%", vm.state.value.comparisonPillDescription)
+        assertEquals("Bajó ${CURRENCY_PREFIX}5, 0%", vm.state.value.comparisonValueDescription)
     }
 
     @Test
@@ -523,9 +523,9 @@ class ReportViewModelTest {
 
         assertEquals(null, vm.state.value.comparisonDirectionUp)
         assertEquals(null, vm.state.value.comparisonIsPositive)
-        assertEquals(PillTone.Neutral, comparisonPillTone(vm.state.value.comparisonIsPositive))
-        assertEquals("${CURRENCY_PREFIX}0 · 0%", vm.state.value.comparisonPillText)
-        assertEquals("Sin cambio, 0%", vm.state.value.comparisonPillDescription)
+        assertEquals(AmountTone.Neutral, comparisonTone(vm.state.value.comparisonIsPositive))
+        assertEquals("${CURRENCY_PREFIX}0 · 0%", vm.state.value.comparisonValueText)
+        assertEquals("Sin cambio, 0%", vm.state.value.comparisonValueDescription)
     }
 
     @Test
@@ -534,8 +534,8 @@ class ReportViewModelTest {
         val vm: ReportViewModel = buildViewModel()
         advanceUntilIdle()
 
-        assertEquals(null, vm.state.value.comparisonPillText)
-        assertEquals(null, vm.state.value.comparisonPillDescription)
+        assertEquals(null, vm.state.value.comparisonValueText)
+        assertEquals(null, vm.state.value.comparisonValueDescription)
     }
 
     @Test
@@ -605,6 +605,26 @@ class ReportViewModelTest {
         assertEquals(25, state.comparisonPercent)
         assertTrue(state.comparisonAmountFormatted != null)
         assertTrue(state.comparisonText != null)
+    }
+
+    @Test
+    fun `the sentence says the exact difference where the summary rounds it`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        val spend: CategoryAmount = CategoryAmount(CategoryId("cat-1"), "Casa", "home", "blue", Money(1_284_50L))
+        coEvery { getMonthlyAmountByCategory(any(), TransactionType.Spend) } returns listOf(spend)
+        coEvery { getMonthlyComparison(any(), any()) } returns MonthlyComparison(
+            currentTotal = Money(1_284_50L),
+            previousTotal = Money(1_490_20L),
+            deltaPercent = -13,
+            absoluteDelta = Money(-205_70L),
+        )
+
+        val vm: ReportViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        val state: ReportUiState = vm.state.value
+        assertEquals("Gastaste S/\u00A01,284.50, S/\u00A0205.70 menos que en abril.", state.sentence)
+        assertEquals("S/\u00A0206", state.comparisonAmountFormatted)
     }
 
     @Test

@@ -23,7 +23,7 @@ internal fun CategoryAmount.toCategoryShare(percentage: Int) = CategoryShare(
 internal fun CategoryAggregate.toTopCategoryItem(): TopCategoryItem = TopCategoryItem(
     categoryId = categoryId.value,
     name = categoryName,
-    iconKey = categoryIcon,
+    colorKey = categoryColor,
     totalFormatted = formatSoles(totalAmount.cents),
     topMetaText = ReportShareFormatter.buildTopMetaText(monthsInTop, totalMonths),
 )

@@ -1,8 +1,8 @@
 package com.emm.justchill.feature.report.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,47 +17,47 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
-class ComparisonPillTest {
+class ComparisonValueTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
     fun `gives TalkBack the description the state carries`() {
-        renderPill(description = "Bajó ${CURRENCY_PREFIX}660, 66%", directionUp = false)
+        renderValue(description = "Bajó ${CURRENCY_PREFIX}660, 66%", directionUp = false)
 
         composeRule.onNodeWithContentDescription("Bajó ${CURRENCY_PREFIX}660, 66%").assertExists()
     }
 
     @Test
     fun `renders the text the state carries`() {
-        renderPill(text = "${CURRENCY_PREFIX}712 · más de 999%", directionUp = true)
+        renderValue(text = "${CURRENCY_PREFIX}712 · más de 999%", directionUp = true)
 
         composeRule.onNodeWithText("${CURRENCY_PREFIX}712 · más de 999%", useUnmergedTree = true).assertExists()
     }
 
     @Test
     fun `renders an unchanged month with no direction`() {
-        renderPill(text = "${CURRENCY_PREFIX}0 · 0%", description = "Sin cambio, 0%", directionUp = null)
+        renderValue(text = "${CURRENCY_PREFIX}0 · 0%", description = "Sin cambio, 0%", directionUp = null)
 
         composeRule.onNodeWithContentDescription("Sin cambio, 0%").assertExists()
-        assertNull(comparisonPillIcon(directionUp = null))
+        assertNull(comparisonIcon(directionUp = null))
     }
 
     @Test
     fun `draws the arrow of the direction`() {
-        assertEquals(Icons.Filled.ArrowUpward, comparisonPillIcon(directionUp = true))
-        assertEquals(Icons.Filled.ArrowDownward, comparisonPillIcon(directionUp = false))
+        assertEquals(Icons.Outlined.ArrowUpward, comparisonIcon(directionUp = true))
+        assertEquals(Icons.Outlined.ArrowDownward, comparisonIcon(directionUp = false))
     }
 
-    private fun renderPill(
+    private fun renderValue(
         text: String = "${CURRENCY_PREFIX}660 · 66%",
         description: String = "Bajó ${CURRENCY_PREFIX}660, 66%",
         directionUp: Boolean?,
     ) {
         composeRule.setContent {
             EmmTheme {
-                ComparisonPill(
+                ComparisonValue(
                     text = text,
                     description = description,
                     directionUp = directionUp,

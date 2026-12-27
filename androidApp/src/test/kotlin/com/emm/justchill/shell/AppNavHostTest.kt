@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -70,7 +71,12 @@ class AppNavHostTest {
 
         composeRule.tab("Reporte").performClick()
 
-        composeRule.waitUntil { composeRule.onAllNodesWithText("Sin categoría").fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil {
+            composeRule
+                .onAllNodesWithContentDescription("Sin categoría", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
     }
 
     @Test
