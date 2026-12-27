@@ -57,7 +57,6 @@ Stored in basis points. `percentTextToBps` deliberately does not clamp: `MAX_INT
 
 - `LoanSummaryUi.title` is the note up to `LONGEST_NOTE_AS_TITLE`, else "Préstamo a" and the name; `showsPerson` and `showsNote` say which property carries the other.
 - A person's "Total a pagar" sums `Loan.totalDue` and shows only when it differs from what was lent. Without it, Te debe, Prestado and Pagado do not add up once a loan has interest.
-- A text field in a property row goes through `LoanInputRow`: `UnderlineTextField` cannot answer the row's intrinsic width and crashes (#809).
 
 ## Tone
 
