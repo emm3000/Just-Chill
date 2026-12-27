@@ -423,14 +423,26 @@ class EditTransactionViewModelTest {
     }
 
     @Test
+    fun `the note keeps its focus in the state until it is left`() = runTest(testDispatcher) {
+        val vm: EditTransactionViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(EditTransactionIntent.OnNoteFocusChange(isFocused = true))
+        assertTrue(vm.state.value.isNoteFocused)
+
+        vm.onIntent(EditTransactionIntent.OnNoteFocusChange(isFocused = false))
+        assertFalse(vm.state.value.isNoteFocused)
+    }
+
+    @Test
     fun `OnSheetRequested opens the requested sheet and OnSheetDismissed closes it`() = runTest(testDispatcher) {
         val vm: EditTransactionViewModel = buildViewModel()
         advanceUntilIdle()
         assertNull(vm.state.value.openSheet)
 
-        vm.onIntent(EditTransactionIntent.OnSheetRequested(TransactionSheet.Note))
+        vm.onIntent(EditTransactionIntent.OnSheetRequested(TransactionSheet.Date))
         advanceUntilIdle()
-        assertEquals(TransactionSheet.Note, vm.state.value.openSheet)
+        assertEquals(TransactionSheet.Date, vm.state.value.openSheet)
 
         vm.onIntent(EditTransactionIntent.OnSheetDismissed)
         advanceUntilIdle()

@@ -56,17 +56,24 @@ class EditTransactionViewModel(
         when (intent) {
             is EditTransactionIntent.OnAmountChange -> updateState { copy(amount = intent.value) }
             is EditTransactionIntent.OnDescriptionChange -> updateState { copy(description = intent.value) }
+            is EditTransactionIntent.OnNoteFocusChange -> updateState { copy(isNoteFocused = intent.isFocused) }
             is EditTransactionIntent.OnTransactionTypeChange -> changeTransactionType(intent.value)
             is EditTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
             is EditTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.value.accountId) }
             is EditTransactionIntent.OnCategorySelected -> updateState { copy(categoryId = intent.value.categoryId) }
             is EditTransactionIntent.OnNewValueFromOthers -> addCategoryFromOthers(intent.value)
             EditTransactionIntent.OnSave -> saveChanges()
+            is EditTransactionIntent.Deletion -> onDeletionIntent(intent)
+            is EditTransactionIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
+            EditTransactionIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
+        }
+    }
+
+    private fun onDeletionIntent(intent: EditTransactionIntent.Deletion) {
+        when (intent) {
             EditTransactionIntent.OnDeleteClick -> updateState { copy(showDeleteDialog = true) }
             EditTransactionIntent.OnDeleteDismiss -> updateState { copy(showDeleteDialog = false) }
             EditTransactionIntent.OnDeleteConfirm -> performDelete()
-            is EditTransactionIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
-            EditTransactionIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
         }
     }
 

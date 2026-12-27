@@ -7,7 +7,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.ui.theme.EmmTheme
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -42,7 +46,10 @@ class PadExitTest {
         )
     }
 
-    private fun padViewModel(): AddTransactionViewModel = addTransactionViewModel(
+    private fun padViewModel(
+        createTransaction: CreateTransactionUseCase = mockk(relaxed = true),
+    ): AddTransactionViewModel = addTransactionViewModel(
+        createTransaction = createTransaction,
         todayDates = MutableStateFlow(today),
         clock = fixedClock,
         zone = lima,
@@ -95,5 +102,38 @@ class PadExitTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf("saved"), exits)
+    }
+
+    @Test
+    fun `a save right after an error leaves the pad while the message is still up`() {
+        val snackbarHostState = SnackbarHostState()
+        val createTransaction: CreateTransactionUseCase = mockk {
+            coEvery { this@mockk.invoke(any()) } throws DomainException.Busy("locked") andThen Unit
+        }
+        val vm: AddTransactionViewModel = padViewModel(createTransaction)
+        var saves: Int = 0
+
+        composeRule.setContent {
+            EmmTheme {
+                AddTransactionScreen(
+                    vm = vm,
+                    onClose = {},
+                    onSaveSuccess = { saves += 1 },
+                    snackbarHostState = snackbarHostState,
+                    onOpenTransactions = {},
+                )
+            }
+        }
+        composeRule.waitUntil { vm.state.value.accountSelected == onlyAccount }
+        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
+        vm.onIntent(AddTransactionIntent.OnSave)
+        composeRule.waitUntil { snackbarHostState.currentSnackbarData != null }
+
+        vm.onIntent(AddTransactionIntent.OnSave)
+        composeRule.waitUntil { vm.state.value.savedMonth != null }
+        composeRule.waitForIdle()
+
+        assertEquals(1, saves)
+        assertNotNull(snackbarHostState.currentSnackbarData)
     }
 }

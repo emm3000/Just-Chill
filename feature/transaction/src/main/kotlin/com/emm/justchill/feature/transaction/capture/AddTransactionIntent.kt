@@ -12,6 +12,8 @@ sealed interface AddTransactionIntent : UiIntent {
 
     data class OnDescriptionChange(val value: String) : AddTransactionIntent
 
+    data class OnNoteFocusChange(val isFocused: Boolean) : AddTransactionIntent
+
     data class OnTransactionTypeChange(val value: TransactionType) : AddTransactionIntent
 
     data class OnDateSelected(val value: LocalDate) : AddTransactionIntent

@@ -12,6 +12,8 @@ sealed interface EditTransactionIntent : UiIntent {
 
     data class OnDescriptionChange(val value: String) : EditTransactionIntent
 
+    data class OnNoteFocusChange(val isFocused: Boolean) : EditTransactionIntent
+
     data class OnTransactionTypeChange(val value: TransactionType) : EditTransactionIntent
 
     data class OnDateSelected(val value: LocalDate) : EditTransactionIntent
@@ -24,11 +26,13 @@ sealed interface EditTransactionIntent : UiIntent {
 
     data object OnSave : EditTransactionIntent
 
-    data object OnDeleteClick : EditTransactionIntent
+    sealed interface Deletion : EditTransactionIntent
 
-    data object OnDeleteConfirm : EditTransactionIntent
+    data object OnDeleteClick : Deletion
 
-    data object OnDeleteDismiss : EditTransactionIntent
+    data object OnDeleteConfirm : Deletion
+
+    data object OnDeleteDismiss : Deletion
 
     data class OnSheetRequested(val sheet: TransactionSheet) : EditTransactionIntent
 
