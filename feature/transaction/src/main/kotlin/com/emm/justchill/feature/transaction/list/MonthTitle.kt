@@ -3,6 +3,7 @@ package com.emm.justchill.feature.transaction.list
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.PageHeader
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -23,7 +24,9 @@ internal fun MonthTitle(
         title = state.monthTitle,
         titleAction = pickMonth.takeIf { state.canChangeMonth },
         column = LocalEmmSpacing.current.s6,
-        modifier = modifier.background(LocalEmmColors.current.bg),
+        modifier = modifier.background(LocalEmmColors.current.bg).hidesRowsBehindFromTaps(),
         actions = { SearchAndFilterActions(state.isCategoryOrAmountFilterActive, onIntent) },
     )
 }
+
+private fun Modifier.hidesRowsBehindFromTaps(): Modifier = pointerInput(Unit) {}

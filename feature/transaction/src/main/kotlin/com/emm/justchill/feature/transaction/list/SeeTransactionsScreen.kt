@@ -256,7 +256,7 @@ private fun FilterSheets(state: SeeTransactionsUiState, onIntent: (SeeTransactio
 
 private fun LazyListScope.dayGroupedItems(days: List<DayGroup>, isCrossMonth: Boolean, onItemClick: (String) -> Unit) {
     days.forEach { dayGroup: DayGroup ->
-        val key = "header-${dayGroup.date}"
+        val key: String = "header-${dayGroup.date}"
         if (isCrossMonth) {
             stickyHeader(key = key, contentType = "day-header") { DayHeader(dayGroup, isCrossMonth = true) }
         } else {
