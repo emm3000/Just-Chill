@@ -17,7 +17,6 @@ Accounts: the month list, create, edit, delete, and the Loan balance row that si
 - Delete refuses while the account still has live transactions (`AccountHasTransactions`); the confirm dialog warns about them.
 - `AccountsViewModel` takes six constructor parameters, the ceiling review holds it to: a new datum needs a join through the query or an existing flow, never a seventh parameter.
 - The month comes from the injected `TodayFlow`, never a hand-written `today()`.
-- `AddAccountScreen`'s `fillValueColumn` gives the name field a fixed narrowest width, because `PropertyRow` asks its slot for an intrinsic width and `UnderlineTextField` cannot answer (#809).
 
 ## Testing
 
