@@ -34,7 +34,7 @@ internal fun LazyListScope.calendarItems(
     onOpen: (CalendarDayKey) -> Unit,
 ) {
     months.forEach { month: CalendarMonth ->
-        val key = "calendar-${month.month.startInclusiveDay()}"
+        val key: String = "calendar-${month.month.startInclusiveDay()}"
         if (isMonthNamed) {
             item(key = "$key-name", contentType = "calendar-month") { CalendarMonthName(month.month) }
         }

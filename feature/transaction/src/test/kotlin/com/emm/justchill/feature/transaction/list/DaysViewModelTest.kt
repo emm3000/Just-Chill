@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.transaction.list
 
+import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -7,6 +8,7 @@ import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.presentation.transaction.TransactionUi
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.feature.transaction.list.SeeTransactionsIntent.AmountFilterIntent
 import com.emm.justchill.feature.transaction.list.SeeTransactionsIntent.LedgerViewIntent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -17,6 +19,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import org.junit.Rule
 import kotlin.test.Test
@@ -27,6 +31,7 @@ import kotlin.test.assertTrue
 
 private val AUGUST: YearMonth = YearMonth(2026, Month.AUGUST)
 private val JULY: YearMonth = YearMonth(2026, Month.JULY)
+private val FOOD: Category = categoryFixture("food")
 private val PAYDAY: CalendarDayKey = CalendarDayKey(LocalDate(2026, Month.AUGUST, 14))
 private val LUNCH_DAY: CalendarDayKey = CalendarDayKey(LocalDate(2026, Month.AUGUST, 5))
 
@@ -42,11 +47,11 @@ class DaysViewModelTest {
             transactionFixture("last day", TransactionType.Spend, 400L, AUGUST, daysIntoMonth = 31),
             transactionFixture("salary", TransactionType.Income, 5_000L, AUGUST, daysIntoMonth = 14),
             transactionFixture("lunch", TransactionType.Spend, 1_000L, AUGUST),
-            transactionFixture("dinner", TransactionType.Spend, 2_000L, AUGUST),
+            transactionFixture("dinner", TransactionType.Spend, 2_000L, AUGUST, category = FOOD),
             transactionFixture("refund", TransactionType.Income, 60L, AUGUST),
             transactionFixture("first day", TransactionType.Spend, 300L, AUGUST, daysIntoMonth = 1),
             transactionFixture("july last day", TransactionType.Spend, 9_000L, JULY, daysIntoMonth = 31),
-            transactionFixture("july lunch", TransactionType.Spend, 700L, JULY),
+            transactionFixture("july lunch", TransactionType.Spend, 700L, JULY, category = FOOD),
         ),
     )
     private val today: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))
@@ -112,6 +117,43 @@ class DaysViewModelTest {
     }
 
     @Test
+    fun `a category filter leaves on the days only its movements`() = runTest(dispatcher) {
+        val vm: SeeTransactionsViewModel = openDays()
+
+        vm.onIntent(SeeTransactionsIntent.OnCategorySelected(FOOD.categoryId.value))
+        advanceUntilIdle()
+
+        assertEquals(2_700L, vm.state.value.spendOfTheDays())
+    }
+
+    @Test
+    fun `an amount range leaves on the days only what falls in it`() = runTest(dispatcher) {
+        val vm: SeeTransactionsViewModel = openDays()
+
+        vm.onIntent(AmountFilterIntent.OnAmountSheetRequested(AmountRangeTarget.Min))
+        vm.onIntent(AmountFilterIntent.OnAmountConfirmed("700"))
+        vm.onIntent(AmountFilterIntent.OnAmountSheetRequested(AmountRangeTarget.Max))
+        vm.onIntent(AmountFilterIntent.OnAmountConfirmed("1000"))
+        advanceUntilIdle()
+
+        assertEquals(1_700L, vm.state.value.spendOfTheDays())
+    }
+
+    @Test
+    fun `a movement at the first minute of the month is on its first day`() = runTest(dispatcher) {
+        val firstDay = LocalDate(2026, Month.AUGUST, 1)
+
+        assertEquals(listOf(firstDay), daysOfTheOnlyMovementAt(LocalDateTime(firstDay, LocalTime(0, 0))))
+    }
+
+    @Test
+    fun `a movement at the last minute of the month is on its last day`() = runTest(dispatcher) {
+        val lastDay = LocalDate(2026, Month.AUGUST, 31)
+
+        assertEquals(listOf(lastDay), daysOfTheOnlyMovementAt(LocalDateTime(lastDay, LocalTime(23, 59))))
+    }
+
+    @Test
     fun `an opened day holds its own movements alone`() = runTest(dispatcher) {
         val opened: CalendarDay = assertNotNull(openLunchDay().state.value.openedDay)
 
@@ -168,9 +210,14 @@ class DaysViewModelTest {
         assertEquals(Money(1_000L), vm.state.value.openedDay?.spend)
     }
 
+    private fun TestScope.daysOfTheOnlyMovementAt(occurredAt: LocalDateTime): List<LocalDate> {
+        ledger.value = ledger.value.take(1).map { row: TransactionWithCategory -> row.copy(occurredAt = occurredAt) }
+        return openDays().state.value.calendarDays().map { day: CalendarDay -> day.key.date }
+    }
+
     private fun TestScope.openMonth(): SeeTransactionsViewModel {
         val vm = SeeTransactionsViewModel(
-            categoryRepository = FakeCategoryRepository(),
+            categoryRepository = FakeCategoryRepository(FOOD),
             transactionRepository = FakeTransactionRepository(ledger),
             todayFlow = FakeTodayFlow(today),
             getLedgerGroups = GetLedgerGroups(grouping = dispatcher),
