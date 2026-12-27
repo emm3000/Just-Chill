@@ -91,6 +91,7 @@ class PropertyRowTest {
             PropertyRow(icon = Icons.Outlined.Sell, label = "Categoría") { PropertyValue(text = sevenDigits) }
         }
 
+        assertEquals(listOf(1, 1), listOf(lineCountOf("Categoría"), lineCountOf(sevenDigits)))
         assertFalse(composeRule.onNodeWithText("Categoría", useUnmergedTree = true).isTextCut())
         assertFalse(composeRule.onNodeWithText(sevenDigits, useUnmergedTree = true).isTextCut())
     }
