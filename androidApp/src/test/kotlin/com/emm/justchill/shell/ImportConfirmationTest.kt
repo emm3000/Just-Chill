@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
+import com.emm.justchill.core.domain.shared.error.DomainException
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -19,6 +20,8 @@ import kotlin.test.assertEquals
 private const val FIRST_JSON: String = "{\"from\":\"first\"}"
 private const val SECOND_JSON: String = "{\"from\":\"second\"}"
 private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
+private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
+private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
 
 @RunWith(RobolectricTestRunner::class)
 class ImportConfirmationTest {
@@ -67,6 +70,42 @@ class ImportConfirmationTest {
     }
 
     @Test
+    fun `the failure of a confirmed import stays when another file is picked`() {
+        openApp()
+        failTheConfirmedImportUnderAnOpenPicker()
+
+        pickTheSecondAndCancelIt()
+
+        composeRule.onNodeWithText(IMPORT_FAILED).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the failure of a confirmed import that waits its turn is read after another file is picked`() {
+        openApp()
+        failAnExport()
+        failTheConfirmedImportUnderAnOpenPicker()
+        composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
+        composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()
+
+        pickTheSecondAndCancelIt()
+        composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_MESSAGE_MILLIS)
+
+        composeRule.onNodeWithText(IMPORT_FAILED).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the failure of a confirmed import is not replaced by the read error of a later file`() {
+        openApp()
+        failTheConfirmedImportUnderAnOpenPicker()
+        composeRule.waitUntilTheHostReceivesAReadError { documentPicker.pickUnreadable() }
+        openTheImportPicker()
+
+        pickTheSecondAndCancelIt()
+
+        composeRule.onNodeWithText(IMPORT_FAILED).assertIsDisplayed()
+    }
+
+    @Test
     fun `a double tap on confirm imports the file once`() {
         openApp()
         offerTheFirstUnderAnOpenPicker()
@@ -96,6 +135,35 @@ class ImportConfirmationTest {
         waitForTheDialogOf("second.json")
 
         assertEquals(emptyList(), backupRepository.imported)
+    }
+
+    private fun failTheConfirmedImportUnderAnOpenPicker() {
+        backupRepository.holdTheNextImport()
+        openTheImportPicker()
+        composeRule.runOnUiThread { documentPicker.pick(first) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Importar respaldo").performClick()
+        first.release()
+        waitForTheDialogOf("first.json")
+        composeRule.onNodeWithText("Reemplazar todo").performClick()
+        composeRule.onNodeWithText("Reemplazar").performClick()
+        backupRepository.failImport(DomainException.DatabaseError(IllegalStateException("disk I/O error")))
+        composeRule.waitForIdle()
+    }
+
+    private fun pickTheSecondAndCancelIt() {
+        composeRule.runOnUiThread { documentPicker.pick(second) }
+        second.release()
+        waitForTheDialogOf("second.json")
+        composeRule.onNodeWithText("Cancelar").performClick()
+    }
+
+    private fun failAnExport() {
+        composeRule.onNodeWithText("Exportar mi data").performClick()
+        composeRule.onNodeWithText("Respaldo completo").performClick()
+        composeRule.waitForIdle()
+        backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))
+        composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
     }
 
     private fun theConfirmTap(): () -> Boolean = checkNotNull(

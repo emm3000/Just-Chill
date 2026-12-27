@@ -188,7 +188,8 @@ class ImportPickOrderTest {
             documentPicker.Provide {
                 platform = rememberPlatformHostActions(
                     showMessage = { text, _ -> messages += text },
-                    withdrawMessage = messages::remove,
+                    showReadError = messages::add,
+                    withdrawReadError = {},
                     pickedBackup = pickedBackup,
                     io = ThreadPerTaskDispatcher,
                 )

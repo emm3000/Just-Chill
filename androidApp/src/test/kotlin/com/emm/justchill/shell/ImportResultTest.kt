@@ -1,6 +1,5 @@
 package com.emm.justchill.shell
 
-import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.PickedBackup
 import com.emm.justchill.feature.profile.ProfileMessage
 import com.emm.justchill.feature.profile.toText
@@ -15,7 +14,7 @@ import kotlin.test.assertTrue
 class ImportResultTest {
 
     private val imported: MutableList<PickedBackup> = mutableListOf()
-    private val notified: MutableList<Pair<String, EmmSnackbarTone>> = mutableListOf()
+    private val readErrors: MutableList<String> = mutableListOf()
 
     private suspend fun settle(document: String, io: CoroutineDispatcher, read: (String) -> PickedBackup?) {
         settleImportResult(
@@ -24,7 +23,7 @@ class ImportResultTest {
             read = read,
             isLatestPick = { true },
             onImport = { backup -> imported += backup },
-            notify = { message, tone -> notified += message to tone },
+            showReadError = { message -> readErrors += message },
         )
     }
 
@@ -32,7 +31,7 @@ class ImportResultTest {
     fun `a document whose stream is null is reported as an Error and never imported`() = runTest {
         settle(document = "unreadable-document", io = StandardTestDispatcher(testScheduler), read = { null })
 
-        assertEquals(listOf(ProfileMessage.ImportFailed.toText() to EmmSnackbarTone.Error), notified)
+        assertEquals(listOf(ProfileMessage.ImportFailed.toText()), readErrors)
         assertTrue(imported.isEmpty())
     }
 
@@ -44,7 +43,7 @@ class ImportResultTest {
             read = { throw IOException("provider gone") },
         )
 
-        assertEquals(listOf(ProfileMessage.ImportFailed.toText() to EmmSnackbarTone.Error), notified)
+        assertEquals(listOf(ProfileMessage.ImportFailed.toText()), readErrors)
         assertTrue(imported.isEmpty())
     }
 
@@ -55,7 +54,7 @@ class ImportResultTest {
         settle(document = "backup-document", io = StandardTestDispatcher(testScheduler), read = { backup })
 
         assertEquals(listOf(backup), imported)
-        assertTrue(notified.isEmpty())
+        assertTrue(readErrors.isEmpty())
     }
 
     @Test
@@ -71,7 +70,7 @@ class ImportResultTest {
                 read = { PickedBackup("backup.json", "{}").also { readThreads += Thread.currentThread().name } },
                 isLatestPick = { true },
                 onImport = { importThreads += Thread.currentThread().name },
-                notify = { _, _ -> },
+                showReadError = { },
             )
         }
 
