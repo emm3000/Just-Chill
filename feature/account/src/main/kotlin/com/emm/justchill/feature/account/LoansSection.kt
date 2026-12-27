@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -76,21 +77,29 @@ internal fun LoansSection(loans: LoansTotalUi, onClick: () -> Unit) {
                 },
                 title = { Text(text = "Te deben", style = type.bodyL, color = colors.textPrimary) },
                 amount = {
-                    Text(
-                        text = if (loans.isLoaded) loans.totalOwed else "",
-                        style = type.amountM,
-                        color = loansTotalTone(loans.totalOwedIsPositive).color(colors),
-                        softWrap = false,
-                    )
+                    if (loans.isLoaded) {
+                        Text(
+                            text = loans.totalOwed,
+                            style = type.amountM,
+                            color = loansTotalTone(loans.totalOwedIsPositive).color(colors),
+                            softWrap = false,
+                        )
+                    } else {
+                        Spacer(Modifier)
+                    }
                 },
                 subtitle = {
-                    Text(
-                        text = if (loans.isLoaded) loansSubtitle(loans.people) else "",
-                        style = type.labelM,
-                        color = colors.textTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (loans.isLoaded) {
+                        Text(
+                            text = loansSubtitle(loans.people),
+                            style = type.labelM,
+                            color = colors.textTertiary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        Spacer(Modifier)
+                    }
                 },
             )
 
