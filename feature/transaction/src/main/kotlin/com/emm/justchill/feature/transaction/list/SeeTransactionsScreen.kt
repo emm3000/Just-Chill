@@ -51,7 +51,6 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
-import com.emm.justchill.core.presentation.category.CategoryUi
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatExpense
 import com.emm.justchill.core.presentation.format.formatIncome
@@ -448,8 +447,7 @@ private fun SeeTransactionsMonthPreview() {
                     description = "Mercado del lunes",
                     occurredAt = PREVIEW_OCCURRED_AT,
                     categoryName = "Supermercado",
-                    accountName = "BCP",
-                    category = CategoryUi(iconId = null, colorId = "green"),
+                    categoryColorId = "green",
                 ),
                 TransactionUi(
                     transactionId = Uuid.random().toString(),
@@ -458,8 +456,7 @@ private fun SeeTransactionsMonthPreview() {
                     description = "Sueldo",
                     occurredAt = PREVIEW_OCCURRED_AT,
                     categoryName = "Ingresos",
-                    accountName = "BCP",
-                    category = CategoryUi(iconId = null, colorId = "gray"),
+                    categoryColorId = "gray",
                 ),
                 TransactionUi(
                     transactionId = Uuid.random().toString(),
@@ -468,8 +465,7 @@ private fun SeeTransactionsMonthPreview() {
                     description = "",
                     occurredAt = PREVIEW_OCCURRED_AT,
                     categoryName = "Transporte",
-                    accountName = "Efectivo",
-                    category = CategoryUi(iconId = null, colorId = "blue"),
+                    categoryColorId = "blue",
                 ),
             )
         }
@@ -499,8 +495,7 @@ private fun SeeTransactionsPopulatedPreview() {
                     description = "Mercado del lunes",
                     occurredAt = PREVIEW_OCCURRED_AT,
                     categoryName = "Supermercado",
-                    accountName = "BCP",
-                    category = CategoryUi(iconId = null, colorId = "green"),
+                    categoryColorId = "green",
                 ),
             )
         }

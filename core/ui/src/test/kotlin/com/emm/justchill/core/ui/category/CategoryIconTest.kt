@@ -3,11 +3,12 @@ package com.emm.justchill.core.ui.category
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.LocalPizza
-import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.presentation.category.CategoryIcon
-import com.emm.justchill.core.presentation.category.CategoryUi
+import com.emm.justchill.core.presentation.category.SelectableCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -29,14 +30,18 @@ class CategoryIconTest {
     }
 
     @Test
-    fun `a stored category draws its icon, an unknown id the first icon, none a question mark`() {
+    fun `a stored category draws its icon, and an unknown id the first icon`() {
         assertEquals(
-            listOf(Icons.Rounded.LocalPizza, Icons.Rounded.Restaurant, Icons.Rounded.QuestionMark),
-            listOf(
-                CategoryUi(iconId = "pizza", colorId = null).resolvedIcon,
-                CategoryUi(iconId = "nope", colorId = null).resolvedIcon,
-                CategoryUi(iconId = null, colorId = null).resolvedIcon,
-            ),
+            listOf(Icons.Rounded.LocalPizza, Icons.Rounded.Restaurant),
+            listOf(categoryWithIcon("pizza").resolvedIcon, categoryWithIcon("nope").resolvedIcon),
         )
     }
+
+    private fun categoryWithIcon(iconId: String): SelectableCategory = SelectableCategory(
+        categoryId = CategoryId("food"),
+        name = "Comida",
+        iconId = iconId,
+        categoryType = CategoryType.Spend,
+        colorId = "red",
+    )
 }
