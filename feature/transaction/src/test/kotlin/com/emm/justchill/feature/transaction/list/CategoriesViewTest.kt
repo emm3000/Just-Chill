@@ -385,8 +385,7 @@ class CategoriesViewTest {
 
     private fun list(): SemanticsNodeInteraction = composeRule.onNode(hasScrollToNodeAction())
 
-    private fun group(index: Int): SemanticsNodeInteraction =
-        composeRule.onNode(groupRow(index))
+    private fun group(index: Int): SemanticsNodeInteraction = composeRule.onNode(groupRow(index))
 
     private fun groupRow(index: Int): SemanticsMatcher =
         hasContentDescription("Rubro $index, Gasto −${CURRENCY_PREFIX}${index * 10}.00")
