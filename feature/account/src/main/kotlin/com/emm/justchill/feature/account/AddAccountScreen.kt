@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -16,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.ui.atoms.BackBtn
@@ -132,7 +130,6 @@ private fun AccountProperties(
             UnderlineTextField(
                 value = state.name,
                 onValueChange = { onIntent(AddAccountIntent.OnNameChange(it)) },
-                modifier = Modifier.fillValueColumn(narrowest = spacing.s16),
                 placeholder = "ejm. Yape",
                 error = state.nameError,
             )
@@ -149,8 +146,6 @@ private fun AccountProperties(
         }
     }
 }
-
-private fun Modifier.fillValueColumn(narrowest: Dp): Modifier = fillMaxWidth().width(narrowest)
 
 @Preview
 @Composable

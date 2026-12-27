@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.emm.justchill.core.ui.atoms.AmountTone
+import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.atoms.SectionHeader
@@ -54,11 +55,13 @@ fun IncomeVsSpendSection(
             IncomeAndSpendBars(index = index, item = item)
         }
         SectionHeader(title = "Promedio mensual", level = SectionLevel.Group)
-        PropertyRow(icon = Icons.Outlined.ArrowDownward, label = "Entró") {
-            PropertyValue(text = averageIncomeFormatted, tone = AmountTone.Pos)
-        }
-        PropertyRow(icon = Icons.Outlined.ArrowUpward, label = "Salió") {
-            PropertyValue(text = averageExpenseFormatted)
+        PropertyBlock {
+            PropertyRow(icon = Icons.Outlined.ArrowDownward, label = "Entró") {
+                PropertyValue(text = averageIncomeFormatted, tone = AmountTone.Pos)
+            }
+            PropertyRow(icon = Icons.Outlined.ArrowUpward, label = "Salió") {
+                PropertyValue(text = averageExpenseFormatted)
+            }
         }
     }
 }

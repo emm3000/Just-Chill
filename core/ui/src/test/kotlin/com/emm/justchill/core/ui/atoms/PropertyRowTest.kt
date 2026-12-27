@@ -118,12 +118,12 @@ class PropertyRowTest {
     }
 
     @Test
-    fun `at the largest font the value goes under its label`() {
+    fun `at the largest font a value that fits stays beside its label`() {
         render(fontScale = 2f) {
             PropertyRow(icon = Icons.Outlined.Sell, label = "Neto") { PropertyValue(text = "S/ 12") }
         }
 
-        assertEquals(16f, leftOf("S/ 12"))
+        assertEquals(244f, leftOf("S/ 12"))
     }
 
     @Test

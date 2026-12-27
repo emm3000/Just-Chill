@@ -18,8 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
@@ -32,6 +37,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.emm.justchill.core.ui.theme.EmmColors
@@ -202,7 +209,13 @@ private fun UnderlineLine(
             )
             trailing?.invoke()
         },
-    ) { measurables: List<Measurable>, constraints: Constraints ->
+        measurePolicy = UnderlineLinePolicy(narrowestText = spacing.s16),
+    )
+}
+
+private data class UnderlineLinePolicy(private val narrowestText: Dp) : MeasurePolicy {
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val width: Int = constraints.maxWidth
         val loose: Constraints = constraints.copy(minWidth = 0, minHeight = 0)
         val trailingPlaceables: List<Placeable> = measurables.drop(2).map { it.measure(loose) }
@@ -214,11 +227,28 @@ private fun UnderlineLine(
         val height: Int = maxOf(text.height, trailingHeight, constraints.minHeight)
         val textTop: Int = (height - text.height) / 2
 
-        layout(width, height) {
+        return layout(width, height) {
             text.place(0, textTop)
             line.place(0, textTop + text.height - line.height)
             trailingPlaceables.forEach { it.place(width - trailingWidth, (height - it.height) / 2) }
         }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        narrowestWidth(measurables, height)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        narrowestWidth(measurables, height)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        measurables.maxOf { it.minIntrinsicHeight(width) }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        measurables.maxOf { it.maxIntrinsicHeight(width) }
+
+    private fun Density.narrowestWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
+        val trailingWidth: Int = measurables.drop(2).maxOfOrNull { it.minIntrinsicWidth(height) } ?: 0
+        return (narrowestText * fontScale).roundToPx() + trailingWidth
     }
 }
 

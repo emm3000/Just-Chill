@@ -28,6 +28,7 @@ import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.CtaInteraction
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.atoms.JcTopBar
+import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.atoms.UnderlineTextField
 import com.emm.justchill.core.ui.atoms.rewrittenTo
@@ -113,7 +114,7 @@ private fun AddEditLoanContent(
                 offeredPeople = state.offeredPeople,
                 onPersonNameChange = { onIntent(AddEditLoanIntent.OnPersonNameChange(it)) },
             )
-            LoanInputRow(icon = Icons.Outlined.Percent, label = "Interés %") {
+            PropertyRow(icon = Icons.Outlined.Percent, label = "Interés %") {
                 InterestPercentField(
                     text = state.interestPercentText,
                     error = state.interestError,

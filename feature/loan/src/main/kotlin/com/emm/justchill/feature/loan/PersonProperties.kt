@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.loan
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.ArrowDownward
@@ -11,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.presentation.loan.PersonBalanceUi
 import com.emm.justchill.core.presentation.loan.PersonRemainingTone
+import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -19,7 +19,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 
 @Composable
 internal fun PersonProperties(totals: PersonTotalsUi, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
+    PropertyBlock(modifier = modifier) {
         PropertyRow(icon = Icons.Outlined.AccountBalanceWallet, label = "Te debe") {
             PropertyValue(text = totals.balance.remaining, tone = totals.balance.tone.amountTone())
         }

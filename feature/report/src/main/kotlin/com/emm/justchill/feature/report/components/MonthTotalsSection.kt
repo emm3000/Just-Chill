@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.atoms.AmountTone
+import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.atoms.SectionHeader
@@ -38,24 +39,26 @@ fun MonthTotalsSection(state: ReportUiState, modifier: Modifier = Modifier) {
 
     Column(modifier = modifier.fillMaxWidth()) {
         SectionHeader(title = "Resumen")
-        PropertyRow(icon = Icons.Outlined.Payments, label = totalLabel) {
-            PropertyValue(text = state.totalFormatted, tone = totalTone)
-        }
-        if (comparisonLabel != null && comparisonText != null && comparisonDescription != null) {
-            PropertyRow(icon = Icons.AutoMirrored.Outlined.CompareArrows, label = comparisonLabel) {
-                ComparisonValue(
-                    text = comparisonText,
-                    description = comparisonDescription,
-                    directionUp = state.comparisonDirectionUp,
-                    isPositive = state.comparisonIsPositive,
-                )
+        PropertyBlock {
+            PropertyRow(icon = Icons.Outlined.Payments, label = totalLabel) {
+                PropertyValue(text = state.totalFormatted, tone = totalTone)
             }
-        }
-        PropertyRow(icon = Icons.Outlined.Receipt, label = "Movimientos") {
-            PropertyValue(text = state.movementCount.toString())
-        }
-        PropertyRow(icon = Icons.Outlined.Equalizer, label = "Promedio") {
-            PropertyValue(text = state.averageFormatted)
+            if (comparisonLabel != null && comparisonText != null && comparisonDescription != null) {
+                PropertyRow(icon = Icons.AutoMirrored.Outlined.CompareArrows, label = comparisonLabel) {
+                    ComparisonValue(
+                        text = comparisonText,
+                        description = comparisonDescription,
+                        directionUp = state.comparisonDirectionUp,
+                        isPositive = state.comparisonIsPositive,
+                    )
+                }
+            }
+            PropertyRow(icon = Icons.Outlined.Receipt, label = "Movimientos") {
+                PropertyValue(text = state.movementCount.toString())
+            }
+            PropertyRow(icon = Icons.Outlined.Equalizer, label = "Promedio") {
+                PropertyValue(text = state.averageFormatted)
+            }
         }
     }
 }

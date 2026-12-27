@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.presentation.format.monthLabel
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.PageHeader
+import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.atoms.SectionHeader
@@ -56,11 +57,13 @@ internal fun AccountsHeader(state: AccountsUiState, addAccount: () -> Unit) {
             amount = state.monthNet,
             amountTone = monthNetTone(state.monthNetIsPositive),
         )
-        PropertyRow(icon = Icons.Outlined.ArrowUpward, label = "Gastado") {
-            PropertyValue(text = state.monthSpent)
-        }
-        PropertyRow(icon = Icons.Outlined.ArrowDownward, label = "Ingresado") {
-            PropertyValue(text = state.monthIncome)
+        PropertyBlock {
+            PropertyRow(icon = Icons.Outlined.ArrowUpward, label = "Gastado") {
+                PropertyValue(text = state.monthSpent)
+            }
+            PropertyRow(icon = Icons.Outlined.ArrowDownward, label = "Ingresado") {
+                PropertyValue(text = state.monthIncome)
+            }
         }
     }
 }
