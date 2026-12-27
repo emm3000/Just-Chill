@@ -103,7 +103,7 @@ class CalendarMonthTest {
     }
 
     @Test
-    fun `a day is spoken with its date, its exact totals and its count`() {
+    fun `a day is spoken in full`() {
         val day: CalendarDay = dayOf(
             row("lunch", TransactionType.Spend, 123_456L),
             row("refund", TransactionType.Income, 300L),
