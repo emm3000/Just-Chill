@@ -3,6 +3,7 @@ package com.emm.justchill.feature.transaction.list
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
 import com.emm.justchill.core.presentation.format.balanceFormatted
 import com.emm.justchill.core.presentation.format.matchesSearch
 import com.emm.justchill.core.presentation.format.monthLabel
@@ -45,6 +46,9 @@ data class SeeTransactionsUiState(
     val month: YearMonth,
     val days: List<DayGroup> = emptyList(),
     val rowsSubject: RowsSubject? = null,
+    val view: LedgerView = LedgerView.List,
+    val categories: List<CategoryGroup>? = null,
+    val openedCategoryKey: CategoryGroupKey? = null,
     val summary: MonthSummaryUi? = null,
     val movementCount: Long? = null,
     val query: String = "",
@@ -61,14 +65,8 @@ data class SeeTransactionsUiState(
     val showMonthPicker: Boolean = false,
 ) : UiState {
 
-    val minAmountCents: Long?
-        get() = minAmount?.cents
-
     val maxAmountCents: Long?
         get() = maxAmount?.cents
-
-    val isNetPositive: Boolean
-        get() = (summary?.net?.cents ?: 0L) > 0L
 
     val isMonthYearVisible: Boolean
         get() = month.year != currentMonth.year
@@ -93,6 +91,21 @@ data class SeeTransactionsUiState(
 
     val isMonthPage: Boolean
         get() = !isFilterActive && !isSearchOpen
+
+    val shownView: LedgerView
+        get() = if (categories == null) LedgerView.List else view
+
+    val openedCategory: CategoryGroup?
+        get() = categories?.firstOrNull { group -> group.key == openedCategoryKey }
+
+    val hasViewStrip: Boolean
+        get() = listDisplayState == ListDisplayState.Content
+
+    val isCappedAtNewestResults: Boolean
+        get() {
+            val isFiltered: Boolean = rowsSubject?.filter?.isEmpty == false
+            return isFiltered && days.sumOf { day -> day.transactions.size } >= SEARCH_RESULT_LIMIT
+        }
 
     val canChangeMonth: Boolean
         get() = isMonthPage && listDisplayState != ListDisplayState.EmptyLedger

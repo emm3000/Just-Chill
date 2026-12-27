@@ -133,37 +133,16 @@ class SeeTransactionsUiStateTest {
         assertFalse(SeeTransactionsUiState(month = august).showMonthPicker)
     }
 
-    @Test fun `amount bounds also read as whole cents`() {
-        val state = SeeTransactionsUiState(month = august, minAmount = Money(1_500L), maxAmount = Money(9_900L))
+    @Test fun `the maximum amount also reads as whole cents`() {
+        val state = SeeTransactionsUiState(month = august, maxAmount = Money(9_900L))
 
-        assertEquals(1_500L, state.minAmountCents)
         assertEquals(9_900L, state.maxAmountCents)
     }
 
-    @Test fun `an absent amount bound has no cents`() {
+    @Test fun `an absent maximum amount has no cents`() {
         val state = SeeTransactionsUiState(month = august)
 
-        assertNull(state.minAmountCents)
         assertNull(state.maxAmountCents)
-    }
-
-    @Test fun `the net is positive only while income exceeds spend`() {
-        val ahead = SeeTransactionsUiState(
-            month = august,
-            summary = MonthSummaryUi(income = Money(1_000L), spend = Money(400L)),
-        )
-        val even = SeeTransactionsUiState(
-            month = august,
-            summary = MonthSummaryUi(income = Money(400L), spend = Money(400L)),
-        )
-        val behind = SeeTransactionsUiState(
-            month = august,
-            summary = MonthSummaryUi(income = Money(100L), spend = Money(400L)),
-        )
-
-        assertTrue(ahead.isNetPositive)
-        assertFalse(even.isNetPositive)
-        assertFalse(behind.isNetPositive)
     }
 
     @Test fun `the totals show only over the rows they add up`() {
@@ -172,10 +151,6 @@ class SeeTransactionsUiStateTest {
 
         assertNull(emptyMonth.shownSummary)
         assertEquals(totals, emptyMonth.copy(days = listOf(day)).shownSummary)
-    }
-
-    @Test fun `a month without a summary has no positive net`() {
-        assertFalse(SeeTransactionsUiState(month = august).isNetPositive)
     }
 
     @Test fun `the title carries the year only outside the current one`() {

@@ -3,6 +3,8 @@ package com.emm.justchill.core.domain.transaction
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 
+const val SEARCH_RESULT_LIMIT: Int = 200
+
 data class TransactionFilter(
     val query: String = "",
     val categoryIds: Set<CategoryId> = emptySet(),

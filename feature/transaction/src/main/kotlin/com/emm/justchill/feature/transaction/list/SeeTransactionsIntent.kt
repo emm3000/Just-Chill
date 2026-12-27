@@ -11,6 +11,12 @@ sealed interface SeeTransactionsIntent : UiIntent {
     data object OnClearCategoryFilter : SeeTransactionsIntent
     data object OnClearFilters : SeeTransactionsIntent
 
+    sealed interface LedgerViewIntent : SeeTransactionsIntent {
+        data class OnViewSelected(val view: LedgerView) : LedgerViewIntent
+        data class OnCategoryOpened(val key: CategoryGroupKey) : LedgerViewIntent
+        data object OnCategoryClosed : LedgerViewIntent
+    }
+
     sealed interface ScreenChromeIntent : SeeTransactionsIntent {
         data object OnFilterSheetRequested : ScreenChromeIntent
         data object OnFilterSheetDismissed : ScreenChromeIntent

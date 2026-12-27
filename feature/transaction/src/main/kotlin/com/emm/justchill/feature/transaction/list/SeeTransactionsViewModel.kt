@@ -18,6 +18,7 @@ import com.emm.justchill.core.domain.transaction.withAmountRange
 import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.presentation.format.centsToMoney
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,8 +36,9 @@ private const val SEARCH_DEBOUNCE_MS = 250L
 
 class SeeTransactionsViewModel(
     categoryRepository: CategoryRepository,
-    transactionRepository: TransactionRepository,
+    private val transactionRepository: TransactionRepository,
     todayFlow: TodayFlow,
+    private val getCategoryGroups: GetCategoryGroups,
 ) : MviViewModel<SeeTransactionsUiState, SeeTransactionsIntent, SeeTransactionsEffect>(
     SeeTransactionsUiState(month = YearMonth.of(todayFlow.today())),
 ) {
@@ -86,29 +88,7 @@ class SeeTransactionsViewModel(
         combine(selectedMonth, filter, ::Pair)
             .debounce { (_, currentFilter) -> if (currentFilter.query.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
             .distinctUntilChanged()
-            .flatMapLatest { (month, currentFilter) ->
-                val subject = RowsSubject(month = month.takeIf { currentFilter.isEmpty }, filter = currentFilter)
-                if (currentFilter.isEmpty) {
-                    combine(
-                        transactionRepository
-                            .fetchAllWithCategoryInRange(month.startInclusiveDay(), month.endExclusiveDay()),
-                        today,
-                    ) { transactions, todayDate ->
-                        ListSlice(
-                            subject = subject,
-                            days = transactions.toDayGroups(todayDate),
-                            summary = transactions.toMonthSummary(),
-                        )
-                    }.catch { emit(ListSlice.emptyFor(subject)) }
-                } else {
-                    combine(
-                        transactionRepository.searchWithCategory(currentFilter),
-                        today,
-                    ) { transactions, todayDate ->
-                        ListSlice(subject = subject, days = transactions.toDayGroups(todayDate), summary = null)
-                    }.catch { emit(ListSlice.emptyFor(subject)) }
-                }
-            }
+            .flatMapLatest { (month, currentFilter) -> listSlices(month, currentFilter) }
             .onEach { slice -> updateState { withListSlice(slice, selectedMonth.value) } }
             .launchSafeIn(onError = onDomainError)
 
@@ -148,9 +128,46 @@ class SeeTransactionsViewModel(
                 updateState { copy(query = "", minAmount = null, maxAmount = null) }
             }
 
+            is SeeTransactionsIntent.LedgerViewIntent -> onLedgerViewIntent(intent)
+
             is SeeTransactionsIntent.AmountFilterIntent -> onAmountFilterIntent(intent)
 
             is SeeTransactionsIntent.ScreenChromeIntent -> onScreenChromeIntent(intent)
+        }
+    }
+
+    private fun listSlices(month: YearMonth, currentFilter: TransactionFilter): Flow<ListSlice> {
+        val subject = RowsSubject(month = month.takeIf { currentFilter.isEmpty }, filter = currentFilter)
+        val rows: Flow<List<TransactionWithCategory>> = if (currentFilter.isEmpty) {
+            transactionRepository.fetchAllWithCategoryInRange(month.startInclusiveDay(), month.endExclusiveDay())
+        } else {
+            transactionRepository.searchWithCategory(currentFilter)
+        }
+        return combine(rows, today, ::Pair)
+            .flatMapLatest { (transactions, todayDate) ->
+                val slice = ListSlice(
+                    subject = subject,
+                    days = transactions.toDayGroups(todayDate),
+                    summary = if (currentFilter.isEmpty) transactions.toMonthSummary() else null,
+                )
+                areCategoriesShown().map { isShown: Boolean ->
+                    if (isShown) slice.copy(categories = getCategoryGroups(transactions, todayDate)) else slice
+                }
+            }
+            .catch { emit(ListSlice.emptyFor(subject)) }
+    }
+
+    private fun areCategoriesShown(): Flow<Boolean> =
+        state.map { current -> current.view == LedgerView.Categories }.distinctUntilChanged()
+
+    private fun onLedgerViewIntent(intent: SeeTransactionsIntent.LedgerViewIntent) {
+        when (intent) {
+            is SeeTransactionsIntent.LedgerViewIntent.OnViewSelected -> updateState { copy(view = intent.view) }
+
+            is SeeTransactionsIntent.LedgerViewIntent.OnCategoryOpened ->
+                updateState { copy(openedCategoryKey = intent.key) }
+
+            SeeTransactionsIntent.LedgerViewIntent.OnCategoryClosed -> updateState { copy(openedCategoryKey = null) }
         }
     }
 
@@ -218,7 +235,7 @@ class SeeTransactionsViewModel(
 
     private fun selectMonth(month: YearMonth) {
         selectedMonth.value = month
-        updateState { copy(month = month) }
+        updateState { copy(month = month, openedCategoryKey = null) }
     }
 
     private fun buildCategoryFilterState(
@@ -264,7 +281,12 @@ class SeeTransactionsViewModel(
     )
 }
 
-internal data class ListSlice(val subject: RowsSubject, val days: List<DayGroup>, val summary: MonthSummaryUi?) {
+internal data class ListSlice(
+    val subject: RowsSubject,
+    val days: List<DayGroup>,
+    val summary: MonthSummaryUi?,
+    val categories: List<CategoryGroup>? = null,
+) {
     companion object {
         fun emptyFor(subject: RowsSubject): ListSlice = ListSlice(subject = subject, days = emptyList(), summary = null)
     }
@@ -272,7 +294,14 @@ internal data class ListSlice(val subject: RowsSubject, val days: List<DayGroup>
 
 internal fun SeeTransactionsUiState.withListSlice(slice: ListSlice, selectedMonth: YearMonth): SeeTransactionsUiState {
     val isStale: Boolean = slice.subject.month != null && slice.subject.month != selectedMonth
-    return if (isStale) this else copy(rowsSubject = slice.subject, days = slice.days, summary = slice.summary)
+    if (isStale) return this
+    return copy(
+        rowsSubject = slice.subject,
+        days = slice.days,
+        summary = slice.summary,
+        categories = slice.categories,
+        openedCategoryKey = openedCategoryKey?.takeIf { key -> slice.categories.orEmpty().any { it.key == key } },
+    )
 }
 
 private fun List<TransactionWithCategory>.toMonthSummary(): MonthSummaryUi {

@@ -39,7 +39,7 @@ import kotlin.test.assertTrue
 
 private val SHORT_WINDOW: Dp = 640.dp
 private const val DAYS: Int = 14
-private const val DEEP_DAY: Int = 3
+private const val DEEP_DAY: Int = 5
 
 @RunWith(RobolectricTestRunner::class)
 class MonthPagePlaceTest {

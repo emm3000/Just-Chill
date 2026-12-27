@@ -10,6 +10,7 @@ import com.emm.justchill.core.database.TransactionsQueries
 import com.emm.justchill.core.database.shared.ioDispatcher
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.toOccurredAtText
+import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
-private const val SEARCH_RESULT_CAP = 200L
 private const val CENTS_PER_UNIT = 100L
 
 class TransactionLocalDataSource(private val tq: TransactionsQueries, private val clock: Clock) {
@@ -95,7 +95,7 @@ class TransactionLocalDataSource(private val tq: TransactionsQueries, private va
             minAmount = minAmountCents ?: 0L,
             maxUnbounded = if (maxAmountCents == null) 1L else 0L,
             maxAmount = maxAmountCents ?: 0L,
-            limit = SEARCH_RESULT_CAP,
+            limit = SEARCH_RESULT_LIMIT.toLong(),
         )
             .asFlow()
             .mapToList(ioDispatcher)
