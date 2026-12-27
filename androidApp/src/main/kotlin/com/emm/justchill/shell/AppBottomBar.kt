@@ -70,6 +70,8 @@ private val TRAILING_TABS: List<BarTab> = listOf(
     BarTab(ProfileRoute, "Más", Icons.Outlined.MoreHoriz),
 )
 
+internal val TAB_ROUTES: List<BottomBarRoute> = (LEADING_TABS + TRAILING_TABS).map(BarTab::route)
+
 @Composable
 fun AppBottomBar(
     current: BottomBarRoute,

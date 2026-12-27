@@ -10,10 +10,10 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 
 @Stable
-class AppNavigator internal constructor(
-    private val backStack: NavBackStack<NavKey>,
-    private val isReady: () -> Boolean,
-) {
+class AppNavigator internal constructor(private val tabStacks: TabBackStacks, private val isReady: () -> Boolean) {
+
+    private val backStack: NavBackStack<NavKey>
+        get() = tabStacks.currentStack
 
     fun push(route: AppRoute) {
         if (!isReady()) return
@@ -23,8 +23,15 @@ class AppNavigator internal constructor(
 
     fun pop() {
         if (!isReady()) return
-        if (backStack.size <= 1) return
-        backStack.removeLastOrNull()
+        if (backStack.size > 1) backStack.removeLastOrNull() else tabStacks.selectedTab = tabStacks.home
+    }
+
+    fun popToHome(): Boolean {
+        if (!isReady()) return false
+        if (backStack.size > 1) backStack.removeLastOrNull()
+        tabStacks.selectedTab = tabStacks.home
+        while (backStack.size > 1) backStack.removeLastOrNull()
+        return true
     }
 
     fun replaceAll(route: AppRoute) {
@@ -34,9 +41,8 @@ class AppNavigator internal constructor(
     }
 
     fun selectTab(tab: BottomBarRoute) {
-        if (!isReady() || backStack.lastOrNull() == tab) return
-        while (backStack.size > 1) backStack.removeLastOrNull()
-        if (backStack.first() != tab) backStack.add(tab)
+        if (!isReady() || tabStacks.currentRoute !is BottomBarRoute) return
+        if (tab == tabStacks.selectedTab) tabStacks.reselectCurrentTab() else tabStacks.selectedTab = tab
     }
 
     fun popToCapture() {
@@ -62,11 +68,11 @@ class AppNavigator internal constructor(
 }
 
 @Composable
-fun rememberAppNavigator(backStack: NavBackStack<NavKey>): AppNavigator {
+fun rememberAppNavigator(tabStacks: TabBackStacks): AppNavigator {
     val lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
-    return remember(backStack, lifecycleOwner) {
+    return remember(tabStacks, lifecycleOwner) {
         AppNavigator(
-            backStack = backStack,
+            tabStacks = tabStacks,
             isReady = { lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) },
         )
     }

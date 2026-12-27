@@ -58,6 +58,8 @@ android {
         buildConfig = true
     }
 
+    testOptions.unitTests.isIncludeAndroidResources = true
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -127,7 +129,10 @@ dependencies {
 
     implementation(libs.multiplatform.settings)
 
+    debugImplementation(libs.androidx.ui.test.manifest)
     testImplementation(projects.core.testing)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
     testImplementation(libs.sqlite.driver)
     testImplementation(libs.ktor.client.mock)
 

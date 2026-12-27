@@ -69,7 +69,7 @@ class ReportViewModelTest {
             getSavingsRate = getSavingsRate,
             getTopCategories = getTopCategories,
             todayFlow = FakeTodayFlow(dates),
-        )
+        ).apply { onIntent(ReportIntent.ScreenShown) }
 
     private fun emptySavingsRate(): SavingsRate = SavingsRate(
         currentRatePercent = 0,
@@ -120,6 +120,30 @@ class ReportViewModelTest {
 
         coVerify { getSavingsRate(expectedMonth, any()) }
         coVerify { getTopCategories(any(), expectedMonth, any(), any()) }
+    }
+
+    @Test
+    fun `coming back to the screen reads the shown month and the trends again`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        val vm: ReportViewModel = buildViewModel()
+        vm.onIntent(ReportIntent.SelectMonth(YearMonth(2026, Month.MARCH)))
+        advanceUntilIdle()
+        val savedMeanwhile = CategoryAmount(CategoryId("cat-1"), "Comida", "wallet", "red", Money(4_500L))
+        coEvery {
+            getMonthlyAmountByCategory(YearMonth(2026, Month.MARCH), TransactionType.Spend)
+        } returns listOf(savedMeanwhile)
+        coEvery { getSavingsRate(any(), any()) } returns emptySavingsRate().copy(currentRatePercent = 35)
+
+        vm.onIntent(ReportIntent.ScreenShown)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("Comida"),
+            vm.state.value.shares.map(CategoryShare::name),
+            "the ViewModel outlives a tab change, so a movement saved from another tab was missing from the report",
+        )
+        assertEquals(35, vm.state.value.trends.savingsRatePercent)
+        assertEquals(YearMonth(2026, Month.MARCH), vm.state.value.month, "coming back must not move the month")
     }
 
     @Test

@@ -8,7 +8,7 @@ import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 
 fun EntryProviderScope<NavKey>.authEntries(bindings: NavHostBindings) {
     entry<AuthRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         AuthScreen(
             onBack = { nav.pop() },
             snackbarHostState = bindings.snackbarHostState,

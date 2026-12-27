@@ -13,7 +13,7 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
     onFirstLaunchSeen: () -> Unit,
 ) {
     entry<ManifestoRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         ManifestoScreen(
             isRevisit = key.isRevisit,
             onStart = {

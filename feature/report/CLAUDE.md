@@ -15,6 +15,7 @@ One source set under `com.emm.justchill.feature.report`: `ReportViewModel`, its 
 ## State
 
 - The browsed month never follows a midnight rollover: a rollover only corrects `isCurrentMonth` and the trends window (`ReportViewModelTest` pins it).
+- The report is loaded, not collected, and the ViewModel outlives a visit to another tab: `ReportIntent.ScreenShown`, sent by the entry each time the screen is shown, re-reads the month and the trends, and is also the first load. Without it a movement saved from another tab is missing here.
 - `TodayFlow.today()` is the one way the ViewModel derives the date, and `TRENDS_WINDOW_MONTHS` is the window every trends read shares.
 - Cross-feature navigation arrives as `onAddTransaction: (AppNavigator) -> Unit`, which `:androidApp` supplies; sharing goes out through `bindings.platform.onShareText`. The navigator handed over is the one the entry body remembered, so the host's push keeps nav3's per-scene lifecycle owner and the mid-transition guard with it.
 

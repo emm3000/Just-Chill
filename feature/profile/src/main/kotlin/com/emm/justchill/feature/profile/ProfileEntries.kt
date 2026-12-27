@@ -55,7 +55,7 @@ fun EntryProviderScope<NavKey>.profileEntries(
     }
 
     entry<PrivacyPolicyRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         PrivacyPolicyScreen(
             onBack = { nav.pop() },
         )
@@ -74,7 +74,7 @@ private fun ProfileEntry(
     onAboutClick: (AppNavigator) -> Unit,
     onSignInClick: (AppNavigator) -> Unit,
 ) {
-    val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+    val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
     val vm: ProfileViewModel = koinViewModel()
     val profileState by vm.state.collectAsStateWithLifecycle()
     val clipboard: Clipboard = LocalClipboard.current
@@ -168,6 +168,7 @@ private fun ProfileEntry(
         onCopyCommitHashClick = {
             clipboardScope.launch { copyCommitHash(clipboard, commitHash, bindings) }
         },
+        reselections = bindings.tabStacks.reselections,
     )
 }
 

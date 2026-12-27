@@ -21,12 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.emm.justchill.core.CommitHash
 import com.emm.justchill.core.backup.BackupDisclosureSignal
@@ -40,7 +37,9 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
+import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -61,13 +60,14 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         val disclosureSignal: BackupDisclosureSignal = koinInject()
         val disclosurePending: Boolean by disclosureSignal.isPending.collectAsStateWithLifecycle(false)
 
-        val startRoute: NavKey = remember {
+        val firstRoute: NavKey = remember {
             if (appPrefs.firstLaunchSeen) HOME_ROUTE else ManifestoRoute()
         }
-        val backStack: NavBackStack<NavKey> = rememberNavBackStack(startRoute)
-        val hostNav: AppNavigator = rememberAppNavigator(backStack)
+        val tabStacks: TabBackStacks =
+            rememberTabBackStacks(home = HOME_ROUTE, tabs = TAB_ROUTES, firstRoute = firstRoute)
+        val hostNav: AppNavigator = rememberAppNavigator(tabStacks)
         LaunchedEffect(shortcutRequestId) {
-            shortcutRouteToPush(shortcut, appPrefs.firstLaunchSeen, backStack.lastOrNull())?.let(hostNav::pushToTop)
+            shortcutRouteToPush(shortcut, appPrefs.firstLaunchSeen, tabStacks.currentRoute)?.let(hostNav::pushToTop)
         }
         var pendingCategory by remember { mutableStateOf<SelectableCategory?>(null) }
         var pendingImportJson by remember { mutableStateOf<String?>(null) }
@@ -84,7 +84,7 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         )
 
         val bindings: NavHostBindings = NavHostBindings(
-            backStack = backStack,
+            tabStacks = tabStacks,
             snackbarHostState = snackbarHostState,
             showMessage = showRootMessage,
             platform = platform,
@@ -105,7 +105,7 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         val imeVisible: Boolean by remember(density, imeInsets) {
             derivedStateOf { imeInsets.getBottom(density) > 0 }
         }
-        val currentTab: BottomBarRoute? = backStack.lastOrNull() as? BottomBarRoute
+        val currentTab: BottomBarRoute? = tabStacks.currentRoute as? BottomBarRoute
 
         Scaffold(
             modifier = modifier.background(colors.bg),
@@ -122,27 +122,30 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
             },
             contentWindowInsets = WindowInsets.safeDrawing,
         ) { padding ->
+            val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider {
+                appEntryGraph(
+                    bindings = bindings,
+                    channels = channels,
+                    appVersion = appVersion,
+                    commitHash = commitHash,
+                    onFirstLaunchSeen = { appPrefs.firstLaunchSeen = true },
+                )
+            }
+            val transitions: ScreenTransitions = remember {
+                ScreenTransitions(tabKeys = TAB_ROUTES.map { tab -> resolveEntry(tab).contentKey }.toSet())
+            }
 
             NavDisplay(
+                entries = rememberTabEntries(tabStacks, resolveEntry),
                 modifier = Modifier
                     .fillMaxSize()
                     .background(colors.bg)
                     .padding(padding)
                     .consumeWindowInsets(padding),
-                backStack = backStack,
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-                entryProvider = entryProvider {
-                    appEntryGraph(
-                        bindings = bindings,
-                        channels = channels,
-                        appVersion = appVersion,
-                        commitHash = commitHash,
-                        onFirstLaunchSeen = { appPrefs.firstLaunchSeen = true },
-                    )
-                },
+                transitionSpec = transitions.forward,
+                popTransitionSpec = transitions.backward,
+                predictivePopTransitionSpec = transitions.predictiveBack,
+                onBack = hostNav::pop,
             )
         }
     }

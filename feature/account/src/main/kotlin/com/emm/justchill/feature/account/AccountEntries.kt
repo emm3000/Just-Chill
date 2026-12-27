@@ -15,7 +15,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 fun EntryProviderScope<NavKey>.accountEntries(bindings: NavHostBindings, onOpenLoans: (AppNavigator) -> Unit) {
     entry<AccountsRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: AccountsViewModel = koinViewModel()
         val accountsState by vm.state.collectAsStateWithLifecycle()
 
@@ -33,11 +33,12 @@ fun EntryProviderScope<NavKey>.accountEntries(bindings: NavHostBindings, onOpenL
             addAccount = { nav.push(AddAccountRoute) },
             navigateToLoans = { onOpenLoans(nav) },
             modifier = Modifier.fillMaxSize(),
+            reselections = bindings.tabStacks.reselections,
         )
     }
 
     entry<AddAccountRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         AddAccountScreen(
             onBack = { nav.pop() },
             snackbarHostState = bindings.snackbarHostState,

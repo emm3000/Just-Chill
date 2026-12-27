@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.onboarding
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -9,9 +10,10 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import com.emm.justchill.core.ui.navigation.AppRoute
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
+import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.serialization.Serializable
 import org.junit.Rule
@@ -21,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @Serializable
-private data object HomeRoute : AppRoute
+private data object HomeRoute : BottomBarRoute
 
 @Serializable
 private data object ProfileRoute : NavKey
@@ -69,7 +71,11 @@ class OnboardingEntriesTest {
 
     private fun renderManifestoEntry(backStack: NavBackStack<NavKey>) {
         val bindings: NavHostBindings = NavHostBindings(
-            backStack = backStack,
+            tabStacks = TabBackStacks(
+                home = HomeRoute,
+                stacks = mapOf(HomeRoute to backStack),
+                selectedTab = mutableStateOf(HomeRoute),
+            ),
             snackbarHostState = SnackbarHostState(),
             showMessage = { _, _ -> },
             platform = SilentPlatformHostActions,
