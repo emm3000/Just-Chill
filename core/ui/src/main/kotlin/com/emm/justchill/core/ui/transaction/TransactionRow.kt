@@ -36,14 +36,12 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 
-private const val WITHOUT_NOTE: String = "Sin nota"
-
 @Composable
 fun TransactionRow(
     tx: TransactionUi,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isCategoryShown: Boolean = true,
+    isTagBesideNote: Boolean = true,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -56,22 +54,16 @@ fun TransactionRow(
         shortestTag = spacing.s12,
         amount = { Text(text = tx.amount, style = type.amountM, color = amountColor, maxLines = 1) },
         tag = {
-            if (isCategoryShown) CategoryTag(name = tx.categoryName, hue = colors.resolvedHue(tx.categoryColorId))
+            if (isTagBesideNote || tx.categoryLeads) {
+                CategoryTag(name = tx.categoryName, hue = colors.resolvedHue(tx.categoryColorId))
+            }
         },
         note = {
-            when {
-                !tx.categoryLeads -> Text(
+            if (!tx.categoryLeads) {
+                Text(
                     text = tx.description,
                     style = type.bodyM.copy(fontWeight = FontWeight.W500),
                     color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                !isCategoryShown -> Text(
-                    text = WITHOUT_NOTE,
-                    style = type.bodyM,
-                    color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -158,7 +150,7 @@ private fun TransactionRowPreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
             previewRows.forEach { tx: TransactionUi -> TransactionRow(tx = tx, onClick = {}) }
-            previewRows.forEach { tx: TransactionUi -> TransactionRow(tx = tx, onClick = {}, isCategoryShown = false) }
+            previewRows.forEach { tx: TransactionUi -> TransactionRow(tx = tx, onClick = {}, isTagBesideNote = false) }
         }
     }
 }

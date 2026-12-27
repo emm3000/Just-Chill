@@ -226,13 +226,24 @@ class CategoriesViewTest {
     }
 
     @Test
-    fun `an opened category does not repeat its name on its movements`() {
+    fun `a movement with a note shows no tag in an opened category`() {
         choose("Categorías")
 
         open(CATEGORIES)
 
         composeRule.onNode(hasContentDescription("movimiento compra", substring = true)).assertIsDisplayed()
         composeRule.onAllNodes(hasText("Rubro $CATEGORIES"), useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `a movement without a note shows its tag in an opened category`() {
+        ledger.value = ledger.value.map { row -> row.copy(description = "") }
+        letResultsLand()
+        choose("Categorías")
+
+        open(CATEGORIES)
+
+        composeRule.onAllNodes(hasText("Rubro $CATEGORIES"), useUnmergedTree = true).assertCountEquals(2)
     }
 
     @Test

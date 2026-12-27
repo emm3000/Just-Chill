@@ -57,7 +57,7 @@ internal fun OpenedCategoryPage(
                 days = category.days,
                 isCrossMonth = state.isFilterActive,
                 onItemClick = onItemClick,
-                isCategoryShown = false,
+                isTagBesideNote = false,
             )
         }
     }
