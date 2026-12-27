@@ -98,10 +98,10 @@ class TransactionRowTest {
     }
 
     @Test
-    fun `a row without its category gives the tag's room to the note`() {
+    fun `a note that stands alone takes the tag's room`() {
         render(
             crowded.copy(amount = "−S/ 48.20", description = "Compra en el mercado de flores"),
-            isCategoryShown = false,
+            isTagBesideNote = false,
         )
 
         composeRule.onAllNodesWithText(crowded.categoryName, useUnmergedTree = true).assertCountEquals(0)
@@ -111,16 +111,16 @@ class TransactionRowTest {
     }
 
     @Test
-    fun `a row without its category or a note says it has no note`() {
-        render(written.copy(description = ""), isCategoryShown = false)
+    fun `without a note the tag takes its place even where a note stands alone`() {
+        render(written.copy(description = ""), isTagBesideNote = false)
 
-        composeRule.onAllNodesWithText("Comida", useUnmergedTree = true).assertCountEquals(0)
-        assertEquals(contentColumn.value, boundsOf("Sin nota").left.value, roundingTolerance)
+        composeRule.onAllNodesWithText("Comida", useUnmergedTree = true).assertCountEquals(1)
+        assertEquals((contentColumn + tagInset).value, boundsOf("Comida").left.value, roundingTolerance)
     }
 
     @Test
-    fun `a row without its category still speaks it`() {
-        render(written, isCategoryShown = false)
+    fun `a note that stands alone still speaks its category`() {
+        render(written, isTagBesideNote = false)
 
         composeRule.onNodeWithContentDescription("Pollo, Comida, Gasto −S/ 48.20").assertHasClickAction()
     }
@@ -141,7 +141,7 @@ class TransactionRowTest {
         assertEquals(0, tagWidthBesideNote(available = 50, noteWidth = 500, tagWidth = 300, shortestTag = 30))
     }
 
-    private fun render(tx: TransactionUi, fontScale: Float = 1f, isCategoryShown: Boolean = true) {
+    private fun render(tx: TransactionUi, fontScale: Float = 1f, isTagBesideNote: Boolean = true) {
         composeRule.setContent {
             EmmTheme {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -149,7 +149,7 @@ class TransactionRowTest {
                         tx = tx,
                         onClick = {},
                         modifier = Modifier.width(phoneWidth),
-                        isCategoryShown = isCategoryShown,
+                        isTagBesideNote = isTagBesideNote,
                     )
                 }
             }

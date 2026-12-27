@@ -19,7 +19,7 @@ internal fun LazyListScope.dayGroupItems(
     days: List<DayGroup>,
     isCrossMonth: Boolean,
     onItemClick: (String) -> Unit,
-    isCategoryShown: Boolean = true,
+    isTagBesideNote: Boolean = true,
 ) {
     days.forEach { dayGroup: DayGroup ->
         val key: String = "header-${dayGroup.date}"
@@ -37,7 +37,7 @@ internal fun LazyListScope.dayGroupItems(
             TransactionRow(
                 tx = tx,
                 onClick = { onItemClick(tx.transactionId) },
-                isCategoryShown = isCategoryShown,
+                isTagBesideNote = isTagBesideNote,
             )
         }
     }
