@@ -76,4 +76,12 @@ class SavingsSentenceTest {
             savingsSentence(ratePercent = 0, deltaPoints = null),
         )
     }
+
+    @Test
+    fun `with nothing in, it says so`() {
+        assertEquals(
+            "No entró dinero en los últimos 6 meses.",
+            savingsSentence(ratePercent = null, deltaPoints = null),
+        )
+    }
 }

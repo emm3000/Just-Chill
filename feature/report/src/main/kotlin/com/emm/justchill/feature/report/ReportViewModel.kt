@@ -61,7 +61,7 @@ class ReportViewModel(
         calendarMonth
             .drop(1)
             .onEach {
-                updateState { copy(isCurrentMonth = isCurrent(month)) }
+                updateState { copy(isCurrentMonth = isCurrent(month), trends = TrendsUiData()) }
                 reloadTrends()
             }
             .launchSafeIn(onError = { e -> ReportEffect.ShowError(e.toUserMessage()) })

@@ -106,6 +106,15 @@ class ReportShareFormatterTest {
     }
 
     @Test
+    fun `a period with nothing in is shared without a rate`() {
+        val state: ReportUiState = ReportUiState(month = may2026, trends = TrendsUiData(savingsRatePercent = null))
+
+        val result: String = ReportShareFormatter.buildTrendsShareText(state)
+
+        assertTrue(result.lines().contains("Tasa de ahorro: Sin ingresos"), "Expected no rate in: $result")
+    }
+
+    @Test
     fun `buildTrendsShareText signs the delta itself, since plain text has no arrow icon`() {
         val worse = ReportUiState(
             month = may2026,

@@ -23,7 +23,7 @@ internal class HeldStatsRepository(private val everyMonth: MonthCategoryAmounts)
     }
 
     fun failTrends() {
-        trendsGate.completeExceptionally(DomainException.DatabaseError(IllegalStateException("disk I/O error")))
+        trendsGate.completeExceptionally(DomainException.DatabaseReadError(IllegalStateException("disk I/O error")))
     }
 
     override suspend fun monthlyAmountByCategoryForRanges(ranges: List<MonthRange>): List<MonthCategoryAmounts> {

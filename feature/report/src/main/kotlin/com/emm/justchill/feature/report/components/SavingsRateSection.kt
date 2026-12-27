@@ -22,7 +22,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.report.TRENDS_WINDOW_MONTHS
 import com.emm.justchill.feature.report.TrendsUiData
-import com.emm.justchill.feature.report.formatRatePercent
 
 @Composable
 fun SavingsRateSection(trends: TrendsUiData, modifier: Modifier = Modifier) {
@@ -36,7 +35,7 @@ fun SavingsRateSection(trends: TrendsUiData, modifier: Modifier = Modifier) {
         PropertyBlock {
             PropertyRow(icon = Icons.Outlined.Savings, label = "Tasa de ahorro") {
                 Text(
-                    text = formatRatePercent(trends.savingsRatePercent),
+                    text = trends.savingsRateText,
                     style = type.amountM,
                     color = if (trends.isSavingsRateDeficit) colors.danger else colors.textPrimary,
                 )
