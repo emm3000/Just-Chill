@@ -6,7 +6,6 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,7 +42,6 @@ internal suspend fun <D : Any> settleExportResult(
     pending: PendingExport?,
     io: CoroutineDispatcher,
     write: (D, String) -> Boolean,
-    delete: (D) -> Unit,
     notify: suspend (String, EmmSnackbarTone) -> Unit,
 ) {
     if (document == null) return
@@ -54,7 +52,6 @@ internal suspend fun <D : Any> settleExportResult(
         }
         return
     }
-    withContext(io) { delete(document) }
     notify(ProfileMessage.ExportFailed.toText(), EmmSnackbarTone.Error)
 }
 
@@ -80,6 +77,7 @@ internal suspend fun <D : Any> settleImportResult(
 @Composable
 fun rememberPlatformHostActions(
     showMessage: (String, EmmSnackbarTone) -> Unit,
+    withdrawMessage: (String) -> Unit,
     pickedBackup: ResultSlot<PickedBackup>,
     io: CoroutineDispatcher,
 ): PlatformHostActions {
@@ -103,18 +101,10 @@ fun rememberPlatformHostActions(
                 io = io,
                 write = { document, json ->
                     runCatching {
-                        context.contentResolver.openOutputStream(document)?.use { stream ->
+                        context.contentResolver.openOutputStream(document, "wt")?.use { stream ->
                             stream.bufferedWriter().use { it.write(json) }
                         } != null
                     }.getOrDefault(false)
-                },
-                delete = { document ->
-                    runCatching {
-                        DocumentsContract.deleteDocument(
-                            context.contentResolver,
-                            document,
-                        )
-                    }
                 },
                 notify = { message, tone -> currentShowMessage(message, tone) },
             )
@@ -126,6 +116,7 @@ fun rememberPlatformHostActions(
     ) { uri ->
         if (uri != null) {
             pickedBackup.clear()
+            withdrawMessage(ProfileMessage.ImportFailed.toText())
             unreadPick = ImportPick(uri)
         }
     }
@@ -190,7 +181,7 @@ fun rememberPlatformHostActions(
 
 private fun readBackup(resolver: ContentResolver, document: Uri): PickedBackup? {
     val json: String = resolver.openInputStream(document)?.bufferedReader()?.use { it.readText() } ?: return null
-    return PickedBackup(fileName = displayName(resolver, document).orEmpty(), json = json)
+    return PickedBackup(fileName = displayName(resolver, document), json = json)
 }
 
 private fun displayName(resolver: ContentResolver, document: Uri): String? = runCatching {

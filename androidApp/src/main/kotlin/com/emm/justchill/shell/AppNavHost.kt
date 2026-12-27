@@ -68,6 +68,7 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         val messages: HostMessages = rememberHostMessages(snackbarHostState, tabStacks)
         val platform: PlatformHostActions = rememberPlatformHostActions(
             showMessage = messages::show,
+            withdrawMessage = messages::withdraw,
             pickedBackup = results.pickedBackup,
             io = ioDispatcher,
         )

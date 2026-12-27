@@ -47,6 +47,10 @@ internal class HostMessages(
         holdWhatIsCovered()
     }
 
+    fun withdraw(text: String) {
+        unread.removeAll { message -> message.text == text }
+    }
+
     suspend fun showInTurn(): Unit = coroutineScope {
         launch { snapshotFlow { tabStacks.currentStack.toList() }.collect { holdWhatIsCovered() } }
         snapshotFlow { unread.firstOrNull { message -> !message.isCovered() } }.collectLatest { message ->

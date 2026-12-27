@@ -189,7 +189,7 @@ private suspend fun copyCommitHash(clipboard: Clipboard, commitHash: String, bin
 }
 
 @Composable
-private fun ImportConfirmationDialog(fileName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ImportConfirmationDialog(fileName: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     EmmDialog(
         title = "¿Reemplazar tu data?",
         confirmLabel = "Reemplazar todo",
