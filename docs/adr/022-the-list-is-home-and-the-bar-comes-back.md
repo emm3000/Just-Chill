@@ -4,6 +4,9 @@ date: 2026-09-25
 ---
 # The list is home and the bar comes back
 
+Amended by ADR 026: Movimientos becomes a page with a cover, a title and
+properties. The list as home, the five-slot bar and the pushed pad stand.
+
 Amends ADR 017. Five days on the pad as home, behind a hamburger and with no
 bottom bar, the owner stopped finding things: "me estoy perdiendo, prefiero como
 estaba antes". The look holds; the wayfinding does not, for three reasons that
