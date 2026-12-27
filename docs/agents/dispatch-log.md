@@ -15,7 +15,7 @@ Totals of rows already folded out of Recent.
 | 1 | sonnet:low | 16 | 13 | 2 | 1 | 0 | 0 | 0 |
 | 2 | sonnet:medium | 47 | 22 | 12 | 10 | 3 | - | - |
 | 2 | sonnet:high | 10 | 3 | 4 | 2 | 1 | 0 | 0 |
-| 2 | opus:medium | 29 | 18 | 5 | 5 | 1 | 0 | 0 |
+| 2 | opus:medium | 30 | 19 | 5 | 5 | 1 | 0 | 0 |
 | 2 | opus:high | 18 | 15 | 1 | 2 | 0 | 0 | 0 |
 | 3 | opus:medium | 102 | 69 | 8 | 15 | 10 | 0 | 0 |
 | 3 | opus:high | 22 | 10 | 5 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,6 @@ Last 20 PRs, oldest first. Model:effort is what actually ran, which may differ f
 
 | PR | Issue | Row | Model:effort | First review | Cause | Review | Nudges | Minutes |
 |---|---|---|---|---|---|---|---|---|
-| #781 | #768 | 2 | opus:medium | MERGE | - | ok | 0 | 18 |
 | #783 | #769 | 2 | opus:medium | FIX FIRST | checklist | ok | 0 | 36 |
 | #785 | #772 | 2 | opus:medium | MERGE | - | ok | 0 | 8 |
 | #786 | #774 | 2 | opus:medium | FIX FIRST | checklist | ok | 0 | 15 |
@@ -47,6 +46,7 @@ Last 20 PRs, oldest first. Model:effort is what actually ran, which may differ f
 | #824 | #803 | 2 | opus:medium | FIX FIRST | checklist | ok | 0 | 34 |
 | #827 | #807 | 2 | opus:medium | FIX FIRST | checklist | ok | 0 | 52 |
 | #826 | #808 | 2 | opus:medium | FIX FIRST | judgment | ok | 0 | 39 |
+| #825 | #800 | 2 | opus:medium | FIX FIRST | judgment | ok | 0 | 94 |
 
 ## Changes
 
