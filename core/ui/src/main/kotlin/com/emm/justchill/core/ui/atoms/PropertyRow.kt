@@ -35,8 +35,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-private const val LARGEST_SIDE_BY_SIDE_FONT_SCALE: Float = 1.3f
-
 private val LabelTextWidth: Dp = 96.dp
 
 @Composable
@@ -44,31 +42,53 @@ fun PropertyRow(
     icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    onClickLabel: String? = null,
+    action: LabeledAction? = null,
     column: Dp = LocalEmmSpacing.current.s4,
     value: @Composable () -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val action: Modifier = if (onClick != null) {
-        Modifier.pressableRow(onClickLabel = onClickLabel, onClick = onClick).heightIn(min = spacing.s12)
+    val target: Modifier = if (action != null) {
+        Modifier
+            .pressableRow(onClickLabel = action.label, onClick = action.onClick)
+            .heightIn(min = spacing.s12)
     } else {
-        Modifier.semantics(mergeDescendants = true) {}.heightIn(min = spacing.s8)
+        Modifier
+            .semantics(mergeDescendants = true) {}
+            .heightIn(min = spacing.s8)
     }
-    val frame: Modifier = modifier
-        .fillMaxWidth()
-        .then(action)
-        .padding(horizontal = column, vertical = spacing.s1)
+
+    PropertyFrame(
+        label = { PropertyLabel(icon = icon, label = label) },
+        modifier = modifier
+            .fillMaxWidth()
+            .then(target)
+            .padding(horizontal = column, vertical = spacing.s1),
+        value = value,
+    )
+}
+
+@Composable
+internal fun PropertyFrame(
+    label: @Composable () -> Unit,
+    value: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
     val iconRoom: Dp = spacing.s5 + spacing.s2
 
     Layout(
-        contents = listOf({ PropertyLabel(icon = icon, label = label) }, value),
-        modifier = frame,
+        contents = listOf(label, value),
+        modifier = modifier,
         measurePolicy = { (labels: List<Measurable>, values: List<Measurable>), constraints ->
-            if (fontScale > LARGEST_SIDE_BY_SIDE_FONT_SCALE) {
+            val valueLeft: Int = (iconRoom + LabelTextWidth * fontScale).roundToPx()
+            val valueRoom: Int = constraints.maxWidth - valueLeft
+            val narrowestValue: Int = values.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
+            val isLabelWiderThanValue: Boolean = valueRoom < valueLeft
+
+            if (isLabelWiderThanValue || narrowestValue > valueRoom) {
                 measureStacked(labels + values, constraints)
             } else {
-                measureSideBySide(labels, values, constraints, valueStart = iconRoom + LabelTextWidth * fontScale)
+                measureSideBySide(labels, values, constraints, valueLeft)
             }
         },
     )
@@ -91,9 +111,8 @@ private fun MeasureScope.measureSideBySide(
     labels: List<Measurable>,
     values: List<Measurable>,
     constraints: Constraints,
-    valueStart: Dp,
+    valueLeft: Int,
 ): MeasureResult {
-    val valueLeft: Int = valueStart.roundToPx().coerceAtMost(constraints.maxWidth)
     val loose: Constraints = constraints.copy(minWidth = 0, minHeight = 0)
     val labelPlaceables: List<Placeable> = labels.map { it.measure(loose.copy(maxWidth = valueLeft)) }
     val valuePlaceables: List<Placeable> = values.map {
@@ -110,7 +129,7 @@ private fun MeasureScope.measureSideBySide(
 }
 
 @Composable
-private fun PropertyLabel(icon: ImageVector, label: String, modifier: Modifier = Modifier) {
+internal fun PropertyLabel(icon: ImageVector, label: String, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
@@ -136,21 +155,19 @@ private fun PropertyRowPreview() {
         val colors: EmmColors = LocalEmmColors.current
         Column(modifier = Modifier.background(colors.bg)) {
             PropertyRow(icon = Icons.Outlined.DragHandle, label = "Neto") {
-                PropertyValue(text = "+S/ 1,915.50", tone = AmountTone.Pos)
+                PropertyValue(text = "+S/\u00A01,234,567.00", tone = AmountTone.Pos)
             }
             PropertyRow(
                 icon = Icons.Outlined.Sell,
                 label = "Categoría",
-                onClick = {},
-                onClickLabel = "Cambiar categoría",
+                action = LabeledAction(label = "Cambiar categoría", onClick = {}),
             ) {
                 CategoryTag(name = "Comida", hue = colors.terracotta)
             }
             PropertyRow(
                 icon = Icons.Outlined.CalendarToday,
                 label = "Fecha",
-                onClick = {},
-                onClickLabel = "Cambiar fecha",
+                action = LabeledAction(label = "Cambiar fecha", onClick = {}),
             ) {
                 PropertyValue(text = "Hoy, 25 de diciembre")
             }

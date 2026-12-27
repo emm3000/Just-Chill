@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -26,7 +27,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.presentation.format.formatIncome
 import com.emm.justchill.core.ui.isTextCut
+import com.emm.justchill.core.ui.textLayout
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -42,6 +45,11 @@ class PropertyRowTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private val isHidden: SemanticsMatcher =
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
+
+    private val sevenDigits: String = formatIncome("1,234,567.00")
 
     @Test
     fun `a row that acts is one 48dp target that says its label, value and action`() {
@@ -80,11 +88,11 @@ class PropertyRowTest {
     @Test
     fun `at the largest font the label and a seven digit amount are whole`() {
         render(fontScale = 2f) {
-            PropertyRow(icon = Icons.Outlined.Sell, label = "Categoría") { PropertyValue(text = "+S/ 1,234,567.00") }
+            PropertyRow(icon = Icons.Outlined.Sell, label = "Categoría") { PropertyValue(text = sevenDigits) }
         }
 
         assertFalse(composeRule.onNodeWithText("Categoría", useUnmergedTree = true).isTextCut())
-        assertFalse(composeRule.onNodeWithText("+S/ 1,234,567.00", useUnmergedTree = true).isTextCut())
+        assertFalse(composeRule.onNodeWithText(sevenDigits, useUnmergedTree = true).isTextCut())
     }
 
     @Test
@@ -97,16 +105,29 @@ class PropertyRowTest {
     }
 
     @Test
+    fun `at font scale 1_3 both labels of a two value row are whole on one line`() {
+        render(fontScale = 1.3f) { TypeSwitchRow() }
+
+        assertEquals(listOf(1, 1), listOf(lineCountOf("Gasto"), lineCountOf("Ingreso")))
+        assertFalse(composeRule.onNodeWithText("Gasto", useUnmergedTree = true).isTextCut())
+        assertFalse(composeRule.onNodeWithText("Ingreso", useUnmergedTree = true).isTextCut())
+    }
+
+    @Test
+    fun `at font scale 1_3 a seven digit amount is whole on one line`() {
+        render(fontScale = 1.3f) {
+            PropertyRow(icon = Icons.Outlined.Sell, label = "Neto") { PropertyValue(text = sevenDigits) }
+        }
+
+        assertEquals(1, lineCountOf(sevenDigits))
+        assertFalse(composeRule.onNodeWithText(sevenDigits, useUnmergedTree = true).isTextCut())
+    }
+
+    @Test
     fun `a two value row says its label, each value and which one is on`() {
         val picked: MutableList<String> = mutableListOf()
         render {
-            PropertySwitchRow(
-                icon = Icons.Outlined.Sell,
-                label = "Tipo",
-                options = listOf(SegmentOption("spend", "Gasto"), SegmentOption("income", "Ingreso")),
-                selected = "spend",
-                onSelect = { value: String -> picked += value },
-            )
+            TypeSwitchRow(onSelect = { value: String -> picked += value })
         }
 
         composeRule.onNodeWithContentDescription("Tipo: Gasto").assertIsSelected().assertHeightIsAtLeast(48.dp)
@@ -115,13 +136,34 @@ class PropertyRowTest {
         assertEquals(listOf("income"), picked)
     }
 
+    @Test
+    fun `a two value row does not stop TalkBack on its bare label`() {
+        render { TypeSwitchRow() }
+
+        composeRule.onNodeWithText("Tipo", useUnmergedTree = true)
+            .assert(hasAnyAncestor(isHidden) or isHidden)
+    }
+
+    @Composable
+    private fun TypeSwitchRow(onSelect: (String) -> Unit = {}) {
+        PropertySwitchRow(
+            icon = Icons.Outlined.Sell,
+            label = "Tipo",
+            options = listOf(SegmentOption("spend", "Gasto"), SegmentOption("income", "Ingreso")),
+            selected = "spend",
+            onSelect = onSelect,
+        )
+    }
+
+    private fun lineCountOf(text: String): Int =
+        composeRule.onNodeWithText(text, useUnmergedTree = true).textLayout().lineCount
+
     @Composable
     private fun ActingRow() {
         PropertyRow(
             icon = Icons.Outlined.Sell,
             label = "Cuenta",
-            onClick = {},
-            onClickLabel = "Cambiar cuenta",
+            action = LabeledAction(label = "Cambiar cuenta", onClick = {}),
         ) {
             PropertyValue(text = "Yape")
         }

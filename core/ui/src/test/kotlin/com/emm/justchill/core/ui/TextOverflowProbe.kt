@@ -5,10 +5,14 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 
-internal fun SemanticsNodeInteraction.isTextCut(): Boolean {
+internal fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
     val layouts: MutableList<TextLayoutResult> = mutableListOf()
     performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> read(layouts) }
-    val layout: TextLayoutResult = layouts.single()
+    return layouts.single()
+}
+
+internal fun SemanticsNodeInteraction.isTextCut(): Boolean {
+    val layout: TextLayoutResult = textLayout()
     val isNarrowed: Boolean = layout.lineCount == 1 && layout.multiParagraph.maxIntrinsicWidth > layout.size.width
     return isNarrowed || layout.didOverflowHeight || layout.isLineEllipsized(layout.lineCount - 1)
 }
