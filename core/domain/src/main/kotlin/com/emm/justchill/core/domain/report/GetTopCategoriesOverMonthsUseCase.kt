@@ -45,7 +45,7 @@ class GetTopCategoriesOverMonthsUseCase(private val transactionStatsRepository: 
             .sortedByDescending { it.value.cents }
             .take(topN)
             .mapNotNull { (catId, total) ->
-                val (name, color) = meta[catId] ?: return@mapNotNull null
+                val (name: String, color: String) = meta[catId] ?: return@mapNotNull null
                 CategoryAggregate(
                     categoryId = catId,
                     categoryName = name,
