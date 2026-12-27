@@ -2,7 +2,7 @@
 
 The month Report (ADR 015, wave 7): `ReportViewModel` with its `UiState` / `Intent` / `Effect`, the `CategoryShare`, `MonthlyBarItem`, `TopCategoryItem` and `TrendsUiData` presentation models with their mappers, the share text formatter, `ReportScreen` and its `components/`, `ReportRoute` and `reportEntries`. `reportModule` in `di/` binds the ViewModel and nothing else; the five report use cases are bound in `:androidApp`'s `wiring/ReportWiring.kt`.
 
-One source set under `com.emm.justchill.feature.report`: `ReportViewModel`, its `UiState` / `Intent` / `Effect` and the Compose-free files they import (`ReportTab`, `CategoryShare`, `MonthlyBarItem`, `TopCategoryItem`, `TrendsUiData`, `MonthSentence`, `ReportMappers`, `ReportShareFormatter`, `ReportCopy`, `ReportAmountFormat`, `ComparisonPercentLabel`) sit beside `ReportScreen`, the `@Serializable` `ReportRoute`, `reportRoutes` and `reportEntries`; `components/` holds the screen's pieces and `di/` holds `reportModule`. `checkComposeFreeViewModels` reads only `*ViewModel.kt` and `*UiState.kt`, so keeping Compose out of the other files is on the reviewer.
+One source set under `com.emm.justchill.feature.report`: `ReportViewModel`, its `UiState` / `Intent` / `Effect` and the Compose-free files they import (`ReportTab`, `CategoryShare`, `MonthlyBarItem`, `TopCategoryItem`, `TrendsUiData`, `MonthSentence`, `BarFraction`, `ReportMappers`, `ReportShareFormatter`, `ReportCopy`, `ReportAmountFormat`, `ComparisonPercentLabel`) sit beside `ReportScreen`, the `@Serializable` `ReportRoute`, `reportRoutes` and `reportEntries`; `components/` holds the screen's pieces and `di/` holds `reportModule`. `checkComposeFreeViewModels` reads only `*ViewModel.kt` and `*UiState.kt`, so keeping Compose out of the other files is on the reviewer.
 
 `justchill.android.feature`, plus `androidx-lifecycle-runtime-compose` and `androidx-material-icons-extended`. It depends on `:core:domain`, `:core:presentation` and `:core:ui`, with `:core:testing` for its tests, and nothing else — `checkModuleBoundaries` holds that edge, so no other feature and no `:androidApp`.
 
@@ -18,6 +18,7 @@ One source set under `com.emm.justchill.feature.report`: `ReportViewModel`, its 
 
 ## State
 
+- The browsed month, the type and the figures change together, when the load settles: `requestedMonth` and `requestedType` hold what was asked for, a newer request cancels the older load, and a failed one returns to the month on screen. `isLoaded` is false until the first load, and the month's page shows no figure before it.
 - The browsed month never follows a midnight rollover: a rollover only corrects `isCurrentMonth` and the trends window (`ReportViewModelTest` pins it).
 - The report is loaded, not collected, and the ViewModel outlives a visit to another tab: `ReportIntent.ScreenShown`, sent by the entry each time the screen is shown, re-reads the month and the trends, and is also the first load. Without it a movement saved from another tab is missing here.
 - `TodayFlow.today()` is the one way the ViewModel derives the date, and `TRENDS_WINDOW_MONTHS` is the window every trends read shares.
