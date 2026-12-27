@@ -50,7 +50,7 @@ _Avoid_: other, misc, unfiled
 _UI term_: "Sin categoría"
 
 **Amount pad**:
-Where a Transaction is typed and the app opens: the Amount first, with the type, Account,
+Where a Transaction is typed: the Amount first, with the type, Account,
 Category and date taking defaults the user can override before saving.
 _Avoid_: calculator, add screen, entry form, capture form
 

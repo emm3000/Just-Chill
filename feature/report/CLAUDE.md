@@ -20,7 +20,7 @@ One source set under `com.emm.justchill.feature.report`: `ReportViewModel`, its 
 ## State
 
 - The browsed month, the type and the figures change together, when the load settles: `requestedMonth` and `requestedType` hold what was asked for, a newer request cancels the older load, and a failed one returns to the month on screen. `isLoaded` is false until the first load, and the month's page shows no figure before it.
-- `TrendsUiData.isLoaded` is false until a trends load succeeds, and again when the calendar month changes. Meanwhile Tendencias shows only its title and tabs and cannot be shared. A failed reload in the same month keeps the last figures.
+- `TrendsUiData.isLoaded` is false until a trends load succeeds, and again when the calendar month changes. Meanwhile Tendencias shows only its title, its tabs and a disabled share button and cannot be shared. A failed reload in the same month keeps the last figures.
 - The browsed month never follows a midnight rollover: a rollover only corrects `isCurrentMonth` and the trends window (`ReportViewModelTest` pins it).
 - The report is loaded, not collected, and the ViewModel outlives a visit to another tab: `ReportIntent.ScreenShown`, sent by the entry each time the screen is shown, re-reads the month and the trends, and is also the first load. Without it a movement saved from another tab is missing here.
 - `TodayFlow.today()` is the one way the ViewModel derives the date, and `TRENDS_WINDOW_MONTHS` is the window every trends read shares.
