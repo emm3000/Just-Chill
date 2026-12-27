@@ -9,10 +9,17 @@ import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.loan.PersonBalanceUi
 import com.emm.justchill.core.presentation.loan.toUi
 
-data class PersonTotalsUi(val balance: PersonBalanceUi, val principal: String, val paidSoFar: String)
+data class PersonTotalsUi(
+    val balance: PersonBalanceUi,
+    val principal: String,
+    val totalDueWithInterest: String?,
+    val paidSoFar: String,
+)
 
 fun List<LoanBalance>.personTotals(): PersonTotalsUi? {
     val loan: Loan = firstOrNull()?.loan ?: return null
+    val principal: Money = sumOfMoney { it.loan.principal }
+    val totalDue: Money = sumOfMoney { it.loan.totalDue }
     val balance = PersonBalance(
         personKey = loan.personKey,
         personName = loan.personName,
@@ -21,7 +28,8 @@ fun List<LoanBalance>.personTotals(): PersonTotalsUi? {
 
     return PersonTotalsUi(
         balance = listOf(balance).toUi().single(),
-        principal = formatNeutral(sumOfMoney { it.loan.principal }.format()),
+        principal = formatNeutral(principal.format()),
+        totalDueWithInterest = if (totalDue == principal) null else formatNeutral(totalDue.format()),
         paidSoFar = formatNeutral(sumOfMoney { it.paidSoFar }.format()),
     )
 }

@@ -43,7 +43,7 @@ internal fun LazyListScope.loanPaymentItems(
 ) {
     if (payments.isEmpty()) {
         item {
-            LoansEmptyMessage(
+            EmptyMessage(
                 icon = Icons.Outlined.Payments,
                 title = "Sin abonos todavía",
                 hint = "Los abonos que registres aparecen aquí",

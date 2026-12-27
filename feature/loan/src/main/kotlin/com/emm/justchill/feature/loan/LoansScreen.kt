@@ -71,7 +71,7 @@ fun LoansScreen(
             item { PageHeader(title = "Préstamos", modifier = Modifier.padding(bottom = spacing.s3)) }
             if (state.people.isEmpty()) {
                 item {
-                    LoansEmptyMessage(
+                    EmptyMessage(
                         icon = Icons.Outlined.People,
                         title = "Aún sin préstamos",
                         hint = "Lo que prestes y te devuelvan aparece aquí, por persona",
@@ -95,7 +95,7 @@ private fun PersonRow(person: PersonBalanceUi, onClick: () -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val nameColor: Color = if (person.isSettled) colors.textTertiary else colors.textPrimary
 
-    NavigableLoanRow(onClickLabel = "Ver los préstamos de esta persona", onClick = onClick) {
+    NavigableRowFrame(onClickLabel = "Ver los préstamos de esta persona", onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.s3),

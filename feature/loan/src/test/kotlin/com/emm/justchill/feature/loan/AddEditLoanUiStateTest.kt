@@ -17,7 +17,7 @@ class AddEditLoanUiStateTest {
     }
 
     @Test
-    fun `the form offers the first three known people and leaves the rest to typing`() {
+    fun `the form offers at most the first three known people`() {
         val state: AddEditLoanUiState = AddEditLoanUiState(
             today = LocalDate(2026, Month.AUGUST, 28),
             personSuggestions = listOf("Ana", "Beto", "Carla", "Diego"),

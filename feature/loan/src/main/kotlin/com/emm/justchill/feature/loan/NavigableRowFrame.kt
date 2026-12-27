@@ -29,7 +29,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun NavigableLoanRow(onClickLabel: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun NavigableRowFrame(onClickLabel: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
@@ -61,10 +61,10 @@ internal fun NavigableLoanRow(onClickLabel: String, onClick: () -> Unit, content
 
 @PreviewAtom
 @Composable
-private fun NavigableLoanRowPreview() {
+private fun NavigableRowFramePreview() {
     EmmTheme {
         Box(modifier = Modifier.background(LocalEmmColors.current.bg)) {
-            NavigableLoanRow(onClickLabel = "Ver", onClick = {}) {
+            NavigableRowFrame(onClickLabel = "Ver", onClick = {}) {
                 Text(
                     text = "María",
                     style = LocalEmmType.current.titleM,

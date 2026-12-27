@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.presentation.loan.PersonBalanceUi
@@ -25,6 +26,11 @@ internal fun PersonProperties(totals: PersonTotalsUi, modifier: Modifier = Modif
         if (totals.balance.isSettled) SettledStatusRow()
         PropertyRow(icon = Icons.Outlined.ArrowUpward, label = "Prestado") {
             PropertyValue(text = totals.principal)
+        }
+        if (totals.totalDueWithInterest != null) {
+            PropertyRow(icon = Icons.Outlined.Calculate, label = "Total a pagar") {
+                PropertyValue(text = totals.totalDueWithInterest)
+            }
         }
         PropertyRow(icon = Icons.Outlined.ArrowDownward, label = "Pagado") {
             PropertyValue(text = totals.paidSoFar)
@@ -46,6 +52,7 @@ private fun PersonPropertiesPreview() {
                     tone = PersonRemainingTone.Positive,
                 ),
                 principal = "S/\u00A0300.00",
+                totalDueWithInterest = "S/\u00A0310.00",
                 paidSoFar = "S/\u00A0150.00",
             ),
             modifier = Modifier.background(LocalEmmColors.current.bg),
