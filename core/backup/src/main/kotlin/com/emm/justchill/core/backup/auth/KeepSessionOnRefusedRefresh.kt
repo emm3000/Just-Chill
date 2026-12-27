@@ -10,7 +10,11 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.encodedPath
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -31,15 +35,23 @@ fun keepSessionOnRefusedRefresh(clock: Clock): ClientPlugin<Unit> = createClient
         if (currentCoroutineContext()[RefreshLeftToSession] != null) {
             throw IOException("Only the session refreshes itself, never a request that found its token expired")
         }
-        refreshes.markSent(request.refreshTokenOrNull())
-        if (serverWait.isRunning()) throw IOException("The auth server asked to wait before the next refresh")
-        val call: HttpClientCall = proceed(request)
-        if (call.response.isPassingRefusal()) {
-            serverWait.start(call.response.retryAfter())
-            throw IOException("The auth server refused the refresh for now: HTTP ${call.response.status.value}")
+        refreshes.sendAlone(request.refreshTokenOrNull()) {
+            if (serverWait.isRunning()) throw IOException("The auth server asked to wait before the next refresh")
+            val call: HttpClientCall = proceedUntilUnwound(request)
+            if (call.response.isPassingRefusal()) {
+                serverWait.start(call.response.retryAfter())
+                throw IOException("The auth server refused the refresh for now: HTTP ${call.response.status.value}")
+            }
+            call
         }
-        call
     }
+}
+
+private suspend fun Send.Sender.proceedUntilUnwound(request: HttpRequestBuilder): HttpClientCall = try {
+    proceed(request)
+} catch (e: CancellationException) {
+    withContext(NonCancellable) { request.executionContext.children.toList().joinAll() }
+    throw e
 }
 
 private class ServerWait(private val clock: Clock) {

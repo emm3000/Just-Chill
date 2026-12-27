@@ -1,26 +1,17 @@
 package com.emm.justchill.core.backup.auth
 
-import com.emm.justchill.core.domain.auth.AuthUser
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.MemoryCodeVerifierCache
-import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
-import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
-import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -45,7 +36,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 @OptIn(SupabaseInternal::class)
 class SessionAboutToExpireTest {
@@ -105,7 +95,7 @@ class SessionAboutToExpireTest {
     @Test
     fun `a retry that gets through replaces the old token`() = runTest {
         val auth: Auth = authWithStored(aboutToExpire) { attempt ->
-            if (attempt == 1) offline(attempt) else respond(sessionJson(USER), headers = JSON)
+            if (attempt == 1) offline(attempt) else respond(sessionJson(OWNER_ID), headers = JSON_CONTENT)
         }
 
         SessionAutoRefresh(auth, Clock.System).follow(emptyFlow())
@@ -158,7 +148,7 @@ class SessionAboutToExpireTest {
         isReachable.value = true
         outlastSeveralRetries()
 
-        assertEquals(listOf<String?>(OTHER_USER.userId), signedInUsers)
+        assertEquals(listOf<String?>(OTHER_ID), signedInUsers)
     }
 
     private fun CoroutineScope.recordSignedInUsers(auth: Auth): List<String?> {
@@ -186,7 +176,7 @@ class SessionAboutToExpireTest {
 
     private suspend fun retrying(): Auth {
         val auth: Auth = authWithStored(aboutToExpire) { attempt ->
-            if (isReachable.value) respond(sessionJson(USER), headers = JSON) else offline(attempt)
+            if (isReachable.value) respond(sessionJson(OWNER_ID), headers = JSON_CONTENT) else offline(attempt)
         }
         SessionAutoRefresh(auth, Clock.System).follow(emptyFlow())
         refreshes.attempts.first { it >= 2 }
@@ -196,30 +186,11 @@ class SessionAboutToExpireTest {
     private suspend fun outlastSeveralRetries(): Unit = withContext(Dispatchers.Default) { delay(RETRY_DELAY * 20) }
 
     private suspend fun authWithStored(session: UserSession, answer: RefreshAnswer): Auth {
-        val client: SupabaseClient = createSupabaseClient(
-            supabaseUrl = "https://project.supabase.co",
-            supabaseKey = "test-anon-key",
-        ) {
-            httpEngine = MockEngine { request ->
-                if (request.isRefresh()) {
-                    refreshes.reply(
-                        this,
-                        answer,
-                    )
-                } else {
-                    accept(request)
-                }
-            }
-            httpConfig { install(keepSessionOnRefusedRefresh(Clock.System)) }
-            install(Auth) {
-                sessionManager = MemorySessionManager()
-                codeVerifierCache = MemoryCodeVerifierCache()
-                retryDelay = RETRY_DELAY
-                autoLoadFromStorage = false
-                autoSetupPlatform = false
-                enableLifecycleCallbacks = false
-            }
-            install(Postgrest)
+        val client: SupabaseClient = sessionClient(
+            retryDelay = RETRY_DELAY,
+            installOthers = { install(Postgrest) },
+        ) { request ->
+            if (request.isRefresh()) refreshes.reply(this, answer) else accept(request)
         }
         clients += client
         client.auth.sessionManager.saveSession(session)
@@ -227,36 +198,18 @@ class SessionAboutToExpireTest {
     }
 
     private fun MockRequestHandleScope.accept(request: HttpRequestData): HttpResponseData {
-        val body: String = if (request.url.encodedPath.endsWith("/token")) sessionJson(OTHER_USER) else "{}"
-        return respond(body, headers = JSON)
+        val body: String = if (request.url.encodedPath.endsWith("/token")) sessionJson(OTHER_ID) else "{}"
+        return respond(body, headers = JSON_CONTENT)
     }
 
     private companion object {
 
-        const val NEW_TOKEN: String = "new-access-token"
-
         val RETRY_DELAY: Duration = 10.milliseconds
         val ROUND_TRIP: Duration = 5.milliseconds
-        val JSON: Headers = headersOf(HttpHeaders.ContentType, "application/json")
-        val USER = AuthUser(userId = "user-1", email = "user@example.com")
-        val OTHER_USER = AuthUser(userId = "user-2", email = "other@example.com")
 
         val offline: RefreshAnswer = { throw IOException("network is unreachable") }
-        val refused: RefreshAnswer = { respond("{}", HttpStatusCode.TooManyRequests, JSON) }
+        val refused: RefreshAnswer = { respond("{}", HttpStatusCode.TooManyRequests, JSON_CONTENT) }
 
         val aboutToExpire: UserSession = session(expiresAt = Clock.System.now() + 5.minutes)
-
-        fun session(expiresAt: Instant): UserSession = UserSession(
-            accessToken = "access-token",
-            refreshToken = "refresh-token",
-            expiresIn = 3600L,
-            tokenType = "bearer",
-            user = UserInfo(id = USER.userId, aud = "authenticated", email = USER.email),
-            expiresAt = expiresAt,
-        )
-
-        fun sessionJson(user: AuthUser): String =
-            """{"access_token":"$NEW_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
-                """"token_type":"bearer","user":{"id":"${user.userId}","aud":"authenticated"}}"""
     }
 }

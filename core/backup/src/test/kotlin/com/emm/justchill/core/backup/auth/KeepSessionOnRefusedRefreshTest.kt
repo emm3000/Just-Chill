@@ -11,7 +11,6 @@ import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.event.AuthEvent
-import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
 import io.ktor.client.engine.mock.MockEngine
@@ -184,7 +183,7 @@ class KeepSessionOnRefusedRefreshTest {
         val client: SupabaseClient = client(answer)
         client.auth.sessionManager.saveSession(expiredSession())
         SessionAutoRefresh(client.auth, Clock.System).follow(emptyFlow())
-        return client
+        return client.settled()
     }
 
     private fun client(answer: MockRequestHandleScope.(attempt: Int) -> HttpResponseData): SupabaseClient =
@@ -219,14 +218,7 @@ class KeepSessionOnRefusedRefreshTest {
         headers = headersOf(HttpHeaders.ContentType, "application/json"),
     )
 
-    private fun expiredSession(): UserSession = UserSession(
-        accessToken = "access-token",
-        refreshToken = "refresh-token",
-        expiresIn = 3600L,
-        tokenType = "bearer",
-        user = UserInfo(id = USER.userId, aud = "authenticated", email = USER.email),
-        expiresAt = Clock.System.now() - 1.hours,
-    )
+    private fun expiredSession(): UserSession = session(expiresAt = Clock.System.now() - 1.hours)
 
     private companion object {
 
