@@ -6,6 +6,7 @@ import com.emm.justchill.core.domain.shared.ensureNotFutureDated
 import com.emm.justchill.core.domain.shared.ensurePositiveAmount
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
+import com.emm.justchill.core.domain.shared.error.asDatabaseWrite
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
@@ -18,7 +19,9 @@ class RegisterLoanPaymentUseCase(
     private val zone: TimeZone,
 ) {
 
-    suspend operator fun invoke(insert: LoanPaymentInsert) {
+    suspend operator fun invoke(insert: LoanPaymentInsert): Unit = asDatabaseWrite { registerPayment(insert) }
+
+    private suspend fun registerPayment(insert: LoanPaymentInsert) {
         ensurePositiveAmount(insert.amount)
         ensureNotFutureDated(insert.paidAt, clock, zone)
         val loan = loanRepository.byId(insert.loanId).first() ?: throw DomainException.NotFound("Loan")

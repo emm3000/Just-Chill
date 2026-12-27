@@ -1,7 +1,8 @@
 package com.emm.justchill.core.database.account
 
 import com.emm.justchill.core.database.shared.catchAsDomainException
-import com.emm.justchill.core.database.shared.safeDbCall
+import com.emm.justchill.core.database.shared.safeDbRead
+import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
@@ -12,23 +13,23 @@ class DefaultAccountRepository(private val localDataSource: AccountLocalDataSour
 
     override fun all(): Flow<List<Account>> = localDataSource.all().catchAsDomainException()
 
-    override suspend fun find(accountId: AccountId): Account? = safeDbCall {
+    override suspend fun find(accountId: AccountId): Account? = safeDbRead {
         localDataSource.find(accountId.value)
     }
 
     override fun default(): Flow<Account?> = localDataSource.default().catchAsDomainException()
 
-    override suspend fun create(account: AccountUpsert): Unit = safeDbCall {
+    override suspend fun create(account: AccountUpsert): Unit = safeDbWrite {
         localDataSource.create(account)
         Unit
     }
 
-    override suspend fun delete(accountId: AccountId): Unit = safeDbCall {
+    override suspend fun delete(accountId: AccountId): Unit = safeDbWrite {
         localDataSource.softDelete(accountId.value)
         Unit
     }
 
-    override suspend fun update(accountId: AccountId, account: AccountUpsert): Unit = safeDbCall {
+    override suspend fun update(accountId: AccountId, account: AccountUpsert): Unit = safeDbWrite {
         localDataSource.update(accountId.value, account)
         Unit
     }

@@ -20,7 +20,8 @@ import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
-private const val UNREADABLE: String = "Hubo un problema guardando tu data"
+private const val UNREADABLE: String = "No pudimos leer tu data"
+private const val UNSAVED: String = "Hubo un problema guardando tu data"
 private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
 private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
 private const val CATEGORY_CREATED: String = "Categoría «Zapatos» creada"
@@ -128,12 +129,12 @@ class HostMessagesTest {
         composeRule.onNodeWithText("Crear cuenta").performClick()
         composeRule.onNodeWithText("Yape").performClick()
         composeRule.onNodeWithText("Crear cuenta").performClick()
-        composeRule.onNodeWithText(UNREADABLE).assertIsDisplayed()
+        composeRule.onNodeWithText(UNSAVED).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
         openThePad()
 
-        composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
+        composeRule.onNodeWithText(UNSAVED).assertDoesNotExist()
     }
 
     @Test

@@ -5,23 +5,27 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlin.coroutines.cancellation.CancellationException
 
+suspend fun <T> safeDbRead(block: suspend () -> T): T = safely(DomainException::DatabaseReadError, block)
+
+suspend fun <T> safeDbWrite(block: suspend () -> T): T = safely(DomainException::DatabaseError, block)
+
+fun <T> Flow<T>.catchAsDomainException(): Flow<T> = catch { e ->
+    when {
+        e is CancellationException -> throw e
+        e is DomainException -> throw e
+        e.isSqliteException() -> throw DomainException.DatabaseReadError(e)
+        else -> throw DomainException.Unknown(e)
+    }
+}
+
 @Suppress("TooGenericExceptionCaught")
-suspend fun <T> safeDbCall(block: suspend () -> T): T = try {
+private suspend fun <T> safely(sqliteFailure: (Throwable) -> DomainException, block: suspend () -> T): T = try {
     block()
 } catch (e: CancellationException) {
     throw e
 } catch (e: DomainException) {
     throw e
 } catch (e: Exception) {
-    if (e.isSqliteException()) throw DomainException.DatabaseError(e)
+    if (e.isSqliteException()) throw sqliteFailure(e)
     throw DomainException.Unknown(e)
-}
-
-fun <T> Flow<T>.catchAsDomainException(): Flow<T> = catch { e ->
-    when {
-        e is CancellationException -> throw e
-        e is DomainException -> throw e
-        e.isSqliteException() -> throw DomainException.DatabaseError(e)
-        else -> throw DomainException.Unknown(e)
-    }
 }

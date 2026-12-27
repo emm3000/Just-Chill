@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.shared.ensureNotFutureDated
 import com.emm.justchill.core.domain.shared.ensurePositiveAmount
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
+import com.emm.justchill.core.domain.shared.error.asDatabaseWrite
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
@@ -16,7 +17,9 @@ class UpdateLoanPaymentUseCase(
     private val zone: TimeZone,
 ) {
 
-    suspend operator fun invoke(update: LoanPaymentUpdate) {
+    suspend operator fun invoke(update: LoanPaymentUpdate): Unit = asDatabaseWrite { updatePayment(update) }
+
+    private suspend fun updatePayment(update: LoanPaymentUpdate) {
         ensurePositiveAmount(update.amount)
         ensureNotFutureDated(update.paidAt, clock, zone)
         val existing = requireExistingPayment(update.id)

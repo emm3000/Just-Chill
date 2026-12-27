@@ -14,7 +14,7 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 
 internal class UnreadableTransactionStatsRepository : TransactionStatsRepository {
 
-    private fun refuse(): Nothing = throw DomainException.DatabaseError(IllegalStateException("disk I/O error"))
+    private fun refuse(): Nothing = throw DomainException.DatabaseReadError(IllegalStateException("disk I/O error"))
 
     override suspend fun monthlyAmountByCategory(
         type: TransactionType,

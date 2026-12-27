@@ -1,7 +1,7 @@
 package com.emm.justchill.core.database.transaction
 
 import com.emm.justchill.core.database.shared.enumValueOrNull
-import com.emm.justchill.core.database.shared.safeDbCall
+import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.domain.report.CategoryAmount
 import com.emm.justchill.core.domain.report.MonthCategoryAmounts
 import com.emm.justchill.core.domain.report.MonthlySectionStats
@@ -21,13 +21,13 @@ class DefaultTransactionStatsRepository(private val localDataSource: Transaction
         type: TransactionType,
         startInclusive: String,
         endExclusive: String,
-    ): List<CategoryAmount> = safeDbCall {
+    ): List<CategoryAmount> = safeDbRead {
         localDataSource.monthlyAmountByCategory(type, startInclusive, endExclusive)
             .map { it.toDomain() }
     }
 
     override suspend fun monthlyAmountByCategoryForRanges(ranges: List<MonthRange>): List<MonthCategoryAmounts> =
-        safeDbCall {
+        safeDbRead {
             localDataSource.monthlyAmountByCategoryForRanges(ranges)
                 .map { rows -> rows.toMonthCategoryAmounts() }
         }
@@ -36,7 +36,7 @@ class DefaultTransactionStatsRepository(private val localDataSource: Transaction
         type: TransactionType,
         startInclusive: String,
         endExclusive: String,
-    ): MonthlySectionStats = safeDbCall {
+    ): MonthlySectionStats = safeDbRead {
         val (count, total) = localDataSource.monthlyStats(type, startInclusive, endExclusive)
         val average = if (count == 0L) Money.Zero else Money(total / count)
         MonthlySectionStats(
@@ -49,7 +49,7 @@ class DefaultTransactionStatsRepository(private val localDataSource: Transaction
         type: TransactionType,
         startInclusive: String,
         limit: Int,
-    ): List<CategoryId> = safeDbCall {
+    ): List<CategoryId> = safeDbRead {
         localDataSource.topUsedCategoryIds(type, startInclusive, limit.toLong())
             .map { CategoryId(it) }
     }
@@ -58,7 +58,7 @@ class DefaultTransactionStatsRepository(private val localDataSource: Transaction
         type: TransactionType,
         startInclusive: String,
         limit: Int,
-    ): List<FrequentCombo> = safeDbCall {
+    ): List<FrequentCombo> = safeDbRead {
         localDataSource.topUsedCombos(type, startInclusive, limit.toLong())
             .mapNotNull { row ->
                 val parsedType: TransactionType = enumValueOrNull<TransactionType>(row.type) ?: return@mapNotNull null
@@ -71,7 +71,7 @@ class DefaultTransactionStatsRepository(private val localDataSource: Transaction
     }
 
     override suspend fun comboOccurrences(type: TransactionType, startInclusive: String): List<ComboOccurrence> =
-        safeDbCall {
+        safeDbRead {
             localDataSource.comboOccurrences(type, startInclusive)
                 .mapNotNull { row ->
                     val parsedType: TransactionType = enumValueOrNull<TransactionType>(row.type)
@@ -86,7 +86,7 @@ class DefaultTransactionStatsRepository(private val localDataSource: Transaction
                 }
         }
 
-    override suspend fun lastUsedAccountId(): AccountId? = safeDbCall {
+    override suspend fun lastUsedAccountId(): AccountId? = safeDbRead {
         localDataSource.lastUsedAccountId()?.let { AccountId(it) }
     }
 }

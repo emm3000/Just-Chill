@@ -1,0 +1,160 @@
+package com.emm.justchill.core.database.shared
+
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.account.AccountLocalDataSource
+import com.emm.justchill.core.database.account.DefaultAccountRepository
+import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
+import com.emm.justchill.core.database.category.CategoryLocalDataSource
+import com.emm.justchill.core.database.category.DefaultCategoryRepository
+import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
+import com.emm.justchill.core.database.loan.DefaultLoanRepository
+import com.emm.justchill.core.database.loan.LoanLocalDataSource
+import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
+import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
+import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
+import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
+import com.emm.justchill.core.database.transaction.TransactionStatsLocalDataSource
+import com.emm.justchill.core.domain.account.AccountRepository
+import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanPayment
+import com.emm.justchill.core.domain.loan.LoanPaymentRepository
+import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.PaymentMethod
+import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.LoanPaymentId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.MonthRange
+import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import com.emm.justchill.core.domain.shared.backup.SnapshotStore
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.transaction.TransactionFilter
+import com.emm.justchill.core.domain.transaction.TransactionInsert
+import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
+import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.domain.transaction.TransactionUpdate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import kotlin.test.Test
+import kotlin.test.assertFailsWith
+import kotlin.time.Clock
+
+private const val START: String = "2026-12-01"
+private const val END: String = "2027-01-01"
+
+@RunWith(RobolectricTestRunner::class)
+class BrokenDatabaseTest {
+
+    private val database: JustChillDatabase = JustChillDatabase(
+        AndroidSqliteDriver(SchemaWithoutTables, RuntimeEnvironment.getApplication(), name = null),
+    )
+
+    private val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(database, Clock.System))
+    private val categories: CategoryRepository =
+        DefaultCategoryRepository(CategoryLocalDataSource(database, Clock.System))
+    private val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, Clock.System))
+    private val payments: LoanPaymentRepository =
+        DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, Clock.System))
+    private val transactions: TransactionRepository =
+        DefaultTransactionRepository(TransactionLocalDataSource(database.transactionsQueries, Clock.System))
+    private val stats: TransactionStatsRepository =
+        DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(database.transactionsQueries))
+    private val snapshots: SnapshotStore = SqlDelightSnapshotStore(database, Clock.System)
+
+    private val accountId: AccountId = AccountId("acc-1")
+    private val categoryId: CategoryId = CategoryId("cat-1")
+    private val loanId: LoanId = LoanId("loan-1")
+    private val paymentId: LoanPaymentId = LoanPaymentId("payment-1")
+    private val transactionId: TransactionId = TransactionId("tx-1")
+    private val noon: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 27, 12, 0)
+
+    private val account: AccountUpsert = AccountUpsert(accountId, "Efectivo")
+    private val category: CategoryUpsert = CategoryUpsert(categoryId, "Casa", "home", "blue", CategoryType.Spend)
+    private val loan: Loan = Loan(loanId, "Ana", "ana", Money(100L), 0, Money(100L), "", noon)
+    private val payment: LoanPayment = LoanPayment(paymentId, loanId, Money(50L), PaymentMethod.Cash, noon, "")
+    private val insert: TransactionInsert =
+        TransactionInsert(transactionId, TransactionType.Spend, Money(100L), "", null, noon, accountId)
+    private val update: TransactionUpdate =
+        TransactionUpdate(TransactionType.Spend, Money(100L), "", accountId, null, noon)
+    private val snapshot: LocalSnapshot = LocalSnapshot(emptyList(), emptyList(), emptyList(), null, null, null)
+
+    private val reads: Map<String, suspend () -> Any?> = mapOf(
+        "accounts.all" to { accounts.all().first() },
+        "accounts.find" to { accounts.find(accountId) },
+        "accounts.default" to { accounts.default().first() },
+        "categories.all" to { categories.all().first() },
+        "categories.count" to { categories.count() },
+        "loans.balancesByPerson" to { loans.balancesByPerson().first() },
+        "loans.loansWithBalance" to { loans.loansWithBalance("ana").first() },
+        "loans.byId" to { loans.byId(loanId).first() },
+        "payments.byLoan" to { payments.byLoan(loanId).first() },
+        "payments.byId" to { payments.byId(paymentId).first() },
+        "payments.paidSoFar" to { payments.paidSoFar(loanId) },
+        "transactions.allInRange" to { transactions.allInRange(START, END).first() },
+        "transactions.fetchAllWithCategory" to { transactions.fetchAllWithCategory().first() },
+        "transactions.fetchAllWithCategoryInRange" to { transactions.fetchAllWithCategoryInRange(START, END).first() },
+        "transactions.observeTotals" to { transactions.observeTotals().first() },
+        "transactions.observeCategoryUsageCounts" to { transactions.observeCategoryUsageCounts().first() },
+        "transactions.countLiveByAccount" to { transactions.countLiveByAccount(accountId) },
+        "transactions.find" to { transactions.find(transactionId) },
+        "transactions.searchWithCategory" to { transactions.searchWithCategory(TransactionFilter()).first() },
+        "stats.monthlyAmountByCategory" to { stats.monthlyAmountByCategory(TransactionType.Spend, START, END) },
+        "stats.monthlyAmountByCategoryForRanges" to {
+            stats.monthlyAmountByCategoryForRanges(listOf(MonthRange(START, END)))
+        },
+        "stats.monthlyStats" to { stats.monthlyStats(TransactionType.Spend, START, END) },
+        "stats.topUsedCategoryIds" to { stats.topUsedCategoryIds(TransactionType.Spend, START, 1) },
+        "stats.topUsedCombos" to { stats.topUsedCombos(TransactionType.Spend, START, 1) },
+        "stats.comboOccurrences" to { stats.comboOccurrences(TransactionType.Spend, START) },
+        "stats.lastUsedAccountId" to { stats.lastUsedAccountId() },
+        "snapshots.export" to { snapshots.export() },
+        "snapshots.latestLocalChangeAt" to { snapshots.latestLocalChangeAt() },
+        "snapshots.observeLatestLocalChangeAt" to { snapshots.observeLatestLocalChangeAt().first() },
+    )
+
+    private val writes: Map<String, suspend () -> Any?> = mapOf(
+        "accounts.create" to { accounts.create(account) },
+        "accounts.update" to { accounts.update(accountId, account) },
+        "accounts.delete" to { accounts.delete(accountId) },
+        "categories.create" to { categories.create(category) },
+        "categories.update" to { categories.update(categoryId, category) },
+        "categories.delete" to { categories.delete(categoryId) },
+        "loans.create" to { loans.create(loan) },
+        "loans.update" to { loans.update(loan) },
+        "loans.delete" to { loans.delete(loanId) },
+        "payments.create" to { payments.create(payment) },
+        "payments.update" to { payments.update(payment) },
+        "payments.delete" to { payments.delete(paymentId) },
+        "transactions.create" to { transactions.create(insert) },
+        "transactions.update" to { transactions.update(transactionId, update) },
+        "transactions.delete" to { transactions.delete(transactionId) },
+        "snapshots.restore" to { snapshots.restore(snapshot) },
+    )
+
+    @Test
+    fun `every read of a broken database is a failed read`() = runTest {
+        reads.forEach { (name: String, read: suspend () -> Any?) ->
+            assertFailsWith<DomainException.DatabaseReadError>(name) { read() }
+        }
+    }
+
+    @Test
+    fun `every write to a broken database is a failed write`() = runTest {
+        writes.forEach { (name: String, write: suspend () -> Any?) ->
+            assertFailsWith<DomainException.DatabaseError>(name) { write() }
+        }
+    }
+}

@@ -11,6 +11,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -168,5 +169,13 @@ class UpdateLoanPaymentUseCaseTest {
 
         val ex = assertFailsWith<DomainException.DatabaseError> { useCase(anyUpdate) }
         assertEquals("boom", ex.message)
+    }
+
+    @Test
+    fun `an update whose payment cannot be read is a failed write`() = runTest {
+        every { loanPaymentRepository.byId(paymentId) } returns
+            flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
+
+        assertFailsWith<DomainException.DatabaseError> { useCase(anyUpdate) }
     }
 }

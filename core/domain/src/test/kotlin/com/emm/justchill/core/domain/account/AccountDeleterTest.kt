@@ -61,4 +61,12 @@ class AccountDeleterTest {
             ex.message,
         )
     }
+
+    @Test
+    fun `an account whose movements cannot be counted is a failed write`() = runTest {
+        coEvery { transactionRepository.countLiveByAccount(any()) } throws
+            DomainException.DatabaseReadError(RuntimeException("disk I/O error"))
+
+        assertFailsWith<DomainException.DatabaseError> { accountDeleter(AccountId("1234")) }
+    }
 }

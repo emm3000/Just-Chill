@@ -39,7 +39,9 @@ fun DomainException.toBackupFailureReason(): BackupFailureReason = when (this) {
 
     is DomainException.Busy -> BackupFailureReason.Busy
 
-    is DomainException.DatabaseError -> BackupFailureReason.LocalDatabase
+    is DomainException.DatabaseError,
+    is DomainException.DatabaseReadError,
+    -> BackupFailureReason.LocalDatabase
 
     is DomainException.ValidationError ->
         if (code == ValidationCode.BackupUploadUnverified) {

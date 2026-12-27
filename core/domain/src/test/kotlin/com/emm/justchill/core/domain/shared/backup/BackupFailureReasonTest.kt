@@ -55,7 +55,7 @@ class BackupFailureReasonTest {
 
     @Test
     fun `a failed local read maps to LocalDatabase`() {
-        val failure = DomainException.DatabaseError(RuntimeException("disk I O error"))
+        val failure = DomainException.DatabaseReadError(RuntimeException("disk I O error"))
 
         assertEquals(BackupFailureReason.LocalDatabase, failure.toBackupFailureReason())
     }
