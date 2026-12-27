@@ -2,7 +2,14 @@ plugins {
     id("justchill.android.feature")
 }
 
+android {
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
 dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.material.icons.extended)
+    debugImplementation(libs.androidx.ui.test.manifest)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
 }
