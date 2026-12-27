@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.account
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -19,10 +20,18 @@ fun EntryProviderScope<NavKey>.accountEntries(bindings: NavHostBindings, onOpenL
         val vm: AccountsViewModel = koinViewModel()
         val accountsState by vm.state.collectAsStateWithLifecycle()
 
+        DisposableEffect(vm) {
+            vm.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = true))
+            onDispose { vm.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = false)) }
+        }
+
         LaunchedEffect(vm) {
             vm.effect.collect { effect ->
                 when (effect) {
                     is AccountsEffect.ShowMessage -> bindings.showMessage(effect.text, EmmSnackbarTone.Error)
+
+                    is AccountsEffect.ShowReadError ->
+                        bindings.showMessage(effect.text, EmmSnackbarTone.Error) { false }
                 }
             }
         }

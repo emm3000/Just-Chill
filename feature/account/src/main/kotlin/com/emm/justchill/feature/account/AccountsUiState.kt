@@ -20,4 +20,7 @@ data class AccountsUiState(
     val editName: String = "",
     val pendingDelete: Account? = null,
     val loans: LoansTotalUi = LoansTotalUi(),
-) : UiState
+) : UiState {
+
+    val isUnreadable: Boolean get() = hasReadFailed && !isLoaded
+}

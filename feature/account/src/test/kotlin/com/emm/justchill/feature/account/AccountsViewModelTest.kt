@@ -18,6 +18,7 @@ import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.RecoveringRead
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
@@ -35,6 +36,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -45,6 +47,8 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+
+private const val ATTEMPTS_PER_READ: Int = 4
 
 @Suppress("IgnoredReturnValue")
 class AccountsViewModelTest {
@@ -349,7 +353,7 @@ class AccountsViewModelTest {
             val effects: List<AccountsEffect> = recordEffects()
             advanceUntilIdle()
 
-            assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("No pudimos leer tu data")), effects)
+            assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowReadError("No pudimos leer tu data")), effects)
             assertFalse(viewModel.state.value.isLoaded)
             assertTrue(viewModel.state.value.hasReadFailed)
         }
@@ -381,7 +385,7 @@ class AccountsViewModelTest {
 
         advanceUntilIdle()
 
-        assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("No pudimos leer tu data")), effects)
+        assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowReadError("No pudimos leer tu data")), effects)
         assertFalse(viewModel.state.value.loans.isLoaded)
         assertTrue(viewModel.state.value.isLoaded)
     }
@@ -436,8 +440,143 @@ class AccountsViewModelTest {
 
         val loadedFigures: Set<Pair<YearMonth, String>> =
             states.filter { it.isLoaded }.map { it.month to it.monthSpent }.toSet()
-        assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("No pudimos leer tu data")), effects)
+        assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowReadError("No pudimos leer tu data")), effects)
         assertEquals(setOf(august to "S/\u00A0193.45"), loadedFigures)
+    }
+
+    @Test
+    fun `returning after a failed read of the month reads it again`() = runTest {
+        val accounts: RecoveringRead<List<Account>> = RecoveringRead(listOf(bcp))
+        every { accountRepository.all() } returns accounts.read()
+        viewModel = accountsViewModel()
+        val states: List<AccountsUiState> = recordStates()
+        advanceUntilIdle()
+
+        accounts.isReadable = true
+        leaveAndReturn()
+
+        assertEquals(
+            listOf(false to false, true to false, false to true),
+            states.map { it.hasReadFailed to it.isLoaded }.withoutRepeats(),
+        )
+        assertEquals(listOf(bcp), states.last().accounts.map { it.account })
+    }
+
+    @Test
+    fun `returning after a failed read of the loans reads them again`() = runTest {
+        val balances: RecoveringRead<List<PersonBalance>> = RecoveringRead(listOf(personBalance()))
+        every { loanRepository.balancesByPerson() } returns balances.read()
+        viewModel = accountsViewModel()
+        val states: List<AccountsUiState> = recordStates()
+        advanceUntilIdle()
+
+        balances.isReadable = true
+        leaveAndReturn()
+
+        assertEquals(
+            listOf(false to false, true to false, false to true),
+            states.map { it.loans.hasReadFailed to it.loans.isLoaded }.withoutRepeats(),
+        )
+        assertEquals("+S/\u00A0100.00", states.last().loans.totalOwed)
+    }
+
+    @Test
+    fun `returning reads again only the part that failed`() = runTest {
+        val accounts: RecoveringRead<List<Account>> = RecoveringRead(listOf(bcp))
+        val balances: RecoveringRead<List<PersonBalance>> = RecoveringRead(listOf(personBalance()))
+        accounts.isReadable = true
+        every { accountRepository.all() } returns accounts.read()
+        every { loanRepository.balancesByPerson() } returns balances.read()
+        viewModel = accountsViewModel()
+        advanceUntilIdle()
+        val attemptsBeforeLeaving: Int = accounts.attempts
+
+        balances.isReadable = true
+        leaveAndReturn()
+
+        assertEquals(attemptsBeforeLeaving, accounts.attempts)
+        assertTrue(viewModel.state.value.loans.isLoaded)
+    }
+
+    @Test
+    fun `returning after a read that succeeded changes nothing on the page`() = runTest {
+        val accounts: RecoveringRead<List<Account>> = RecoveringRead(listOf(bcp))
+        val balances: RecoveringRead<List<PersonBalance>> = RecoveringRead(listOf(personBalance()))
+        accounts.isReadable = true
+        balances.isReadable = true
+        every { accountRepository.all() } returns accounts.read()
+        every { loanRepository.balancesByPerson() } returns balances.read()
+        viewModel = accountsViewModel()
+        val states: List<AccountsUiState> = recordStates()
+        advanceUntilIdle()
+        val statesBeforeLeaving: List<AccountsUiState> = states.toList()
+        val attemptsBeforeLeaving: List<Int> = listOf(accounts.attempts, balances.attempts)
+
+        leaveAndReturn()
+
+        assertTrue(statesBeforeLeaving.last().isLoaded)
+        assertEquals(statesBeforeLeaving, states)
+        assertEquals(attemptsBeforeLeaving, listOf(accounts.attempts, balances.attempts))
+    }
+
+    @Test
+    fun `a second failure on return says so once more`() = runTest {
+        every { accountRepository.all() } returns failedRead()
+        viewModel = accountsViewModel()
+        val effects: List<AccountsEffect> = recordEffects()
+        advanceUntilIdle()
+
+        leaveAndReturn()
+
+        val unreadable: AccountsEffect = AccountsEffect.ShowReadError("No pudimos leer tu data")
+        assertEquals(listOf(unreadable, unreadable), effects)
+        assertTrue(viewModel.state.value.isUnreadable)
+    }
+
+    @Test
+    fun `returning again while a read is being retried starts no second one`() = runTest {
+        val accounts: RecoveringRead<List<Account>> = RecoveringRead(listOf(bcp))
+        every { accountRepository.all() } returns accounts.read()
+        viewModel = accountsViewModel()
+        advanceUntilIdle()
+        val attemptsBeforeLeaving: Int = accounts.attempts
+
+        repeat(2) {
+            viewModel.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = false))
+            viewModel.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = true))
+            runCurrent()
+        }
+        advanceUntilIdle()
+
+        assertEquals(ATTEMPTS_PER_READ, accounts.attempts - attemptsBeforeLeaving)
+    }
+
+    @Test
+    fun `a read that fails while the tab is hidden leaves no message for the return`() = runTest {
+        val accounts: RecoveringRead<List<Account>> = RecoveringRead(listOf(bcp))
+        every { accountRepository.all() } returns accounts.read()
+        viewModel = accountsViewModel()
+        val effects: List<AccountsEffect> = recordEffects()
+        viewModel.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = false))
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.hasReadFailed)
+
+        accounts.isReadable = true
+        viewModel.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = true))
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), effects)
+        assertTrue(viewModel.state.value.isLoaded)
+    }
+
+    private fun <T> List<T>.withoutRepeats(): List<T> =
+        filterIndexed { index: Int, value: T -> index == 0 || value != this[index - 1] }
+
+    private fun TestScope.leaveAndReturn() {
+        viewModel.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = false))
+        advanceUntilIdle()
+        viewModel.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = true))
+        advanceUntilIdle()
     }
 
     private fun TestScope.recordStates(): List<AccountsUiState> {
