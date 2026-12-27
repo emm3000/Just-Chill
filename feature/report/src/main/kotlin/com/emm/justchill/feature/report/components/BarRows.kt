@@ -102,14 +102,14 @@ private fun BarRowsPreview() {
             rows = listOf(
                 BarRowItem(
                     spokenText = "Comida: S/\u00A01,840, 60 por ciento del total",
-                    fraction = 1f,
+                    fraction = 0.6f,
                     amountText = "S/\u00A01,840",
                     percentText = "60%",
                     name = { CategoryTag(name = "Comida", hue = colors.terracotta) },
                 ),
                 BarRowItem(
                     spokenText = "Transporte: S/\u00A0920, 30 por ciento del total",
-                    fraction = 0.5f,
+                    fraction = 0.3f,
                     amountText = "S/\u00A0920",
                     percentText = "30%",
                     name = { CategoryTag(name = "Transporte", hue = colors.ochre) },
