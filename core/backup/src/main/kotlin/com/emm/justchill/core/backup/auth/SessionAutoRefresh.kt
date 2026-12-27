@@ -20,7 +20,9 @@ import kotlin.time.Instant
 @OptIn(SupabaseInternal::class)
 class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
 
-    private val refreshes: SessionRefreshes = auth.supabaseClient.sessionRefreshesOrNull() ?: SessionRefreshes()
+    private val refreshes: SessionRefreshes = requireNotNull(auth.supabaseClient.sessionRefreshesOrNull()) {
+        "keepSessionOnRefusedRefresh is not installed, so nothing can hold back a refresh"
+    }
 
     init {
         require(!auth.config.autoLoadFromStorage && !auth.config.autoSetupPlatform) {
@@ -30,18 +32,22 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
 
     suspend fun follow(isInForeground: Flow<Boolean>): Unit = coroutineScope {
         var refusedRequests: Job? = null
-        isInForeground.onStart { emit(true) }.onEach { refreshes.isInFront = it }.collectLatest { inForeground ->
+        isInForeground.onStart { emit(true) }.onEach(::stopAtOnceWhenLeaving).collectLatest { inForeground ->
             refusedRequests?.cancel()
             if (inForeground) {
                 showLoadingUntilRefreshed()
                 refreshUnlessSent()
                 refusedRequests = launch { refreshForRefusedRequests() }
             } else {
-                auth.stopAutoRefreshForCurrentSession()
                 showWithoutRefreshing(storedSession())
             }
         }
         refusedRequests?.cancel()
+    }
+
+    private fun stopAtOnceWhenLeaving(inForeground: Boolean) {
+        refreshes.isInFront = inForeground
+        if (!inForeground) auth.stopAutoRefreshForCurrentSession()
     }
 
     private suspend fun refreshForRefusedRequests(): Unit = refreshes.requests.collect {
@@ -59,7 +65,10 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
             auth.stopAutoRefreshForCurrentSession()
             showLoadingUntilRefreshed()
             showWithoutRefreshing(stored)
-            withContext(ioDispatcher) { auth.loadFromStorage() }
+            withContext(ioDispatcher) {
+                auth.loadFromStorage()
+                if (!refreshes.isInFront) auth.stopAutoRefreshForCurrentSession()
+            }
         } while (storedSession() != stored)
     }
 

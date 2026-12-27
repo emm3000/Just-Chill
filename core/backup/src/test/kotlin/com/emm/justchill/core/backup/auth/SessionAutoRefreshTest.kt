@@ -189,6 +189,13 @@ class SessionAutoRefreshTest {
         assertFailsWith<IllegalArgumentException> { SessionAutoRefresh(auth, Clock.System) }
     }
 
+    @Test
+    fun `a client that cannot hold back a refresh is refused`() {
+        val auth: Auth = client(holdsBackRefreshes = false).auth
+
+        assertFailsWith<IllegalArgumentException> { SessionAutoRefresh(auth, Clock.System) }
+    }
+
     private fun awayWhile(block: suspend () -> Unit): Flow<Boolean> = flow {
         emit(false)
         block()
@@ -210,23 +217,27 @@ class SessionAutoRefreshTest {
         return (signedIn as SessionStatus.Authenticated).session
     }
 
-    private fun client(loadsItself: Boolean = false, followsLifecycle: Boolean = false): SupabaseClient =
-        createSupabaseClient(
-            supabaseUrl = "https://project.supabase.co",
-            supabaseKey = "test-anon-key",
-        ) {
-            httpEngine = MockEngine {
-                refreshAnswer.await()
-                respond(REFRESH_RESPONSE, headers = headersOf(HttpHeaders.ContentType, "application/json"))
-            }
-            install(Auth) {
-                sessionManager = MemorySessionManager()
-                codeVerifierCache = MemoryCodeVerifierCache()
-                autoLoadFromStorage = loadsItself
-                autoSetupPlatform = followsLifecycle
-                enableLifecycleCallbacks = false
-            }
+    private fun client(
+        loadsItself: Boolean = false,
+        followsLifecycle: Boolean = false,
+        holdsBackRefreshes: Boolean = true,
+    ): SupabaseClient = createSupabaseClient(
+        supabaseUrl = "https://project.supabase.co",
+        supabaseKey = "test-anon-key",
+    ) {
+        if (holdsBackRefreshes) httpConfig { install(keepSessionOnRefusedRefresh(Clock.System)) }
+        httpEngine = MockEngine {
+            refreshAnswer.await()
+            respond(REFRESH_RESPONSE, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }
+        install(Auth) {
+            sessionManager = MemorySessionManager()
+            codeVerifierCache = MemoryCodeVerifierCache()
+            autoLoadFromStorage = loadsItself
+            autoSetupPlatform = followsLifecycle
+            enableLifecycleCallbacks = false
+        }
+    }
 
     private companion object {
 

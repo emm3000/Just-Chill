@@ -137,6 +137,7 @@ class DefaultAuthRepositorySessionStatusTest {
                 refreshAttempts.value++
                 refresh()
             }
+            httpConfig { install(keepSessionOnRefusedRefresh(Clock.System)) }
             install(Auth) {
                 sessionManager = MemorySessionManager()
                 codeVerifierCache = MemoryCodeVerifierCache()

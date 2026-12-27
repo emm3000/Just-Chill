@@ -2,6 +2,7 @@ package com.emm.justchill.core.backup.auth
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
+import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.auth
@@ -17,10 +18,14 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -31,6 +36,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -134,6 +140,49 @@ class LeavingDuringRefreshTest {
     }
 
     @Test
+    fun `leaving while the stored session is still being read stops the scheduled refresh`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        val isReadable: MutableStateFlow<Boolean> = MutableStateFlow(true)
+        val edges: MutableSharedFlow<Boolean> = MutableSharedFlow()
+        val auth: Auth = sessionClient(
+            SlowSessionManager(isReadable),
+        ) { awaitCancellation() }.also { clients += it }.auth
+        auth.sessionManager.saveSession(session(expiresAt = Clock.System.now() + 1.hours))
+        backgroundScope.launch { SessionAutoRefresh(auth, Clock.System).follow(edges) }
+        react()
+        isReadable.value = false
+        edges.emit(true)
+        react()
+        assertTrue(auth.isAutoRefreshRunning)
+
+        edges.emit(false)
+        react()
+
+        assertFalse(auth.isAutoRefreshRunning)
+        isReadable.value = true
+    }
+
+    @Test
+    fun `a load that ends after the app left schedules no refresh`() = runTest(timeout = HANG_BOUND) {
+        val isReadable: MutableStateFlow<Boolean> = MutableStateFlow(true)
+        val sessions = SlowSessionManager(isReadable, blockedFrom = READ_OF_THE_LIBRARY)
+        val edges: MutableSharedFlow<Boolean> = MutableSharedFlow()
+        val auth: Auth = sessionClient(sessions) { awaitCancellation() }.also { clients += it }.auth
+        sessions.saveSession(session(expiresAt = Clock.System.now() + 1.hours))
+        isReadable.value = false
+        backgroundScope.launch { SessionAutoRefresh(auth, Clock.System).follow(edges) }
+        sessions.reads.first { it == READ_OF_THE_LIBRARY }
+
+        backgroundScope.launch { edges.emit(false) }
+        react()
+        isReadable.value = true
+        react()
+
+        assertFalse(auth.isAutoRefreshRunning)
+    }
+
+    @Test
     fun `no order of leaves and returns puts two refreshes in flight`() = runTest(timeout = HANG_BOUND) {
         leaveAndReturnManyTimes()
 
@@ -219,8 +268,24 @@ class LeavingDuringRefreshTest {
 
     private suspend fun pause(duration: Duration): Unit = withContext(Dispatchers.Default) { delay(duration) }
 
+    private class SlowSessionManager(
+        private val isReadable: StateFlow<Boolean>,
+        private val blockedFrom: Int = 1,
+        private val stored: SessionManager = MemorySessionManager(),
+    ) : SessionManager by stored {
+
+        val reads: MutableStateFlow<Int> = MutableStateFlow(0)
+
+        override suspend fun loadSession(): UserSession {
+            reads.update { it + 1 }
+            if (reads.value >= blockedFrom) runBlocking { isReadable.first { it } }
+            return stored.loadSession()
+        }
+    }
+
     private companion object {
 
+        const val READ_OF_THE_LIBRARY: Int = 3
         const val EDGES: Int = 400
         const val MOST_MICROSECONDS: Int = 3_000
         const val ORDERS_SEED: Int = 795
