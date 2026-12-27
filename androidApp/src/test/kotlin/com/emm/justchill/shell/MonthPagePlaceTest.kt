@@ -89,7 +89,9 @@ class MonthPagePlaceTest {
         composeRule.onNodeWithText("5").performClick()
         composeRule.onNodeWithText("Anotar gasto").performClick()
 
-        composeRule.onNode(isHeading() and hasText("Hoy, sábado 15")).assertIsDisplayed()
+        val dayOfTheSavedRow: SemanticsMatcher = isHeading() and hasText("Hoy, sábado 15")
+        composeRule.waitUntil { composeRule.onAllNodes(dayOfTheSavedRow).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onNode(dayOfTheSavedRow).assertIsDisplayed()
         assertEquals(0f, scrolled())
     }
 
