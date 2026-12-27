@@ -6,6 +6,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -33,11 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.ui.atoms.Hairline
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -46,7 +49,6 @@ import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -56,7 +58,7 @@ import com.emm.justchill.feature.profile.ProfileRoute
 import com.emm.justchill.feature.report.ReportRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 
-private const val LABEL_MIN_SCALE: Float = 0.75f
+private const val SLOTS: Int = 5
 
 private class BarTab(val route: BottomBarRoute, val label: String, val icon: ImageVector)
 
@@ -89,27 +91,49 @@ fun AppBottomBar(
             .windowInsetsPadding(WindowInsets.navigationBars),
     ) {
         Hairline()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LEADING_TABS.forEach { tab ->
-                TabSlot(
-                    tab = tab,
-                    selected = tab.route == current,
-                    needsAttention = false,
-                    onClick = { onSelectTab(tab.route) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            AddKey(onClick = onAdd, modifier = Modifier.weight(1f))
-            TRAILING_TABS.forEach { tab ->
-                TabSlot(
-                    tab = tab,
-                    selected = tab.route == current,
-                    needsAttention = tab.route == ProfileRoute && profileNeedsAttention,
-                    onClick = { onSelectTab(tab.route) },
-                    modifier = Modifier.weight(1f),
-                )
+        BoxWithConstraints {
+            val barWidth: Int = constraints.maxWidth
+            val fit: BarFit = rememberBarFit(sideWidth = (barWidth - barWidth / SLOTS) / 2)
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LEADING_TABS.forEachIndexed { index: Int, tab: BarTab ->
+                    TabSlot(
+                        tab = tab,
+                        selected = tab.route == current,
+                        needsAttention = false,
+                        labelStyle = fit.labelStyle,
+                        onClick = { onSelectTab(tab.route) },
+                        modifier = Modifier.weight(fit.leadingSlots[index].toFloat()),
+                    )
+                }
+                AddKey(onClick = onAdd, modifier = Modifier.weight((barWidth / SLOTS).toFloat()))
+                TRAILING_TABS.forEachIndexed { index: Int, tab: BarTab ->
+                    TabSlot(
+                        tab = tab,
+                        selected = tab.route == current,
+                        needsAttention = tab.route == ProfileRoute && profileNeedsAttention,
+                        labelStyle = fit.labelStyle,
+                        onClick = { onSelectTab(tab.route) },
+                        modifier = Modifier.weight(fit.trailingSlots[index].toFloat()),
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun rememberBarFit(sideWidth: Int): BarFit {
+    val measurer: TextMeasurer = rememberTextMeasurer()
+    val style: TextStyle = LocalEmmType.current.caption
+    val margin: Int = with(LocalDensity.current) { LocalEmmSpacing.current.s1.roundToPx() }
+
+    return remember(measurer, style, margin, sideWidth) {
+        BarFitter(measurer, style, margin).fit(
+            leading = LEADING_TABS.map(BarTab::label),
+            trailing = TRAILING_TABS.map(BarTab::label),
+            sideWidth = sideWidth,
+        )
     }
 }
 
@@ -118,13 +142,13 @@ private fun TabSlot(
     tab: BarTab,
     selected: Boolean,
     needsAttention: Boolean,
+    labelStyle: TextStyle,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val radii: EmmRadii = LocalEmmRadii.current
-    val type: EmmType = LocalEmmType.current
     val tint: Color = if (selected) colors.textPrimary else colors.textTertiary
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val accessibleName: String = if (needsAttention) "${tab.label}, requiere tu atención" else tab.label
@@ -165,14 +189,9 @@ private fun TabSlot(
         }
         Text(
             text = tab.label,
-            style = type.caption,
+            style = labelStyle,
             color = tint,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = type.caption.fontSize * LABEL_MIN_SCALE,
-                maxFontSize = type.caption.fontSize,
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
             modifier = Modifier
                 .padding(top = spacing.s1)
                 .clearAndSetSemantics {},
