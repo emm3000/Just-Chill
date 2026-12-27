@@ -2,7 +2,7 @@
 
 Android library (`justchill.android.library`, ADR 025 Decision 7) implementing the `:core:domain` repository interfaces. SQLDelight is the local source of truth and the only framework here: Supabase, Ktor and the snapshot file live in `:core:backup`, which reaches these tables through the `SnapshotStore` port. The row-replication sync engine is gone (ADR 009); read `## Snapshots` before touching `backup/`.
 
-Root package `com.emm.justchill.core.database.<entity>`, `minSdk = 28`. Depends on `:core:domain` only. Repositories funnel I/O through `shared/SafeCall.kt` (`safeDbCall`, `catchAsDomainException`), never throwing raw SQLDelight errors.
+Root package `com.emm.justchill.core.database.<entity>`, `minSdk = 28`. Depends on `:core:domain` only. Repositories funnel I/O through `shared/SafeCall.kt` (`safeDbRead`, `safeDbWrite`, `catchAsDomainException`), never throwing raw SQLDelight errors.
 
 `SqlDelightSnapshotStore` is the one deliberate exception to the `Default{Entity}Repository` → `{Entity}LocalDataSource` shape: an export and a restore are each a single transaction spanning every table, and per-entity data sources cannot share one, so it drives `JustChillDatabase` and its `*Queries` directly.
 

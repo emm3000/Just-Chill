@@ -17,7 +17,7 @@ Categories: the list with its edit and delete dialogs, the create screen with th
 - Saving with `propagateToTransaction` calls `AppNavigator.popToCapture()`, which pops to whatever implements `:core:ui`'s `CaptureRoute` and returns it. The feature never names a transaction route, and the created category reaches the capture screen through `bindings.results.createdCategory`, addressed to that route, not through the back stack.
 - Write `""`, never a `String.Empty` extension; that one is gone.
 - `CategoriesScreen`'s edit and delete dialogs are built on `:core:ui`'s `EmmDialog` atom (#194), general enough for another feature's confirmation dialog to reuse.
-- The form's name field is its own `BasicTextField`, not `UnderlineTextField`: that atom takes no `keyboardActions`, and the keyboard's Done key saves the category.
+- `CategoriesUiState.isLoaded` is false until the categories and their counts are read. Until then the page is its bar alone.
 - `ColorGrid` offers each colour as a tag that carries its name, with a check on the chosen one: Pizarra and Grafito are too alike to tell apart as swatches.
 
 ## Testing

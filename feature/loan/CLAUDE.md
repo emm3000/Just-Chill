@@ -8,7 +8,7 @@ The informal-loan ledger: the person list, a person's loans, a loan's detail wit
 
 ## Composition tests
 
-This module is the repo's composition-test pilot; `:feature:onboarding` (#240), `:feature:category` (#272), `:feature:report` (#271), `:feature:transaction`, `:feature:account` and `:feature:profile` carry the harness too. In a `justchill.android.feature` module it is four lines of the module's own build file and one properties file: `testOptions.unitTests.isIncludeAndroidResources = true` in `android { }`, `testImplementation` of `androidx-ui-test-junit4` and `robolectric`, `debugImplementation` of `androidx-ui-test-manifest`, and `src/test/resources/robolectric.properties`. The manifest library goes on `debugImplementation` because its `ComponentActivity` must land in the merged debug manifest the unit tests read. Without the resources flag the Robolectric suites fail.
+This module is the repo's composition-test pilot; `:feature:onboarding` (#240), `:feature:category` (#272), `:feature:report` (#271), `:feature:transaction`, `:feature:account`, `:feature:profile` and `:feature:auth` carry the harness too. In a `justchill.android.feature` module it is four lines of the module's own build file and one properties file: `testOptions.unitTests.isIncludeAndroidResources = true` in `android { }`, `testImplementation` of `androidx-ui-test-junit4` and `robolectric`, `debugImplementation` of `androidx-ui-test-manifest`, and `src/test/resources/robolectric.properties`. The manifest library goes on `debugImplementation` because its `ComponentActivity` must land in the merged debug manifest the unit tests read. Without the resources flag the Robolectric suites fail.
 
 `LoanDetailScreenTest` renders `LoanDetailScreen` inside `EmmTheme` with a recording `onIntent` and pins what the ViewModel suite cannot see: both top-bar actions exist by content description and carry a click action, the `Abonos` header renders, the `Registrar abono` CTA renders and clicks through to `OnAddPaymentClick`, and each top-bar click records `OnEditLoanClick` / `OnDeleteLoanClick`. A settled summary (`remainingCents = 0L`) asserts the CTA **keeps** its click action and is not enabled: `StickyCTA` passes `enabled = interactive` to one `clickable`, and `clickable(enabled = false)` leaves `SemanticsActions.OnClick` in place and adds `disabled()`, so the disabled state is a disabled semantic, never a missing node (#243).
 
@@ -16,7 +16,7 @@ This module is the repo's composition-test pilot; `:feature:onboarding` (#240), 
 
 New suites import `androidx.compose.ui.test.junit4.v2.createComposeRule`, never the deprecated `androidx.compose.ui.test.junit4.createComposeRule`: v2 composes on a `StandardTestDispatcher`, so work is queued and a test that needs it settled calls `waitForIdle()` or advances `mainClock`.
 
-Adding the harness to another module: copy those four lines and the properties file, and nothing else. Check the suite really runs: the `testDebugUnitTest` XML counts the new tests and shows 0 skipped. `LoanDetailScreenTest` sits at exactly 8 functions, the per-file ceiling in `.claude/rules/kotlin-style.md`, so the next screen suite in this module is a new file rather than more tests in this one.
+Adding the harness to another module: copy those four lines and the properties file, and nothing else. Check the suite really runs: the `testDebugUnitTest` XML counts the new tests and shows 0 skipped. Each screen suite is its own file: `LoansScreenTest`, `PersonLoansScreenTest`, `LoanDetailScreenTest`.
 
 ### Composing a nav entry against a real back stack
 
@@ -50,11 +50,12 @@ Stored in basis points. `percentTextToBps` deliberately does not clamp: `MAX_INT
 
 - The sheet's amount ceiling is the loan's remaining; while editing a payment it is remaining **plus** that payment's own amount, because the edit replaces it rather than adding to it.
 - Every confirm intent is idempotent while in flight. `OnDeleteLoanConfirm`, `OnDeletePaymentConfirm`, `OnPaymentConfirm` and `Save` dispatched twice before the first resolves call their use case once.
-- A loan that disappears from `byId` emits `LoanDeleted`, never an endless spinner, and a soft delete that re-emits null emits it only once.
+- A loan that disappears from `byId` emits `LoanDeleted`, never a blank page, and a soft delete that re-emits null emits it only once.
 - Remaining follows the repository flow after a payment edit or delete; nothing refreshes by hand.
 
 ## Pages
 
+- `isLoaded` is false until the read succeeds, and only then can Préstamos or a person's page say it is empty. `PersonLoansRoute` carries the name, so the page has its title before the read. A loan's page has no flag: `summary` is null until it is read, and the page draws its bar alone.
 - `LoanSummaryUi.title` is the note up to `LONGEST_NOTE_AS_TITLE`, else "Préstamo a" and the name; `showsPerson` and `showsNote` say which property carries the other.
 - A person's "Total a pagar" sums `Loan.totalDue` and shows only when it differs from what was lent. Without it, Te debe, Prestado and Pagado do not add up once a loan has interest.
 

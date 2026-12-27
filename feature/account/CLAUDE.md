@@ -8,16 +8,17 @@ Accounts: the month list, create, edit, delete, and the Loan balance row that si
 
 - `accountModule` exposes the two ViewModels and nothing else. `:androidApp`'s `wiring/AccountWiring.kt` `includes` it and binds the three use cases, because a use case is not the feature's to own.
 - `AccountRoutes.kt` holds `AccountsRoute` and `AddAccountRoute`, both `@Serializable`, plus `accountRoutes`, the registry `:androidApp`'s `RouteSerializationTest` unions. A new route lands in both or it is never round-tripped.
-- `accountEntries` takes `onOpenLoans: (AppNavigator) -> Unit`; `:androidApp` supplies the push, since the Loans feature is not this module's to import. `LoansSection` is the only caller, and it is mounted even with an empty ledger: gated on the ledger having data, it could never lead to the first loan.
+- `accountEntries` takes `onOpenLoans: (AppNavigator) -> Unit`; `:androidApp` supplies the push, since the Loans feature is not this module's to import. `LoansSection` is the only caller, and it is mounted once the month's read ends, whether it succeeded, failed or found an empty ledger: gated on the ledger having data, it could never lead to the first loan.
 
 ## Feature gotchas
 
 - No screen shows an account balance. Accounts have no opening balance, so `AccountMonthUi.net` is a month-scoped net and the row says so.
 - An account carries no colour: its row shows the type icon in grey (`.claude/rules/ui-components.md`, icons are never tinted). `AccountPalette.kt` here holds the type icon and label maps and nothing else.
+- `isLoaded` is false until the accounts and the month's movements are read, and `LoansTotalUi.isLoaded` until the loans are. Until then the page claims nothing: no figure, no empty state. After a failed read of the month (`hasReadFailed`) each account names the month its figure is from.
 - Delete refuses while the account still has live transactions (`AccountHasTransactions`); the confirm dialog warns about them.
 - `AccountsViewModel` takes six constructor parameters, the ceiling review holds it to: a new datum needs a join through the query or an existing flow, never a seventh parameter.
 - The month comes from the injected `TodayFlow`, never a hand-written `today()`.
 
 ## Testing
 
-`./gradlew :feature:account:testDebugUnitTest`. `AccountsViewModelTest` uses MockK with `MainDispatcherRule` and `FakeTodayFlow` from `:core:testing`; `AccountRowToneTest`, `LoansSectionToneTest` and `AccountsCopyTest` are plain `kotlin.test` over the pure functions next to the screens. `AccountRowTest`, `AccountsRowLayoutTest`, `AccountsScreenTest` and `AddAccountContentTest` compose on Robolectric.
+`./gradlew :feature:account:testDebugUnitTest`. `AccountsViewModelTest` uses MockK with `MainDispatcherRule` and `FakeTodayFlow` from `:core:testing`; `AccountRowToneTest`, `LoansSectionToneTest` and `AccountsCopyTest` are plain `kotlin.test` over the pure functions next to the screens. `AccountRowTest`, `AccountMetaFitTest`, `AccountsRowLayoutTest`, `AccountsScreenTest` and `AddAccountContentTest` compose on Robolectric.
