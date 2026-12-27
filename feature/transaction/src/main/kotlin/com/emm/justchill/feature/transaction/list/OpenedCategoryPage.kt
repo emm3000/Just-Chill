@@ -53,7 +53,12 @@ internal fun OpenedCategoryPage(
             if (state.isCappedAtNewestResults) {
                 item(key = "newest-results", contentType = "newest-results") { NewestResultsLine() }
             }
-            dayGroupItems(days = category.days, isCrossMonth = state.isFilterActive, onItemClick = onItemClick)
+            dayGroupItems(
+                days = category.days,
+                isCrossMonth = state.isFilterActive,
+                onItemClick = onItemClick,
+                isCategoryShown = false,
+            )
         }
     }
 }

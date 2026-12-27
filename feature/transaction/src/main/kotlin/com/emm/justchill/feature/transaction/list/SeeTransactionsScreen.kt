@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.category.CategoryType
@@ -83,6 +84,7 @@ internal fun SeeTransactionsContent(
     reselections: Flow<BottomBarRoute> = emptyFlow(),
     listState: LazyListState = rememberTransactionsListState(state),
 ) {
+    val searchFocus: FocusRequester = rememberSearchFocus(state.isSearchOpen)
     val openedCategory: CategoryGroup? = state.openedCategory
     val closeCategory: () -> Unit = { onIntent(SeeTransactionsIntent.LedgerViewIntent.OnCategoryClosed) }
 
@@ -99,7 +101,13 @@ internal fun SeeTransactionsContent(
     BackHandler(enabled = openedCategory != null, onBack = closeCategory)
 
     if (openedCategory == null) {
-        LedgerPage(state = state, listState = listState, onIntent = onIntent, navigateToEdit = navigateToEdit)
+        LedgerPage(
+            state = state,
+            listState = listState,
+            searchFocus = searchFocus,
+            onIntent = onIntent,
+            navigateToEdit = navigateToEdit,
+        )
     } else {
         OpenedCategoryPage(
             state = state,
@@ -124,6 +132,7 @@ internal fun SeeTransactionsContent(
 private fun LedgerPage(
     state: SeeTransactionsUiState,
     listState: LazyListState,
+    searchFocus: FocusRequester,
     onIntent: (SeeTransactionsIntent) -> Unit,
     navigateToEdit: (String) -> Unit,
 ) {
@@ -132,7 +141,7 @@ private fun LedgerPage(
             .fillMaxSize()
             .background(LocalEmmColors.current.bg),
     ) {
-        if (!state.isMonthPage) ResultsHeader(state = state, onIntent = onIntent)
+        if (!state.isMonthPage) ResultsHeader(state = state, searchFocus = searchFocus, onIntent = onIntent)
 
         TransactionListColumn(
             state = state,
@@ -144,7 +153,11 @@ private fun LedgerPage(
 }
 
 @Composable
-private fun ResultsHeader(state: SeeTransactionsUiState, onIntent: (SeeTransactionsIntent) -> Unit) {
+private fun ResultsHeader(
+    state: SeeTransactionsUiState,
+    searchFocus: FocusRequester,
+    onIntent: (SeeTransactionsIntent) -> Unit,
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column {
@@ -153,6 +166,7 @@ private fun ResultsHeader(state: SeeTransactionsUiState, onIntent: (SeeTransacti
                 query = state.query,
                 onQueryChange = { onIntent(SeeTransactionsIntent.OnQueryChanged(it)) },
                 onClose = { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnSearchClosed) },
+                focusRequester = searchFocus,
             )
         } else {
             PageHeader(

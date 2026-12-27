@@ -133,18 +133,6 @@ class SeeTransactionsUiStateTest {
         assertFalse(SeeTransactionsUiState(month = august).showMonthPicker)
     }
 
-    @Test fun `the maximum amount also reads as whole cents`() {
-        val state = SeeTransactionsUiState(month = august, maxAmount = Money(9_900L))
-
-        assertEquals(9_900L, state.maxAmountCents)
-    }
-
-    @Test fun `an absent maximum amount has no cents`() {
-        val state = SeeTransactionsUiState(month = august)
-
-        assertNull(state.maxAmountCents)
-    }
-
     @Test fun `the totals show only over the rows they add up`() {
         val totals = MonthSummaryUi(income = Money.Zero, spend = Money.Zero)
         val emptyMonth = SeeTransactionsUiState(month = august, movementCount = 12, summary = totals)

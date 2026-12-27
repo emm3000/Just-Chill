@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -65,10 +67,28 @@ class SearchCursorTest {
         assertEquals("té", query)
     }
 
+    @Test
+    fun `a recreation does not take the focus again`() {
+        val activity = StateRestorationTester(composeRule)
+        activity.setContent { SearchUnderTest() }
+        field().assertIsFocused()
+
+        activity.emulateSavedInstanceStateRestore()
+
+        field().assertIsNotFocused()
+    }
+
     private fun field(): SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
 
     @Composable
     private fun SearchUnderTest() {
-        EmmTheme { SearchBar(query = query, onQueryChange = { query = it }, onClose = {}) }
+        EmmTheme {
+            SearchBar(
+                query = query,
+                onQueryChange = { query = it },
+                onClose = {},
+                focusRequester = rememberSearchFocus(isSearchOpen = true),
+            )
+        }
     }
 }

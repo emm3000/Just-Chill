@@ -157,8 +157,12 @@ class SeeTransactionsViewModel(
             .catch { emit(ListSlice.emptyFor(subject)) }
     }
 
-    private fun areCategoriesShown(): Flow<Boolean> =
-        state.map { current -> current.view == LedgerView.Categories }.distinctUntilChanged()
+    private fun areCategoriesShown(): Flow<Boolean> = state.map { current ->
+        when (current.view) {
+            LedgerView.List -> false
+            LedgerView.Categories -> true
+        }
+    }.distinctUntilChanged()
 
     private fun onLedgerViewIntent(intent: SeeTransactionsIntent.LedgerViewIntent) {
         when (intent) {

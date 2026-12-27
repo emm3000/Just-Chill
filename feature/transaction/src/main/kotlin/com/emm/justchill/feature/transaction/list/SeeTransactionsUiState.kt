@@ -65,9 +65,6 @@ data class SeeTransactionsUiState(
     val showMonthPicker: Boolean = false,
 ) : UiState {
 
-    val maxAmountCents: Long?
-        get() = maxAmount?.cents
-
     val isMonthYearVisible: Boolean
         get() = month.year != currentMonth.year
 
@@ -93,7 +90,10 @@ data class SeeTransactionsUiState(
         get() = !isFilterActive && !isSearchOpen
 
     val shownView: LedgerView
-        get() = if (categories == null) LedgerView.List else view
+        get() = when (view) {
+            LedgerView.List -> LedgerView.List
+            LedgerView.Categories -> if (categories == null) LedgerView.List else LedgerView.Categories
+        }
 
     val openedCategory: CategoryGroup?
         get() = categories?.firstOrNull { group -> group.key == openedCategoryKey }

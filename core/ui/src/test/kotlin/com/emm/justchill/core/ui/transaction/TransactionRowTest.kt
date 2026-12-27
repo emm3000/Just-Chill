@@ -98,6 +98,34 @@ class TransactionRowTest {
     }
 
     @Test
+    fun `a row without its category gives the tag's room to the note`() {
+        render(
+            crowded.copy(amount = "−S/ 48.20", description = "Compra en el mercado de flores"),
+            isCategoryShown = false,
+        )
+
+        composeRule.onAllNodesWithText(crowded.categoryName, useUnmergedTree = true).assertCountEquals(0)
+        assertFalse(
+            composeRule.onNodeWithText("Compra en el mercado de flores", useUnmergedTree = true).isTextCut(),
+        )
+    }
+
+    @Test
+    fun `a row without its category or a note says it has no note`() {
+        render(written.copy(description = ""), isCategoryShown = false)
+
+        composeRule.onAllNodesWithText("Comida", useUnmergedTree = true).assertCountEquals(0)
+        assertEquals(contentColumn.value, boundsOf("Sin nota").left.value, roundingTolerance)
+    }
+
+    @Test
+    fun `a row without its category still speaks it`() {
+        render(written, isCategoryShown = false)
+
+        composeRule.onNodeWithContentDescription("Pollo, Comida, Gasto −S/ 48.20").assertHasClickAction()
+    }
+
+    @Test
     fun `the note gives way first, down to half of the room`() {
         assertEquals(40, tagWidthBesideNote(available = 200, noteWidth = 500, tagWidth = 40, shortestTag = 30))
         assertEquals(100, tagWidthBesideNote(available = 200, noteWidth = 500, tagWidth = 300, shortestTag = 30))
@@ -113,11 +141,16 @@ class TransactionRowTest {
         assertEquals(0, tagWidthBesideNote(available = 50, noteWidth = 500, tagWidth = 300, shortestTag = 30))
     }
 
-    private fun render(tx: TransactionUi, fontScale: Float = 1f) {
+    private fun render(tx: TransactionUi, fontScale: Float = 1f, isCategoryShown: Boolean = true) {
         composeRule.setContent {
             EmmTheme {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                    TransactionRow(tx = tx, onClick = {}, modifier = Modifier.width(phoneWidth))
+                    TransactionRow(
+                        tx = tx,
+                        onClick = {},
+                        modifier = Modifier.width(phoneWidth),
+                        isCategoryShown = isCategoryShown,
+                    )
                 }
             }
         }

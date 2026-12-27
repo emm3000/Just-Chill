@@ -36,8 +36,15 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 
+private const val WITHOUT_NOTE: String = "Sin nota"
+
 @Composable
-fun TransactionRow(tx: TransactionUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TransactionRow(
+    tx: TransactionUi,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isCategoryShown: Boolean = true,
+) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
@@ -48,13 +55,23 @@ fun TransactionRow(tx: TransactionUi, onClick: () -> Unit, modifier: Modifier = 
         gap = spacing.s3,
         shortestTag = spacing.s12,
         amount = { Text(text = tx.amount, style = type.amountM, color = amountColor, maxLines = 1) },
-        tag = { CategoryTag(name = tx.categoryName, hue = colors.resolvedHue(tx.categoryColorId)) },
+        tag = {
+            if (isCategoryShown) CategoryTag(name = tx.categoryName, hue = colors.resolvedHue(tx.categoryColorId))
+        },
         note = {
-            if (!tx.categoryLeads) {
-                Text(
+            when {
+                !tx.categoryLeads -> Text(
                     text = tx.description,
                     style = type.bodyM.copy(fontWeight = FontWeight.W500),
                     color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                !isCategoryShown -> Text(
+                    text = WITHOUT_NOTE,
+                    style = type.bodyM,
+                    color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -82,14 +99,14 @@ private fun OneLine(
         contents = listOf(amount, tag, note),
         modifier = modifier,
         measurePolicy = { (amounts: List<Measurable>, tags: List<Measurable>, notes: List<Measurable>), constraints ->
-            measureOneLine(amounts.first(), tags.first(), notes.firstOrNull(), constraints, gap, shortestTag)
+            measureOneLine(amounts.first(), tags.firstOrNull(), notes.firstOrNull(), constraints, gap, shortestTag)
         },
     )
 }
 
 private fun MeasureScope.measureOneLine(
     amount: Measurable,
-    tag: Measurable,
+    tag: Measurable?,
     note: Measurable?,
     constraints: Constraints,
     gap: Dp,
@@ -101,17 +118,19 @@ private fun MeasureScope.measureOneLine(
     val amountStart: Int = constraints.maxWidth - amountPlaceable.width
     val besideAmount: Int = (amountStart - gapWidth).coerceAtLeast(0)
     val besideTag: Int = (besideAmount - gapWidth).coerceAtLeast(0)
-    val tagWidth: Int = if (note == null) {
-        besideAmount
-    } else {
-        tagWidthBesideNote(
+    val tagWidth: Int = when {
+        tag == null -> 0
+
+        note == null -> besideAmount
+
+        else -> tagWidthBesideNote(
             available = besideTag,
             noteWidth = note.maxIntrinsicWidth(Constraints.Infinity),
             tagWidth = tag.maxIntrinsicWidth(Constraints.Infinity),
             shortestTag = shortestTag.roundToPx(),
         )
     }
-    val tagPlaceable: Placeable? = tag.takeIf { tagWidth > 0 }?.measure(loose.copy(maxWidth = tagWidth))
+    val tagPlaceable: Placeable? = tag?.takeIf { tagWidth > 0 }?.measure(loose.copy(maxWidth = tagWidth))
     val noteWidth: Int = if (tagPlaceable == null) besideAmount else (besideTag - tagPlaceable.width).coerceAtLeast(0)
     val notePlaceable: Placeable? = note?.measure(loose.copy(maxWidth = noteWidth))
     val tagStart: Int = if (note == null) 0 else besideAmount - (tagPlaceable?.width ?: 0)
@@ -139,6 +158,7 @@ private fun TransactionRowPreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
             previewRows.forEach { tx: TransactionUi -> TransactionRow(tx = tx, onClick = {}) }
+            previewRows.forEach { tx: TransactionUi -> TransactionRow(tx = tx, onClick = {}, isCategoryShown = false) }
         }
     }
 }
