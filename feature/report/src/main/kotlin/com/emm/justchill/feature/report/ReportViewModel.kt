@@ -124,6 +124,7 @@ class ReportViewModel(
             val comparisonText: String? = comparison?.let { "vs ${month.previous().monthLabel()}" }
             val deltaCents: Long? = comparison?.absoluteDelta?.cents
             val comparisonAmountFormatted: String? = deltaCents?.let { cents -> formatSoles(abs(cents)) }
+            val comparisonExactFormatted: String? = deltaCents?.let { cents -> formatSolesWithDecimals(abs(cents)) }
             val directionUp: Boolean? = deltaCents?.takeIf { cents -> cents != 0L }?.let { cents -> cents > 0 }
             val isPositive: Boolean? = directionUp?.let { up -> up == (type == TransactionType.Income) }
 
@@ -137,6 +138,7 @@ class ReportViewModel(
                     comparisonDirectionUp = directionUp,
                     comparisonIsPositive = isPositive,
                     comparisonAmountFormatted = comparisonAmountFormatted,
+                    comparisonExactFormatted = comparisonExactFormatted,
                     comparisonPercent = comparison?.let { abs(it.deltaPercent) } ?: 0,
                     shares = shares,
                     isEmpty = amounts.isEmpty(),
@@ -177,6 +179,7 @@ class ReportViewModel(
                 ?: 0L
             val barItems: List<MonthlyBarItem> = savingsRate.monthly.map { m ->
                 MonthlyBarItem(
+                    monthName = m.yearMonth.monthLabel(),
                     monthShortLabel = m.yearMonth.monthAbbrevLabel(),
                     isCurrentMonth = m.yearMonth == currentMonthOfThisPass,
                     incomeAmount = m.income.cents,

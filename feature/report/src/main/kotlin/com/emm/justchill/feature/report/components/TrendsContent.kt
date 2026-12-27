@@ -16,8 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.emm.justchill.core.ui.theme.EmmColors
+import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
@@ -30,41 +34,36 @@ fun TrendsContent(trends: TrendsUiData, modifier: Modifier = Modifier) {
         return
     }
 
-    val spacing = LocalEmmSpacing.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.s6),
     ) {
-        SavingsRateBlock(
-            ratePercent = trends.savingsRatePercent,
-            deltaText = trends.deltaText,
-            deltaIsPositive = trends.deltaIsPositive,
-            contextSentence = trends.contextSentence,
-        )
+        SavingsRateSection(trends = trends)
 
-        EntroVsSalioCard(
+        IncomeVsSpendSection(
             items = trends.monthlyBars,
             averageIncomeFormatted = trends.averageIncomeFormatted,
             averageExpenseFormatted = trends.averageExpenseFormatted,
         )
 
         if (trends.topExpenses.isNotEmpty()) {
-            TopExpensesCard(items = trends.topExpenses)
+            TopExpensesSection(items = trends.topExpenses)
         }
     }
 }
 
 @Composable
 private fun TrendsEarlyState(modifier: Modifier = Modifier) {
-    val colors = LocalEmmColors.current
-    val type = LocalEmmType.current
-    val spacing = LocalEmmSpacing.current
+    val colors: EmmColors = LocalEmmColors.current
+    val type: EmmType = LocalEmmType.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = spacing.s12),
+            .padding(horizontal = spacing.s4, vertical = spacing.s12),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.s3),
     ) {
@@ -79,11 +78,13 @@ private fun TrendsEarlyState(modifier: Modifier = Modifier) {
             text = "Vuelve cuando tengas más historial",
             style = type.headlineM,
             color = colors.textPrimary,
+            textAlign = TextAlign.Center,
         )
         Text(
             text = "Tendencias necesita al menos 3 meses para tener algo útil que mostrar.",
             style = type.bodyM,
             color = colors.textSecondary,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -95,8 +96,7 @@ private fun TrendsEarlyStatePreview() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(LocalEmmColors.current.bg)
-                .padding(LocalEmmSpacing.current.s4),
+                .background(LocalEmmColors.current.bg),
         ) {
             TrendsContent(trends = TrendsUiData(isEarlyState = true))
         }

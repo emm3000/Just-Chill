@@ -15,6 +15,7 @@ data class ReportUiState(
     val comparisonDirectionUp: Boolean? = null,
     val comparisonIsPositive: Boolean? = null,
     val comparisonAmountFormatted: String? = null,
+    val comparisonExactFormatted: String? = null,
     val comparisonPercent: Int = 0,
     val shares: List<CategoryShare> = emptyList(),
     val isEmpty: Boolean = false,
@@ -25,12 +26,15 @@ data class ReportUiState(
     val showMonthSheet: Boolean = false,
 ) : UiState {
 
-    val comparisonPillText: String?
-        get() = comparisonAmountFormatted?.let { comparisonPillText(it, comparisonPercent) }
+    val sentence: String
+        get() = monthSentence(this)
 
-    val comparisonPillDescription: String?
+    val comparisonValueText: String?
+        get() = comparisonAmountFormatted?.let { comparisonValueText(it, comparisonPercent) }
+
+    val comparisonValueDescription: String?
         get() = comparisonAmountFormatted?.let {
-            comparisonPillDescription(
+            comparisonValueDescription(
                 it,
                 comparisonPercent,
                 comparisonDirectionUp,

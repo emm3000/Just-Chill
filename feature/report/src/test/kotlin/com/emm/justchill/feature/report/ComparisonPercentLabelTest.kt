@@ -25,7 +25,7 @@ class ComparisonPercentLabelTest {
     fun `describes a rise with the verb Subió`() {
         assertEquals(
             "Subió ${CURRENCY_PREFIX}660, 12%",
-            comparisonPillDescription("${CURRENCY_PREFIX}660", 12, directionUp = true),
+            comparisonValueDescription("${CURRENCY_PREFIX}660", 12, directionUp = true),
         )
     }
 
@@ -33,7 +33,7 @@ class ComparisonPercentLabelTest {
     fun `describes a drop with the verb Bajó`() {
         assertEquals(
             "Bajó ${CURRENCY_PREFIX}660, 66%",
-            comparisonPillDescription("${CURRENCY_PREFIX}660", 66, directionUp = false),
+            comparisonValueDescription("${CURRENCY_PREFIX}660", 66, directionUp = false),
         )
     }
 
@@ -41,12 +41,12 @@ class ComparisonPercentLabelTest {
     fun `describes a capped percent through the label`() {
         assertEquals(
             "Subió ${CURRENCY_PREFIX}712, más de 999%",
-            comparisonPillDescription("${CURRENCY_PREFIX}712", 44499, directionUp = true),
+            comparisonValueDescription("${CURRENCY_PREFIX}712", 44499, directionUp = true),
         )
     }
 
     @Test
     fun `describes a month with no direction as Sin cambio`() {
-        assertEquals("Sin cambio, 0%", comparisonPillDescription("${CURRENCY_PREFIX}0", 0, directionUp = null))
+        assertEquals("Sin cambio, 0%", comparisonValueDescription("${CURRENCY_PREFIX}0", 0, directionUp = null))
     }
 }

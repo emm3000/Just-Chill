@@ -10,6 +10,9 @@ data class CategoryShare(
 
     val fraction: Float
         get() = percentage / PERCENT_SCALE
+
+    val spokenSummary: String
+        get() = "$name: $amountFormatted, $percentage por ciento del total"
 }
 
 private const val PERCENT_SCALE: Float = 100f

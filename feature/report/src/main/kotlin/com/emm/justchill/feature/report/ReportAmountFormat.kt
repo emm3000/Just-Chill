@@ -9,3 +9,5 @@ internal fun formatSoles(cents: Long): String {
 }
 
 internal fun formatSolesWithDecimals(cents: Long): String = formatNeutral(NumberFormatEs.cents(cents))
+
+internal fun formatRatePercent(percent: Int): String = if (percent < 0) "−${-percent.toLong()}%" else "$percent%"
