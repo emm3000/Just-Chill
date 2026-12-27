@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -37,6 +36,7 @@ import com.emm.justchill.core.ui.atoms.SelectorChip
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.category.resolvedColor
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.sheets.AccountPickerSheet
 import com.emm.justchill.core.ui.sheets.CategoryPickerSheet
 import com.emm.justchill.core.ui.sheets.DatePickerSheet
@@ -66,18 +66,16 @@ fun EditTransaction(
     val state by vm.state.collectAsStateWithLifecycle()
     val currentOnBack by rememberUpdatedState(onBack)
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect ->
-            when (effect) {
-                EditTransactionEffect.TransactionUpdated -> currentOnBack()
+    EffectsWhenResumed(vm.effect) { effect ->
+        when (effect) {
+            EditTransactionEffect.TransactionUpdated -> currentOnBack()
 
-                EditTransactionEffect.TransactionDeleted -> currentOnBack()
+            EditTransactionEffect.TransactionDeleted -> currentOnBack()
 
-                is EditTransactionEffect.ShowError -> snackbarHostState.showEmmSnackbar(
-                    message = effect.message,
-                    tone = EmmSnackbarTone.Error,
-                )
-            }
+            is EditTransactionEffect.ShowError -> snackbarHostState.showEmmSnackbar(
+                message = effect.message,
+                tone = EmmSnackbarTone.Error,
+            )
         }
     }
 

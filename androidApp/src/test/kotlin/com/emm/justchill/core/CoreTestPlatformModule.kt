@@ -1,7 +1,6 @@
 package com.emm.justchill.core
 
 import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.provideDb
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
@@ -20,7 +19,7 @@ import org.koin.dsl.onClose
 val coreTestPlatformModule: Module = module {
 
     single<SqlDriver> {
-        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val driver: SqlDriver = inMemorySqliteDriver()
         JustChillDatabase.Schema.create(driver)
         driver
     } onClose { it?.close() }

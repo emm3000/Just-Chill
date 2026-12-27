@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.Scene
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 
@@ -23,9 +24,26 @@ internal fun rememberTabEntries(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
-                entryProvider = entryProvider,
+                entryProvider = { route -> entryProvider(route).placedIn(TabPlace(tab, isRoot = route == tab)) },
             )
         }
     }
     return tabStacks.tabsOnTheWayOut.flatMap(entriesByTab::getValue)
+}
+
+internal data class TabPlace(val tab: BottomBarRoute, val isRoot: Boolean)
+
+internal val Scene<NavKey>.tabPlace: TabPlace
+    get() = entries.last().metadata.getValue(TAB_PLACE) as TabPlace
+
+private const val TAB_PLACE: String = "tabPlace"
+
+private fun NavEntry<NavKey>.placedIn(place: TabPlace): NavEntry<NavKey> {
+    val entry: NavEntry<NavKey> = this
+    return NavEntry(
+        key = place.tab,
+        contentKey = contentKey,
+        metadata = metadata + (TAB_PLACE to place),
+        content = { entry.Content() },
+    )
 }

@@ -28,6 +28,10 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 - `ExportHistory` (`:core:domain`) is the export watermark seam; its Settings-backed `LocalExportHistory` is `:androidApp`'s `core/backup/`. A saved export records itself only when the SAF write succeeded.
 - Restoring replaces everything, so `ImportConfirmationDialog` gates it and the json arrives through the host's `pendingImportJson` accessor, read as a `() -> T` because a `NavEntry.content` closure is cached until the back stack changes.
 
+## Effects while the tab is hidden
+
+`ProfileEntry` reports its visibility with `ScreenVisibilityChanged`, and `ProfileEffect.whileHidden()` decides what an operation that finishes meanwhile leaves for the next visit. A finished success is dropped. A failure, a refusal and `SessionClosedLocallyOnly` are kept. A file that was ready becomes the "No pude exportar…" notice: its picker or share sheet never opened, so nothing was saved.
+
 ## Screens
 
 - The privacy policy screen uses `FilledCta` and `ProfileEntries`' `ImportConfirmationDialog`, `DeleteAccountDialog` and `ImportBackupDialog` all use `EmmDialog` (`.claude/rules/ui-components.md`); the atoms pass on the first landed in #202, on the latter two in #214.

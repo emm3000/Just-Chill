@@ -2,7 +2,6 @@ package com.emm.justchill.core.backup
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.recurring.asEntity
@@ -19,6 +18,7 @@ import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.inMemorySqliteDriver
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -47,7 +47,7 @@ class DefaultBackupRepositoryImportTest {
 
     @Before
     fun setUp() {
-        driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        driver = inMemorySqliteDriver()
         JustChillDatabase.Schema.create(driver)
         db = JustChillDatabase(driver)
         exec("PRAGMA foreign_keys=ON")

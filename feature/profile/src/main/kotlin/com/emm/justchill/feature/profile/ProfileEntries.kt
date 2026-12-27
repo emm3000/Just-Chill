@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.os.Build
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,6 +80,11 @@ private fun ProfileEntry(
     val profileState by vm.state.collectAsStateWithLifecycle()
     val clipboard: Clipboard = LocalClipboard.current
     val clipboardScope: CoroutineScope = rememberCoroutineScope()
+
+    DisposableEffect(vm) {
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+        onDispose { vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false)) }
+    }
 
     LaunchedEffect(vm) {
         vm.effect.collect { effect ->
