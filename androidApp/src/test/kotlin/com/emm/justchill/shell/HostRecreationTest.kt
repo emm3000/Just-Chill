@@ -1,5 +1,6 @@
 package com.emm.justchill.shell
 
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,7 +17,6 @@ import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
-import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -78,7 +78,8 @@ class HostRecreationTest {
 
     @Test
     fun `an export is written when the activity is recreated under its file picker`() {
-        val file = ByteArrayOutputStream()
+        val file: Uri = Uri.parse("content://cloud/new")
+        documentPicker.files.hold(file, text = "")
         showTheApp()
         composeRule.tab("Más").performClick()
         composeRule.onNodeWithText("Exportar mi data").performClick()
@@ -88,10 +89,10 @@ class HostRecreationTest {
         composeRule.waitForIdle()
 
         recreate()
-        composeRule.runOnUiThread { documentPicker.saveTo(file) }
+        composeRule.runOnUiThread { documentPicker.saveOver(file) }
 
         composeRule.waitUntil { composeRule.onAllNodesWithText(EXPORT_DONE).fetchSemanticsNodes().isNotEmpty() }
-        assertEquals("{\"from\":\"phone\"}", file.toString(Charsets.UTF_8.name()))
+        assertEquals("{\"from\":\"phone\"}", documentPicker.files.textOf(file))
     }
 
     private fun openTheImportPicker() {

@@ -11,6 +11,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 private const val OLD_JSON: String = "{\"from\":\"old\"}"
 private const val NEW_JSON: String = "{\"from\":\"new\"}"
@@ -89,6 +91,15 @@ class ImportPickOrderTest {
     }
 
     @Test
+    fun `a cancelled picker offers nothing and says nothing`() {
+        openThePicker()
+        cancelThePicker()
+
+        assertNull(pickedBackup.pending)
+        assertEquals(emptyList(), messages)
+    }
+
+    @Test
     fun `a second pick that is cancelled leaves the first one being read`() {
         val first = HeldDocument(id = "first", json = OLD_JSON)
         startReading(first)
@@ -98,6 +109,7 @@ class ImportPickOrderTest {
         finishRead(first)
 
         assertEquals(OLD_JSON, pickedBackup.pending?.json)
+        assertEquals(emptyList(), messages)
     }
 
     @Test
@@ -110,6 +122,7 @@ class ImportPickOrderTest {
         cancelThePicker()
 
         assertEquals(OLD_JSON, pickedBackup.pending?.json)
+        assertEquals(emptyList(), messages)
     }
 
     @Test
@@ -144,7 +157,8 @@ class ImportPickOrderTest {
         startReading(unnamed)
         finishRead(unnamed)
 
-        assertEquals("", pickedBackup.pending?.fileName)
+        assertNotNull(pickedBackup.pending)
+        assertNull(pickedBackup.pending?.fileName)
     }
 
     private fun startReading(document: HeldDocument) {
@@ -174,6 +188,7 @@ class ImportPickOrderTest {
             documentPicker.Provide {
                 platform = rememberPlatformHostActions(
                     showMessage = { text, _ -> messages += text },
+                    withdrawMessage = messages::remove,
                     pickedBackup = pickedBackup,
                     io = ThreadPerTaskDispatcher,
                 )

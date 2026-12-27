@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 
 private const val FIRST_JSON: String = "{\"from\":\"first\"}"
 private const val SECOND_JSON: String = "{\"from\":\"second\"}"
+private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
 
 @RunWith(RobolectricTestRunner::class)
 class ImportConfirmationTest {
@@ -45,6 +46,24 @@ class ImportConfirmationTest {
 
         composeRule.waitForIdle()
         assertEquals(listOf(SECOND_JSON), backupRepository.imported)
+    }
+
+    @Test
+    fun `the error of an older file leaves when a newer one is picked`() {
+        val broken = HeldDocument(id = "msf:0", json = null)
+        openApp()
+        openTheImportPicker()
+        composeRule.runOnUiThread { documentPicker.pick(broken) }
+        composeRule.waitForIdle()
+        openTheImportPicker()
+        broken.release()
+        composeRule.waitUntil { composeRule.onAllNodesWithText(IMPORT_FAILED).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.runOnUiThread { documentPicker.pick(second) }
+        second.release()
+        waitForTheDialogOf("second.json")
+
+        composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()
     }
 
     @Test

@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
 
 class ExportResultTest {
 
-    private val deleted: MutableList<String> = mutableListOf()
     private val written: MutableList<String> = mutableListOf()
     private val notified: MutableList<Pair<String, EmmSnackbarTone>> = mutableListOf()
 
@@ -26,16 +25,14 @@ class ExportResultTest {
             pending = pending,
             io = io,
             write = { target, _ -> written.add(target) },
-            delete = { target -> deleted += target },
             notify = { message, tone -> notified += message to tone },
         )
     }
 
     @Test
-    fun `a document that arrives with no pending payload is deleted and reported as an Error`() = runTest {
+    fun `a document that arrives with no pending payload is never written and is reported as an Error`() = runTest {
         settle(document = "orphan-document", pending = null, io = StandardTestDispatcher(testScheduler))
 
-        assertEquals(listOf("orphan-document"), deleted)
         assertEquals(listOf(ProfileMessage.ExportFailed.toText() to EmmSnackbarTone.Error), notified)
         assertTrue(written.isEmpty())
     }
@@ -52,7 +49,6 @@ class ExportResultTest {
                 pending = PendingExport(json = "{}", onResult = { resultThreads += Thread.currentThread().name }),
                 io = io,
                 write = { _, _ -> writeThreads.add(Thread.currentThread().name) },
-                delete = { },
                 notify = { _, _ -> },
             )
         }
@@ -78,7 +74,6 @@ class ExportResultTest {
                         writeReleased.await()
                         true
                     },
-                    delete = { },
                     notify = { _, _ -> },
                 )
             }
@@ -95,13 +90,12 @@ class ExportResultTest {
     fun `a cancelled picker with no pending payload stays silent`() = runTest {
         settle(document = null, pending = null, io = StandardTestDispatcher(testScheduler))
 
-        assertTrue(deleted.isEmpty())
         assertTrue(notified.isEmpty())
         assertTrue(written.isEmpty())
     }
 
     @Test
-    fun `a document with a pending payload is written and reported, never deleted`() = runTest {
+    fun `a document with a pending payload is written and reported`() = runTest {
         val results: MutableList<Boolean> = mutableListOf()
 
         settle(
@@ -112,7 +106,6 @@ class ExportResultTest {
 
         assertEquals(listOf("export-document"), written)
         assertEquals(listOf(true), results)
-        assertTrue(deleted.isEmpty())
         assertTrue(notified.isEmpty())
     }
 }

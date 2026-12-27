@@ -34,7 +34,39 @@ class ImportReplacementTextTest {
         val unnamed: String = "Esto va a borrar todo lo que tengas hoy y poner lo del archivo que elegiste, " +
             "que llegó sin nombre."
 
+        assertEquals(unnamed, importReplacementText(null))
         assertEquals(unnamed, importReplacementText(""))
         assertEquals(unnamed, importReplacementText("  "))
+    }
+
+    @Test
+    fun `line breaks inside a name do not make the dialog taller`() {
+        assertEquals(
+            "Esto va a borrar todo lo que tengas hoy y poner lo de «a b.json».",
+            importReplacementText("a" + "\n\u2028".repeat(23) + "b.json"),
+        )
+    }
+
+    @Test
+    fun `marks that reorder or hide text are left out of a name`() {
+        assertEquals(
+            "Esto va a borrar todo lo que tengas hoy y poner lo de «gastosnosj.exe».",
+            importReplacementText("gastos\u202Enosj\u200B.exe\u2069"),
+        )
+    }
+
+    @Test
+    fun `a name of nothing but marks and blanks counts as no name`() {
+        assertEquals(importReplacementText(null), importReplacementText("\u200F\n\u00A0"))
+    }
+
+    @Test
+    fun `shortening a name never cuts an emoji in two`() {
+        val cat = "\uD83D\uDC31"
+
+        assertEquals(
+            "Esto va a borrar todo lo que tengas hoy y poner lo de «${cat.repeat(27)}…${cat.repeat(15)}.json».",
+            importReplacementText(cat.repeat(60) + ".json"),
+        )
     }
 }
