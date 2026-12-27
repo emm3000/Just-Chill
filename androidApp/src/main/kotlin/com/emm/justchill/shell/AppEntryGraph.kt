@@ -1,10 +1,7 @@
 package com.emm.justchill.shell
 
-import androidx.compose.runtime.Stable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.feature.account.AddAccountRoute
 import com.emm.justchill.feature.account.accountEntries
@@ -26,46 +23,23 @@ import com.emm.justchill.feature.transaction.list.seeTransactionsEntries
 
 internal val HOME_ROUTE: SeeTransactionRoute = SeeTransactionRoute
 
-@Stable
-internal class HostResultChannels(
-    val pendingCategory: () -> SelectableCategory?,
-    val onCategoryCaptured: (SelectableCategory) -> Unit,
-    val onPendingCategoryConsumed: () -> Unit,
-    val savedMonth: () -> YearMonth?,
-    val onMovementSaved: (YearMonth) -> Unit,
-    val onSavedMonthConsumed: () -> Unit,
-    val pendingImportJson: () -> String?,
-    val onImportHandled: () -> Unit,
-)
-
 internal fun EntryProviderScope<NavKey>.appEntryGraph(
     bindings: NavHostBindings,
-    channels: HostResultChannels,
     appVersion: String,
     commitHash: String,
     onFirstLaunchSeen: () -> Unit,
 ) {
     onboardingEntries(bindings, home = HOME_ROUTE, onFirstLaunchSeen = onFirstLaunchSeen)
     authEntries(bindings)
-    seeTransactionsEntries(
-        bindings = bindings,
-        savedMonth = channels.savedMonth,
-        onSavedMonthConsumed = channels.onSavedMonthConsumed,
-    )
+    seeTransactionsEntries(bindings)
     accountEntries(
         bindings = bindings,
         onOpenLoans = { nav -> nav.pushToTop(LoansRoute) },
     )
     loanEntries(bindings)
-    categoryEntries(
-        bindings = bindings,
-        onCategoryForTransaction = channels.onCategoryCaptured,
-    )
+    categoryEntries(bindings)
     transactionEntries(
         bindings = bindings,
-        pendingCategory = channels.pendingCategory,
-        onPendingCategoryConsumed = channels.onPendingCategoryConsumed,
-        onMovementSaved = channels.onMovementSaved,
         onAddNewAccount = { nav -> nav.push(AddAccountRoute) },
         onAddNewCategory = { nav, categoryType ->
             nav.push(CategoryRoute(initialType = categoryType, propagateToTransaction = true))
@@ -79,8 +53,6 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         bindings = bindings,
         appVersion = appVersion,
         commitHash = commitHash,
-        pendingImportJson = channels.pendingImportJson,
-        onImportHandled = channels.onImportHandled,
         onCategoriesClick = { nav -> nav.pushToTop(CategoriesListRoute) },
         onLoansClick = { nav -> nav.pushToTop(LoansRoute) },
         onAboutClick = { nav -> nav.push(ManifestoRoute(isRevisit = true)) },

@@ -7,19 +7,16 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.category.toSelectable
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
+import com.emm.justchill.core.ui.navigation.CreatedCategory
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-fun EntryProviderScope<NavKey>.categoryEntries(
-    bindings: NavHostBindings,
-    onCategoryForTransaction: (SelectableCategory) -> Unit,
-) {
+fun EntryProviderScope<NavKey>.categoryEntries(bindings: NavHostBindings) {
     entry<CategoriesListRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: CategoriesViewModel = koinViewModel()
@@ -49,8 +46,9 @@ fun EntryProviderScope<NavKey>.categoryEntries(
             snackbarHostState = bindings.snackbarHostState,
             onCategorySave = { created ->
                 if (key.propagateToTransaction) {
-                    onCategoryForTransaction(created.toSelectable())
-                    nav.popToCapture()
+                    nav.popToCapture()?.let { capture ->
+                        bindings.results.createdCategory.post(CreatedCategory(created.toSelectable(), capture))
+                    }
                 } else {
                     bindings.showMessage("Categoría «${created.name}» creada", EmmSnackbarTone.Success)
                     nav.pop()

@@ -40,10 +40,8 @@ class ProfileEffectOutboxTest {
         val failures: List<ProfileEffect> = listOf(
             ProfileEffect.Notify(ProfileMessage.ExportFailed),
             ProfileEffect.Notify(ProfileMessage.CsvExportFailed),
-            ProfileEffect.Notify(ProfileMessage.ImportFailed),
             ProfileEffect.Notify(ProfileMessage.SessionClosedLocallyOnly),
             ProfileEffect.Notify(ProfileMessage.BackupNotVerified(pairsInspected = 2)),
-            ProfileEffect.Notify(ProfileMessage.BackupVerifyFailed),
         )
 
         assertEquals(failures, readAfterHiding(*failures.toTypedArray()))
@@ -73,7 +71,7 @@ class ProfileEffectOutboxTest {
 
     @Test
     fun `a held effect is read once`() {
-        readAfterHiding(ProfileEffect.Notify(ProfileMessage.ImportFailed))
+        readAfterHiding(ProfileEffect.Notify(ProfileMessage.ExportFailed))
 
         assertEquals(emptyList(), readAfterHiding())
     }

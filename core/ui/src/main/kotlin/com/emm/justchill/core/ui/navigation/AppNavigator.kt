@@ -45,11 +45,11 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         if (tab == tabStacks.selectedTab) tabStacks.reselectCurrentTab() else tabStacks.selectedTab = tab
     }
 
-    fun popToCapture() {
-        if (!isReady()) return
-        val target: Int = backStack.indexOfLast { it is CaptureRoute }
-        if (target < 0) return
-        while (backStack.lastIndex > target) backStack.removeLastOrNull()
+    fun popToCapture(): CaptureRoute? {
+        if (!isReady()) return null
+        val capture: CaptureRoute? = backStack.filterIsInstance<CaptureRoute>().lastOrNull()
+        while (capture != null && backStack.last() != capture) backStack.removeLastOrNull()
+        return capture
     }
 
     fun pushToTop(route: AppRoute) {

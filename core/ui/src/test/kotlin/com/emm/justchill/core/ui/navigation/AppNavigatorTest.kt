@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private data object LedgerRoute : AppRoute
@@ -118,7 +119,7 @@ class AppNavigatorTest {
         assertEquals(frozen, backStack.toList(), "pop ran mid-transition")
         navigator.replaceAll(LedgerRoute)
         assertEquals(frozen, backStack.toList(), "replaceAll ran mid-transition")
-        navigator.popToCapture()
+        assertNull(navigator.popToCapture(), "popToCapture claimed a landing it did not make")
         assertEquals(frozen, backStack.toList(), "popToCapture ran mid-transition")
         navigator.pushToTop(DeepRoute)
         assertEquals(frozen, backStack.toList(), "pushToTop ran mid-transition")
@@ -156,8 +157,9 @@ class AppNavigatorTest {
         navigator.push(CaptureFormRoute())
         navigator.push(PickerRoute(propagates = true))
 
-        navigator.popToCapture()
+        val landed: CaptureRoute? = navigator.popToCapture()
 
+        assertEquals(CaptureFormRoute(), landed)
         assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
     }
 
@@ -183,7 +185,7 @@ class AppNavigatorTest {
         navigator.push(PickerRoute())
         val frozen: List<NavKey> = backStack.toList()
 
-        navigator.popToCapture()
+        assertNull(navigator.popToCapture())
 
         assertEquals(frozen, backStack.toList(), "with no capture screen to reach, the stack was drained empty")
     }

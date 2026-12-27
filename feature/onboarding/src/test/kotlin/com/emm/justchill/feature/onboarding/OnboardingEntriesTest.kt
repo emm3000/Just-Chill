@@ -13,6 +13,8 @@ import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
+import com.emm.justchill.core.ui.navigation.ScreenResult
+import com.emm.justchill.core.ui.navigation.ScreenResults
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.serialization.Serializable
@@ -79,6 +81,11 @@ class OnboardingEntriesTest {
             snackbarHostState = SnackbarHostState(),
             showMessage = { _, _ -> },
             platform = SilentPlatformHostActions,
+            results = ScreenResults(
+                createdCategory = ScreenResult(mutableStateOf(null)),
+                savedMonth = ScreenResult(mutableStateOf(null)),
+                importJson = ScreenResult(mutableStateOf(null)),
+            ),
         )
         val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider {
             onboardingEntries(bindings, home = HomeRoute, onFirstLaunchSeen = { firstLaunchSeenWrites += 1 })

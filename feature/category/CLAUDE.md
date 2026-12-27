@@ -7,13 +7,13 @@ Categories: the list with its edit and delete dialogs, the create screen with th
 ## What lives where
 
 - `CategoryRoutes.kt` — `CategoriesListRoute` and `CategoryRoute`, both `@Serializable` over `:core:ui`'s `AppRoute`, and `categoryRoutes`, the registry `:androidApp`'s `RouteSerializationTest` concatenates. A route missing from it is never round-tripped, so it crashes on process-death restore and nowhere else.
-- `CategoryEntries.kt` — `categoryEntries(bindings, onCategoryForTransaction)`. Each entry body calls `rememberAppNavigator(bindings.tabStacks)` itself: hoisting it would read the Activity's lifecycle owner instead of nav3's per-scene one and silently drop the mid-transition guard.
+- `CategoryEntries.kt` — `categoryEntries(bindings)`. Each entry body calls `rememberAppNavigator(bindings.tabStacks)` itself: hoisting it would read the Activity's lifecycle owner instead of nav3's per-scene one and silently drop the mid-transition guard.
 - `CategoryModule.kt` — `categoryModule`, the two ViewModels and nothing else. The use cases are bound in `:androidApp`'s `wiring/CategoryWiring.kt`, which `includes` it.
 
 ## Gotchas
 
 - `AddCategoryViewModel` takes `initialType` and `initialName` as Koin parameters, so it is a `viewModel { parameters -> }` block, never `viewModelOf`. The entry passes them with `parametersOf(key.initialType, key.initialName)`.
-- Saving with `propagateToTransaction` calls `AppNavigator.popToCapture()`, which pops to whatever implements `:core:ui`'s `CaptureRoute`. The feature never names a transaction route, and the created category reaches the capture screen through the host's `pendingCategory` channel, not through the back stack.
+- Saving with `propagateToTransaction` calls `AppNavigator.popToCapture()`, which pops to whatever implements `:core:ui`'s `CaptureRoute` and returns it. The feature never names a transaction route, and the created category reaches the capture screen through `bindings.results.createdCategory`, addressed to that route, not through the back stack.
 - Write `""`, never a `String.Empty` extension; that one is gone.
 - `CategoriesScreen`'s edit and delete dialogs are built on `:core:ui`'s `EmmDialog` atom (#194), general enough for another feature's confirmation dialog to reuse.
 

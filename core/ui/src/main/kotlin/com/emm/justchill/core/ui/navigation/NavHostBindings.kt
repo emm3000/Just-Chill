@@ -10,4 +10,5 @@ class NavHostBindings(
     val snackbarHostState: SnackbarHostState,
     val showMessage: (String, EmmSnackbarTone) -> Unit,
     val platform: PlatformHostActions,
+    val results: ScreenResults,
 )
