@@ -32,11 +32,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -56,9 +55,8 @@ import kotlin.time.Duration.Companion.seconds
 class ExpiredDuringRefreshTest {
 
     private val firstAnswer: CompletableDeferred<Unit> = CompletableDeferred()
-    private val attempts: MutableStateFlow<Int> = MutableStateFlow(0)
-    private val inFlight: MutableStateFlow<Int> = MutableStateFlow(0)
-    private val mostInFlight: MutableStateFlow<Int> = MutableStateFlow(0)
+    private val refreshes = RefreshEndpoint()
+    private val clock = MovableClock(Clock.System.now() - 1.hours)
     private val bearersSent: MutableList<String?> = CopyOnWriteArrayList()
     private val client: SupabaseClient = productionLikeClient()
 
@@ -70,8 +68,9 @@ class ExpiredDuringRefreshTest {
         expireDuringTheRefreshOf(refreshedWhileOpen())
 
         runCatching { listSnapshots() }
+        awaitAnyOtherRefresh()
 
-        assertEquals(1, mostInFlight.value)
+        assertEquals(1, refreshes.attempts.value)
     }
 
     @Test
@@ -79,8 +78,9 @@ class ExpiredDuringRefreshTest {
         expireDuringTheRefreshOf(refreshedOnColdStart())
 
         runCatching { listSnapshots() }
+        awaitAnyOtherRefresh()
 
-        assertEquals(1, mostInFlight.value)
+        assertEquals(1, refreshes.attempts.value)
     }
 
     @Test
@@ -102,11 +102,12 @@ class ExpiredDuringRefreshTest {
     @Test
     fun `a storage call between two retries leaves the refresh to the next retry`() = runTest {
         firstAnswer.completeExceptionally(IOException("network is unreachable"))
-        expireDuringTheRefreshOf(refreshedOnColdStart())
+        expireDuringTheRefreshOf(refreshedWhileOpen())
 
         runCatching { listSnapshots() }
+        awaitAnyOtherRefresh()
 
-        assertEquals(1, attempts.value)
+        assertEquals(1, refreshes.attempts.value)
     }
 
     @Test
@@ -133,8 +134,9 @@ class ExpiredDuringRefreshTest {
         expireDuringTheRefreshOf(refreshedOnColdStart())
 
         runCatching { DefaultAuthRepository(client).deleteAccount() }
+        awaitAnyOtherRefresh()
 
-        assertEquals(1, mostInFlight.value)
+        assertEquals(1, refreshes.attempts.value)
     }
 
     @Test
@@ -142,8 +144,9 @@ class ExpiredDuringRefreshTest {
         expireDuringTheRefreshOf(refreshedOnColdStart())
 
         DefaultAuthRepository(client).signOut()
+        awaitAnyOtherRefresh()
 
-        assertEquals(1, mostInFlight.value)
+        assertEquals(1, refreshes.attempts.value)
     }
 
     @Test
@@ -169,12 +172,16 @@ class ExpiredDuringRefreshTest {
         SupabaseBackupObjectStore(client).list(prefix = "user-1/", limit = 10, offset = 0)
     }
 
-    private suspend fun expireDuringTheRefreshOf(stored: UserSession) {
+    private suspend fun TestScope.expireDuringTheRefreshOf(stored: UserSession) {
         client.auth.sessionManager.saveSession(stored)
-        SessionAutoRefresh(client.auth, Clock.System).follow(flowOf(true))
-        attempts.first { it == 1 }
-        withContext(Dispatchers.Default) { delay(stored.expiresAt - Clock.System.now() + PAST_THE_EXPIRY) }
+        backgroundScope.launch { SessionAutoRefresh(client.auth, clock).follow(MutableStateFlow(true)) }
+        refreshes.attempts.first { it == 1 }
+        client.auth.awaitInitialization()
+        withContext(Dispatchers.Default) { delay(stored.expiresAt - Clock.System.now()) }
+        clock.moveBy(2.hours)
     }
+
+    private suspend fun awaitAnyOtherRefresh(): Unit = withContext(Dispatchers.Default) { delay(REACTION_TIME) }
 
     private suspend fun awaitSessionJobs() {
         withContext(Dispatchers.Default) {
@@ -195,7 +202,9 @@ class ExpiredDuringRefreshTest {
         supabaseUrl = "https://project.supabase.co",
         supabaseKey = "test-anon-key",
     ) {
-        httpEngine = MockEngine { request -> if (request.isRefresh()) refresh() else accept(request) }
+        httpEngine = MockEngine { request ->
+            if (request.isRefresh()) refreshes.reply(this) { answerTheFirst(it) } else accept(request)
+        }
         httpConfig { install(keepSessionOnRefusedRefresh(Clock.System)) }
         install(Auth) {
             sessionManager = MemorySessionManager()
@@ -210,25 +219,16 @@ class ExpiredDuringRefreshTest {
         }
     }
 
-    private suspend fun MockRequestHandleScope.refresh(): HttpResponseData {
-        inFlight.update { it + 1 }
-        mostInFlight.update { maxOf(it, inFlight.value) }
-        attempts.update { it + 1 }
-        try {
-            if (attempts.value > 1) throw IOException("network is unreachable")
-            firstAnswer.await()
-            return respond(NEW_SESSION, headers = headersOf(HttpHeaders.ContentType, "application/json"))
-        } finally {
-            inFlight.update { it - 1 }
-        }
+    private suspend fun MockRequestHandleScope.answerTheFirst(attempt: Int): HttpResponseData {
+        if (attempt > 1) throw IOException("network is unreachable")
+        firstAnswer.await()
+        return respond(NEW_SESSION, headers = headersOf(HttpHeaders.ContentType, "application/json"))
     }
 
     private fun MockRequestHandleScope.accept(request: HttpRequestData): HttpResponseData {
         bearersSent += request.headers[HttpHeaders.Authorization]
         return respond("[]", headers = headersOf(HttpHeaders.ContentType, "application/json"))
     }
-
-    private fun HttpRequestData.isRefresh(): Boolean = url.parameters["grant_type"] == "refresh_token"
 
     private companion object {
 
@@ -238,11 +238,11 @@ class ExpiredDuringRefreshTest {
             """{"access_token":"$NEW_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
                 """"token_type":"bearer","user":{"id":"user-1","aud":"authenticated"}}"""
 
-        val PAST_THE_EXPIRY: Duration = 50.milliseconds
+        val REACTION_TIME: Duration = 50.milliseconds
 
-        fun refreshedOnColdStart(): UserSession = session(lifetime = 1.hours, left = 2.seconds)
+        fun refreshedOnColdStart(): UserSession = session(lifetime = 1.hours, left = Duration.ZERO)
 
-        fun refreshedWhileOpen(): UserSession = session(lifetime = 5.seconds, left = 2.seconds)
+        fun refreshedWhileOpen(): UserSession = session(lifetime = 1.seconds, left = 500.milliseconds)
 
         fun session(lifetime: Duration, left: Duration): UserSession = UserSession(
             accessToken = OLD_TOKEN,

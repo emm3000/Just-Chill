@@ -1,6 +1,7 @@
 package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.backup.auth.RefreshLeftToSession
+import com.emm.justchill.core.backup.auth.sessionRefreshesOrNull
 import com.emm.justchill.core.backup.shared.ioDispatcher
 import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.SupabaseClient
@@ -78,6 +79,7 @@ internal class SupabaseBackupObjectStore(private val client: SupabaseClient) : B
             try {
                 request()
             } catch (e: TokenExpiredException) {
+                client.sessionRefreshesOrNull()?.request()
                 throw DomainException.NetworkUnavailable(e, SESSION_LOST_TO_REFRESH)
             } catch (e: SessionRequiredException) {
                 if (client.auth.sessionStatus.value is SessionStatus.NotAuthenticated) throw e
@@ -100,7 +102,7 @@ internal class SupabaseBackupObjectStore(private val client: SupabaseClient) : B
                 "so there is no prefix to store it under."
 
         const val SESSION_LOST_TO_REFRESH =
-            "Snapshot backup failed: the session expired in the middle of the cycle and was being refreshed."
+            "Snapshot backup failed: the session expired in the middle of the cycle and has not been refreshed yet."
 
         const val SESSION_NEVER_RESOLVED =
             "Snapshot backup failed: the session did not finish loading within " +
