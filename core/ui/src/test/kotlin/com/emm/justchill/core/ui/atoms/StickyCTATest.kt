@@ -1,21 +1,28 @@
 package com.emm.justchill.core.ui.atoms
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.emm.justchill.core.ui.isTextCut
 import com.emm.justchill.core.ui.isWordBroken
+import com.emm.justchill.core.ui.textLayout
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -77,6 +84,27 @@ class StickyCTATest {
         render(endless)
 
         assertTrue(boundsOfButton(endless).height < 160.dp)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `the lines of a wrapped label are centred`() {
+        render(LONG)
+
+        val layout: TextLayoutResult = text(LONG).textLayout()
+        val gaps: List<Float> = (0 until layout.lineCount).map { line: Int ->
+            layout.getLineLeft(line) - (layout.size.width - layout.getLineRight(line))
+        }
+        assertTrue(layout.lineCount > 1 && gaps.all { abs(it) <= 2f }, "left minus right, by line: $gaps")
+    }
+
+    @Test
+    fun `a parent can ask the button for its height`() {
+        composeRule.setContent {
+            EmmTheme { Box(Modifier.height(IntrinsicSize.Min)) { StickyCTA(label = SHORT, onClick = {}) } }
+        }
+
+        assertEquals(CtaHeight.value, boundsOfButton(SHORT).height.value, absoluteTolerance = 0.5f)
     }
 
     private fun assertKeepsMargins(interaction: CtaInteraction = CtaInteraction.Enabled) {
