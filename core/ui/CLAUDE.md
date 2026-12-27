@@ -1,6 +1,6 @@
 # :core:ui — CLAUDE.md
 
-The Compose vocabulary every feature shares (ADR 015), on top of `:core:presentation`'s Compose-free half (ADR 024 Decision 2): the navigation vocabulary in `navigation/` — `AppRoute`, `CaptureRoute : AppRoute` and `BottomBarRoute : AppRoute` as plain interfaces, `TabBackStacks`, `AppNavigator`, `rememberAppNavigator`, `TabReselectedEffect`, `EffectsWhenResumed`, `NavHostBindings` and the `PlatformHostActions` interface — the design system — the tokens in `theme/`, the atoms in `atoms/` (`FormSection` among them), the legacy `Emm*` widgets in `components/`, `Numpad.kt` and the `@Preview` device wrappers in `preview/` — and the pieces more than one feature captures a movement with: the icon vectors and colour tokens in `category/`, `TransactionRow` in `transaction/`, and the account, category and date pickers and `AmountInputSheet` in `sheets/`. It depends on `:core:domain` and `:core:presentation` and nothing else — `checkModuleBoundaries` holds that edge — so Koin, SQLDelight, Supabase and Ktor cannot appear here. `:core:ui` names no feature's route: `AppNavigator` holds the tabs' back stacks and nothing else, the host supplies the tabs, the home one among them, and every concrete route the entries navigate to, and `popToCapture` keys on `CaptureRoute` instead of a named transaction route.
+The Compose vocabulary every feature shares (ADR 015), on top of `:core:presentation`'s Compose-free half (ADR 024 Decision 2): the navigation vocabulary in `navigation/` — `AppRoute`, `CaptureRoute : AppRoute` and `BottomBarRoute : AppRoute` as plain interfaces, `TabBackStacks`, `AppNavigator`, `rememberAppNavigator`, `TabReselectedEffect`, `EffectsWhenResumed`, `NavHostBindings`, the result store (`ScreenResults`, `ScreenResult`, `ResultEffect`, `CreatedCategory`) and the `PlatformHostActions` interface — the design system — the tokens in `theme/`, the atoms in `atoms/` (`FormSection` among them), the legacy `Emm*` widgets in `components/`, `Numpad.kt` and the `@Preview` device wrappers in `preview/` — and the pieces more than one feature captures a movement with: the icon vectors and colour tokens in `category/`, `TransactionRow` in `transaction/`, and the account, category and date pickers and `AmountInputSheet` in `sheets/`. It depends on `:core:domain` and `:core:presentation` and nothing else — `checkModuleBoundaries` holds that edge — so Koin, SQLDelight, Supabase and Ktor cannot appear here. `:core:ui` names no feature's route: `AppNavigator` holds the tabs' back stacks and nothing else, the host supplies the tabs, the home one among them, and every concrete route the entries navigate to, and `popToCapture` keys on `CaptureRoute` instead of a named transaction route.
 
 `justchill.android.compose` (`com.android.library` plus the Compose compiler), namespace `com.emm.justchill.core.ui`, `minSdk = 28`, one `src/main` and one `src/test`. Everything it exposes is `api`: `:core:presentation` rides along because `TransactionRow` takes a `TransactionUi` and the pickers take `SelectableCategory`, the atoms publish `Money`, `YearMonth`, `kotlinx.datetime` and `ImageVector`. Compose itself comes from `justchill.android.compose`, so no Compose coordinate is written here.
 
@@ -18,6 +18,12 @@ The Compose vocabulary every feature shares (ADR 015), on top of `:core:presenta
 - `DatePickerSheet`'s `DayCell` is 48dp tall but narrower than 48dp on a phone under about 376dp wide: seven columns share the width inside the `s5` gutters.
 - `components/` holds the legacy `EmmButton`, `EmmCard`, `EmmTextInput` widgets. They are not the design system and no new screen reaches for them.
 
+## Results between screens
+
+- A result a screen leaves for another is a property of `ScreenResults`, declared here with its type, never in the feature that consumes it. A new one is that property, its slot in `rememberScreenResults` and, when it goes in saved state, its saver in `ScreenResultSavers.kt`.
+- A result goes in saved state only when it is small and is not a copy of the owner's data: `importJson` is `retain`ed instead (`ScreenResultsTest`).
+- `CreatedCategory` names the `CaptureRoute` that `popToCapture` landed on, because two capture screens can be alive at once: a movement being edited under a pad that a shortcut opened. The visible one leaves a result that is not its own, and the hidden one applies it when it is shown.
+
 ## Capture vocabulary
 
 - A form that offers "+ Nueva categoría" has a route that implements `CaptureRoute`; without it `popToCapture` lands on a marked form below it, or does nothing.
@@ -29,4 +35,4 @@ The Compose vocabulary every feature shares (ADR 015), on top of `:core:presenta
 
 ## Testing
 
-`./gradlew :core:ui:testDebugUnitTest`. Pure `kotlin.test` suites, no MockK and no dispatcher rule, except `EffectsWhenResumedTest`, a composition test on `:feature:loan`'s `## Composition tests` recipe.
+`./gradlew :core:ui:testDebugUnitTest`. Pure `kotlin.test` suites, no MockK and no dispatcher rule, except `EffectsWhenResumedTest` and `ScreenResultsTest`, composition tests on `:feature:loan`'s `## Composition tests` recipe.

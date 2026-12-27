@@ -4,10 +4,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.domain.category.CategoryType
-import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
+import com.emm.justchill.core.ui.navigation.ResultEffect
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
@@ -16,9 +15,6 @@ import org.koin.core.parameter.parametersOf
 
 fun EntryProviderScope<NavKey>.transactionEntries(
     bindings: NavHostBindings,
-    pendingCategory: () -> SelectableCategory?,
-    onPendingCategoryConsumed: () -> Unit,
-    onMovementSaved: (YearMonth) -> Unit,
     onAddNewAccount: (AppNavigator) -> Unit,
     onAddNewCategory: (AppNavigator, CategoryType) -> Unit,
 ) {
@@ -36,17 +32,14 @@ fun EntryProviderScope<NavKey>.transactionEntries(
             )
         }
 
-        LaunchedEffect(pendingCategory()) {
-            pendingCategory()?.let { selectableCategory ->
-                vm.onIntent(AddTransactionIntent.OnNewValueFromOthers(selectableCategory))
-                onPendingCategoryConsumed()
-            }
+        ResultEffect(bindings.results.createdCategory, isMine = { it.isFor(key) }) { created ->
+            vm.onIntent(AddTransactionIntent.OnNewValueFromOthers(created.category))
         }
 
         AddTransactionScreen(
             vm = vm,
             onClose = { nav.pop() },
-            onSaveSuccess = { month -> if (nav.popToHome()) onMovementSaved(month) },
+            onSaveSuccess = { month -> if (nav.popToHome()) bindings.results.savedMonth.post(month) },
             snackbarHostState = bindings.snackbarHostState,
             onOpenTransactions = { nav.popToHome() },
             onAddNewCategory = { categoryType -> onAddNewCategory(nav, categoryType) },
@@ -58,11 +51,8 @@ fun EntryProviderScope<NavKey>.transactionEntries(
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: EditTransactionViewModel = koinViewModel(parameters = { parametersOf(key.transactionId) })
 
-        LaunchedEffect(pendingCategory()) {
-            pendingCategory()?.let { selectableCategory ->
-                vm.onIntent(EditTransactionIntent.OnNewValueFromOthers(selectableCategory))
-                onPendingCategoryConsumed()
-            }
+        ResultEffect(bindings.results.createdCategory, isMine = { it.isFor(key) }) { created ->
+            vm.onIntent(EditTransactionIntent.OnNewValueFromOthers(created.category))
         }
 
         EditTransaction(

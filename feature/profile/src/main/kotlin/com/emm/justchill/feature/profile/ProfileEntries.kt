@@ -34,8 +34,6 @@ fun EntryProviderScope<NavKey>.profileEntries(
     bindings: NavHostBindings,
     appVersion: String,
     commitHash: String,
-    pendingImportJson: () -> String?,
-    onImportHandled: () -> Unit,
     onCategoriesClick: (AppNavigator) -> Unit,
     onLoansClick: (AppNavigator) -> Unit,
     onAboutClick: (AppNavigator) -> Unit,
@@ -46,8 +44,6 @@ fun EntryProviderScope<NavKey>.profileEntries(
             bindings = bindings,
             appVersion = appVersion,
             commitHash = commitHash,
-            pendingImportJson = pendingImportJson,
-            clearPendingImport = onImportHandled,
             onCategoriesClick = onCategoriesClick,
             onLoansClick = onLoansClick,
             onAboutClick = onAboutClick,
@@ -68,8 +64,6 @@ private fun ProfileEntry(
     bindings: NavHostBindings,
     appVersion: String,
     commitHash: String,
-    pendingImportJson: () -> String?,
-    clearPendingImport: () -> Unit,
     onCategoriesClick: (AppNavigator) -> Unit,
     onLoansClick: (AppNavigator) -> Unit,
     onAboutClick: (AppNavigator) -> Unit,
@@ -127,13 +121,13 @@ private fun ProfileEntry(
         }
     }
 
-    pendingImportJson()?.let { json ->
+    bindings.results.importJson.pending?.let { json ->
         ImportConfirmationDialog(
             onConfirm = {
                 vm.onIntent(ProfileIntent.ImportJson(json))
-                clearPendingImport()
+                bindings.results.importJson.clear()
             },
-            onDismiss = clearPendingImport,
+            onDismiss = bindings.results.importJson::clear,
         )
     }
 

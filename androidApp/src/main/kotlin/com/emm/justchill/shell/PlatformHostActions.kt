@@ -9,18 +9,17 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.feature.profile.ProfileMessage
 import com.emm.justchill.feature.profile.toText
@@ -72,11 +71,12 @@ internal suspend fun <D : Any> settleImportResult(
 
 @Composable
 fun rememberPlatformHostActions(
-    snackbarHostState: SnackbarHostState,
-    scope: CoroutineScope,
+    showMessage: (String, EmmSnackbarTone) -> Unit,
     onImport: (String) -> Unit,
 ): PlatformHostActions {
     val context: Context = LocalContext.current
+    val scope: CoroutineScope = rememberCoroutineScope()
+    val currentShowMessage: (String, EmmSnackbarTone) -> Unit by rememberUpdatedState(showMessage)
     val currentOnImport by rememberUpdatedState(onImport)
 
     var pendingExport by remember { mutableStateOf<PendingExport?>(null) }
@@ -106,7 +106,7 @@ fun rememberPlatformHostActions(
                         )
                     }
                 },
-                notify = { message, tone -> snackbarHostState.showEmmSnackbar(message = message, tone = tone) },
+                notify = { message, tone -> currentShowMessage(message, tone) },
             )
         }
     }
@@ -124,12 +124,12 @@ fun rememberPlatformHostActions(
                         ?.use { it.readText() }
                 },
                 onImport = { text -> currentOnImport(text) },
-                notify = { message, tone -> snackbarHostState.showEmmSnackbar(message = message, tone = tone) },
+                notify = { message, tone -> currentShowMessage(message, tone) },
             )
         }
     }
 
-    return remember(context, scope, snackbarHostState, exportLauncher, importLauncher) {
+    return remember(context, scope, exportLauncher, importLauncher) {
         object : PlatformHostActions {
             override val showGoogleSignIn: Boolean = true
             override val supportsPrivacyPolicy: Boolean = true
@@ -150,12 +150,7 @@ fun rememberPlatformHostActions(
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(intent)
                 } catch (_: ActivityNotFoundException) {
-                    scope.launch {
-                        snackbarHostState.showEmmSnackbar(
-                            message = "No encontramos una app de correo en tu teléfono.",
-                            tone = EmmSnackbarTone.Error,
-                        )
-                    }
+                    currentShowMessage("No encontramos una app de correo en tu teléfono.", EmmSnackbarTone.Error)
                 }
             }
 

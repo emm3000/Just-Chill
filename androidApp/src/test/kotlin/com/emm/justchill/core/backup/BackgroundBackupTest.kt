@@ -146,7 +146,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `leaving the app uploads the snapshot while the app stays in the background`() = runBlocking {
-        openApp(FakeBackupRepository())
+        openApp(FakeSnapshotLedger())
 
         moveAppTo(Lifecycle.Event.ON_STOP)
 
@@ -156,7 +156,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `a sign-out while the snapshot is being written uploads nothing`() = runBlocking {
-        openApp(FakeBackupRepository(onExport = { client.auth.clearSession() }))
+        openApp(FakeSnapshotLedger(onExport = { client.auth.clearSession() }))
 
         moveAppTo(Lifecycle.Event.ON_STOP)
 
@@ -166,7 +166,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `leaving the app stops the token refresh`() = runBlocking {
-        openApp(FakeBackupRepository())
+        openApp(FakeSnapshotLedger())
 
         moveAppTo(Lifecycle.Event.ON_STOP)
 
@@ -190,7 +190,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `an expired session stops reading as signed in before the return can start a backup`() = runBlocking {
-        openApp(FakeBackupRepository())
+        openApp(FakeSnapshotLedger())
         moveAppTo(Lifecycle.Event.ON_STOP)
         expireSession()
         server.refreshGate = CompletableDeferred()
@@ -205,7 +205,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `an offline return with an expired session never asks to sign in again`() = runBlocking {
-        val ledger = FakeBackupRepository()
+        val ledger = FakeSnapshotLedger()
         val orchestrator: BackupOrchestrator = openApp(ledger)
         server.isReachable = false
         moveAppTo(Lifecycle.Event.ON_STOP)
@@ -302,7 +302,7 @@ class BackgroundBackupTest {
     fun `a token about to expire still uploads the snapshot when its refresh is refused`() = runBlocking {
         server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
         openAppWithSessionAboutToExpire()
-        startBackup(FakeBackupRepository())
+        startBackup(FakeSnapshotLedger())
 
         moveAppTo(Lifecycle.Event.ON_STOP)
 
@@ -477,7 +477,7 @@ private object NothingToPrune : BackupPruner {
         BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
 }
 
-private class FakeBackupRepository(private val onExport: suspend () -> Unit = {}) : BackupRepository {
+private class FakeSnapshotLedger(private val onExport: suspend () -> Unit = {}) : BackupRepository {
 
     val exports: MutableStateFlow<Int> = MutableStateFlow(0)
 

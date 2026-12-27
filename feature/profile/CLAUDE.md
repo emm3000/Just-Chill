@@ -26,11 +26,13 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 - The acknowledgement is written regardless of the running op so it is never lost; only the follow-on cycle is gated.
 - Staleness is read through `GetBackupStalenessUseCase` inside a broad catch on purpose: a frozen Perfil is the alternative, and the row falls back to an undated snapshot rather than claiming a health it could not determine. The row also recomputes on every `BackupRepository.observeLatestLocalChangeAt()` emission, so a saved movement turns it `Stale` with no session or health change; a `BackupRepository` mock in a ViewModel fixture stubs it or the row never resolves.
 - `ExportHistory` (`:core:domain`) is the export watermark seam; its Settings-backed `LocalExportHistory` is `:androidApp`'s `core/backup/`. A saved export records itself only when the SAF write succeeded.
-- Restoring replaces everything, so `ImportConfirmationDialog` gates it and the json arrives through the host's `pendingImportJson` accessor, read as a `() -> T` because a `NavEntry.content` closure is cached until the back stack changes.
+- Restoring replaces everything, so `ImportConfirmationDialog` gates it and the json arrives through `bindings.results.importJson`, which the dialog clears on both of its answers.
 
 ## Effects while the tab is hidden
 
 `ProfileEntry` reports its visibility with `ScreenVisibilityChanged`, and `ProfileEffectOutbox` decides what an operation that finishes meanwhile leaves for the next visit. The question per effect is whether something that happens later can make it false before it is read.
+
+An operation's result takes one of two paths. What its block reports goes through `ProfileEffectOutbox`. What `launchOp`'s block throws goes through `launchSafe`'s `onError` straight to the effect channel, past the outbox: `ShowError`, `ImportFailed`, `BackupVerifyFailed` and `CsvExportFailed` from a failed query wait there and are read once on return (`:androidApp`'s `AccountDeletionWhileHiddenTest`).
 
 - Dropped: a finished success, a refused tap, and `BackupFailed`, because an automatic backup can succeed later without an event and `BackupRowUi.Failed` already shows a live failure.
 - Kept: the failures only this screen can retry, and `SessionClosedLocallyOnly`.

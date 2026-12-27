@@ -13,10 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -27,26 +24,22 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.emm.justchill.core.CommitHash
 import com.emm.justchill.core.backup.BackupDisclosureSignal
-import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.preferences.AppPreferences
-import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.atoms.EmmSnackbarHost
-import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
+import com.emm.justchill.core.ui.navigation.ScreenResults
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.core.ui.navigation.rememberScreenResults
 import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.onboarding.ManifestoRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
 
@@ -69,37 +62,21 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         LaunchedEffect(shortcutRequestId) {
             shortcutRouteToPush(shortcut, appPrefs.firstLaunchSeen, tabStacks.currentRoute)?.let(hostNav::pushToTop)
         }
-        var pendingCategory by remember { mutableStateOf<SelectableCategory?>(null) }
-        var pendingImportJson by remember { mutableStateOf<String?>(null) }
-        var savedMonth by remember { mutableStateOf<YearMonth?>(null) }
+        val results: ScreenResults = rememberScreenResults()
         val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
-        val rootScope: CoroutineScope = rememberCoroutineScope()
-        val showRootMessage: (String, EmmSnackbarTone) -> Unit = { message, tone ->
-            rootScope.launch { snackbarHostState.showEmmSnackbar(message, tone) }
-        }
+        val messages: HostMessages = rememberHostMessages(snackbarHostState, tabStacks)
         val platform: PlatformHostActions = rememberPlatformHostActions(
-            snackbarHostState = snackbarHostState,
-            scope = rootScope,
-            onImport = { json -> pendingImportJson = json },
+            showMessage = messages::show,
+            onImport = results.importJson::post,
         )
 
         val bindings: NavHostBindings = NavHostBindings(
             tabStacks = tabStacks,
             snackbarHostState = snackbarHostState,
-            showMessage = showRootMessage,
+            showMessage = messages::show,
             platform = platform,
+            results = results,
         )
-        val channels: HostResultChannels = HostResultChannels(
-            pendingCategory = { pendingCategory },
-            onCategoryCaptured = { created -> pendingCategory = created },
-            onPendingCategoryConsumed = { pendingCategory = null },
-            savedMonth = { savedMonth },
-            onMovementSaved = { month -> savedMonth = month },
-            onSavedMonthConsumed = { savedMonth = null },
-            pendingImportJson = { pendingImportJson },
-            onImportHandled = { pendingImportJson = null },
-        )
-
         val density: Density = LocalDensity.current
         val imeInsets: WindowInsets = WindowInsets.ime
         val imeVisible: Boolean by remember(density, imeInsets) {
@@ -125,7 +102,6 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
             val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider {
                 appEntryGraph(
                     bindings = bindings,
-                    channels = channels,
                     appVersion = appVersion,
                     commitHash = commitHash,
                     onFirstLaunchSeen = { appPrefs.firstLaunchSeen = true },

@@ -15,9 +15,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
@@ -107,6 +112,39 @@ class AppNavHostTest {
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
         composeRule.tab("Cuentas").assertIsSelected()
+    }
+
+    @Test
+    fun `a created category is applied once, so what is picked after it survives a visit to another screen`() {
+        runBlocking {
+            host.get<CategoryRepository>().create(
+                CategoryUpsert(CategoryId("food"), "Comida", "restaurant", "catGraphite", CategoryType.Spend),
+            )
+        }
+        openApp()
+        composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+        openTheCategoryForm(from = "Comida")
+        composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
+        composeRule.onNodeWithText("Crear «Zapatos»").performClick()
+        waitForText("Zapatos")
+        composeRule.onNodeWithText("Zapatos").performClick()
+        composeRule.onNodeWithText("Comida").performClick()
+
+        openTheCategoryForm(from = "Comida")
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        composeRule.onNodeWithText("Comida").assertIsDisplayed()
+        composeRule.onNodeWithText("Zapatos").assertDoesNotExist()
+    }
+
+    private fun openTheCategoryForm(from: String) {
+        waitForText(from)
+        composeRule.onNodeWithText(from).performClick()
+        composeRule.onNodeWithText("Nueva categoría").performClick()
+    }
+
+    private fun waitForText(text: String) {
+        composeRule.waitUntil { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun openApp() {
