@@ -89,10 +89,7 @@ private fun ProfileEntry(
     LaunchedEffect(vm) {
         vm.effect.collect { effect ->
             when (effect) {
-                is ProfileEffect.ShowError -> bindings.snackbarHostState.showEmmSnackbar(
-                    message = effect.error.toUserMessage(),
-                    tone = EmmSnackbarTone.Error,
-                )
+                is ProfileEffect.ShowError -> bindings.showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error)
 
                 is ProfileEffect.ExportReady -> bindings.platform.requestExport(effect.fileName, effect.json) { saved ->
                     vm.onIntent(ProfileIntent.ExportFinished(saved))
@@ -102,9 +99,9 @@ private fun ProfileEntry(
                     vm.onIntent(ProfileIntent.CsvShareFailed)
                 }
 
-                is ProfileEffect.Notify -> bindings.snackbarHostState.showEmmSnackbar(
-                    message = effect.message.toText(),
-                    tone = when (effect.message) {
+                is ProfileEffect.Notify -> bindings.showMessage(
+                    effect.message.toText(),
+                    when (effect.message) {
                         ProfileMessage.ExportFailed,
                         ProfileMessage.CsvExportFailed,
                         ProfileMessage.ImportFailed,

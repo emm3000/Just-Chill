@@ -13,6 +13,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupRowCounts
+import com.emm.justchill.core.domain.shared.backup.BackupStaleness
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
@@ -663,6 +664,63 @@ class ProfileViewModelTest {
 
             job.cancel()
         }
+
+    @Test
+    fun `a backup that failed while the screen was hidden is not read after a later one succeeded`() =
+        runTest(testDispatcher) {
+            val vm: ProfileViewModel = buildViewModel()
+            val effects: MutableList<ProfileEffect> = mutableListOf()
+            val job: Job = launch { vm.effect.collect { effects.add(it) } }
+            advanceUntilIdle()
+            vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+
+            backupEvents.emit(BackupEvent.Failed(DomainException.NetworkUnavailable(IllegalStateException("offline"))))
+            advanceUntilIdle()
+            disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = 2_000L)
+            vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), effects)
+
+            job.cancel()
+        }
+
+    @Test
+    fun `an unrestorable backup found while hidden is read on return`() = runTest(testDispatcher) {
+        assertEquals(
+            listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.BackupNotVerified(pairsInspected = 2))),
+            readAfterAHiddenVerification(laterBackupAt = null),
+        )
+    }
+
+    @Test
+    fun `an unrestorable backup found while hidden is not read once a newer backup exists`() = runTest(testDispatcher) {
+        assertEquals(emptyList(), readAfterAHiddenVerification(laterBackupAt = 2_000L))
+    }
+
+    private suspend fun TestScope.readAfterAHiddenVerification(laterBackupAt: Long?): List<ProfileEffect> {
+        val verification: CompletableDeferred<BackupVerification> = CompletableDeferred()
+        coEvery { backupVerifier.verifyLatest() } coAnswers { verification.await() }
+        coEvery { getBackupStaleness(any()) } returns BackupStaleness(daysSinceLastBackup = 0, isStale = false)
+        disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = 1_000L)
+        sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "u1", email = "ana@example.com")))
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effects.add(it) } }
+        advanceUntilIdle()
+        vm.onIntent(ProfileIntent.VerifyBackup)
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+
+        verification.complete(BackupVerification.NothingVerified(pairsInspected = 2))
+        advanceUntilIdle()
+        if (laterBackupAt != null) {
+            disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = laterBackupAt)
+        }
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+        advanceUntilIdle()
+        job.cancel()
+        return effects
+    }
 
     private fun TestScope.notifiedBy(vm: ProfileViewModel, intent: ProfileIntent): List<ProfileMessage> {
         val effects: MutableList<ProfileEffect> = mutableListOf()

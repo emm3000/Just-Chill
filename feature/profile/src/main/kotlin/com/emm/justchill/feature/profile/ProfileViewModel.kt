@@ -65,7 +65,7 @@ class ProfileViewModel(
         isCloudBackupAvailable = backupAvailability.isAvailable,
     ),
 ) {
-    private var isShown: Boolean = true
+    private val outbox = ProfileEffectOutbox(send = ::sendEffect)
 
     private val onDomainError: (DomainException) -> ProfileEffect = ProfileEffect::ShowError
 
@@ -104,7 +104,7 @@ class ProfileViewModel(
             .launchSafeIn(onError = onDomainError)
 
         backupController.events
-            .onEach { event -> announce(ProfileEffect.Notify(event.toProfileMessage())) }
+            .onEach { event -> outbox.post(ProfileEffect.Notify(event.toProfileMessage())) }
             .launchSafeIn(onError = onDomainError)
 
         combine(
@@ -122,7 +122,7 @@ class ProfileViewModel(
 
     override fun onIntent(intent: ProfileIntent) {
         when (intent) {
-            is ProfileIntent.ScreenVisibilityChanged -> isShown = intent.isShown
+            is ProfileIntent.ScreenVisibilityChanged -> outbox.onVisibilityChanged(intent.isShown)
 
             ProfileIntent.ExportRequested -> exportRequested()
 
@@ -147,11 +147,6 @@ class ProfileViewModel(
         }
     }
 
-    private fun announce(effect: ProfileEffect) {
-        val announced: ProfileEffect = (if (isShown) effect else effect.whileHidden()) ?: return
-        sendEffect(announced)
-    }
-
     private fun backUpNow() {
         val refusal: ProfileMessage? = when {
             currentState.op != ProfileOp.None -> ProfileMessage.OperationInProgress
@@ -162,7 +157,7 @@ class ProfileViewModel(
         if (refusal == null) {
             backupController.requestBackup(manual = true)
         } else {
-            announce(ProfileEffect.Notify(refusal))
+            outbox.post(ProfileEffect.Notify(refusal))
         }
     }
 
@@ -173,20 +168,24 @@ class ProfileViewModel(
             else -> null
         }
         if (refusal != null) {
-            announce(ProfileEffect.Notify(refusal))
+            outbox.post(ProfileEffect.Notify(refusal))
             return
         }
         launchOp(
             op = ProfileOp.VerifyingBackup,
             onError = { ProfileEffect.Notify(ProfileMessage.BackupVerifyFailed) },
         ) {
-            announce(ProfileEffect.Notify(backupVerifier.verifyLatest().toProfileMessage()))
+            val healthBefore: BackupHealth = backupController.health.value
+            val message: ProfileMessage = backupVerifier.verifyLatest().toProfileMessage()
+            outbox.post(ProfileEffect.Notify(message)) {
+                !backupController.health.value.hasSnapshotNewerThan(healthBefore)
+            }
         }
     }
 
     private fun launchOp(op: ProfileOp, onError: (DomainException) -> ProfileEffect, block: suspend () -> Unit) {
         if (currentState.op != ProfileOp.None) {
-            announce(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
+            outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
             return
         }
         updateState { copy(op = op) }
@@ -207,7 +206,7 @@ class ProfileViewModel(
             SignOutResult.Revoked -> ProfileMessage.SessionClosed
             SignOutResult.LocalOnly -> ProfileMessage.SessionClosedLocallyOnly
         }
-        announce(ProfileEffect.Notify(message))
+        outbox.post(ProfileEffect.Notify(message))
     }
 
     private fun deleteAccount() {
@@ -217,7 +216,7 @@ class ProfileViewModel(
             onError = onDomainError,
         ) {
             deleteUserAccount.invoke()
-            announce(ProfileEffect.Notify(ProfileMessage.AccountDeleted))
+            outbox.post(ProfileEffect.Notify(ProfileMessage.AccountDeleted))
         }
     }
 
@@ -229,7 +228,7 @@ class ProfileViewModel(
             exportedAt = clock.now().toEpochMilliseconds(),
             appVersion = appVersion,
         )
-        announce(ProfileEffect.ExportReady(fileName = backupFileName(todayFlow.today()), json = json))
+        outbox.post(ProfileEffect.ExportReady(fileName = backupFileName(todayFlow.today()), json = json))
     }
 
     private fun exportFinished(saved: Boolean) {
@@ -237,7 +236,7 @@ class ProfileViewModel(
             localExportHistory.recordExport()
             updateState { copy(lastExport = localExportHistory.toLastExportUi(todayFlow.today())) }
         }
-        announce(ProfileEffect.Notify(if (saved) ProfileMessage.ExportDone else ProfileMessage.ExportFailed))
+        outbox.post(ProfileEffect.Notify(if (saved) ProfileMessage.ExportDone else ProfileMessage.ExportFailed))
     }
 
     private fun onCsvExportIntent(intent: ProfileIntent.CsvExport) {
@@ -248,10 +247,10 @@ class ProfileViewModel(
             ) {
                 val csv: TransactionsCsv = exportTransactionsCsv(intent.scope)
                 updateState { copy(dialog = ProfileDialog.None) }
-                announce(ProfileEffect.CsvReady(fileName = csv.fileName, content = csv.content))
+                outbox.post(ProfileEffect.CsvReady(fileName = csv.fileName, content = csv.content))
             }
 
-            ProfileIntent.CsvShareFailed -> announce(ProfileEffect.Notify(ProfileMessage.CsvExportFailed))
+            ProfileIntent.CsvShareFailed -> outbox.post(ProfileEffect.Notify(ProfileMessage.CsvExportFailed))
         }
     }
 
@@ -265,7 +264,7 @@ class ProfileViewModel(
         },
     ) {
         val stats: ImportStats = importData(json)
-        announce(
+        outbox.post(
             ProfileEffect.Notify(
                 ProfileMessage.ImportDone(
                     transactions = stats.transactions,

@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.report
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,7 +7,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
@@ -22,7 +20,7 @@ fun EntryProviderScope<NavKey>.reportEntries(bindings: NavHostBindings, onAddTra
         ReportEntry(
             onAddTransaction = { onAddTransaction(nav) },
             onShareText = bindings.platform.onShareText,
-            snackbarHostState = bindings.snackbarHostState,
+            onShowError = { message -> bindings.showMessage(message, EmmSnackbarTone.Error) },
             reselections = bindings.tabStacks.reselections,
         )
     }
@@ -32,22 +30,19 @@ fun EntryProviderScope<NavKey>.reportEntries(bindings: NavHostBindings, onAddTra
 private fun ReportEntry(
     onAddTransaction: () -> Unit,
     onShareText: (String) -> Unit,
-    snackbarHostState: SnackbarHostState,
+    onShowError: (String) -> Unit,
     reselections: Flow<BottomBarRoute>,
 ) {
     val vm: ReportViewModel = koinViewModel()
     val currentOnShareText by rememberUpdatedState(onShareText)
+    val currentOnShowError by rememberUpdatedState(onShowError)
 
     LaunchedEffect(vm) { vm.onIntent(ReportIntent.ScreenShown) }
 
     LaunchedEffect(vm) {
         vm.effect.collect { effect ->
             when (effect) {
-                is ReportEffect.ShowError -> snackbarHostState.showEmmSnackbar(
-                    message = effect.message,
-                    tone = EmmSnackbarTone.Error,
-                )
-
+                is ReportEffect.ShowError -> currentOnShowError(effect.message)
                 is ReportEffect.ShareReport -> currentOnShareText(effect.text)
             }
         }
