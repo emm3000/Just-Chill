@@ -35,7 +35,7 @@ internal class KeystoreSessionManager(
 
     override suspend fun deleteSession() {
         synchronized(storeLock) {
-            prefs.edit {
+            prefs.edit(commit = true) {
                 remove(ENCRYPTED_SESSION_KEY)
                 remove(LEGACY_SESSION_KEY)
             }

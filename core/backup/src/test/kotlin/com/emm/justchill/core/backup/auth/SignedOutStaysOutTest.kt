@@ -143,6 +143,26 @@ class SignedOutStaysOutTest {
     }
 
     @Test
+    fun `no work on the session starts while a sign-out is under way`() = runTest(timeout = HANG_BOUND) {
+        logoutAnswer = {
+            logoutStarted.complete(Unit)
+            awaitCancellation()
+        }
+        val client: SupabaseClient = opened(session(expiresAt = Clock.System.now() + 1.hours))
+        client.awaitScheduledRefresh()
+        val signingOut: Job = launch { DefaultAuthRepository(client).signOut() }
+        logoutStarted.await()
+
+        val ran: MutableList<String> = mutableListOf()
+        val ends: SessionEnds = client.sessionEnds()
+        ends.runUnlessEndedSince(ends.endsSoFar) { ran += "during the sign-out" }
+        signingOut.cancelAndJoin()
+        ends.runUnlessEndedSince(ends.endsSoFar) { ran += "after it was cancelled" }
+
+        assertEquals(listOf("after it was cancelled"), ran)
+    }
+
+    @Test
     fun `leaving the app still stops the refresh after switching accounts`() = runTest(timeout = HANG_BOUND) {
         sessions.seed(session(expiresAt = Clock.System.now() + 1.hours))
         val client: SupabaseClient = client()

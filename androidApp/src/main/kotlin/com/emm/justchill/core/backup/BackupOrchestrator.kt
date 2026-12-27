@@ -1,5 +1,6 @@
 package com.emm.justchill.core.backup
 
+import com.emm.justchill.core.backup.auth.SessionEnds
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -19,7 +20,9 @@ import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +54,7 @@ class BackupOrchestrator(
     private val metadata: BackupMetadataStore,
     private val remoteWriteMutex: RemoteWriteMutex,
     private val getSessionStatus: GetSessionStatusUseCase,
+    private val sessionEnds: SessionEnds,
     private val appVersion: String,
     private val clock: Clock,
     private val timeZone: TimeZone,
@@ -69,13 +73,13 @@ class BackupOrchestrator(
     private val _health: MutableStateFlow<BackupHealth> = MutableStateFlow(BackupHealth.None)
     override val health: StateFlow<BackupHealth> = _health.asStateFlow()
 
-    private val requestChannel: Channel<Unit> = Channel(Channel.CONFLATED)
+    private val requestChannel: Channel<Int> = Channel(Channel.CONFLATED)
 
     @Volatile
     private var currentUserId: String? = null
 
     @Volatile
-    private var manualRequestPending: Boolean = false
+    private var endsBeforeManualRequest: Int? = null
 
     @Volatile
     private var started: Boolean = false
@@ -88,8 +92,9 @@ class BackupOrchestrator(
             )
             return
         }
-        if (manual) manualRequestPending = true
-        requestChannel.trySend(Unit)
+        val endsBefore: Int = sessionEnds.endsSoFar
+        if (manual) endsBeforeManualRequest = endsBefore
+        requestChannel.trySend(endsBefore)
     }
 
     override fun acknowledgeDestination(requestCycle: Boolean) {
@@ -103,8 +108,8 @@ class BackupOrchestrator(
         started = true
 
         externalScope.launch {
-            for (ignored in requestChannel) {
-                runBackup()
+            for (endsBefore in requestChannel) {
+                sessionEnds.runUnlessEndedSince(endsBefore) { runBackup(endsBefore) }
             }
         }
 
@@ -141,9 +146,9 @@ class BackupOrchestrator(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun runBackup() {
-        val manual: Boolean = manualRequestPending
-        manualRequestPending = false
+    private suspend fun runBackup(endsBefore: Int) {
+        val manual: Boolean = endsBeforeManualRequest == endsBefore
+        endsBeforeManualRequest = null
         _isBackingUp.value = true
         val userId: String? = currentUserId
         try {
@@ -155,6 +160,7 @@ class BackupOrchestrator(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             val kind: String = if (manual) "manual" else "auto"
             val failure: DomainException = e.asDomainException()
             val reason: BackupFailureReason = failure.toBackupFailureReason()

@@ -163,6 +163,16 @@ class KeystoreSessionManagerTest {
     }
 
     @Test
+    fun `signing out has reached the disk by the time it returns`() = runTest {
+        manager.saveSession(session)
+        prefs.writePendingToDisk()
+
+        manager.deleteSession()
+
+        assertEquals(emptySet(), prefs.onDisk.keys)
+    }
+
+    @Test
     fun `the launch sweep takes the plaintext key away and leaves a readable session behind`() = runTest {
         prefs.values[LEGACY_SESSION_KEY] = sessionJson.encodeToString(session)
 
@@ -314,9 +324,16 @@ private class FakePreferences : SharedPreferences {
 
     val values: MutableMap<String, String?> = mutableMapOf()
 
+    var onDisk: Map<String, String?> = emptyMap()
+        private set
+
+    fun writePendingToDisk() {
+        onDisk = values.toMap()
+    }
+
     override fun getString(key: String, defValue: String?): String? = values[key] ?: defValue
 
-    override fun edit(): SharedPreferences.Editor = FakeEditor(values)
+    override fun edit(): SharedPreferences.Editor = FakeEditor(values, ::writePendingToDisk)
 
     override fun contains(key: String): Boolean = values.containsKey(key)
 
@@ -341,7 +358,8 @@ private class FakePreferences : SharedPreferences {
     ) = Unit
 }
 
-private class FakeEditor(private val values: MutableMap<String, String?>) : SharedPreferences.Editor {
+private class FakeEditor(private val values: MutableMap<String, String?>, private val writeToDisk: () -> Unit) :
+    SharedPreferences.Editor {
 
     override fun putString(key: String, value: String?): SharedPreferences.Editor = also { values[key] = value }
 
@@ -349,7 +367,10 @@ private class FakeEditor(private val values: MutableMap<String, String?>) : Shar
 
     override fun clear(): SharedPreferences.Editor = also { values.clear() }
 
-    override fun commit(): Boolean = true
+    override fun commit(): Boolean {
+        writeToDisk()
+        return true
+    }
 
     override fun apply() = Unit
 

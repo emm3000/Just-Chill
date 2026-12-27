@@ -32,6 +32,8 @@ internal class SessionRefreshes {
     @Volatile
     var follower: Job? = null
 
+    val sessionEnds = SessionEnds()
+
     val requests: Flow<Unit> = requested.receiveAsFlow()
 
     fun request() {
@@ -83,6 +85,10 @@ internal class SessionRefreshes {
         val KEY: AttributeKey<SessionRefreshes> = AttributeKey("SessionRefreshes")
     }
 }
+
+fun SupabaseClient.sessionEnds(): SessionEnds = requireNotNull(sessionRefreshesOrNull()) {
+    "keepSessionOnRefusedRefresh is not installed, so nothing tells when the session ends"
+}.sessionEnds
 
 @OptIn(SupabaseInternal::class)
 internal fun SupabaseClient.sessionRefreshesOrNull(): SessionRefreshes? =
