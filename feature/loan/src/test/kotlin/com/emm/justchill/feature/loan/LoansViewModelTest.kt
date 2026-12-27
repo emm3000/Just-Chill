@@ -7,11 +7,12 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.loan.PersonBalanceUi
 import com.emm.justchill.core.presentation.loan.PersonRemainingTone
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.failedRead
+import com.emm.justchill.core.testing.readThatFailsAfter
+import com.emm.justchill.core.testing.unfinishedRead
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -184,15 +185,5 @@ class LoansViewModelTest {
         val effects: MutableList<LoansEffect> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.collect { effects += it } }
         return effects
-    }
-
-    private fun unfinishedRead(): Flow<Nothing> = flow { awaitCancellation() }
-
-    private fun failedRead(): Flow<Nothing> =
-        flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
-
-    private fun <T> readThatFailsAfter(first: T): Flow<T> = flow {
-        emit(first)
-        throw DomainException.DatabaseReadError(RuntimeException("disk I/O error"))
     }
 }

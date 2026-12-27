@@ -6,9 +6,8 @@ import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.failedRead
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 internal class UnreadablePersonLoanRepository : LoanRepository {
@@ -25,7 +24,4 @@ internal class UnreadablePersonLoanRepository : LoanRepository {
     override suspend fun update(loan: Loan): Unit = error("Nothing is lent in this test")
 
     override suspend fun delete(loanId: LoanId): Unit = error("Nothing is lent in this test")
-
-    private fun failedRead(): Flow<Nothing> =
-        flow { throw DomainException.DatabaseReadError(IllegalStateException("disk I/O error")) }
 }
