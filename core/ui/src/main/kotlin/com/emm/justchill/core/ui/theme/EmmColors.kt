@@ -33,9 +33,6 @@ data class EmmColors(
     val graphite: TagHue,
 )
 
-@Immutable
-data class TagHue(val ground: Color, val ink: Color)
-
 internal val emmLightColors: EmmColors = EmmColors(
     bg = Color(0xFFFFFFFF),
     surface1 = Color(0xFFF4F3F1),
