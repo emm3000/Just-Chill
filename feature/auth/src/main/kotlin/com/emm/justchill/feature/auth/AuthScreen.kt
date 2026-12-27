@@ -10,6 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.AutofillManager
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.presentation.error.toUserMessage
@@ -35,7 +37,13 @@ fun AuthScreen(
     val currentOnBack: () -> Unit by rememberUpdatedState(onBack)
     val currentOnOpenEmailApp: () -> Unit by rememberUpdatedState(onOpenEmailApp)
 
-    BackHandler(enabled = state is AuthUiState.CheckEmail) { vm.onIntent(AuthIntent.Back) }
+    val autofillManager: AutofillManager? = LocalAutofillManager.current
+    val goBackSavingNoPassword: () -> Unit = {
+        if (state is AuthUiState.Form) autofillManager?.cancel()
+        vm.onIntent(AuthIntent.Back)
+    }
+
+    BackHandler(enabled = state.handlesSystemBack, onBack = goBackSavingNoPassword)
 
     EffectsWhenResumed(vm.effect) { effect ->
         when (effect) {
@@ -64,6 +72,7 @@ fun AuthScreen(
     AuthContent(
         state = state,
         onIntent = vm::onIntent,
+        onBack = goBackSavingNoPassword,
         snackbarHostState = snackbarHostState,
         showGoogleSignIn = showGoogleSignIn,
     )
@@ -73,6 +82,7 @@ fun AuthScreen(
 private fun AuthContent(
     state: AuthUiState,
     onIntent: (AuthIntent) -> Unit,
+    onBack: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     showGoogleSignIn: Boolean = true,
 ) {
@@ -85,7 +95,7 @@ private fun AuthContent(
     ) {
         JcTopBar(
             title = state.title,
-            left = { BackBtn(onClick = { onIntent(AuthIntent.Back) }) },
+            left = { BackBtn(onClick = onBack) },
         )
 
         when (state) {
@@ -108,6 +118,12 @@ private fun AuthContent(
         }
     }
 }
+
+private val AuthUiState.handlesSystemBack: Boolean
+    get() = when (this) {
+        is AuthUiState.Form -> password.isNotEmpty()
+        is AuthUiState.CheckEmail -> true
+    }
 
 @Preview
 @Composable
