@@ -48,6 +48,12 @@ fun AccountsScreen(
         item { AccountsHeader(state = state, addAccount = addAccount) }
 
         when {
+            state.isUnreadable -> item {
+                UnreadAccountsCallout(
+                    unread = if (state.loans.isUnreadable) "tus cuentas ni tus préstamos" else "tus cuentas",
+                )
+            }
+
             !state.isLoaded -> Unit
 
             state.accounts.isEmpty() -> item { AccountsEmptyState(onCreate = addAccount) }
@@ -67,6 +73,10 @@ fun AccountsScreen(
 
         if (state.isLoaded || state.hasReadFailed) {
             item { LoansSection(loans = state.loans, onClick = navigateToLoans) }
+        }
+
+        if (state.isLoaded && state.loans.isUnreadable) {
+            item { UnreadAccountsCallout(unread = "tus préstamos") }
         }
     }
 

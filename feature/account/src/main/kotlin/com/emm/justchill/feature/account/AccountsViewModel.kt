@@ -17,6 +17,7 @@ import com.emm.justchill.core.presentation.loan.owingNames
 import com.emm.justchill.core.presentation.loan.totalOwedFormatted
 import com.emm.justchill.core.presentation.loan.totalOwedIsPositive
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 class AccountsViewModel(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
-    loanRepository: LoanRepository,
+    private val loanRepository: LoanRepository,
     private val updateAccount: UpdateAccountUseCase,
     private val deleteAccount: DeleteAccountUseCase,
     todayFlow: TodayFlow,
@@ -53,50 +54,69 @@ class AccountsViewModel(
             }
         }
 
-    private val onDomainError: (DomainException) -> AccountsEffect = { error ->
-        AccountsEffect.ShowMessage(error.toUserMessage())
+    private var isShown: Boolean = true
+    private var monthRead: Job = readMonth()
+    private var loansRead: Job = readLoans()
+
+    private fun readMonth(): Job = monthSlices
+        .onEach { slice ->
+            updateState {
+                copy(
+                    month = slice.month,
+                    isLoaded = true,
+                    hasReadFailed = false,
+                    accounts = slice.accounts,
+                    monthSpent = slice.spent,
+                    monthIncome = slice.income,
+                    monthNet = slice.net,
+                    monthNetIsPositive = slice.netIsPositive,
+                )
+            }
+        }
+        .launchSafeIn(
+            onError = { error: DomainException ->
+                updateState { copy(hasReadFailed = true) }
+                readErrorIfShown(error)
+            },
+        )
+
+    private fun readLoans(): Job = loanRepository.balancesByPerson()
+        .onEach { balances ->
+            updateState {
+                copy(
+                    loans = LoansTotalUi(
+                        isLoaded = true,
+                        totalOwed = balances.totalOwedFormatted(),
+                        totalOwedIsPositive = balances.totalOwedIsPositive(),
+                        people = balances.owingNames(),
+                    ),
+                )
+            }
+        }
+        .launchSafeIn(
+            onError = { error: DomainException ->
+                updateState { copy(loans = loans.copy(hasReadFailed = true)) }
+                readErrorIfShown(error)
+            },
+        )
+
+    private fun readErrorIfShown(error: DomainException): AccountsEffect? =
+        if (isShown) AccountsEffect.ShowReadError(error.toUserMessage()) else null
+
+    private fun onScreenVisibilityChanged(isShown: Boolean) {
+        this.isShown = isShown
+        if (isShown) readAgainWhatFailed()
     }
 
-    init {
-        monthSlices
-            .onEach { slice ->
-                updateState {
-                    copy(
-                        month = slice.month,
-                        isLoaded = true,
-                        accounts = slice.accounts,
-                        monthSpent = slice.spent,
-                        monthIncome = slice.income,
-                        monthNet = slice.net,
-                        monthNetIsPositive = slice.netIsPositive,
-                    )
-                }
-            }
-            .launchSafeIn(
-                onError = { error: DomainException ->
-                    updateState { copy(hasReadFailed = true) }
-                    onDomainError(error)
-                },
-            )
-
-        loanRepository.balancesByPerson()
-            .onEach { balances ->
-                updateState {
-                    copy(
-                        loans = LoansTotalUi(
-                            isLoaded = true,
-                            totalOwed = balances.totalOwedFormatted(),
-                            totalOwedIsPositive = balances.totalOwedIsPositive(),
-                            people = balances.owingNames(),
-                        ),
-                    )
-                }
-            }
-            .launchSafeIn(onError = onDomainError)
+    private fun readAgainWhatFailed() {
+        if (currentState.hasReadFailed && !monthRead.isActive) monthRead = readMonth()
+        if (currentState.loans.hasReadFailed && !loansRead.isActive) loansRead = readLoans()
     }
 
     override fun onIntent(intent: AccountsIntent) {
         when (intent) {
+            is AccountsIntent.ScreenVisibilityChanged -> onScreenVisibilityChanged(intent.isShown)
+
             is AccountsIntent.OnEditClick -> updateState {
                 copy(pendingEdit = intent.account, editName = intent.account.name)
             }

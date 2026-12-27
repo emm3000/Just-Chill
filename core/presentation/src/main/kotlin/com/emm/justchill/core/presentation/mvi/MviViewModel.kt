@@ -41,7 +41,7 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(protected v
     protected fun launchSafe(onError: (DomainException) -> E?, block: suspend () -> Unit): Job =
         viewModelScope.launch { funnel(onError, block) }
 
-    protected fun <T> Flow<T>.launchSafeIn(onError: (DomainException) -> E): Job =
+    protected fun <T> Flow<T>.launchSafeIn(onError: (DomainException) -> E?): Job =
         viewModelScope.launch { funnel(onError) { retryUnlessCancelled().collect() } }
 
     private fun <T> Flow<T>.retryUnlessCancelled(): Flow<T> = retryWhen { cause, attempt ->

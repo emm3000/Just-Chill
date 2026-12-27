@@ -27,6 +27,8 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private const val RETURN_TO_THE_TAB: String = ": cambia de pestaña y vuelve para intentarlo de nuevo."
+
 @RunWith(RobolectricTestRunner::class)
 class AccountsScreenTest {
 
@@ -204,5 +206,45 @@ class AccountsScreenTest {
 
         composeRule.onNodeWithText("Te deben").assertTextEquals("Te deben", "+S/ 500.00", "1 persona · Carlos")
         composeRule.onNodeWithText("Aún sin cuentas").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page whose two parts failed names both in one sentence`() {
+        render(failedPage.copy(loans = LoansTotalUi(hasReadFailed = true)))
+
+        composeRule.onNodeWithText("No pudimos leer tus cuentas ni tus préstamos$RETURN_TO_THE_TAB").assertIsDisplayed()
+        composeRule.onAllNodesWithText("No pudimos leer", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `a month that could not be read blames only the accounts`() {
+        render(failedPage.copy(loans = LoansTotalUi(isLoaded = true)))
+
+        composeRule.onNodeWithText("No pudimos leer tus cuentas$RETURN_TO_THE_TAB").assertIsDisplayed()
+        composeRule.onAllNodesWithText("No pudimos leer", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `loans that could not be read are named beside a loaded month`() {
+        render(loadedPage.copy(loans = LoansTotalUi(hasReadFailed = true)))
+
+        composeRule.onNodeWithText("No pudimos leer tus préstamos$RETURN_TO_THE_TAB").assertIsDisplayed()
+        composeRule.onAllNodesWithText("No pudimos leer", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `a page still being read says nothing failed`() {
+        render(AccountsUiState(month = december, loans = LoansTotalUi(hasReadFailed = true)))
+
+        composeRule.onNodeWithText("Cuentas").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that kept its data never says it could not be read`() {
+        render(loadedPage.copy(hasReadFailed = true, loans = LoansTotalUi(isLoaded = true, hasReadFailed = true)))
+
+        composeRule.onNodeWithText("Por cuenta").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
     }
 }
