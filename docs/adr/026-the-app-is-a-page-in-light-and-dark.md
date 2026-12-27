@@ -20,31 +20,43 @@ illustration comes from Notion.
 ## Decision
 
 1. **Light and dark, following the phone.** No switch inside the app. Both
-   palettes live in `EmmColors.kt` and are the only place a value is written.
-   Light sits on white, dark on a warm near-black.
+   palettes live in `EmmColors.kt`. Two values are written elsewhere, each for a
+   reason: the window background in Android resources, which paints before the
+   first frame, and the cover's own colours, in the file that draws it. Light
+   sits on white, dark on a warm near-black.
 2. **The month is a page.** Movimientos opens with a drawn cover, the page icon,
    the Month as its title and three properties: Gastado, Entró, Neto. The title
    opens the month picker. The cover is one vector scene that ships with the
    app, by day in light and by night in dark; it scrolls away with the page.
-3. **A category is a tag.** Its name sits on a tinted ground in the hue the
-   category already stores. The tag replaces the 8dp dot everywhere. The stored
+3. **A category is a tag, and a Transaction is one line.** The category's name
+   sits on a tinted ground in the hue it already stores, and the tag replaces the
+   8dp dot everywhere. A row reads note, tag, amount. Without a note the tag
+   takes the note's place, so nothing is written twice. The account and the hour
+   leave the row: the account is on the movement when it opens, the hour is
+   stored and no longer drawn. The stored
    colour names already map to six hues, so no stored value changes.
 4. **One accent, two uses.** `accent` paints the page icon and the current month
    in a chart. A callout, one tinted block with an icon and a sentence, is the
-   only filled container.
+   only filled container: terracotta on Reporte, slate everywhere else. A person's
+   tile is slate, because a Person stores no colour.
 5. **One family.** Inter carries amounts too, with tabular figures. IBM Plex
    Mono leaves the app. Section headers are written in sentence case; the
    tracked capitals of `Eyebrow` go.
 6. **Editing is filling properties.** The pad and every form show the amount,
    the note, then one row per property: Tipo, Categoría, Cuenta, Fecha. Tipo
-   switches in place with one tap. The keypad of ADR 021 stays.
+   switches in place with one tap. The keypad of ADR 021 stays. The amount, the
+   keypad and the button never leave the screen; the note and the rows between
+   them scroll. A phone about 680dp tall or more shows everything at once. On
+   360x640dp with a three-button bar (568dp left) the fixed parts take 369dp and
+   the amount about 44dp, so the note, Tipo and Categoría are in view and Cuenta
+   and Fecha are one swipe away. Nothing measures the window.
 7. **Views come last.** Lista, Categorías and Días over the same Month. The strip
    that switches them ships with the second view, never before: a strip with one
    item says nothing.
 8. **What stays.** From ADR 017: no cards, no shadows, `success` as the only
    colour money wears, an expense never red, the month's spend named first. From
    ADR 021: the silent preselection from the top Frequent combo, one layout for
-   add and edit, the hero that gives way on short windows. From ADR 022:
+   add and edit, the hero that gives way first on short windows. From ADR 022:
    Movimientos as home, the five-slot bar, the pad as a pushed screen.
 
 Execution is waves over trunk, each a reviewed pull request that leaves the app
@@ -79,5 +91,10 @@ both looks. That is accepted; a long branch is not.
   and breaks down at the owner's 23 categories.
 - **En palabras**, the month told in sentences. It makes amounts hard to compare
   and needs a phrase parser.
+- **Account and hour under the note**, as today's row has them. It keeps two
+  facts in view and doubles the height of every row; the owner chose the canvas
+  with one line.
+- **Pairs of properties on short windows**, so the pad never scrolls. It is the
+  second arrangement ADR 021 removed, and pairs clip at a large font.
 - **A cover the owner can change**, as Notion allows. It adds storage, a picker
   and a snapshot section for decoration.
