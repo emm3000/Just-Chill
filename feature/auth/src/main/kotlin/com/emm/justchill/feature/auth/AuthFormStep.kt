@@ -17,7 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.AutofillManager
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalAutofillManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +43,7 @@ internal fun AuthFormStep(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val autofillManager: AutofillManager? = LocalAutofillManager.current
+    val focusManager: FocusManager = LocalFocusManager.current
 
     Column(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -90,7 +93,10 @@ internal fun AuthFormStep(
                     AuthTextAction(
                         label = state.toggleLabel,
                         onClick = {
-                            autofillManager?.cancel()
+                            if (state.password.isEmpty()) {
+                                autofillManager?.cancel()
+                                focusManager.clearFocus()
+                            }
                             onIntent(AuthIntent.ToggleMode)
                         },
                     )
