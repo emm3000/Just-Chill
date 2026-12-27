@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
@@ -32,10 +33,9 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
 
     suspend fun follow(isInForeground: Flow<Boolean>): Unit = coroutineScope {
         var refusedRequests: Job? = null
-        isInForeground.onStart { emit(true) }.onEach(::stopAtOnceWhenLeaving).collectLatest { inForeground ->
+        isInForeground.onStart { emit(true) }.onEach(::moveAtOnce).conflate().collectLatest { inForeground ->
             refusedRequests?.cancel()
             if (inForeground) {
-                showLoadingUntilRefreshed()
                 refreshUnlessSent()
                 refusedRequests = launch { refreshForRefusedRequests() }
             } else {
@@ -45,9 +45,9 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
         refusedRequests?.cancel()
     }
 
-    private fun stopAtOnceWhenLeaving(inForeground: Boolean) {
+    private fun moveAtOnce(inForeground: Boolean) {
         refreshes.isInFront = inForeground
-        if (!inForeground) auth.stopAutoRefreshForCurrentSession()
+        if (inForeground) showLoadingUntilRefreshed() else auth.stopAutoRefreshForCurrentSession()
     }
 
     private suspend fun refreshForRefusedRequests(): Unit = refreshes.requests.collect {
