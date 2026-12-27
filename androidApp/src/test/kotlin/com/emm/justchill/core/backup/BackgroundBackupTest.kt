@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.emm.justchill.core.SupabaseConfig
 import com.emm.justchill.core.backup.auth.DefaultAuthRepository
+import com.emm.justchill.core.backup.auth.sessionEnds
 import com.emm.justchill.core.di.provideSupabaseClient
 import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
@@ -60,6 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -111,6 +113,7 @@ class BackgroundBackupTest {
     private val sessions = MemorySessionManager()
     private val server = FakeSupabase()
     private val metadata = RecordingBackupMetadataStore(DefaultBackupMetadataStore(MapSettings()))
+    private val exportEnd: CompletableDeferred<Unit> = CompletableDeferred()
     private val client: SupabaseClient by lazy {
         provideSupabaseClient(
             config = SupabaseConfig(url = "https://project.supabase.co", anonKey = "test-anon-key"),
@@ -134,6 +137,7 @@ class BackgroundBackupTest {
 
     @After
     fun tearDown() {
+        exportEnd.complete(Unit)
         runBlocking {
             scope.coroutineContext.job.cancelAndJoin()
             client.auth.authScope.coroutineContext.job.cancelAndJoin()
@@ -320,6 +324,168 @@ class BackgroundBackupTest {
         assertEquals(emptySet(), server.objects.keys.toSet())
     }
 
+    @Test
+    fun `signing out ends the upload in progress and keeps the last good backup`() = runBlocking {
+        server.objects += LAST_GOOD_BACKUP
+        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+
+        DefaultAuthRepository(client).signOut()
+        server.uploadGate.complete(Unit)
+        orchestrator.awaitIdle()
+
+        assertEquals(LAST_GOOD_BACKUP.keys, server.objects.keys.toSet())
+    }
+
+    @Test
+    fun `deleting the account ends the upload in progress`() = runBlocking {
+        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+
+        DefaultAuthRepository(client).deleteAccount()
+        server.uploadGate.complete(Unit)
+        orchestrator.awaitIdle()
+
+        assertEquals(emptySet(), server.objects.keys.toSet())
+    }
+
+    @Test
+    fun `an upload cut before its manifest never marks a backup as done`() = runBlocking {
+        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress(gatedKeySuffix = ".manifest.json")
+
+        DefaultAuthRepository(client).signOut()
+        server.uploadGate.complete(Unit)
+        orchestrator.awaitIdle()
+
+        assertEquals(null, metadata.lastSuccessfulBackupAt(USER_ID))
+        assertEquals(setOf(SNAPSHOT_KEY), server.objects.keys.toSet())
+    }
+
+    @Test
+    fun `signing out during a backup reports no failure, not even for a second request`() = runBlocking {
+        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+        val events: MutableList<BackupEvent> = CopyOnWriteArrayList()
+        val succeeded: CompletableDeferred<Unit> = CompletableDeferred()
+        scope.launch(Dispatchers.Unconfined) {
+            orchestrator.events.collect {
+                events += it
+                if (it == BackupEvent.Succeeded) succeeded.complete(Unit)
+            }
+        }
+        orchestrator.requestBackup(manual = true)
+        val repository = DefaultAuthRepository(client)
+
+        repository.signOut()
+        server.uploadGate.complete(Unit)
+        withTimeout(DEADLOCK_GUARD) { orchestrator.health.first { !it.canUploadToDestination } }
+        orchestrator.awaitIdle()
+        repository.signIn("user@example.com", "password")
+        withTimeout(DEADLOCK_GUARD) { orchestrator.health.first { it.canUploadToDestination } }
+        orchestrator.requestBackup(manual = true)
+        withTimeout(DEADLOCK_GUARD) { succeeded.await() }
+
+        assertEquals(listOf<BackupEvent>(BackupEvent.Succeeded), events)
+        assertEquals(emptyList(), metadata.failures)
+    }
+
+    @Test
+    fun `signing out does not wait for the backup to unwind`() = runBlocking {
+        val export = UncancellableExport(exportEnd)
+        val orchestrator: BackupOrchestrator = openAppDuring(export)
+
+        withTimeout(DEADLOCK_GUARD) { DefaultAuthRepository(client).signOut() }
+        val isStillUnwinding: Boolean = orchestrator.isBackingUp.value
+        exportEnd.complete(Unit)
+
+        assertEquals(true, isStillUnwinding)
+    }
+
+    @Test
+    fun `a backup that fails after the sign-out cut it reports no failure`() = runBlocking {
+        val export = UncancellableExport(exportEnd, failure = IllegalStateException("the database is closed"))
+        val orchestrator: BackupOrchestrator = openAppDuring(export)
+
+        withTimeout(DEADLOCK_GUARD) { DefaultAuthRepository(client).signOut() }
+        exportEnd.complete(Unit)
+        orchestrator.awaitIdle()
+
+        assertEquals(emptyList(), metadata.failures)
+    }
+
+    @Test
+    fun `a backup runs after a sign-out that was cancelled cut the last one`() = runBlocking {
+        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+        server.logoutGate = CompletableDeferred()
+        val signingOut: Job = scope.launch { DefaultAuthRepository(client).signOut() }
+        server.logoutStarted.await()
+        server.uploadGate.complete(Unit)
+        orchestrator.awaitIdle()
+
+        signingOut.cancelAndJoin()
+        val objectsAfterTheSignOut: Set<String> = server.objects.keys.toSet()
+        orchestrator.requestBackup(manual = true)
+
+        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
+        assertEquals(emptySet(), objectsAfterTheSignOut)
+    }
+
+    @Test
+    fun `the first backup of the next account runs after a switch cut the last one`() = runBlocking {
+        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+
+        orchestrator.switchAccount()
+        server.uploadGate.complete(Unit)
+        awaitRegistrations(SESSION_OBSERVERS + 2 * BACKUP_OBSERVERS)
+        moveAppTo(Lifecycle.Event.ON_START)
+        moveAppTo(Lifecycle.Event.ON_STOP)
+
+        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
+        assertEquals(setOf(OTHER_USER_ID), server.objects.keys.map { it.substringBefore('/') }.toSet())
+    }
+
+    @Test
+    fun `the next account can ask for a backup while the last one is still unwinding`() = runBlocking {
+        val export = UncancellableExport(exportEnd)
+        val orchestrator: BackupOrchestrator = openAppDuring(export)
+
+        orchestrator.switchAccount()
+        orchestrator.requestBackup(manual = true)
+        exportEnd.complete(Unit)
+
+        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
+        assertEquals(setOf(OTHER_USER_ID), server.objects.keys.map { it.substringBefore('/') }.toSet())
+    }
+
+    private suspend fun BackupOrchestrator.switchAccount() {
+        metadata.setDestinationDisclosed(OTHER_USER_ID, DISCLOSED_AT)
+        server.userSigningIn = OTHER_USER_ID
+        val repository = DefaultAuthRepository(client)
+        withTimeout(DEADLOCK_GUARD) {
+            repository.signOut()
+            health.first { !it.canUploadToDestination }
+            repository.signIn("other@example.com", "password")
+            health.first { it.canUploadToDestination }
+        }
+    }
+
+    private suspend fun openAppWithAnUploadInProgress(gatedKeySuffix: String = ".json"): BackupOrchestrator {
+        val orchestrator: BackupOrchestrator = openApp(FakeSnapshotLedger())
+        server.uploadGate = CompletableDeferred()
+        server.gatedKeySuffix = gatedKeySuffix
+        orchestrator.requestBackup(manual = true)
+        withTimeout(DEADLOCK_GUARD) { server.uploadStarted.await() }
+        return orchestrator
+    }
+
+    private suspend fun openAppDuring(export: UncancellableExport): BackupOrchestrator {
+        val orchestrator: BackupOrchestrator = openApp(FakeSnapshotLedger(onExport = export::run))
+        orchestrator.requestBackup(manual = true)
+        withTimeout(DEADLOCK_GUARD) { export.started.await() }
+        return orchestrator
+    }
+
+    private suspend fun BackupOrchestrator.awaitIdle() {
+        withTimeout(DEADLOCK_GUARD) { isBackingUp.first { !it } }
+    }
+
     private suspend fun signInWithNoUploadToRefreshTheToken() {
         sessions.saveSession(session())
         client.auth.awaitInitialization()
@@ -387,6 +553,7 @@ class BackgroundBackupTest {
             metadata = metadata,
             remoteWriteMutex = RemoteWriteMutex(),
             getSessionStatus = GetSessionStatusUseCase(DefaultAuthRepository(client)),
+            sessionEnds = client.sessionEnds(),
             appVersion = "2.4.0",
             clock = FixedClock,
             timeZone = TimeZone.UTC,
@@ -419,6 +586,11 @@ class BackgroundBackupTest {
 }
 
 private const val USER_ID = "5f1a2b3c-0000-4000-8000-000000000001"
+private const val OTHER_USER_ID: String = "5f1a2b3c-0000-4000-8000-000000000002"
+private val LAST_GOOD_BACKUP: Map<String, ByteArray> = mapOf(
+    "$USER_ID/backup-v4-2026-08-13T12-00-00Z.json" to byteArrayOf(1),
+    "$USER_ID/backup-v4-2026-08-13T12-00-00Z.json.manifest.json" to byteArrayOf(2),
+)
 private const val SNAPSHOT_KEY = "$USER_ID/backup-v4-2026-08-14T12-00-00Z.json"
 private val NOW: Instant = Instant.parse("2026-08-14T12:00:00Z")
 private val CHANGED_AT: Long = Instant.parse("2026-08-14T10:00:00Z").toEpochMilliseconds()
@@ -435,9 +607,11 @@ private const val RATE_LIMITED: String =
 private const val REFRESH_TOKEN_NOT_FOUND: String =
     """{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"}"""
 private const val REFRESHED_TOKEN = "refreshed-access-token"
-private const val REFRESHED_SESSION =
+private val REFRESHED_SESSION: String = sessionOf(USER_ID)
+
+private fun sessionOf(userId: String): String =
     """{"access_token":"$REFRESHED_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
-        """"token_type":"bearer","user":{"id":"$USER_ID","aud":"authenticated"}}"""
+        """"token_type":"bearer","user":{"id":"$userId","aud":"authenticated"}}"""
 
 private class AndroidLikeMain :
     MainCoroutineDispatcher(),
@@ -481,6 +655,17 @@ private object NothingToPrune : BackupPruner {
         BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
 }
 
+private class UncancellableExport(private val end: CompletableDeferred<Unit>, private val failure: Exception? = null) {
+
+    val started: CompletableDeferred<Unit> = CompletableDeferred()
+
+    suspend fun run() {
+        started.complete(Unit)
+        withContext(NonCancellable) { end.await() }
+        if (failure != null) throw failure
+    }
+}
+
 private class FakeSnapshotLedger(private val onExport: suspend () -> Unit = {}) : BackupRepository {
 
     val exports: MutableStateFlow<Int> = MutableStateFlow(0)
@@ -514,11 +699,36 @@ private class FakeSupabase {
     @Volatile
     var refreshRefusal: RefreshRefusal? = null
 
+    @Volatile
+    var logoutGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+
+    val logoutStarted: CompletableDeferred<Unit> = CompletableDeferred()
+
+    @Volatile
+    var uploadGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+
+    @Volatile
+    var gatedKeySuffix: String = ".json"
+
+    @Volatile
+    var userSigningIn: String = USER_ID
+
+    val uploadStarted: CompletableDeferred<Unit> = CompletableDeferred()
+
     suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         if (!isReachable) throw IOException("network is unreachable")
         val path: String = request.url.encodedPath
         val key: String = path.substringAfter("/backups/", missingDelimiterValue = "")
         return when {
+            request.url.parameters["grant_type"] == "password" ->
+                respond(sessionOf(userSigningIn), headers = headersOf(HttpHeaders.ContentType, "application/json"))
+
+            path == "/auth/v1/logout" -> {
+                logoutStarted.complete(Unit)
+                logoutGate.await()
+                respondOk()
+            }
+
             path == "/auth/v1/token" -> {
                 refreshGate.await()
                 val refusal: RefreshRefusal? = refreshRefusal
@@ -534,6 +744,7 @@ private class FakeSupabase {
             request.method == HttpMethod.Get -> respond(objects.getValue(key))
 
             else -> {
+                if (key.endsWith(gatedKeySuffix)) awaitUploadGate()
                 objects[key] = request.body.toByteArray()
                 respond(
                     """{"Id":"object-id","Key":"backups/$key"}""",
@@ -541,6 +752,11 @@ private class FakeSupabase {
                 )
             }
         }
+    }
+
+    private suspend fun awaitUploadGate() {
+        if (!uploadGate.isCompleted) uploadStarted.complete(Unit)
+        uploadGate.await()
     }
 }
 

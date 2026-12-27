@@ -4,6 +4,7 @@ import com.emm.justchill.core.backup.BackupDisclosureSignal
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
 import com.emm.justchill.core.backup.LocalExportHistory
+import com.emm.justchill.core.backup.auth.sessionEnds
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
@@ -12,6 +13,7 @@ import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
 import com.emm.justchill.core.lifecycle.backgroundEvents
 import com.emm.justchill.core.lifecycle.resumeEvents
+import io.github.jan.supabase.SupabaseClient
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
@@ -39,6 +41,7 @@ val backupModule: Module = module {
             metadata = get(),
             remoteWriteMutex = get(),
             getSessionStatus = get(),
+            sessionEnds = get<SupabaseClient>().sessionEnds(),
             appVersion = get(named("appVersion")),
             clock = get(),
             timeZone = get(),
