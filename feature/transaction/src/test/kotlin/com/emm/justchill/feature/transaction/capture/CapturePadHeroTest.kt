@@ -23,7 +23,7 @@ class CapturePadHeroTest(private val width: Int, private val height: Int) {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `the hero has room for a full-size Plex Mono line at the default font scale`() {
+    fun `the hero has room for a full-size Inter line at the default font scale`() {
         var heroFontSize: Dp = 0.dp
         composeRule.showPad(width, height, fontScale = 1f) { amountHero, density ->
             heroFontSize = with(density) { amountHero.fontSize.toDp() }

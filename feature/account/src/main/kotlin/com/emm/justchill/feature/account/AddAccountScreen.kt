@@ -171,13 +171,13 @@ private fun Section(eyebrow: String, content: @Composable () -> Unit) {
 private data class Shortcut(val label: String, val type: AccountType, val dotPicker: (EmmColors) -> Color)
 
 private val PERUVIAN_SHORTCUTS: List<Shortcut> = listOf(
-    Shortcut("Yape", AccountType.Wallet) { it.catMauve },
-    Shortcut("Plin", AccountType.Wallet) { it.catSage },
-    Shortcut("BCP", AccountType.Bank) { it.catSlate },
-    Shortcut("BBVA", AccountType.Bank) { it.catTerracotta },
-    Shortcut("Interbank", AccountType.Bank) { it.catOchre },
-    Shortcut("Scotiabank", AccountType.Bank) { it.catMauve },
-    Shortcut("Efectivo", AccountType.Cash) { it.catOchre },
+    Shortcut("Yape", AccountType.Wallet) { it.mauve.ink },
+    Shortcut("Plin", AccountType.Wallet) { it.sage.ink },
+    Shortcut("BCP", AccountType.Bank) { it.slate.ink },
+    Shortcut("BBVA", AccountType.Bank) { it.terracotta.ink },
+    Shortcut("Interbank", AccountType.Bank) { it.ochre.ink },
+    Shortcut("Scotiabank", AccountType.Bank) { it.mauve.ink },
+    Shortcut("Efectivo", AccountType.Cash) { it.ochre.ink },
 )
 
 @Composable

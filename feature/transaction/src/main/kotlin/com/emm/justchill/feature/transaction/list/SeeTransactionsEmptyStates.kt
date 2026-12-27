@@ -62,9 +62,9 @@ internal fun EmptyNoTransactionsAtAll(modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(EmptyGlyphTileSize)
-                .clip(radii.rXL)
+                .clip(radii.rS)
                 .background(colors.surface1)
-                .border(spacing.hairline, colors.border, radii.rXL),
+                .border(spacing.hairline, colors.border, radii.rS),
         ) {
             Icon(
                 imageVector = Icons.Outlined.Receipt,

@@ -56,7 +56,7 @@ fun FilledCta(
         modifier = modifier
             .fillMaxWidth()
             .height(CtaHeight)
-            .clip(radii.rL)
+            .clip(radii.rS)
             .background(bgColor)
             .indication(interactionSource, ripple(color = fgColor))
             .clickable(

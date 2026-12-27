@@ -13,12 +13,12 @@ class CategoryColorAliasTest {
     private val colors: EmmColors = emmDarkColors
 
     private val categoryTokens: Set<Color> = setOf(
-        colors.catSlate,
-        colors.catSage,
-        colors.catTerracotta,
-        colors.catMauve,
-        colors.catOchre,
-        colors.catGraphite,
+        colors.slate.ink,
+        colors.sage.ink,
+        colors.terracotta.ink,
+        colors.mauve.ink,
+        colors.ochre.ink,
+        colors.graphite.ink,
     )
 
     @Test
@@ -48,15 +48,15 @@ class CategoryColorAliasTest {
 
     @Test
     fun `resolves the legacy ids to the token they alias`() {
-        assertEquals(colors.catOchre, colors.resolvedColor("yellow"))
-        assertEquals(colors.catSage, colors.resolvedColor("teal"))
-        assertEquals(colors.catMauve, colors.resolvedColor("pink"))
-        assertEquals(colors.catTerracotta, colors.resolvedColor("brown"))
+        assertEquals(colors.ochre.ink, colors.resolvedColor("yellow"))
+        assertEquals(colors.sage.ink, colors.resolvedColor("teal"))
+        assertEquals(colors.mauve.ink, colors.resolvedColor("pink"))
+        assertEquals(colors.terracotta.ink, colors.resolvedColor("brown"))
     }
 
     @Test
     fun `falls back to graphite for an unknown or missing id`() {
-        assertEquals(colors.catGraphite, colors.resolvedColor("chartreuse"))
-        assertEquals(colors.catGraphite, colors.resolvedColor(null))
+        assertEquals(colors.graphite.ink, colors.resolvedColor("chartreuse"))
+        assertEquals(colors.graphite.ink, colors.resolvedColor(null))
     }
 }

@@ -191,7 +191,7 @@ private fun CategoryRow(row: CategoryRowUi, onClick: () -> Unit) {
                 color = colors.textPrimary,
             )
         }
-        MovementMeta(label = row.movementCountLabel, muted = false)
+        MovementMeta(label = row.movementCountLabel)
         Spacer(Modifier.size(spacing.s1))
         ChevronTrailing()
     }
@@ -216,7 +216,7 @@ private fun UncategorizedRow(countLabel: String) {
             horizontalArrangement = Arrangement.spacedBy(spacing.s2),
             modifier = Modifier.weight(1f),
         ) {
-            CategoryDot(color = colors.catGraphite)
+            CategoryDot(color = colors.graphite.ink)
             Text(
                 text = "Sin categoría",
                 style = type.titleM,
@@ -224,20 +224,20 @@ private fun UncategorizedRow(countLabel: String) {
                 color = colors.textTertiary,
             )
         }
-        MovementMeta(label = countLabel, muted = true)
+        MovementMeta(label = countLabel)
         Spacer(Modifier.size(spacing.s1))
         ChevronTrailing(enabled = false)
     }
 }
 
 @Composable
-private fun MovementMeta(label: String, muted: Boolean) {
+private fun MovementMeta(label: String) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
     Text(
         text = label,
         style = type.labelM,
-        color = if (muted) colors.textDisabled else colors.textTertiary,
+        color = colors.textTertiary,
     )
 }
 

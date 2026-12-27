@@ -111,7 +111,7 @@ fun VerticalBarChart(items: List<MonthlyBarItem>, modifier: Modifier = Modifier)
 
                     if (incomeHeightPx > 0f) {
                         drawRoundRect(
-                            color = colors.catSage,
+                            color = colors.sage.ink,
                             topLeft = Offset(groupLeft, chartHeightPx - incomeHeightPx),
                             size = Size(barWidthPx, incomeHeightPx),
                             cornerRadius = CornerRadius(radiusPx, radiusPx),
@@ -121,7 +121,7 @@ fun VerticalBarChart(items: List<MonthlyBarItem>, modifier: Modifier = Modifier)
                     val expenseLeft = groupLeft + barWidthPx + barGapPx
                     if (expenseHeightPx > 0f) {
                         drawRoundRect(
-                            color = colors.catTerracotta,
+                            color = colors.terracotta.ink,
                             topLeft = Offset(expenseLeft, chartHeightPx - expenseHeightPx),
                             size = Size(barWidthPx, expenseHeightPx),
                             cornerRadius = CornerRadius(radiusPx, radiusPx),
@@ -184,8 +184,8 @@ fun EntroVsSalioCard(
                 horizontalArrangement = Arrangement.spacedBy(spacing.s3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LegendDot(color = colors.catSage, label = "Entró")
-                LegendDot(color = colors.catTerracotta, label = "Salió")
+                LegendDot(color = colors.sage.ink, label = "Entró")
+                LegendDot(color = colors.terracotta.ink, label = "Salió")
             }
         }
 

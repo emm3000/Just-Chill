@@ -58,9 +58,9 @@ private fun CategoryDotPreview() {
                 .background(colors.bg)
                 .padding(spacing.s4),
         ) {
-            CategoryDot(color = colors.catSage)
-            CategoryDot(color = colors.catOchre)
-            CategoryDot(color = colors.catGraphite)
+            CategoryDot(color = colors.sage.ink)
+            CategoryDot(color = colors.ochre.ink)
+            CategoryDot(color = colors.graphite.ink)
         }
     }
 }

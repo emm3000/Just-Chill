@@ -59,9 +59,9 @@ fun EmmDialog(
             modifier = modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .clip(radii.rXL)
+                .clip(radii.rM)
                 .background(colors.bg)
-                .border(width = spacing.hairline, color = colors.border, shape = radii.rXL)
+                .border(width = spacing.hairline, color = colors.border, shape = radii.rM)
                 .padding(spacing.s5),
         ) {
             Text(text = title, style = type.titleM, color = colors.textPrimary)

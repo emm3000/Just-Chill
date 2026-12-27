@@ -1,8 +1,9 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.JustChill" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:navigationBarColor">#FFF5FAFB</item>
+<resources>
+    <style name="Theme.JustChill" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@color/window_background</item>
+        <item name="android:navigationBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_bars</item>
     </style>
-
-    <style name="Theme.JustChill" parent="Base.Theme.JustChill" />
 </resources>

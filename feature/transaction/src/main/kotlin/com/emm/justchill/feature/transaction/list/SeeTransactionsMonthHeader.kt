@@ -43,7 +43,7 @@ import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.core.ui.theme.PlexMonoFontFamily
+import com.emm.justchill.core.ui.theme.TABULAR_FIGURES
 
 @Composable
 internal fun MonthHeader(
@@ -146,7 +146,7 @@ private fun SecondaryAmount(label: String, value: String, tone: AmountTone = Amo
     Text(
         text = buildAnnotatedString {
             append("$label ")
-            withStyle(SpanStyle(fontFamily = PlexMonoFontFamily, color = valueColor)) {
+            withStyle(SpanStyle(fontFeatureSettings = TABULAR_FIGURES, color = valueColor)) {
                 append(value)
             }
         },

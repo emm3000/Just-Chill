@@ -78,7 +78,7 @@ fun StickyCTA(
                 .padding(horizontal = spacing.s4)
                 .padding(top = spacing.s3, bottom = spacing.s4)
                 .height(CtaHeight)
-                .clip(radii.rL)
+                .clip(radii.rS)
                 .background(bgColor)
                 .indication(interactionSource, ripple(color = fgColor))
                 .clickable(

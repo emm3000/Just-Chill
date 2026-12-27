@@ -292,7 +292,7 @@ private fun TypeSegCell(label: String, selected: Boolean, onClick: () -> Unit, m
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val radii: EmmRadii = LocalEmmRadii.current
     val type: EmmType = LocalEmmType.current
-    val shape: Shape = radii.rXS
+    val shape: Shape = radii.rS
     val bg: Color = if (selected) colors.surface3 else Color.Transparent
     val fg: Color = if (selected) colors.textPrimary else colors.textSecondary
 

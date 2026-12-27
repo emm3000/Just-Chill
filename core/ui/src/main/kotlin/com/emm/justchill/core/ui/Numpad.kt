@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,10 +27,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.emm.justchill.core.ui.atoms.CtaHeight
 import com.emm.justchill.core.ui.theme.EmmSpacing
+import com.emm.justchill.core.ui.theme.InterFontFamily
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.core.ui.theme.PlexMonoFontFamily
+import com.emm.justchill.core.ui.theme.TABULAR_FIGURES
 
 @Composable
 fun Numpad(onDigit: (Char) -> Unit, onDoubleZero: () -> Unit, onBackspace: () -> Unit, modifier: Modifier = Modifier) {
@@ -100,7 +102,8 @@ private fun KeyGlyph(text: String, color: Color) {
         text = text,
         fontSize = KEY_GLYPH_FONT_SIZE,
         fontWeight = FontWeight.W500,
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = TABULAR_FIGURES),
         color = color,
         letterSpacing = (-0.44).sp,
     )

@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.transaction.capture
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -100,9 +98,7 @@ private fun TransactionSummaryRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clip(radii.rL)
-            .background(colors.surface2)
-            .border(width = spacing.hairline, color = colors.border, shape = radii.rL)
+            .border(width = spacing.hairline, color = colors.border, shape = radii.rS)
             .padding(horizontal = spacing.s3, vertical = spacing.s3),
     ) {
         if (categoryColor != null) {
@@ -151,7 +147,7 @@ private fun DeleteTransactionDialogPreview() {
             amountCents = "8540",
             accountName = "Yape",
             categoryName = "Comida",
-            categoryColor = colors.catTerracotta,
+            categoryColor = colors.terracotta.ink,
             onConfirm = {},
             onDismiss = {},
         )
@@ -169,7 +165,7 @@ private fun DeleteTransactionDialogOverflowPreview() {
             amountCents = "99999999",
             accountName = "Tarjeta de crédito BCP",
             categoryName = "Cuidado personal y salud",
-            categoryColor = colors.catTerracotta,
+            categoryColor = colors.terracotta.ink,
             onConfirm = {},
             onDismiss = {},
         )

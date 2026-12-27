@@ -91,10 +91,10 @@ private fun FrequentComboChipPreview() {
                 .background(colors.bg)
                 .padding(spacing.s4),
         ) {
-            FrequentComboChip(label = "Comida", dotColor = colors.catOchre, onClick = {})
+            FrequentComboChip(label = "Comida", dotColor = colors.ochre.ink, onClick = {})
             FrequentComboChip(
                 label = "Transporte",
-                dotColor = colors.catSlate,
+                dotColor = colors.slate.ink,
                 onClick = {},
                 active = true,
             )

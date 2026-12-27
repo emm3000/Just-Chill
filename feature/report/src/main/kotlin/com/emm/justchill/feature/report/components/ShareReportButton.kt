@@ -31,7 +31,7 @@ fun ShareReportButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalEmmColors.current
     val type = LocalEmmType.current
     val spacing = LocalEmmSpacing.current
-    val shape: RoundedCornerShape = LocalEmmRadii.current.rXS
+    val shape: RoundedCornerShape = LocalEmmRadii.current.rS
 
     Row(
         modifier = modifier

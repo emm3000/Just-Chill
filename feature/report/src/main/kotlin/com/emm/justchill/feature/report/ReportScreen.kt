@@ -389,7 +389,7 @@ private fun EmptyState(type: TransactionType, onAddTransaction: () -> Unit) {
             color = colors.textSecondary,
         )
         Spacer(Modifier.height(spacing.s4))
-        val ctaShape: RoundedCornerShape = LocalEmmRadii.current.rXS
+        val ctaShape: RoundedCornerShape = LocalEmmRadii.current.rS
         val interactionSource = remember { MutableInteractionSource() }
         Box(
             contentAlignment = Alignment.Center,
