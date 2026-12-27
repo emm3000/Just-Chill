@@ -91,7 +91,7 @@ internal fun AccountRow(row: AccountMonthUi, onEdit: () -> Unit, onDelete: () ->
                 caption = { Text(text = "este mes", style = type.labelM, color = colors.textTertiary) },
             )
 
-            EmmRowMenu(contentDescription = "Opciones de cuenta", onEdit = onEdit, onDelete = onDelete)
+            EmmRowMenu(contentDescription = "Opciones de ${row.account.name}", onEdit = onEdit, onDelete = onDelete)
         }
     }
 }

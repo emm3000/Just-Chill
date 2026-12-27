@@ -57,11 +57,13 @@ private fun MeasureScope.measureRow(slots: RowSlots, width: Int, gap: Int): Meas
     val whole: Constraints = Constraints(maxWidth = textsRoom)
     val amount: Placeable = slots.amount.measure(whole)
     val caption: Placeable? = slots.caption?.measure(whole)
+    val longestMetaWord: Int = slots.subtitle.minIntrinsicWidth(Constraints.Infinity)
     val placement: AmountPlacement = amountPlacement(
         titleWidth = slots.title.maxIntrinsicWidth(Constraints.Infinity),
         amountWidth = amount.width,
         gap = gap,
         room = textsRoom,
+        isMetaWhole = caption == null || longestMetaWord <= roomBeside(caption, textsRoom, gap),
     )
 
     return when (placement) {
