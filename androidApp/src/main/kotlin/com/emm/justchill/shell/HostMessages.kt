@@ -26,6 +26,7 @@ internal class UnreadMessage(
     val tone: EmmSnackbarTone,
     val isStillTrue: () -> Boolean,
     arrivalDepth: Int,
+    val isReadError: Boolean,
 ) {
     var depth: Int by mutableIntStateOf(arrivalDepth)
     var wasHeld: Boolean = false
@@ -42,13 +43,23 @@ internal class HostMessages(
         get() = tabStacks.currentStack.size
 
     fun show(text: String, tone: EmmSnackbarTone, isStillTrue: () -> Boolean = { true }) {
-        unread.removeAll { message -> message.text == text && message.tone == tone }
-        unread += UnreadMessage(text, tone, isStillTrue, arrivalDepth = currentDepth)
-        holdWhatIsCovered()
+        replaceEarlierCopy(UnreadMessage(text, tone, isStillTrue, arrivalDepth = currentDepth, isReadError = false))
     }
 
-    fun withdraw(text: String) {
-        unread.removeAll { message -> message.text == text }
+    fun showReadError(text: String) {
+        replaceEarlierCopy(
+            UnreadMessage(
+                text = text,
+                tone = EmmSnackbarTone.Error,
+                isStillTrue = { true },
+                arrivalDepth = currentDepth,
+                isReadError = true,
+            ),
+        )
+    }
+
+    fun withdrawReadError() {
+        unread.removeAll { message -> message.isReadError }
     }
 
     suspend fun showInTurn(): Unit = coroutineScope {
@@ -61,6 +72,14 @@ internal class HostMessages(
     private suspend fun showUntilRead(message: UnreadMessage) {
         if (!message.wasHeld || message.isStillTrue()) snackbarHostState.showEmmSnackbar(message.text, message.tone)
         unread -= message
+    }
+
+    private fun replaceEarlierCopy(arrival: UnreadMessage) {
+        unread.removeAll { message ->
+            message.text == arrival.text && message.tone == arrival.tone && message.isReadError == arrival.isReadError
+        }
+        unread += arrival
+        holdWhatIsCovered()
     }
 
     private fun holdWhatIsCovered() {

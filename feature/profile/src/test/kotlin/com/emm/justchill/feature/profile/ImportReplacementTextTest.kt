@@ -62,11 +62,38 @@ class ImportReplacementTextTest {
 
     @Test
     fun `shortening a name never cuts an emoji in two`() {
-        val cat = "\uD83D\uDC31"
+        val cat: String = "\uD83D\uDC31"
 
         assertEquals(
             "Esto va a borrar todo lo que tengas hoy y poner lo de «${cat.repeat(27)}…${cat.repeat(15)}.json».",
             importReplacementText(cat.repeat(60) + ".json"),
         )
+    }
+
+    @Test
+    fun `an emoji made of several joined ones is shown whole`() {
+        val family: String = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+
+        assertEquals(
+            "Esto va a borrar todo lo que tengas hoy y poner lo de «${family.repeat(27)}…${family.repeat(15)}.json».",
+            importReplacementText(family.repeat(60) + ".json"),
+        )
+    }
+
+    @Test
+    fun `shortening a name keeps an accent on its letter`() {
+        val letter: String = "e\u0301"
+
+        assertEquals(
+            "Esto va a borrar todo lo que tengas hoy y poner lo de «${letter.repeat(
+                27,
+            )}…${letter.repeat(15)}.json».",
+            importReplacementText(letter.repeat(60) + ".json"),
+        )
+    }
+
+    @Test
+    fun `a name of nothing but joiners counts as no name`() {
+        assertEquals(importReplacementText(null), importReplacementText("\u200D\u200D"))
     }
 }

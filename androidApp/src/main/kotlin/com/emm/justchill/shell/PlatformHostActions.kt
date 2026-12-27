@@ -63,12 +63,12 @@ internal suspend fun <D : Any> settleImportResult(
     read: (D) -> PickedBackup?,
     isLatestPick: () -> Boolean,
     onImport: (PickedBackup) -> Unit,
-    notify: suspend (String, EmmSnackbarTone) -> Unit,
+    showReadError: (String) -> Unit,
 ) {
     val backup: PickedBackup? = withContext(io) { runCatching { read(document) }.getOrNull() }
     if (!isLatestPick()) return
     if (backup == null) {
-        notify(ProfileMessage.ImportFailed.toText(), EmmSnackbarTone.Error)
+        showReadError(ProfileMessage.ImportFailed.toText())
         return
     }
     onImport(backup)
@@ -77,13 +77,15 @@ internal suspend fun <D : Any> settleImportResult(
 @Composable
 fun rememberPlatformHostActions(
     showMessage: (String, EmmSnackbarTone) -> Unit,
-    withdrawMessage: (String) -> Unit,
+    showReadError: (String) -> Unit,
+    withdrawReadError: () -> Unit,
     pickedBackup: ResultSlot<PickedBackup>,
     io: CoroutineDispatcher,
 ): PlatformHostActions {
     val context: Context = LocalContext.current
     val scope: CoroutineScope = rememberCoroutineScope()
     val currentShowMessage: (String, EmmSnackbarTone) -> Unit by rememberUpdatedState(showMessage)
+    val currentShowReadError: (String) -> Unit by rememberUpdatedState(showReadError)
 
     var pendingExport by retain { mutableStateOf<PendingExport?>(null) }
 
@@ -116,7 +118,7 @@ fun rememberPlatformHostActions(
     ) { uri ->
         if (uri != null) {
             pickedBackup.clear()
-            withdrawMessage(ProfileMessage.ImportFailed.toText())
+            withdrawReadError()
             unreadPick = ImportPick(uri)
         }
     }
@@ -129,7 +131,7 @@ fun rememberPlatformHostActions(
                 read = { document -> readBackup(context.contentResolver, document) },
                 isLatestPick = { unreadPick === pick },
                 onImport = pickedBackup::post,
-                notify = { message, tone -> currentShowMessage(message, tone) },
+                showReadError = { message -> currentShowReadError(message) },
             )
             if (unreadPick === pick) unreadPick = null
         }

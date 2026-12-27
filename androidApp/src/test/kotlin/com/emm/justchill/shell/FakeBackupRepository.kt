@@ -10,6 +10,8 @@ internal class FakeBackupRepository : BackupRepository {
 
     val imported: MutableList<String> = mutableListOf()
 
+    private var importing: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+
     private var export: CompletableDeferred<String> = CompletableDeferred()
 
     fun finishExport(json: String) {
@@ -20,6 +22,14 @@ internal class FakeBackupRepository : BackupRepository {
         export.completeExceptionally(cause)
     }
 
+    fun holdTheNextImport() {
+        importing = CompletableDeferred()
+    }
+
+    fun failImport(cause: Exception) {
+        importing.completeExceptionally(cause)
+    }
+
     override suspend fun exportToJson(exportedAt: Long, appVersion: String): String = try {
         export.await()
     } finally {
@@ -27,6 +37,7 @@ internal class FakeBackupRepository : BackupRepository {
     }
 
     override suspend fun importFromJson(json: String): ImportStats {
+        importing.await()
         imported += json
         return ImportStats(
             accounts = 0,
