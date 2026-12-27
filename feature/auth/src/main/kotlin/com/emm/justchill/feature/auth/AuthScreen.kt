@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,11 +26,11 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AuthScreen(
     onBack: () -> Unit,
-    snackbarHostState: SnackbarHostState,
     onOpenEmailApp: () -> Unit,
     showGoogleSignIn: Boolean = true,
     vm: AuthViewModel = koinViewModel(),
 ) {
+    val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
     val state: AuthUiState by vm.state.collectAsStateWithLifecycle()
     val currentOnBack: () -> Unit by rememberUpdatedState(onBack)
     val currentOnOpenEmailApp: () -> Unit by rememberUpdatedState(onOpenEmailApp)
@@ -63,12 +64,18 @@ fun AuthScreen(
     AuthContent(
         state = state,
         onIntent = vm::onIntent,
+        snackbarHostState = snackbarHostState,
         showGoogleSignIn = showGoogleSignIn,
     )
 }
 
 @Composable
-private fun AuthContent(state: AuthUiState, onIntent: (AuthIntent) -> Unit, showGoogleSignIn: Boolean = true) {
+private fun AuthContent(
+    state: AuthUiState,
+    onIntent: (AuthIntent) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    showGoogleSignIn: Boolean = true,
+) {
     val colors: EmmColors = LocalEmmColors.current
 
     Column(
@@ -86,14 +93,18 @@ private fun AuthContent(state: AuthUiState, onIntent: (AuthIntent) -> Unit, show
                 state = state,
                 onIntent = onIntent,
                 showGoogleSignIn = showGoogleSignIn,
+                snackbarHostState = snackbarHostState,
                 modifier = Modifier.weight(1f),
             )
 
-            is AuthUiState.CheckEmail -> CheckEmailStep(
-                state = state,
-                onIntent = onIntent,
-                modifier = Modifier.weight(1f),
-            )
+            is AuthUiState.CheckEmail -> {
+                CheckEmailStep(
+                    state = state,
+                    onIntent = onIntent,
+                    modifier = Modifier.weight(1f),
+                )
+                AuthSnackbarHost(hostState = snackbarHostState)
+            }
         }
     }
 }

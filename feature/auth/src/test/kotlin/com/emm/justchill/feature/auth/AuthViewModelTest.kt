@@ -10,10 +10,12 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.testing.MainDispatcherRule
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -547,6 +549,24 @@ class AuthViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { googleSignInLauncher.signIn(any()) }
+    }
+
+    @Test
+    fun `a submit asks for nothing while any request runs`() = runTest(testDispatcher) {
+        listOf(AuthIntent.Submit, AuthIntent.GoogleSignInClicked).forEach { running: AuthIntent ->
+            clearMocks(signIn, googleSignInLauncher)
+            coEvery { signIn.invoke(any(), any()) } coAnswers { awaitCancellation() }
+            coEvery { googleSignInLauncher.signIn(any()) } coAnswers { awaitCancellation() }
+            val vm: AuthViewModel = buildViewModel()
+            vm.onIntent(running)
+            runCurrent()
+            clearMocks(signIn, answers = false)
+
+            vm.onIntent(AuthIntent.Submit)
+            runCurrent()
+
+            coVerify(exactly = 0) { signIn.invoke(any(), any()) }
+        }
     }
 
     @Test

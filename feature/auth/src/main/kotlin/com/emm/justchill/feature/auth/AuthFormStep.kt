@@ -8,12 +8,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.AutofillManager
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.emm.justchill.core.ui.atoms.CtaInteraction
 import com.emm.justchill.core.ui.atoms.Hairline
@@ -30,9 +36,11 @@ internal fun AuthFormStep(
     state: AuthUiState.Form,
     onIntent: (AuthIntent) -> Unit,
     showGoogleSignIn: Boolean,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
+    val autofillManager: AutofillManager? = LocalAutofillManager.current
 
     Column(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -63,20 +71,34 @@ internal fun AuthFormStep(
                     value = state.email,
                     onValueChange = { onIntent(AuthIntent.EmailChanged(it)) },
                     placeholder = "hola@ejemplo.com",
-                    keyboardType = KeyboardType.Email,
+                    keyboardOptions = KeyboardOptions(
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
+                    ),
+                    autofillHint = state.mode.emailAutofillHint,
                     error = state.emailError,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.s2)) {
                     AuthPasswordField(
                         password = state.password,
                         onPasswordChange = { onIntent(AuthIntent.PasswordChanged(it)) },
+                        onSubmit = { onIntent(AuthIntent.Submit) },
+                        autofillHint = state.mode.passwordAutofillHint,
                         error = state.passwordError,
                     )
-                    AuthTextAction(label = state.toggleLabel, onClick = { onIntent(AuthIntent.ToggleMode) })
+                    AuthTextAction(
+                        label = state.toggleLabel,
+                        onClick = {
+                            autofillManager?.cancel()
+                            onIntent(AuthIntent.ToggleMode)
+                        },
+                    )
                 }
             }
         }
 
+        AuthSnackbarHost(hostState = snackbarHostState)
         StickyCTA(
             label = state.submitLabel,
             interaction = state.submitting.toCtaInteraction(busyWhen = Submitting.Email),
@@ -112,6 +134,18 @@ private fun GoogleSignIn(interaction: CtaInteraction, onClick: () -> Unit) {
         }
     }
 }
+
+private val AuthMode.emailAutofillHint: ContentType
+    get() = when (this) {
+        AuthMode.SignIn -> ContentType.Username
+        AuthMode.SignUp -> ContentType.NewUsername
+    }
+
+private val AuthMode.passwordAutofillHint: ContentType
+    get() = when (this) {
+        AuthMode.SignIn -> ContentType.Password
+        AuthMode.SignUp -> ContentType.NewPassword
+    }
 
 private fun Submitting.toCtaInteraction(busyWhen: Submitting): CtaInteraction = when (this) {
     Submitting.None -> CtaInteraction.Enabled

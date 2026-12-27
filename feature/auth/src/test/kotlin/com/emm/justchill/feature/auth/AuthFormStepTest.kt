@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.auth
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -85,6 +86,15 @@ class AuthFormStepTest {
         assertEquals(AuthIntent.ToggleMode, intents.single())
     }
 
+    @Test
+    fun `the Google button asks to sign in with Google`() {
+        renderForm(AuthUiState.Form())
+
+        composeRule.onNodeWithText("Continuar con Google").performScrollTo().performClick()
+
+        assertEquals(AuthIntent.GoogleSignInClicked, intents.single())
+    }
+
     private fun draws(text: String): SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text))
 
@@ -98,7 +108,12 @@ class AuthFormStepTest {
     @Composable
     private fun Form(state: AuthUiState.Form) {
         EmmTheme {
-            AuthFormStep(state = state, onIntent = { intent -> intents.add(intent) }, showGoogleSignIn = true)
+            AuthFormStep(
+                state = state,
+                onIntent = { intent -> intents.add(intent) },
+                showGoogleSignIn = true,
+                snackbarHostState = SnackbarHostState(),
+            )
         }
     }
 
