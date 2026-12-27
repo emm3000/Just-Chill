@@ -2,7 +2,6 @@ package com.emm.justchill.core.backup.auth
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
-import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.auth
@@ -20,10 +19,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -33,6 +30,7 @@ import org.junit.After
 import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -129,8 +127,11 @@ class LeavingDuringRefreshTest {
     fun `a refresh scheduled in the background is scheduled again on return`() = runTest(timeout = HANG_BOUND) {
         val sessions = MemorySessionManager()
         val client: SupabaseClient = opened(session(expiresAt = Clock.System.now() + 1.hours), sessions, offline)
+        pollUntil { client.auth.isAutoRefreshRunning }
+        client.awaitEndOfLoad()
         isInFront.value = false
-        react()
+        client.awaitAway()
+        client.awaitNoRefreshRunning()
         client.auth.importSession(session(expiresAt = Clock.System.now() + 1.hours))
 
         sessions.saveSession(session(expiresAt = Clock.System.now() + 5.minutes))
@@ -143,43 +144,76 @@ class LeavingDuringRefreshTest {
     fun `leaving while the stored session is still being read stops the scheduled refresh`() = runTest(
         timeout = HANG_BOUND,
     ) {
-        val isReadable: MutableStateFlow<Boolean> = MutableStateFlow(true)
+        val sessions = SlowSessionManager()
         val edges: MutableSharedFlow<Boolean> = MutableSharedFlow()
-        val auth: Auth = sessionClient(
-            SlowSessionManager(isReadable),
-        ) { awaitCancellation() }.also { clients += it }.auth
-        auth.sessionManager.saveSession(session(expiresAt = Clock.System.now() + 1.hours))
-        backgroundScope.launch { SessionAutoRefresh(auth, Clock.System).follow(edges) }
-        react()
-        isReadable.value = false
-        edges.emit(true)
-        react()
-        assertTrue(auth.isAutoRefreshRunning)
+        val client: SupabaseClient = openedWithScheduledRefresh(sessions, edges)
 
-        edges.emit(false)
-        react()
+        sessions.blockTheNextReadDuring {
+            edges.emit(true)
+            sessions.awaitBlockedRead()
+            assertTrue(client.auth.isAutoRefreshRunning)
+            edges.emit(false)
+            client.awaitNoRefreshRunning()
+        }
+    }
 
-        assertFalse(auth.isAutoRefreshRunning)
-        isReadable.value = true
+    @Test
+    fun `a return hides an expired session while the read of the leave is still going`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        val sessions = SlowSessionManager()
+        val edges: MutableSharedFlow<Boolean> = MutableSharedFlow()
+        val client: SupabaseClient = openedWithScheduledRefresh(sessions, edges)
+
+        sessions.blockTheNextReadDuring {
+            edges.emit(false)
+            sessions.awaitBlockedRead()
+            client.auth.setSessionStatus(
+                SessionStatus.Authenticated(session(expiresAt = Clock.System.now() - 1.hours)),
+            )
+            edges.emit(true)
+            client.auth.sessionStatus.first { it is SessionStatus.Initializing }
+        }
+    }
+
+    @Test
+    fun `a return hides an expired session while the load before the leave is still going`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        val sessions = SlowSessionManager()
+        val edges: MutableSharedFlow<Boolean> = MutableSharedFlow()
+        val client: SupabaseClient = openedWithScheduledRefresh(sessions, edges)
+
+        sessions.blockTheNextReadDuring {
+            edges.emit(true)
+            sessions.awaitBlockedRead()
+            edges.emit(false)
+            client.awaitAway()
+            client.auth.setSessionStatus(
+                SessionStatus.Authenticated(session(expiresAt = Clock.System.now() - 1.hours)),
+            )
+            edges.emit(true)
+            client.auth.sessionStatus.first { it is SessionStatus.Initializing }
+        }
     }
 
     @Test
     fun `a load that ends after the app left schedules no refresh`() = runTest(timeout = HANG_BOUND) {
-        val isReadable: MutableStateFlow<Boolean> = MutableStateFlow(true)
-        val sessions = SlowSessionManager(isReadable, blockedFrom = READ_OF_THE_LIBRARY)
+        val sessions = SlowSessionManager()
         val edges: MutableSharedFlow<Boolean> = MutableSharedFlow()
-        val auth: Auth = sessionClient(sessions) { awaitCancellation() }.also { clients += it }.auth
+        val client: SupabaseClient = sessionClient(sessions) { awaitCancellation() }.also { clients += it }
         sessions.saveSession(session(expiresAt = Clock.System.now() + 1.hours))
-        isReadable.value = false
-        backgroundScope.launch { SessionAutoRefresh(auth, Clock.System).follow(edges) }
-        sessions.reads.first { it == READ_OF_THE_LIBRARY }
 
-        backgroundScope.launch { edges.emit(false) }
-        react()
-        isReadable.value = true
-        react()
+        sessions.blockTheNextReadDuring(readsBefore = READS_BEFORE_THE_LIBRARY) {
+            backgroundScope.launch { SessionAutoRefresh(client.auth, Clock.System).follow(edges) }
+            sessions.awaitBlockedRead()
+            edges.subscriptionCount.first { it == 1 }
+            backgroundScope.launch { edges.emit(false) }
+            client.awaitAway()
+        }
+        client.awaitEndOfLoad()
 
-        assertFalse(auth.isAutoRefreshRunning)
+        assertFalse(client.auth.isAutoRefreshRunning)
     }
 
     @Test
@@ -268,24 +302,62 @@ class LeavingDuringRefreshTest {
 
     private suspend fun pause(duration: Duration): Unit = withContext(Dispatchers.Default) { delay(duration) }
 
-    private class SlowSessionManager(
-        private val isReadable: StateFlow<Boolean>,
-        private val blockedFrom: Int = 1,
-        private val stored: SessionManager = MemorySessionManager(),
-    ) : SessionManager by stored {
+    private suspend fun TestScope.openedWithScheduledRefresh(
+        sessions: SessionManager,
+        edges: MutableSharedFlow<Boolean>,
+    ): SupabaseClient {
+        val client: SupabaseClient = sessionClient(sessions) { awaitCancellation() }.also { clients += it }
+        sessions.saveSession(session(expiresAt = Clock.System.now() + 1.hours))
+        backgroundScope.launch { SessionAutoRefresh(client.auth, Clock.System).follow(edges) }
+        edges.subscriptionCount.first { it == 1 }
+        pollUntil { client.auth.isAutoRefreshRunning }
+        client.awaitEndOfLoad()
+        return client
+    }
 
-        val reads: MutableStateFlow<Int> = MutableStateFlow(0)
+    private suspend fun SupabaseClient.awaitEndOfLoad(): Unit = checkNotNull(sessionRefreshesOrNull()).hold { }
+
+    private suspend fun SupabaseClient.awaitAway(): Unit =
+        pollUntil { !checkNotNull(sessionRefreshesOrNull()).isInFront }
+
+    private suspend fun SupabaseClient.awaitNoRefreshRunning(): Unit = pollUntil { !auth.isAutoRefreshRunning }
+
+    private suspend fun pollUntil(isReached: () -> Boolean): Unit = withContext(Dispatchers.Default) {
+        while (!isReached()) delay(1.milliseconds)
+    }
+
+    private class SlowSessionManager(private val stored: SessionManager = MemorySessionManager()) :
+        SessionManager by stored {
+
+        private val readsUntilBlocked: AtomicInteger = AtomicInteger(-1)
+        private val isBlocked: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+        suspend fun awaitBlockedRead() {
+            isBlocked.first { it }
+        }
+
+        suspend fun blockTheNextReadDuring(readsBefore: Int = 0, block: suspend () -> Unit) {
+            readsUntilBlocked.set(readsBefore)
+            try {
+                block()
+            } finally {
+                readsUntilBlocked.set(-1)
+                isBlocked.value = false
+            }
+        }
 
         override suspend fun loadSession(): UserSession {
-            reads.update { it + 1 }
-            if (reads.value >= blockedFrom) runBlocking { isReadable.first { it } }
+            if (readsUntilBlocked.getAndUpdate { maxOf(it - 1, -1) } == 0) {
+                isBlocked.value = true
+                runBlocking { isBlocked.first { !it } }
+            }
             return stored.loadSession()
         }
     }
 
     private companion object {
 
-        const val READ_OF_THE_LIBRARY: Int = 3
+        const val READS_BEFORE_THE_LIBRARY: Int = 2
         const val EDGES: Int = 400
         const val MOST_MICROSECONDS: Int = 3_000
         const val ORDERS_SEED: Int = 795
