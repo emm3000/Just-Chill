@@ -3,10 +3,16 @@ package com.emm.justchill.feature.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import com.emm.justchill.core.ui.atoms.UnderlineTextField
@@ -22,9 +28,11 @@ internal fun AuthField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    keyboardType: KeyboardType,
+    keyboardOptions: KeyboardOptions,
+    autofillHint: ContentType,
     error: String?,
     modifier: Modifier = Modifier,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -33,12 +41,18 @@ internal fun AuthField(
             text = label,
             style = LocalEmmType.current.bodyM,
             color = LocalEmmColors.current.textSecondary,
+            modifier = Modifier.clearAndSetSemantics {},
         )
         UnderlineTextField(
             value = value,
             onValueChange = onValueChange,
+            modifier = Modifier.semantics {
+                contentDescription = label
+                contentType = autofillHint
+            },
             placeholder = placeholder,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             visualTransformation = visualTransformation,
             trailing = trailing,
             error = error,
@@ -60,7 +74,8 @@ private fun AuthFieldPreview() {
                 value = "hola@ejemplo",
                 onValueChange = {},
                 placeholder = "hola@ejemplo.com",
-                keyboardType = KeyboardType.Email,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                autofillHint = ContentType.EmailAddress,
                 error = "Revisa el correo — no parece válido",
             )
         }

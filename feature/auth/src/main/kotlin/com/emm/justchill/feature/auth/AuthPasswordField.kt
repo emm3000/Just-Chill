@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -16,8 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -32,6 +36,8 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 internal fun AuthPasswordField(
     password: String,
     onPasswordChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    autofillHint: ContentType,
     error: String?,
     modifier: Modifier = Modifier,
 ) {
@@ -42,7 +48,9 @@ internal fun AuthPasswordField(
         value = password,
         onValueChange = onPasswordChange,
         placeholder = "Mínimo 8 caracteres",
-        keyboardType = KeyboardType.Password,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+        autofillHint = autofillHint,
         error = error,
         modifier = modifier,
         visualTransformation = if (passwordVisibleUntilRecreated) {
@@ -88,7 +96,13 @@ private fun AuthPasswordFieldPreview() {
                 .background(LocalEmmColors.current.bg)
                 .padding(LocalEmmSpacing.current.s4),
         ) {
-            AuthPasswordField(password = "", onPasswordChange = {}, error = "Ingresa tu contraseña")
+            AuthPasswordField(
+                password = "",
+                onPasswordChange = {},
+                onSubmit = {},
+                autofillHint = ContentType.Password,
+                error = "Ingresa tu contraseña",
+            )
         }
     }
 }

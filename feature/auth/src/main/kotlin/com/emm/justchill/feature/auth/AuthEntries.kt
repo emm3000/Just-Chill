@@ -11,7 +11,6 @@ fun EntryProviderScope<NavKey>.authEntries(bindings: NavHostBindings) {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         AuthScreen(
             onBack = { nav.pop() },
-            snackbarHostState = bindings.snackbarHostState,
             onOpenEmailApp = bindings.platform.onOpenEmailApp,
             showGoogleSignIn = bindings.platform.showGoogleSignIn,
         )
