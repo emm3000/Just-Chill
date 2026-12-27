@@ -1,0 +1,92 @@
+package com.emm.justchill.feature.transaction.capture
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w1000dp-h1000dp-mdpi")
+class CapturePadNoteTest {
+
+    @get:Rule
+    val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private val intents: MutableList<AddTransactionIntent> = mutableListOf()
+
+    @Test
+    fun `the keypad makes room for the keyboard while a note is typed`() {
+        show(note = "Pan", isNoteFocused = true, isKeyboardOpen = true)
+
+        composeRule.onNodeWithText("7").assertDoesNotExist()
+        composeRule.onNodeWithText("Anotar gasto").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the keypad stays when the keyboard belongs to a sheet`() {
+        show(note = "Pan", isNoteFocused = false, isKeyboardOpen = true)
+
+        composeRule.onNodeWithText("7").assertExists()
+    }
+
+    @Test
+    fun `the keypad stays when the note is typed without an on-screen keyboard`() {
+        show(note = "Pan", isNoteFocused = true, isKeyboardOpen = false)
+
+        composeRule.onNodeWithText("7").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a tap on the note says it has the focus`() {
+        show(note = "", isNoteFocused = false, isKeyboardOpen = false)
+
+        composeRule.onNode(hasSetTextAction()).performClick()
+
+        assertEquals(AddTransactionIntent.OnNoteFocusChange(isFocused = true), intents.last())
+    }
+
+    @Test
+    fun `a note takes its 120th character`() {
+        show(note = "a".repeat(119), isNoteFocused = true, isKeyboardOpen = false)
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("b")
+
+        assertEquals(120, typedNotes().single().length)
+    }
+
+    @Test
+    fun `a note refuses a 121st character`() {
+        show(note = "a".repeat(120), isNoteFocused = true, isKeyboardOpen = false)
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("b")
+
+        assertTrue(typedNotes().isEmpty())
+    }
+
+    private fun typedNotes(): List<String> =
+        intents.filterIsInstance<AddTransactionIntent.OnDescriptionChange>().map { it.value }
+
+    private fun show(note: String, isNoteFocused: Boolean, isKeyboardOpen: Boolean) {
+        val state: AddTransactionUiState =
+            populatedCaptureState().copy(description = note, isNoteFocused = isNoteFocused)
+        composeRule.showPad(
+            width = 360,
+            height = if (isKeyboardOpen) 308 else 728,
+            fontScale = 1f,
+            state = { state },
+            keyboardHeight = if (isKeyboardOpen) 260.dp else 0.dp,
+            onIntent = { intents += it },
+        )
+    }
+}

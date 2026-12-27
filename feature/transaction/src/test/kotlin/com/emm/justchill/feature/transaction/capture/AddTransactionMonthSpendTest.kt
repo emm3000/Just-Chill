@@ -151,6 +151,6 @@ class AddTransactionMonthSpendTest {
         val vm: AddTransactionViewModel = buildViewModel()
         advanceUntilIdle()
 
-        assertEquals("Gastado en Agosto", vm.state.value.monthSpendLabel)
+        assertEquals("Gastado en agosto", vm.state.value.monthSpendLabel)
     }
 }

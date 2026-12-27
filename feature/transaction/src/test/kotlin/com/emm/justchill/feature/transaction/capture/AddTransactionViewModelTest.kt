@@ -847,6 +847,18 @@ class AddTransactionViewModelTest {
         }
 
     @Test
+    fun `the note keeps its focus in the state until it is left`() = runTest(testDispatcher) {
+        val vm: AddTransactionViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(AddTransactionIntent.OnNoteFocusChange(isFocused = true))
+        assertTrue(vm.state.value.isNoteFocused)
+
+        vm.onIntent(AddTransactionIntent.OnNoteFocusChange(isFocused = false))
+        assertFalse(vm.state.value.isNoteFocused)
+    }
+
+    @Test
     fun `OnSheetRequested opens the requested sheet and OnSheetDismissed closes it`() = runTest(testDispatcher) {
         val vm: AddTransactionViewModel = buildViewModel()
         advanceUntilIdle()

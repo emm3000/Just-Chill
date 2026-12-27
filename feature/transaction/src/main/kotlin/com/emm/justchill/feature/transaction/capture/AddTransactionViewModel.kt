@@ -92,6 +92,7 @@ class AddTransactionViewModel(
         when (intent) {
             is AddTransactionIntent.OnAmountChange -> updateState { copy(amount = intent.value) }
             is AddTransactionIntent.OnDescriptionChange -> updateState { copy(description = intent.value) }
+            is AddTransactionIntent.OnNoteFocusChange -> updateState { copy(isNoteFocused = intent.isFocused) }
             is AddTransactionIntent.OnTransactionTypeChange -> updateState { copy(transactionType = intent.value) }
             is AddTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
             AddTransactionIntent.OnSave -> addTransaction()

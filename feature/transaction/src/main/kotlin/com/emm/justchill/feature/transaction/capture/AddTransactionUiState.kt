@@ -43,10 +43,11 @@ data class AddTransactionUiState(
     val frequentUsage: FrequentUsage? = null,
     val preselectConsumed: Boolean = false,
     val openSheet: TransactionSheet? = null,
+    val isNoteFocused: Boolean = false,
     val monthSpend: MonthSpend = MonthSpend(YearMonth.of(today), Money.Zero),
 ) : UiState {
 
-    val monthSpendLabel: String get() = "Gastado en ${monthSpend.month.monthLabel()}"
+    val monthSpendLabel: String get() = "Gastado en ${monthSpend.month.monthLabel().lowercase()}"
 
     val monthSpendAmount: String get() = monthSpend.total.balanceFormatted()
 

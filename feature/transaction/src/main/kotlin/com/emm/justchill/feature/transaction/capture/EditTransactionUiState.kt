@@ -29,6 +29,7 @@ data class EditTransactionUiState(
     val extraCategories: List<SelectableCategory> = emptyList(),
     val frequentCategoryIds: List<String> = emptyList(),
     val openSheet: TransactionSheet? = null,
+    val isNoteFocused: Boolean = false,
     val showDeleteDialog: Boolean = false,
 ) : UiState {
     val dateLabel: String get() = relativeDayLabel(date, today)
