@@ -53,11 +53,18 @@ class AccountRowTest {
     }
 
     @Test
+    fun `the row menu names its account`() {
+        render(accountName = "Yape")
+
+        composeRule.onNodeWithContentDescription("Opciones de Yape").assertExists()
+    }
+
+    @Test
     fun `the row menu still edits`() {
         var edits: Int = 0
         render(accountName = "BCP", onEdit = { edits++ })
 
-        composeRule.onNodeWithContentDescription("Opciones de cuenta").performClick()
+        composeRule.onNodeWithContentDescription("Opciones de BCP").performClick()
         composeRule.onNodeWithText("Editar").performClick()
 
         composeRule.runOnIdle { assertEquals(1, edits) }
