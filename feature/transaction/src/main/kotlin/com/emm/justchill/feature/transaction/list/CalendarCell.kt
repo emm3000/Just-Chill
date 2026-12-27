@@ -24,18 +24,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
+import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.core.ui.theme.TABULAR_FIGURES
 import kotlinx.datetime.LocalDate
 
 private const val AUTO_SIZE_MIN_DIVISOR: Int = 2
@@ -144,19 +142,19 @@ private fun DayNumber(date: LocalDate, color: Color, isToday: Boolean) {
 
 @Composable
 private fun CellAmount(text: String, color: Color) {
-    val style: TextStyle = LocalEmmType.current.caption
+    val type: EmmType = LocalEmmType.current
 
     Text(
         text = text,
-        style = style.copy(fontWeight = FontWeight.W500, fontFeatureSettings = TABULAR_FIGURES),
+        style = type.amountS.copy(fontSize = type.caption.fontSize, lineHeight = type.caption.lineHeight),
         color = color,
         textAlign = TextAlign.Center,
         maxLines = 1,
         softWrap = false,
         autoSize = TextAutoSize.StepBased(
-            minFontSize = style.fontSize / AUTO_SIZE_MIN_DIVISOR,
-            maxFontSize = style.fontSize,
+            minFontSize = type.caption.fontSize / AUTO_SIZE_MIN_DIVISOR,
+            maxFontSize = type.caption.fontSize,
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = LocalEmmSpacing.current.hairline * 2),
     )
 }

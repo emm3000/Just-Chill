@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -63,7 +64,8 @@ import kotlin.test.assertTrue
 
 private val PHONE_WIDTH: Dp = 360.dp
 private val PHONE_HEIGHT: Dp = 640.dp
-private const val CAPTION_SIZE: Float = 11f
+private const val SMALLEST_GROWTH: Float = 1.24f
+private const val SMALLEST_GAP: Float = 6f
 private val AUGUST: YearMonth = YearMonth(2026, Month.AUGUST)
 private val JULY: YearMonth = YearMonth(2026, Month.JULY)
 private const val LAST_DAY: String = "Hoy, lunes 31, gastaste ${CURRENCY_PREFIX}270.06, 2 movimientos"
@@ -90,6 +92,8 @@ class DaysViewTest {
             transactionFixture("taxi", TransactionType.Spend, 7_006L, AUGUST, daysIntoMonth = 31),
             transactionFixture("sueldo", TransactionType.Income, 99_900_000L, AUGUST, daysIntoMonth = 14),
             transactionFixture("alquiler", TransactionType.Spend, 990_000L, AUGUST, daysIntoMonth = 1),
+            transactionFixture("feria", TransactionType.Spend, 88_800L, JULY, daysIntoMonth = 7),
+            transactionFixture("ferretería", TransactionType.Spend, 88_800L, JULY, daysIntoMonth = 6),
             transactionFixture("pan", TransactionType.Spend, 700L, JULY),
         ),
     )
@@ -241,12 +245,15 @@ class DaysViewTest {
     }
 
     @Test
-    fun `every amount keeps its size up to the 1,3 font`() {
-        listOf(1f, 1.3f).forEach { scale: Float ->
-            atFont(scale)
-            everyAmount { text: String, amount: SemanticsNodeInteraction ->
-                assertEquals(CAPTION_SIZE, amount.drawnFontSize(), "at $scale $text shrank")
-            }
+    fun `every amount grows with the font up to 1,3`() {
+        val widths: MutableMap<String, Float> = mutableMapOf()
+        everyAmount { text: String, amount: SemanticsNodeInteraction -> widths[text] = amount.drawnWidth() }
+
+        atFont(1.3f)
+
+        everyAmount { text: String, amount: SemanticsNodeInteraction ->
+            val growth: Float = amount.drawnWidth() / widths.getValue(text)
+            assertTrue(growth >= SMALLEST_GROWTH, "$text grew only by $growth")
         }
     }
 
@@ -257,6 +264,21 @@ class DaysViewTest {
             everyAmount { text: String, amount: SemanticsNodeInteraction ->
                 assertFalse(amount.isTextCut(), "at $scale $text is cut")
             }
+        }
+    }
+
+    @Test
+    fun `the amounts of two days in a row never touch at any font`() {
+        composeRule.runOnIdle { viewModel.onIntent(SeeTransactionsIntent.OnMonthSelected(JULY)) }
+        letResultsLand()
+
+        listOf(1f, 1.3f, 2f).forEach { scale: Float ->
+            atFont(scale)
+            list().performScrollToNode(hasContentDescription("Martes 7,", substring = true))
+            val amounts: SemanticsNodeInteractionCollection =
+                composeRule.onAllNodes(hasText("888"), useUnmergedTree = true)
+            val gap: Float = amounts[1].drawnLeft() - amounts[0].drawnRight()
+            assertTrue(gap >= SMALLEST_GAP, "at $scale the gap is $gap")
         }
     }
 
