@@ -21,6 +21,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -41,7 +42,7 @@ class LedgerViewSurvivalTest {
     val composeRule: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity> =
         createAndroidComposeRule<ComponentActivity>()
 
-    private val uncategorized: SemanticsMatcher = hasContentDescription("Sin categoría, Gasto", substring = true)
+    private val uncategorized: SemanticsMatcher = hasContentDescription("Sin categoría, Gasto −${CURRENCY_PREFIX}10.00")
     private val movement: SemanticsMatcher = hasContentDescription("Menú,", substring = true)
     private val openedCategory: SemanticsMatcher = hasText("Sin categoría") and isHeading()
 
