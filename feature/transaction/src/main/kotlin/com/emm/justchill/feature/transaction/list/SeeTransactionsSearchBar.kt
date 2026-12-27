@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,13 +33,29 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
-internal fun SearchBar(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
+internal fun rememberSearchFocus(isSearchOpen: Boolean): FocusRequester {
     val focusRequester: FocusRequester = remember { FocusRequester() }
+    var hasTakenFocus: Boolean by rememberSaveable(isSearchOpen) { mutableStateOf(false) }
+
+    LaunchedEffect(isSearchOpen) {
+        if (isSearchOpen && !hasTakenFocus) {
+            hasTakenFocus = true
+            focusRequester.requestFocus()
+        }
+    }
+    return focusRequester
+}
+
+@Composable
+internal fun SearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     var lastEdit: TextFieldValue by remember { mutableStateOf(query.withCursorAtEnd()) }
     val shown: TextFieldValue = if (lastEdit.text == query) lastEdit else query.withCursorAtEnd()
-
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,

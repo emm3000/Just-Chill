@@ -214,8 +214,8 @@ class LedgerViewTest {
 
     private fun TestScope.openMonth(): SeeTransactionsViewModel {
         val vm = SeeTransactionsViewModel(
-            categoryRepository = categoryRepositoryOf(FOOD, FOOD_INCOME),
-            transactionRepository = ledgerRepositoryOf(ledger),
+            categoryRepository = FakeCategoryRepository(FOOD, FOOD_INCOME),
+            transactionRepository = FakeTransactionRepository(ledger),
             todayFlow = FakeTodayFlow(today),
             getCategoryGroups = GetCategoryGroups(grouping = dispatcher),
         )

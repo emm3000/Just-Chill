@@ -11,17 +11,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
@@ -31,10 +33,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -110,8 +110,8 @@ class CategoriesViewTest {
     @Before
     fun openTheApp() {
         viewModel = SeeTransactionsViewModel(
-            categoryRepository = categoryRepositoryOf(*categories.toTypedArray()),
-            transactionRepository = ledgerRepositoryOf(ledger),
+            categoryRepository = FakeCategoryRepository(*categories.toTypedArray()),
+            transactionRepository = FakeTransactionRepository(ledger),
             todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))),
             getCategoryGroups = GetCategoryGroups(grouping = main),
         )
@@ -193,6 +193,46 @@ class CategoriesViewTest {
 
         assertEquals("movimiento", viewModel.state.value.query)
         group(CATEGORIES).assertIsDisplayed()
+    }
+
+    @Test
+    fun `opening the search focuses its field`() {
+        send(SeeTransactionsIntent.ScreenChromeIntent.OnSearchRequested)
+
+        composeRule.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test
+    fun `opening the search a second time focuses its field again`() {
+        send(SeeTransactionsIntent.ScreenChromeIntent.OnSearchRequested)
+        send(SeeTransactionsIntent.ScreenChromeIntent.OnSearchClosed)
+
+        send(SeeTransactionsIntent.ScreenChromeIntent.OnSearchRequested)
+
+        composeRule.onNode(hasSetTextAction()).assertIsFocused()
+    }
+
+    @Test
+    fun `back from a category opened in a search leaves its field without focus`() {
+        send(SeeTransactionsIntent.ScreenChromeIntent.OnSearchRequested)
+        search()
+        choose("Categorías")
+        open(CATEGORIES)
+
+        composeRule.runOnUiThread { backDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
+
+        composeRule.onNode(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    @Test
+    fun `an opened category does not repeat its name on its movements`() {
+        choose("Categorías")
+
+        open(CATEGORIES)
+
+        composeRule.onNode(hasContentDescription("movimiento compra", substring = true)).assertIsDisplayed()
+        composeRule.onAllNodes(hasText("Rubro $CATEGORIES"), useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test
@@ -289,7 +329,7 @@ class CategoriesViewTest {
     @Test
     fun `the subtotal of a long category is whole at any font`() {
         atEveryFontOfTheLongCategory { scale: Float ->
-            assertFalse(layoutOf(longSubtotal()).hasVisualOverflow, "at $scale the subtotal is cut")
+            assertFalse(longSubtotal().isTextCut(), "at $scale the subtotal is cut")
         }
     }
 
@@ -311,12 +351,6 @@ class CategoriesViewTest {
 
     private fun longSubtotal(): SemanticsNodeInteraction =
         composeRule.onNode(hasText(LONG_SUBTOTAL) and hasAnySibling(hasText(LONG_NAME)), useUnmergedTree = true)
-
-    private fun layoutOf(text: SemanticsNodeInteraction): TextLayoutResult {
-        val layouts: MutableList<TextLayoutResult> = mutableListOf()
-        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> read(layouts) }
-        return layouts.single()
-    }
 
     private fun choose(view: String) {
         composeRule.onNodeWithText(view).performClick()

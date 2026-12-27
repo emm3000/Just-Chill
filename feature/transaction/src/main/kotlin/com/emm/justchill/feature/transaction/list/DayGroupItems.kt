@@ -15,7 +15,12 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.transaction.TransactionRow
 
-internal fun LazyListScope.dayGroupItems(days: List<DayGroup>, isCrossMonth: Boolean, onItemClick: (String) -> Unit) {
+internal fun LazyListScope.dayGroupItems(
+    days: List<DayGroup>,
+    isCrossMonth: Boolean,
+    onItemClick: (String) -> Unit,
+    isCategoryShown: Boolean = true,
+) {
     days.forEach { dayGroup: DayGroup ->
         val key: String = "header-${dayGroup.date}"
         if (isCrossMonth) {
@@ -29,7 +34,11 @@ internal fun LazyListScope.dayGroupItems(days: List<DayGroup>, isCrossMonth: Boo
             key = TransactionUi::transactionId,
             contentType = { "transaction" },
         ) { tx: TransactionUi ->
-            TransactionRow(tx = tx, onClick = { onItemClick(tx.transactionId) })
+            TransactionRow(
+                tx = tx,
+                onClick = { onItemClick(tx.transactionId) },
+                isCategoryShown = isCategoryShown,
+            )
         }
     }
 }
