@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.presentation.format.formatIncome
 import com.emm.justchill.core.ui.isTextCut
-import com.emm.justchill.core.ui.talkBackStops
+import com.emm.justchill.core.ui.talkBackNodes
 import com.emm.justchill.core.ui.textLayout
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
@@ -159,14 +159,23 @@ class PropertyRowTest {
     }
 
     @Test
+    fun `a segment gives TalkBack its value once`() {
+        render { TypeSwitchRow() }
+
+        val textNodes: List<Int> = composeRule.onNodeWithText("Gasto", useUnmergedTree = true).talkBackNodes()
+
+        assertEquals(emptyList(), textNodes)
+    }
+
+    @Test
     fun `a two value row does not stop TalkBack on its bare label`() {
         render { TypeSwitchRow() }
 
-        val labelStops: List<Int> = composeRule.onNodeWithText("Tipo", useUnmergedTree = true).talkBackStops()
-        val segmentStops: List<Int> = composeRule.onNodeWithContentDescription("Tipo: Gasto").talkBackStops()
+        val labelNodes: List<Int> = composeRule.onNodeWithText("Tipo", useUnmergedTree = true).talkBackNodes()
+        val segmentNodes: List<Int> = composeRule.onNodeWithContentDescription("Tipo: Gasto").talkBackNodes()
 
-        assertEquals(emptyList(), labelStops)
-        assertTrue(segmentStops.isNotEmpty())
+        assertEquals(emptyList(), labelNodes)
+        assertTrue(segmentNodes.isNotEmpty())
     }
 
     @Composable

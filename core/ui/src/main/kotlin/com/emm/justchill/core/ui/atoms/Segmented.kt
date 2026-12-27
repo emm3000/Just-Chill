@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -119,6 +120,7 @@ private fun SegmentCell(
                 text = label,
                 style = type.labelL,
                 color = textColor,
+                modifier = Modifier.semantics { if (spokenLabel != null) hideFromAccessibility() },
             )
         }
     }

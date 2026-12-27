@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.isTextCut
-import com.emm.justchill.core.ui.talkBackStops
+import com.emm.justchill.core.ui.talkBackNodes
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -51,7 +51,7 @@ class PageHeaderTest {
             .onChildren()
             .fetchSemanticsNodes()
             .indices
-            .flatMap { composeRule.onRoot(useUnmergedTree = true).onChildAt(it).talkBackStops() }
+            .flatMap { composeRule.onRoot(useUnmergedTree = true).onChildAt(it).talkBackNodes() }
 
         assertEquals(emptyList(), coverStops)
     }
