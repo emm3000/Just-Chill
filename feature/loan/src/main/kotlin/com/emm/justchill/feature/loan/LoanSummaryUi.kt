@@ -7,6 +7,8 @@ import com.emm.justchill.core.presentation.format.SpanishDateFormat
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatNeutral
 
+internal const val LONGEST_NOTE_AS_TITLE: Int = 40
+
 data class LoanSummaryUi(
     val personName: String,
     val principal: String,
@@ -21,6 +23,14 @@ data class LoanSummaryUi(
     val isSettled: Boolean get() = remainingCents == 0L
 
     val hasNote: Boolean get() = note.isNotBlank()
+
+    val title: String get() = if (isTitledByNote) note.trim() else "Préstamo a $personName"
+
+    val showsPerson: Boolean get() = isTitledByNote
+
+    val showsNote: Boolean get() = hasNote && !isTitledByNote
+
+    private val isTitledByNote: Boolean get() = hasNote && note.trim().length <= LONGEST_NOTE_AS_TITLE
 }
 
 fun loanSummaryUi(loan: Loan, paidSoFar: Money): LoanSummaryUi {

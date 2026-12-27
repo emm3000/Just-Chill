@@ -1,18 +1,15 @@
 package com.emm.justchill.feature.loan
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Percent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,9 +27,6 @@ import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.CtaInteraction
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.FieldError
-import com.emm.justchill.core.ui.atoms.FormSection
-import com.emm.justchill.core.ui.atoms.FrequentComboChip
 import com.emm.justchill.core.ui.atoms.JcTopBar
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.atoms.UnderlineTextField
@@ -42,6 +36,8 @@ import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewRedmi15C
 import com.emm.justchill.core.ui.sheets.AmountInputSheet
 import com.emm.justchill.core.ui.sheets.DatePickerSheet
+import com.emm.justchill.core.ui.theme.EmmColors
+import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -85,15 +81,15 @@ private fun AddEditLoanContent(
     onIntent: (AddEditLoanIntent) -> Unit,
     onBack: () -> Unit = {},
 ) {
-    val colors = LocalEmmColors.current
-    val spacing = LocalEmmSpacing.current
+    val colors: EmmColors = LocalEmmColors.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg),
     ) {
-        val title = if (state.isEdit) "Editar préstamo" else "Nuevo préstamo"
+        val title: String = if (state.isEdit) "Editar préstamo" else "Nuevo préstamo"
         JcTopBar(
             title = title,
             left = { BackBtn(onClick = onBack) },
@@ -104,68 +100,33 @@ private fun AddEditLoanContent(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.s4),
-            verticalArrangement = Arrangement.spacedBy(spacing.s5),
+                .padding(vertical = spacing.s2),
         ) {
-            Spacer(Modifier.height(spacing.s1))
-
-            FormSection(eyebrow = "PERSONA") {
-                UnderlineTextField(
-                    value = state.personName,
-                    onValueChange = { onIntent(AddEditLoanIntent.OnPersonNameChange(it)) },
-                    placeholder = "Ej. Juan",
-                )
-                if (state.personSuggestions.isNotEmpty()) {
-                    Spacer(Modifier.height(spacing.s2))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(spacing.s2)) {
-                        items(state.personSuggestions, key = { it }) { name ->
-                            FrequentComboChip(
-                                label = name,
-                                dotColor = null,
-                                onClick = { onIntent(AddEditLoanIntent.OnPersonNameChange(name)) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            FormSection(eyebrow = "MONTO") {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.s1)) {
-                    AmountCard(
-                        amountDigits = state.amountDigits,
-                        onClick = { onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Amount)) },
-                    )
-                    FieldError(message = state.amountError)
-                }
-            }
-
-            FormSection(eyebrow = "INTERÉS %") {
+            LoanAmountRow(
+                amountDigits = state.amountDigits,
+                error = state.amountError,
+                onClick = { onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Amount)) },
+            )
+            LoanNoteRow(note = state.note, onNoteChange = { onIntent(AddEditLoanIntent.OnNoteChange(it)) })
+            LoanPersonRows(
+                personName = state.personName,
+                offeredPeople = state.offeredPeople,
+                onPersonNameChange = { onIntent(AddEditLoanIntent.OnPersonNameChange(it)) },
+            )
+            LoanInputRow(icon = Icons.Outlined.Percent, label = "Interés %") {
                 InterestPercentField(
                     text = state.interestPercentText,
                     error = state.interestError,
                     onTextChange = { onIntent(AddEditLoanIntent.OnInterestPercentChange(it)) },
                 )
             }
-
-            FormSection(eyebrow = "FECHA") {
-                DateRow(
-                    label = state.dateLabel,
-                    onClick = { onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Date)) },
-                )
-            }
-
-            FormSection(eyebrow = "NOTA · OPCIONAL") {
-                UnderlineTextField(
-                    value = state.note,
-                    onValueChange = { onIntent(AddEditLoanIntent.OnNoteChange(it)) },
-                    placeholder = "Ej. Prestado en efectivo",
-                )
-            }
-
-            Spacer(Modifier.height(spacing.s2))
+            LoanDateRow(
+                label = state.dateLabel,
+                onClick = { onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Date)) },
+            )
         }
 
-        val ctaLabel = if (state.isEdit) "Guardar cambios" else "Crear préstamo"
+        val ctaLabel: String = if (state.isEdit) "Guardar cambios" else "Crear préstamo"
         StickyCTA(
             label = ctaLabel,
             interaction = when {

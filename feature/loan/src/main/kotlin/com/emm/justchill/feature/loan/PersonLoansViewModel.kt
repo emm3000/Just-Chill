@@ -14,6 +14,7 @@ class PersonLoansViewModel(personKey: String, loanRepository: LoanRepository) :
                 updateState {
                     copy(
                         personName = balances.firstOrNull()?.loan?.personName ?: currentState.personName,
+                        totals = balances.personTotals(),
                         loans = balances.toUi(),
                     )
                 }

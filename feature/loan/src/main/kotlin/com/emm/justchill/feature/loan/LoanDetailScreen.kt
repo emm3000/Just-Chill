@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,13 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.CtaInteraction
-import com.emm.justchill.core.ui.atoms.Eyebrow
-import com.emm.justchill.core.ui.atoms.Hairline
 import com.emm.justchill.core.ui.atoms.IconBtn
 import com.emm.justchill.core.ui.atoms.IconBtnTone
 import com.emm.justchill.core.ui.atoms.JcTopBar
+import com.emm.justchill.core.ui.atoms.PageHeader
+import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.preview.PreviewRedmi15C
+import com.emm.justchill.core.ui.theme.EmmColors
+import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -39,9 +42,9 @@ fun LoanDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalEmmColors.current
-    val spacing = LocalEmmSpacing.current
-    val summary = state.summary
+    val colors: EmmColors = LocalEmmColors.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    val summary: LoanSummaryUi? = state.summary
 
     Column(
         modifier = modifier
@@ -49,7 +52,7 @@ fun LoanDetailScreen(
             .background(colors.bg),
     ) {
         JcTopBar(
-            title = summary?.personName.orEmpty(),
+            title = "",
             left = { BackBtn(onClick = onBack) },
             right = {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.s2)) {
@@ -67,20 +70,17 @@ fun LoanDetailScreen(
                 }
             },
         )
-        Hairline()
 
         if (summary != null) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(bottom = spacing.s3),
+                contentPadding = PaddingValues(bottom = spacing.s6),
             ) {
-                item { LoanSummaryCard(summary = summary, modifier = Modifier.fillMaxWidth().padding(spacing.s4)) }
                 item {
-                    Eyebrow(
-                        text = "ABONOS",
-                        modifier = Modifier.padding(start = spacing.s4, end = spacing.s4, bottom = spacing.s2),
-                    )
+                    PageHeader(title = summary.title, icon = Icons.Outlined.Handshake, iconHue = colors.slate)
                 }
+                item { LoanProperties(summary = summary, modifier = Modifier.padding(top = spacing.s2)) }
+                item { SectionHeader(title = "Abonos", modifier = Modifier.padding(top = spacing.s6)) }
                 loanPaymentItems(
                     payments = state.payments,
                     onEditClick = { paymentId ->

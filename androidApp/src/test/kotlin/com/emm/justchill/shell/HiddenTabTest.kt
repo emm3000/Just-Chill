@@ -62,8 +62,8 @@ class HiddenTabTest {
         openApp()
         composeRule.tab("Cuentas").performClick()
         composeRule.onNode(hasText("Te deben") and hasClickAction()).performClick()
-        composeRule.onNodeWithText("Ana").performClick()
-        composeRule.onNodeWithText("Prestado", substring = true).performClick()
+        composeRule.onNodeWithContentDescription("Ana, te debe", substring = true).performClick()
+        composeRule.onNode(hasText("Prestado", substring = true) and hasClickAction()).performClick()
         composeRule.onNodeWithContentDescription("Editar préstamo").assertIsDisplayed()
         leaveThroughThePad()
 

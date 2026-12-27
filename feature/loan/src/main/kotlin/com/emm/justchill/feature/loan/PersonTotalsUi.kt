@@ -1,0 +1,30 @@
+package com.emm.justchill.feature.loan
+
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanBalance
+import com.emm.justchill.core.domain.loan.PersonBalance
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.presentation.format.format
+import com.emm.justchill.core.presentation.format.formatNeutral
+import com.emm.justchill.core.presentation.loan.PersonBalanceUi
+import com.emm.justchill.core.presentation.loan.toUi
+
+data class PersonTotalsUi(val balance: PersonBalanceUi, val principal: String, val paidSoFar: String)
+
+fun List<LoanBalance>.personTotals(): PersonTotalsUi? {
+    val loan: Loan = firstOrNull()?.loan ?: return null
+    val balance = PersonBalance(
+        personKey = loan.personKey,
+        personName = loan.personName,
+        remaining = sumOfMoney { it.remaining },
+    )
+
+    return PersonTotalsUi(
+        balance = listOf(balance).toUi().single(),
+        principal = formatNeutral(sumOfMoney { it.loan.principal }.format()),
+        paidSoFar = formatNeutral(sumOfMoney { it.paidSoFar }.format()),
+    )
+}
+
+private fun List<LoanBalance>.sumOfMoney(amountOf: (LoanBalance) -> Money): Money =
+    fold(Money.Zero) { total: Money, balance: LoanBalance -> total + amountOf(balance) }

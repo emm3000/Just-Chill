@@ -39,10 +39,10 @@ class LoanDetailScreenTest {
     }
 
     @Test
-    fun `labels the payments section with the ABONOS eyebrow`() {
+    fun `labels the payments section with the Abonos header`() {
         renderLoanDetail(summary = openLoan)
 
-        composeRule.onNodeWithText("ABONOS").assertExists()
+        composeRule.onNodeWithText("Abonos").assertExists()
     }
 
     @Test

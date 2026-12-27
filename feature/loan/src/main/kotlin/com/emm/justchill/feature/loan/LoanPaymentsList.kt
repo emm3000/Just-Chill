@@ -4,35 +4,37 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.atoms.EmmRowMenu
+import com.emm.justchill.core.ui.atoms.EmmRowMenuGlyphSize
 import com.emm.justchill.core.ui.atoms.Hairline
-import com.emm.justchill.core.ui.atoms.Pill
-import com.emm.justchill.core.ui.atoms.PillTone
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
+import com.emm.justchill.core.ui.theme.EmmColors
+import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.core.ui.theme.edgeGiveback
 
 internal fun LazyListScope.loanPaymentItems(
     payments: List<LoanPaymentRowUi>,
@@ -41,8 +43,11 @@ internal fun LazyListScope.loanPaymentItems(
 ) {
     if (payments.isEmpty()) {
         item {
-            val spacing = LocalEmmSpacing.current
-            LoanPaymentsEmptyState(modifier = Modifier.fillMaxWidth().padding(vertical = spacing.s6))
+            LoansEmptyMessage(
+                icon = Icons.Outlined.Payments,
+                title = "Sin abonos todavía",
+                hint = "Los abonos que registres aparecen aquí",
+            )
         }
         return
     }
@@ -58,46 +63,17 @@ internal fun LazyListScope.loanPaymentItems(
 
 @Composable
 private fun LoanPaymentRow(payment: LoanPaymentRowUi, onEditClick: () -> Unit, onDeleteClick: () -> Unit) {
-    val colors = LocalEmmColors.current
-    val type = LocalEmmType.current
-    val spacing = LocalEmmSpacing.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column {
         Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.s1),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = spacing.s4, vertical = spacing.s3),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s3),
+                .padding(start = spacing.s4, end = spacing.s4 - spacing.edgeGiveback(EmmRowMenuGlyphSize)),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.s2),
-                ) {
-                    Text(
-                        text = payment.readablePaidAt,
-                        style = type.caption,
-                        color = colors.textTertiary,
-                    )
-                    Pill(text = payment.methodLabel, tone = PillTone.Neutral)
-                }
-                Spacer(Modifier.height(spacing.s1))
-                Text(
-                    text = payment.amount,
-                    style = type.amountLead,
-                    color = colors.textPrimary,
-                )
-                if (payment.hasNote) {
-                    Spacer(Modifier.height(spacing.s1))
-                    Text(
-                        text = payment.note,
-                        style = type.bodyM.copy(fontStyle = FontStyle.Italic),
-                        color = colors.textSecondary,
-                    )
-                }
-            }
-
+            LoanPaymentFacts(payment = payment, modifier = Modifier.weight(1f))
             EmmRowMenu(contentDescription = "Opciones del abono", onEdit = onEditClick, onDelete = onDeleteClick)
         }
         Hairline()
@@ -105,40 +81,43 @@ private fun LoanPaymentRow(payment: LoanPaymentRowUi, onEditClick: () -> Unit, o
 }
 
 @Composable
-private fun LoanPaymentsEmptyState(modifier: Modifier = Modifier) {
-    val colors = LocalEmmColors.current
-    val type = LocalEmmType.current
-    val spacing = LocalEmmSpacing.current
+private fun LoanPaymentFacts(payment: LoanPaymentRowUi, modifier: Modifier = Modifier) {
+    val colors: EmmColors = LocalEmmColors.current
+    val type: EmmType = LocalEmmType.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(
-        modifier = modifier.padding(horizontal = spacing.s6),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = spacing.s3),
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Payments,
-            contentDescription = null,
-            tint = colors.textTertiary,
-            modifier = Modifier.size(spacing.s10),
-        )
-        Spacer(Modifier.height(spacing.s3))
-        Text(
-            text = "Sin abonos todavía",
-            style = type.titleM,
-            color = colors.textPrimary,
-        )
-        Spacer(Modifier.height(spacing.s1))
-        Text(
-            text = "Los abonos que registres aparecen aquí",
-            style = type.bodyM,
-            color = colors.textSecondary,
-        )
+        FlowRow(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = payment.methodLabel,
+                style = type.bodyL,
+                color = colors.textPrimary,
+                modifier = Modifier.padding(end = spacing.s3),
+            )
+            Text(text = payment.amount, style = type.amountM, color = colors.textPrimary)
+        }
+        Text(text = payment.readablePaidAt, style = type.bodyM, color = colors.textSecondary)
+        if (payment.hasNote) {
+            Text(
+                text = payment.note,
+                style = type.bodyM.copy(fontStyle = FontStyle.Italic),
+                color = colors.textSecondary,
+            )
+        }
     }
 }
 
 private val PREVIEW_FRAME_HEIGHT: Dp = 240.dp
 
-private val previewLoanPayments = listOf(
+private val previewLoanPayments: List<LoanPaymentRowUi> = listOf(
     LoanPaymentRowUi(
         paymentId = "1",
         amount = "S/ 300.00",
