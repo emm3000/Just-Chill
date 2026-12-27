@@ -28,7 +28,7 @@ private const val SIDE_AT_600DP: Int = 720
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class BarFitTest {
+class BarFitterTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
