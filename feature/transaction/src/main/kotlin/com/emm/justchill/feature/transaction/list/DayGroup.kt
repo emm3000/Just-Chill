@@ -24,18 +24,16 @@ data class DayGroup(
 
     val primaryLabel: String
         get() = when (date) {
-            today -> "HOY"
-
-            today.minus(1, DateTimeUnit.DAY) -> "AYER"
-
-            else -> {
-                val weekday = SpanishDateFormat.fullWeekday(date.dayOfWeek.isoDayNumber)
-                "${weekday.titlecaseFirstChar()} ${date.day}"
-            }
+            today -> "Hoy, $weekdayAndDay"
+            today.minus(1, DateTimeUnit.DAY) -> "Ayer, $weekdayAndDay"
+            else -> weekdayAndDay.titlecaseFirstChar()
         }
 
-    val monthYearCaption: String
-        get() = SpanishDateFormat.monthYear(date.year, date.month)
+    val fullDateLabel: String
+        get() = "$primaryLabel de ${SpanishDateFormat.fullMonth(date.month)} de ${date.year}"
+
+    private val weekdayAndDay: String
+        get() = "${SpanishDateFormat.fullWeekday(date.dayOfWeek.isoDayNumber)} ${date.day}"
 }
 
 internal fun List<TransactionWithCategory>.toDayGroups(today: LocalDate): List<DayGroup> =

@@ -2,49 +2,21 @@ package com.emm.justchill.feature.transaction.list
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.category.CategoryType
@@ -58,21 +30,19 @@ import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.moneyCentsString
 import com.emm.justchill.core.presentation.transaction.TransactionUi
 import com.emm.justchill.core.ui.atoms.AmountTone
-import com.emm.justchill.core.ui.atoms.Eyebrow
+import com.emm.justchill.core.ui.atoms.PageHeader
+import com.emm.justchill.core.ui.atoms.SectionHeader
+import com.emm.justchill.core.ui.atoms.SectionLevel
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.ResultEffect
+import com.emm.justchill.core.ui.navigation.ResultSlot
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.sheets.AmountInputSheet
 import com.emm.justchill.core.ui.sheets.MonthPickerSheet
-import com.emm.justchill.core.ui.theme.EmmColors
-import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.core.ui.theme.EmmType
-import com.emm.justchill.core.ui.theme.InterFontFamily
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.core.ui.transaction.TransactionRow
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import kotlinx.coroutines.flow.Flow
@@ -90,14 +60,22 @@ fun SeeTransactionsScreen(
     onEditTransaction: (String) -> Unit,
     vm: SeeTransactionsViewModel,
     reselections: Flow<BottomBarRoute>,
+    savedMonth: ResultSlot<YearMonth>,
 ) {
-    val state by vm.state.collectAsStateWithLifecycle()
+    val state: SeeTransactionsUiState by vm.state.collectAsStateWithLifecycle()
+    val listState: LazyListState = rememberTransactionsListState(state)
+
+    ResultEffect(savedMonth) { month: YearMonth ->
+        vm.onIntent(SeeTransactionsIntent.OnMonthSelected(month))
+        listState.requestScrollToItem(0)
+    }
 
     SeeTransactionsContent(
         state = state,
         onIntent = vm::onIntent,
         navigateToEdit = onEditTransaction,
         reselections = reselections,
+        listState = listState,
     )
 }
 
@@ -107,70 +85,22 @@ internal fun SeeTransactionsContent(
     onIntent: (SeeTransactionsIntent) -> Unit,
     navigateToEdit: (String) -> Unit,
     reselections: Flow<BottomBarRoute> = emptyFlow(),
+    listState: LazyListState = rememberTransactionsListState(state),
 ) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val listState: LazyListState = rememberLazyListState()
-    val collapseState: CollapsingHeaderState = remember { CollapsingHeaderState() }
-    val collapseConnection: NestedScrollConnection = rememberCollapsingHeaderConnection(
-        state = collapseState,
-        listState = listState,
-        isHeaderShown = state.isEyebrowVisible,
-    )
-
-    TabReselectedEffect(SeeTransactionRoute, reselections) {
-        listState.animateScrollToItem(0)
-        collapseState.open()
-    }
+    TabReselectedEffect(SeeTransactionRoute, reselections) { listState.animateScrollToItem(0) }
 
     BackHandler(enabled = state.isSearchOpen) { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnSearchClosed) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg)
-            .nestedScroll(collapseConnection),
+            .background(LocalEmmColors.current.bg),
     ) {
-        if (state.isSearchOpen) {
-            SearchBar(
-                query = state.query,
-                onQueryChange = { onIntent(SeeTransactionsIntent.OnQueryChanged(it)) },
-                onClose = { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnSearchClosed) },
-            )
-        } else {
-            ScreenHeader(
-                isCategoryOrAmountFilterActive = state.isCategoryOrAmountFilterActive,
-                onIntent = onIntent,
-            )
-        }
-
-        val summary: MonthSummaryUi? = state.summary
-            ?.takeIf { state.listDisplayState == ListDisplayState.Content }
-        if (state.isEyebrowVisible) {
-            MonthHeader(
-                month = state.month,
-                currentYear = state.currentMonth.year,
-                summary = summary,
-                onIntent = onIntent,
-                modifier = Modifier
-                    .collapsingHeader(state = collapseState, scrollableState = listState)
-                    .padding(top = spacing.s2)
-                    .then(if (summary != null) Modifier.padding(bottom = spacing.s2) else Modifier),
-            )
-        }
-
-        val bannerSegments: List<FilterBannerSegment> = state.filterBannerSegments
-        if (bannerSegments.isNotEmpty()) {
-            ActiveFilterBanner(
-                segments = bannerSegments,
-                onClear = { onIntent(SeeTransactionsIntent.OnClearCategoryFilter) },
-            )
-        }
+        if (!state.isMonthPage) ResultsHeader(state = state, onIntent = onIntent)
 
         TransactionListColumn(
             state = state,
             listState = listState,
-            collapseState = collapseState,
             onIntent = onIntent,
             navigateToEdit = navigateToEdit,
         )
@@ -188,37 +118,59 @@ internal fun SeeTransactionsContent(
 }
 
 @Composable
+private fun ResultsHeader(state: SeeTransactionsUiState, onIntent: (SeeTransactionsIntent) -> Unit) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+
+    Column {
+        if (state.isSearchOpen) {
+            SearchBar(
+                query = state.query,
+                onQueryChange = { onIntent(SeeTransactionsIntent.OnQueryChanged(it)) },
+                onClose = { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnSearchClosed) },
+            )
+        } else {
+            PageHeader(
+                title = "Movimientos",
+                column = spacing.s6,
+                modifier = Modifier.padding(vertical = spacing.s2),
+                actions = { SearchAndFilterActions(state.isCategoryOrAmountFilterActive, onIntent) },
+            )
+        }
+
+        val segments: List<FilterBannerSegment> = state.filterBannerSegments
+        if (segments.isNotEmpty()) {
+            ActiveFilterLine(
+                segments = segments,
+                onClear = { onIntent(SeeTransactionsIntent.OnClearCategoryFilter) },
+            )
+        }
+    }
+}
+
+@Composable
 private fun TransactionListColumn(
     state: SeeTransactionsUiState,
     listState: LazyListState,
-    collapseState: CollapsingHeaderState,
     onIntent: (SeeTransactionsIntent) -> Unit,
     navigateToEdit: (String) -> Unit,
 ) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-
-    LaunchedEffect(
-        state.month,
-        state.days.size,
-        state.query,
-        state.activeCategory,
-        state.minAmount,
-        state.maxAmount,
-        state.isSearchOpen,
-    ) {
-        listState.scrollToItem(0)
-        collapseState.open()
-    }
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(bottom = spacing.s4),
+        contentPadding = PaddingValues(bottom = LocalEmmSpacing.current.s4),
     ) {
-        val emptyStateModifier: LazyItemScope.() -> Modifier = { Modifier.fillMaxWidth().fillParentMaxHeight() }
+        if (state.isMonthPage) {
+            item(key = "month-page", contentType = "month-page") {
+                MonthPageHeader(state = state, onIntent = onIntent)
+            }
+        }
+
+        val emptyStateModifier: LazyItemScope.() -> Modifier = {
+            if (state.isMonthPage) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().fillParentMaxHeight()
+        }
 
         when (state.listDisplayState) {
-            ListDisplayState.Loading -> item { Spacer(emptyStateModifier()) }
+            ListDisplayState.Loading -> Unit
 
             ListDisplayState.EmptyLedger -> item {
                 EmptyNoTransactionsAtAll(modifier = emptyStateModifier())
@@ -239,7 +191,7 @@ private fun TransactionListColumn(
 
             ListDisplayState.Content -> dayGroupedItems(
                 days = state.days,
-                showMonthYearCaption = state.isFilterActive,
+                isCrossMonth = state.isFilterActive,
                 onItemClick = navigateToEdit,
             )
         }
@@ -294,129 +246,25 @@ private fun FilterSheets(state: SeeTransactionsUiState, onIntent: (SeeTransactio
     }
 }
 
-@Composable
-private fun ActiveFilterBanner(segments: List<FilterBannerSegment>, onClear: () -> Unit) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-
-    val displayText: AnnotatedString = buildAnnotatedString {
-        segments.forEach { segment: FilterBannerSegment ->
-            when (segment.kind) {
-                FilterBannerSegmentKind.Plain -> append(segment.text)
-
-                FilterBannerSegmentKind.Emphasis ->
-                    withStyle(SpanStyle(fontWeight = FontWeight.W600)) { append(segment.text) }
-
-                FilterBannerSegmentKind.Query ->
-                    withStyle(SpanStyle(fontFamily = InterFontFamily)) { append(segment.text) }
-            }
-        }
-    }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.s6)
-            .padding(bottom = spacing.s3)
-            .heightIn(min = spacing.s12)
-            .clip(radii.rS)
-            .background(colors.surface1)
-            .border(spacing.hairline, colors.border, radii.rS)
-            .padding(start = spacing.s3),
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.List,
-            contentDescription = null,
-            tint = colors.textSecondary,
-            modifier = Modifier.size(spacing.s3),
-        )
-        Spacer(Modifier.width(spacing.s2))
-        Text(
-            text = displayText,
-            style = type.labelM,
-            color = colors.textPrimary,
-            modifier = Modifier
-                .weight(1f)
-                .padding(vertical = spacing.s2),
-        )
-        Spacer(Modifier.width(spacing.s2))
-        val clearInteraction: MutableInteractionSource = remember { MutableInteractionSource() }
-        Box(
-            contentAlignment = Alignment.CenterEnd,
-            modifier = Modifier
-                .heightIn(min = spacing.s12)
-                .widthIn(min = spacing.s12)
-                .clickable(interactionSource = clearInteraction, indication = null, onClick = onClear),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(radii.rS)
-                    .indication(clearInteraction, ripple())
-                    .padding(horizontal = spacing.s3),
-            ) {
-                Text(
-                    text = "Limpiar",
-                    style = type.labelM,
-                    color = colors.textSecondary,
-                )
-                Spacer(Modifier.width(spacing.s1))
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = "Limpiar filtro",
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(spacing.s3),
-                )
-            }
-        }
-    }
-}
-
-private fun LazyListScope.dayGroupedItems(
-    days: List<DayGroup>,
-    showMonthYearCaption: Boolean,
-    onItemClick: (String) -> Unit,
-) {
-    days.forEach { dayGroup ->
+private fun LazyListScope.dayGroupedItems(days: List<DayGroup>, isCrossMonth: Boolean, onItemClick: (String) -> Unit) {
+    days.forEach { dayGroup: DayGroup ->
         stickyHeader(key = "header-${dayGroup.date}", contentType = "day-header") {
-            val colors: EmmColors = LocalEmmColors.current
-            val type: EmmType = LocalEmmType.current
-            val spacing: EmmSpacing = LocalEmmSpacing.current
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
+            SectionHeader(
+                title = if (isCrossMonth) dayGroup.fullDateLabel else dayGroup.primaryLabel,
+                level = SectionLevel.Group,
+                amount = dayGroup.spendTotal?.takeUnless { isCrossMonth }?.let { formatNeutral(it.format()) },
+                column = LocalEmmSpacing.current.s6,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.bg)
-                    .padding(top = spacing.s4, start = spacing.s6, end = spacing.s6, bottom = spacing.s2),
-            ) {
-                Eyebrow(text = dayGroup.primaryLabel)
-                if (showMonthYearCaption) {
-                    Text(
-                        text = dayGroup.monthYearCaption,
-                        style = type.caption,
-                        color = colors.textTertiary,
-                    )
-                } else {
-                    dayGroup.spendTotal?.let { spendTotal ->
-                        Text(
-                            text = formatNeutral(spendTotal.format()),
-                            style = type.amountS,
-                            color = colors.textTertiary,
-                        )
-                    }
-                }
-            }
+                    .background(LocalEmmColors.current.bg)
+                    .padding(top = LocalEmmSpacing.current.s2),
+            )
         }
 
         items(
             items = dayGroup.transactions,
             key = TransactionUi::transactionId,
             contentType = { "transaction" },
-        ) { tx ->
+        ) { tx: TransactionUi ->
             TransactionRow(tx = tx, onClick = { onItemClick(tx.transactionId) })
         }
     }

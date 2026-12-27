@@ -17,19 +17,19 @@ class DayGroupTest {
     private fun group(date: LocalDate, reference: LocalDate = today) =
         DayGroup(date = date, today = reference, transactions = emptyList())
 
-    @Test fun primaryLabel_today_is_HOY() {
-        assertEquals("HOY", group(today).primaryLabel)
+    @Test fun primaryLabel_today_is_Hoy_plus_the_day() {
+        assertEquals("Hoy, lunes 10", group(today).primaryLabel)
     }
 
-    @Test fun primaryLabel_yesterday_is_AYER() {
-        assertEquals("AYER", group(LocalDate(2026, 8, 9)).primaryLabel)
+    @Test fun primaryLabel_yesterday_is_Ayer_plus_the_day() {
+        assertEquals("Ayer, domingo 9", group(LocalDate(2026, 8, 9)).primaryLabel)
     }
 
-    @Test fun primaryLabel_yesterday_across_a_month_boundary_is_AYER() {
-        assertEquals("AYER", group(LocalDate(2026, 7, 31), reference = LocalDate(2026, 8, 1)).primaryLabel)
+    @Test fun primaryLabel_yesterday_across_a_month_boundary_is_Ayer() {
+        assertEquals("Ayer, viernes 31", group(LocalDate(2026, 7, 31), reference = LocalDate(2026, 8, 1)).primaryLabel)
     }
 
-    @Test fun primaryLabel_tomorrow_is_not_HOY_nor_AYER() {
+    @Test fun primaryLabel_tomorrow_is_not_Hoy_nor_Ayer() {
         assertEquals("Martes 11", group(LocalDate(2026, 8, 11)).primaryLabel)
     }
 
@@ -38,9 +38,10 @@ class DayGroupTest {
         assertEquals("Miércoles 4", group(LocalDate(2026, 3, 4)).primaryLabel)
     }
 
-    @Test fun monthYearCaption_is_lowercase_month_plus_year() {
-        assertEquals("agosto 2026", group(LocalDate(2026, 8, 5)).monthYearCaption)
-        assertEquals("diciembre 2025", group(LocalDate(2025, 12, 31)).monthYearCaption)
+    @Test fun `the full date adds the month and the year to the day`() {
+        assertEquals("Miércoles 5 de agosto de 2026", group(LocalDate(2026, 8, 5)).fullDateLabel)
+        assertEquals("Hoy, lunes 10 de agosto de 2026", group(today).fullDateLabel)
+        assertEquals("Miércoles 31 de diciembre de 2025", group(LocalDate(2025, 12, 31)).fullDateLabel)
     }
 
     private val august: YearMonth = YearMonth(2026, Month.AUGUST)

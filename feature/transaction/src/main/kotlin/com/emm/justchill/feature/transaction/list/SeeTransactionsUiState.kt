@@ -5,12 +5,15 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.presentation.format.balanceFormatted
 import com.emm.justchill.core.presentation.format.matchesSearch
+import com.emm.justchill.core.presentation.format.monthLabel
+import com.emm.justchill.core.presentation.format.monthYearLabel
 import com.emm.justchill.core.presentation.mvi.UiState
 
 data class CategorySheetItem(
     val id: String,
     val name: String,
     val iconId: String,
+    val colorId: String,
     val type: CategoryType,
     val isActive: Boolean,
 )
@@ -87,8 +90,17 @@ data class SeeTransactionsUiState(
             else -> ListDisplayState.EmptyMonth
         }
 
-    val isEyebrowVisible: Boolean
-        get() = !isFilterActive && !isSearchOpen && listDisplayState != ListDisplayState.EmptyLedger
+    val isMonthPage: Boolean
+        get() = !isFilterActive && !isSearchOpen
+
+    val canChangeMonth: Boolean
+        get() = isMonthPage && listDisplayState != ListDisplayState.EmptyLedger
+
+    val monthTitle: String
+        get() = if (isMonthYearVisible) month.monthYearLabel() else month.monthLabel()
+
+    val shownSummary: MonthSummaryUi?
+        get() = summary?.takeIf { listDisplayState == ListDisplayState.Content }
 
     val filterBannerSegments: List<FilterBannerSegment>
         get() {

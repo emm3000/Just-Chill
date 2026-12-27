@@ -378,7 +378,7 @@ class SeeTransactionsViewModelTest {
         }
 
     @Test
-    fun `the day header labels a row HOY or AYER against the date todayFlow reports`() = runTest(testDispatcher) {
+    fun `the day header labels a row Hoy or Ayer against the date todayFlow reports`() = runTest(testDispatcher) {
         monthTransactionsFlow.value = listOf(
             tx("t-1", TransactionType.Spend, 1_000, daysIntoMonth = 15),
         )
@@ -387,31 +387,31 @@ class SeeTransactionsViewModelTest {
         val theDayAfter = buildViewModel(MutableStateFlow(LocalDate(2026, 8, 16)))
         advanceUntilIdle()
 
-        assertEquals("HOY", onTheDay.state.value.days.single().primaryLabel)
-        assertEquals("AYER", theDayAfter.state.value.days.single().primaryLabel)
+        assertEquals("Hoy, sábado 15", onTheDay.state.value.days.single().primaryLabel)
+        assertEquals("Ayer, sábado 15", theDayAfter.state.value.days.single().primaryLabel)
     }
 
     @Test
-    fun `HOY relabels to AYER across a midnight rollover with no user interaction`() = runTest(testDispatcher) {
+    fun `Hoy relabels to Ayer across a midnight rollover with no user interaction`() = runTest(testDispatcher) {
         monthTransactionsFlow.value = listOf(tx("t-1", TransactionType.Spend, 1_000, daysIntoMonth = 15))
         val today = MutableStateFlow(LocalDate(2026, 8, 15))
         val vm: SeeTransactionsViewModel = buildViewModel(today)
         advanceUntilIdle()
-        assertEquals("HOY", vm.state.value.days.single().primaryLabel)
+        assertEquals("Hoy, sábado 15", vm.state.value.days.single().primaryLabel)
 
         today.value = LocalDate(2026, 8, 16)
         advanceUntilIdle()
 
-        assertEquals("AYER", vm.state.value.days.single().primaryLabel)
+        assertEquals("Ayer, sábado 15", vm.state.value.days.single().primaryLabel)
     }
 
     @Test
-    fun `before any emission the screen claims nothing and still offers the eyebrow`() = runTest(testDispatcher) {
+    fun `before any emission the screen claims nothing and still offers the month`() = runTest(testDispatcher) {
         val vm: SeeTransactionsViewModel = buildViewModel()
 
         val state = vm.state.value
         assertEquals(ListDisplayState.Loading, state.listDisplayState)
-        assertTrue(state.isEyebrowVisible)
+        assertTrue(state.canChangeMonth)
     }
 
     @Test

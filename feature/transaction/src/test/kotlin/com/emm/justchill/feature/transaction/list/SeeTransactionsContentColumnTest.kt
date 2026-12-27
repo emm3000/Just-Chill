@@ -39,7 +39,7 @@ class SeeTransactionsContentColumnTest {
         val rootBoundsLeft: Dp = composeRule.onRoot().getUnclippedBoundsInRoot().left
         val rootBoundsRight: Dp = composeRule.onRoot().getUnclippedBoundsInRoot().right
         val titleLeft: Dp = composeRule
-            .onNodeWithText("Movimientos", useUnmergedTree = true)
+            .onNodeWithText("Mayo", useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
             .left
         val rowAmountRight: Dp = composeRule

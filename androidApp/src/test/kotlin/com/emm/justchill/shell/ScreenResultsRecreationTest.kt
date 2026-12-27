@@ -2,6 +2,9 @@ package com.emm.justchill.shell
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -85,7 +88,7 @@ class ScreenResultsRecreationTest {
     }
 
     private fun monthHeader(month: String): SemanticsNodeInteraction =
-        composeRule.onNodeWithContentDescription("Gastado en $month. Cambiar de mes")
+        composeRule.onNode(hasText(month) and isHeading() and hasClickAction())
 
     private fun openThePad() {
         runBlocking {
