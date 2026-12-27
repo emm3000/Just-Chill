@@ -341,7 +341,7 @@ class CategoriesViewTest {
         listOf(1f, 1.3f, 2f).forEach { scale: Float ->
             composeRule.runOnIdle { fontScale = scale }
             composeRule.waitForIdle()
-            list().performScrollToNode(hasContentDescription(LONG_NAME, substring = true))
+            list().performScrollToNode(hasContentDescription("$LONG_NAME, Gasto $LONG_SUBTOTAL"))
             check(scale)
         }
     }
@@ -368,7 +368,7 @@ class CategoriesViewTest {
     }
 
     private fun scrollTo(group: Int) {
-        list().performScrollToNode(hasContentDescription("Rubro $group,", substring = true))
+        list().performScrollToNode(groupRow(group))
         assertTrue(scrolled() > 0f, "the categories did not scroll, so this proves nothing")
     }
 
@@ -386,7 +386,10 @@ class CategoriesViewTest {
     private fun list(): SemanticsNodeInteraction = composeRule.onNode(hasScrollToNodeAction())
 
     private fun group(index: Int): SemanticsNodeInteraction =
-        composeRule.onNodeWithContentDescription("Rubro $index, Gasto", substring = true)
+        composeRule.onNode(groupRow(index))
+
+    private fun groupRow(index: Int): SemanticsMatcher =
+        hasContentDescription("Rubro $index, Gasto −${CURRENCY_PREFIX}${index * 10}.00")
 
     private fun purchase(index: Int): SemanticsMatcher =
         hasContentDescription("movimiento compra $index,", substring = true)
