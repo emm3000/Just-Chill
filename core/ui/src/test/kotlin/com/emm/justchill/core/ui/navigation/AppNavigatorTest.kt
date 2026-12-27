@@ -1,14 +1,18 @@
 package com.emm.justchill.core.ui.navigation
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-private data object HomeRoute : AppRoute
-
-private data object ReportRoute : AppRoute
+private data object LedgerRoute : AppRoute
 
 private data class CaptureFormRoute(val preselection: String? = null) : CaptureRoute
 
@@ -28,17 +32,19 @@ private data class TabRoute(val name: String) : BottomBarRoute
 
 class AppNavigatorTest {
 
-    private val root: AppRoute = HomeRoute
+    private val root: BottomBarRoute = TabRoute("list")
+    private val reportTab: BottomBarRoute = TabRoute("report")
+    private val accountsTab: BottomBarRoute = TabRoute("accounts")
     private val backStack: NavBackStack<NavKey> = NavBackStack(root)
-    private var ready: Boolean = true
-    private val navigator = AppNavigator(
-        backStack = backStack,
-        isReady = { ready },
+    private val reportStack: NavBackStack<NavKey> = NavBackStack(reportTab)
+    private val accountsStack: NavBackStack<NavKey> = NavBackStack(accountsTab)
+    private val tabStacks = TabBackStacks(
+        home = root,
+        stacks = mapOf(root to backStack, reportTab to reportStack, accountsTab to accountsStack),
+        selectedTab = mutableStateOf(root),
     )
-    private val listTab: TabRoute = TabRoute("list")
-    private val reportTab: TabRoute = TabRoute("report")
-    private val tabStack: NavBackStack<NavKey> = NavBackStack(listTab, reportTab)
-    private val tabNavigator: AppNavigator = AppNavigator(backStack = tabStack, isReady = { ready })
+    private var ready: Boolean = true
+    private val navigator = AppNavigator(tabStacks = tabStacks, isReady = { ready })
 
     @Test
     fun `push puts the route on top`() {
@@ -106,18 +112,24 @@ class AppNavigatorTest {
 
         ready = false
 
-        navigator.push(ReportRoute)
+        navigator.push(LedgerRoute)
         assertEquals(frozen, backStack.toList(), "push ran mid-transition")
         navigator.pop()
         assertEquals(frozen, backStack.toList(), "pop ran mid-transition")
-        navigator.replaceAll(ReportRoute)
+        navigator.replaceAll(LedgerRoute)
         assertEquals(frozen, backStack.toList(), "replaceAll ran mid-transition")
         navigator.popToCapture()
         assertEquals(frozen, backStack.toList(), "popToCapture ran mid-transition")
         navigator.pushToTop(DeepRoute)
         assertEquals(frozen, backStack.toList(), "pushToTop ran mid-transition")
-        navigator.selectTab(TabRoute("accounts"))
-        assertEquals(frozen, backStack.toList(), "selectTab ran mid-transition")
+        assertFalse(navigator.popToHome(), "popToHome claimed an exit it did not make")
+        assertEquals(frozen, backStack.toList(), "popToHome ran mid-transition")
+
+        ready = true
+        navigator.popToHome()
+        ready = false
+        navigator.selectTab(accountsTab)
+        assertEquals(root, tabStacks.selectedTab, "selectTab ran mid-transition")
     }
 
     @Test
@@ -130,24 +142,13 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `pop refuses to empty the stack`() {
-        navigator.pop()
-
-        assertEquals(
-            listOf<NavKey>(root),
-            backStack.toList(),
-            "NavDisplay opens with require(backStack.isNotEmpty()); an empty stack is a crash, not an exit",
-        )
-    }
-
-    @Test
     fun `replaceAll drops everything below the new root`() {
         navigator.push(CaptureFormRoute())
         navigator.push(PickerRoute())
 
-        navigator.replaceAll(ReportRoute)
+        navigator.replaceAll(LedgerRoute)
 
-        assertEquals(listOf<NavKey>(ReportRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(LedgerRoute), backStack.toList())
     }
 
     @Test
@@ -219,51 +220,6 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `push can never reach the route the stack is rooted at`() {
-        val homeStack: NavBackStack<NavKey> = NavBackStack(CaptureFormRoute())
-        val homeNavigator = AppNavigator(backStack = homeStack, isReady = { ready })
-        homeNavigator.push(ListRoute)
-
-        homeNavigator.push(CaptureFormRoute())
-
-        assertEquals(
-            listOf<NavKey>(CaptureFormRoute(), ListRoute),
-            homeStack.toList(),
-            "the contains guard finds the home pad at index 0, so every push at it is a silent no-op",
-        )
-    }
-
-    @Test
-    fun `pushToTop reaches the route the stack is rooted at`() {
-        val homeStack: NavBackStack<NavKey> = NavBackStack(CaptureFormRoute())
-        val homeNavigator = AppNavigator(backStack = homeStack, isReady = { ready })
-        homeNavigator.push(ListRoute)
-
-        homeNavigator.pushToTop(CaptureFormRoute())
-
-        assertEquals(
-            listOf<NavKey>(CaptureFormRoute()),
-            homeStack.toList(),
-            "a screen sending the user home has to land on the root the app already holds",
-        )
-    }
-
-    @Test
-    fun `pushToTop onto a root of the same type replaces it and leaves one entry`() {
-        val homeStack: NavBackStack<NavKey> = NavBackStack(CaptureFormRoute())
-        val homeNavigator = AppNavigator(backStack = homeStack, isReady = { ready })
-        homeNavigator.push(ListRoute)
-
-        homeNavigator.pushToTop(CaptureFormRoute(preselection = "account-1"))
-
-        assertEquals(
-            listOf<NavKey>(CaptureFormRoute(preselection = "account-1")),
-            homeStack.toList(),
-            "a launcher combo has to land on the home pad carrying its preselect, with nothing left to go back to",
-        )
-    }
-
-    @Test
     fun `pushToTop replaces a buried route of the same type but a different value`() {
         navigator.push(CaptureFormRoute(preselection = "account-1"))
         navigator.push(PickerRoute())
@@ -278,26 +234,84 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `selecting another tab swaps the tab above the root`() {
-        tabNavigator.selectTab(TabRoute("accounts"))
+    fun `back from the home tab's root changes nothing`() {
+        navigator.pop()
 
-        assertEquals(listOf<NavKey>(listTab, TabRoute("accounts")), tabStack.toList())
-        assertSame(listTab, tabStack.first(), "the root entry was cleared and re-added, so its state died")
+        assertEquals(root, tabStacks.selectedTab)
+        assertEquals(
+            listOf<NavKey>(root),
+            backStack.toList(),
+            "NavDisplay opens with require(entries.isNotEmpty()); an empty home stack is a crash, not an exit",
+        )
     }
 
     @Test
-    fun `selecting the root tab drops back to the root alone`() {
-        tabNavigator.selectTab(TabRoute("list"))
+    fun `back from another tab's root returns to the home tab`() {
+        navigator.selectTab(reportTab)
 
-        assertEquals(listOf<NavKey>(listTab), tabStack.toList())
-        assertSame(listTab, tabStack.first(), "the root entry was cleared and re-added, so its state died")
+        navigator.pop()
+
+        assertEquals(root, tabStacks.selectedTab)
+        assertEquals(listOf<NavKey>(reportTab), reportStack.toList(), "the tab left behind lost its root")
     }
 
     @Test
-    fun `selecting the active tab changes nothing`() {
-        tabNavigator.selectTab(TabRoute("report"))
+    fun `selecting a tab leaves every stack as it was`() {
+        reportStack.add(DeepRoute)
 
-        assertEquals(listOf<NavKey>(listTab, reportTab), tabStack.toList())
-        assertSame(reportTab, tabStack.last(), "the active tab was popped and pushed again, so its state died")
+        navigator.selectTab(reportTab)
+
+        assertEquals(DeepRoute, tabStacks.currentRoute)
+        assertEquals(listOf<NavKey>(root), backStack.toList())
+        assertEquals(listOf<NavKey>(accountsTab), accountsStack.toList())
+    }
+
+    @Test
+    fun `no tab can be selected from under a pushed screen`() {
+        navigator.push(CaptureFormRoute())
+
+        navigator.selectTab(reportTab)
+
+        assertEquals(
+            root,
+            tabStacks.selectedTab,
+            "a tab tapped in the frame the pad opens would leave that pad buried in the tab it opened from",
+        )
+    }
+
+    @Test
+    fun `selecting the active tab announces it and moves nothing`() = runTest {
+        val announced: MutableList<BottomBarRoute> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            tabStacks.reselections.toList(announced)
+        }
+
+        navigator.selectTab(reportTab)
+        navigator.selectTab(reportTab)
+
+        assertEquals(listOf(reportTab), announced)
+        assertEquals(reportTab, tabStacks.selectedTab)
+    }
+
+    @Test
+    fun `popToHome drops the screen it leaves and keeps what sat below it`() {
+        navigator.selectTab(reportTab)
+        navigator.push(DeepRoute)
+        navigator.push(CaptureFormRoute())
+
+        assertTrue(navigator.popToHome())
+
+        assertEquals(root, tabStacks.currentRoute)
+        assertEquals(listOf<NavKey>(reportTab, DeepRoute), reportStack.toList())
+    }
+
+    @Test
+    fun `popToHome from the home tab lands on its root, not on the screen below`() {
+        navigator.push(CaptureDetailRoute("tx-1"))
+        navigator.push(CaptureFormRoute())
+
+        navigator.popToHome()
+
+        assertEquals(listOf<NavKey>(root), backStack.toList())
     }
 }

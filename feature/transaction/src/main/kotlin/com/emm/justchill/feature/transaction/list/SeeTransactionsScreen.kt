@@ -60,6 +60,8 @@ import com.emm.justchill.core.presentation.format.moneyCentsString
 import com.emm.justchill.core.presentation.transaction.TransactionUi
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.Eyebrow
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.sheets.AmountInputSheet
 import com.emm.justchill.core.ui.sheets.MonthPickerSheet
 import com.emm.justchill.core.ui.theme.EmmColors
@@ -73,6 +75,9 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.core.ui.transaction.TransactionRow
+import com.emm.justchill.feature.transaction.SeeTransactionRoute
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -82,13 +87,18 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 @Composable
-fun SeeTransactionsScreen(onEditTransaction: (String) -> Unit, vm: SeeTransactionsViewModel) {
+fun SeeTransactionsScreen(
+    onEditTransaction: (String) -> Unit,
+    vm: SeeTransactionsViewModel,
+    reselections: Flow<BottomBarRoute>,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
 
     SeeTransactionsContent(
         state = state,
         onIntent = vm::onIntent,
         navigateToEdit = onEditTransaction,
+        reselections = reselections,
     )
 }
 
@@ -97,6 +107,7 @@ internal fun SeeTransactionsContent(
     state: SeeTransactionsUiState,
     onIntent: (SeeTransactionsIntent) -> Unit,
     navigateToEdit: (String) -> Unit,
+    reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -107,6 +118,11 @@ internal fun SeeTransactionsContent(
         listState = listState,
         isHeaderShown = state.isEyebrowVisible,
     )
+
+    TabReselectedEffect(SeeTransactionRoute, reselections) {
+        listState.animateScrollToItem(0)
+        collapseState.open()
+    }
 
     BackHandler(enabled = state.isSearchOpen) { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnSearchClosed) }
 

@@ -22,6 +22,7 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -57,8 +58,8 @@ class ReportViewModel(
     private var trendsJob: Job? = null
 
     init {
-        reloadReport()
         calendarMonth
+            .drop(1)
             .onEach {
                 updateState { copy(isCurrentMonth = isCurrent(month)) }
                 reloadTrends()
@@ -67,6 +68,7 @@ class ReportViewModel(
     }
 
     override fun onIntent(intent: ReportIntent) = when (intent) {
+        ReportIntent.ScreenShown -> onScreenShown()
         ReportIntent.PreviousMonth -> showMonth(currentState.month.previous())
         ReportIntent.NextMonth -> showMonth(currentState.month.next())
         ReportIntent.JumpToCurrent -> showMonth(calendarMonth.value)
@@ -76,6 +78,11 @@ class ReportViewModel(
         ReportIntent.ShareReport -> buildAndShareReport()
         ReportIntent.OnMonthSheetRequested -> updateState { copy(showMonthSheet = true) }
         ReportIntent.OnMonthSheetDismissed -> updateState { copy(showMonthSheet = false) }
+    }
+
+    private fun onScreenShown() {
+        reloadReport()
+        reloadTrends()
     }
 
     private fun onSelectType(type: TransactionType) {

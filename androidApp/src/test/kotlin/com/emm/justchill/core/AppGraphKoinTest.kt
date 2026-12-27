@@ -14,19 +14,9 @@ import com.emm.justchill.feature.loan.LoanDetailViewModel
 import com.emm.justchill.feature.loan.PersonLoansViewModel
 import com.emm.justchill.feature.transaction.capture.EditTransactionViewModel
 import com.russhwolf.settings.SettingsInitializer
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.annotations.SupabaseInternal
-import io.github.jan.supabase.auth.auth
 import io.mockk.mockk
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.job
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
-import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.TimeZone
 import org.junit.After
 import org.junit.Before
@@ -41,17 +31,14 @@ import org.koin.core.qualifier.Qualifier
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import java.lang.reflect.Field
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-@OptIn(KoinInternalApi::class, SupabaseInternal::class)
+@OptIn(KoinInternalApi::class)
 class AppGraphKoinTest {
 
     private lateinit var koin: Koin
@@ -201,25 +188,6 @@ class AppGraphKoinTest {
         }
     }
 
-    private fun Koin.closeGraph() {
-        val authJob: Job = get<SupabaseClient>().auth.authScope.coroutineContext.job
-        authJob.cancel()
-        runBlocking {
-            withTimeout(AUTH_STARTUP_TIMEOUT) {
-                var pending: List<Job> = authJob.offMainChildren()
-                while (pending.isNotEmpty()) {
-                    pending.joinAll()
-                    pending = authJob.offMainChildren()
-                }
-            }
-        }
-        close()
-    }
-
-    private fun Job.offMainChildren(): List<Job> = children
-        .filter { (it as? CoroutineScope)?.coroutineContext?.get(ContinuationInterceptor) !== Dispatchers.Main }
-        .toList()
-
     private fun expectedFor(field: Field, boundClock: Clock, boundZone: TimeZone): Any =
         if (field.type == Clock::class.java) boundClock else boundZone
 
@@ -249,8 +217,6 @@ class AppGraphKoinTest {
     private companion object {
 
         const val MIN_EXPECTED_BINDINGS: Int = 80
-
-        val AUTH_STARTUP_TIMEOUT: Duration = 5.seconds
 
         const val OWN_PACKAGE_PREFIX: String = "com.emm."
 

@@ -11,7 +11,6 @@ import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
-import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -24,7 +23,7 @@ fun EntryProviderScope<NavKey>.transactionEntries(
     onAddNewCategory: (AppNavigator, CategoryType) -> Unit,
 ) {
     entry<AddTransactionRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: AddTransactionViewModel = koinViewModel()
 
         LaunchedEffect(key) {
@@ -47,19 +46,16 @@ fun EntryProviderScope<NavKey>.transactionEntries(
         AddTransactionScreen(
             vm = vm,
             onClose = { nav.pop() },
-            onSaveSuccess = { month ->
-                nav.pushToTop(SeeTransactionRoute)
-                if (bindings.backStack.lastOrNull() == SeeTransactionRoute) onMovementSaved(month)
-            },
+            onSaveSuccess = { month -> if (nav.popToHome()) onMovementSaved(month) },
             snackbarHostState = bindings.snackbarHostState,
-            onOpenTransactions = { nav.pushToTop(SeeTransactionRoute) },
+            onOpenTransactions = { nav.popToHome() },
             onAddNewCategory = { categoryType -> onAddNewCategory(nav, categoryType) },
             onAddNewAccount = { onAddNewAccount(nav) },
         )
     }
 
     entry<EditTransactionRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: EditTransactionViewModel = koinViewModel(parameters = { parametersOf(key.transactionId) })
 
         LaunchedEffect(pendingCategory()) {

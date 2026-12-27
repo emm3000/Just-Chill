@@ -20,7 +20,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
     val showError: (String) -> Unit = { message -> bindings.showMessage(message, EmmSnackbarTone.Error) }
 
     entry<LoansRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         LoansEntry(
             onNavigateToPerson = { personKey -> nav.push(PersonLoansRoute(personKey)) },
             onNavigateToAddLoan = { nav.push(AddEditLoanRoute()) },
@@ -30,7 +30,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
     }
 
     entry<PersonLoansRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         PersonLoansEntry(
             personKey = key.personKey,
             onNavigateToLoanDetail = { loanId -> nav.push(LoanDetailRoute(loanId)) },
@@ -40,7 +40,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
     }
 
     entry<LoanDetailRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         LoanDetailEntry(
             loanId = key.loanId,
             onNavigateToEditLoan = { nav.push(AddEditLoanRoute(key.loanId)) },
@@ -51,7 +51,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
     }
 
     entry<AddEditLoanRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         AddEditLoanScreen(
             onBack = { nav.pop() },
             snackbarHostState = bindings.snackbarHostState,

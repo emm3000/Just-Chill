@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.mvi.UiIntent
 
 sealed interface ReportIntent : UiIntent {
+    data object ScreenShown : ReportIntent
     data object PreviousMonth : ReportIntent
     data object NextMonth : ReportIntent
     data object JumpToCurrent : ReportIntent

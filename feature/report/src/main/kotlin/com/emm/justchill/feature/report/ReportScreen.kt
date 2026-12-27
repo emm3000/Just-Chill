@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.report
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,6 +48,8 @@ import com.emm.justchill.core.ui.atoms.JcTopBar
 import com.emm.justchill.core.ui.atoms.MonthSelector
 import com.emm.justchill.core.ui.atoms.SegmentOption
 import com.emm.justchill.core.ui.atoms.Segmented
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.sheets.MonthPickerSheet
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -63,6 +66,8 @@ import com.emm.justchill.feature.report.components.TodayPill
 import com.emm.justchill.feature.report.components.ToggleIncomeExpense
 import com.emm.justchill.feature.report.components.TotalAmountHero
 import com.emm.justchill.feature.report.components.TrendsContent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.Month
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -75,6 +80,7 @@ fun ReportScreen(
     modifier: Modifier = Modifier,
     onAddTransaction: () -> Unit = {},
     vm: ReportViewModel = koinViewModel(),
+    reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val state: ReportUiState by vm.state.collectAsStateWithLifecycle()
 
@@ -83,6 +89,7 @@ fun ReportScreen(
         onAddTransaction = onAddTransaction,
         onIntent = vm::onIntent,
         modifier = modifier,
+        reselections = reselections,
     )
 }
 
@@ -92,9 +99,13 @@ internal fun ReportScreen(
     onAddTransaction: () -> Unit,
     onIntent: (ReportIntent) -> Unit,
     modifier: Modifier = Modifier,
+    reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val colors = LocalEmmColors.current
     val spacing = LocalEmmSpacing.current
+    val scrollState: ScrollState = rememberScrollState()
+
+    TabReselectedEffect(ReportRoute, reselections) { scrollState.animateScrollTo(0) }
 
     Column(
         modifier = modifier
@@ -117,7 +128,7 @@ internal fun ReportScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = spacing.s4),
             verticalArrangement = Arrangement.spacedBy(spacing.s5),
         ) {

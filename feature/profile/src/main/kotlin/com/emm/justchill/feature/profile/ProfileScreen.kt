@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.ui.atoms.JcTopBar
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 @Composable
 fun ProfileScreen(
@@ -42,15 +47,19 @@ fun ProfileScreen(
     onBackUpNowClick: () -> Unit = {},
     onVerifyBackupClick: () -> Unit = {},
     onAcknowledgeBackupDestinationClick: () -> Unit = {},
+    reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
+    val scrollState: ScrollState = rememberScrollState()
+
+    TabReselectedEffect(ProfileRoute, reselections) { scrollState.animateScrollTo(0) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(colors.bg)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scrollState),
     ) {
         JcTopBar(
             title = "Más",

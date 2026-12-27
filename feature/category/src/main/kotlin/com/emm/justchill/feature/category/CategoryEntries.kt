@@ -21,7 +21,7 @@ fun EntryProviderScope<NavKey>.categoryEntries(
     onCategoryForTransaction: (SelectableCategory) -> Unit,
 ) {
     entry<CategoriesListRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: CategoriesViewModel = koinViewModel()
         val categoriesState by vm.state.collectAsStateWithLifecycle()
 
@@ -43,7 +43,7 @@ fun EntryProviderScope<NavKey>.categoryEntries(
     }
 
     entry<CategoryRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         AddCategoryScreen(
             onBack = { nav.pop() },
             snackbarHostState = bindings.snackbarHostState,

@@ -19,7 +19,7 @@ fun EntryProviderScope<NavKey>.seeTransactionsEntries(
     onSavedMonthConsumed: () -> Unit,
 ) {
     entry<SeeTransactionRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.backStack)
+        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: SeeTransactionsViewModel = koinViewModel()
 
         LaunchedEffect(vm) {
@@ -45,6 +45,7 @@ fun EntryProviderScope<NavKey>.seeTransactionsEntries(
                 nav.push(EditTransactionRoute(id))
             },
             vm = vm,
+            reselections = bindings.tabStacks.reselections,
         )
     }
 }

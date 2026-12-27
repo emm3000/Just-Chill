@@ -20,11 +20,11 @@ Adding the harness to another module: copy those four lines and the properties f
 
 ### Composing a nav entry against a real back stack
 
-A `<feature>Entries` body needs no `NavDisplay`. `entryProvider { }` is a plain builder returning `(NavKey) -> NavEntry<NavKey>`, `NavEntry.Content()` is public, and `NavBackStack` has a public `vararg` constructor, so the real entry composes against real stack state:
+A `<feature>Entries` body needs no `NavDisplay`. `entryProvider { }` is a plain builder returning `(NavKey) -> NavEntry<NavKey>`, `NavEntry.Content()` is public, and `NavBackStack` has a public `vararg` constructor, so the real entry composes against real stack state. `bindings.tabStacks` is a `TabBackStacks` whose home tab holds that stack:
 
 ```kotlin
 val backStack: NavBackStack<NavKey> = NavBackStack(HomeRoute, DetailRoute, ManifestoRoute())
-val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider { onboardingEntries(bindings, onFirstLaunchSeen) }
+val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider { onboardingEntries(bindings, HomeRoute, onFirstLaunchSeen) }
 composeRule.setContent { EmmTheme { resolveEntry(backStack.last()).Content() } }
 ```
 

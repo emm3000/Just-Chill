@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material3.Icon
@@ -29,11 +31,15 @@ import com.emm.justchill.core.ui.atoms.IconBtnTone
 import com.emm.justchill.core.ui.components.EmmButton
 import com.emm.justchill.core.ui.components.EmmButtonVariant
 import com.emm.justchill.core.ui.components.EmmTextInput
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.Month
 
 @Composable
@@ -43,14 +49,18 @@ fun AccountsScreen(
     addAccount: () -> Unit,
     navigateToLoans: () -> Unit,
     modifier: Modifier = Modifier,
+    reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val colors = LocalEmmColors.current
     val spacing = LocalEmmSpacing.current
+    val listState: LazyListState = rememberLazyListState()
+
+    TabReselectedEffect(AccountsRoute, reselections) { listState.animateScrollToItem(0) }
 
     Column(modifier = modifier.background(colors.bg)) {
         AccountsHeader(state = state, addAccount = addAccount)
 
-        LazyColumn(contentPadding = PaddingValues(bottom = spacing.s3)) {
+        LazyColumn(state = listState, contentPadding = PaddingValues(bottom = spacing.s3)) {
             if (state.accounts.isEmpty()) {
                 item { EmptyState(onCreate = addAccount) }
             } else {
