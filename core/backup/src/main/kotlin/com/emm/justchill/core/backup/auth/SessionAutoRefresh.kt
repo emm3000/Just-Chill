@@ -8,11 +8,13 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
@@ -31,7 +33,12 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
         }
     }
 
-    suspend fun follow(isInForeground: Flow<Boolean>): Unit = coroutineScope {
+    suspend fun follow(isInForeground: Flow<Boolean>) {
+        refreshes.follower = currentCoroutineContext().job
+        moveWith(isInForeground)
+    }
+
+    private suspend fun moveWith(isInForeground: Flow<Boolean>): Unit = coroutineScope {
         var refusedRequests: Job? = null
         isInForeground.onStart { emit(true) }.onEach(::moveAtOnce).conflate().collectLatest { inForeground ->
             refusedRequests?.cancel()
@@ -39,7 +46,7 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
                 refreshUnlessSent()
                 refusedRequests = launch { refreshForRefusedRequests() }
             } else {
-                showWithoutRefreshing(storedSession())
+                refreshes.hold { showWithoutRefreshing(storedSession()) }
             }
         }
         refusedRequests?.cancel()
@@ -51,7 +58,7 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
     }
 
     private suspend fun refreshForRefusedRequests(): Unit = refreshes.requests.collect {
-        if (hasExpiredSession()) refreshUnlessSent()
+        if (hasExpiredSession() || !auth.isAutoRefreshRunning) refreshUnlessSent()
     }
 
     private suspend fun refreshUnlessSent(): Unit = refreshes.hold { lastTokenSent ->
