@@ -2,6 +2,7 @@ package com.emm.justchill.feature.transaction.list
 
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.TransactionFilter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
@@ -27,7 +28,11 @@ class SeeTransactionsListSliceTest {
     )
 
     @Test fun a_slice_for_the_selected_month_replaces_the_rows_and_the_summary() {
-        val fresh = ListSlice(month = august, days = augustDays, summary = augustSummary)
+        val fresh = ListSlice(
+            subject = RowsSubject(august, TransactionFilter.None),
+            days = augustDays,
+            summary = augustSummary,
+        )
 
         val next = SeeTransactionsUiState(month = august, movementCount = 9).withListSlice(fresh, august)
 
@@ -36,7 +41,11 @@ class SeeTransactionsListSliceTest {
     }
 
     @Test fun a_month_mode_slice_for_a_month_the_user_already_left_is_dropped() {
-        val stale = ListSlice(month = august, days = augustDays, summary = augustSummary)
+        val stale = ListSlice(
+            subject = RowsSubject(august, TransactionFilter.None),
+            days = augustDays,
+            summary = augustSummary,
+        )
 
         val next = showingSeptember.withListSlice(stale, september)
 
@@ -44,7 +53,11 @@ class SeeTransactionsListSliceTest {
     }
 
     @Test fun a_search_slice_always_applies_because_its_results_cross_months() {
-        val results = ListSlice(month = null, days = augustDays, summary = null)
+        val results = ListSlice(
+            subject = RowsSubject(month = null, filter = TransactionFilter(query = "café")),
+            days = augustDays,
+            summary = null,
+        )
 
         val next = showingSeptember.withListSlice(results, september)
 
@@ -53,7 +66,11 @@ class SeeTransactionsListSliceTest {
     }
 
     @Test fun applying_a_slice_never_moves_the_label_itself() {
-        val fresh = ListSlice(month = september, days = septemberDays, summary = null)
+        val fresh = ListSlice(
+            subject = RowsSubject(september, TransactionFilter.None),
+            days = septemberDays,
+            summary = null,
+        )
 
         val next = SeeTransactionsUiState(month = september).withListSlice(fresh, september)
 

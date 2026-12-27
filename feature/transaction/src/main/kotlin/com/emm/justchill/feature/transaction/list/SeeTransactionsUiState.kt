@@ -44,6 +44,7 @@ enum class ListDisplayState {
 data class SeeTransactionsUiState(
     val month: YearMonth,
     val days: List<DayGroup> = emptyList(),
+    val rowsSubject: RowsSubject? = null,
     val summary: MonthSummaryUi? = null,
     val movementCount: Long? = null,
     val query: String = "",

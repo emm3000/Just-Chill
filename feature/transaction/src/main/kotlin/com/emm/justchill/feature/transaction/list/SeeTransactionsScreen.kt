@@ -12,7 +12,8 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import com.emm.justchill.core.presentation.format.moneyCentsString
 import com.emm.justchill.core.presentation.transaction.TransactionUi
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.PageHeader
+import com.emm.justchill.core.ui.atoms.PageOpening
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.SectionLevel
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -160,8 +162,14 @@ private fun TransactionListColumn(
         contentPadding = PaddingValues(bottom = LocalEmmSpacing.current.s4),
     ) {
         if (state.isMonthPage) {
-            item(key = "month-page", contentType = "month-page") {
-                MonthPageHeader(state = state, onIntent = onIntent)
+            item(key = "month-cover", contentType = "month-cover") {
+                PageOpening(hasCover = true, icon = Icons.Outlined.CalendarMonth, column = LocalEmmSpacing.current.s6)
+            }
+            stickyHeader(key = "month-title", contentType = "month-title") {
+                MonthTitle(state = state, onIntent = onIntent)
+            }
+            state.shownSummary?.let { summary: MonthSummaryUi ->
+                item(key = "month-totals", contentType = "month-totals") { MonthTotals(summary) }
             }
         }
 
@@ -248,16 +256,11 @@ private fun FilterSheets(state: SeeTransactionsUiState, onIntent: (SeeTransactio
 
 private fun LazyListScope.dayGroupedItems(days: List<DayGroup>, isCrossMonth: Boolean, onItemClick: (String) -> Unit) {
     days.forEach { dayGroup: DayGroup ->
-        stickyHeader(key = "header-${dayGroup.date}", contentType = "day-header") {
-            SectionHeader(
-                title = if (isCrossMonth) dayGroup.fullDateLabel else dayGroup.primaryLabel,
-                level = SectionLevel.Group,
-                amount = dayGroup.spendTotal?.takeUnless { isCrossMonth }?.let { formatNeutral(it.format()) },
-                column = LocalEmmSpacing.current.s6,
-                modifier = Modifier
-                    .background(LocalEmmColors.current.bg)
-                    .padding(top = LocalEmmSpacing.current.s2),
-            )
+        val key = "header-${dayGroup.date}"
+        if (isCrossMonth) {
+            stickyHeader(key = key, contentType = "day-header") { DayHeader(dayGroup, isCrossMonth = true) }
+        } else {
+            item(key = key, contentType = "day-header") { DayHeader(dayGroup, isCrossMonth = false) }
         }
 
         items(
@@ -268,6 +271,19 @@ private fun LazyListScope.dayGroupedItems(days: List<DayGroup>, isCrossMonth: Bo
             TransactionRow(tx = tx, onClick = { onItemClick(tx.transactionId) })
         }
     }
+}
+
+@Composable
+private fun DayHeader(dayGroup: DayGroup, isCrossMonth: Boolean) {
+    SectionHeader(
+        title = if (isCrossMonth) dayGroup.fullDateLabel else dayGroup.primaryLabel,
+        level = SectionLevel.Group,
+        amount = dayGroup.spendTotal?.takeUnless { isCrossMonth }?.let { formatNeutral(it.format()) },
+        column = LocalEmmSpacing.current.s6,
+        modifier = Modifier
+            .background(LocalEmmColors.current.bg)
+            .padding(top = LocalEmmSpacing.current.s2),
+    )
 }
 
 @Preview
