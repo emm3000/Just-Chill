@@ -18,6 +18,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.presentation.format.SpanishDateFormat
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.EmmRowMenu
 import com.emm.justchill.core.ui.atoms.EmmRowMenuGlyphSize
@@ -33,11 +35,11 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.core.ui.theme.edgeGiveback
 
 @Composable
-internal fun AccountRow(row: AccountMonthUi, onEdit: () -> Unit, onDelete: () -> Unit) {
+internal fun AccountRow(row: AccountMonthUi, keptMonth: YearMonth?, onEdit: () -> Unit, onDelete: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
-    val spokenSummary: String = accountSpokenSummary(row)
+    val spokenSummary: String = accountSpokenSummary(row, keptMonth)
 
     Column {
         Hairline(insetStart = spacing.s4, insetEnd = spacing.s4)
@@ -88,7 +90,13 @@ internal fun AccountRow(row: AccountMonthUi, onEdit: () -> Unit, onDelete: () ->
                         color = colors.textTertiary,
                     )
                 },
-                caption = { Text(text = "este mes", style = type.labelM, color = colors.textTertiary) },
+                caption = {
+                    Text(
+                        text = accountNetCaption(keptMonth),
+                        style = type.labelM,
+                        color = colors.textTertiary,
+                    )
+                },
             )
 
             EmmRowMenu(contentDescription = "Opciones de ${row.account.name}", onEdit = onEdit, onDelete = onDelete)
@@ -102,11 +110,17 @@ internal fun accountSubtitle(typeLabel: String, movementCount: Int): String = wh
     else -> "$typeLabel · $movementCount movimientos"
 }
 
-internal fun accountSpokenSummary(row: AccountMonthUi): String = listOf(
+internal fun accountNetCaption(keptMonth: YearMonth?): String =
+    if (keptMonth == null) "este mes" else "en ${SpanishDateFormat.shortMonth(keptMonth.month)}"
+
+internal fun accountSpokenSummary(row: AccountMonthUi, keptMonth: YearMonth?): String = listOf(
     row.account.name,
     accountSubtitle(row.account.type.toLabel(), row.movementCount),
-    "Neto este mes ${row.net}",
+    "Neto ${spokenNetMonth(keptMonth)} ${row.net}",
 ).joinToString(", ")
+
+private fun spokenNetMonth(keptMonth: YearMonth?): String =
+    if (keptMonth == null) "este mes" else "de ${SpanishDateFormat.fullMonth(keptMonth.month)}"
 
 internal fun AccountNetTone.toAmountTone(): AmountTone = when (this) {
     AccountNetTone.Muted -> AmountTone.Mute
@@ -126,6 +140,7 @@ private fun AccountRowPreview() {
                     net = "+S/ 1,234,567.00",
                     netIsPositive = true,
                 ),
+                keptMonth = null,
                 onEdit = {},
                 onDelete = {},
             )
