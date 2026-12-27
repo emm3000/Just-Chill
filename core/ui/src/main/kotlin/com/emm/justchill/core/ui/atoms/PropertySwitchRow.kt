@@ -2,11 +2,15 @@ package com.emm.justchill.core.ui.atoms
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -23,9 +27,19 @@ fun <T> PropertySwitchRow(
     modifier: Modifier = Modifier,
     column: Dp = LocalEmmSpacing.current.s4,
 ) {
-    PropertyRow(icon = icon, label = label, modifier = modifier, column = column) {
-        Segmented(options = options, selected = selected, onSelect = onSelect, spokenLabel = label)
-    }
+    PropertyFrame(
+        label = {
+            PropertyLabel(
+                icon = icon,
+                label = label,
+                modifier = Modifier.semantics { hideFromAccessibility() },
+            )
+        },
+        value = { Segmented(options = options, selected = selected, onSelect = onSelect, spokenLabel = label) },
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = column, vertical = LocalEmmSpacing.current.s1),
+    )
 }
 
 @PreviewAtom

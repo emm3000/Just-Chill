@@ -61,8 +61,7 @@ fun PageHeader(
     hasCover: Boolean = false,
     icon: ImageVector? = null,
     iconHue: TagHue? = null,
-    onTitleClick: (() -> Unit)? = null,
-    onTitleClickLabel: String? = null,
+    titleAction: LabeledAction? = null,
     actionsArtwork: Dp = LocalEmmSpacing.current.s12,
     column: Dp = LocalEmmSpacing.current.s4,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -73,7 +72,7 @@ fun PageHeader(
     Column(modifier = modifier.fillMaxWidth()) {
         PageOpening(hasCover = hasCover, icon = icon, iconHue = iconHue, column = column)
         PageTitleLine(modifier = Modifier.padding(start = column, end = actionsEnd)) {
-            PageTitle(title = title, onClick = onTitleClick, onClickLabel = onTitleClickLabel)
+            PageTitle(title = title, action = titleAction)
             if (actions != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, content = actions)
             }
@@ -86,16 +85,16 @@ private fun PageOpening(hasCover: Boolean, icon: ImageVector?, iconHue: TagHue?,
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val tileModifier: Modifier = Modifier.padding(start = column, bottom = spacing.s1)
 
-    if (hasCover && icon != null) {
-        val tileOverlap: Dp = spacing.s12 / 2
-        Box(contentAlignment = Alignment.BottomStart) {
+    when {
+        hasCover && icon != null -> Box(contentAlignment = Alignment.BottomStart) {
+            val tileOverlap: Dp = spacing.s12 / 2
             PageCover(modifier = Modifier.padding(bottom = tileOverlap + spacing.s1))
             PageTile(icon = icon, hue = iconHue, modifier = tileModifier)
         }
-    } else if (hasCover) {
-        PageCover()
-    } else if (icon != null) {
-        PageTile(icon = icon, hue = iconHue, modifier = tileModifier)
+
+        hasCover -> PageCover()
+
+        icon != null -> PageTile(icon = icon, hue = iconHue, modifier = tileModifier)
     }
 }
 
@@ -124,19 +123,19 @@ private fun PageTile(icon: ImageVector, hue: TagHue?, modifier: Modifier = Modif
 }
 
 @Composable
-private fun PageTitle(title: String, onClick: (() -> Unit)?, onClickLabel: String?) {
+private fun PageTitle(title: String, action: LabeledAction?) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
-    val action: Modifier = if (onClick != null) {
+    val target: Modifier = if (action != null) {
         Modifier
             .clip(LocalEmmRadii.current.rS)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(),
-                onClickLabel = onClickLabel,
+                onClickLabel = action.label,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = action.onClick,
             )
     } else {
         Modifier
@@ -145,7 +144,7 @@ private fun PageTitle(title: String, onClick: (() -> Unit)?, onClickLabel: Strin
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.s1),
-        modifier = action
+        modifier = target
             .semantics(mergeDescendants = true) { heading() }
             .heightIn(min = spacing.s12)
             .padding(vertical = spacing.s1),
@@ -156,7 +155,7 @@ private fun PageTitle(title: String, onClick: (() -> Unit)?, onClickLabel: Strin
             color = colors.textPrimary,
             modifier = Modifier.weight(1f, fill = false),
         )
-        if (onClick != null) {
+        if (action != null) {
             Icon(
                 imageVector = Icons.Outlined.KeyboardArrowDown,
                 contentDescription = null,
@@ -215,8 +214,7 @@ private fun PageHeaderPreview() {
                 title = "Diciembre",
                 hasCover = true,
                 icon = Icons.Outlined.CalendarMonth,
-                onTitleClick = {},
-                onTitleClickLabel = "Cambiar de mes",
+                titleAction = LabeledAction(label = "Cambiar de mes", onClick = {}),
             ) {
                 IconBtn(icon = Icons.Outlined.Search, onClick = {}, contentDescription = "Buscar")
             }

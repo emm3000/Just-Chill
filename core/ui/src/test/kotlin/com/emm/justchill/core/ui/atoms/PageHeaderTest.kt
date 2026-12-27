@@ -72,7 +72,7 @@ class PageHeaderTest {
 
     @Test
     fun `a word too long for the room beside the actions sends them below it`() {
-        val longWord = "Otorrinolaringólogo"
+        val longWord: String = "Otorrinolaringólogo"
         render(fontScale = 2f) { SearchableHeader(title = longWord) }
 
         assertTrue(boundsOfSearch().top >= boundsOfTitle(longWord).bottom)
@@ -81,7 +81,7 @@ class PageHeaderTest {
 
     @Composable
     private fun SearchableHeader(title: String) {
-        PageHeader(title = title, onTitleClick = {}, onTitleClickLabel = "Cambiar de mes") {
+        PageHeader(title = title, titleAction = LabeledAction(label = "Cambiar de mes", onClick = {})) {
             IconBtn(icon = Icons.Outlined.Search, onClick = {}, contentDescription = "Buscar")
         }
     }
