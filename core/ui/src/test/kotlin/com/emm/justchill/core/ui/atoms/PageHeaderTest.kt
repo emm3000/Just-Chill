@@ -12,11 +12,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onChildAt
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,12 +25,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.isTextCut
+import com.emm.justchill.core.ui.talkBackStops
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -45,8 +47,13 @@ class PageHeaderTest {
     fun `the cover is hidden from TalkBack`() {
         render { PageCover() }
 
-        composeRule.onRoot().onChildren()
-            .assertAll(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
+        val coverStops: List<Int> = composeRule.onRoot(useUnmergedTree = true)
+            .onChildren()
+            .fetchSemanticsNodes()
+            .indices
+            .flatMap { composeRule.onRoot(useUnmergedTree = true).onChildAt(it).talkBackStops() }
+
+        assertEquals(emptyList(), coverStops)
     }
 
     @Test

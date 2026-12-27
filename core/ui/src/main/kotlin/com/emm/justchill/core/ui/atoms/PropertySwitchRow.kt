@@ -9,8 +9,7 @@ import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -32,7 +31,7 @@ fun <T> PropertySwitchRow(
             PropertyLabel(
                 icon = icon,
                 label = label,
-                modifier = Modifier.semantics { hideFromAccessibility() },
+                modifier = Modifier.clearAndSetSemantics {},
             )
         },
         value = { Segmented(options = options, selected = selected, onSelect = onSelect, spokenLabel = label) },

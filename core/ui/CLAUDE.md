@@ -42,4 +42,4 @@ The Compose vocabulary every feature shares (ADR 015), on top of `:core:presenta
 
 ## Testing
 
-`./gradlew :core:ui:testDebugUnitTest`. Pure `kotlin.test` suites, no MockK and no dispatcher rule, except `EffectsWhenResumedTest` and `ScreenResultsTest`, composition tests on `:feature:loan`'s `## Composition tests` recipe.
+`./gradlew :core:ui:testDebugUnitTest`. Pure `kotlin.test` suites, no MockK and no dispatcher rule, except the composition tests, which render on Robolectric with `:feature:loan`'s `## Composition tests` recipe. One that measures text adds `@GraphicsMode(NATIVE)`, because the default mode gives every character one pixel.

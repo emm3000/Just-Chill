@@ -18,7 +18,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.presentation.format.formatIncome
 import com.emm.justchill.core.ui.isTextCut
+import com.emm.justchill.core.ui.talkBackStops
 import com.emm.justchill.core.ui.textLayout
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
@@ -38,6 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -45,9 +46,6 @@ class PropertyRowTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
-
-    private val isHidden: SemanticsMatcher =
-        SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
 
     private val sevenDigits: String = formatIncome("1,234,567.00")
 
@@ -141,8 +139,11 @@ class PropertyRowTest {
     fun `a two value row does not stop TalkBack on its bare label`() {
         render { TypeSwitchRow() }
 
-        composeRule.onNodeWithText("Tipo", useUnmergedTree = true)
-            .assert(hasAnyAncestor(isHidden) or isHidden)
+        val labelStops: List<Int> = composeRule.onNodeWithText("Tipo", useUnmergedTree = true).talkBackStops()
+        val segmentStops: List<Int> = composeRule.onNodeWithContentDescription("Tipo: Gasto").talkBackStops()
+
+        assertEquals(emptyList(), labelStops)
+        assertTrue(segmentStops.isNotEmpty())
     }
 
     @Composable
