@@ -44,7 +44,7 @@ internal fun CategoryRow(row: CategoryRowUi, onClick: () -> Unit) {
     val isPressed: Boolean by interactionSource.collectIsPressedAsState()
     val ground: Color = if (isPressed) colors.surface1 else Color.Transparent
 
-    CountedLabelRow(
+    CountedCategoryRow(
         name = row.name,
         icon = icon,
         hue = colors.resolvedHue(row.colorId),
@@ -63,7 +63,7 @@ internal fun CategoryRow(row: CategoryRowUi, onClick: () -> Unit) {
 
 @Composable
 internal fun UncategorizedRow(countLabel: String) {
-    CountedLabelRow(
+    CountedCategoryRow(
         name = "Sin categoría",
         icon = Icons.AutoMirrored.Outlined.HelpOutline,
         hue = LocalEmmColors.current.graphite,
@@ -73,7 +73,7 @@ internal fun UncategorizedRow(countLabel: String) {
 }
 
 @Composable
-private fun CountedLabelRow(
+private fun CountedCategoryRow(
     name: String,
     icon: ImageVector,
     hue: TagHue,
@@ -89,7 +89,7 @@ private fun CountedLabelRow(
             .fillMaxWidth()
             .padding(horizontal = spacing.s5, vertical = spacing.s2),
     ) {
-        CategoryLabel(name = name, icon = icon, hue = hue, modifier = Modifier.weight(1f))
+        CategoryIconTag(name = name, icon = icon, hue = hue, modifier = Modifier.weight(1f))
         MovementMeta(label = countLabel)
     }
 }

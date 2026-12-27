@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.category
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.presentation.category.AppIconCatalog
 import com.emm.justchill.core.presentation.category.CategoryIcon
@@ -70,7 +72,8 @@ internal fun IconGrid(selected: CategoryIcon, onSelect: (CategoryIcon) -> Unit) 
                 verticalArrangement = Arrangement.spacedBy(spacing.s2),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(gridHeight),
+                    .height(gridHeight)
+                    .selectableGroup(),
             ) {
                 items(icons, key = CategoryIcon::id) { icon: CategoryIcon ->
                     IconCell(
@@ -99,7 +102,7 @@ private fun IconCell(icon: CategoryIcon, selected: Boolean, onClick: () -> Unit)
             .size(spacing.s12)
             .clip(shape)
             .border(spacing.hairline, border, shape)
-            .clickable(onClick = onClick),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
     ) {
         Icon(
             imageVector = icon.icon,
