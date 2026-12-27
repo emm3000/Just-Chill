@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.ui.atoms.PageHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -138,23 +139,39 @@ private fun ProfileScreenLoadingPreview() {
 @Preview
 @Composable
 private fun ProfileScreenStalePreview() {
-    ProfileScreenStatePreview(
-        ProfileUiState(
-            session = SessionUiState.SignedIn("qa@example.com"),
-            backupRow = BackupRowUi.Stale(daysSinceLastBackup = 4),
-            isCloudBackupAvailable = true,
-        ),
-    )
+    ProfileScreenSignedInPreview(BackupRowUi.Stale(daysSinceLastBackup = 4))
 }
 
 @Preview
 @Composable
-private fun ProfileScreenBackingUpPreview() {
+private fun ProfileScreenNeverPreview() {
+    ProfileScreenSignedInPreview(BackupRowUi.Never)
+}
+
+@Preview
+@Composable
+private fun ProfileScreenUnreadablePreview() {
+    ProfileScreenSignedInPreview(BackupRowUi.Unreadable)
+}
+
+@Preview
+@Composable
+private fun ProfileScreenFailedWithoutRecordPreview() {
+    ProfileScreenSignedInPreview(BackupRowUi.Failed(BackupFailureReason.Unauthorized, LastSnapshot.None))
+}
+
+@Preview
+@Composable
+private fun ProfileScreenFailedOfUnknownAgePreview() {
+    ProfileScreenSignedInPreview(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.AgeUnknown))
+}
+
+@Composable
+private fun ProfileScreenSignedInPreview(backupRow: BackupRowUi) {
     ProfileScreenStatePreview(
         ProfileUiState(
-            op = ProfileOp.BackingUp,
             session = SessionUiState.SignedIn("qa@example.com"),
-            backupRow = BackupRowUi.BackingUp,
+            backupRow = backupRow,
             isCloudBackupAvailable = true,
         ),
     )

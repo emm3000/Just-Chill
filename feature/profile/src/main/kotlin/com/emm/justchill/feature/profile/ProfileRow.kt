@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.emm.justchill.core.ui.atoms.ChevronTrailing
 import com.emm.justchill.core.ui.atoms.Hairline
@@ -81,7 +80,7 @@ private fun RowText(label: String, meta: String, active: Boolean, modifier: Modi
     Column(modifier = modifier) {
         Text(
             text = label,
-            style = type.bodyL.copy(fontWeight = FontWeight.W500),
+            style = type.bodyL,
             color = if (active) colors.textPrimary else colors.textTertiary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

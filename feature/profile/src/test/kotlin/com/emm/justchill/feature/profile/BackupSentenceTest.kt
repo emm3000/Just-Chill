@@ -3,6 +3,7 @@ package com.emm.justchill.feature.profile
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BackupSentenceTest {
@@ -59,15 +60,15 @@ class BackupSentenceTest {
     }
 
     @Test
-    fun `an account with no backup from this phone says there is none`() {
+    fun `an account with no backup on record says the record is what is missing`() {
         assertEquals(
-            "Todavía no hay ningún respaldo de este teléfono en esta cuenta.",
+            "Aún no tengo registro de un respaldo de este teléfono en esta cuenta.",
             withCloudBackup(BackupRowUi.Never).backupSentence,
         )
     }
 
     @Test
-    fun `a backup says its age and never that everything is in it`() {
+    fun `an up to date backup says only its age`() {
         val sentenceByAge: Map<Int, String> = mapOf(
             0 to "Tu último respaldo es de hoy.",
             1 to "Tu último respaldo es de ayer.",
@@ -94,12 +95,27 @@ class BackupSentenceTest {
     }
 
     @Test
-    fun `every failure with no backup opens with its absence and names its remedy`() {
+    fun `every failure with no backup on record names its remedy`() {
         for (reason: BackupFailureReason? in everyReason) {
             assertEquals(
-                "Este teléfono sigue sin respaldo: ${remedy(reason) ?: "intenta de nuevo"}.",
+                "No pude respaldar y no tengo registro de otro: ${remedy(reason) ?: "intenta de nuevo"}.",
                 withCloudBackup(BackupRowUi.Failed(reason, LastSnapshot.None)).backupSentence,
             )
+        }
+    }
+
+    @Test
+    fun `no sentence built from a missing record denies that a backup exists`() {
+        val rowsWithoutRecord: List<BackupRowUi> =
+            everyReason.map { reason -> BackupRowUi.Failed(reason, LastSnapshot.None) } + BackupRowUi.Never
+
+        for (row: BackupRowUi in rowsWithoutRecord) {
+            val sentence: String = withCloudBackup(row).backupSentence
+
+            assertTrue("no tengo registro" in sentence, sentence)
+            for (denial: String in listOf("no hay", "sin respaldo", "ningún", "nunca")) {
+                assertFalse(denial in sentence.lowercase(), sentence)
+            }
         }
     }
 

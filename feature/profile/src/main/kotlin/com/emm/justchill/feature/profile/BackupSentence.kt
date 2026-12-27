@@ -19,7 +19,7 @@ fun BackupRowUi.toSentence(): String = when (this) {
     BackupRowUi.BackingUp -> "Estoy respaldando tu data en la nube…"
     BackupRowUi.NeedsAccount -> "Tu data vive en este teléfono: inicia sesión para respaldarla en la nube."
     BackupRowUi.DisclosurePending -> "Falta tu confirmación para respaldar en esta cuenta."
-    BackupRowUi.Never -> "Todavía no hay ningún respaldo de este teléfono en esta cuenta."
+    BackupRowUi.Never -> "Aún no tengo registro de un respaldo de este teléfono en esta cuenta."
     BackupRowUi.Unreadable -> "No pude leer el estado de tu respaldo."
     is BackupRowUi.Failed -> failedSentence(reason.toFailureAction(), lastSnapshot)
     is BackupRowUi.Stale -> "${lastBackupClause(daysSinceLastBackup)} y hay cambios sin respaldar."
@@ -29,7 +29,7 @@ fun BackupRowUi.toSentence(): String = when (this) {
 private fun lastBackupClause(days: Int): String = "Tu último respaldo es de ${daysAgoLabel(days)}"
 
 private fun failedSentence(action: String?, lastSnapshot: LastSnapshot): String = when (lastSnapshot) {
-    LastSnapshot.None -> "Este teléfono sigue sin respaldo: ${action ?: RETRY_ACTION}."
+    LastSnapshot.None -> "No pude respaldar y no tengo registro de otro: ${action ?: RETRY_ACTION}."
 
     LastSnapshot.AgeUnknown -> "No pude respaldar: ${action ?: RETRY_ACTION}."
 

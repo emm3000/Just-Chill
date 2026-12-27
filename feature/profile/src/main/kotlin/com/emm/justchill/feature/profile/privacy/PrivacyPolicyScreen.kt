@@ -20,7 +20,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-private val privacyParagraphs: List<String> = listOf(
+private val PRIVACY_PARAGRAPHS: List<String> = listOf(
     "Tu plata vive en tu celular. Sin cuenta, nada sale de él.",
     "Si creas una cuenta (opcional), guardamos tu correo para " +
         "identificarte. Tu data financiera —montos, categorías, movimientos— " +
@@ -56,7 +56,7 @@ fun PrivacyPolicyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 .padding(horizontal = spacing.s4, vertical = spacing.s3),
             verticalArrangement = Arrangement.spacedBy(spacing.s4),
         ) {
-            privacyParagraphs.forEach { paragraph: String ->
+            PRIVACY_PARAGRAPHS.forEach { paragraph: String ->
                 Text(
                     text = paragraph,
                     style = LocalEmmType.current.bodyL,
