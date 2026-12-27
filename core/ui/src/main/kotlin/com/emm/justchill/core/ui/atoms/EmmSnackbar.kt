@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -79,7 +80,7 @@ private fun EmmSnackbarBody(data: SnackbarData) {
     val radii = LocalEmmRadii.current
     val spacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
-    val shape = radii.rM
+    val shape: RoundedCornerShape = radii.rM
 
     val tone = (data.visuals as? EmmSnackbarVisuals)?.tone ?: EmmSnackbarTone.Success
 
