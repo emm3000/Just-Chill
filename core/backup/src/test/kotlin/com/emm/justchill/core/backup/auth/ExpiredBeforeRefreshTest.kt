@@ -6,25 +6,18 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.annotations.SupabaseInternal
-import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
-import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
-import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.resumable.MemoryResumableCache
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
-import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
-import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,7 +42,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 
 @OptIn(SupabaseInternal::class, SupabaseExperimental::class)
 class ExpiredBeforeRefreshTest {
@@ -59,7 +51,7 @@ class ExpiredBeforeRefreshTest {
     private val isInForeground: MutableStateFlow<Boolean> = MutableStateFlow(true)
     private val bearersSent: MutableList<String?> = CopyOnWriteArrayList()
     private val clients: MutableList<SupabaseClient> = CopyOnWriteArrayList()
-    private val granted: RefreshAnswer = { respond(sessionJson(OWNER_ID), headers = JSON) }
+    private val granted: RefreshAnswer = { respond(sessionJson(OWNER_ID), headers = JSON_CONTENT) }
 
     @After
     fun stopRefreshing(): Unit = clients.forEach { it.auth.authScope.cancel() }
@@ -76,11 +68,12 @@ class ExpiredBeforeRefreshTest {
     }
 
     @Test
-    fun `two refused storage calls send one refresh`() = runTest {
+    fun `two refused storage calls send one refresh`() = runTest(timeout = HANG_BOUND) {
         val client: SupabaseClient = expiredWithARefreshScheduled { awaitCancellation() }
 
         List(2) { launch { runCatching { client.listSnapshots() } } }.joinAll()
-        react()
+        refreshes.attempts.first { it >= 1 }
+        withContext(Dispatchers.Default) { delay(TIME_FOR_A_SECOND_REFRESH) }
 
         assertEquals(1, refreshes.attempts.value)
     }
@@ -110,42 +103,62 @@ class ExpiredBeforeRefreshTest {
     }
 
     @Test
-    fun `leaving while the session is loaded again sends no refresh`() = runTest {
-        val refreshesByLoad: List<Int> = LOADS_OF_A_REFUSED_CALL.map { load ->
+    fun `leaving while the session is loaded again sends no refresh`() = runTest(timeout = HANG_BOUND) {
+        val refreshesByLoad: List<Int> = LOADS_OF_A_REFRESH.map { load ->
             isInForeground.value = true
             val before: Int = refreshes.attempts.value
             duringLoad(load) { isInForeground.value = false }
             refreshes.attempts.value - before
         }
 
-        assertEquals(LOADS_OF_A_REFUSED_CALL.map { 0 }, refreshesByLoad)
+        assertEquals(LOADS_OF_A_REFRESH.map { 0 }, refreshesByLoad)
     }
 
     @Test
-    fun `signing out while the session is loaded again leaves nobody signed in`() = runTest {
-        val usersByLoad: List<String?> = LOADS_OF_A_REFUSED_CALL.map { load ->
+    fun `signing out while the session is loaded again leaves nobody signed in`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        val usersByLoad: List<String?> = LOADS_OF_A_REFRESH.map { load ->
             duringLoad(load) { DefaultAuthRepository(it).signOut() }.auth.currentUserOrNull()?.id
         }
 
-        assertEquals(LOADS_OF_A_REFUSED_CALL.map { null }, usersByLoad)
+        assertEquals(LOADS_OF_A_REFRESH.map { null }, usersByLoad)
     }
 
     @Test
-    fun `switching accounts while the session is loaded again keeps the new account`() = runTest {
-        val usersByLoad: List<String?> = LOADS_OF_A_REFUSED_CALL.map { load ->
+    fun `switching accounts while the session is loaded again keeps the new account`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        val usersByLoad: List<String?> = LOADS_OF_A_REFRESH.map { load ->
             duringLoad(load) { DefaultAuthRepository(it).switchAccount() }.auth.currentUserOrNull()?.id
         }
 
-        assertEquals(LOADS_OF_A_REFUSED_CALL.map { OTHER_ID }, usersByLoad)
+        assertEquals(LOADS_OF_A_REFRESH.map { OTHER_ID }, usersByLoad)
     }
 
     @Test
     fun `switching accounts while the session is loaded again keeps the new refresh scheduled`() = runTest(
         timeout = HANG_BOUND,
     ) {
-        LOADS_OF_A_REFUSED_CALL.forEach { load ->
+        LOADS_OF_A_REFRESH.forEach { load ->
             duringLoad(load, settled = { it.awaitScheduledRefresh() }) { DefaultAuthRepository(it).switchAccount() }
         }
+    }
+
+    @Test
+    fun `signing out while a return loads the session leaves nobody signed in`() = runTest(timeout = HANG_BOUND) {
+        val usersByLoad: List<String?> = LOADS_OF_A_REFRESH.map { load ->
+            duringLoad(load, trigger = { leaveAndReturn() }) { DefaultAuthRepository(it).signOut() }
+                .auth.currentUserOrNull()?.id
+        }
+
+        assertEquals(LOADS_OF_A_REFRESH.map { null }, usersByLoad)
+    }
+
+    private suspend fun leaveAndReturn() {
+        isInForeground.value = false
+        react()
+        isInForeground.value = true
     }
 
     private suspend fun AuthRepository.switchAccount() {
@@ -156,12 +169,13 @@ class ExpiredBeforeRefreshTest {
     private suspend fun TestScope.duringLoad(
         load: Int,
         settled: suspend (SupabaseClient) -> Unit = {},
+        trigger: suspend (SupabaseClient) -> Unit = { runCatching { it.listSnapshots() } },
         event: suspend (SupabaseClient) -> Unit,
     ): SupabaseClient {
         val sessions = PausableSessionManager()
         val client: SupabaseClient = expiredWithARefreshScheduled(sessions, granted)
         val pause: PausableSessionManager.Pause = sessions.pauseAtLoad(load)
-        runCatching { client.listSnapshots() }
+        trigger(client)
         pause.reached.await()
         react()
         event(client)
@@ -180,7 +194,8 @@ class ExpiredBeforeRefreshTest {
         val client: SupabaseClient = client(sessions, answer)
         sessions.saveSession(session(expiresAt = Clock.System.now() + 1.hours))
         following = backgroundScope.launch { SessionAutoRefresh(client.auth, Clock.System).follow(isInForeground) }
-        isInForeground.subscriptionCount.first { it == 1 }
+        client.awaitScheduledRefresh()
+        checkNotNull(client.sessionRefreshesOrNull()).hold { }
         val expired: UserSession = session(expiresAt = Clock.System.now() - 1.hours)
         sessions.saveSession(expired)
         client.auth.setSessionStatus(SessionStatus.Authenticated(expired))
@@ -197,30 +212,22 @@ class ExpiredBeforeRefreshTest {
         SupabaseBackupObjectStore(this).list(prefix = "$OWNER_ID/", limit = 10, offset = 0)
     }
 
-    private fun client(sessions: SessionManager, answer: RefreshAnswer): SupabaseClient = createSupabaseClient(
-        supabaseUrl = "https://project.supabase.co",
-        supabaseKey = "test-anon-key",
-    ) {
-        httpEngine = MockEngine { request ->
-            if (request.isRefresh()) refreshes.reply(this, answer) else accept(request)
-        }
-        httpConfig { install(keepSessionOnRefusedRefresh(Clock.System)) }
-        install(Auth) {
-            sessionManager = sessions
-            codeVerifierCache = MemoryCodeVerifierCache()
-            autoLoadFromStorage = false
-            autoSetupPlatform = false
-        }
-        install(Storage) {
-            requireValidSession = true
-            resumable { cache = MemoryResumableCache() }
-        }
+    private fun client(sessions: SessionManager, answer: RefreshAnswer): SupabaseClient = sessionClient(
+        sessions = sessions,
+        installOthers = {
+            install(Storage) {
+                requireValidSession = true
+                resumable { cache = MemoryResumableCache() }
+            }
+        },
+    ) { request ->
+        if (request.isRefresh()) refreshes.reply(this, answer) else accept(request)
     }.also { clients += it }
 
     private fun MockRequestHandleScope.accept(request: HttpRequestData): HttpResponseData {
-        if (request.url.encodedPath.endsWith("/token")) return respond(sessionJson(OTHER_ID), headers = JSON)
+        if (request.url.encodedPath.endsWith("/token")) return respond(sessionJson(OTHER_ID), headers = JSON_CONTENT)
         bearersSent += request.headers[HttpHeaders.Authorization]
-        return respond("[]", headers = JSON)
+        return respond("[]", headers = JSON_CONTENT)
     }
 
     private class PausableSessionManager(private val stored: SessionManager = MemorySessionManager()) :
@@ -253,25 +260,8 @@ class ExpiredBeforeRefreshTest {
 
     private companion object {
 
-        const val OWNER_ID: String = "user-1"
-        const val OTHER_ID: String = "user-2"
-        const val NEW_TOKEN: String = "new-access-token"
-
-        val LOADS_OF_A_REFUSED_CALL: IntRange = 1..4
+        val LOADS_OF_A_REFRESH: IntRange = 1..4
         val REACTION_TIME: Duration = 50.milliseconds
-        val JSON: Headers = headersOf(HttpHeaders.ContentType, "application/json")
-
-        fun session(expiresAt: Instant): UserSession = UserSession(
-            accessToken = "access-token",
-            refreshToken = "refresh-token",
-            expiresIn = 3600L,
-            tokenType = "bearer",
-            user = UserInfo(id = OWNER_ID, aud = "authenticated", email = "user@example.com"),
-            expiresAt = expiresAt,
-        )
-
-        fun sessionJson(userId: String): String =
-            """{"access_token":"$NEW_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
-                """"token_type":"bearer","user":{"id":"$userId","aud":"authenticated"}}"""
+        val TIME_FOR_A_SECOND_REFRESH: Duration = 200.milliseconds
     }
 }

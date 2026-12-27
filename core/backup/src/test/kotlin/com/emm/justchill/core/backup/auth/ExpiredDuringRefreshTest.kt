@@ -6,24 +6,17 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.annotations.SupabaseInternal
-import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.MemoryCodeVerifierCache
-import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
-import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
-import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.resumable.MemoryResumableCache
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
-import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -198,59 +191,36 @@ class ExpiredDuringRefreshTest {
         return tokens
     }
 
-    private fun productionLikeClient(): SupabaseClient = createSupabaseClient(
-        supabaseUrl = "https://project.supabase.co",
-        supabaseKey = "test-anon-key",
-    ) {
-        httpEngine = MockEngine { request ->
-            if (request.isRefresh()) refreshes.reply(this) { answerTheFirst(it) } else accept(request)
-        }
-        httpConfig { install(keepSessionOnRefusedRefresh(Clock.System)) }
-        install(Auth) {
-            sessionManager = MemorySessionManager()
-            codeVerifierCache = MemoryCodeVerifierCache()
-            autoLoadFromStorage = false
-            autoSetupPlatform = false
-        }
-        install(Postgrest) { requireValidSession = true }
-        install(Storage) {
-            requireValidSession = true
-            resumable { cache = MemoryResumableCache() }
-        }
+    private fun productionLikeClient(): SupabaseClient = sessionClient(
+        installOthers = {
+            install(Postgrest) { requireValidSession = true }
+            install(Storage) {
+                requireValidSession = true
+                resumable { cache = MemoryResumableCache() }
+            }
+        },
+    ) { request ->
+        if (request.isRefresh()) refreshes.reply(this) { answerTheFirst(it) } else accept(request)
     }
 
     private suspend fun MockRequestHandleScope.answerTheFirst(attempt: Int): HttpResponseData {
         if (attempt > 1) throw IOException("network is unreachable")
         firstAnswer.await()
-        return respond(NEW_SESSION, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        return respond(sessionJson(OWNER_ID), headers = JSON_CONTENT)
     }
 
     private fun MockRequestHandleScope.accept(request: HttpRequestData): HttpResponseData {
         bearersSent += request.headers[HttpHeaders.Authorization]
-        return respond("[]", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+        return respond("[]", headers = JSON_CONTENT)
     }
 
     private companion object {
 
-        const val OLD_TOKEN: String = "access-token"
-        const val NEW_TOKEN: String = "new-access-token"
-        const val NEW_SESSION: String =
-            """{"access_token":"$NEW_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
-                """"token_type":"bearer","user":{"id":"user-1","aud":"authenticated"}}"""
-
         val REACTION_TIME: Duration = 50.milliseconds
 
-        fun refreshedOnColdStart(): UserSession = session(lifetime = 1.hours, left = Duration.ZERO)
+        fun refreshedOnColdStart(): UserSession = session(expiresAt = Clock.System.now())
 
-        fun refreshedWhileOpen(): UserSession = session(lifetime = 1.seconds, left = 500.milliseconds)
-
-        fun session(lifetime: Duration, left: Duration): UserSession = UserSession(
-            accessToken = OLD_TOKEN,
-            refreshToken = "refresh-token",
-            expiresIn = lifetime.inWholeSeconds,
-            tokenType = "bearer",
-            user = UserInfo(id = "user-1", aud = "authenticated", email = "user@example.com"),
-            expiresAt = Clock.System.now() + left,
-        )
+        fun refreshedWhileOpen(): UserSession =
+            session(expiresAt = Clock.System.now() + 500.milliseconds, lifetime = 1.seconds)
     }
 }

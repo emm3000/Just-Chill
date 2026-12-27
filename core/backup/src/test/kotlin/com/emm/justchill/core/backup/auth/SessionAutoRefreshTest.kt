@@ -8,7 +8,6 @@ import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.RefreshFailureCause
 import io.github.jan.supabase.auth.status.SessionStatus
-import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
 import io.ktor.client.engine.mock.MockEngine
@@ -35,7 +34,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 
 @OptIn(SupabaseInternal::class)
 class SessionAutoRefreshTest {
@@ -128,6 +126,7 @@ class SessionAutoRefreshTest {
 
         SessionAutoRefresh(auth, Clock.System).follow(
             flow {
+                auth.awaitInitialization()
                 recording = launch(Dispatchers.Unconfined) { auth.sessionStatus.collect { statuses += it } }
                 emit(false)
                 emit(true)
@@ -239,14 +238,5 @@ class SessionAutoRefreshTest {
 
         val liveSession: UserSession = session(expiresAt = Clock.System.now() + 1.hours)
         val expiredSession: UserSession = session(expiresAt = Clock.System.now() - 1.hours)
-
-        fun session(expiresAt: Instant): UserSession = UserSession(
-            accessToken = "access-token",
-            refreshToken = "refresh-token",
-            expiresIn = 3600L,
-            tokenType = "bearer",
-            user = UserInfo(id = "user-1", aud = "authenticated", email = "user@example.com"),
-            expiresAt = expiresAt,
-        )
     }
 }

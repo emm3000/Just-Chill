@@ -9,6 +9,9 @@ import io.github.jan.supabase.auth.user.UserSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
@@ -17,7 +20,7 @@ import kotlin.time.Instant
 @OptIn(SupabaseInternal::class)
 class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
 
-    private var isInFront: Boolean = false
+    private val refreshes: SessionRefreshes = auth.supabaseClient.sessionRefreshesOrNull() ?: SessionRefreshes()
 
     init {
         require(!auth.config.autoLoadFromStorage && !auth.config.autoSetupPlatform) {
@@ -26,55 +29,51 @@ class SessionAutoRefresh(private val auth: Auth, private val clock: Clock) {
     }
 
     suspend fun follow(isInForeground: Flow<Boolean>): Unit = coroutineScope {
-        loadSession()
-        auth.awaitInitialization()
-        val refusedRequests: Job = launch { refreshForRefusedRequests() }
-        isInForeground.collect { inForeground ->
-            isInFront = inForeground
-            if (inForeground) resume() else auth.stopAutoRefreshForCurrentSession()
+        var refusedRequests: Job? = null
+        isInForeground.onStart { emit(true) }.onEach { refreshes.isInFront = it }.collectLatest { inForeground ->
+            refusedRequests?.cancel()
+            if (inForeground) {
+                showLoadingUntilRefreshed()
+                refreshUnlessSent()
+                refusedRequests = launch { refreshForRefusedRequests() }
+            } else {
+                auth.stopAutoRefreshForCurrentSession()
+                showWithoutRefreshing(storedSession())
+            }
         }
-        refusedRequests.cancel()
+        refusedRequests?.cancel()
     }
 
-    private suspend fun refreshForRefusedRequests() {
-        val refreshes: SessionRefreshes = auth.supabaseClient.sessionRefreshesOrNull() ?: return
-        refreshes.requests.collect {
-            val expired: UserSession = auth.currentSessionOrNull() ?: return@collect
-            refreshes.holdUnlessSent(expired.refreshToken) { refreshExpiredSession() }
-        }
+    private suspend fun refreshForRefusedRequests(): Unit = refreshes.requests.collect {
+        if (hasExpiredSession()) refreshUnlessSent()
     }
 
-    private suspend fun refreshExpiredSession() {
-        if (!isInFront || !hasExpiredSession()) return
+    private suspend fun refreshUnlessSent(): Unit = refreshes.hold { lastTokenSent ->
+        val isStoredTokenSent: Boolean = storedSession()?.refreshToken == lastTokenSent
+        if (!isStoredTokenSent || !auth.isAutoRefreshRunning) loadUntilStoredSessionSettles()
+    }
+
+    private suspend fun loadUntilStoredSessionSettles() {
         do {
             val stored: UserSession? = storedSession()
             auth.stopAutoRefreshForCurrentSession()
-            resume()
+            showLoadingUntilRefreshed()
+            showWithoutRefreshing(stored)
+            withContext(ioDispatcher) { auth.loadFromStorage() }
         } while (storedSession() != stored)
-        if (!isInFront) auth.stopAutoRefreshForCurrentSession()
     }
 
-    private suspend fun resume() {
-        val isExpired: Boolean = hasExpiredSession()
-        if (auth.isAutoRefreshRunning && !isExpired) return
-        if (isExpired || auth.sessionStatus.value is SessionStatus.RefreshFailure) {
-            auth.setSessionStatus(SessionStatus.Initializing)
-        }
-        loadSession()
+    private fun showLoadingUntilRefreshed() {
+        val hasStoppedAfterFailing: Boolean =
+            auth.sessionStatus.value is SessionStatus.RefreshFailure && !auth.isAutoRefreshRunning
+        if (hasStoppedAfterFailing || hasExpiredSession()) auth.setSessionStatus(SessionStatus.Initializing)
     }
 
-    private suspend fun loadSession() {
-        signInWhileTheTokenIsLive()
-        val isSessionStored: Boolean = withContext(ioDispatcher) { auth.loadFromStorage() }
-        if (!isSessionStored && auth.sessionStatus.value is SessionStatus.Initializing) {
-            auth.setSessionStatus(SessionStatus.NotAuthenticated())
-        }
-    }
-
-    private suspend fun signInWhileTheTokenIsLive() {
+    private fun showWithoutRefreshing(stored: UserSession?) {
         if (auth.sessionStatus.value !is SessionStatus.Initializing) return
-        val stored: UserSession = storedSession() ?: return
-        if (stored.expiresAt > clock.now() && auth.sessionStatus.value is SessionStatus.Initializing) {
+        if (stored == null) {
+            auth.setSessionStatus(SessionStatus.NotAuthenticated())
+        } else if (stored.expiresAt > clock.now()) {
             auth.setSessionStatus(SessionStatus.Authenticated(stored, SessionSource.Storage))
         }
     }

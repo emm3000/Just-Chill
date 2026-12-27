@@ -149,7 +149,7 @@ class DefaultAuthRepositorySessionStatusTest {
         clients += client
         client.auth.sessionManager.saveSession(session(USER, expiresAt = Clock.System.now() - 1.hours))
         SessionAutoRefresh(client.auth, Clock.System).follow(emptyFlow())
-        return client
+        return client.settled()
     }
 
     private fun session(user: AuthUser, expiresAt: Instant): UserSession = UserSession(
