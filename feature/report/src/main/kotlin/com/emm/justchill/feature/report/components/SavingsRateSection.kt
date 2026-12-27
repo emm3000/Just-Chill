@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmColors
@@ -32,24 +33,26 @@ fun SavingsRateSection(trends: TrendsUiData, modifier: Modifier = Modifier) {
     val deltaDescription: String? = trends.deltaDescription
 
     Column(modifier = modifier.fillMaxWidth()) {
-        PropertyRow(icon = Icons.Outlined.Savings, label = "Tasa de ahorro") {
-            Text(
-                text = formatRatePercent(trends.savingsRatePercent),
-                style = type.amountM,
-                color = if (trends.isSavingsRateDeficit) colors.danger else colors.textPrimary,
-            )
-        }
-        if (deltaText != null && deltaDescription != null) {
-            PropertyRow(
-                icon = Icons.AutoMirrored.Outlined.CompareArrows,
-                label = "vs $TRENDS_WINDOW_MONTHS meses previos",
-            ) {
-                ComparisonValue(
-                    text = deltaText,
-                    description = deltaDescription,
-                    directionUp = trends.deltaIsPositive,
-                    isPositive = trends.deltaIsPositive,
+        PropertyBlock {
+            PropertyRow(icon = Icons.Outlined.Savings, label = "Tasa de ahorro") {
+                Text(
+                    text = formatRatePercent(trends.savingsRatePercent),
+                    style = type.amountM,
+                    color = if (trends.isSavingsRateDeficit) colors.danger else colors.textPrimary,
                 )
+            }
+            if (deltaText != null && deltaDescription != null) {
+                PropertyRow(
+                    icon = Icons.AutoMirrored.Outlined.CompareArrows,
+                    label = "vs $TRENDS_WINDOW_MONTHS meses previos",
+                ) {
+                    ComparisonValue(
+                        text = deltaText,
+                        description = deltaDescription,
+                        directionUp = trends.deltaIsPositive,
+                        isPositive = trends.deltaIsPositive,
+                    )
+                }
             }
         }
         if (trends.contextSentence.isNotBlank()) {

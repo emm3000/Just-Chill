@@ -19,7 +19,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 @Composable
 internal fun LoanPersonRows(personName: String, offeredPeople: List<String>, onPersonNameChange: (String) -> Unit) {
     Column {
-        LoanInputRow(icon = Icons.Outlined.Person, label = "Persona", takesWholeRow = true) {
+        PropertyRow(icon = Icons.Outlined.Person, label = "Persona") {
             UnderlineTextField(value = personName, onValueChange = onPersonNameChange, placeholder = "Ej. Juan")
         }
         offeredPeople.forEach { name ->

@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.loan
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -15,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.emm.justchill.core.ui.atoms.AmountTone
+import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -25,7 +25,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 internal fun LoanProperties(summary: LoanSummaryUi, modifier: Modifier = Modifier) {
     val remainingTone: AmountTone = if (summary.isSettled) AmountTone.Mute else AmountTone.Neutral
 
-    Column(modifier = modifier) {
+    PropertyBlock(modifier = modifier) {
         if (summary.showsPerson) LoanProperty(Icons.Outlined.Person, "Persona", summary.personName)
         LoanProperty(Icons.Outlined.AccountBalanceWallet, "Te debe", summary.remaining, remainingTone)
         if (summary.isSettled) SettledStatusRow()
