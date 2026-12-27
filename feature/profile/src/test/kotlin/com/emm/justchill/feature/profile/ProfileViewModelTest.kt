@@ -698,6 +698,19 @@ class ProfileViewModelTest {
         assertEquals(emptyList(), readAfterAHiddenVerification(laterBackupAt = 2_000L))
     }
 
+    @Test
+    fun `the state carries the time of the last backup, as it changes`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel()
+        disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = 1_000L)
+        advanceUntilIdle()
+        assertEquals(1_000L, vm.state.value.lastBackupAt)
+
+        disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = 2_000L)
+        advanceUntilIdle()
+
+        assertEquals(2_000L, vm.state.value.lastBackupAt)
+    }
+
     private suspend fun TestScope.readAfterAHiddenVerification(laterBackupAt: Long?): List<ProfileEffect> {
         val verification: CompletableDeferred<BackupVerification> = CompletableDeferred()
         coEvery { backupVerifier.verifyLatest() } coAnswers { verification.await() }

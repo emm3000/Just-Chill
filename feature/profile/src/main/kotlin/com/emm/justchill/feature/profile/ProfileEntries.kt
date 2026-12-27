@@ -18,7 +18,6 @@ import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.ui.atoms.EmmDialog
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.atoms.IconBtnTone
-import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
@@ -93,30 +92,12 @@ private fun ProfileEntry(
                     vm.onIntent(ProfileIntent.CsvShareFailed)
                 }
 
-                is ProfileEffect.Notify -> bindings.showMessage(
-                    effect.message.toText(),
-                    when (effect.message) {
-                        ProfileMessage.ExportFailed,
-                        ProfileMessage.CsvExportFailed,
-                        ProfileMessage.ImportFailed,
-                        ProfileMessage.OperationInProgress,
-                        is ProfileMessage.BackupFailed,
-                        ProfileMessage.BackupNeedsAccount,
-                        ProfileMessage.BackupNeedsDisclosure,
-                        ProfileMessage.BackupVerifyFailed,
-                        is ProfileMessage.BackupNotVerified,
-                        -> EmmSnackbarTone.Error
-
-                        ProfileMessage.SessionClosed,
-                        ProfileMessage.SessionClosedLocallyOnly,
-                        ProfileMessage.AccountDeleted,
-                        ProfileMessage.ExportDone,
-                        is ProfileMessage.ImportDone,
-                        ProfileMessage.BackupDone,
-                        is ProfileMessage.BackupVerified,
-                        -> EmmSnackbarTone.Success
-                    },
-                )
+                is ProfileEffect.Notify -> {
+                    val lastBackupAtNotice: Long? = vm.state.value.lastBackupAt
+                    bindings.showMessage(effect.message.toText(), effect.message.tone()) {
+                        effect.message.isStillTrue(lastBackupAtNotice, vm.state.value.lastBackupAt)
+                    }
+                }
             }
         }
     }
@@ -169,12 +150,34 @@ private fun ProfileEntry(
     )
 }
 
+private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
+    ProfileMessage.ExportFailed,
+    ProfileMessage.CsvExportFailed,
+    ProfileMessage.ImportFailed,
+    ProfileMessage.OperationInProgress,
+    is ProfileMessage.BackupFailed,
+    ProfileMessage.BackupNeedsAccount,
+    ProfileMessage.BackupNeedsDisclosure,
+    ProfileMessage.BackupVerifyFailed,
+    is ProfileMessage.BackupNotVerified,
+    -> EmmSnackbarTone.Error
+
+    ProfileMessage.SessionClosed,
+    ProfileMessage.SessionClosedLocallyOnly,
+    ProfileMessage.AccountDeleted,
+    ProfileMessage.ExportDone,
+    is ProfileMessage.ImportDone,
+    ProfileMessage.BackupDone,
+    is ProfileMessage.BackupVerified,
+    -> EmmSnackbarTone.Success
+}
+
 private const val COMMIT_HASH_CLIP_LABEL = "Commit hash"
 
 private suspend fun copyCommitHash(clipboard: Clipboard, commitHash: String, bindings: NavHostBindings) {
     clipboard.setClipEntry(ClipData.newPlainText(COMMIT_HASH_CLIP_LABEL, commitHash).toClipEntry())
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        bindings.snackbarHostState.showEmmSnackbar("Copiamos el hash del commit")
+        bindings.showMessage("Copiamos el hash del commit", EmmSnackbarTone.Success) { false }
     }
 }
 

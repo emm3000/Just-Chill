@@ -73,9 +73,9 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         val bindings: NavHostBindings = NavHostBindings(
             tabStacks = tabStacks,
             snackbarHostState = snackbarHostState,
-            showMessage = messages::show,
             platform = platform,
             results = results,
+            onMessage = messages::show,
         )
         val density: Density = LocalDensity.current
         val imeInsets: WindowInsets = WindowInsets.ime

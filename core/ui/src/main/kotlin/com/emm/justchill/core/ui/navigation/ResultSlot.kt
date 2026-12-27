@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 @Stable
-class ScreenResult<T : Any>(slot: MutableState<T?>) {
+class ResultSlot<T : Any>(slot: MutableState<T?>) {
 
     var pending: T? by slot
         private set

@@ -4,7 +4,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.ResultEffect
@@ -21,10 +20,7 @@ fun EntryProviderScope<NavKey>.seeTransactionsEntries(bindings: NavHostBindings)
         LaunchedEffect(vm) {
             vm.effect.collect { effect ->
                 when (effect) {
-                    is SeeTransactionsEffect.ShowError -> bindings.snackbarHostState.showEmmSnackbar(
-                        message = effect.message,
-                        tone = EmmSnackbarTone.Error,
-                    )
+                    is SeeTransactionsEffect.ShowError -> bindings.showMessage(effect.message, EmmSnackbarTone.Error)
                 }
             }
         }
