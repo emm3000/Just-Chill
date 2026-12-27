@@ -92,12 +92,11 @@ private fun ProfileEntry(
                     vm.onIntent(ProfileIntent.CsvShareFailed)
                 }
 
-                is ProfileEffect.Notify -> {
-                    val lastBackupAtNotice: Long? = vm.state.value.lastBackupAt
-                    bindings.showMessage(effect.message.toText(), effect.message.tone()) {
-                        effect.message.isStillTrue(lastBackupAtNotice, vm.state.value.lastBackupAt)
-                    }
-                }
+                is ProfileEffect.Notify -> bindings.showMessage(
+                    text = effect.message.toText(),
+                    tone = effect.message.tone(),
+                    isStillTrue = effect::isWorthReadingLater,
+                )
             }
         }
     }

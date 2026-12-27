@@ -37,7 +37,7 @@ An operation's result takes one of two paths. What its block reports goes throug
 - Dropped: a finished success, a refused tap, and `BackupFailed`, because an automatic backup can succeed later without an event and `BackupRowUi.Failed` already shows a live failure.
 - Kept: the failures only this screen can retry, and `SessionClosedLocallyOnly`.
 - Kept and rechecked on return: `BackupNotVerified`, which a newer snapshot makes false and no row shows.
-- The same list decides for a message the host holds while another screen covers Más: `ProfileEntries` hands `showMessage` the message's `isStillTrue`, which reads `lastBackupAt` from the state.
+- The same list decides for a message the host holds while another screen covers Más: `ProfileEntries` hands `showMessage` the effect's `isWorthReadingLater`, which carries the predicate `verifyBackup` built (`:androidApp`'s `UnrestorableBackupMessageTest`).
 - A file that was ready becomes the "No pude exportar…" notice: its picker or share sheet never opened, so nothing was saved.
 
 ## Screens

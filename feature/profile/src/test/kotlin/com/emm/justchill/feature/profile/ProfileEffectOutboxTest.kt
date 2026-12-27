@@ -66,7 +66,7 @@ class ProfileEffectOutboxTest {
             ProfileMessage.ImportDone(transactions = 1, recurring = 0, loans = 0, loanPayments = 0),
             ProfileMessage.BackupDone,
             ProfileMessage.BackupVerified(BackupVerification.Verified("backup.json", rowCounts, isNewestPair = true)),
-        ).map(ProfileEffect::Notify)
+        ).map { message -> ProfileEffect.Notify(message) }
 
         assertEquals(emptyList(), readAfterHiding(*successes.toTypedArray()))
     }
@@ -79,17 +79,10 @@ class ProfileEffectOutboxTest {
     }
 
     @Test
-    fun `an unrestorable backup stops being true once a newer one exists`() {
-        val message = ProfileMessage.BackupNotVerified(pairsInspected = 2)
-
-        assertTrue(message.isStillTrue(lastBackupAtNotice = 1_000L, lastBackupAt = 1_000L))
-        assertFalse(message.isStillTrue(lastBackupAtNotice = 1_000L, lastBackupAt = 2_000L))
-    }
-
-    @Test
-    fun `a failed export is still true after a newer backup, and a finished one is not worth repeating`() {
-        assertTrue(ProfileMessage.ExportFailed.isStillTrue(lastBackupAtNotice = 1_000L, lastBackupAt = 2_000L))
-        assertFalse(ProfileMessage.ExportDone.isStillTrue(lastBackupAtNotice = 1_000L, lastBackupAt = 1_000L))
+    fun `a notice is worth reading later only when it reports a failure that is still true`() {
+        assertTrue(ProfileEffect.Notify(ProfileMessage.ExportFailed).isWorthReadingLater())
+        assertFalse(ProfileEffect.Notify(ProfileMessage.ExportFailed) { false }.isWorthReadingLater())
+        assertFalse(ProfileEffect.Notify(ProfileMessage.ExportDone).isWorthReadingLater())
     }
 
     private fun readAfterHiding(vararg effects: ProfileEffect): List<ProfileEffect> {

@@ -688,7 +688,7 @@ class ProfileViewModelTest {
     @Test
     fun `an unrestorable backup found while hidden is read on return`() = runTest(testDispatcher) {
         assertEquals(
-            listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.BackupNotVerified(pairsInspected = 2))),
+            listOf<ProfileMessage>(ProfileMessage.BackupNotVerified(pairsInspected = 2)),
             readAfterAHiddenVerification(laterBackupAt = null),
         )
     }
@@ -698,20 +698,7 @@ class ProfileViewModelTest {
         assertEquals(emptyList(), readAfterAHiddenVerification(laterBackupAt = 2_000L))
     }
 
-    @Test
-    fun `the state carries the time of the last backup, as it changes`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = 1_000L)
-        advanceUntilIdle()
-        assertEquals(1_000L, vm.state.value.lastBackupAt)
-
-        disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = 2_000L)
-        advanceUntilIdle()
-
-        assertEquals(2_000L, vm.state.value.lastBackupAt)
-    }
-
-    private suspend fun TestScope.readAfterAHiddenVerification(laterBackupAt: Long?): List<ProfileEffect> {
+    private suspend fun TestScope.readAfterAHiddenVerification(laterBackupAt: Long?): List<ProfileMessage> {
         val verification: CompletableDeferred<BackupVerification> = CompletableDeferred()
         coEvery { backupVerifier.verifyLatest() } coAnswers { verification.await() }
         coEvery { getBackupStaleness(any()) } returns BackupStaleness(daysSinceLastBackup = 0, isStale = false)
@@ -732,7 +719,7 @@ class ProfileViewModelTest {
         vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
         advanceUntilIdle()
         job.cancel()
-        return effects
+        return effects.filterIsInstance<ProfileEffect.Notify>().map { it.message }
     }
 
     private fun TestScope.notifiedBy(vm: ProfileViewModel, intent: ProfileIntent): List<ProfileMessage> {
