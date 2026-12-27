@@ -159,6 +159,7 @@ private fun ResultSlot<PickedBackup>.settle(backup: PickedBackup): Boolean {
 
 private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
     ProfileMessage.ExportFailed,
+    ProfileMessage.ExportIncomplete,
     ProfileMessage.CsvExportFailed,
     ProfileMessage.ImportFailed,
     ProfileMessage.OperationInProgress,

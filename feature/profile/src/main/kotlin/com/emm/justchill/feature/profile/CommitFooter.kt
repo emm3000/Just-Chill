@@ -2,9 +2,7 @@ package com.emm.justchill.feature.profile
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -34,24 +31,18 @@ internal fun CommitFooter(commitHash: String, onCopyClick: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        when (val commit: CommitHashUi = commitHashUi(commitHash)) {
-            is CommitHashUi.Available -> CopyableCommitRow(
-                label = commit.label,
-                onCopyClick = onCopyClick,
-            )
+    when (val commit: CommitHashUi = commitHashUi(commitHash)) {
+        is CommitHashUi.Available -> CopyableCommitRow(
+            label = commit.label,
+            onCopyClick = onCopyClick,
+        )
 
-            CommitHashUi.Unavailable -> Text(
-                text = commit.label,
-                style = type.caption,
-                color = colors.textTertiary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = spacing.s4, vertical = spacing.s2),
-            )
-        }
+        CommitHashUi.Unavailable -> Text(
+            text = commit.label,
+            style = type.caption,
+            color = colors.textTertiary,
+            modifier = Modifier.padding(horizontal = spacing.s4, vertical = spacing.s2),
+        )
     }
 }
 

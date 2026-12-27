@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
@@ -83,7 +84,7 @@ class HostMessagesTest {
     fun `an import that fails after the pad opened leaves its save button uncovered and is read after it`() {
         openApp()
         composeRule.tab("Más").performClick()
-        composeRule.onNodeWithText("Importar respaldo").performClick()
+        composeRule.onNodeWithText("Importar respaldo").performScrollTo().performClick()
         composeRule.onNodeWithText("Reemplazar").performClick()
         openThePad()
 
@@ -164,7 +165,7 @@ class HostMessagesTest {
     }
 
     private fun failAnExport() {
-        composeRule.onNodeWithText("Exportar mi data").performClick()
+        composeRule.onNodeWithText("Exportar mi data").performScrollTo().performClick()
         composeRule.onNodeWithText("Respaldo completo").performClick()
         composeRule.waitForIdle()
         backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))

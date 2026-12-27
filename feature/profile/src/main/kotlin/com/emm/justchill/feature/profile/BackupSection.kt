@@ -1,88 +1,23 @@
 package com.emm.justchill.feature.profile
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import com.emm.justchill.core.ui.atoms.FilledCta
-import com.emm.justchill.core.ui.theme.EmmColors
-import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
-import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun BackupSection(
-    state: ProfileUiState,
-    exportActions: ExportActions,
-    onImportClick: () -> Unit,
-    onImportConfirm: () -> Unit,
-    onDialogDismiss: () -> Unit,
-    onSignInClick: () -> Unit,
-    snapshotActions: SnapshotBackupActions,
-) {
-    if (state.dialog == ProfileDialog.Import) {
-        ImportBackupDialog(
-            warning = state.importWarning,
-            onConfirm = onImportConfirm,
-            onDismiss = onDialogDismiss,
-        )
-    }
-
-    if (state.dialog == ProfileDialog.Export) {
-        ExportSheet(op = state.op, actions = exportActions, onDismiss = onDialogDismiss)
-    }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SectionHeader(text = "Datos")
-        ProfileGroup {
-            ProfileRowWithTrailing(
-                icon = Icons.Outlined.FileDownload,
-                label = "Exportar mi data",
-                meta = if (state.op == ProfileOp.Exporting) "Preparando…" else state.lastExportLabel,
-                metaIsPrimary = false,
-                enabled = state.op == ProfileOp.None,
-                busy = state.op == ProfileOp.Exporting,
-                onClick = exportActions.onOpen,
-                trailing = {},
-            )
-            ProfileRowWithTrailing(
-                icon = Icons.Outlined.FileUpload,
-                label = "Importar respaldo",
-                meta = if (state.op == ProfileOp.Importing) "Importando…" else "Reemplaza todo lo que hay",
-                metaIsPrimary = false,
-                enabled = state.op == ProfileOp.None,
-                busy = state.op == ProfileOp.Importing,
-                onClick = onImportClick,
-                trailing = {},
-            )
-        }
-        if (state.isCloudBackupAvailable) {
-            CloudBackupRows(state = state, onSignIn = onSignInClick, snapshotActions = snapshotActions)
-        } else {
-            BackupLocalOnlyNote()
-        }
-    }
-}
-
-@Composable
-private fun CloudBackupRows(state: ProfileUiState, onSignIn: () -> Unit, snapshotActions: SnapshotBackupActions) {
-    ProfileGroup {
+internal fun BackupSection(state: ProfileUiState, onSignInClick: () -> Unit, snapshotActions: SnapshotBackupActions) {
+    ProfileSection(title = "Respaldo") {
         if (state.showsBackupDestinationDisclosure) {
             BackupDestinationDisclosure(onAcknowledge = snapshotActions.onAcknowledgeDestination)
         }
@@ -91,92 +26,43 @@ private fun CloudBackupRows(state: ProfileUiState, onSignIn: () -> Unit, snapsho
                 icon = Icons.Outlined.Shield,
                 label = "Iniciar sesión",
                 meta = "Respalda tus datos en la nube",
-                metaIsPrimary = false,
-                onClick = onSignIn,
+                isNavigable = true,
+                onClick = onSignInClick,
             )
         }
-        ProfileRowWithTrailing(
+        ProfileRow(
             icon = Icons.Outlined.CloudUpload,
             label = "Respaldar ahora",
             meta = state.backUpNowMeta,
-            metaIsPrimary = true,
             enabled = state.canBackUpNow,
             busy = state.isBackingUp,
             onClick = snapshotActions.onBackUpNow,
-            trailing = {},
         )
-        VerifyBackupRow(state = state, onVerifyClick = snapshotActions.onVerify)
-        LastBackupRow(row = state.backupRow, meta = state.lastBackupMeta)
+        ProfileRow(
+            icon = Icons.Outlined.CloudSync,
+            label = "Verificar respaldo",
+            meta = state.verifyBackupMeta,
+            enabled = state.cloudBackupActionsEnabled,
+            busy = state.isVerifyingBackup,
+            onClick = snapshotActions.onVerify,
+        )
     }
-}
-
-@Composable
-private fun VerifyBackupRow(state: ProfileUiState, onVerifyClick: () -> Unit) {
-    ProfileRowWithTrailing(
-        icon = Icons.Outlined.CloudSync,
-        label = "Verificar respaldo",
-        meta = state.verifyBackupMeta,
-        metaIsPrimary = true,
-        enabled = state.cloudBackupActionsEnabled,
-        busy = state.isVerifyingBackup,
-        onClick = onVerifyClick,
-        trailing = {},
-    )
-}
-
-@Composable
-private fun BackupLocalOnlyNote() {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-    Text(
-        text = BACKUP_LOCAL_ONLY_WARNING,
-        style = type.bodyM,
-        color = colors.textSecondary,
-        modifier = Modifier
-            .padding(start = spacing.s6, end = spacing.s6, top = spacing.s2)
-            .fillMaxWidth()
-            .border(width = spacing.hairline, color = colors.border, shape = radii.rM)
-            .padding(horizontal = spacing.s4, vertical = spacing.s3),
-    )
 }
 
 @Composable
 private fun BackupDestinationDisclosure(onAcknowledge: () -> Unit) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    Column(
+    Text(
+        text = BACKUP_DESTINATION_DISCLOSURE,
+        style = LocalEmmType.current.bodyM,
+        color = LocalEmmColors.current.textSecondary,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = spacing.s6, end = spacing.s6, top = spacing.s2, bottom = spacing.s4),
-        verticalArrangement = Arrangement.spacedBy(spacing.s3),
-    ) {
-        Text(
-            text = BACKUP_DESTINATION_DISCLOSURE,
-            style = type.bodyM,
-            color = colors.textSecondary,
-        )
-        FilledCta(label = BACKUP_DESTINATION_DISCLOSURE_ACTION, onClick = onAcknowledge)
-    }
-}
-
-@Composable
-private fun LastBackupRow(row: BackupRowUi, meta: String) {
-    val colors: EmmColors = LocalEmmColors.current
-    val metaColor: Color? = when (row.severity()) {
-        BackupRowSeverity.Normal -> null
-        BackupRowSeverity.Warning -> colors.warning
-        BackupRowSeverity.Danger -> colors.danger
-    }
-    ProfileRowWithTrailing(
+            .padding(start = spacing.s4, end = spacing.s4, bottom = spacing.s3),
+    )
+    ProfileRow(
         icon = Icons.Outlined.CloudDone,
-        label = "Último respaldo",
-        meta = meta,
-        metaIsPrimary = true,
-        metaColor = metaColor,
-        onClick = null,
-        trailing = {},
+        label = BACKUP_DESTINATION_DISCLOSURE_ACTION,
+        onClick = onAcknowledge,
     )
 }

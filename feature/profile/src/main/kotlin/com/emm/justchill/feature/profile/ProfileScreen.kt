@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
-import com.emm.justchill.core.ui.atoms.JcTopBar
+import com.emm.justchill.core.ui.atoms.PageHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.theme.EmmColors
@@ -61,10 +62,23 @@ fun ProfileScreen(
             .background(colors.bg)
             .verticalScroll(scrollState),
     ) {
-        JcTopBar(
-            title = "Más",
-            column = spacing.s6,
+        PageHeader(title = "Más", modifier = Modifier.padding(top = spacing.s3))
+        BackupCallout(
+            state = state,
+            modifier = Modifier.padding(start = spacing.s4, end = spacing.s4, top = spacing.s3),
         )
+
+        if (state.isCloudBackupAvailable) {
+            BackupSection(
+                state = state,
+                onSignInClick = onSignInClick,
+                snapshotActions = SnapshotBackupActions(
+                    onBackUpNow = onBackUpNowClick,
+                    onVerify = onVerifyBackupClick,
+                    onAcknowledgeDestination = onAcknowledgeBackupDestinationClick,
+                ),
+            )
+        }
 
         if (state.isSignedIn) {
             AccountSection(
@@ -84,7 +98,7 @@ fun ProfileScreen(
             ),
         )
 
-        BackupSection(
+        DataSection(
             state = state,
             exportActions = ExportActions(
                 onOpen = onExportClick,
@@ -94,12 +108,6 @@ fun ProfileScreen(
             onImportClick = onImportClick,
             onImportConfirm = onImportConfirm,
             onDialogDismiss = onDialogDismiss,
-            onSignInClick = onSignInClick,
-            snapshotActions = SnapshotBackupActions(
-                onBackUpNow = onBackUpNowClick,
-                onVerify = onVerifyBackupClick,
-                onAcknowledgeDestination = onAcknowledgeBackupDestinationClick,
-            ),
         )
 
         AppSection(
@@ -117,15 +125,46 @@ fun ProfileScreen(
 
 @Preview
 @Composable
-private fun ProfileScreenPreview() {
+private fun ProfileScreenLocalOnlyPreview() {
+    ProfileScreenStatePreview(ProfileUiState(session = SessionUiState.SignedOut))
+}
+
+@Preview
+@Composable
+private fun ProfileScreenLoadingPreview() {
+    ProfileScreenStatePreview(ProfileUiState(isCloudBackupAvailable = true))
+}
+
+@Preview
+@Composable
+private fun ProfileScreenStalePreview() {
+    ProfileScreenStatePreview(
+        ProfileUiState(
+            session = SessionUiState.SignedIn("qa@example.com"),
+            backupRow = BackupRowUi.Stale(daysSinceLastBackup = 4),
+            isCloudBackupAvailable = true,
+        ),
+    )
+}
+
+@Preview
+@Composable
+private fun ProfileScreenBackingUpPreview() {
+    ProfileScreenStatePreview(
+        ProfileUiState(
+            op = ProfileOp.BackingUp,
+            session = SessionUiState.SignedIn("qa@example.com"),
+            backupRow = BackupRowUi.BackingUp,
+            isCloudBackupAvailable = true,
+        ),
+    )
+}
+
+@Composable
+private fun ProfileScreenStatePreview(state: ProfileUiState) {
     EmmTheme {
         ProfileScreen(
-            state = ProfileUiState(
-                categoryCount = 24,
-                incomeCategoryCount = 7,
-                lastExport = LastExportUi.DaysAgo(3),
-                session = SessionUiState.SignedOut,
-            ),
+            state = state,
             appVersion = "1.0.0",
             commitHash = "4e47828d1f2a3b4c5d6e7f8091a2b3c4d5e6f708",
         )

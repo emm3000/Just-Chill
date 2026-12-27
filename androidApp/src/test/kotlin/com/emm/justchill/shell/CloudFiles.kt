@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import org.robolectric.Robolectric
 import java.io.File
+import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 
 internal class CloudFiles : ContentProvider() {
@@ -29,6 +30,8 @@ internal class CloudFiles : ContentProvider() {
     }
 
     fun textOf(document: Uri): String? = files[document]?.readText()
+
+    fun truncated(document: Uri): OutputStream = files.getValue(document).outputStream()
 
     override fun onCreate(): Boolean = true
 

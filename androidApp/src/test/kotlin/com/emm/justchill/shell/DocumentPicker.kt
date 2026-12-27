@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import org.robolectric.Shadows.shadowOf
+import java.io.OutputStream
 
 internal class DocumentPicker : ActivityResultRegistryOwner {
 
@@ -53,6 +54,11 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
             .registerInputStreamSupplier(document.uri, document::open)
         files.name(document.uri, document.name)
         pick(document.uri)
+    }
+
+    fun openForWriting(document: Uri, open: () -> OutputStream) {
+        shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
+            .registerOutputStreamSupplier(document, open)
     }
 
     fun saveOver(document: Uri) {

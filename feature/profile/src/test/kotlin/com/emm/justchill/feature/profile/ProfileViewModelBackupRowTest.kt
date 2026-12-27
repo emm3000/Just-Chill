@@ -101,6 +101,7 @@ class ProfileViewModelBackupRowTest {
 
     private fun buildViewModel(
         getBackupStaleness: GetBackupStalenessUseCase = this.getBackupStaleness,
+        isCloudBackupAvailable: Boolean = false,
     ): ProfileViewModel {
         every { getSessionStatus.invoke() } returns sessionFlow
         return ProfileViewModel(
@@ -116,7 +117,7 @@ class ProfileViewModelBackupRowTest {
             localExportHistory = localExportHistory,
             todayFlow = todayFlow,
             getSessionStatus = getSessionStatus,
-            backupAvailability = FakeBackupAvailability(isAvailable = false),
+            backupAvailability = FakeBackupAvailability(isAvailable = isCloudBackupAvailable),
             exportTransactionsCsv = mockk(),
             appVersion = "1.0.0",
             clock = fixedClock,
@@ -144,15 +145,21 @@ class ProfileViewModelBackupRowTest {
     @Test
     fun `a stored account is never asked to sign in while its backup row resolves`() = runTest(testDispatcher) {
         healthFlow.value = health(lastSuccessfulBackupAt = null, consecutiveFailures = 0, lastFailureReason = null)
-        val vm: ProfileViewModel = buildViewModel()
-        val metas: MutableList<String> = mutableListOf()
-        val recordedMetas: Flow<String> = vm.state.map { it.lastBackupMeta }.distinctUntilChanged()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { recordedMetas.toList(metas) }
+        val vm: ProfileViewModel = buildViewModel(isCloudBackupAvailable = true)
+        val sentences: MutableList<String> = mutableListOf()
+        val recordedSentences: Flow<String> = vm.state.map { it.backupSentence }.distinctUntilChanged()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { recordedSentences.toList(sentences) }
 
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
         advanceUntilIdle()
 
-        assertEquals(listOf("Cargando…", "Todavía no hay ningún respaldo"), metas)
+        assertEquals(
+            listOf(
+                "Cargando el estado de tu respaldo…",
+                "Todavía no hay ningún respaldo de este teléfono en esta cuenta.",
+            ),
+            sentences,
+        )
     }
 
     @Test
@@ -284,7 +291,7 @@ class ProfileViewModelBackupRowTest {
             row.lastSnapshot,
             "The row must still be able to say the backup is from today.",
         )
-        assertEquals("Hoy · revisa tu conexión", row.toMetaText())
+        assertEquals("Tu último respaldo es de hoy y no pude actualizarlo: revisa tu conexión.", row.toSentence())
         assertEquals(BackupRowSeverity.Warning, row.severity())
     }
 
@@ -302,7 +309,7 @@ class ProfileViewModelBackupRowTest {
 
         val row: BackupRowUi = vm.state.value.backupRow
         assertEquals(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None), row)
-        assertEquals("Sin respaldo · revisa tu conexión", row.toMetaText())
+        assertEquals("Este teléfono sigue sin respaldo: revisa tu conexión.", row.toSentence())
         coVerify(exactly = 0) { getBackupStaleness(any()) }
     }
 
@@ -346,7 +353,7 @@ class ProfileViewModelBackupRowTest {
 
         val row: BackupRowUi = vm.state.value.backupRow
         assertEquals(BackupRowUi.Failed(BackupFailureReason.Unauthorized, LastSnapshot.AgeUnknown), row)
-        assertEquals("No pude respaldar · vuelve a iniciar sesión", row.toMetaText())
+        assertEquals("No pude respaldar: vuelve a iniciar sesión.", row.toSentence())
         verify { logger.warn(any(), any()) }
     }
 
@@ -365,7 +372,10 @@ class ProfileViewModelBackupRowTest {
             BackupRowUi.Failed(BackupFailureReason.Unauthorized, LastSnapshot.DaysAgo(days = 30, isStale = true)),
             row,
         )
-        assertEquals("Hace 30 días · vuelve a iniciar sesión", row.toMetaText())
+        assertEquals(
+            "Tu último respaldo es de hace 30 días y no pude actualizarlo: vuelve a iniciar sesión.",
+            row.toSentence(),
+        )
         assertEquals(BackupRowSeverity.Danger, row.severity())
     }
 

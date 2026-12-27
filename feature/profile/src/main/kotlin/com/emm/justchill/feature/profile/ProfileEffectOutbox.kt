@@ -49,6 +49,7 @@ private fun ProfileMessage.isWorthReadingLater(): Boolean = when (this) {
 
     ProfileMessage.SessionClosedLocallyOnly,
     ProfileMessage.ExportFailed,
+    ProfileMessage.ExportIncomplete,
     ProfileMessage.CsvExportFailed,
     ProfileMessage.ImportFailed,
     is ProfileMessage.BackupNotVerified,

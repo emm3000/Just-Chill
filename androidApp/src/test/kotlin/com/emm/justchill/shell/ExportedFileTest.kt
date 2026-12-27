@@ -12,11 +12,16 @@ import com.emm.justchill.core.ui.navigation.ResultSlot
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.FileNotFoundException
+import java.io.FilterOutputStream
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 private const val EXPORT_FAILED: String = "No pude exportar tu data. Inténtalo de nuevo."
+private const val EXPORT_INCOMPLETE: String = "El archivo quedó incompleto: no es un respaldo. Exporta de nuevo."
 
 @RunWith(RobolectricTestRunner::class)
 class ExportedFileTest {
@@ -58,6 +63,62 @@ class ExportedFileTest {
 
         assertEquals(listOf(EXPORT_FAILED), messages)
         assertEquals(backup, documentPicker.files.textOf(target))
+    }
+
+    @Test
+    fun `an export cut halfway says the file is not a backup`() {
+        documentPicker.files.hold(target, text = backup)
+        val write = HeldWrite(documentPicker.files.truncated(target))
+        documentPicker.openForWriting(target) { write }
+        askForAnExport()
+
+        composeRule.runOnUiThread { documentPicker.saveOver(target) }
+        composeRule.waitForIdle()
+        write.awaitHalf()
+        val saidMeanwhile: List<String> = messages.toList()
+        write.breakIt()
+        waitForTheOutcome()
+
+        assertNull(decodeBackupPayloadOrNull(checkNotNull(documentPicker.files.textOf(target))))
+        assertEquals(listOf(emptyList(), listOf(EXPORT_INCOMPLETE)), listOf(saidMeanwhile, messages))
+        assertEquals(emptyList(), saved)
+    }
+
+    @Test
+    fun `an export whose file cannot be closed is not a saved one`() {
+        documentPicker.files.hold(target, text = backup)
+        documentPicker.openForWriting(target) {
+            object : FilterOutputStream(documentPicker.files.truncated(target)) {
+                override fun close() {
+                    super.close()
+                    throw IOException("The provider refused the file")
+                }
+            }
+        }
+        askForAnExport()
+
+        composeRule.runOnUiThread { documentPicker.saveOver(target) }
+        waitForTheOutcome()
+
+        assertEquals(listOf(EXPORT_INCOMPLETE), messages)
+        assertEquals(emptyList(), saved)
+    }
+
+    @Test
+    fun `an export whose file never opened is not called incomplete`() {
+        documentPicker.files.hold(target, text = backup)
+        documentPicker.openForWriting(target) { throw FileNotFoundException("The provider is offline") }
+        askForAnExport()
+
+        composeRule.runOnUiThread { documentPicker.saveOver(target) }
+        waitForTheOutcome()
+
+        assertEquals(listOf(false), saved)
+        assertEquals(emptyList(), messages)
+    }
+
+    private fun waitForTheOutcome() {
+        composeRule.waitUntil { saved.isNotEmpty() || messages.isNotEmpty() }
     }
 
     private fun askForAnExport() {

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
 import org.junit.Rule
@@ -142,7 +143,7 @@ class ImportConfirmationTest {
         openTheImportPicker()
         composeRule.runOnUiThread { documentPicker.pick(first) }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Importar respaldo").performClick()
+        composeRule.onNodeWithText("Importar respaldo").performScrollTo().performClick()
         first.release()
         waitForTheDialogOf("first.json")
         composeRule.onNodeWithText("Reemplazar todo").performClick()
@@ -159,7 +160,7 @@ class ImportConfirmationTest {
     }
 
     private fun failAnExport() {
-        composeRule.onNodeWithText("Exportar mi data").performClick()
+        composeRule.onNodeWithText("Exportar mi data").performScrollTo().performClick()
         composeRule.onNodeWithText("Respaldo completo").performClick()
         composeRule.waitForIdle()
         backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))
@@ -192,7 +193,7 @@ class ImportConfirmationTest {
     }
 
     private fun openTheImportPicker() {
-        composeRule.onNodeWithText("Importar respaldo").performClick()
+        composeRule.onNodeWithText("Importar respaldo").performScrollTo().performClick()
         composeRule.onNodeWithText("Reemplazar").performClick()
         composeRule.waitForIdle()
     }

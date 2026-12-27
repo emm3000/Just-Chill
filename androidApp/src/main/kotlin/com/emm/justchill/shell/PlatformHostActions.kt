@@ -41,14 +41,17 @@ internal suspend fun <D : Any> settleExportResult(
     document: D?,
     pending: PendingExport?,
     io: CoroutineDispatcher,
-    write: (D, String) -> Boolean,
+    write: (D, String) -> ExportWrite,
     notify: suspend (String, EmmSnackbarTone) -> Unit,
 ) {
     if (document == null) return
     if (pending != null) {
         withContext(NonCancellable) {
-            val saved: Boolean = withContext(io) { write(document, pending.json) }
-            pending.onResult(saved)
+            when (withContext(io) { write(document, pending.json) }) {
+                ExportWrite.Saved -> pending.onResult(true)
+                ExportWrite.NeverOpened -> pending.onResult(false)
+                ExportWrite.Incomplete -> notify(ProfileMessage.ExportIncomplete.toText(), EmmSnackbarTone.Error)
+            }
         }
         return
     }
@@ -102,11 +105,7 @@ fun rememberPlatformHostActions(
                 pending = pending,
                 io = io,
                 write = { document, json ->
-                    runCatching {
-                        context.contentResolver.openOutputStream(document, "wt")?.use { stream ->
-                            stream.bufferedWriter().use { it.write(json) }
-                        } != null
-                    }.getOrDefault(false)
+                    writeWhole(json) { context.contentResolver.openOutputStream(document, "wt") }
                 },
                 notify = { message, tone -> currentShowMessage(message, tone) },
             )
