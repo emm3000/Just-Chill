@@ -71,6 +71,8 @@ fun CategoriesScreen(
             column = spacing.s5,
         )
 
+        if (!state.isLoaded) return@Column
+
         if (state.categories.isEmpty()) {
             EmptyState(onCreate = onAddCategory, modifier = Modifier.fillMaxSize())
             return@Column
@@ -224,6 +226,7 @@ private fun CategoriesScreenPreview() {
     EmmTheme {
         CategoriesScreen(
             state = CategoriesUiState(
+                isLoaded = true,
                 categories = listOf(
                     Category(CategoryId("1"), "Sueldo", "wallet", "green", CategoryType.Income),
                     Category(CategoryId("2"), "Freelance", "bolt", "yellow", CategoryType.Income),
@@ -255,7 +258,7 @@ private fun CategoriesScreenPreview() {
 private fun CategoriesScreenEmptyPreview() {
     EmmTheme {
         CategoriesScreen(
-            state = CategoriesUiState(),
+            state = CategoriesUiState(isLoaded = true),
             onIntent = {},
             onAddCategory = {},
             onBack = {},

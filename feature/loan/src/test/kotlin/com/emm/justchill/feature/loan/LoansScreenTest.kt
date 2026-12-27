@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.loan
 
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +23,8 @@ class LoansScreenTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val recordedIntents: MutableList<LoansIntent> = mutableListOf()
+
+    private var backClicks: Int = 0
 
     private val owingPerson: PersonBalanceUi = PersonBalanceUi(
         personKey = "ana",
@@ -60,18 +63,53 @@ class LoansScreenTest {
 
         composeRule.onNodeWithContentDescription("Ana, te debe +S/ 250.00").performClick()
 
-        assertEquals(LoansIntent.OnPersonClick("ana"), recordedIntents.single())
+        assertEquals(LoansIntent.OnPersonClick("ana", "Ana"), recordedIntents.single())
     }
 
     private fun renderLoans(person: PersonBalanceUi) {
+        renderState(LoansUiState(isLoaded = true, people = listOf(person)))
+    }
+
+    private fun renderState(state: LoansUiState) {
         composeRule.setContent {
             EmmTheme {
                 LoansScreen(
-                    state = LoansUiState(people = listOf(person)),
+                    state = state,
                     onIntent = { intent -> recordedIntents.add(intent) },
-                    onBack = {},
+                    onBack = { backClicks += 1 },
                 )
             }
         }
+    }
+
+    @Test
+    fun `an unread page keeps its title`() {
+        renderState(LoansUiState())
+
+        composeRule.onNodeWithText("Préstamos").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unread page keeps its way back`() {
+        renderState(LoansUiState())
+
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        assertEquals(1, backClicks)
+    }
+
+    @Test
+    fun `an unread page never says there are no loans`() {
+        renderState(LoansUiState())
+
+        composeRule.onNodeWithText("Préstamos").assertIsDisplayed()
+        composeRule.onNodeWithText("Aún sin préstamos").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a ledger read as empty says so`() {
+        renderState(LoansUiState(isLoaded = true))
+
+        composeRule.onNodeWithText("Aún sin préstamos").assertIsDisplayed()
     }
 }

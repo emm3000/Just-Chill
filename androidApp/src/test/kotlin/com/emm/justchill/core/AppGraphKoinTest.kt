@@ -242,7 +242,7 @@ class AppGraphKoinTest {
         val RUNTIME_PARAMETERS: Map<KClass<*>, ParametersDefinition> = mapOf(
             AddCategoryViewModel::class to { parametersOf(CategoryType.Spend, "Test Category") },
             EditTransactionViewModel::class to { parametersOf("test-transaction-id") },
-            PersonLoansViewModel::class to { parametersOf("test-person-key") },
+            PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person") },
             LoanDetailViewModel::class to { parametersOf("test-loan-id") },
             AddEditLoanViewModel::class to { parametersOf("test-loan-id") },
         )

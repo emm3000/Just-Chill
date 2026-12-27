@@ -35,6 +35,7 @@ class CategoriesViewModel(
             .onEach { (categories, countByCategory, uncategorizedSpend) ->
                 updateState {
                     copy(
+                        isLoaded = true,
                         categories = categories,
                         txCountByCategory = countByCategory,
                         uncategorizedSpendCount = uncategorizedSpend,

@@ -69,7 +69,7 @@ fun LoansScreen(
 
         LazyColumn(contentPadding = PaddingValues(bottom = spacing.s6)) {
             item { PageHeader(title = "Préstamos", modifier = Modifier.padding(bottom = spacing.s3)) }
-            if (state.people.isEmpty()) {
+            if (state.isLoaded && state.people.isEmpty()) {
                 item {
                     EmptyMessage(
                         icon = Icons.Outlined.People,
@@ -81,7 +81,7 @@ fun LoansScreen(
             items(state.people, key = { it.personKey }) { person ->
                 PersonRow(
                     person = person,
-                    onClick = { onIntent(LoansIntent.OnPersonClick(person.personKey)) },
+                    onClick = { onIntent(LoansIntent.OnPersonClick(person.personKey, person.personName)) },
                 )
             }
         }
@@ -136,6 +136,7 @@ private fun LoansScreenPreview() {
     EmmTheme {
         LoansScreen(
             state = LoansUiState(
+                isLoaded = true,
                 people = listOf(
                     PersonBalanceUi(
                         personKey = "juan",
@@ -171,6 +172,6 @@ private fun LoansScreenPreview() {
 @Composable
 private fun LoansScreenEmptyPreview() {
     EmmTheme {
-        LoansScreen(state = LoansUiState(), onIntent = {}, onBack = {})
+        LoansScreen(state = LoansUiState(isLoaded = true), onIntent = {}, onBack = {})
     }
 }

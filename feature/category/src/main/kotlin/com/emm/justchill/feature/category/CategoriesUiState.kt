@@ -6,6 +6,7 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.presentation.mvi.UiState
 
 data class CategoriesUiState(
+    val isLoaded: Boolean = false,
     val categories: List<Category> = emptyList(),
     val txCountByCategory: Map<CategoryId, Int> = emptyMap(),
     val uncategorizedSpendCount: Int = 0,

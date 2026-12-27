@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.account
 
 import androidx.lifecycle.viewModelScope
+import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.account.DeleteAccountUseCase
@@ -42,25 +43,27 @@ class AccountsViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialState.month)
 
-    private val monthTransactions: Flow<List<Transaction>> = month
-        .flatMapLatest { current ->
-            transactionRepository.allInRange(current.startInclusiveDay(), current.endExclusiveDay())
+    private val monthSlices: Flow<AccountsMonthSlice> = month
+        .flatMapLatest { current: YearMonth ->
+            combine(
+                accountRepository.all(),
+                transactionRepository.allInRange(current.startInclusiveDay(), current.endExclusiveDay()),
+            ) { accounts: List<Account>, transactions: List<Transaction> ->
+                accountsMonthSlice(accounts, transactions, current)
+            }
         }
+
     private val onDomainError: (DomainException) -> AccountsEffect = { error ->
         AccountsEffect.ShowMessage(error.toUserMessage())
     }
 
     init {
-        combine(
-            accountRepository.all(),
-            monthTransactions,
-            month,
-            ::accountsMonthSlice,
-        )
+        monthSlices
             .onEach { slice ->
                 updateState {
                     copy(
                         month = slice.month,
+                        isLoaded = true,
                         accounts = slice.accounts,
                         monthSpent = slice.spent,
                         monthIncome = slice.income,
@@ -75,9 +78,12 @@ class AccountsViewModel(
             .onEach { balances ->
                 updateState {
                     copy(
-                        loansTotalOwed = balances.totalOwedFormatted(),
-                        loansTotalOwedIsPositive = balances.totalOwedIsPositive(),
-                        loansPeople = balances.owingNames(),
+                        loans = LoansTotalUi(
+                            isLoaded = true,
+                            totalOwed = balances.totalOwedFormatted(),
+                            totalOwedIsPositive = balances.totalOwedIsPositive(),
+                            people = balances.owingNames(),
+                        ),
                     )
                 }
             }

@@ -59,15 +59,17 @@ fun PersonLoansScreen(
             if (state.totals != null) {
                 item { PersonProperties(totals = state.totals, modifier = Modifier.padding(top = spacing.s2)) }
             }
-            if (state.loans.isEmpty()) {
-                item {
+            when {
+                !state.isLoaded -> Unit
+
+                state.loans.isEmpty() -> item {
                     EmptyMessage(
                         icon = Icons.Outlined.Payments,
                         title = "Sin préstamos con ${state.personName}",
                     )
                 }
-            } else {
-                item { SectionHeader(title = "Préstamos", modifier = Modifier.padding(top = spacing.s6)) }
+
+                else -> item { SectionHeader(title = "Préstamos", modifier = Modifier.padding(top = spacing.s6)) }
             }
             items(state.loans, key = { it.loanId }) { loan ->
                 LoanRow(
@@ -124,6 +126,7 @@ private fun PersonLoansScreenPreview() {
         PersonLoansScreen(
             state = PersonLoansUiState(
                 personName = "Juan",
+                isLoaded = true,
                 totals = PersonTotalsUi(
                     balance = PersonBalanceUi(
                         personKey = "juan",
@@ -170,7 +173,7 @@ private fun PersonLoansScreenPreview() {
 private fun PersonLoansScreenEmptyPreview() {
     EmmTheme {
         PersonLoansScreen(
-            state = PersonLoansUiState(personName = "Juan"),
+            state = PersonLoansUiState(personName = "Juan", isLoaded = true),
             onIntent = {},
             onBack = {},
             modifier = Modifier.fillMaxSize(),
@@ -186,6 +189,7 @@ private fun PersonLoansScreenOverflowPreview() {
         PersonLoansScreen(
             state = PersonLoansUiState(
                 personName = "María Fernanda Rodríguez Quispe",
+                isLoaded = true,
                 loans = listOf(
                     LoanRowUi(
                         loanId = "1",

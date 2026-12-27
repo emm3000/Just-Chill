@@ -22,12 +22,16 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -204,8 +208,8 @@ class AccountsViewModelTest {
     fun `loansTotalOwed defaults to zero, unsigned, when there are no loans`() = runTest {
         advanceUntilIdle()
 
-        assertEquals("S/\u00A00.00", viewModel.state.value.loansTotalOwed)
-        assertEquals(emptyList(), viewModel.state.value.loansPeople)
+        assertEquals("S/\u00A00.00", viewModel.state.value.loans.totalOwed)
+        assertEquals(emptyList(), viewModel.state.value.loans.people)
     }
 
     @Test
@@ -220,8 +224,8 @@ class AccountsViewModelTest {
 
         advanceUntilIdle()
 
-        assertEquals("+S/\u00A0350.00", viewModel.state.value.loansTotalOwed)
-        assertEquals(listOf("Juan", "María"), viewModel.state.value.loansPeople)
+        assertEquals("+S/\u00A0350.00", viewModel.state.value.loans.totalOwed)
+        assertEquals(listOf("Juan", "María"), viewModel.state.value.loans.people)
     }
 
     @Test
@@ -236,7 +240,7 @@ class AccountsViewModelTest {
 
         advanceUntilIdle()
 
-        assertEquals(listOf("María"), viewModel.state.value.loansPeople)
+        assertEquals(listOf("María"), viewModel.state.value.loans.people)
     }
 
     @Test
@@ -246,12 +250,12 @@ class AccountsViewModelTest {
         viewModel = accountsViewModel()
         advanceUntilIdle()
 
-        assertEquals("S/\u00A00.00", viewModel.state.value.loansTotalOwed)
+        assertEquals("S/\u00A00.00", viewModel.state.value.loans.totalOwed)
 
         loansFlow.value = listOf(personBalance(remaining = Money(50_000L)))
         advanceUntilIdle()
 
-        assertEquals("+S/\u00A0500.00", viewModel.state.value.loansTotalOwed)
+        assertEquals("+S/\u00A0500.00", viewModel.state.value.loans.totalOwed)
     }
 
     @Test
@@ -266,9 +270,9 @@ class AccountsViewModelTest {
 
         advanceUntilIdle()
 
-        assertEquals("S/\u00A00.00", viewModel.state.value.loansTotalOwed)
-        assertFalse(viewModel.state.value.loansTotalOwedIsPositive)
-        assertEquals(listOf("Carlos"), viewModel.state.value.loansPeople)
+        assertEquals("S/\u00A00.00", viewModel.state.value.loans.totalOwed)
+        assertFalse(viewModel.state.value.loans.totalOwedIsPositive)
+        assertEquals(listOf("Carlos"), viewModel.state.value.loans.people)
     }
 
     @Test
@@ -289,7 +293,7 @@ class AccountsViewModelTest {
 
         assertEquals("−S/\u00A0193.45", rowFor(bcp).net)
         assertEquals("S/\u00A0193.45", viewModel.state.value.monthSpent)
-        assertEquals("+S/\u00A09,999,999.99", viewModel.state.value.loansTotalOwed)
+        assertEquals("+S/\u00A09,999,999.99", viewModel.state.value.loans.totalOwed)
     }
 
     @Test
@@ -312,5 +316,146 @@ class AccountsViewModelTest {
 
         assertEquals(listOf(null to "", bcp to "BCP", bcp to "   ", null to ""), dialogs)
         assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("El nombre no puede estar vacío")), effects)
+    }
+
+    @Test
+    fun `the month is not loaded until both of its reads end`() = runTest {
+        val ended: Flow<List<Nothing>> = flowOf(emptyList())
+        val pairsWithOneUnfinished: List<Pair<Flow<List<Nothing>>, Flow<List<Nothing>>>> =
+            listOf(unfinishedRead() to ended, ended to unfinishedRead())
+
+        pairsWithOneUnfinished.forEach { (accounts: Flow<List<Nothing>>, movements: Flow<List<Nothing>>) ->
+            every { accountRepository.all() } returns accounts
+            every { transactionRepository.allInRange(any(), any()) } returns movements
+            viewModel = accountsViewModel()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.isLoaded)
+        }
+    }
+
+    @Test
+    fun `the month is not loaded when either of its reads fails`() = runTest {
+        val ended: Flow<List<Nothing>> = flowOf(emptyList())
+        val pairsWithOneFailed: List<Pair<Flow<List<Nothing>>, Flow<List<Nothing>>>> =
+            listOf(failedRead() to ended, ended to failedRead())
+
+        pairsWithOneFailed.forEach { (accounts: Flow<List<Nothing>>, movements: Flow<List<Nothing>>) ->
+            every { accountRepository.all() } returns accounts
+            every { transactionRepository.allInRange(any(), any()) } returns movements
+            viewModel = accountsViewModel()
+            val effects: List<AccountsEffect> = recordEffects()
+            advanceUntilIdle()
+
+            assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("No pudimos leer tu data")), effects)
+            assertFalse(viewModel.state.value.isLoaded)
+        }
+    }
+
+    @Test
+    fun `a ledger read as empty is loaded`() = runTest {
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isLoaded)
+        assertTrue(viewModel.state.value.loans.isLoaded)
+    }
+
+    @Test
+    fun `the total owed is not loaded until its read ends`() = runTest {
+        every { loanRepository.balancesByPerson() } returns unfinishedRead()
+        viewModel = accountsViewModel()
+
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.loans.isLoaded)
+    }
+
+    @Test
+    fun `a failed read of the loans leaves only the total owed unloaded`() = runTest {
+        every { loanRepository.balancesByPerson() } returns failedRead()
+        viewModel = accountsViewModel()
+        val effects: List<AccountsEffect> = recordEffects()
+
+        advanceUntilIdle()
+
+        assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("No pudimos leer tu data")), effects)
+        assertFalse(viewModel.state.value.loans.isLoaded)
+        assertTrue(viewModel.state.value.isLoaded)
+    }
+
+    @Test
+    fun `a failed read of the accounts leaves the total owed loaded`() = runTest {
+        every { accountRepository.all() } returns failedRead()
+        viewModel = accountsViewModel()
+
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.loans.isLoaded)
+    }
+
+    @Test
+    fun `a read that fails after one that succeeded keeps the page as it was`() = runTest {
+        every { accountRepository.all() } returns readThatFailsAfter(listOf(bcp))
+        every { transactionRepository.allInRange(any(), any()) } returns flowOf(
+            listOf(movement("t-1", bcp, TransactionType.Spend, 19_345L)),
+        )
+        every { loanRepository.balancesByPerson() } returns readThatFailsAfter(listOf(personBalance()))
+        viewModel = accountsViewModel()
+        val states: List<AccountsUiState> = recordStates()
+        val effects: List<AccountsEffect> = recordEffects()
+
+        advanceUntilIdle()
+
+        val lastState: AccountsUiState = states.last()
+        assertEquals(2, effects.size)
+        assertTrue(lastState.isLoaded)
+        assertEquals(listOf(bcp), lastState.accounts.map { it.account })
+        assertEquals("S/\u00A0193.45", lastState.monthSpent)
+        assertTrue(lastState.loans.isLoaded)
+        assertEquals("+S/\u00A0100.00", lastState.loans.totalOwed)
+    }
+
+    @Test
+    fun `a new month that cannot be read keeps the last one under its own name`() = runTest {
+        val august: YearMonth = YearMonth(2026, Month.AUGUST)
+        every { accountRepository.all() } returns flowOf(listOf(bcp))
+        every { transactionRepository.allInRange(any(), any()) } returns failedRead()
+        every {
+            transactionRepository.allInRange(august.startInclusiveDay(), august.endExclusiveDay())
+        } returns flowOf(listOf(movement("t-1", bcp, TransactionType.Spend, 19_345L)))
+        viewModel = accountsViewModel()
+        val states: List<AccountsUiState> = recordStates()
+        val effects: List<AccountsEffect> = recordEffects()
+        advanceUntilIdle()
+
+        today.value = LocalDate(2026, 9, 1)
+        advanceUntilIdle()
+
+        val loadedFigures: Set<Pair<YearMonth, String>> =
+            states.filter { it.isLoaded }.map { it.month to it.monthSpent }.toSet()
+        assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("No pudimos leer tu data")), effects)
+        assertEquals(setOf(august to "S/\u00A0193.45"), loadedFigures)
+    }
+
+    private fun TestScope.recordStates(): List<AccountsUiState> {
+        val states: MutableList<AccountsUiState> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect { states += it } }
+        return states
+    }
+
+    private fun TestScope.recordEffects(): List<AccountsEffect> {
+        val effects: MutableList<AccountsEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.collect { effects += it } }
+        return effects
+    }
+
+    private fun unfinishedRead(): Flow<Nothing> = flow { awaitCancellation() }
+
+    private fun failedRead(): Flow<Nothing> =
+        flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
+
+    private fun <T> readThatFailsAfter(first: T): Flow<T> = flow {
+        emit(first)
+        throw DomainException.DatabaseReadError(RuntimeException("disk I/O error"))
     }
 }

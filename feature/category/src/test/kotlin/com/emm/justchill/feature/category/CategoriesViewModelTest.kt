@@ -4,22 +4,30 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class CategoriesViewModelTest {
 
@@ -33,9 +41,12 @@ class CategoriesViewModelTest {
 
     private val groceries: Category = category(id = "cat-1", name = "Mercado")
 
-    private fun categoriesViewModel(): CategoriesViewModel {
-        every { categoryRepository.all() } returns flowOf(listOf(groceries))
-        every { transactionRepository.fetchAllWithCategory() } returns flowOf(emptyList())
+    private fun categoriesViewModel(
+        categories: Flow<List<Category>> = flowOf(listOf(groceries)),
+        movements: Flow<List<TransactionWithCategory>> = flowOf(emptyList()),
+    ): CategoriesViewModel {
+        every { categoryRepository.all() } returns categories
+        every { transactionRepository.fetchAllWithCategory() } returns movements
         return CategoriesViewModel(
             categoryRepository,
             transactionRepository,
@@ -66,5 +77,70 @@ class CategoriesViewModelTest {
             listOf<CategoriesEffect>(CategoriesEffect.ShowMessage("El nombre no puede estar vacío")),
             effects,
         )
+    }
+
+    @Test
+    fun `nothing is loaded until both reads end`() = runTest {
+        val viewModels: List<CategoriesViewModel> = listOf(
+            categoriesViewModel(categories = unfinishedRead()),
+            categoriesViewModel(movements = unfinishedRead()),
+        )
+
+        advanceUntilIdle()
+
+        viewModels.forEach { viewModel: CategoriesViewModel -> assertFalse(viewModel.state.value.isLoaded) }
+    }
+
+    @Test
+    fun `nothing is loaded when either read fails`() = runTest {
+        val viewModels: List<CategoriesViewModel> = listOf(
+            categoriesViewModel(categories = failedRead()),
+            categoriesViewModel(movements = failedRead()),
+        )
+
+        viewModels.forEach { viewModel: CategoriesViewModel ->
+            val effects: List<CategoriesEffect> = recordEffects(viewModel)
+            advanceUntilIdle()
+
+            assertEquals(listOf<CategoriesEffect>(CategoriesEffect.ShowMessage("No pudimos leer tu data")), effects)
+            assertFalse(viewModel.state.value.isLoaded)
+        }
+    }
+
+    @Test
+    fun `categories read as none are loaded`() = runTest {
+        val viewModel: CategoriesViewModel = categoriesViewModel(categories = flowOf(emptyList()))
+
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isLoaded)
+    }
+
+    @Test
+    fun `a read that fails after one that succeeded keeps the categories`() = runTest {
+        val viewModel: CategoriesViewModel = categoriesViewModel(categories = readThatFailsAfter(listOf(groceries)))
+        val effects: List<CategoriesEffect> = recordEffects(viewModel)
+
+        advanceUntilIdle()
+
+        assertEquals(listOf<CategoriesEffect>(CategoriesEffect.ShowMessage("No pudimos leer tu data")), effects)
+        assertTrue(viewModel.state.value.isLoaded)
+        assertEquals(listOf(groceries), viewModel.state.value.categories)
+    }
+
+    private fun TestScope.recordEffects(viewModel: CategoriesViewModel): List<CategoriesEffect> {
+        val effects: MutableList<CategoriesEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.collect { effects += it } }
+        return effects
+    }
+
+    private fun unfinishedRead(): Flow<Nothing> = flow { awaitCancellation() }
+
+    private fun failedRead(): Flow<Nothing> =
+        flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
+
+    private fun <T> readThatFailsAfter(first: T): Flow<T> = flow {
+        emit(first)
+        throw DomainException.DatabaseReadError(RuntimeException("disk I/O error"))
     }
 }

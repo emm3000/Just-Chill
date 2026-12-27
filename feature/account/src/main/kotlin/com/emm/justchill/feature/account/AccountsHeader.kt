@@ -51,9 +51,16 @@ internal fun AccountsHeader(state: AccountsUiState, addAccount: () -> Unit) {
             NewAccountButton(inset = newAccountInset, onClick = addAccount)
         }
 
+        if (state.isLoaded) MonthFigures(state = state)
+    }
+}
+
+@Composable
+private fun MonthFigures(state: AccountsUiState) {
+    Column {
         SectionHeader(
             title = "Neto de ${state.month.monthLabel().lowercase()}",
-            modifier = Modifier.padding(top = spacing.s4),
+            modifier = Modifier.padding(top = LocalEmmSpacing.current.s4),
             amount = state.monthNet,
             amountTone = monthNetTone(state.monthNetIsPositive),
         )

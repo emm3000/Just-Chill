@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -29,6 +30,7 @@ class CategoriesScreenTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private var addCategoryClicks: Int = 0
+    private var backClicks: Int = 0
 
     private val oneCategory: List<Category> = listOf(
         Category(CategoryId("1"), "Sueldo", "wallet", "green", CategoryType.Income),
@@ -80,15 +82,45 @@ class CategoriesScreenTest {
     }
 
     private fun renderCategories(categories: List<Category>) {
+        renderState(CategoriesUiState(isLoaded = true, categories = categories))
+    }
+
+    private fun renderState(state: CategoriesUiState) {
         composeRule.setContent {
             EmmTheme {
                 CategoriesScreen(
-                    state = CategoriesUiState(categories = categories),
+                    state = state,
                     onIntent = {},
                     onAddCategory = { addCategoryClicks += 1 },
-                    onBack = {},
+                    onBack = { backClicks += 1 },
                 )
             }
+        }
+    }
+
+    @Test
+    fun `an unread page keeps its title`() {
+        renderState(CategoriesUiState())
+
+        composeRule.onNodeWithText("Categorías").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unread page keeps its way back`() {
+        renderState(CategoriesUiState())
+
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        assertEquals(1, backClicks)
+    }
+
+    @Test
+    fun `an unread page never says there are no categories`() {
+        renderState(CategoriesUiState())
+
+        composeRule.onNodeWithText("Categorías").assertIsDisplayed()
+        listOf("Aún sin categorías", "Crear categoría").forEach { claim: String ->
+            composeRule.onNodeWithText(claim).assertDoesNotExist()
         }
     }
 }

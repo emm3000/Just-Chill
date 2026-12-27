@@ -8,7 +8,7 @@ import kotlin.reflect.KClass
 data object LoansRoute : AppRoute
 
 @Serializable
-data class PersonLoansRoute(val personKey: String) : AppRoute
+data class PersonLoansRoute(val personKey: String, val personName: String = "") : AppRoute
 
 @Serializable
 data class LoanDetailRoute(val loanId: String) : AppRoute

@@ -9,17 +9,22 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -55,7 +60,7 @@ class PersonLoansViewModelTest {
         paidSoFar = Money(paidSoFar),
     )
 
-    private fun viewModel(personKey: String = "ana") = PersonLoansViewModel(personKey, loanRepository)
+    private fun viewModel(): PersonLoansViewModel = PersonLoansViewModel("ana", "Ana", loanRepository)
 
     @Test
     fun `loansWithBalance maps loans with their balances and reads the person's name off them`() = runTest {
@@ -158,5 +163,76 @@ class PersonLoansViewModelTest {
 
         assertTrue(effects.any { it == PersonLoansEffect.NavigateToLoanDetail("loan-9") })
         job.cancel()
+    }
+
+    @Test
+    fun `nothing is loaded until the read ends`() = runTest {
+        every { loanRepository.loansWithBalance("ana") } returns unfinishedRead()
+        val vm: PersonLoansViewModel = viewModel()
+
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.isLoaded)
+    }
+
+    @Test
+    fun `nothing is loaded when the read fails`() = runTest {
+        every { loanRepository.loansWithBalance("ana") } returns failedRead()
+        val vm: PersonLoansViewModel = viewModel()
+        val effects: List<PersonLoansEffect> = recordEffects(vm)
+
+        advanceUntilIdle()
+
+        assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.ShowError("No pudimos leer tu data")), effects)
+        assertFalse(vm.state.value.isLoaded)
+    }
+
+    @Test
+    fun `the person is named before the read ends`() = runTest {
+        every { loanRepository.loansWithBalance("ana") } returns unfinishedRead()
+
+        val vm: PersonLoansViewModel = viewModel()
+
+        assertEquals("Ana", vm.state.value.personName)
+    }
+
+    @Test
+    fun `a person read as owing no loan is loaded`() = runTest {
+        every { loanRepository.loansWithBalance("ana") } returns flowOf(emptyList())
+        val vm: PersonLoansViewModel = viewModel()
+
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.isLoaded)
+    }
+
+    @Test
+    fun `a read that fails after one that succeeded keeps the loans`() = runTest {
+        every { loanRepository.loansWithBalance("ana") } returns readThatFailsAfter(listOf(loanBalance()))
+        val vm: PersonLoansViewModel = viewModel()
+        val effects: List<PersonLoansEffect> = recordEffects(vm)
+
+        advanceUntilIdle()
+
+        assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.ShowError("No pudimos leer tu data")), effects)
+        assertTrue(vm.state.value.isLoaded)
+        assertEquals(listOf("loan-1"), vm.state.value.loans.map { it.loanId })
+        assertNotNull(vm.state.value.totals)
+    }
+
+    private fun TestScope.recordEffects(viewModel: PersonLoansViewModel): List<PersonLoansEffect> {
+        val effects: MutableList<PersonLoansEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.collect { effects += it } }
+        return effects
+    }
+
+    private fun unfinishedRead(): Flow<Nothing> = flow { awaitCancellation() }
+
+    private fun failedRead(): Flow<Nothing> =
+        flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
+
+    private fun <T> readThatFailsAfter(first: T): Flow<T> = flow {
+        emit(first)
+        throw DomainException.DatabaseReadError(RuntimeException("disk I/O error"))
     }
 }

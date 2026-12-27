@@ -36,7 +36,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun LoansSection(totalOwed: String, totalOwedIsPositive: Boolean, people: List<String>, onClick: () -> Unit) {
+internal fun LoansSection(loans: LoansTotalUi, onClick: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
@@ -77,15 +77,15 @@ internal fun LoansSection(totalOwed: String, totalOwedIsPositive: Boolean, peopl
                 title = { Text(text = "Te deben", style = type.bodyL, color = colors.textPrimary) },
                 amount = {
                     Text(
-                        text = totalOwed,
+                        text = if (loans.isLoaded) loans.totalOwed else "",
                         style = type.amountM,
-                        color = loansTotalTone(totalOwedIsPositive).color(colors),
+                        color = loansTotalTone(loans.totalOwedIsPositive).color(colors),
                         softWrap = false,
                     )
                 },
                 subtitle = {
                     Text(
-                        text = loansSubtitle(people),
+                        text = if (loans.isLoaded) loansSubtitle(loans.people) else "",
                         style = type.labelM,
                         color = colors.textTertiary,
                         maxLines = 1,
