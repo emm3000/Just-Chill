@@ -57,4 +57,29 @@ class PersonLoansScreenTest {
             EmmTheme { PersonLoansScreen(state = state, onIntent = {}, onBack = { backClicks += 1 }) }
         }
     }
+
+    @Test
+    fun `a page that could not be read says so`() {
+        renderPerson(PersonLoansUiState(personName = "Ana", hasReadFailed = true))
+
+        composeRule.onNodeWithText(
+            "No pudimos leer los préstamos de esta persona: regresa y entra otra vez.",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a page still being read says nothing failed`() {
+        renderPerson(PersonLoansUiState(personName = "Ana"))
+
+        composeRule.onNodeWithText("Ana").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that kept its data never says it could not be read`() {
+        renderPerson(PersonLoansUiState(personName = "Ana", isLoaded = true, hasReadFailed = true))
+
+        composeRule.onNodeWithText("Sin préstamos con Ana").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
 }

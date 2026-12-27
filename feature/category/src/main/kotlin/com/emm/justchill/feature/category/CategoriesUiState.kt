@@ -7,6 +7,7 @@ import com.emm.justchill.core.presentation.mvi.UiState
 
 data class CategoriesUiState(
     val isLoaded: Boolean = false,
+    val hasReadFailed: Boolean = false,
     val categories: List<Category> = emptyList(),
     val txCountByCategory: Map<CategoryId, Int> = emptyMap(),
     val uncategorizedSpendCount: Int = 0,
@@ -14,6 +15,8 @@ data class CategoriesUiState(
     val editName: String = "",
     val pendingDelete: Category? = null,
 ) : UiState {
+
+    val isUnreadable: Boolean get() = hasReadFailed && !isLoaded
 
     val incomeRows: List<CategoryRowUi> get() = rowsOf(CategoryType.Income)
 

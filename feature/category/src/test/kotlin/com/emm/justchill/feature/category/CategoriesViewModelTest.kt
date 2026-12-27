@@ -88,7 +88,10 @@ class CategoriesViewModelTest {
 
         advanceUntilIdle()
 
-        viewModels.forEach { viewModel: CategoriesViewModel -> assertFalse(viewModel.state.value.isLoaded) }
+        viewModels.forEach { viewModel: CategoriesViewModel ->
+            assertFalse(viewModel.state.value.isLoaded)
+            assertFalse(viewModel.state.value.isUnreadable)
+        }
     }
 
     @Test
@@ -103,7 +106,7 @@ class CategoriesViewModelTest {
             advanceUntilIdle()
 
             assertEquals(listOf<CategoriesEffect>(CategoriesEffect.ShowMessage("No pudimos leer tu data")), effects)
-            assertFalse(viewModel.state.value.isLoaded)
+            assertTrue(viewModel.state.value.isUnreadable)
         }
     }
 

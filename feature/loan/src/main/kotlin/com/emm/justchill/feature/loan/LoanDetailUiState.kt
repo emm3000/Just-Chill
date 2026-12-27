@@ -4,6 +4,7 @@ import com.emm.justchill.core.presentation.mvi.UiState
 
 data class LoanDetailUiState(
     val summary: LoanSummaryUi? = null,
+    val hasReadFailed: Boolean = false,
     val payments: List<LoanPaymentRowUi> = emptyList(),
     val pendingDeleteLoan: Boolean = false,
     val isDeletingLoan: Boolean = false,
@@ -11,5 +12,7 @@ data class LoanDetailUiState(
     val isDeletingPayment: Boolean = false,
     val payment: LoanPaymentFormUi? = null,
 ) : UiState {
+    val isUnreadable: Boolean get() = hasReadFailed && summary == null
+
     val pendingDeletePayment: LoanPaymentRowUi? get() = payments.find { it.paymentId == pendingDeletePaymentId }
 }

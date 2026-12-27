@@ -123,4 +123,27 @@ class CategoriesScreenTest {
             composeRule.onNodeWithText(claim).assertDoesNotExist()
         }
     }
+
+    @Test
+    fun `a page that could not be read says so`() {
+        renderState(CategoriesUiState(hasReadFailed = true))
+
+        composeRule.onNodeWithText("No pudimos leer tus categorías: regresa y entra otra vez.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a page still being read says nothing failed`() {
+        renderState(CategoriesUiState())
+
+        composeRule.onNodeWithText("Categorías").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that kept its data never says it could not be read`() {
+        renderState(CategoriesUiState(isLoaded = true, hasReadFailed = true, categories = oneCategory))
+
+        composeRule.onNodeWithText("Sueldo").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
 }

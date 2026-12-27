@@ -68,6 +68,8 @@ fun LoanDetailScreen(
             },
         )
 
+        if (state.isUnreadable) UnreadLoansCallout(unread = "este préstamo")
+
         if (summary != null) {
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),

@@ -143,6 +143,7 @@ class LoansViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.isLoaded)
+        assertFalse(viewModel.state.value.isUnreadable)
     }
 
     @Test
@@ -154,7 +155,7 @@ class LoansViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf<LoansEffect>(LoansEffect.ShowError("No pudimos leer tu data")), effects)
-        assertFalse(viewModel.state.value.isLoaded)
+        assertTrue(viewModel.state.value.isUnreadable)
     }
 
     @Test

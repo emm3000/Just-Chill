@@ -71,6 +71,8 @@ fun CategoriesScreen(
             column = spacing.s5,
         )
 
+        if (state.isUnreadable) UnreadCategoriesCallout()
+
         if (!state.isLoaded) return@Column
 
         if (state.categories.isEmpty()) {

@@ -12,7 +12,12 @@ class LoansViewModel(loanRepository: LoanRepository) :
     init {
         loanRepository.balancesByPerson()
             .onEach { balances -> updateState { copy(isLoaded = true, people = balances.toUi()) } }
-            .launchSafeIn(onError = { e -> LoansEffect.ShowError(e.toUserMessage()) })
+            .launchSafeIn(
+                onError = { e ->
+                    updateState { copy(hasReadFailed = true) }
+                    LoansEffect.ShowError(e.toUserMessage())
+                },
+            )
     }
 
     override fun onIntent(intent: LoansIntent) {

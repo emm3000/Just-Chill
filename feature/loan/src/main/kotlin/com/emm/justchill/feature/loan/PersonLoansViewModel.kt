@@ -22,7 +22,12 @@ class PersonLoansViewModel(personKey: String, personName: String, loanRepository
                     )
                 }
             }
-            .launchSafeIn(onError = { e -> PersonLoansEffect.ShowError(e.toUserMessage()) })
+            .launchSafeIn(
+                onError = { e ->
+                    updateState { copy(hasReadFailed = true) }
+                    PersonLoansEffect.ShowError(e.toUserMessage())
+                },
+            )
     }
 
     override fun onIntent(intent: PersonLoansIntent) {
