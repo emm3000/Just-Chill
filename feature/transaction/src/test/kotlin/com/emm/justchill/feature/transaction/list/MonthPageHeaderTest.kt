@@ -30,11 +30,17 @@ class MonthPageHeaderTest {
     private val intents: MutableList<SeeTransactionsIntent> = mutableListOf()
 
     @Test
-    fun `each total is read with its own name and a positive net carries a plus`() {
+    fun `each total is read with its own name`() {
         render(monthOf(movements = 1))
 
         property("Gastado", "${CURRENCY_PREFIX}25.00").assertIsDisplayed()
         property("Entró", "${CURRENCY_PREFIX}100.00").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a positive net carries a plus`() {
+        render(monthOf(movements = 1))
+
         property("Neto", "+${CURRENCY_PREFIX}75.00").assertIsDisplayed()
     }
 
@@ -66,22 +72,38 @@ class MonthPageHeaderTest {
     }
 
     @Test
-    fun `a month with no movements names itself and leaves its totals out`() {
-        val noRows: SeeTransactionsUiState = monthOf(movements = 1).copy(days = emptyList())
-        render(noRows)
+    fun `a month with no movements still opens the picker`() {
+        render(monthWithNoRows())
 
         title("Mayo").assertHasClickAction()
+    }
+
+    @Test
+    fun `a month with no movements leaves its totals out`() {
+        render(monthWithNoRows())
+
         composeRule.onNodeWithText("Sin movimientos este mes").assertIsDisplayed()
         composeRule.onNodeWithText("Gastado").assertDoesNotExist()
     }
 
     @Test
-    fun `the first launch names the month and offers no other`() {
-        render(SeeTransactionsUiState(month = FIXTURE_MONTH, movementCount = 0L))
+    fun `the first launch offers no other month`() {
+        render(firstLaunch())
 
         title("Mayo").assertHasNoClickAction()
+    }
+
+    @Test
+    fun `the first launch says there is nothing yet`() {
+        render(firstLaunch())
+
         composeRule.onNodeWithText("Aún sin transacciones").assertIsDisplayed()
     }
+
+    private fun monthWithNoRows(): SeeTransactionsUiState = monthOf(movements = 1).copy(days = emptyList())
+
+    private fun firstLaunch(): SeeTransactionsUiState =
+        SeeTransactionsUiState(month = FIXTURE_MONTH, movementCount = 0L)
 
     private fun title(text: String): SemanticsNodeInteraction = composeRule.onNode(hasText(text) and isHeading())
 

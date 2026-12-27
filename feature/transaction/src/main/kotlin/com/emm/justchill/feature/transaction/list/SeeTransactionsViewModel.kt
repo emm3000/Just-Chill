@@ -87,6 +87,7 @@ class SeeTransactionsViewModel(
             .debounce { (_, currentFilter) -> if (currentFilter.query.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
             .distinctUntilChanged()
             .flatMapLatest { (month, currentFilter) ->
+                val subject = RowsSubject(month = month.takeIf { currentFilter.isEmpty }, filter = currentFilter)
                 if (currentFilter.isEmpty) {
                     combine(
                         transactionRepository
@@ -94,18 +95,18 @@ class SeeTransactionsViewModel(
                         today,
                     ) { transactions, todayDate ->
                         ListSlice(
-                            month = month,
+                            subject = subject,
                             days = transactions.toDayGroups(todayDate),
                             summary = transactions.toMonthSummary(),
                         )
-                    }.catch { emit(ListSlice.emptyFor(month)) }
+                    }.catch { emit(ListSlice.emptyFor(subject)) }
                 } else {
                     combine(
                         transactionRepository.searchWithCategory(currentFilter),
                         today,
                     ) { transactions, todayDate ->
-                        ListSlice(month = null, days = transactions.toDayGroups(todayDate), summary = null)
-                    }.catch { emit(ListSlice.EmptyResults) }
+                        ListSlice(subject = subject, days = transactions.toDayGroups(todayDate), summary = null)
+                    }.catch { emit(ListSlice.emptyFor(subject)) }
                 }
             }
             .onEach { slice -> updateState { withListSlice(slice, selectedMonth.value) } }
@@ -263,17 +264,15 @@ class SeeTransactionsViewModel(
     )
 }
 
-internal data class ListSlice(val month: YearMonth?, val days: List<DayGroup>, val summary: MonthSummaryUi?) {
+internal data class ListSlice(val subject: RowsSubject, val days: List<DayGroup>, val summary: MonthSummaryUi?) {
     companion object {
-        fun emptyFor(month: YearMonth) = ListSlice(month = month, days = emptyList(), summary = null)
-
-        val EmptyResults = ListSlice(month = null, days = emptyList(), summary = null)
+        fun emptyFor(subject: RowsSubject): ListSlice = ListSlice(subject = subject, days = emptyList(), summary = null)
     }
 }
 
 internal fun SeeTransactionsUiState.withListSlice(slice: ListSlice, selectedMonth: YearMonth): SeeTransactionsUiState {
-    val isStale = slice.month != null && slice.month != selectedMonth
-    return if (isStale) this else copy(days = slice.days, summary = slice.summary)
+    val isStale: Boolean = slice.subject.month != null && slice.subject.month != selectedMonth
+    return if (isStale) this else copy(rowsSubject = slice.subject, days = slice.days, summary = slice.summary)
 }
 
 private fun List<TransactionWithCategory>.toMonthSummary(): MonthSummaryUi {

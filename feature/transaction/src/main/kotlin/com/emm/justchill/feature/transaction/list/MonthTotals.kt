@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,41 +13,15 @@ import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.positiveMoneyFormatted
 import com.emm.justchill.core.ui.atoms.AmountTone
-import com.emm.justchill.core.ui.atoms.LabeledAction
-import com.emm.justchill.core.ui.atoms.PageHeader
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
-internal fun MonthPageHeader(
-    state: SeeTransactionsUiState,
-    onIntent: (SeeTransactionsIntent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val pickMonth = LabeledAction(
-        label = "Cambiar de mes",
-        onClick = { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnMonthPickerRequested) },
-    )
-
-    Column(modifier = modifier) {
-        PageHeader(
-            title = state.monthTitle,
-            hasCover = true,
-            icon = Icons.Outlined.CalendarMonth,
-            titleAction = pickMonth.takeIf { state.canChangeMonth },
-            column = LocalEmmSpacing.current.s6,
-            actions = { SearchAndFilterActions(state.isCategoryOrAmountFilterActive, onIntent) },
-        )
-        state.shownSummary?.let { summary: MonthSummaryUi -> MonthProperties(summary) }
-    }
-}
-
-@Composable
-private fun MonthProperties(summary: MonthSummaryUi) {
+internal fun MonthTotals(summary: MonthSummaryUi, modifier: Modifier = Modifier) {
     val column: Dp = LocalEmmSpacing.current.s6
 
-    Column {
+    Column(modifier = modifier) {
         PropertyRow(icon = Icons.Outlined.ArrowUpward, label = "Gastado", column = column) {
             PropertyValue(text = formatNeutral(summary.spend.format()))
         }
