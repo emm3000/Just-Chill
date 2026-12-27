@@ -124,9 +124,8 @@ class LedgerViewSurvivalTest {
 
         recreate()
 
-        composeRule.onNode(
-            hasText("viernes 14", substring = true, ignoreCase = true) and isHeading(),
-        ).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Volver").assertIsDisplayed()
+        composeRule.onNode(openedDay).assertIsDisplayed()
         composeRule.onNode(movement).assertIsDisplayed()
     }
 

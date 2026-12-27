@@ -12,10 +12,16 @@ internal fun SemanticsNodeInteraction.isTextCut(): Boolean {
     return isNarrowed || layout.didOverflowHeight || layout.isLineEllipsized(layout.lineCount - 1)
 }
 
-internal fun SemanticsNodeInteraction.drawnFontSize(): Float = textLayout().layoutInput.style.fontSize.value
+internal fun SemanticsNodeInteraction.drawnWidth(): Float = drawnRight() - drawnLeft()
 
 internal fun SemanticsNodeInteraction.isUnderlined(): Boolean =
     textLayout().layoutInput.style.textDecoration == TextDecoration.Underline
+
+internal fun SemanticsNodeInteraction.drawnLeft(): Float =
+    fetchSemanticsNode().boundsInRoot.left + textLayout().getLineLeft(0)
+
+internal fun SemanticsNodeInteraction.drawnRight(): Float =
+    fetchSemanticsNode().boundsInRoot.left + textLayout().getLineRight(0)
 
 private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
     val layouts: MutableList<TextLayoutResult> = mutableListOf()
