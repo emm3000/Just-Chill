@@ -207,15 +207,21 @@ class SignedOutStaysOutTest {
             withTimeoutOrNull(TIME_TO_FINISH_WITHOUT_WAITING) { running.join() }
             val caller: Job? = withTimeoutOrNull(TIME_TO_FINISH_WITHOUT_WAITING) { held.caller.await() }
             val shownAfterTheEvent: MutableList<String?> = CopyOnWriteArrayList()
+            val hasShownAStatus: CompletableDeferred<Unit> = CompletableDeferred()
             val recording: Job = launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) {
                 running.join()
-                auth.sessionStatus.collect { shownAfterTheEvent += it.tokenShown() }
+                auth.sessionStatus.collect {
+                    shownAfterTheEvent += it.tokenShown()
+                    hasShownAStatus.complete(Unit)
+                }
             }
+            if (running.isCompleted) hasShownAStatus.await()
             held.end.complete(Unit)
             running.join()
             caller?.join()
             val stored: String? = sessions.storedSessionOrNull()?.accessToken
             val isRefreshing: Boolean = auth.isAutoRefreshRunning
+            hasShownAStatus.await()
             recording.cancelAndJoin()
             Outcome(shownAfterTheEvent.toSet(), stored, tokenAfterRestart(), isRefreshing)
         }
