@@ -22,14 +22,14 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
 internal fun CapturePage(
-    fields: CaptureFields,
+    values: CaptureValues,
     actions: CaptureActions,
-    saveButton: CaptureSaveButton,
+    saveButton: SaveButtonState,
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit,
 ) {
     val isKeyboardOpen: Boolean = isKeyboardOpen()
-    val isTypingNote: Boolean = fields.isNoteFocused && isKeyboardOpen
+    val isTypingNote: Boolean = values.isNoteFocused && isKeyboardOpen
     LeaveNoteWhenKeyboardCloses(isKeyboardOpen)
 
     Column(
@@ -42,15 +42,15 @@ internal fun CapturePage(
             shortestAmount = shortestAmountHeight(),
             amount = {
                 CaptureAmount(
-                    amount = fields.amount,
-                    transactionType = fields.transactionType,
-                    showCaret = !fields.isNoteFocused,
+                    amount = values.amount,
+                    transactionType = values.transactionType,
+                    showCaret = !values.isNoteFocused,
                 )
             },
-            form = { CaptureForm(fields, actions) },
+            form = { CaptureForm(values, actions) },
             modifier = Modifier.weight(1f),
         )
-        if (!isTypingNote) AmountKeypad(amount = fields.amount, onAmountChange = actions.onAmountChange)
+        if (!isTypingNote) AmountKeypad(amount = values.amount, onAmountChange = actions.onAmountChange)
         StickyCTA(label = saveButton.label, interaction = saveButton.interaction, onClick = actions.onSave)
     }
 }
@@ -65,17 +65,17 @@ private fun LeaveNoteWhenKeyboardCloses(isKeyboardOpen: Boolean) {
 }
 
 @Composable
-private fun CaptureForm(fields: CaptureFields, actions: CaptureActions) {
+private fun CaptureForm(values: CaptureValues, actions: CaptureActions) {
     val scroll: ScrollState = rememberScrollState()
 
     Column(modifier = Modifier.scrollThumb(scroll).verticalScroll(scroll)) {
         NoteField(
-            note = fields.note,
-            isFocused = fields.isNoteFocused,
+            note = values.note,
+            isFocused = values.isNoteFocused,
             onNoteChange = actions.onNoteChange,
             onFocusChange = actions.onNoteFocusChange,
         )
-        CaptureProperties(fields = fields, actions = actions)
+        CaptureProperties(values = values, actions = actions)
     }
 }
 

@@ -20,10 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.ui.atoms.ChevronTrailing
@@ -53,7 +53,7 @@ internal fun MonthSpendLine(label: String, amount: String, onClick: () -> Unit, 
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .heightIn(min = spacing.s12)
             .padding(horizontal = spacing.s4)
-            .semantics(mergeDescendants = true) {
+            .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
                 liveRegion = LiveRegionMode.Polite

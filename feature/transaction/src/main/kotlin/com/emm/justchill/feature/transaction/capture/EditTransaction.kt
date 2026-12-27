@@ -25,9 +25,9 @@ import com.emm.justchill.core.ui.sheets.DatePickerSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.transaction.capture.components.CaptureActions
-import com.emm.justchill.feature.transaction.capture.components.CaptureFields
 import com.emm.justchill.feature.transaction.capture.components.CapturePage
-import com.emm.justchill.feature.transaction.capture.components.CaptureSaveButton
+import com.emm.justchill.feature.transaction.capture.components.CaptureValues
+import com.emm.justchill.feature.transaction.capture.components.SaveButtonState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import org.koin.compose.viewmodel.koinViewModel
@@ -68,7 +68,7 @@ fun EditTransaction(
 }
 
 @Composable
-internal fun EditTransactionContent(
+private fun EditTransactionContent(
     state: EditTransactionUiState,
     onIntent: (EditTransactionIntent) -> Unit,
     onBack: () -> Unit,
@@ -76,7 +76,7 @@ internal fun EditTransactionContent(
     onAddNewAccount: () -> Unit = {},
 ) {
     CapturePage(
-        fields = CaptureFields(
+        values = CaptureValues(
             amount = state.amount,
             note = state.description,
             isNoteFocused = state.isNoteFocused,
@@ -95,7 +95,7 @@ internal fun EditTransactionContent(
             onAddNewAccount = onAddNewAccount,
             onSave = { onIntent(EditTransactionIntent.OnSave) },
         ),
-        saveButton = CaptureSaveButton(
+        saveButton = SaveButtonState(
             label = "Guardar cambios",
             interaction = if (state.isEnabled) CtaInteraction.Enabled else CtaInteraction.Disabled,
         ),
