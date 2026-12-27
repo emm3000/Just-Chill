@@ -30,7 +30,12 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 
 ## Effects while the tab is hidden
 
-`ProfileEntry` reports its visibility with `ScreenVisibilityChanged`, and `ProfileEffect.whileHidden()` decides what an operation that finishes meanwhile leaves for the next visit. A finished success is dropped. A failure, a refusal and `SessionClosedLocallyOnly` are kept. A file that was ready becomes the "No pude exportar…" notice: its picker or share sheet never opened, so nothing was saved.
+`ProfileEntry` reports its visibility with `ScreenVisibilityChanged`, and `ProfileEffectOutbox` decides what an operation that finishes meanwhile leaves for the next visit. The question per effect is whether something that happens later can make it false before it is read.
+
+- Dropped: a finished success, a refused tap, and `BackupFailed`, because an automatic backup can succeed later without an event and `BackupRowUi.Failed` already shows a live failure.
+- Kept: the failures only this screen can retry, and `SessionClosedLocallyOnly`.
+- Kept and rechecked on return: `BackupNotVerified`, which a newer snapshot makes false and no row shows.
+- A file that was ready becomes the "No pude exportar…" notice: its picker or share sheet never opened, so nothing was saved.
 
 ## Screens
 
