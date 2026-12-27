@@ -37,7 +37,7 @@ internal fun ComposeContentTestRule.showPad(
     height: Int,
     fontScale: Float,
     state: () -> AddTransactionUiState = { populatedCaptureState() },
-    keyboardHeight: Dp = 0.dp,
+    keyboardHeight: () -> Dp = { 0.dp },
     onIntent: (AddTransactionIntent) -> Unit = {},
     onAmountHero: (TextStyle, Density) -> Unit = { _, _ -> },
 ) {
@@ -45,7 +45,7 @@ internal fun ComposeContentTestRule.showPad(
         DeviceConfigurationOverride(
             DeviceConfigurationOverride.ForcedSize(DpSize(width.dp, height.dp)) then
                 DeviceConfigurationOverride.FontScale(fontScale) then
-                DeviceConfigurationOverride.WindowInsets(keyboardInsets(keyboardHeight)),
+                DeviceConfigurationOverride.WindowInsets(keyboardInsets(keyboardHeight())),
         ) {
             EmmTheme {
                 onAmountHero(LocalEmmType.current.amountHero, LocalDensity.current)

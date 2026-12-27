@@ -38,10 +38,10 @@ import com.emm.justchill.core.ui.sheets.DatePickerSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.capture.components.CaptureActions
-import com.emm.justchill.feature.transaction.capture.components.CaptureFields
 import com.emm.justchill.feature.transaction.capture.components.CapturePage
-import com.emm.justchill.feature.transaction.capture.components.CaptureSaveButton
+import com.emm.justchill.feature.transaction.capture.components.CaptureValues
 import com.emm.justchill.feature.transaction.capture.components.MonthSpendLine
+import com.emm.justchill.feature.transaction.capture.components.SaveButtonState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -108,7 +108,7 @@ fun AddTransactionScreenContent(
     onAddNewAccount: () -> Unit = {},
 ) {
     CapturePage(
-        fields = CaptureFields(
+        values = CaptureValues(
             amount = state.amount,
             note = state.description,
             isNoteFocused = state.isNoteFocused,
@@ -127,7 +127,7 @@ fun AddTransactionScreenContent(
             onAddNewAccount = onAddNewAccount,
             onSave = onSave,
         ),
-        saveButton = CaptureSaveButton(label = ctaLabel(state), interaction = ctaInteraction(state)),
+        saveButton = SaveButtonState(label = ctaLabel(state), interaction = ctaInteraction(state)),
         modifier = modifier,
     ) {
         PadHeader(

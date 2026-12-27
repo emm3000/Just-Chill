@@ -19,6 +19,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import com.emm.justchill.core.ui.atoms.Hairline
@@ -54,7 +56,8 @@ internal fun NoteField(
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         modifier = modifier
             .fillMaxWidth()
-            .onFocusChanged { focus -> onFocusChange(focus.isFocused) },
+            .onFocusChanged { focus -> onFocusChange(focus.isFocused) }
+            .semantics { if (note.isNotEmpty()) contentDescription = "Nota" },
         decorationBox = { innerTextField ->
             Box(
                 contentAlignment = Alignment.CenterStart,

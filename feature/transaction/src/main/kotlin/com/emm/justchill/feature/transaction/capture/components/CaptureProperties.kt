@@ -25,27 +25,27 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.transaction.capture.TransactionSheet
 
 private val TYPE_OPTIONS: List<SegmentOption<TransactionType>> = listOf(
-    SegmentOption(value = TransactionType.Spend, label = "Gasto"),
     SegmentOption(value = TransactionType.Income, label = "Ingreso"),
+    SegmentOption(value = TransactionType.Spend, label = "Gasto"),
 )
 
 private const val NOTHING_CHOSEN: String = "—"
 
 @Composable
-internal fun CaptureProperties(fields: CaptureFields, actions: CaptureActions, modifier: Modifier = Modifier) {
+internal fun CaptureProperties(values: CaptureValues, actions: CaptureActions, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         PropertySwitchRow(
             icon = Icons.Outlined.SwapVert,
             label = "Tipo",
             options = TYPE_OPTIONS,
-            selected = fields.transactionType,
+            selected = values.transactionType,
             onSelect = actions.onTypeChange,
         )
         CategoryRow(
-            category = fields.category,
+            category = values.category,
             onClick = { actions.onSheetRequested(TransactionSheet.Category) },
         )
-        if (fields.hasNoAccounts) {
+        if (values.hasNoAccounts) {
             CreateAccountRow(onClick = actions.onAddNewAccount)
         } else {
             PropertyRow(
@@ -56,7 +56,7 @@ internal fun CaptureProperties(fields: CaptureFields, actions: CaptureActions, m
                     onClick = { actions.onSheetRequested(TransactionSheet.Account) },
                 ),
             ) {
-                PropertyValue(text = fields.accountName ?: NOTHING_CHOSEN)
+                PropertyValue(text = values.accountName ?: NOTHING_CHOSEN)
             }
         }
         PropertyRow(
@@ -67,7 +67,7 @@ internal fun CaptureProperties(fields: CaptureFields, actions: CaptureActions, m
                 onClick = { actions.onSheetRequested(TransactionSheet.Date) },
             ),
         ) {
-            PropertyValue(text = fields.dateLabel)
+            PropertyValue(text = values.dateLabel)
         }
     }
 }

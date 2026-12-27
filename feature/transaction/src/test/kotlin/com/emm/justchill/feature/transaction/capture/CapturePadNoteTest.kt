@@ -1,12 +1,18 @@
 package com.emm.justchill.feature.transaction.capture
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -57,6 +63,44 @@ class CapturePadNoteTest {
     }
 
     @Test
+    fun `closing the keyboard leaves the note`() {
+        var keyboardHeight: Dp by mutableStateOf(260.dp)
+        composeRule.showPad(
+            width = 360,
+            height = 728,
+            fontScale = 1f,
+            keyboardHeight = { keyboardHeight },
+            onIntent = { intents += it },
+        )
+        composeRule.onNode(hasSetTextAction()).performClick()
+        intents.clear()
+
+        keyboardHeight = 0.dp
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<AddTransactionIntent>(AddTransactionIntent.OnNoteFocusChange(isFocused = false)), intents)
+    }
+
+    @Test
+    fun `the keyboard's done key leaves the note`() {
+        show(note = "Pan", isNoteFocused = true, isKeyboardOpen = true)
+        composeRule.onNode(hasSetTextAction()).performClick()
+        intents.clear()
+
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<AddTransactionIntent>(AddTransactionIntent.OnNoteFocusChange(isFocused = false)), intents)
+    }
+
+    @Test
+    fun `a filled note keeps a spoken name`() {
+        show(note = "Pan", isNoteFocused = false, isKeyboardOpen = false)
+
+        composeRule.onNode(hasSetTextAction()).assertContentDescriptionEquals("Nota")
+    }
+
+    @Test
     fun `a note takes its 120th character`() {
         show(note = "a".repeat(119), isNoteFocused = true, isKeyboardOpen = false)
 
@@ -85,7 +129,7 @@ class CapturePadNoteTest {
             height = if (isKeyboardOpen) 308 else 728,
             fontScale = 1f,
             state = { state },
-            keyboardHeight = if (isKeyboardOpen) 260.dp else 0.dp,
+            keyboardHeight = { if (isKeyboardOpen) 260.dp else 0.dp },
             onIntent = { intents += it },
         )
     }
