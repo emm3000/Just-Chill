@@ -20,7 +20,7 @@ fun EntryProviderScope<NavKey>.reportEntries(bindings: NavHostBindings, onAddTra
         ReportEntry(
             onAddTransaction = { onAddTransaction(nav) },
             onShareText = bindings.platform.onShareText,
-            onShowError = { message -> bindings.showMessage(message, EmmSnackbarTone.Error) },
+            onShowError = { message -> bindings.showMessage(message, EmmSnackbarTone.Error) { false } },
             reselections = bindings.tabStacks.reselections,
         )
     }

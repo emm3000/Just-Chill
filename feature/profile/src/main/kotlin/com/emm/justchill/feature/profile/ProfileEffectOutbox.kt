@@ -32,6 +32,11 @@ private fun ProfileEffect.whileHidden(): ProfileEffect? = when (this) {
     is ProfileEffect.Notify -> takeIf { message.isWorthReadingLater() }
 }
 
+internal fun ProfileMessage.isStillTrue(lastBackupAtNotice: Long?, lastBackupAt: Long?): Boolean {
+    val isOutdated: Boolean = this is ProfileMessage.BackupNotVerified && lastBackupAt != lastBackupAtNotice
+    return isWorthReadingLater() && !isOutdated
+}
+
 private fun ProfileMessage.isWorthReadingLater(): Boolean = when (this) {
     ProfileMessage.SessionClosed,
     ProfileMessage.AccountDeleted,

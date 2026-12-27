@@ -4,6 +4,8 @@ import com.emm.justchill.core.domain.shared.backup.BackupRowCounts
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ProfileEffectOutboxTest {
 
@@ -74,6 +76,20 @@ class ProfileEffectOutboxTest {
         readAfterHiding(ProfileEffect.Notify(ProfileMessage.ExportFailed))
 
         assertEquals(emptyList(), readAfterHiding())
+    }
+
+    @Test
+    fun `an unrestorable backup stops being true once a newer one exists`() {
+        val message = ProfileMessage.BackupNotVerified(pairsInspected = 2)
+
+        assertTrue(message.isStillTrue(lastBackupAtNotice = 1_000L, lastBackupAt = 1_000L))
+        assertFalse(message.isStillTrue(lastBackupAtNotice = 1_000L, lastBackupAt = 2_000L))
+    }
+
+    @Test
+    fun `a failed export is still true after a newer backup, and a finished one is not worth repeating`() {
+        assertTrue(ProfileMessage.ExportFailed.isStillTrue(lastBackupAtNotice = 1_000L, lastBackupAt = 2_000L))
+        assertFalse(ProfileMessage.ExportDone.isStillTrue(lastBackupAtNotice = 1_000L, lastBackupAt = 1_000L))
     }
 
     private fun readAfterHiding(vararg effects: ProfileEffect): List<ProfileEffect> {

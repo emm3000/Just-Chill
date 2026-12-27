@@ -50,7 +50,7 @@ fun EntryProviderScope<NavKey>.categoryEntries(bindings: NavHostBindings) {
                         bindings.results.createdCategory.post(CreatedCategory(created.toSelectable(), capture))
                     }
                 } else {
-                    bindings.showMessage("Categoría «${created.name}» creada", EmmSnackbarTone.Success)
+                    bindings.showMessage("Categoría «${created.name}» creada", EmmSnackbarTone.Success) { false }
                     nav.pop()
                 }
             },

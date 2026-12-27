@@ -8,7 +8,12 @@ import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 class NavHostBindings(
     val tabStacks: TabBackStacks,
     val snackbarHostState: SnackbarHostState,
-    val showMessage: (String, EmmSnackbarTone) -> Unit,
     val platform: PlatformHostActions,
     val results: ScreenResults,
-)
+    private val onMessage: (text: String, tone: EmmSnackbarTone, isStillTrue: () -> Boolean) -> Unit,
+) {
+
+    fun showMessage(text: String, tone: EmmSnackbarTone, isStillTrue: () -> Boolean = { true }) {
+        onMessage(text, tone, isStillTrue)
+    }
+}
