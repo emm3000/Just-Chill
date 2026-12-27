@@ -86,6 +86,18 @@ class RouteSerializationTest {
         }
     }
 
+    @Test
+    fun `a person's page saved before the route carried a name still restores`() {
+        val serializer: KSerializer<NavBackStack<NavKey>> =
+            NavBackStackSerializer(elementSerializer = NavKeySerializer())
+        val savedByOlderVersion: String =
+            """[{"type":"com.emm.justchill.feature.loan.PersonLoansRoute","value":{"personKey":"person-1"}}]"""
+
+        val restored: NavBackStack<NavKey> = Json.decodeFromString(serializer, savedByOlderVersion)
+
+        assertEquals(listOf<NavKey>(PersonLoansRoute(personKey = "person-1", personName = "")), restored.toList())
+    }
+
     private val registries: List<List<KClass<out AppRoute>>> =
         listOf(
             accountRoutes,

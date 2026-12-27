@@ -4,16 +4,16 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
-import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.failedRead
+import com.emm.justchill.core.testing.readThatFailsAfter
+import com.emm.justchill.core.testing.unfinishedRead
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -132,15 +132,5 @@ class CategoriesViewModelTest {
         val effects: MutableList<CategoriesEffect> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.collect { effects += it } }
         return effects
-    }
-
-    private fun unfinishedRead(): Flow<Nothing> = flow { awaitCancellation() }
-
-    private fun failedRead(): Flow<Nothing> =
-        flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
-
-    private fun <T> readThatFailsAfter(first: T): Flow<T> = flow {
-        emit(first)
-        throw DomainException.DatabaseReadError(RuntimeException("disk I/O error"))
     }
 }
