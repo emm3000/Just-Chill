@@ -14,6 +14,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.exception.SessionRequiredException
+import io.github.jan.supabase.auth.exception.TokenExpiredException
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.builtin.IDToken
@@ -112,17 +113,18 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend inline fun <T> authCall(crossinline block: suspend () -> T): T = withContext(ioDispatcher) {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: DomainException) {
-            throw e
-        } catch (e: Throwable) {
-            throw e.toAuthDomainException()
+    private suspend inline fun <T> authCall(crossinline block: suspend () -> T): T =
+        withContext(ioDispatcher + RefreshLeftToSession) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: DomainException) {
+                throw e
+            } catch (e: Throwable) {
+                throw e.toAuthDomainException()
+            }
         }
-    }
 }
 
 internal suspend fun SupabaseSessionStatus.toDomain(storedSession: suspend () -> UserSession?): SessionStatus =
@@ -177,6 +179,7 @@ internal fun Throwable.toAuthDomainException(): DomainException = when (this) {
         cause = this,
     )
 
+    is TokenExpiredException,
     is HttpRequestException,
     is HttpRequestTimeoutException,
     -> DomainException.NetworkUnavailable(this)
