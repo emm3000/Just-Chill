@@ -57,6 +57,7 @@ import com.emm.justchill.core.ui.atoms.IconTile
 import com.emm.justchill.core.ui.atoms.IconTileSize
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.OutlinedCta
+import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.atoms.SearchField
@@ -284,20 +285,22 @@ private fun AmountRangeSection(
 
     Column {
         SectionHeader(title = "Monto", level = SectionLevel.Group, column = column)
-        AmountBoundRow(
-            icon = Icons.Outlined.VerticalAlignBottom,
-            label = "Mínimo",
-            amount = minAmount,
-            onClick = { onBoundClick(AmountRangeTarget.Min) },
-            onClear = { onBoundClear(AmountRangeTarget.Min) },
-        )
-        AmountBoundRow(
-            icon = Icons.Outlined.VerticalAlignTop,
-            label = "Máximo",
-            amount = maxAmount,
-            onClick = { onBoundClick(AmountRangeTarget.Max) },
-            onClear = { onBoundClear(AmountRangeTarget.Max) },
-        )
+        PropertyBlock {
+            AmountBoundRow(
+                icon = Icons.Outlined.VerticalAlignBottom,
+                label = "Mínimo",
+                amount = minAmount,
+                onClick = { onBoundClick(AmountRangeTarget.Min) },
+                onClear = { onBoundClear(AmountRangeTarget.Min) },
+            )
+            AmountBoundRow(
+                icon = Icons.Outlined.VerticalAlignTop,
+                label = "Máximo",
+                amount = maxAmount,
+                onClick = { onBoundClick(AmountRangeTarget.Max) },
+                onClear = { onBoundClear(AmountRangeTarget.Max) },
+            )
+        }
     }
 }
 

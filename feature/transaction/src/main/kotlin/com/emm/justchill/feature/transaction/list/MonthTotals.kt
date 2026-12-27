@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.transaction.list
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
@@ -13,6 +12,7 @@ import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.positiveMoneyFormatted
 import com.emm.justchill.core.ui.atoms.AmountTone
+import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
 import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -21,7 +21,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 internal fun MonthTotals(summary: MonthSummaryUi, modifier: Modifier = Modifier) {
     val column: Dp = LocalEmmSpacing.current.s6
 
-    Column(modifier = modifier) {
+    PropertyBlock(modifier = modifier) {
         PropertyRow(icon = Icons.Outlined.ArrowUpward, label = "Gastado", column = column) {
             PropertyValue(text = formatNeutral(summary.spend.format()))
         }
