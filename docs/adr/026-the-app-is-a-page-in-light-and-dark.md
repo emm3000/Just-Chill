@@ -31,22 +31,25 @@ illustration comes from Notion.
 3. **A category is a tag, and a Transaction is one line.** The category's name
    sits on a tinted ground in the hue it already stores, and the tag replaces the
    8dp dot everywhere. A row reads note, tag, amount. Without a note the tag
-   takes the note's place, so nothing is written twice. The account and the hour
-   leave the row: the account is on the movement when it opens, the hour is
+   takes the note's place, so nothing is written twice. The
+   category's icon, the account and the hour leave the row: the icon stays in the
+   category's own screens, the account is on the movement when it opens, the hour is
    stored and no longer drawn. The stored
    colour names already map to six hues, so no stored value changes.
 4. **One accent, two uses.** `accent` paints the page icon and the current month
    in a chart. A callout, one tinted block with an icon and a sentence, is the
-   only filled container: terracotta on Reporte, slate everywhere else. A person's
-   tile is slate, because a Person stores no colour.
+   only filled container: terracotta on Reporte, slate everywhere else. The tile
+   that opens a Person's or a Loan's page is slate, because neither stores a
+   colour.
 5. **One family.** Inter carries amounts too, with tabular figures. IBM Plex
    Mono leaves the app. Section headers are written in sentence case; the
    tracked capitals of `Eyebrow` go.
 6. **Editing is filling properties.** The pad and every form show the amount,
    the note, then one row per property: Tipo, Categoría, Cuenta, Fecha. Tipo
-   switches in place with one tap. The keypad of ADR 021 stays. The amount, the
-   keypad and the button never leave the screen; the note and the rows between
-   them scroll. A phone about 680dp tall or more shows everything at once. On
+   switches in place with one tap. The keypad of ADR 021 stays. With the
+   keyboard closed the amount, the keypad and the button are always on screen;
+   the note and the rows between them scroll. A window about 680dp tall, system bars
+   excluded, shows everything at once. On
    360x640dp with a three-button bar (568dp left) the fixed parts take 369dp and
    the amount about 44dp, so the note, Tipo and Categoría are in view and Cuenta
    and Fecha are one swipe away. Nothing measures the window.
