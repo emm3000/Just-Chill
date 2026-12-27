@@ -29,11 +29,15 @@ import com.emm.justchill.feature.report.TrendsUiData
 
 @Composable
 fun TrendsContent(trends: TrendsUiData, modifier: Modifier = Modifier) {
-    if (trends.isEarlyState) {
-        TrendsEarlyState(modifier = modifier)
-        return
+    when {
+        !trends.isLoaded -> Unit
+        trends.isEarlyState -> TrendsEarlyState(modifier = modifier)
+        else -> LoadedTrends(trends = trends, modifier = modifier)
     }
+}
 
+@Composable
+private fun LoadedTrends(trends: TrendsUiData, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(
@@ -98,7 +102,7 @@ private fun TrendsEarlyStatePreview() {
                 .fillMaxWidth()
                 .background(LocalEmmColors.current.bg),
         ) {
-            TrendsContent(trends = TrendsUiData(isEarlyState = true))
+            TrendsContent(trends = TrendsUiData(isLoaded = true, isEarlyState = true))
         }
     }
 }

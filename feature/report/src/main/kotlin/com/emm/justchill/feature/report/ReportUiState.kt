@@ -30,6 +30,12 @@ data class ReportUiState(
     val sentence: String
         get() = monthSentence(this)
 
+    val canShare: Boolean
+        get() = when (selectedTab) {
+            ReportTab.Month -> true
+            ReportTab.Trends -> trends.isLoaded
+        }
+
     val comparisonValueText: String?
         get() = comparisonAmountFormatted?.let { comparisonValueText(it, comparisonPercent) }
 

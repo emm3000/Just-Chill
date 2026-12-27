@@ -177,7 +177,7 @@ class ReportViewModel(
             val deltaText: String? = deltaPoints?.let { points -> "${abs(points)} pts" }
             val deltaIsPositive: Boolean? = deltaPoints?.takeIf { points -> points != 0 }?.let { points -> points > 0 }
 
-            val contextSentence: String = ReportShareFormatter.buildContextSentence(
+            val contextSentence: String = savingsSentence(
                 ratePercent = savingsRate.currentRatePercent,
                 deltaPoints = deltaPoints,
             )
@@ -205,6 +205,7 @@ class ReportViewModel(
                 copy(
                     isCurrentMonth = month == currentMonthOfThisPass,
                     trends = TrendsUiData(
+                        isLoaded = true,
                         savingsRatePercent = savingsRate.currentRatePercent,
                         deltaText = deltaText,
                         deltaIsPositive = deltaIsPositive,
