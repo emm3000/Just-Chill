@@ -84,6 +84,29 @@ class PropertyRowTest {
     }
 
     @Test
+    fun `a label that fills its column stays 8dp away from the value`() {
+        render {
+            PropertyRow(
+                icon = Icons.Outlined.Sell,
+                label = "Total de ingresos del mes",
+            ) { PropertyValue(text = "S/ 12") }
+        }
+
+        assertTrue(leftOf("S/ 12") - rightOf("Total de ingresos del mes") >= 8f)
+    }
+
+    @Test
+    fun `a value that only fits without the gap goes under its label`() {
+        render {
+            PropertyRow(icon = Icons.Outlined.Sell, label = "Neto") {
+                PropertyValue(text = "S/ 12", modifier = Modifier.width(200.dp))
+            }
+        }
+
+        assertEquals(16f, leftOf("S/ 12"))
+    }
+
+    @Test
     fun `at the largest font the label and a seven digit amount are whole`() {
         render(fontScale = 2f) {
             PropertyRow(icon = Icons.Outlined.Sell, label = "Categoría") { PropertyValue(text = sevenDigits) }
@@ -170,6 +193,9 @@ class PropertyRowTest {
             PropertyValue(text = "Yape")
         }
     }
+
+    private fun rightOf(text: String): Float =
+        composeRule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().right.value
 
     private fun leftOf(text: String): Float =
         composeRule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().left.value

@@ -37,8 +37,6 @@ internal fun MonthContent(
     onAddTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val column: Modifier = Modifier.padding(horizontal = LocalEmmSpacing.current.s4)
-
     Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4), modifier = modifier) {
         MonthSteps(
             isCurrentMonth = state.isCurrentMonth,
@@ -46,11 +44,20 @@ internal fun MonthContent(
             onNext = { onIntent(ReportIntent.NextMonth) },
             onToday = { onIntent(ReportIntent.JumpToCurrent) },
         )
+        if (state.isLoaded) {
+            LoadedMonth(state = state, onIntent = onIntent, onAddTransaction = onAddTransaction)
+        }
+    }
+}
+
+@Composable
+private fun LoadedMonth(state: ReportUiState, onIntent: (ReportIntent) -> Unit, onAddTransaction: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4)) {
         Callout(
             icon = sentenceIcon(state),
             text = sentenceWithStrongTotal(state),
             tone = CalloutTone.Terracotta,
-            modifier = column,
+            modifier = Modifier.padding(horizontal = LocalEmmSpacing.current.s4),
         )
 
         if (state.isMonthEmpty) {
@@ -101,7 +108,7 @@ private fun MonthFigures(state: ReportUiState, onShare: () -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val colors: EmmColors = LocalEmmColors.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4)) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.s6)) {
         if (state.trends.monthlyBars.any { month -> month.amount(state.selectedType) > 0L }) {
             MonthlyAmountSection(items = state.trends.monthlyBars, type = state.selectedType)
         }

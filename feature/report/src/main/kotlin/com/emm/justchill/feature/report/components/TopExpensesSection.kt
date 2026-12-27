@@ -23,12 +23,13 @@ import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.report.TRENDS_WINDOW_MONTHS
 import com.emm.justchill.feature.report.TopCategoryItem
 
 @Composable
 fun TopExpensesSection(items: List<TopCategoryItem>, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
-        SectionHeader(title = "Tus mayores gastos", amount = "Promedio mensual")
+        SectionHeader(title = "Tus mayores gastos", amount = "Total de $TRENDS_WINDOW_MONTHS meses")
         items.forEach { item ->
             Hairline(modifier = Modifier.padding(horizontal = LocalEmmSpacing.current.s4))
             TopExpenseRow(item = item)

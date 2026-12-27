@@ -30,7 +30,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun BarRows(rows: List<BarRow>, modifier: Modifier = Modifier) {
+internal fun BarRows(rows: List<BarRowItem>, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -81,7 +81,7 @@ private fun Figure(text: String, style: TextStyle, color: Color) {
 }
 
 @Composable
-private fun HorizontalBar(row: BarRow, index: Int) {
+private fun HorizontalBar(row: BarRowItem, index: Int) {
     Box(
         modifier = Modifier
             .fillMaxWidth(animatedBarFraction(target = row.fraction, index = index))
@@ -100,14 +100,14 @@ private fun BarRowsPreview() {
         val colors: EmmColors = LocalEmmColors.current
         BarRows(
             rows = listOf(
-                BarRow(
+                BarRowItem(
                     spokenText = "Comida: S/\u00A01,840, 60 por ciento del total",
                     fraction = 1f,
                     amountText = "S/\u00A01,840",
                     percentText = "60%",
                     name = { CategoryTag(name = "Comida", hue = colors.terracotta) },
                 ),
-                BarRow(
+                BarRowItem(
                     spokenText = "Transporte: S/\u00A0920, 30 por ciento del total",
                     fraction = 0.5f,
                     amountText = "S/\u00A0920",

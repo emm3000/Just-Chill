@@ -646,36 +646,110 @@ class ReportViewModelTest {
         job.cancel()
     }
 
-    @Test
-    fun `the reducer applies the new month before the in-flight load settles`() = runTest(testDispatcher) {
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+    private fun spendOf(cents: Long): List<CategoryAmount> =
+        listOf(CategoryAmount(CategoryId("cat-1"), "Casa", "home", "blue", Money(cents)))
 
-        coEvery { getMonthlyAmountByCategory(any(), any()) } coAnswers {
-            gate.await()
-            emptyList()
-        }
-        coEvery { getMonthlyComparison(any(), any()) } returns null
-        coEvery { getMonthlySectionStats(any(), any()) } returns MonthlySectionStats(0, Money.Zero)
-        coEvery { getSavingsRate(any(), any()) } returns emptySavingsRate()
-        coEvery { getTopCategories(any(), any(), any(), any()) } returns emptyList()
+    @Test
+    fun `a first load says no figure until it settles`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        val gate: CompletableDeferred<List<CategoryAmount>> = CompletableDeferred()
+        coEvery { getMonthlyAmountByCategory(any(), TransactionType.Spend) } coAnswers { gate.await() }
 
         val vm: ReportViewModel = buildViewModel()
-        testDispatcher.scheduler.runCurrent()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isLoaded)
 
-        val secondMonth = YearMonth(2024, Month.JANUARY)
+        gate.complete(spendOf(1_284_50L))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.isLoaded)
+    }
+
+    @Test
+    fun `the month and its total change together when the load settles`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        val april: YearMonth = currentMonth.previous()
+        val gate: CompletableDeferred<List<CategoryAmount>> = CompletableDeferred()
+        coEvery { getMonthlyAmountByCategory(currentMonth, TransactionType.Spend) } returns spendOf(1_284_50L)
+        coEvery { getMonthlyAmountByCategory(april, TransactionType.Spend) } coAnswers { gate.await() }
+        val vm: ReportViewModel = buildViewModel()
+        val sentences: MutableList<String> = mutableListOf()
+        advanceUntilIdle()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.map { state -> state.sentence }.distinctUntilChanged().collect { sentences += it }
+        }
 
         vm.onIntent(ReportIntent.PreviousMonth)
-        testDispatcher.scheduler.runCurrent()
+        advanceUntilIdle()
+        assertEquals(currentMonth, vm.state.value.month)
 
-        vm.onIntent(ReportIntent.SelectMonth(secondMonth))
-        testDispatcher.scheduler.runCurrent()
-
-        assertEquals(secondMonth, vm.state.value.month, "State must reflect the second request's month")
-
-        gate.complete(Unit)
+        gate.complete(spendOf(1_490_20L))
         advanceUntilIdle()
 
-        assertEquals(secondMonth, vm.state.value.month, "Final state must be the second month")
+        assertEquals(april, vm.state.value.month)
+        assertEquals(
+            listOf("Gastaste S/\u00A01,284.50 en mayo.", "Gastaste S/\u00A01,490.20 en abril."),
+            sentences,
+        )
+    }
+
+    @Test
+    fun `the type and its total change together when the load settles`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        val gate: CompletableDeferred<MonthlyComparison?> = CompletableDeferred()
+        coEvery { getMonthlyAmountByCategory(any(), TransactionType.Spend) } returns spendOf(1_284_50L)
+        coEvery { getMonthlyAmountByCategory(any(), TransactionType.Income) } returns spendOf(3_200_00L)
+        coEvery { getMonthlyComparison(any(), TransactionType.Income) } coAnswers { gate.await() }
+        val vm: ReportViewModel = buildViewModel()
+        val sentences: MutableList<String> = mutableListOf()
+        advanceUntilIdle()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.map { state -> state.sentence }.distinctUntilChanged().collect { sentences += it }
+        }
+
+        vm.onIntent(ReportIntent.SelectType(TransactionType.Income))
+        advanceUntilIdle()
+        gate.complete(null)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("Gastaste S/\u00A01,284.50 en mayo.", "Recibiste S/\u00A03,200.00 en mayo."),
+            sentences,
+        )
+    }
+
+    @Test
+    fun `a month that fails to load leaves the last one whole and the next step starts from it`() =
+        runTest(testDispatcher) {
+            stubEmptyReport()
+            val april: YearMonth = currentMonth.previous()
+            coEvery { getMonthlyAmountByCategory(currentMonth, TransactionType.Spend) } returns spendOf(1_284_50L)
+            coEvery {
+                getMonthlyAmountByCategory(april, any())
+            } throws DomainException.DatabaseError(RuntimeException("locked"))
+            val vm: ReportViewModel = buildViewModel()
+            advanceUntilIdle()
+
+            vm.onIntent(ReportIntent.PreviousMonth)
+            advanceUntilIdle()
+            assertEquals(currentMonth, vm.state.value.month)
+            assertEquals("Gastaste S/\u00A01,284.50 en mayo.", vm.state.value.sentence)
+
+            vm.onIntent(ReportIntent.NextMonth)
+            advanceUntilIdle()
+            assertEquals(currentMonth.next(), vm.state.value.month)
+        }
+
+    @Test
+    fun `two quick steps back land two months back`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        val vm: ReportViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(ReportIntent.PreviousMonth)
+        vm.onIntent(ReportIntent.PreviousMonth)
+        advanceUntilIdle()
+
+        assertEquals(currentMonth.previous().previous(), vm.state.value.month)
     }
 
     @Test

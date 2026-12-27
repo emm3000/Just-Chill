@@ -13,6 +13,7 @@ import com.emm.justchill.core.domain.report.MonthlySectionStats
 import com.emm.justchill.core.domain.report.SavingsRate
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.error.toUserMessage
@@ -31,9 +32,6 @@ import kotlin.math.abs
 const val TRENDS_WINDOW_MONTHS = 6
 private const val MONTHS_FOR_A_MEANINGFUL_TREND = 3
 private const val TOP_EXPENSES_SHOWN = 3
-
-private fun barFraction(cents: Long, tallestCents: Long): Float =
-    if (tallestCents == 0L) 0f else cents.toFloat() / tallestCents.toFloat()
 
 class ReportViewModel(
     private val getMonthlyAmountByCategory: GetMonthlyAmountByCategoryUseCase,
@@ -54,6 +52,8 @@ class ReportViewModel(
         .map { date -> YearMonth.of(date) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, YearMonth.of(todayFlow.today()))
 
+    private var requestedMonth: YearMonth = currentState.month
+    private var requestedType: TransactionType = currentState.selectedType
     private var reportJob: Job? = null
     private var trendsJob: Job? = null
 
@@ -69,8 +69,8 @@ class ReportViewModel(
 
     override fun onIntent(intent: ReportIntent) = when (intent) {
         ReportIntent.ScreenShown -> onScreenShown()
-        ReportIntent.PreviousMonth -> showMonth(currentState.month.previous())
-        ReportIntent.NextMonth -> showMonth(currentState.month.next())
+        ReportIntent.PreviousMonth -> showMonth(requestedMonth.previous())
+        ReportIntent.NextMonth -> showMonth(requestedMonth.next())
         ReportIntent.JumpToCurrent -> showMonth(calendarMonth.value)
         is ReportIntent.SelectMonth -> showMonth(intent.month)
         is ReportIntent.SelectType -> onSelectType(intent.type)
@@ -86,7 +86,7 @@ class ReportViewModel(
     }
 
     private fun onSelectType(type: TransactionType) {
-        updateState { copy(selectedType = type) }
+        requestedType = type
         reloadReport()
     }
 
@@ -99,7 +99,7 @@ class ReportViewModel(
     }
 
     private fun showMonth(month: YearMonth) {
-        updateState { copy(month = month, isCurrentMonth = isCurrent(month)) }
+        requestedMonth = month
         reloadReport()
     }
 
@@ -107,10 +107,9 @@ class ReportViewModel(
 
     private fun reloadReport() {
         reportJob?.cancel()
-        reportJob = launchSafe(onError = { e -> ReportEffect.ShowError(e.toUserMessage()) }) {
-            val month: YearMonth = currentState.month
-            val type: TransactionType = currentState.selectedType
-
+        val month: YearMonth = requestedMonth
+        val type: TransactionType = requestedType
+        reportJob = launchSafe(onError = ::onReportFailed) {
             val incomeAmounts: List<CategoryAmount> = getMonthlyAmountByCategory(month, TransactionType.Income)
             val spendAmounts: List<CategoryAmount> = getMonthlyAmountByCategory(month, TransactionType.Spend)
             val isMonthEmpty: Boolean = incomeAmounts.isEmpty() && spendAmounts.isEmpty()
@@ -132,7 +131,10 @@ class ReportViewModel(
 
             updateState {
                 copy(
+                    month = month,
                     isCurrentMonth = isCurrent(month),
+                    selectedType = type,
+                    isLoaded = true,
                     totalFormatted = formatSolesWithDecimals(total.cents),
                     comparisonText = comparisonText,
                     comparisonDirectionUp = directionUp,
@@ -148,6 +150,12 @@ class ReportViewModel(
                 )
             }
         }
+    }
+
+    private fun onReportFailed(error: DomainException): ReportEffect {
+        requestedMonth = currentState.month
+        requestedType = currentState.selectedType
+        return ReportEffect.ShowError(error.toUserMessage())
     }
 
     private fun reloadTrends() {
