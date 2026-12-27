@@ -103,10 +103,6 @@ class ProfileViewModel(
             .onEach { backingUp -> updateState { withBackupProgress(backingUp) } }
             .launchSafeIn(onError = onDomainError)
 
-        backupController.health
-            .onEach { health -> updateState { copy(lastBackupAt = health.lastSuccessfulBackupAt) } }
-            .launchSafeIn(onError = onDomainError)
-
         backupController.events
             .onEach { event -> outbox.post(ProfileEffect.Notify(event.toProfileMessage())) }
             .launchSafeIn(onError = onDomainError)
@@ -181,9 +177,9 @@ class ProfileViewModel(
         ) {
             val healthBefore: BackupHealth = backupController.health.value
             val message: ProfileMessage = backupVerifier.verifyLatest().toProfileMessage()
-            outbox.post(ProfileEffect.Notify(message)) {
-                !backupController.health.value.hasSnapshotNewerThan(healthBefore)
-            }
+            outbox.post(
+                ProfileEffect.Notify(message) { !backupController.health.value.hasSnapshotNewerThan(healthBefore) },
+            )
         }
     }
 

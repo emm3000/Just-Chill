@@ -77,7 +77,6 @@ data class ProfileUiState(
     val categoryCount: Int = 0,
     val incomeCategoryCount: Int = 0,
     val lastExport: LastExportUi = LastExportUi.Never,
-    val lastBackupAt: Long? = null,
     val session: SessionUiState = SessionUiState.Initializing,
     val backupRow: BackupRowUi = BackupRowUi.NeedsAccount,
     val isCloudBackupAvailable: Boolean = false,

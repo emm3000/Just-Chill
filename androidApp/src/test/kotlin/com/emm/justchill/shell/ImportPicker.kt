@@ -16,10 +16,6 @@ import org.robolectric.Shadows.shadowOf
 
 internal class ImportPicker : ActivityResultRegistryOwner {
 
-    @Volatile
-    var hasFailedToRead: Boolean = false
-        private set
-
     private var openRequest: Int? = null
 
     override val activityResultRegistry: ActivityResultRegistry = object : ActivityResultRegistry() {
@@ -46,10 +42,7 @@ internal class ImportPicker : ActivityResultRegistryOwner {
 
     fun pickUnreadable() {
         shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
-            .registerInputStreamSupplier(DOCUMENT) {
-                hasFailedToRead = true
-                error("The cloud file could not be read")
-            }
+            .registerInputStreamSupplier(DOCUMENT) { error("The cloud file could not be read") }
         pick()
     }
 

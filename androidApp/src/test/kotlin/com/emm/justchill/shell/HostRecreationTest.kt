@@ -46,9 +46,7 @@ class HostRecreationTest {
     fun `a message held under the pad is still read when the activity is recreated meanwhile`() {
         openTheImportPicker()
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-        importPicker.pickUnreadable()
-        composeRule.waitUntil { importPicker.hasFailedToRead }
-        composeRule.waitForIdle()
+        composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { importPicker.pickUnreadable() }
 
         recreate()
         composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()

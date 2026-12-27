@@ -87,9 +87,7 @@ class HostMessagesTest {
         composeRule.onNodeWithText("Reemplazar").performClick()
         openThePad()
 
-        importPicker.pickUnreadable()
-        composeRule.waitUntil { importPicker.hasFailedToRead }
-        composeRule.waitForIdle()
+        composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { importPicker.pickUnreadable() }
 
         composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
