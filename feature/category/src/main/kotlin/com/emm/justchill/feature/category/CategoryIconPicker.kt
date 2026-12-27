@@ -89,7 +89,7 @@ private fun IconCell(icon: CategoryIcon, selected: Boolean, onClick: () -> Unit)
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val radii: EmmRadii = LocalEmmRadii.current
-    val shape: Shape = radii.rM
+    val shape: Shape = radii.rS
     val border: Color = if (selected) colors.borderFocus else colors.border
     val tint: Color = if (selected) colors.textPrimary else colors.textSecondary
 
