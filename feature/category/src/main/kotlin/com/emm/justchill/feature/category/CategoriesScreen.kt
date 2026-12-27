@@ -1,56 +1,39 @@
 package com.emm.justchill.feature.category
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
-import com.emm.justchill.core.presentation.category.AppIconCatalog
 import com.emm.justchill.core.ui.atoms.BackBtn
-import com.emm.justchill.core.ui.atoms.CategoryDot
-import com.emm.justchill.core.ui.atoms.ChevronTrailing
 import com.emm.justchill.core.ui.atoms.DialogAction
 import com.emm.justchill.core.ui.atoms.EmmDialog
-import com.emm.justchill.core.ui.atoms.Eyebrow
 import com.emm.justchill.core.ui.atoms.FilledCta
 import com.emm.justchill.core.ui.atoms.IconBtn
 import com.emm.justchill.core.ui.atoms.IconBtnTone
-import com.emm.justchill.core.ui.atoms.IconTile
-import com.emm.justchill.core.ui.atoms.IconTileSize
 import com.emm.justchill.core.ui.atoms.JcTopBar
+import com.emm.justchill.core.ui.atoms.SectionHeader
+import com.emm.justchill.core.ui.atoms.SectionLevel
+import com.emm.justchill.core.ui.atoms.UnderlineTextField
 import com.emm.justchill.core.ui.category.icon
-import com.emm.justchill.core.ui.category.resolvedColor
-import com.emm.justchill.core.ui.components.EmmTextInput
-import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -98,14 +81,14 @@ fun CategoriesScreen(
         LazyColumn(contentPadding = PaddingValues(bottom = spacing.s8)) {
             if (incomes.isNotEmpty()) {
                 item(key = "header-incomes") {
-                    SectionHeader(label = "Ingresos", count = incomes.size)
+                    CategorySectionHeader(label = "Ingresos", count = incomes.size)
                 }
                 items(incomes, key = { "income-${it.id}" }) { row ->
                     CategoryRow(row = row, onClick = { onIntent(CategoriesIntent.OnEditClick(row.category)) })
                 }
             }
             item(key = "header-spends") {
-                SectionHeader(label = "Gastos", count = state.spendSectionCount)
+                CategorySectionHeader(label = "Gastos", count = state.spendSectionCount)
             }
             items(state.spendRows, key = { "spend-${it.id}" }) { row ->
                 CategoryRow(row = row, onClick = { onIntent(CategoriesIntent.OnEditClick(row.category)) })
@@ -140,104 +123,13 @@ fun CategoriesScreen(
 }
 
 @Composable
-private fun SectionHeader(label: String, count: Int) {
+private fun CategorySectionHeader(label: String, count: Int) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    Eyebrow(
-        text = "$label · $count",
-        modifier = Modifier.padding(
-            start = spacing.s5,
-            end = spacing.s5,
-            top = spacing.s5,
-            bottom = spacing.s2,
-        ),
-    )
-}
-
-@Composable
-private fun CategoryRow(row: CategoryRowUi, onClick: () -> Unit) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val type: EmmType = LocalEmmType.current
-    val icon: ImageVector = remember(row.iconId) { AppIconCatalog.findById(row.iconId).icon }
-
-    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
-    val isPressed: Boolean by interactionSource.collectIsPressedAsState()
-    val bg: Color = if (isPressed) colors.surface1 else Color.Transparent
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(bg)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            )
-            .padding(horizontal = spacing.s5, vertical = spacing.s3),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.s3),
-    ) {
-        IconTile(icon = icon, size = IconTileSize.Md)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s2),
-            modifier = Modifier.weight(1f),
-        ) {
-            CategoryDot(color = colors.resolvedColor(row.colorId))
-            Text(
-                text = row.name,
-                style = type.titleM,
-                fontWeight = FontWeight.W500,
-                color = colors.textPrimary,
-            )
-        }
-        MovementMeta(label = row.movementCountLabel)
-        Spacer(Modifier.size(spacing.s1))
-        ChevronTrailing()
-    }
-}
-
-@Composable
-private fun UncategorizedRow(countLabel: String) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val type: EmmType = LocalEmmType.current
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.s5, vertical = spacing.s3),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.s3),
-    ) {
-        IconTile(icon = Icons.AutoMirrored.Outlined.HelpOutline, size = IconTileSize.Md)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s2),
-            modifier = Modifier.weight(1f),
-        ) {
-            CategoryDot(color = colors.graphite.ink)
-            Text(
-                text = "Sin categoría",
-                style = type.titleM,
-                fontWeight = FontWeight.W500,
-                color = colors.textTertiary,
-            )
-        }
-        MovementMeta(label = countLabel)
-        Spacer(Modifier.size(spacing.s1))
-        ChevronTrailing(enabled = false)
-    }
-}
-
-@Composable
-private fun MovementMeta(label: String) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
-    Text(
-        text = label,
-        style = type.labelM,
-        color = colors.textTertiary,
+    SectionHeader(
+        title = "$label · $count",
+        level = SectionLevel.Group,
+        column = spacing.s5,
+        modifier = Modifier.padding(top = spacing.s4),
     )
 }
 
@@ -261,12 +153,11 @@ private fun EditCategoryDialog(
             DialogAction(label = "Borrar categoría", onClick = onDelete, tone = IconBtnTone.Danger)
         },
         content = {
-            EmmTextInput(
+            Text(text = "Nombre", style = LocalEmmType.current.labelM, color = LocalEmmColors.current.textSecondary)
+            UnderlineTextField(
                 value = name,
                 onValueChange = onNameChange,
-                label = "NOMBRE",
                 placeholder = "ejm. Supermercado",
-                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(spacing.s3))
         },
@@ -369,27 +260,6 @@ private fun CategoriesScreenEmptyPreview() {
             onAddCategory = {},
             onBack = {},
             modifier = Modifier.fillMaxSize(),
-        )
-    }
-}
-
-@Preview
-@PreviewRedmi15CWidth
-@Composable
-private fun CategoryRowOverflowPreview() {
-    EmmTheme {
-        CategoryRow(
-            row = CategoryRowUi(
-                category = Category(
-                    CategoryId("1"),
-                    "Cuidado personal y salud",
-                    "wallet",
-                    "green",
-                    CategoryType.Spend,
-                ),
-                movementCount = 999,
-            ),
-            onClick = {},
         )
     }
 }

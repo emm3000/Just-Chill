@@ -1,23 +1,23 @@
 package com.emm.justchill.feature.category
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,21 +25,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.category.Category
@@ -49,21 +47,29 @@ import com.emm.justchill.core.presentation.category.CategoryIcon
 import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.CtaInteraction
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.Eyebrow
 import com.emm.justchill.core.ui.atoms.JcTopBar
+import com.emm.justchill.core.ui.atoms.PropertySwitchRow
+import com.emm.justchill.core.ui.atoms.SectionHeader
+import com.emm.justchill.core.ui.atoms.SectionLevel
+import com.emm.justchill.core.ui.atoms.SegmentOption
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
+import com.emm.justchill.core.ui.category.icon
+import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.theme.EmmColors
-import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import org.koin.compose.viewmodel.koinViewModel
+
+private val typeOptions: List<SegmentOption<CategoryType>> = listOf(
+    SegmentOption(value = CategoryType.Income, label = "Ingreso"),
+    SegmentOption(value = CategoryType.Spend, label = "Gasto"),
+)
 
 @Composable
 fun AddCategoryScreen(
@@ -102,7 +108,7 @@ fun AddCategoryScreen(
 }
 
 @Composable
-private fun AddCategoryContent(
+internal fun AddCategoryContent(
     state: AddCategoryUiState,
     onIntent: (AddCategoryIntent) -> Unit,
     onBack: () -> Unit = {},
@@ -139,26 +145,19 @@ private fun AddCategoryContent(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.s4),
-            verticalArrangement = Arrangement.spacedBy(spacing.s5),
+            verticalArrangement = Arrangement.spacedBy(spacing.s4),
         ) {
             val selectedIcon: CategoryIcon = AppIconCatalog.findById(state.iconId)
 
             Spacer(Modifier.height(spacing.s1))
 
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                PreviewChip(
-                    name = state.previewName,
-                    isPlaceholder = state.isPreviewPlaceholder,
-                    icon = selectedIcon,
-                    colorId = state.colorId,
-                    type = state.categoryType,
-                )
-            }
+            CategoryLabel(
+                name = state.previewName,
+                icon = selectedIcon.icon,
+                hue = colors.resolvedHue(state.colorId),
+            )
 
-            Section(eyebrow = "NOMBRE") {
+            Section(title = "Nombre") {
                 NameInput(
                     value = state.name,
                     onValueChange = { onIntent(AddCategoryIntent.OnNameChange(it)) },
@@ -167,22 +166,24 @@ private fun AddCategoryContent(
                 )
             }
 
-            Section(eyebrow = "TIPO") {
-                TypeSegmented(
-                    selected = state.categoryType,
-                    onSelect = { onIntent(AddCategoryIntent.OnCategoryTypeChange(it)) },
-                )
-            }
+            PropertySwitchRow(
+                icon = Icons.Outlined.SwapVert,
+                label = "Tipo",
+                options = typeOptions,
+                selected = state.categoryType,
+                onSelect = { onIntent(AddCategoryIntent.OnCategoryTypeChange(it)) },
+                column = spacing.s0,
+            )
 
-            Section(eyebrow = "ÍCONO") {
+            Section(title = "Ícono") {
                 IconGrid(
                     selected = selectedIcon,
                     onSelect = { onIntent(AddCategoryIntent.OnIconChange(it.id)) },
                 )
             }
 
-            Section(eyebrow = "COLOR") {
-                ColorRow(
+            Section(title = "Color") {
+                ColorGrid(
                     selected = state.colorId,
                     onSelect = { onIntent(AddCategoryIntent.OnColorChange(it)) },
                 )
@@ -200,11 +201,11 @@ private fun AddCategoryContent(
 }
 
 @Composable
-private fun Section(eyebrow: String, content: @Composable () -> Unit) {
+private fun Section(title: String, content: @Composable () -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.s2)) {
-        Eyebrow(text = eyebrow)
+    Column {
+        SectionHeader(title = title, level = SectionLevel.Group, column = spacing.s0)
         content()
     }
 }
@@ -219,6 +220,9 @@ private fun NameInput(
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
+    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
+    val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
+    val lineColor: Color = if (isFocused) colors.borderFocus else colors.border
 
     BasicTextField(
         value = value,
@@ -226,16 +230,18 @@ private fun NameInput(
         textStyle = type.titleL.copy(color = colors.textPrimary, fontWeight = FontWeight.W500),
         cursorBrush = SolidColor(colors.borderFocus),
         singleLine = true,
+        interactionSource = interactionSource,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onImeAction() }),
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester)
             .drawBehind {
                 drawLine(
-                    color = colors.border,
+                    color = lineColor,
                     start = Offset(0f, size.height),
                     end = Offset(size.width, size.height),
-                    strokeWidth = 1f,
+                    strokeWidth = spacing.hairline.toPx(),
                 )
             }
             .padding(vertical = spacing.s2),
@@ -253,64 +259,6 @@ private fun NameInput(
             }
         },
     )
-}
-
-@Composable
-private fun TypeSegmented(selected: CategoryType, onSelect: (CategoryType) -> Unit) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-    val shape: Shape = radii.rM
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.surface1)
-            .border(spacing.hairline, colors.border, shape)
-            .padding(spacing.s1),
-        horizontalArrangement = Arrangement.spacedBy(spacing.s1),
-    ) {
-        TypeSegCell(
-            label = "Ingreso",
-            selected = selected == CategoryType.Income,
-            onClick = { onSelect(CategoryType.Income) },
-            modifier = Modifier.weight(1f),
-        )
-        TypeSegCell(
-            label = "Gasto",
-            selected = selected == CategoryType.Spend,
-            onClick = { onSelect(CategoryType.Spend) },
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun TypeSegCell(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-    val type: EmmType = LocalEmmType.current
-    val shape: Shape = radii.rS
-    val bg: Color = if (selected) colors.surface3 else Color.Transparent
-    val fg: Color = if (selected) colors.textPrimary else colors.textSecondary
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(shape)
-            .background(bg)
-            .clickable(onClick = onClick)
-            .padding(vertical = spacing.s3),
-    ) {
-        Text(
-            text = label,
-            style = type.labelM,
-            fontWeight = if (selected) FontWeight.W600 else FontWeight.W500,
-            color = fg,
-        )
-    }
 }
 
 @Preview
