@@ -13,10 +13,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -74,8 +71,6 @@ internal fun AddAccountContent(
     onIntent: (AddAccountIntent) -> Unit,
     onBack: () -> Unit = {},
 ) {
-    var isPickingType: Boolean by rememberSaveable { mutableStateOf(false) }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -89,7 +84,6 @@ internal fun AddAccountContent(
         AccountProperties(
             state = state,
             onIntent = onIntent,
-            onPickType = { isPickingType = true },
             modifier = Modifier.weight(1f),
         )
 
@@ -100,11 +94,11 @@ internal fun AddAccountContent(
         )
     }
 
-    if (isPickingType) {
+    if (state.isTypeSheetOpen) {
         AccountTypeSheet(
             selected = state.selectedType,
             onSelect = { type: AccountType -> onIntent(AddAccountIntent.OnTypeChange(type)) },
-            onDismiss = { isPickingType = false },
+            onDismiss = { onIntent(AddAccountIntent.OnTypeSheetDismissed) },
         )
     }
 }
@@ -113,7 +107,6 @@ internal fun AddAccountContent(
 private fun AccountProperties(
     state: AddAccountUiState,
     onIntent: (AddAccountIntent) -> Unit,
-    onPickType: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -147,7 +140,10 @@ private fun AccountProperties(
         PropertyRow(
             icon = state.selectedType.toIcon(),
             label = "Tipo",
-            action = LabeledAction(label = "Cambiar tipo", onClick = onPickType),
+            action = LabeledAction(
+                label = "Cambiar tipo",
+                onClick = { onIntent(AddAccountIntent.OnTypeSheetRequested) },
+            ),
         ) {
             PropertyValue(text = state.selectedType.toLabel())
         }

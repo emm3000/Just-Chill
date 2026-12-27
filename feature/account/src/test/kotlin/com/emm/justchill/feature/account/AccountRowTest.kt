@@ -36,12 +36,18 @@ class AccountRowTest {
     private val sevenDigits: String = formatIncome("1,234,567.00")
 
     @Test
-    fun `the row is one item that says its name, its movements and that the net is of this month`() {
+    fun `the row speaks one summary that scopes the net to this month`() {
         render(accountName = "BCP")
 
         composeRule
             .onNodeWithContentDescription("BCP, Banco · 3 movimientos, Neto este mes $sevenDigits")
             .assertExists()
+    }
+
+    @Test
+    fun `the row leaves no loose text for TalkBack`() {
+        render(accountName = "BCP")
+
         composeRule.onAllNodesWithText("BCP").assertCountEquals(0)
         composeRule.onAllNodesWithText("este mes").assertCountEquals(0)
     }

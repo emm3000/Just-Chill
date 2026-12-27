@@ -17,6 +17,10 @@ class AddAccountViewModel(private val createAccount: CreateAccountUseCase) :
 
             is AddAccountIntent.OnTypeChange -> updateState { copy(selectedType = intent.value) }
 
+            AddAccountIntent.OnTypeSheetRequested -> updateState { copy(isTypeSheetOpen = true) }
+
+            AddAccountIntent.OnTypeSheetDismissed -> updateState { copy(isTypeSheetOpen = false) }
+
             AddAccountIntent.OnSave -> save()
         }
     }
