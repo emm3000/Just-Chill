@@ -17,17 +17,15 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import com.emm.justchill.core.domain.auth.AuthRepository
-import com.emm.justchill.core.domain.auth.ResendConfirmationEmailUseCase
-import com.emm.justchill.core.domain.auth.SignInUseCase
-import com.emm.justchill.core.domain.auth.SignInWithGoogleUseCase
-import com.emm.justchill.core.domain.auth.SignUpUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.ui.theme.EmmTheme
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,7 +39,10 @@ class AuthSavedPasswordTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val autofillManager: AutofillManager = mockk(relaxed = true)
+    private val googleAccount: GoogleSignInResult = GoogleSignInResult.Success(idToken = "token", rawNonce = "nonce")
     private lateinit var systemBack: OnBackPressedDispatcher
+    private val repository = RefusingAuthRepository(DomainException.Unauthorized("refused"))
+    private var answerGoogle: suspend () -> GoogleSignInResult = { GoogleSignInResult.Cancelled }
     private var exits: Int = 0
 
     @Test
@@ -65,6 +66,64 @@ class AuthSavedPasswordTest {
         composeRule.waitForIdle()
 
         verify(exactly = 1) { autofillManager.cancel() }
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun `leaving with a refused password already cleared saves no password`() {
+        renderScreen()
+        submitRefused()
+        passwordField().performTextClearance()
+        composeRule.waitForIdle()
+
+        composeRule.runOnUiThread { systemBack.onBackPressed() }
+        composeRule.waitForIdle()
+
+        verify(exactly = 1) { autofillManager.cancel() }
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun `signing in with Google after a refusal saves no password`() {
+        answerGoogle = { googleAccount }
+        renderScreen()
+        submitRefused()
+        repository.isRefusing = false
+
+        tapGoogle()
+
+        verify(exactly = 1) { autofillManager.cancel() }
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun `a password submitted while Google answers does not make the refused one savable`() {
+        val held: CompletableDeferred<GoogleSignInResult> = CompletableDeferred()
+        answerGoogle = { held.await() }
+        renderScreen()
+        submitRefused()
+        repository.isRefusing = false
+        tapGoogle()
+
+        passwordField().performImeAction()
+        held.complete(googleAccount)
+        composeRule.waitForIdle()
+
+        verify(exactly = 1) { autofillManager.cancel() }
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun `signing in with the password after giving up on Google keeps the pair savable`() {
+        renderScreen()
+        submitRefused()
+        tapGoogle()
+        repository.isRefusing = false
+
+        submitButton().performClick()
+        composeRule.waitForIdle()
+
+        verify(exactly = 0) { autofillManager.cancel() }
         assertEquals(1, exits)
     }
 
@@ -102,9 +161,17 @@ class AuthSavedPasswordTest {
     private fun submitRefused() {
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@ejemplo.com")
         passwordField().performTextInput("clave-segura-1")
-        composeRule.onNode(hasText("Iniciar sesión") and hasClickAction()).performClick()
+        submitButton().performClick()
         composeRule.onNodeWithText("Credenciales incorrectas o sesión expirada").assertIsDisplayed()
     }
+
+    private fun tapGoogle() {
+        composeRule.onNodeWithText("Continuar con Google").performScrollTo().performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun submitButton(): SemanticsNodeInteraction =
+        composeRule.onNode(hasText("Iniciar sesión") and hasClickAction())
 
     private fun changeMode() {
         composeRule.onNodeWithText("¿No tienes cuenta? Créala").performScrollTo().performClick()
@@ -114,7 +181,7 @@ class AuthSavedPasswordTest {
     private fun passwordField(): SemanticsNodeInteraction = composeRule.onAllNodes(hasSetTextAction())[1]
 
     private fun renderScreen() {
-        val viewModel: AuthViewModel = refusedViewModel()
+        val viewModel: AuthViewModel = buildAuthViewModel(repository) { answerGoogle() }
         composeRule.setContent {
             systemBack = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             CompositionLocalProvider(LocalAutofillManager provides autofillManager) {
@@ -123,17 +190,5 @@ class AuthSavedPasswordTest {
                 }
             }
         }
-    }
-
-    private fun refusedViewModel(): AuthViewModel {
-        val repository: AuthRepository = RefusingAuthRepository(DomainException.Unauthorized("refused"))
-        return AuthViewModel(
-            signIn = SignInUseCase(repository),
-            signUp = SignUpUseCase(repository),
-            signInWithGoogle = SignInWithGoogleUseCase(repository),
-            resendConfirmationEmail = ResendConfirmationEmailUseCase(repository),
-            googleServerClientId = "test-client-id",
-            googleSignInLauncher = mockk(),
-        )
     }
 }

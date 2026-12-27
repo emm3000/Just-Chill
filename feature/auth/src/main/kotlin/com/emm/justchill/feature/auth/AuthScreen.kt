@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.AutofillManager
 import androidx.compose.ui.platform.LocalAutofillManager
@@ -38,16 +41,24 @@ fun AuthScreen(
     val currentOnOpenEmailApp: () -> Unit by rememberUpdatedState(onOpenEmailApp)
 
     val autofillManager: AutofillManager? = LocalAutofillManager.current
+    var signsInWithGoogle: Boolean by rememberSaveable { mutableStateOf(false) }
+    val onIntent: (AuthIntent) -> Unit = { intent ->
+        if (state.canStartSignIn) signsInWithGoogle = intent == AuthIntent.GoogleSignInClicked
+        vm.onIntent(intent)
+    }
     val goBackSavingNoPassword: () -> Unit = {
         if (state is AuthUiState.Form) autofillManager?.cancel()
         vm.onIntent(AuthIntent.Back)
     }
 
-    BackHandler(enabled = state.handlesSystemBack, onBack = goBackSavingNoPassword)
+    BackHandler(onBack = goBackSavingNoPassword)
 
     EffectsWhenResumed(vm.effect) { effect ->
         when (effect) {
-            AuthEffect.NavigateBack -> currentOnBack()
+            AuthEffect.NavigateBack -> {
+                if (signsInWithGoogle) autofillManager?.cancel()
+                currentOnBack()
+            }
 
             AuthEffect.OpenEmailApp -> currentOnOpenEmailApp()
 
@@ -71,7 +82,7 @@ fun AuthScreen(
 
     AuthContent(
         state = state,
-        onIntent = vm::onIntent,
+        onIntent = onIntent,
         onBack = goBackSavingNoPassword,
         snackbarHostState = snackbarHostState,
         showGoogleSignIn = showGoogleSignIn,
@@ -119,10 +130,10 @@ private fun AuthContent(
     }
 }
 
-private val AuthUiState.handlesSystemBack: Boolean
+private val AuthUiState.canStartSignIn: Boolean
     get() = when (this) {
-        is AuthUiState.Form -> password.isNotEmpty()
-        is AuthUiState.CheckEmail -> true
+        is AuthUiState.Form -> isIdle
+        is AuthUiState.CheckEmail -> false
     }
 
 @Preview

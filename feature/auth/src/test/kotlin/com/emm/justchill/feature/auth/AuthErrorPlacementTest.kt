@@ -30,11 +30,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.emm.justchill.core.domain.auth.AuthRepository
-import com.emm.justchill.core.domain.auth.ResendConfirmationEmailUseCase
-import com.emm.justchill.core.domain.auth.SignInUseCase
-import com.emm.justchill.core.domain.auth.SignInWithGoogleUseCase
-import com.emm.justchill.core.domain.auth.SignUpUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
@@ -144,19 +139,7 @@ class AuthErrorPlacementTest {
     private fun refusedViewModel(): AuthViewModel {
         val longestRefusal: DomainException =
             DomainException.RemoteRejected("rejected", statusCode = 500, cause = IllegalStateException("boom"))
-        val repository: AuthRepository = RefusingAuthRepository(longestRefusal)
-        return AuthViewModel(
-            signIn = SignInUseCase(repository),
-            signUp = SignUpUseCase(repository),
-            signInWithGoogle = SignInWithGoogleUseCase(repository),
-            resendConfirmationEmail = ResendConfirmationEmailUseCase(repository),
-            googleServerClientId = "test-client-id",
-            googleSignInLauncher = CancelledGoogleSignInLauncher(),
-        )
-    }
-
-    private class CancelledGoogleSignInLauncher : GoogleSignInLauncher {
-        override suspend fun signIn(serverClientId: String): GoogleSignInResult = GoogleSignInResult.Cancelled
+        return buildAuthViewModel(RefusingAuthRepository(longestRefusal))
     }
 
     private data class Window(val size: DpSize, val fontScale: Float)
