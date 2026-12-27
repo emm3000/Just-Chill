@@ -5,11 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -21,13 +17,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
@@ -51,26 +56,73 @@ fun <T> Segmented(
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val shape: Shape = LocalEmmRadii.current.rM
 
-    Row(
+    Layout(
+        measurePolicy = SegmentsMeasurePolicy(minCellHeight = spacing.s12),
         modifier = modifier
             .fillMaxWidth()
-            .height(spacing.s12)
             .clip(shape)
             .border(width = spacing.hairline, color = colors.border, shape = shape)
             .padding(horizontal = CONCENTRIC_CELL_INSET)
             .selectableGroup(),
-    ) {
-        options.forEach { option ->
-            val isSelected: Boolean = option.value == selected
-            SegmentCell(
-                label = option.label,
-                spokenLabel = spokenLabel,
-                isSelected = isSelected,
-                onClick = { onSelect(option.value) },
-                modifier = Modifier.weight(1f),
-            )
+        content = {
+            options.forEach { option ->
+                val isSelected: Boolean = option.value == selected
+                SegmentCell(
+                    label = option.label,
+                    spokenLabel = spokenLabel,
+                    isSelected = isSelected,
+                    onClick = { onSelect(option.value) },
+                )
+            }
+        },
+    )
+}
+
+private data class SegmentsMeasurePolicy(private val minCellHeight: Dp) : MeasurePolicy {
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val width: Int = constraints.maxWidth
+        val cellHeight: Int = minCellHeight.roundToPx()
+
+        return if (widthOnOneLine(measurables) <= width) {
+            measureOnOneLine(measurables, width, cellHeight)
+        } else {
+            measureStacked(measurables, width, cellHeight)
         }
     }
+
+    private fun MeasureScope.measureOnOneLine(cells: List<Measurable>, width: Int, minHeight: Int): MeasureResult {
+        val edges: List<Int> = (0..cells.size).map { edge: Int -> width * edge / cells.size }
+        val height: Int = cells.maxOf { it.maxIntrinsicHeight(width / cells.size) }.coerceAtLeast(minHeight)
+        val placeables: List<Placeable> = cells.mapIndexed { index: Int, cell: Measurable ->
+            cell.measure(Constraints.fixed(edges[index + 1] - edges[index], height))
+        }
+
+        return layout(width, height) {
+            placeables.forEachIndexed { index: Int, cell: Placeable -> cell.placeRelative(edges[index], 0) }
+        }
+    }
+
+    private fun MeasureScope.measureStacked(cells: List<Measurable>, width: Int, minHeight: Int): MeasureResult {
+        val room: Constraints = Constraints(minWidth = width, maxWidth = width, minHeight = minHeight)
+        val placeables: List<Placeable> = cells.map { it.measure(room) }
+
+        return layout(width, placeables.sumOf(Placeable::height)) {
+            placeables.fold(0) { top: Int, cell: Placeable ->
+                cell.placeRelative(0, top)
+                top + cell.height
+            }
+        }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        widthOnOneLine(measurables)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        widthOnOneLine(measurables)
+
+    private fun widthOnOneLine(cells: List<IntrinsicMeasurable>): Int =
+        cells.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) } * cells.size
 }
 
 data class SegmentOption<T>(val value: T, val label: String)
@@ -96,7 +148,6 @@ private fun SegmentCell(
 
     Box(
         modifier = modifier
-            .fillMaxHeight()
             .selectable(
                 selected = isSelected,
                 interactionSource = interactionSource,
@@ -106,11 +157,10 @@ private fun SegmentCell(
             )
             .semantics { if (spokenLabel != null) contentDescription = "$spokenLabel: $label" }
             .padding(vertical = CONCENTRIC_CELL_INSET),
-        contentAlignment = Alignment.Center,
+        propagateMinConstraints = true,
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
                 .clip(cellShape)
                 .background(bg)
                 .padding(horizontal = spacing.s3),
@@ -128,7 +178,7 @@ private fun SegmentCell(
 
 private val CONCENTRIC_CELL_INSET: Dp = 3.dp
 
-@Preview
+@PreviewAtom
 @PreviewRedmi15CWidth
 @Composable
 private fun SegmentedPreview() {

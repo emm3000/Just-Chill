@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -38,9 +41,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -51,16 +54,24 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-enum class EmmSnackbarTone(val defaultDuration: SnackbarDuration) {
-    Success(SnackbarDuration.Short),
-    Error(SnackbarDuration.Long),
+private const val ONE_LINE_CHARS: Int = 35
+private const val MAX_WINDOW_FRACTION: Float = 0.5f
+
+enum class EmmSnackbarTone {
+    Success,
+    Error,
+}
+
+private fun defaultDuration(message: String, tone: EmmSnackbarTone): SnackbarDuration {
+    val isReadAtAGlance: Boolean = tone == EmmSnackbarTone.Success && message.length <= ONE_LINE_CHARS
+    return if (isReadAtAGlance) SnackbarDuration.Short else SnackbarDuration.Long
 }
 
 class EmmSnackbarVisuals(
     override val message: String,
     val tone: EmmSnackbarTone = EmmSnackbarTone.Success,
     override val actionLabel: String? = null,
-    override val duration: SnackbarDuration = tone.defaultDuration,
+    override val duration: SnackbarDuration = defaultDuration(message, tone),
 ) : SnackbarVisuals {
     override val withDismissAction: Boolean = false
 }
@@ -97,6 +108,7 @@ private fun EmmSnackbarBody(data: SnackbarData) {
     }
 
     val actionLabel = data.visuals.actionLabel
+    val maxTextHeight: Dp = LocalWindowInfo.current.containerDpSize.height * MAX_WINDOW_FRACTION
 
     Row(
         modifier = Modifier
@@ -127,9 +139,10 @@ private fun EmmSnackbarBody(data: SnackbarData) {
             text = highlightQuoted(data.visuals.message),
             style = type.labelL,
             color = colors.textPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = if (actionLabel != null) Modifier.weight(1f) else Modifier,
+            modifier = Modifier
+                .weight(1f, fill = actionLabel != null)
+                .heightIn(max = maxTextHeight)
+                .verticalScroll(rememberScrollState()),
         )
         if (actionLabel != null) {
             Text(
@@ -176,7 +189,7 @@ suspend fun SnackbarHostState.showEmmSnackbar(
     message: String,
     tone: EmmSnackbarTone = EmmSnackbarTone.Success,
     actionLabel: String? = null,
-    duration: SnackbarDuration = tone.defaultDuration,
+    duration: SnackbarDuration = defaultDuration(message, tone),
 ): SnackbarResult = showSnackbar(
     EmmSnackbarVisuals(
         message = message,

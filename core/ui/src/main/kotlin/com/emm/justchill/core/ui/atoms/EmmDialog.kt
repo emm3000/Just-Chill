@@ -3,11 +3,9 @@ package com.emm.justchill.core.ui.atoms
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,8 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
@@ -78,24 +80,58 @@ fun EmmDialog(
                 }
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.s2, Alignment.End),
+            DialogActionsLayout(
+                dismiss = {
+                    DialogAction(
+                        label = dismissLabel,
+                        onClick = onDismiss,
+                        tone = IconBtnTone.Neutral,
+                        enabled = actionsEnabled,
+                    )
+                },
+                confirm = {
+                    DialogAction(
+                        label = confirmLabel,
+                        onClick = onConfirm,
+                        tone = confirmTone,
+                        enabled = actionsEnabled,
+                    )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = spacing.s4),
-            ) {
-                DialogAction(
-                    label = dismissLabel,
-                    onClick = onDismiss,
-                    tone = IconBtnTone.Neutral,
-                    enabled = actionsEnabled,
-                )
-                DialogAction(
-                    label = confirmLabel,
-                    onClick = onConfirm,
-                    tone = confirmTone,
-                    enabled = actionsEnabled,
-                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun DialogActionsLayout(
+    dismiss: @Composable () -> Unit,
+    confirm: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+
+    Layout(contents = listOf(dismiss, confirm), modifier = modifier) { slots, constraints ->
+        val (dismissAction: Measurable, confirmAction: Measurable) = slots.map(List<Measurable>::single)
+        val gap: Int = spacing.s2.roundToPx()
+        val width: Int = constraints.maxWidth
+        val widthOnOneLine: Int = dismissAction.maxIntrinsicWidth(Constraints.Infinity) + gap +
+            confirmAction.maxIntrinsicWidth(Constraints.Infinity)
+        val loose: Constraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val dismissed: Placeable = dismissAction.measure(loose)
+        val confirmed: Placeable = confirmAction.measure(loose)
+
+        if (widthOnOneLine <= width) {
+            layout(width, maxOf(dismissed.height, confirmed.height)) {
+                dismissed.placeRelative(width - confirmed.width - gap - dismissed.width, 0)
+                confirmed.placeRelative(width - confirmed.width, 0)
+            }
+        } else {
+            layout(width, confirmed.height + gap + dismissed.height) {
+                confirmed.placeRelative(width - confirmed.width, 0)
+                dismissed.placeRelative(width - dismissed.width, confirmed.height + gap)
             }
         }
     }
@@ -158,6 +194,20 @@ private fun EmmDialogPreview() {
                     color = LocalEmmColors.current.textSecondary,
                 )
             },
+        )
+    }
+}
+
+@Preview(widthDp = 360, fontScale = 2f)
+@Composable
+private fun EmmDialogStackedActionsPreview() {
+    EmmTheme {
+        EmmDialog(
+            title = "¿Reemplazar tu data?",
+            confirmLabel = "Reemplazar todo",
+            onConfirm = {},
+            dismissLabel = "Cancelar",
+            onDismiss = {},
         )
     }
 }

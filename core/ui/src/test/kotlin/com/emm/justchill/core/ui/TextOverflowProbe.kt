@@ -16,3 +16,9 @@ internal fun SemanticsNodeInteraction.isTextCut(): Boolean {
     val isNarrowed: Boolean = layout.lineCount == 1 && layout.multiParagraph.maxIntrinsicWidth > layout.size.width
     return isNarrowed || layout.didOverflowHeight || layout.isLineEllipsized(layout.lineCount - 1)
 }
+
+internal fun SemanticsNodeInteraction.isWordBroken(): Boolean {
+    val layout: TextLayoutResult = textLayout()
+    val text: String = layout.layoutInput.text.text
+    return (0 until layout.lineCount - 1).any { line: Int -> !text[layout.getLineEnd(line) - 1].isWhitespace() }
+}
