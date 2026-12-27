@@ -2,7 +2,7 @@
 
 Accounts: the month list, create, edit, delete, and the Loan balance row that sits under them. One package, `com.emm.justchill.feature.account`, in one source set (ADR 025 Decision 7): `src/main` holds the two ViewModels, their `UiState` / `Intent` / `Effect`, `AccountMonthUi`, `accountModule`, the screens, `AccountPalette`, the `@Serializable` routes, `accountRoutes` and `accountEntries`. `checkComposeFreeViewModels` keeps Compose out of `*ViewModel.kt` and `*UiState.kt`, and out of no other file.
 
-`justchill.android.feature`, which brings `:core:domain`, `:core:presentation`, `:core:ui`, Koin, the lifecycle ViewModel, navigation3-runtime and serialization, and `:core:testing` to the tests. The build file adds one library of its own, `androidx-material-icons-extended`, for the account type glyphs, and a `compose_stability.conf` declaring `com.emm.justchill.**` stable, because `AccountsUiState` and `AccountMonthUi` carry `:core:domain` types (`Account`, `YearMonth`), which are unstable without it.
+`justchill.android.feature`, which brings `:core:domain`, `:core:presentation`, `:core:ui`, Koin, the lifecycle ViewModel, navigation3-runtime and serialization, and `:core:testing` to the tests. The build file adds the composition-test harness of `:feature:loan`'s `## Composition tests`, one library of its own, `androidx-material-icons-extended`, for the account type glyphs, and a `compose_stability.conf` declaring `com.emm.justchill.**` stable, because `AccountsUiState` and `AccountMonthUi` carry `:core:domain` types (`Account`, `YearMonth`), which are unstable without it.
 
 ## DI and navigation
 
@@ -13,11 +13,12 @@ Accounts: the month list, create, edit, delete, and the Loan balance row that si
 ## Feature gotchas
 
 - No screen shows an account balance. Accounts have no opening balance, so `AccountMonthUi.net` is a month-scoped net and the row says so.
-- An account carries no colour: its row shows the type icon in grey (ADR 017). `AccountPalette.kt` here holds the type icon and label maps and nothing else.
+- An account carries no colour: its row shows the type icon in grey (ADR 026). `AccountPalette.kt` here holds the type icon and label maps and nothing else.
 - Delete refuses while the account still has live transactions (`AccountHasTransactions`); the confirm dialog warns about them.
 - `AccountsViewModel` takes six constructor parameters, the ceiling review holds it to: a new datum needs a join through the query or an existing flow, never a seventh parameter.
 - The month comes from the injected `TodayFlow`, never a hand-written `today()`.
+- `AddAccountScreen`'s `fillValueColumn` gives the name field a fixed narrowest width, because `PropertyRow` asks its slot for an intrinsic width and `UnderlineTextField` cannot answer (#809).
 
 ## Testing
 
-`./gradlew :feature:account:testDebugUnitTest`. `AccountsViewModelTest` uses MockK with `MainDispatcherRule` and `FakeTodayFlow` from `:core:testing`; `AccountRowToneTest`, `LoansSectionToneTest` and `AccountsCopyTest` are plain `kotlin.test` over the pure functions next to the screens.
+`./gradlew :feature:account:testDebugUnitTest`. `AccountsViewModelTest` uses MockK with `MainDispatcherRule` and `FakeTodayFlow` from `:core:testing`; `AccountRowToneTest`, `LoansSectionToneTest` and `AccountsCopyTest` are plain `kotlin.test` over the pure functions next to the screens. `AccountRowTest`, `AccountsRowLayoutTest`, `AccountsScreenTest` and `AddAccountContentTest` compose on Robolectric.

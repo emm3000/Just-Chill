@@ -110,7 +110,7 @@ _Avoid_: balance, outstanding, debt, left
 **Person balance**:
 The sum of Remaining across every Loan to one Person.
 _Avoid_: debt, total owed, exposure
-_UI term_: "Por cobrar"
+_UI term_: "Te debe"
 
 ### Report
 
