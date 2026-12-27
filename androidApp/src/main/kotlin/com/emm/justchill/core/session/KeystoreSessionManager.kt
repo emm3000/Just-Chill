@@ -34,12 +34,10 @@ internal class KeystoreSessionManager(
     }
 
     override suspend fun deleteSession() {
-        synchronized(storeLock) {
-            prefs.edit(commit = true) {
-                remove(ENCRYPTED_SESSION_KEY)
-                remove(LEGACY_SESSION_KEY)
-            }
+        val isOnDisk: Boolean = synchronized(storeLock) {
+            prefs.edit().remove(ENCRYPTED_SESSION_KEY).remove(LEGACY_SESSION_KEY).commit()
         }
+        if (!isOnDisk) diagnostics.warn("The sign-out did not reach the disk; a restart may come back signed in")
     }
 
     fun sweepLegacySession() {

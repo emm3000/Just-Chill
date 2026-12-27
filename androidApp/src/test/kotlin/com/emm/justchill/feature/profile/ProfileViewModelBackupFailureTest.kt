@@ -2,7 +2,7 @@ package com.emm.justchill.feature.profile
 
 import androidx.lifecycle.ViewModelStore
 import com.emm.justchill.core.backup.BackupOrchestrator
-import com.emm.justchill.core.backup.auth.SessionEnds
+import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
@@ -232,7 +232,7 @@ class ProfileViewModelBackupFailureTest {
         metadata = metadata,
         remoteWriteMutex = remoteWriteMutex,
         getSessionStatus = getSessionStatus,
-        sessionEnds = SessionEnds(),
+        sessionBoundWork = SessionBoundWork(),
         appVersion = APP_VERSION,
         clock = object : Clock {
             override fun now(): Instant = NOW

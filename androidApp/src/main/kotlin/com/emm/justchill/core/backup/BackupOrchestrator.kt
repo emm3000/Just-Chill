@@ -1,6 +1,6 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.backup.auth.SessionEnds
+import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -54,7 +54,7 @@ class BackupOrchestrator(
     private val metadata: BackupMetadataStore,
     private val remoteWriteMutex: RemoteWriteMutex,
     private val getSessionStatus: GetSessionStatusUseCase,
-    private val sessionEnds: SessionEnds,
+    private val sessionBoundWork: SessionBoundWork,
     private val appVersion: String,
     private val clock: Clock,
     private val timeZone: TimeZone,
@@ -79,7 +79,7 @@ class BackupOrchestrator(
     private var currentUserId: String? = null
 
     @Volatile
-    private var endsBeforeManualRequest: Int? = null
+    private var manualRequestSession: Int? = null
 
     @Volatile
     private var started: Boolean = false
@@ -92,9 +92,9 @@ class BackupOrchestrator(
             )
             return
         }
-        val endsBefore: Int = sessionEnds.endsSoFar
-        if (manual) endsBeforeManualRequest = endsBefore
-        requestChannel.trySend(endsBefore)
+        val session: Int = sessionBoundWork.sessionNumber
+        if (manual) manualRequestSession = session
+        requestChannel.trySend(session)
     }
 
     override fun acknowledgeDestination(requestCycle: Boolean) {
@@ -108,8 +108,8 @@ class BackupOrchestrator(
         started = true
 
         externalScope.launch {
-            for (endsBefore in requestChannel) {
-                sessionEnds.runUnlessEndedSince(endsBefore) { runBackup(endsBefore) }
+            for (session in requestChannel) {
+                sessionBoundWork.runWithin(session) { runBackup(session) }
             }
         }
 
@@ -146,9 +146,9 @@ class BackupOrchestrator(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun runBackup(endsBefore: Int) {
-        val manual: Boolean = endsBeforeManualRequest == endsBefore
-        endsBeforeManualRequest = null
+    private suspend fun runBackup(session: Int) {
+        val manual: Boolean = manualRequestSession == session
+        manualRequestSession = null
         _isBackingUp.value = true
         val userId: String? = currentUserId
         try {

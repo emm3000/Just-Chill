@@ -1,6 +1,6 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.backup.auth.SessionEnds
+import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
@@ -103,7 +103,7 @@ class BackupOrchestratorHealthTest {
         metadata = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
         getSessionStatus = getSessionStatus,
-        sessionEnds = SessionEnds(),
+        sessionBoundWork = SessionBoundWork(),
         appVersion = APP_VERSION,
         clock = fixedClock(NOW),
         timeZone = TimeZone.UTC,

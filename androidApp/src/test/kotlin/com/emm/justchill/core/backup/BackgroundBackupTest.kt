@@ -9,8 +9,9 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.emm.justchill.core.SupabaseConfig
 import com.emm.justchill.core.backup.auth.DefaultAuthRepository
-import com.emm.justchill.core.backup.auth.sessionEnds
+import com.emm.justchill.core.backup.auth.sessionBoundWork
 import com.emm.justchill.core.di.provideSupabaseClient
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -337,7 +338,7 @@ class BackgroundBackupTest {
     }
 
     @Test
-    fun `deleting the account ends the upload in progress`() = runBlocking {
+    fun `deleting the account at the repository ends the upload in progress`() = runBlocking {
         val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
 
         DefaultAuthRepository(client).deleteAccount()
@@ -454,6 +455,44 @@ class BackgroundBackupTest {
         assertEquals(setOf(OTHER_USER_ID), server.objects.keys.map { it.substringBefore('/') }.toSet())
     }
 
+    @Test
+    fun `a request made during a sign-out never runs after it`() = runBlocking {
+        val export = UncancellableExport(exportEnd)
+        val statusThatLags: Flow<DomainSessionStatus> = MutableStateFlow(DomainSessionStatus.Authenticated(ACCOUNT))
+        val orchestrator: BackupOrchestrator = openAppDuring(export, statusThatLags)
+        server.logoutGate = CompletableDeferred()
+        val signingOut: Job = scope.launch { DefaultAuthRepository(client).signOut() }
+        withTimeout(DEADLOCK_GUARD) { server.logoutStarted.await() }
+
+        orchestrator.requestBackup()
+        server.logoutGate.complete(Unit)
+        signingOut.join()
+        exportEnd.complete(Unit)
+        val secondRun: Int? = withTimeoutOrNull(FIRST_FRAME) { export.runs.first { it == 2 } }
+        orchestrator.awaitIdle()
+
+        assertEquals(emptyList(), metadata.failures)
+        assertEquals(null, secondRun)
+    }
+
+    @Test
+    fun `a manual request made during a sign-out does not turn the next automatic backup manual`() = runBlocking {
+        val orchestrator: BackupOrchestrator = openApp(FakeSnapshotLedger())
+        val events: MutableList<BackupEvent> = CopyOnWriteArrayList()
+        scope.launch(Dispatchers.Unconfined) { orchestrator.events.collect { events += it } }
+        server.logoutGate = CompletableDeferred()
+        val signingOut: Job = scope.launch { DefaultAuthRepository(client).signOut() }
+        withTimeout(DEADLOCK_GUARD) { server.logoutStarted.await() }
+
+        orchestrator.requestBackup(manual = true)
+        signingOut.cancelAndJoin()
+        orchestrator.requestBackup()
+        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
+        orchestrator.awaitIdle()
+
+        assertEquals(emptyList(), events)
+    }
+
     private suspend fun BackupOrchestrator.switchAccount() {
         metadata.setDestinationDisclosed(OTHER_USER_ID, DISCLOSED_AT)
         server.userSigningIn = OTHER_USER_ID
@@ -475,8 +514,11 @@ class BackgroundBackupTest {
         return orchestrator
     }
 
-    private suspend fun openAppDuring(export: UncancellableExport): BackupOrchestrator {
-        val orchestrator: BackupOrchestrator = openApp(FakeSnapshotLedger(onExport = export::run))
+    private suspend fun openAppDuring(
+        export: UncancellableExport,
+        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
+    ): BackupOrchestrator {
+        val orchestrator: BackupOrchestrator = openApp(FakeSnapshotLedger(onExport = export::run), status)
         orchestrator.requestBackup(manual = true)
         withTimeout(DEADLOCK_GUARD) { export.started.await() }
         return orchestrator
@@ -538,22 +580,28 @@ class BackgroundBackupTest {
         withTimeout(DEADLOCK_GUARD) { answer.await() }
     }
 
-    private suspend fun openApp(ledger: BackupRepository): BackupOrchestrator {
+    private suspend fun openApp(
+        ledger: BackupRepository,
+        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
+    ): BackupOrchestrator {
         moveAppTo(Lifecycle.Event.ON_START)
         client.auth.awaitInitialization()
         client.auth.importSession(session())
-        return startBackup(ledger)
+        return startBackup(ledger, status)
     }
 
-    private suspend fun startBackup(ledger: BackupRepository): BackupOrchestrator {
+    private suspend fun startBackup(
+        ledger: BackupRepository,
+        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
+    ): BackupOrchestrator {
         val orchestrator = BackupOrchestrator(
             backupRepository = ledger,
             uploader = DefaultBackupUploader(client),
             pruner = NothingToPrune,
             metadata = metadata,
             remoteWriteMutex = RemoteWriteMutex(),
-            getSessionStatus = GetSessionStatusUseCase(DefaultAuthRepository(client)),
-            sessionEnds = client.sessionEnds(),
+            getSessionStatus = GetSessionStatusUseCase(RepositoryShowing(status, DefaultAuthRepository(client))),
+            sessionBoundWork = client.sessionBoundWork(),
             appVersion = "2.4.0",
             clock = FixedClock,
             timeZone = TimeZone.UTC,
@@ -655,11 +703,17 @@ private object NothingToPrune : BackupPruner {
         BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
 }
 
+private class RepositoryShowing(override val sessionStatus: Flow<DomainSessionStatus>, repository: AuthRepository) :
+    AuthRepository by repository
+
 private class UncancellableExport(private val end: CompletableDeferred<Unit>, private val failure: Exception? = null) {
 
     val started: CompletableDeferred<Unit> = CompletableDeferred()
 
+    val runs: MutableStateFlow<Int> = MutableStateFlow(0)
+
     suspend fun run() {
+        runs.value++
         started.complete(Unit)
         withContext(NonCancellable) { end.await() }
         if (failure != null) throw failure
