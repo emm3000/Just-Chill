@@ -6,7 +6,6 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,15 +16,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -132,21 +131,18 @@ fun StickyCTA(
 
 @Composable
 private fun CtaLabel(text: String, color: Color, modifier: Modifier = Modifier) {
-    val style: TextStyle = LocalEmmType.current.titleM
-    val measurer: TextMeasurer = rememberTextMeasurer()
+    var isWrapped: Boolean by remember { mutableStateOf(false) }
 
-    BoxWithConstraints(modifier = modifier) {
-        val isWrapped: Boolean = measurer.measure(text, style, softWrap = false).size.width > constraints.maxWidth
-
-        Text(
-            text = text,
-            style = style,
-            color = color,
-            textAlign = if (isWrapped) TextAlign.Center else TextAlign.Start,
-            maxLines = CTA_LABEL_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    Text(
+        text = text,
+        style = LocalEmmType.current.titleM,
+        color = color,
+        textAlign = if (isWrapped) TextAlign.Center else TextAlign.Start,
+        onTextLayout = { isWrapped = it.lineCount > 1 },
+        maxLines = CTA_LABEL_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @Preview
