@@ -64,6 +64,8 @@ class AccountsViewModel(
                         accounts = slice.accounts,
                         monthSpent = slice.spent,
                         monthIncome = slice.income,
+                        monthNet = slice.net,
+                        monthNetIsPositive = slice.netIsPositive,
                     )
                 }
             }

@@ -1,69 +1,45 @@
 package com.emm.justchill.feature.account
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.CtaInteraction
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.Eyebrow
 import com.emm.justchill.core.ui.atoms.JcTopBar
+import com.emm.justchill.core.ui.atoms.LabeledAction
+import com.emm.justchill.core.ui.atoms.PropertyRow
+import com.emm.justchill.core.ui.atoms.PropertyValue
+import com.emm.justchill.core.ui.atoms.SectionHeader
+import com.emm.justchill.core.ui.atoms.SectionLevel
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.atoms.UnderlineTextField
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
-import com.emm.justchill.core.ui.theme.EmmColors
-import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.core.ui.theme.LocalEmmType
 import org.koin.compose.viewmodel.koinViewModel
-
-private val TypeTileHeight: Dp = 52.dp
 
 @Composable
 fun AddAccountScreen(
@@ -71,8 +47,8 @@ fun AddAccountScreen(
     snackbarHostState: SnackbarHostState,
     vm: AddAccountViewModel = koinViewModel(),
 ) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val currentOnBack by rememberUpdatedState(onBack)
+    val state: AddAccountUiState by vm.state.collectAsStateWithLifecycle()
+    val currentOnBack: () -> Unit by rememberUpdatedState(onBack)
 
     EffectsWhenResumed(vm.effect) { effect ->
         when (effect) {
@@ -93,62 +69,29 @@ fun AddAccountScreen(
 }
 
 @Composable
-private fun AddAccountContent(
+internal fun AddAccountContent(
     state: AddAccountUiState,
     onIntent: (AddAccountIntent) -> Unit,
     onBack: () -> Unit = {},
 ) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
+    var isPickingType: Boolean by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(LocalEmmColors.current.bg),
     ) {
         JcTopBar(
             title = "Nueva cuenta",
             left = { BackBtn(onClick = onBack) },
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.s4),
-            verticalArrangement = Arrangement.spacedBy(spacing.s5),
-        ) {
-            Spacer(Modifier.height(spacing.s1))
-
-            Section(eyebrow = "ATAJOS PERUANOS") {
-                ShortcutsRow(
-                    selectedName = state.name,
-                    onSelect = { shortcut ->
-                        onIntent(AddAccountIntent.OnNameChange(shortcut.label))
-                        onIntent(AddAccountIntent.OnTypeChange(shortcut.type))
-                    },
-                )
-            }
-
-            Section(eyebrow = "NOMBRE") {
-                UnderlineTextField(
-                    value = state.name,
-                    onValueChange = { onIntent(AddAccountIntent.OnNameChange(it)) },
-                    placeholder = "ejm. Yape",
-                    error = state.nameError,
-                )
-            }
-
-            Section(eyebrow = "TIPO") {
-                TypeGrid(
-                    selected = state.selectedType,
-                    onSelect = { onIntent(AddAccountIntent.OnTypeChange(it)) },
-                )
-            }
-
-            Spacer(Modifier.height(spacing.s2))
-        }
+        AccountProperties(
+            state = state,
+            onIntent = onIntent,
+            onPickType = { isPickingType = true },
+            modifier = Modifier.weight(1f),
+        )
 
         StickyCTA(
             label = "Crear cuenta",
@@ -156,170 +99,62 @@ private fun AddAccountContent(
             onClick = { onIntent(AddAccountIntent.OnSave) },
         )
     }
-}
 
-@Composable
-private fun Section(eyebrow: String, content: @Composable () -> Unit) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.s3)) {
-        Eyebrow(text = eyebrow)
-        content()
-    }
-}
-
-private data class Shortcut(val label: String, val type: AccountType, val dotPicker: (EmmColors) -> Color)
-
-private val PERUVIAN_SHORTCUTS: List<Shortcut> = listOf(
-    Shortcut("Yape", AccountType.Wallet) { it.mauve.ink },
-    Shortcut("Plin", AccountType.Wallet) { it.sage.ink },
-    Shortcut("BCP", AccountType.Bank) { it.slate.ink },
-    Shortcut("BBVA", AccountType.Bank) { it.terracotta.ink },
-    Shortcut("Interbank", AccountType.Bank) { it.ochre.ink },
-    Shortcut("Scotiabank", AccountType.Bank) { it.mauve.ink },
-    Shortcut("Efectivo", AccountType.Cash) { it.ochre.ink },
-)
-
-@Composable
-private fun ShortcutsRow(selectedName: String, onSelect: (Shortcut) -> Unit) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(spacing.s2),
-    ) {
-        items(PERUVIAN_SHORTCUTS.size) { idx ->
-            val shortcut: Shortcut = PERUVIAN_SHORTCUTS[idx]
-            ShortcutChip(
-                label = shortcut.label,
-                dotColor = shortcut.dotPicker(LocalEmmColors.current),
-                selected = selectedName == shortcut.label,
-                onClick = { onSelect(shortcut) },
-            )
-        }
+    if (isPickingType) {
+        AccountTypeSheet(
+            selected = state.selectedType,
+            onSelect = { type: AccountType -> onIntent(AddAccountIntent.OnTypeChange(type)) },
+            onDismiss = { isPickingType = false },
+        )
     }
 }
 
 @Composable
-private fun ShortcutChip(label: String, dotColor: Color, selected: Boolean, onClick: () -> Unit) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-    val type: EmmType = LocalEmmType.current
-    val shape: RoundedCornerShape = radii.rFull
-
-    val bgColor: Color = if (selected) colors.surface3 else colors.surface1
-    val borderColor: Color = if (selected) colors.borderFocus else colors.border
-    val textColor: Color = if (selected) colors.textPrimary else colors.textSecondary
-    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .height(spacing.s12)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            ),
-    ) {
-        Row(
-            modifier = Modifier
-                .clip(shape)
-                .background(bgColor)
-                .border(spacing.hairline, borderColor, shape)
-                .indication(interactionSource, ripple())
-                .padding(horizontal = spacing.s3, vertical = spacing.s2),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s2),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(spacing.s2)
-                    .clip(CircleShape)
-                    .background(dotColor),
-            )
-            Text(
-                text = label,
-                style = type.labelL.copy(fontWeight = if (selected) FontWeight.W600 else FontWeight.W500),
-                color = textColor,
-            )
-        }
-    }
-}
-
-internal data class TypeGridOption(val type: AccountType, val label: String, val icon: ImageVector)
-
-internal fun typeGridOptions(): List<TypeGridOption> = AccountType.entries.map {
-    TypeGridOption(type = it, label = it.toLabel(), icon = it.toIcon())
-}
-
-@Composable
-private fun TypeGrid(selected: AccountType, onSelect: (AccountType) -> Unit) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.s2)) {
-        typeGridOptions().chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.s2)) {
-                pair.forEach { option ->
-                    TypeCell(
-                        label = option.label,
-                        icon = option.icon,
-                        selected = selected == option.type,
-                        onClick = { onSelect(option.type) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (pair.size == 1) {
-                    Spacer(Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TypeCell(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun AccountProperties(
+    state: AddAccountUiState,
+    onIntent: (AddAccountIntent) -> Unit,
+    onPickType: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-    val type: EmmType = LocalEmmType.current
-    val shape: RoundedCornerShape = radii.rM
 
-    val borderColor: Color = if (selected) colors.borderFocus else colors.border
-    val bgColor: Color = if (selected) colors.surface3 else colors.surface1
-    val labelColor: Color = if (selected) colors.textPrimary else colors.textSecondary
-
-    Row(
+    Column(
         modifier = modifier
-            .heightIn(min = TypeTileHeight)
-            .clip(shape)
-            .background(bgColor)
-            .border(spacing.hairline, borderColor, shape)
-            .clickable(onClick = onClick, role = Role.RadioButton)
-            .semantics { this.selected = selected }
-            .padding(horizontal = spacing.s4),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.s3),
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.textSecondary,
-            modifier = Modifier.size(spacing.s5),
+        SectionHeader(title = "Atajos peruanos", level = SectionLevel.Group)
+        AccountShortcuts(
+            selectedName = state.name,
+            onSelect = { shortcut: AccountShortcut ->
+                onIntent(AddAccountIntent.OnNameChange(shortcut.name))
+                onIntent(AddAccountIntent.OnTypeChange(shortcut.type))
+            },
         )
-        Text(
-            text = label,
-            style = type.titleM.copy(fontWeight = if (selected) FontWeight.W600 else FontWeight.W500),
-            color = labelColor,
-        )
+        PropertyRow(
+            icon = Icons.Outlined.Edit,
+            label = "Nombre",
+            modifier = Modifier.padding(top = spacing.s4),
+        ) {
+            UnderlineTextField(
+                value = state.name,
+                onValueChange = { onIntent(AddAccountIntent.OnNameChange(it)) },
+                modifier = Modifier.fillValueColumn(narrowest = spacing.s16),
+                placeholder = "ejm. Yape",
+                error = state.nameError,
+            )
+        }
+        PropertyRow(
+            icon = state.selectedType.toIcon(),
+            label = "Tipo",
+            action = LabeledAction(label = "Cambiar tipo", onClick = onPickType),
+        ) {
+            PropertyValue(text = state.selectedType.toLabel())
+        }
     }
 }
+
+private fun Modifier.fillValueColumn(narrowest: Dp): Modifier = fillMaxWidth().width(narrowest)
 
 @Preview
 @Composable

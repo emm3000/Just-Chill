@@ -162,6 +162,8 @@ class AccountsViewModelTest {
 
         assertEquals("S/\u00A0218.95", viewModel.state.value.monthSpent)
         assertEquals("S/\u00A03,500.00", viewModel.state.value.monthIncome)
+        assertEquals("+S/\u00A03,281.05", viewModel.state.value.monthNet)
+        assertTrue(viewModel.state.value.monthNetIsPositive)
     }
 
     @Test

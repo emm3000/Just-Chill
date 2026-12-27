@@ -12,6 +12,8 @@ data class AccountsUiState(
     val accounts: List<AccountMonthUi> = emptyList(),
     val monthSpent: String = formatNeutral(Money.Zero.format()),
     val monthIncome: String = formatNeutral(Money.Zero.format()),
+    val monthNet: String = formatNeutral(Money.Zero.format()),
+    val monthNetIsPositive: Boolean = false,
     val pendingEdit: Account? = null,
     val editName: String = "",
     val pendingDelete: Account? = null,

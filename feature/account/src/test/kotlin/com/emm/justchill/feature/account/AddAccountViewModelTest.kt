@@ -56,14 +56,6 @@ class AddAccountViewModelTest {
     }
 
     @Test
-    fun `grid offers every account type with its palette label`() {
-        val options: List<TypeGridOption> = typeGridOptions()
-
-        assertEquals(AccountType.entries, options.map { it.type })
-        assertEquals(AccountType.entries.map { it.toLabel() }, options.map { it.label })
-    }
-
-    @Test
     fun `every account type can be selected and submitted`() = runTest(testDispatcher) {
         coEvery { createAccount(any(), any()) } returns Unit
 
