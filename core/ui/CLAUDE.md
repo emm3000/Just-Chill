@@ -28,7 +28,7 @@ The Compose vocabulary every feature shares (ADR 015), on top of `:core:presenta
 ## Results between screens
 
 - A result a screen leaves for another is a property of `ScreenResults`, declared here with its type, never in the feature that consumes it. A new one is that property, its slot in `rememberScreenResults` and, when it goes in saved state, its saver in `ScreenResultSavers.kt`.
-- A result goes in saved state only when it is small and is not a copy of the owner's data: `importJson` is `retain`ed instead (`ScreenResultsTest`).
+- A result goes in saved state only when it is small and is not a copy of the owner's data: `pickedBackup` is `retain`ed instead (`ScreenResultsTest`).
 - `CreatedCategory` names the `CaptureRoute` that `popToCapture` landed on, because two capture screens can be alive at once: a movement being edited under a pad that a shortcut opened. The visible one leaves a result that is not its own, and the hidden one applies it when it is shown.
 
 ## Capture vocabulary

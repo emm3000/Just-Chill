@@ -26,7 +26,7 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 - The acknowledgement is written regardless of the running op so it is never lost; only the follow-on cycle is gated.
 - Staleness is read through `GetBackupStalenessUseCase` inside a broad catch on purpose: a frozen Perfil is the alternative, and the row falls back to an undated snapshot rather than claiming a health it could not determine. The row also recomputes on every `BackupRepository.observeLatestLocalChangeAt()` emission, so a saved movement turns it `Stale` with no session or health change; a `BackupRepository` mock in a ViewModel fixture stubs it or the row never resolves.
 - `ExportHistory` (`:core:domain`) is the export watermark seam; its Settings-backed `LocalExportHistory` is `:androidApp`'s `core/backup/`. A saved export records itself only when the SAF write succeeded.
-- Restoring replaces everything, so `ImportConfirmationDialog` gates it and the json arrives through `bindings.results.importJson`, which the dialog clears on both of its answers.
+- Restoring replaces everything, so `ImportConfirmationDialog` gates it and the file, its name and its json, arrives through `bindings.results.pickedBackup`. Both answers of the dialog settle that slot for the file it shows: a confirmation imports nothing when a newer pick took its place.
 
 ## Effects while the tab is hidden
 
