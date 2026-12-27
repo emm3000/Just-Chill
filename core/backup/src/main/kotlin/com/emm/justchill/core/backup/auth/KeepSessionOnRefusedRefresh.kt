@@ -9,6 +9,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodedPath
+import kotlinx.coroutines.currentCoroutineContext
 import java.io.IOException
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -20,6 +21,9 @@ fun keepSessionOnRefusedRefresh(clock: Clock): ClientPlugin<Unit> = createClient
     val serverWait = ServerWait(clock)
     on(Send) { request ->
         if (!request.isSessionRefresh()) return@on proceed(request)
+        if (currentCoroutineContext()[RefreshLeftToSession] != null) {
+            throw IOException("Only the session refreshes itself, never a request that found its token expired")
+        }
         if (serverWait.isRunning()) throw IOException("The auth server asked to wait before the next refresh")
         val call: HttpClientCall = proceed(request)
         if (call.response.isPassingRefusal()) {
