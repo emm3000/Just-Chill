@@ -5,25 +5,25 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-class SessionEnds {
+class SessionBoundWork {
 
     private val lock = Any()
     private val running: MutableSet<Job> = mutableSetOf()
     private var underWay: Int = 0
-    private var started: Int = 0
+    private var current: Int = 0
 
-    val endsSoFar: Int
-        get() = synchronized(lock) { started }
+    val sessionNumber: Int
+        get() = synchronized(lock) { current }
 
-    suspend fun runUnlessEndedSince(endsBefore: Int, work: suspend () -> Unit): Unit = coroutineScope {
+    suspend fun runWithin(session: Int, work: suspend () -> Unit): Unit = coroutineScope {
         val job: Job = launch(start = CoroutineStart.LAZY) { work() }
-        if (isRegistered(job, endsBefore)) job.join() else job.cancel()
+        if (registerUnlessEnded(job, session)) job.join() else job.cancel()
         synchronized(lock) { running -= job }
     }
 
-    internal suspend fun <T> cancelWorkDuring(end: suspend () -> T): T {
+    internal suspend fun <T> cancelDuring(end: suspend () -> T): T {
         val cut: List<Job> = synchronized(lock) {
-            started++
+            current++
             underWay++
             running.toList()
         }
@@ -31,10 +31,13 @@ class SessionEnds {
         return try {
             end()
         } finally {
-            synchronized(lock) { underWay-- }
+            synchronized(lock) {
+                current++
+                underWay--
+            }
         }
     }
 
-    private fun isRegistered(job: Job, endsBefore: Int): Boolean =
-        synchronized(lock) { underWay == 0 && started == endsBefore && running.add(job) }
+    private fun registerUnlessEnded(job: Job, session: Int): Boolean =
+        synchronized(lock) { underWay == 0 && current == session && running.add(job) }
 }

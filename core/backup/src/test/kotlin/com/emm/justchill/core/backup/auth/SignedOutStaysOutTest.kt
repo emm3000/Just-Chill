@@ -154,10 +154,10 @@ class SignedOutStaysOutTest {
         logoutStarted.await()
 
         val ran: MutableList<String> = mutableListOf()
-        val ends: SessionEnds = client.sessionEnds()
-        ends.runUnlessEndedSince(ends.endsSoFar) { ran += "during the sign-out" }
+        val work: SessionBoundWork = client.sessionBoundWork()
+        work.runWithin(work.sessionNumber) { ran += "during the sign-out" }
         signingOut.cancelAndJoin()
-        ends.runUnlessEndedSince(ends.endsSoFar) { ran += "after it was cancelled" }
+        work.runWithin(work.sessionNumber) { ran += "after it was cancelled" }
 
         assertEquals(listOf("after it was cancelled"), ran)
     }

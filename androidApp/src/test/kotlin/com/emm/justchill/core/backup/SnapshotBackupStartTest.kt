@@ -1,6 +1,6 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.backup.auth.SessionEnds
+import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
@@ -61,7 +61,7 @@ class SnapshotBackupStartTest {
             metadata = mockk(),
             remoteWriteMutex = RemoteWriteMutex(),
             getSessionStatus = GetSessionStatusUseCase(authRepository),
-            sessionEnds = SessionEnds(),
+            sessionBoundWork = SessionBoundWork(),
             appVersion = "0.0.0-test",
             clock = FixedClock,
             timeZone = TimeZone.UTC,

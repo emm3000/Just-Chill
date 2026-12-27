@@ -11,7 +11,7 @@ import kotlinx.coroutines.joinAll
 internal suspend fun <T> SupabaseClient.endSession(end: suspend () -> T): T {
     val refreshes: SessionRefreshes = sessionRefreshesOrNull() ?: return end()
     return runCatching {
-        refreshes.sessionEnds.cancelWorkDuring {
+        refreshes.sessionBoundWork.cancelDuring {
             refreshes.holdToEndSession {
                 auth.endSessionWrites(refreshes.follower)
                 end().also { auth.endSessionWrites(refreshes.follower) }

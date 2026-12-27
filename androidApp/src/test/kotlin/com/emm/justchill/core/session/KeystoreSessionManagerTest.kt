@@ -173,6 +173,18 @@ class KeystoreSessionManagerTest {
     }
 
     @Test
+    fun `a sign-out the disk refused is reported without any part of the session`() = runTest {
+        manager.saveSession(session)
+        val stored: String = prefs.values.getValue(ENCRYPTED_SESSION_KEY).orEmpty()
+        prefs.isDiskWritable = false
+
+        manager.deleteSession()
+
+        val report: Report = diagnostics.reports.single()
+        assertFalse(listOf(session.accessToken, session.refreshToken, stored).any { it in report.message })
+    }
+
+    @Test
     fun `the launch sweep takes the plaintext key away and leaves a readable session behind`() = runTest {
         prefs.values[LEGACY_SESSION_KEY] = sessionJson.encodeToString(session)
 
@@ -327,8 +339,11 @@ private class FakePreferences : SharedPreferences {
     var onDisk: Map<String, String?> = emptyMap()
         private set
 
-    fun writePendingToDisk() {
-        onDisk = values.toMap()
+    var isDiskWritable: Boolean = true
+
+    fun writePendingToDisk(): Boolean {
+        if (isDiskWritable) onDisk = values.toMap()
+        return isDiskWritable
     }
 
     override fun getString(key: String, defValue: String?): String? = values[key] ?: defValue
@@ -358,7 +373,7 @@ private class FakePreferences : SharedPreferences {
     ) = Unit
 }
 
-private class FakeEditor(private val values: MutableMap<String, String?>, private val writeToDisk: () -> Unit) :
+private class FakeEditor(private val values: MutableMap<String, String?>, private val writeToDisk: () -> Boolean) :
     SharedPreferences.Editor {
 
     override fun putString(key: String, value: String?): SharedPreferences.Editor = also { values[key] = value }
@@ -367,10 +382,7 @@ private class FakeEditor(private val values: MutableMap<String, String?>, privat
 
     override fun clear(): SharedPreferences.Editor = also { values.clear() }
 
-    override fun commit(): Boolean {
-        writeToDisk()
-        return true
-    }
+    override fun commit(): Boolean = writeToDisk()
 
     override fun apply() = Unit
 
