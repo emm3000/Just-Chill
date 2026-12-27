@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -85,35 +84,43 @@ internal fun SeeTransactionsContent(
     listState: LazyListState = rememberTransactionsListState(state),
 ) {
     val searchFocus: FocusRequester = rememberSearchFocus(state.isSearchOpen)
-    val openedCategory: CategoryGroup? = state.openedCategory
-    val closeCategory: () -> Unit = { onIntent(SeeTransactionsIntent.LedgerViewIntent.OnCategoryClosed) }
+    val closeGroup: () -> Unit = { onIntent(SeeTransactionsIntent.LedgerViewIntent.OnGroupClosed) }
 
     TabReselectedEffect(SeeTransactionRoute, reselections) {
-        if (openedCategory == null) {
-            listState.animateScrollToItem(0)
-        } else {
+        if (state.isGroupOpened) {
             listState.requestScrollToItem(0)
-            closeCategory()
+            closeGroup()
+        } else {
+            listState.animateScrollToItem(0)
         }
     }
 
     BackHandler(enabled = state.isSearchOpen) { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnSearchClosed) }
-    BackHandler(enabled = openedCategory != null, onBack = closeCategory)
+    BackHandler(enabled = state.isGroupOpened, onBack = closeGroup)
 
-    if (openedCategory == null) {
-        LedgerPage(
+    val openedCategory: CategoryGroup? = state.openedCategory
+    val openedDay: CalendarDay? = state.openedDay
+    when {
+        openedCategory != null -> OpenedCategoryPage(
+            state = state,
+            category = openedCategory,
+            onBack = closeGroup,
+            onItemClick = navigateToEdit,
+        )
+
+        openedDay != null -> OpenedDayPage(
+            state = state,
+            day = openedDay,
+            onBack = closeGroup,
+            onItemClick = navigateToEdit,
+        )
+
+        else -> LedgerPage(
             state = state,
             listState = listState,
             searchFocus = searchFocus,
             onIntent = onIntent,
             navigateToEdit = navigateToEdit,
-        )
-    } else {
-        OpenedCategoryPage(
-            state = state,
-            category = openedCategory,
-            onBack = closeCategory,
-            onItemClick = navigateToEdit,
         )
     }
 
@@ -250,30 +257,6 @@ private fun TransactionListColumn(
             }
 
             ListDisplayState.Content -> shownViewItems(state, onIntent, navigateToEdit)
-        }
-    }
-}
-
-private fun LazyListScope.shownViewItems(
-    state: SeeTransactionsUiState,
-    onIntent: (SeeTransactionsIntent) -> Unit,
-    navigateToEdit: (String) -> Unit,
-) {
-    when (state.shownView) {
-        LedgerView.List -> dayGroupItems(
-            days = state.days,
-            isCrossMonth = state.isFilterActive,
-            onItemClick = navigateToEdit,
-        )
-
-        LedgerView.Categories -> {
-            if (state.isCappedAtNewestResults) {
-                item(key = "newest-results", contentType = "newest-results") { NewestResultsLine() }
-            }
-            categoryGroupItems(
-                categories = state.categories.orEmpty(),
-                onOpen = { onIntent(SeeTransactionsIntent.LedgerViewIntent.OnCategoryOpened(it)) },
-            )
         }
     }
 }

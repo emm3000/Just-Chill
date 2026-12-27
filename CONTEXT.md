@@ -68,10 +68,10 @@ Free text, a set of Categories and an optional amount range that narrow the Tran
 _Avoid_: search, query, criteria
 
 **View**:
-One way to arrange the Transactions of a Month, or the ones a Filter leaves: by day, or by Category
-with a subtotal. Changing the View never changes which Transactions are there or what they add up to.
+One way to arrange the Transactions of a Month, or the ones a Filter leaves: by day, by Category with
+a subtotal, or as a calendar with each day's Spend and Income. Changing the View never changes which Transactions are there or what they add up to.
 _Avoid_: tab, mode, layout, grouping
-_UI term_: "Lista", "Categorías"
+_UI term_: "Lista", "Categorías", "Días"
 
 ### Loans
 

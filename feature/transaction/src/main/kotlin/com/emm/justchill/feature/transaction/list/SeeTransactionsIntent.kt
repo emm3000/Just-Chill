@@ -13,8 +13,8 @@ sealed interface SeeTransactionsIntent : UiIntent {
 
     sealed interface LedgerViewIntent : SeeTransactionsIntent {
         data class OnViewSelected(val view: LedgerView) : LedgerViewIntent
-        data class OnCategoryOpened(val key: CategoryGroupKey) : LedgerViewIntent
-        data object OnCategoryClosed : LedgerViewIntent
+        data class OnGroupOpened(val key: LedgerGroupKey) : LedgerViewIntent
+        data object OnGroupClosed : LedgerViewIntent
     }
 
     sealed interface ScreenChromeIntent : SeeTransactionsIntent {
