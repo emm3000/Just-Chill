@@ -156,7 +156,7 @@ class ProfileViewModelBackupRowTest {
         assertEquals(
             listOf(
                 "Cargando el estado de tu respaldo…",
-                "Todavía no hay ningún respaldo de este teléfono en esta cuenta.",
+                "Aún no tengo registro de un respaldo de este teléfono en esta cuenta.",
             ),
             sentences,
         )
@@ -296,7 +296,7 @@ class ProfileViewModelBackupRowTest {
     }
 
     @Test
-    fun `failing with no snapshot at all reads as no backup, not as a stale one`() = runTest(testDispatcher) {
+    fun `failing with no snapshot on record does not read as a stale backup`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = buildViewModel()
 
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
@@ -309,7 +309,7 @@ class ProfileViewModelBackupRowTest {
 
         val row: BackupRowUi = vm.state.value.backupRow
         assertEquals(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None), row)
-        assertEquals("Este teléfono sigue sin respaldo: revisa tu conexión.", row.toSentence())
+        assertEquals("No pude respaldar y no tengo registro de otro: revisa tu conexión.", row.toSentence())
         coVerify(exactly = 0) { getBackupStaleness(any()) }
     }
 
