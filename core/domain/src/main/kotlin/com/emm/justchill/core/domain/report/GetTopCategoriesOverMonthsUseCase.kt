@@ -21,17 +21,13 @@ class GetTopCategoriesOverMonthsUseCase(private val transactionStatsRepository: 
             .map { slice -> slice.of(type).filter { amount -> amount.categoryId != null } }
 
         val totals = mutableMapOf<CategoryId, Money>()
-        val meta = mutableMapOf<CategoryId, Triple<String, String, String>>()
+        val meta: MutableMap<CategoryId, Pair<String, String>> = mutableMapOf()
 
         monthlyResults.forEach { items ->
             items.forEach { item ->
                 val id: CategoryId = item.categoryId ?: return@forEach
                 totals[id] = (totals[id] ?: Money.Zero) + item.amount
-                meta[id] = Triple(
-                    item.categoryName.orEmpty(),
-                    item.categoryColor.orEmpty(),
-                    item.categoryIcon.orEmpty(),
-                )
+                meta[id] = Pair(item.categoryName.orEmpty(), item.categoryColor.orEmpty())
             }
         }
 
@@ -49,12 +45,11 @@ class GetTopCategoriesOverMonthsUseCase(private val transactionStatsRepository: 
             .sortedByDescending { it.value.cents }
             .take(topN)
             .mapNotNull { (catId, total) ->
-                val (name, color, icon) = meta[catId] ?: return@mapNotNull null
+                val (name, color) = meta[catId] ?: return@mapNotNull null
                 CategoryAggregate(
                     categoryId = catId,
                     categoryName = name,
                     categoryColor = color,
-                    categoryIcon = icon,
                     totalAmount = total,
                     monthsInTop = monthsInTop[catId] ?: 0,
                     totalMonths = months,

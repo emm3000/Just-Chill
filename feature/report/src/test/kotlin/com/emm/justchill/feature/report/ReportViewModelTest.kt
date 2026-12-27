@@ -128,7 +128,7 @@ class ReportViewModelTest {
         val vm: ReportViewModel = buildViewModel()
         vm.onIntent(ReportIntent.SelectMonth(YearMonth(2026, Month.MARCH)))
         advanceUntilIdle()
-        val savedMeanwhile = CategoryAmount(CategoryId("cat-1"), "Comida", "wallet", "red", Money(4_500L))
+        val savedMeanwhile = CategoryAmount(CategoryId("cat-1"), "Comida", "red", Money(4_500L))
         coEvery {
             getMonthlyAmountByCategory(YearMonth(2026, Month.MARCH), TransactionType.Spend)
         } returns listOf(savedMeanwhile)
@@ -377,7 +377,7 @@ class ReportViewModelTest {
     @Test
     fun `report with spend amounts updates totalFormatted and shares`() = runTest(testDispatcher) {
         val catId = CategoryId("cat-1")
-        val spend = CategoryAmount(catId, "Comida", "wallet", "red", Money(450_000L))
+        val spend = CategoryAmount(catId, "Comida", "red", Money(450_000L))
 
         coEvery { getMonthlyAmountByCategory(any(), TransactionType.Income) } returns emptyList()
         coEvery { getMonthlyAmountByCategory(any(), TransactionType.Spend) } returns listOf(spend)
@@ -610,7 +610,7 @@ class ReportViewModelTest {
     @Test
     fun `the sentence says the exact difference where the summary rounds it`() = runTest(testDispatcher) {
         stubEmptyReport()
-        val spend: CategoryAmount = CategoryAmount(CategoryId("cat-1"), "Casa", "home", "blue", Money(1_284_50L))
+        val spend: CategoryAmount = CategoryAmount(CategoryId("cat-1"), "Casa", "blue", Money(1_284_50L))
         coEvery { getMonthlyAmountByCategory(any(), TransactionType.Spend) } returns listOf(spend)
         coEvery { getMonthlyComparison(any(), any()) } returns MonthlyComparison(
             currentTotal = Money(1_284_50L),
@@ -647,7 +647,7 @@ class ReportViewModelTest {
     }
 
     private fun amountsOf(cents: Long): List<CategoryAmount> =
-        listOf(CategoryAmount(CategoryId("cat-1"), "Casa", "home", "blue", Money(cents)))
+        listOf(CategoryAmount(CategoryId("cat-1"), "Casa", "blue", Money(cents)))
 
     @Test
     fun `a first load says no figure until it settles`() = runTest(testDispatcher) {

@@ -24,7 +24,6 @@ class GetMonthlyAmountByCategoryUseCaseTest {
     private fun cat(id: String, amountCents: Long) = CategoryAmount(
         categoryId = CategoryId(id),
         categoryName = "Cat $id",
-        categoryIcon = "icon",
         categoryColor = "blue",
         amount = Money(amountCents),
     )

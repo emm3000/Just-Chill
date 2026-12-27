@@ -44,7 +44,6 @@ class GetTopCategoriesOverMonthsUseCaseTest {
     private fun cat(id: String, amountCents: Long) = CategoryAmount(
         categoryId = CategoryId(id),
         categoryName = "Cat $id",
-        categoryIcon = "icon_$id",
         categoryColor = "blue",
         amount = Money(amountCents),
     )
@@ -52,7 +51,6 @@ class GetTopCategoriesOverMonthsUseCaseTest {
     private fun uncategorized(amountCents: Long) = CategoryAmount(
         categoryId = null,
         categoryName = null,
-        categoryIcon = null,
         categoryColor = null,
         amount = Money(amountCents),
     )

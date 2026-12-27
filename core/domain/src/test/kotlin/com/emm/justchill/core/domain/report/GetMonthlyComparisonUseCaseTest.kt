@@ -29,7 +29,6 @@ class GetMonthlyComparisonUseCaseTest {
                 CategoryAmount(
                     categoryId = CategoryId("x"),
                     categoryName = "X",
-                    categoryIcon = "icon",
                     categoryColor = "blue",
                     amount = Money(amountCents),
                 ),

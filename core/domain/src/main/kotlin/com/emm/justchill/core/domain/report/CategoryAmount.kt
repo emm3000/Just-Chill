@@ -6,7 +6,6 @@ import com.emm.justchill.core.domain.shared.Money
 data class CategoryAmount(
     val categoryId: CategoryId?,
     val categoryName: String?,
-    val categoryIcon: String?,
     val categoryColor: String?,
     val amount: Money,
 )
