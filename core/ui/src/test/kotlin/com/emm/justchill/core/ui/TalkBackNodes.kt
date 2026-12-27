@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsNodeInteraction
 
-internal fun SemanticsNodeInteraction.talkBackStops(): List<Int> {
+internal fun SemanticsNodeInteraction.talkBackNodes(): List<Int> {
     val top: SemanticsNode = fetchSemanticsNode()
     val root: RootForTest = checkNotNull(top.root)
     val host: View = (root as ViewRootForTest).view
