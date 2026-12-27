@@ -61,7 +61,7 @@ fun PersonLoansScreen(
             }
             if (state.loans.isEmpty()) {
                 item {
-                    LoansEmptyMessage(
+                    EmptyMessage(
                         icon = Icons.Outlined.Payments,
                         title = "Sin préstamos con ${state.personName}",
                     )
@@ -86,7 +86,7 @@ private fun LoanRow(loan: LoanRowUi, onClick: () -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val leadColor: Color = if (loan.isSettled) colors.textTertiary else colors.textPrimary
 
-    NavigableLoanRow(onClickLabel = "Ver detalle del préstamo", onClick = onClick) {
+    NavigableRowFrame(onClickLabel = "Ver detalle del préstamo", onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.s1)) {
             FlowRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -133,6 +133,7 @@ private fun PersonLoansScreenPreview() {
                         tone = PersonRemainingTone.Positive,
                     ),
                     principal = "S/ 300.00",
+                    totalDueWithInterest = "S/ 310.00",
                     paidSoFar = "S/ 150.00",
                 ),
                 loans = listOf(

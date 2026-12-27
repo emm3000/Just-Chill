@@ -9,7 +9,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class PersonTotalsUiTest {
 
@@ -32,11 +31,27 @@ class PersonTotalsUiTest {
     }
 
     @Test
-    fun `a person with every loan paid is settled and muted`() {
-        val totals: PersonTotalsUi? = listOf(settledLoan).personTotals()
+    fun `a person with every loan paid is settled`() {
+        assertEquals(true, listOf(settledLoan).personTotals()?.balance?.isSettled)
+    }
 
-        assertTrue(totals?.balance?.isSettled == true)
-        assertEquals(PersonRemainingTone.Muted, totals.balance.tone)
+    @Test
+    fun `a settled person takes the muted tone`() {
+        assertEquals(PersonRemainingTone.Muted, listOf(settledLoan).personTotals()?.balance?.tone)
+    }
+
+    @Test
+    fun `with interest the total to pay minus what was paid is what the person owes`() {
+        val totals: PersonTotalsUi? = listOf(openLoan, settledLoan).personTotals()
+
+        assertEquals("S/\u00A0310.00", totals?.totalDueWithInterest)
+        assertEquals("S/\u00A0150.00", totals?.paidSoFar)
+        assertEquals("+S/\u00A0160.00", totals?.balance?.remaining)
+    }
+
+    @Test
+    fun `without interest there is no total to pay beside what was lent`() {
+        assertNull(listOf(settledLoan).personTotals()?.totalDueWithInterest)
     }
 
     @Test

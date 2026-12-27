@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -19,6 +20,8 @@ import kotlinx.datetime.LocalDateTime
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PersonLoansViewModelTest {
@@ -70,6 +73,36 @@ class PersonLoansViewModelTest {
         assertEquals("S/\u00A0100.00", row.paidSoFar)
         assertEquals("S/\u00A01,000.00", row.remaining)
         assertEquals("10 de agosto de 2026", row.readableLentAt)
+    }
+
+    @Test
+    fun `the page's totals come from the person's loans`() = runTest {
+        every { loanRepository.loansWithBalance("ana") } returns flowOf(
+            listOf(loanBalance(loanId = "loan-1"), loanBalance(loanId = "loan-2")),
+        )
+
+        val vm: PersonLoansViewModel = viewModel()
+        advanceUntilIdle()
+
+        val totals: PersonTotalsUi? = vm.state.value.totals
+        assertEquals("+S/\u00A02,000.00", totals?.balance?.remaining)
+        assertEquals("S/\u00A02,000.00", totals?.principal)
+        assertEquals("S/\u00A02,200.00", totals?.totalDueWithInterest)
+        assertEquals("S/\u00A0200.00", totals?.paidSoFar)
+    }
+
+    @Test
+    fun `the totals leave with the person's last loan`() = runTest {
+        val loans: MutableStateFlow<List<LoanBalance>> = MutableStateFlow(listOf(loanBalance()))
+        every { loanRepository.loansWithBalance("ana") } returns loans
+        val vm: PersonLoansViewModel = viewModel()
+        advanceUntilIdle()
+        assertNotNull(vm.state.value.totals)
+
+        loans.value = emptyList()
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.totals)
     }
 
     @Test

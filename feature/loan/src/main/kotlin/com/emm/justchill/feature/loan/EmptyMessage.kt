@@ -26,7 +26,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun LoansEmptyMessage(icon: ImageVector, title: String, hint: String? = null) {
+internal fun EmptyMessage(icon: ImageVector, title: String, hint: String? = null) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
@@ -53,10 +53,10 @@ internal fun LoansEmptyMessage(icon: ImageVector, title: String, hint: String? =
 
 @PreviewAtom
 @Composable
-private fun LoansEmptyMessagePreview() {
+private fun EmptyMessagePreview() {
     EmmTheme {
         Box(modifier = Modifier.background(LocalEmmColors.current.bg)) {
-            LoansEmptyMessage(
+            EmptyMessage(
                 icon = Icons.Outlined.Payments,
                 title = "Sin abonos todavía",
                 hint = "Los abonos que registres aparecen aquí",
