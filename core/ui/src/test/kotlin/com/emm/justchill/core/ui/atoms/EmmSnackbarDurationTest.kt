@@ -29,6 +29,14 @@ class EmmSnackbarDurationTest {
     }
 
     @Test
+    fun `a success message longer than one line defaults to the long duration`() {
+        val visuals: EmmSnackbarVisuals = EmmSnackbarVisuals(
+            message = "Cuenta eliminada. Tus datos siguen en este teléfono.",
+        )
+        assertEquals(SnackbarDuration.Long, visuals.duration)
+    }
+
+    @Test
     fun `an explicit duration wins over the tone default`() {
         val error: EmmSnackbarVisuals = EmmSnackbarVisuals(
             message = "No se pudo guardar",

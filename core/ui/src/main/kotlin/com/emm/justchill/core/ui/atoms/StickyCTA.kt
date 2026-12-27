@@ -6,10 +6,11 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,6 +45,8 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 val CtaHeight: Dp = 52.dp
 
 internal val CtaSpinnerStroke: Dp = 2.dp
+
+private const val CTA_LABEL_MAX_LINES: Int = 3
 
 enum class CtaInteraction {
     Enabled,
@@ -77,7 +85,7 @@ fun StickyCTA(
                 .fillMaxWidth()
                 .padding(horizontal = spacing.s4)
                 .padding(top = spacing.s3, bottom = spacing.s4)
-                .height(CtaHeight)
+                .heightIn(min = CtaHeight)
                 .clip(radii.rS)
                 .background(bgColor)
                 .indication(interactionSource, ripple(color = fgColor))
@@ -87,7 +95,8 @@ fun StickyCTA(
                     enabled = interactive,
                     role = Role.Button,
                     onClick = onClick,
-                ),
+                )
+                .padding(horizontal = spacing.s4, vertical = spacing.s1),
             contentAlignment = Alignment.Center,
         ) {
             if (interaction == CtaInteraction.Loading) {
@@ -100,7 +109,7 @@ fun StickyCTA(
                         color = fgColor,
                         strokeWidth = CtaSpinnerStroke,
                     )
-                    CtaLabel(text = label, color = fgColor)
+                    CtaLabel(text = label, color = fgColor, modifier = Modifier.weight(1f, fill = false))
                 }
             } else {
                 Column(
@@ -122,8 +131,22 @@ fun StickyCTA(
 }
 
 @Composable
-private fun CtaLabel(text: String, color: Color) {
-    Text(text = text, style = LocalEmmType.current.titleM, color = color)
+private fun CtaLabel(text: String, color: Color, modifier: Modifier = Modifier) {
+    val style: TextStyle = LocalEmmType.current.titleM
+    val measurer: TextMeasurer = rememberTextMeasurer()
+
+    BoxWithConstraints(modifier = modifier) {
+        val isWrapped: Boolean = measurer.measure(text, style, softWrap = false).size.width > constraints.maxWidth
+
+        Text(
+            text = text,
+            style = style,
+            color = color,
+            textAlign = if (isWrapped) TextAlign.Center else TextAlign.Start,
+            maxLines = CTA_LABEL_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Preview
@@ -135,6 +158,7 @@ private fun StickyCTAPreview() {
         Column(modifier = Modifier.background(colors.bg)) {
             StickyCTA(label = "Guardar", onClick = {}, sublabel = "S/ 120.00")
             StickyCTA(label = "Guardar", onClick = {}, interaction = CtaInteraction.Disabled)
+            StickyCTA(label = "Crear «Cuidado personal, salud y seguros»", onClick = {})
         }
     }
 }
