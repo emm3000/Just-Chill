@@ -13,6 +13,7 @@ internal fun ComposeTestRule.waitUntilTheHostReceives(text: String, send: () -> 
         if (changed.any { state -> state.holdsMessage(text) }) hasArrived = true
     }
     send()
+    waitForIdle()
     waitUntil(ARRIVAL_TIMEOUT_MILLIS) { hasArrived }
     observer.dispose()
     waitForIdle()

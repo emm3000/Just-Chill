@@ -13,7 +13,7 @@ import com.emm.justchill.core.domain.shared.YearMonth
 class ScreenResults(
     val createdCategory: ResultSlot<CreatedCategory>,
     val savedMonth: ResultSlot<YearMonth>,
-    val importJson: ResultSlot<String>,
+    val pickedBackup: ResultSlot<PickedBackup>,
 )
 
 @Composable
@@ -22,12 +22,12 @@ fun rememberScreenResults(): ScreenResults {
         rememberSaveable(stateSaver = createdCategorySaver) { mutableStateOf(null) }
     val savedMonth: MutableState<YearMonth?> =
         rememberSaveable(stateSaver = savedMonthSaver) { mutableStateOf(null) }
-    val importJson: MutableState<String?> = retain { mutableStateOf(null) }
+    val pickedBackup: MutableState<PickedBackup?> = retain { mutableStateOf(null) }
     return remember {
         ScreenResults(
             createdCategory = ResultSlot(createdCategory),
             savedMonth = ResultSlot(savedMonth),
-            importJson = ResultSlot(importJson),
+            pickedBackup = ResultSlot(pickedBackup),
         )
     }
 }

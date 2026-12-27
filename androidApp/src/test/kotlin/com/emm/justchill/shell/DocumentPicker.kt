@@ -13,9 +13,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import org.robolectric.Shadows.shadowOf
+import java.io.OutputStream
 
-internal class ImportPicker : ActivityResultRegistryOwner {
+internal class DocumentPicker : ActivityResultRegistryOwner {
 
+    private val names = CloudDocumentNames()
     private var openRequest: Int? = null
 
     override val activityResultRegistry: ActivityResultRegistry = object : ActivityResultRegistry() {
@@ -46,12 +48,25 @@ internal class ImportPicker : ActivityResultRegistryOwner {
         pick()
     }
 
-    private fun pick() {
-        activityResultRegistry.dispatchResult(
-            checkNotNull(openRequest),
-            Activity.RESULT_OK,
-            Intent().setData(DOCUMENT),
-        )
+    fun pick(document: HeldDocument) {
+        shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
+            .registerInputStreamSupplier(document.uri, document::open)
+        names.publish(document.uri, document.name)
+        pick(document.uri)
+    }
+
+    fun saveTo(stream: OutputStream) {
+        shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
+            .registerOutputStream(DOCUMENT, stream)
+        pick()
+    }
+
+    fun cancel() {
+        activityResultRegistry.dispatchResult(checkNotNull(openRequest), Activity.RESULT_CANCELED, null)
+    }
+
+    private fun pick(uri: Uri = DOCUMENT) {
+        activityResultRegistry.dispatchResult(checkNotNull(openRequest), Activity.RESULT_OK, Intent().setData(uri))
     }
 
     private companion object {

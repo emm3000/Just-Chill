@@ -1,6 +1,7 @@
 package com.emm.justchill.shell
 
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
+import com.emm.justchill.core.ui.navigation.PickedBackup
 import com.emm.justchill.feature.profile.ProfileMessage
 import com.emm.justchill.feature.profile.toText
 import kotlinx.coroutines.CoroutineDispatcher
@@ -13,15 +14,16 @@ import kotlin.test.assertTrue
 
 class ImportResultTest {
 
-    private val imported: MutableList<String> = mutableListOf()
+    private val imported: MutableList<PickedBackup> = mutableListOf()
     private val notified: MutableList<Pair<String, EmmSnackbarTone>> = mutableListOf()
 
-    private suspend fun settle(document: String?, io: CoroutineDispatcher, read: (String) -> String?) {
+    private suspend fun settle(document: String, io: CoroutineDispatcher, read: (String) -> PickedBackup?) {
         settleImportResult(
             document = document,
             io = io,
             read = read,
-            onImport = { text -> imported += text },
+            isLatestPick = { true },
+            onImport = { backup -> imported += backup },
             notify = { message, tone -> notified += message to tone },
         )
     }
@@ -47,10 +49,12 @@ class ImportResultTest {
     }
 
     @Test
-    fun `a readable document hands its text to the import and stays silent`() = runTest {
-        settle(document = "backup-document", io = StandardTestDispatcher(testScheduler), read = { "{\"v\":4}" })
+    fun `a readable document hands its name and content to the import and stays silent`() = runTest {
+        val backup = PickedBackup(fileName = "backup.json", json = "{\"v\":4}")
 
-        assertEquals(listOf("{\"v\":4}"), imported)
+        settle(document = "backup-document", io = StandardTestDispatcher(testScheduler), read = { backup })
+
+        assertEquals(listOf(backup), imported)
         assertTrue(notified.isEmpty())
     }
 
@@ -64,7 +68,8 @@ class ImportResultTest {
             settleImportResult(
                 document = "backup-document",
                 io = io,
-                read = { "{}".also { readThreads += Thread.currentThread().name } },
+                read = { PickedBackup("backup.json", "{}").also { readThreads += Thread.currentThread().name } },
+                isLatestPick = { true },
                 onImport = { importThreads += Thread.currentThread().name },
                 notify = { _, _ -> },
             )
@@ -72,13 +77,5 @@ class ImportResultTest {
 
         assertEquals(listOf(IO_PROBE_THREAD), readThreads)
         assertEquals(listOf(callerThread), importThreads)
-    }
-
-    @Test
-    fun `a cancelled picker stays silent`() = runTest {
-        settle(document = null, io = StandardTestDispatcher(testScheduler), read = { "{}" })
-
-        assertTrue(imported.isEmpty())
-        assertTrue(notified.isEmpty())
     }
 }

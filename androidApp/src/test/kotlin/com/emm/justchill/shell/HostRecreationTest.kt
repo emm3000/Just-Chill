@@ -10,22 +10,28 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
+import java.io.ByteArrayOutputStream
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private const val CONFIRM_IMPORT: String = "¿Reemplazar tu data?"
 private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
+private const val EXPORT_DONE: String = "Listo, tu data está guardada."
 
 @RunWith(RobolectricTestRunner::class)
 class HostRecreationTest {
 
-    private val importPicker = ImportPicker()
+    private val backupRepository = FakeBackupRepository()
+    private val documentPicker = DocumentPicker()
 
     @get:Rule(order = 0)
-    val host = AppHostRule()
+    val host = AppHostRule(overrides = module { factory<BackupRepository> { backupRepository } })
 
     @get:Rule(order = 1)
     val composeRule: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity> =
@@ -34,7 +40,7 @@ class HostRecreationTest {
     @Test
     fun `the dialog of the file picked to import stays open when the activity is recreated`() {
         openTheImportPicker()
-        importPicker.pickReadable("{}")
+        documentPicker.pickReadable("{}")
         composeRule.waitUntil { composeRule.onAllNodesWithText(CONFIRM_IMPORT).fetchSemanticsNodes().isNotEmpty() }
 
         recreate()
@@ -46,13 +52,46 @@ class HostRecreationTest {
     fun `a message held under the pad is still read when the activity is recreated meanwhile`() {
         openTheImportPicker()
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-        composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { importPicker.pickUnreadable() }
+        composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { documentPicker.pickUnreadable() }
 
         recreate()
         composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
         composeRule.onNodeWithText(IMPORT_FAILED).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a file still being read when the activity is recreated is offered once it is read`() {
+        val document = HeldDocument(id = "msf:1", json = "{}", name = "backup.json")
+        openTheImportPicker()
+        composeRule.runOnUiThread { documentPicker.pick(document) }
+        composeRule.waitForIdle()
+        document.awaitReadStart()
+
+        recreate()
+        document.release()
+
+        composeRule.waitUntil { composeRule.onAllNodesWithText(CONFIRM_IMPORT).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onNodeWithText("«backup.json»", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an export is written when the activity is recreated under its file picker`() {
+        val file = ByteArrayOutputStream()
+        showTheApp()
+        composeRule.tab("Más").performClick()
+        composeRule.onNodeWithText("Exportar mi data").performClick()
+        composeRule.onNodeWithText("Respaldo completo").performClick()
+        composeRule.waitForIdle()
+        backupRepository.finishExport("{\"from\":\"phone\"}")
+        composeRule.waitForIdle()
+
+        recreate()
+        composeRule.runOnUiThread { documentPicker.saveTo(file) }
+
+        composeRule.waitUntil { composeRule.onAllNodesWithText(EXPORT_DONE).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("{\"from\":\"phone\"}", file.toString(Charsets.UTF_8.name()))
     }
 
     private fun openTheImportPicker() {
@@ -71,7 +110,7 @@ class HostRecreationTest {
 
     private fun showTheApp() {
         composeRule.activityRule.scenario.onActivity { activity ->
-            activity.setContent { KoinIsolatedContext(host.app) { importPicker.Provide { AppNavHost() } } }
+            activity.setContent { KoinIsolatedContext(host.app) { documentPicker.Provide { AppNavHost() } } }
         }
     }
 }

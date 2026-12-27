@@ -20,6 +20,8 @@ import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.atoms.IconBtnTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
+import com.emm.justchill.core.ui.navigation.PickedBackup
+import com.emm.justchill.core.ui.navigation.ResultSlot
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmType
@@ -101,13 +103,13 @@ private fun ProfileEntry(
         }
     }
 
-    bindings.results.importJson.pending?.let { json ->
+    bindings.results.pickedBackup.pending?.let { backup ->
         ImportConfirmationDialog(
+            fileName = backup.fileName,
             onConfirm = {
-                vm.onIntent(ProfileIntent.ImportJson(json))
-                bindings.results.importJson.clear()
+                if (bindings.results.pickedBackup.settle(backup)) vm.onIntent(ProfileIntent.ImportJson(backup.json))
             },
-            onDismiss = bindings.results.importJson::clear,
+            onDismiss = { bindings.results.pickedBackup.settle(backup) },
         )
     }
 
@@ -149,6 +151,12 @@ private fun ProfileEntry(
     )
 }
 
+private fun ResultSlot<PickedBackup>.settle(backup: PickedBackup): Boolean {
+    val isStillOffered: Boolean = pending === backup
+    if (isStillOffered) clear()
+    return isStillOffered
+}
+
 private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
     ProfileMessage.ExportFailed,
     ProfileMessage.CsvExportFailed,
@@ -181,7 +189,7 @@ private suspend fun copyCommitHash(clipboard: Clipboard, commitHash: String, bin
 }
 
 @Composable
-private fun ImportConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ImportConfirmationDialog(fileName: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     EmmDialog(
         title = "¿Reemplazar tu data?",
         confirmLabel = "Reemplazar todo",
@@ -191,7 +199,7 @@ private fun ImportConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Uni
         confirmTone = IconBtnTone.Danger,
         content = {
             Text(
-                text = "Esto va a borrar todo lo que tengas hoy y poner lo del archivo.",
+                text = importReplacementText(fileName),
                 style = LocalEmmType.current.bodyM,
                 color = LocalEmmColors.current.textSecondary,
             )

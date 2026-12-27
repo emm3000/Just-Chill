@@ -83,7 +83,7 @@ class OnboardingEntriesTest {
             results = ScreenResults(
                 createdCategory = ResultSlot(mutableStateOf(null)),
                 savedMonth = ResultSlot(mutableStateOf(null)),
-                importJson = ResultSlot(mutableStateOf(null)),
+                pickedBackup = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, _ -> },
         )

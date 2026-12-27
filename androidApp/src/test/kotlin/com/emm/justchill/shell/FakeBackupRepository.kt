@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.flowOf
 
 internal class FakeBackupRepository : BackupRepository {
 
+    val imported: MutableList<String> = mutableListOf()
+
     private var export: CompletableDeferred<String> = CompletableDeferred()
 
     fun finishExport(json: String) {
@@ -24,14 +26,17 @@ internal class FakeBackupRepository : BackupRepository {
         export = CompletableDeferred()
     }
 
-    override suspend fun importFromJson(json: String): ImportStats = ImportStats(
-        accounts = 0,
-        categories = 0,
-        transactions = 0,
-        recurring = 0,
-        loans = 0,
-        loanPayments = 0,
-    )
+    override suspend fun importFromJson(json: String): ImportStats {
+        imported += json
+        return ImportStats(
+            accounts = 0,
+            categories = 0,
+            transactions = 0,
+            recurring = 0,
+            loans = 0,
+            loanPayments = 0,
+        )
+    }
 
     override suspend fun latestLocalChangeAt(): Long? = null
 
