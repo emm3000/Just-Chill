@@ -71,7 +71,6 @@ class ReportMappersTest {
     private fun uncategorized(cents: Long) = CategoryAmount(
         categoryId = null,
         categoryName = null,
-        categoryIcon = null,
         categoryColor = null,
         amount = Money(cents),
     )
@@ -79,7 +78,6 @@ class ReportMappersTest {
     private fun categorized(id: String, name: String, color: String, cents: Long) = CategoryAmount(
         categoryId = CategoryId(id),
         categoryName = name,
-        categoryIcon = "food",
         categoryColor = color,
         amount = Money(cents),
     )

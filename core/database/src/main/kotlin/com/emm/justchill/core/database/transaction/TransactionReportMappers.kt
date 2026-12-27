@@ -12,7 +12,6 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 fun MonthlyAmountByCategory.asEntity() = MonthlyAmountByCategoryEntity(
     categoryId = categoryId,
     categoryName = categoryName,
-    categoryIcon = categoryIcon,
     categoryColor = categoryColor,
     totalAmount = totalAmount,
 )
@@ -20,7 +19,6 @@ fun MonthlyAmountByCategory.asEntity() = MonthlyAmountByCategoryEntity(
 fun MonthlyAmountByCategoryEntity.toDomain() = CategoryAmount(
     categoryId = categoryId?.let(::CategoryId),
     categoryName = categoryName,
-    categoryIcon = categoryIcon,
     categoryColor = categoryColor,
     amount = Money(cents = totalAmount),
 )
@@ -29,7 +27,6 @@ fun MonthlyAmountByCategoryAndType.asEntity() = MonthlyAmountByTypeEntity(
     type = type,
     categoryId = categoryId,
     categoryName = categoryName,
-    categoryIcon = categoryIcon,
     categoryColor = categoryColor,
     totalAmount = totalAmount,
 )
@@ -37,7 +34,6 @@ fun MonthlyAmountByCategoryAndType.asEntity() = MonthlyAmountByTypeEntity(
 fun MonthlyAmountByTypeEntity.toDomain() = CategoryAmount(
     categoryId = categoryId?.let(::CategoryId),
     categoryName = categoryName,
-    categoryIcon = categoryIcon,
     categoryColor = categoryColor,
     amount = Money(cents = totalAmount),
 )

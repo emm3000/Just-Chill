@@ -45,7 +45,6 @@ class GetSavingsRateUseCaseTest {
             CategoryAmount(
                 categoryId = CategoryId(ym.toString()),
                 categoryName = "Cat $ym",
-                categoryIcon = "icon",
                 categoryColor = "blue",
                 amount = Money(cents),
             ),

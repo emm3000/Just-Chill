@@ -120,7 +120,6 @@ class DefaultTransactionStatsRepositoryTest {
         type = type,
         categoryId = categoryId,
         categoryName = categoryId?.let { "Cat $it" },
-        categoryIcon = categoryId?.let { "icon" },
         categoryColor = categoryId?.let { "blue" },
         totalAmount = amount,
     )
