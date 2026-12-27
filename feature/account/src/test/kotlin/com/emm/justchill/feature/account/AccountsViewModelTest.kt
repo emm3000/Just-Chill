@@ -331,6 +331,7 @@ class AccountsViewModelTest {
             advanceUntilIdle()
 
             assertFalse(viewModel.state.value.isLoaded)
+            assertFalse(viewModel.state.value.hasReadFailed)
         }
     }
 
@@ -349,6 +350,7 @@ class AccountsViewModelTest {
 
             assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("No pudimos leer tu data")), effects)
             assertFalse(viewModel.state.value.isLoaded)
+            assertTrue(viewModel.state.value.hasReadFailed)
         }
     }
 

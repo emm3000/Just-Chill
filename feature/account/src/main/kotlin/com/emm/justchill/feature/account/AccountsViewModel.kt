@@ -72,7 +72,12 @@ class AccountsViewModel(
                     )
                 }
             }
-            .launchSafeIn(onError = onDomainError)
+            .launchSafeIn(
+                onError = { error: DomainException ->
+                    updateState { copy(hasReadFailed = true) }
+                    onDomainError(error)
+                },
+            )
 
         loanRepository.balancesByPerson()
             .onEach { balances ->
