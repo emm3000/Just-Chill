@@ -20,7 +20,7 @@ _Avoid_: credit, earning, deposit
 _UI term_: "Ingreso"
 
 **Spend**:
-A Transaction type: money that went out. Its Amount stays monochrome on screen, never red.
+A Transaction type: money that went out. Its Amount stays neutral on screen, never red.
 _Avoid_: expense, debit, outflow
 _UI term_: "Gasto"
 
@@ -119,7 +119,7 @@ Income, Spend and Net for one Month.
 _Avoid_: summary, stats, figures
 
 **Net**:
-Income minus Spend for one Month, signed. Positive is tinted; zero or negative stays monochrome.
+Income minus Spend for one Month, signed. Positive is tinted; zero or negative stays neutral.
 _Avoid_: balance, savings, profit, result
 
 **Savings rate**:
