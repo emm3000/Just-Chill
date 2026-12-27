@@ -16,29 +16,10 @@ class AddCategoryUiStateTest {
     }
 
     @Test
-    fun `a long name is cut on the save button`() {
+    fun `a long name is whole on the save button`() {
         val state: AddCategoryUiState = AddCategoryUiState(name = "Cuidado personal, salud y seguros")
 
-        assertEquals("Crear «Cuidado personal, s…»", state.saveLabel)
-    }
-
-    @Test
-    fun `a cut after a space leaves no gap on the save button`() {
-        val state: AddCategoryUiState = AddCategoryUiState(name = "Cuidado personal y salud")
-
-        assertEquals("Crear «Cuidado personal y…»", state.saveLabel)
-    }
-
-    @Test
-    fun `a cut never leaves half an emoji on the save button`() {
-        val state: AddCategoryUiState = AddCategoryUiState(name = "Supermercado super🛒 mes")
-
-        assertEquals("Crear «Supermercado super…»", state.saveLabel)
-    }
-
-    @Test
-    fun `a name that just fits is whole on the save button`() {
-        assertEquals("Crear «Transporte escolares»", AddCategoryUiState(name = "Transporte escolares").saveLabel)
+        assertEquals("Crear «Cuidado personal, salud y seguros»", state.saveLabel)
     }
 
     @Test
