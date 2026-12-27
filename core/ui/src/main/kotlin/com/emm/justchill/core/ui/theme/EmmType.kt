@@ -22,12 +22,9 @@ const val TABULAR_FIGURES: String = "tnum"
 data class EmmType(
     val amountHero: TextStyle,
     val amountL: TextStyle,
-    val amountCard: TextStyle,
-    val amountLead: TextStyle,
     val amountM: TextStyle,
     val amountS: TextStyle,
 
-    val display: TextStyle,
     val headlineL: TextStyle,
     val headlineM: TextStyle,
 
@@ -41,8 +38,6 @@ data class EmmType(
     val labelM: TextStyle,
 
     val caption: TextStyle,
-
-    val eyebrow: TextStyle,
 )
 
 internal val emmType: EmmType = EmmType(
@@ -62,22 +57,6 @@ internal val emmType: EmmType = EmmType(
         letterSpacing = (-2.08).sp,
         fontFeatureSettings = TABULAR_FIGURES,
     ),
-    amountCard = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 32.sp,
-        lineHeight = 32.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = (-1.28).sp,
-        fontFeatureSettings = TABULAR_FIGURES,
-    ),
-    amountLead = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = (-0.36).sp,
-        fontFeatureSettings = TABULAR_FIGURES,
-    ),
     amountM = TextStyle(
         fontFamily = InterFontFamily,
         fontSize = 15.sp,
@@ -95,13 +74,6 @@ internal val emmType: EmmType = EmmType(
         fontFeatureSettings = TABULAR_FIGURES,
     ),
 
-    display = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        fontWeight = FontWeight.W600,
-        letterSpacing = (-0.5).sp,
-    ),
     headlineL = TextStyle(
         fontFamily = InterFontFamily,
         fontSize = 30.sp,
@@ -168,14 +140,6 @@ internal val emmType: EmmType = EmmType(
         lineHeight = 16.sp,
         fontWeight = FontWeight.W400,
         letterSpacing = 0.5.sp,
-    ),
-
-    eyebrow = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 10.sp,
-        lineHeight = 14.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = 1.6.sp,
     ),
 )
 

@@ -43,7 +43,6 @@ fun JcTopBar(
     modifier: Modifier = Modifier,
     left: @Composable (() -> Unit)? = null,
     right: @Composable (() -> Unit)? = null,
-    rightArtwork: Dp = LocalEmmSpacing.current.s12,
     column: Dp = LocalEmmSpacing.current.s4,
 ) {
     val colors: EmmColors = LocalEmmColors.current
@@ -51,7 +50,6 @@ fun JcTopBar(
     val type: EmmType = LocalEmmType.current
     val backGiveback: Dp = spacing.edgeGiveback(spacing.s6)
     val startPadding: Dp = column - backGiveback
-    val endPadding: Dp = column - spacing.edgeGiveback(rightArtwork)
     val titleColumnGap: Dp = backGiveback
     val titleGap: Dp = spacing.s2
     val slotSize: Dp = spacing.s12
@@ -60,7 +58,7 @@ fun JcTopBar(
         modifier = modifier
             .fillMaxWidth()
             .height(spacing.s16)
-            .padding(start = startPadding, end = endPadding),
+            .padding(start = startPadding, end = column),
         content = {
             if (left != null) {
                 Box(

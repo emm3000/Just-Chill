@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.dp
 
 @Immutable
 data class EmmRadii(
-    val r0: RoundedCornerShape = RoundedCornerShape(0.dp),
     val rXS: RoundedCornerShape = RoundedCornerShape(4.dp),
     val rS: RoundedCornerShape = RoundedCornerShape(8.dp),
     val rM: RoundedCornerShape = RoundedCornerShape(12.dp),

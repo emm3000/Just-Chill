@@ -42,7 +42,6 @@ fun OutlinedCta(
     modifier: Modifier = Modifier,
     interaction: CtaInteraction = CtaInteraction.Enabled,
     leading: (@Composable () -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val radii: EmmRadii = LocalEmmRadii.current
@@ -88,9 +87,6 @@ fun OutlinedCta(
                 style = type.titleM,
                 color = textColor,
             )
-            if (!loading && trailing != null) {
-                trailing()
-            }
         }
     }
 }
