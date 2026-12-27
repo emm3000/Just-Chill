@@ -66,15 +66,9 @@ private fun MeasureScope.measureRow(slots: RowSlots, width: Int, gap: Int): Meas
 
     return when (placement) {
         AmountPlacement.BesideTitle -> {
-            val titleRoom: Int = (textsRoom - gap - amount.width).coerceAtLeast(0)
-            val subtitleRoom: Int = if (caption == null) {
-                textsRoom
-            } else {
-                (textsRoom - gap - caption.width).coerceAtLeast(
-                    0,
-                )
-            }
+            val titleRoom: Int = roomBeside(amount, textsRoom, gap)
             val title: Placeable = slots.title.measure(Constraints(maxWidth = titleRoom))
+            val subtitleRoom: Int = roomBeside(caption, textsRoom, gap)
             val subtitle: Placeable = slots.subtitle.measure(Constraints(maxWidth = subtitleRoom))
             val firstLine: Int = maxOf(title.height, amount.height)
             val height: Int = firstLine + maxOf(subtitle.height, caption?.height ?: 0)
@@ -91,16 +85,24 @@ private fun MeasureScope.measureRow(slots: RowSlots, width: Int, gap: Int): Meas
         AmountPlacement.LastLine -> {
             val title: Placeable = slots.title.measure(whole)
             val subtitle: Placeable = slots.subtitle.measure(whole)
-            val amountTop: Int = title.height + subtitle.height
+            val captionTop: Int = title.height + subtitle.height
+            val isCaptionBesideAmount: Boolean = amount.width <= roomBeside(caption, textsRoom, gap)
+            val amountTop: Int = if (isCaptionBesideAmount) captionTop else captionTop + (caption?.height ?: 0)
+            val captionInset: Int = if (isCaptionBesideAmount) (amount.height - (caption?.height ?: 0)) / 2 else 0
             val height: Int = amountTop + amount.height
 
             layout(width, height) {
                 icon.placeRelative(0, (height - icon.height) / 2)
                 title.placeRelative(textsStart, 0)
                 subtitle.placeRelative(textsStart, title.height)
-                caption?.placeRelative(textsStart, amountTop + (amount.height - caption.height) / 2)
+                caption?.placeRelative(textsStart, captionTop + captionInset)
                 amount.placeRelative(width - amount.width, amountTop)
             }
         }
     }
+}
+
+private fun roomBeside(neighbour: Placeable?, room: Int, gap: Int): Int {
+    if (neighbour == null) return room
+    return (room - gap - neighbour.width).coerceAtLeast(0)
 }

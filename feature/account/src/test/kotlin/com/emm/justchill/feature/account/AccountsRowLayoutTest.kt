@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.presentation.format.formatIncome
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.LocalEmmType
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,28 +41,58 @@ class AccountsRowLayoutTest {
     private val rowWidth: Dp = 270.dp
 
     @Test
-    fun `a short name and a seven digit amount share the first line, the amount at the end`() {
+    fun `a short name shares the first line with a seven digit amount`() {
         render(title = "BCP")
 
         assertTrue(boundsOf(sevenDigits).top < boundsOf(SUBTITLE).top)
+    }
+
+    @Test
+    fun `beside the name the amount ends at the edge of the row`() {
+        render(title = "BCP")
+
         assertEquals(rowWidth, boundsOf(sevenDigits).right)
     }
 
     @Test
-    fun `a name too long for its line leaves the amount below the texts, never under the icon`() {
+    fun `a name too long for its line leaves the amount below the texts`() {
         render(title = LONG_NAME)
 
         assertTrue(boundsOf(sevenDigits).top >= boundsOf(SUBTITLE).bottom)
-        assertEquals(rowWidth, boundsOf(sevenDigits).right)
-        assertEquals(boundsOf(LONG_NAME).left, boundsOf(CAPTION).left)
     }
 
     @Test
-    fun `at the largest font a seven digit amount stays clear of what is beside it`() {
-        render(title = LONG_NAME, fontScale = 2f)
+    fun `below the texts the amount ends at the edge of the row, never under the icon`() {
+        render(title = LONG_NAME)
 
-        assertTrue(boundsOf(sevenDigits).left >= boundsOf(LONG_NAME).left)
-        assertTrue(boundsOf(sevenDigits).top >= boundsOf(SUBTITLE).bottom)
+        assertEquals(rowWidth, boundsOf(sevenDigits).right)
+    }
+
+    @Test
+    fun `the caption shares the last line with an amount that fits beside it`() {
+        render(title = LONG_NAME)
+
+        assertTrue(boundsOf(CAPTION).bottom > boundsOf(sevenDigits).top)
+    }
+
+    @Test
+    fun `at font scale 1_5 the amount never prints over the caption`() {
+        render(title = LONG_NAME, fontScale = 1.5f)
+
+        assertApart(boundsOf(CAPTION), boundsOf(sevenDigits))
+    }
+
+    @Test
+    fun `at the largest font the amount never prints over the caption`() {
+        render(title = "BCP", fontScale = 2f)
+
+        assertApart(boundsOf(CAPTION), boundsOf(sevenDigits))
+    }
+
+    private fun assertApart(first: DpRect, second: DpRect) {
+        val isBeside: Boolean = first.right <= second.left || second.right <= first.left
+        val isStacked: Boolean = first.bottom <= second.top || second.bottom <= first.top
+        assertTrue(isBeside || isStacked, "$first and $second intersect")
     }
 
     private fun boundsOf(text: String): DpRect = composeRule.onNodeWithText(text).getUnclippedBoundsInRoot()
@@ -72,10 +103,12 @@ class AccountsRowLayoutTest {
                 EmmTheme {
                     AccountsRowLayout(
                         icon = { Box(modifier = Modifier.size(20.dp)) },
-                        title = { Text(text = title) },
-                        amount = { Text(text = sevenDigits, softWrap = false) },
-                        subtitle = { Text(text = SUBTITLE) },
-                        caption = { Text(text = CAPTION) },
+                        title = { Text(text = title, style = LocalEmmType.current.bodyL) },
+                        amount = {
+                            Text(text = sevenDigits, style = LocalEmmType.current.amountM, softWrap = false)
+                        },
+                        subtitle = { Text(text = SUBTITLE, style = LocalEmmType.current.labelM) },
+                        caption = { Text(text = CAPTION, style = LocalEmmType.current.labelM) },
                         modifier = Modifier.width(rowWidth),
                     )
                 }

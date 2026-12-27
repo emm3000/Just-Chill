@@ -26,22 +26,33 @@ class AccountsScreenTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val december: YearMonth = YearMonth(2026, Month.DECEMBER)
+    private val decemberFigures: AccountsUiState = AccountsUiState(
+        month = december,
+        monthSpent = "S/ 1,284.50",
+        monthIncome = "S/ 3,200.00",
+        monthNet = "+S/ 1,915.50",
+        monthNetIsPositive = true,
+    )
     private var loanVisits: Int = 0
 
     @Test
-    fun `the month's net names its month and comes with what was spent and earned`() {
-        render(
-            AccountsUiState(
-                month = december,
-                monthSpent = "S/ 1,284.50",
-                monthIncome = "S/ 3,200.00",
-                monthNet = "+S/ 1,915.50",
-                monthNetIsPositive = true,
-            ),
-        )
+    fun `the net names its month`() {
+        render(decemberFigures)
 
         composeRule.onNodeWithText("Neto de diciembre").assertTextEquals("Neto de diciembre", "+S/ 1,915.50")
+    }
+
+    @Test
+    fun `what was spent in the month is a property of the page`() {
+        render(decemberFigures)
+
         composeRule.onNodeWithText("Gastado").assertTextEquals("Gastado", "S/ 1,284.50")
+    }
+
+    @Test
+    fun `what was earned in the month is a property of the page`() {
+        render(decemberFigures)
+
         composeRule.onNodeWithText("Ingresado").assertTextEquals("Ingresado", "S/ 3,200.00")
     }
 

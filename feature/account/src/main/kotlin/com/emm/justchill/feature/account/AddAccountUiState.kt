@@ -8,4 +8,5 @@ data class AddAccountUiState(
     val selectedType: AccountType = AccountType.Bank,
     val isEnabled: Boolean = false,
     val nameError: String? = null,
+    val isTypeSheetOpen: Boolean = false,
 ) : UiState

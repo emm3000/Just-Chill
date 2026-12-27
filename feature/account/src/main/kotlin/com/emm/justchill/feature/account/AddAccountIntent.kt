@@ -9,5 +9,9 @@ sealed interface AddAccountIntent : UiIntent {
 
     data class OnTypeChange(val value: AccountType) : AddAccountIntent
 
+    data object OnTypeSheetRequested : AddAccountIntent
+
+    data object OnTypeSheetDismissed : AddAccountIntent
+
     data object OnSave : AddAccountIntent
 }

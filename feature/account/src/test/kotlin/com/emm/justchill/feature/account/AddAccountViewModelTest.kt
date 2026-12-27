@@ -72,6 +72,23 @@ class AddAccountViewModelTest {
     }
 
     @Test
+    fun `asking for the type sheet opens it`() = runTest(testDispatcher) {
+        val recording: Recording = record(viewModel(), AddAccountIntent.OnTypeSheetRequested)
+
+        assertEquals(listOf(false, true), recording.states.map { it.isTypeSheetOpen })
+    }
+
+    @Test
+    fun `dismissing the type sheet closes it`() = runTest(testDispatcher) {
+        val viewModel: AddAccountViewModel = viewModel()
+        record(viewModel, AddAccountIntent.OnTypeSheetRequested)
+
+        val recording: Recording = record(viewModel, AddAccountIntent.OnTypeSheetDismissed)
+
+        assertEquals(listOf(true, false), recording.states.map { it.isTypeSheetOpen })
+    }
+
+    @Test
     fun `a blank name lands under the name field with no effect`() = runTest(testDispatcher) {
         refuseBlankNames()
         val viewModel: AddAccountViewModel = viewModel()

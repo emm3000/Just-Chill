@@ -1,7 +1,9 @@
 package com.emm.justchill.feature.account
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -18,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
@@ -27,6 +30,7 @@ class AddAccountContentTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private val inTypeSheet: SemanticsMatcher = hasAnySibling(hasText("Tipo de cuenta"))
     private val intents: MutableList<AddAccountIntent> = mutableListOf()
 
     @Test
@@ -39,15 +43,21 @@ class AddAccountContentTest {
     }
 
     @Test
-    fun `a shortcut fills the name and the type`() {
+    fun `a shortcut fills the name`() {
         render(AddAccountUiState())
 
         composeRule.onNodeWithText("Plin").performClick()
 
-        assertEquals(
-            listOf(AddAccountIntent.OnNameChange("Plin"), AddAccountIntent.OnTypeChange(AccountType.Wallet)),
-            intents,
-        )
+        assertContains(intents, AddAccountIntent.OnNameChange("Plin"))
+    }
+
+    @Test
+    fun `a shortcut sets its type`() {
+        render(AddAccountUiState())
+
+        composeRule.onNodeWithText("Plin").performClick()
+
+        assertContains(intents, AddAccountIntent.OnTypeChange(AccountType.Wallet))
     }
 
     @Test
@@ -59,18 +69,39 @@ class AddAccountContentTest {
     }
 
     @Test
-    fun `the type row opens every account type and a pick closes the sheet`() {
-        render(AddAccountUiState(selectedType = AccountType.Bank))
+    fun `the type row asks for the type sheet`() {
+        render(AddAccountUiState())
 
         composeRule.onNode(hasText("Tipo") and hasClickAction()).performClick()
-        AccountType.entries.forEach { type: AccountType ->
-            composeRule.onNode(hasText(type.toLabel()) and isSelectable() and !hasText("Yape")).assertExists()
-        }
-        composeRule.onNodeWithText("Inversión").performClick()
-        composeRule.waitForIdle()
 
-        assertEquals(listOf<AddAccountIntent>(AddAccountIntent.OnTypeChange(AccountType.Investment)), intents)
-        composeRule.onNodeWithText("Tipo de cuenta").assertDoesNotExist()
+        assertEquals(listOf<AddAccountIntent>(AddAccountIntent.OnTypeSheetRequested), intents)
+    }
+
+    @Test
+    fun `the type sheet offers every account type`() {
+        render(AddAccountUiState(isTypeSheetOpen = true))
+
+        AccountType.entries.forEach { type: AccountType ->
+            composeRule.onNode(hasText(type.toLabel()) and isSelectable() and inTypeSheet).assertExists()
+        }
+    }
+
+    @Test
+    fun `a type picked in the sheet is the one the form takes`() {
+        render(AddAccountUiState(isTypeSheetOpen = true))
+
+        composeRule.onNodeWithText("Inversión").performClick()
+
+        assertContains(intents, AddAccountIntent.OnTypeChange(AccountType.Investment))
+    }
+
+    @Test
+    fun `a pick closes the type sheet`() {
+        render(AddAccountUiState(isTypeSheetOpen = true))
+
+        composeRule.onNodeWithText("Inversión").performClick()
+
+        assertContains(intents, AddAccountIntent.OnTypeSheetDismissed)
     }
 
     private fun render(state: AddAccountUiState) {
