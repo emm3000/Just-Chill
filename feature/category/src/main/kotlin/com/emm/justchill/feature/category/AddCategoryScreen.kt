@@ -151,7 +151,7 @@ internal fun AddCategoryContent(
 
             Spacer(Modifier.height(spacing.s1))
 
-            CategoryLabel(
+            CategoryIconTag(
                 name = state.previewName,
                 icon = selectedIcon.icon,
                 hue = colors.resolvedHue(state.colorId),

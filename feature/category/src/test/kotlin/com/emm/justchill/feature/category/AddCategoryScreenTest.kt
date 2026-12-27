@@ -1,5 +1,8 @@
 package com.emm.justchill.feature.category
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -31,6 +34,16 @@ class AddCategoryScreenTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private val colorNames: Map<String, String> = mapOf(
+        "blue" to "Pizarra",
+        "green" to "Salvia",
+        "red" to "Terracota",
+        "purple" to "Malva",
+        "orange" to "Ocre",
+        "gray" to "Grafito",
+    )
+    private val isRadioOption: SemanticsMatcher =
+        SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
     private val intents: MutableList<AddCategoryIntent> = mutableListOf()
 
     @Test
@@ -41,16 +54,49 @@ class AddCategoryScreenTest {
     }
 
     @Test
-    fun `every colour is a 48dp option that says its name and whether it is on`() {
-        render(AddCategoryUiState(colorId = "red"))
+    fun `only the picked colour is on`() {
+        var state: AddCategoryUiState by mutableStateOf(AddCategoryUiState())
+        composeRule.setContent { EmmTheme { AddCategoryContent(state = state, onIntent = {}) } }
 
-        listOf("Pizarra", "Salvia", "Malva", "Ocre", "Grafito").forEach { name: String ->
-            composeRule.onNodeWithText(name).assertIsNotSelected()
+        colorNames.forEach { (pickedId: String, pickedName: String) ->
+            state = AddCategoryUiState(colorId = pickedId)
+
+            composeRule.onNodeWithText(pickedName).assertIsSelected()
+            (colorNames.values - pickedName).forEach { other: String ->
+                composeRule.onNodeWithText(other).assertIsNotSelected()
+            }
         }
-        composeRule.onNodeWithText("Terracota")
-            .assertIsSelected()
-            .assertHeightIsAtLeast(48.dp)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+    }
+
+    @Test
+    fun `every colour is a radio option`() {
+        render(AddCategoryUiState())
+
+        colorNames.values.forEach { name: String -> composeRule.onNodeWithText(name).assert(isRadioOption) }
+    }
+
+    @Test
+    fun `every colour is a 48dp target`() {
+        render(AddCategoryUiState())
+
+        colorNames.values.forEach { name: String ->
+            composeRule.onNodeWithText(name).assertHeightIsAtLeast(48.dp)
+        }
+    }
+
+    @Test
+    fun `only the picked icon is on`() {
+        render(AddCategoryUiState(iconId = "coffee"))
+
+        composeRule.onNodeWithContentDescription("Cafetería").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Restaurante").assertIsNotSelected()
+    }
+
+    @Test
+    fun `an icon is a radio option`() {
+        render(AddCategoryUiState())
+
+        composeRule.onNodeWithContentDescription("Cafetería").assert(isRadioOption)
     }
 
     @Test

@@ -44,18 +44,36 @@ class CategoryRowsTest {
     private val intents: MutableList<CategoriesIntent> = mutableListOf()
 
     @Test
-    fun `a category is one 48dp button that says its name, its count and that it edits`() {
+    fun `a category is read as its name with its count`() {
+        render(taxi, movementCount = 8)
+
+        composeRule.onNodeWithText("Taxi").assertTextEquals("Taxi", "8 mov.")
+    }
+
+    @Test
+    fun `a category is a button`() {
         render(taxi, movementCount = 8)
 
         composeRule.onNodeWithText("Taxi")
-            .assertTextEquals("Taxi", "8 mov.")
-            .assertHeightIsAtLeast(48.dp)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .assert(
-                SemanticsMatcher("says Editar categoría") { node ->
-                    node.config[SemanticsActions.OnClick].label == "Editar categoría"
-                },
-            )
+    }
+
+    @Test
+    fun `a category says that a tap edits it`() {
+        render(taxi, movementCount = 8)
+
+        composeRule.onNodeWithText("Taxi").assert(
+            SemanticsMatcher("says Editar categoría") { node ->
+                node.config[SemanticsActions.OnClick].label == "Editar categoría"
+            },
+        )
+    }
+
+    @Test
+    fun `a category is a 48dp target`() {
+        render(taxi, movementCount = 8)
+
+        composeRule.onNodeWithText("Taxi").assertHeightIsAtLeast(48.dp)
     }
 
     @Test
@@ -68,12 +86,17 @@ class CategoryRowsTest {
     }
 
     @Test
-    fun `movements without a category are read as one item that does nothing`() {
+    fun `movements without a category are read as one item`() {
         render(taxi, movementCount = 8)
 
-        composeRule.onNodeWithText("Sin categoría")
-            .assertTextEquals("Sin categoría", "3 mov.")
-            .assertHasNoClickAction()
+        composeRule.onNodeWithText("Sin categoría").assertTextEquals("Sin categoría", "3 mov.")
+    }
+
+    @Test
+    fun `movements without a category offer no action`() {
+        render(taxi, movementCount = 8)
+
+        composeRule.onNodeWithText("Sin categoría").assertHasNoClickAction()
     }
 
     @Test

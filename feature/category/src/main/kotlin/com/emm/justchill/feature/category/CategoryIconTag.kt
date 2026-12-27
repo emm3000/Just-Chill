@@ -22,7 +22,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.TagHue
 
 @Composable
-internal fun CategoryLabel(name: String, icon: ImageVector, hue: TagHue, modifier: Modifier = Modifier) {
+internal fun CategoryIconTag(name: String, icon: ImageVector, hue: TagHue, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s3),
@@ -35,7 +35,7 @@ internal fun CategoryLabel(name: String, icon: ImageVector, hue: TagHue, modifie
 
 @PreviewAtom
 @Composable
-private fun CategoryLabelPreview() {
+private fun CategoryIconTagPreview() {
     EmmTheme {
         val colors: EmmColors = LocalEmmColors.current
         val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -45,12 +45,12 @@ private fun CategoryLabelPreview() {
                 .background(colors.bg)
                 .padding(spacing.s4),
         ) {
-            CategoryLabel(
+            CategoryIconTag(
                 name = "Sin categoría",
                 icon = Icons.AutoMirrored.Outlined.HelpOutline,
                 hue = colors.graphite,
             )
-            CategoryLabel(
+            CategoryIconTag(
                 name = "Cuidado personal, salud y seguros de la familia",
                 icon = Icons.AutoMirrored.Outlined.HelpOutline,
                 hue = colors.sage,
