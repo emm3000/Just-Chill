@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -48,14 +47,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-private typealias RefreshAnswer = suspend MockRequestHandleScope.(attempt: Int) -> HttpResponseData
-
 @OptIn(SupabaseInternal::class)
 class SessionAboutToExpireTest {
 
-    private val attempts: MutableStateFlow<Int> = MutableStateFlow(0)
-    private val inFlight: MutableStateFlow<Int> = MutableStateFlow(0)
-    private val mostInFlight: MutableStateFlow<Int> = MutableStateFlow(0)
+    private val refreshes = RefreshEndpoint()
     private val isReachable: MutableStateFlow<Boolean> = MutableStateFlow(false)
     private val clients: MutableList<SupabaseClient> = mutableListOf()
 
@@ -84,16 +79,16 @@ class SessionAboutToExpireTest {
         SessionAutoRefresh(auth, Clock.System).follow(
             flow {
                 emit(true)
-                attempts.first { it >= 2 }
+                refreshes.attempts.first { it >= 2 }
                 emit(false)
-                inFlight.first { it == 0 }
-                val attemptsOnReturn: Int = attempts.value
+                refreshes.inFlight.first { it == 0 }
+                val attemptsOnReturn: Int = refreshes.attempts.value
                 emit(true)
-                attempts.first { it >= attemptsOnReturn + 2 }
+                refreshes.attempts.first { it >= attemptsOnReturn + 2 }
             },
         )
 
-        assertEquals(1, mostInFlight.value)
+        assertEquals(1, refreshes.mostInFlight.value)
     }
 
     @Test
@@ -101,10 +96,10 @@ class SessionAboutToExpireTest {
         val auth: Auth = authWithStored(aboutToExpire) { awaitCancellation() }
 
         SessionAutoRefresh(auth, Clock.System).follow(flowOf(true, true))
-        attempts.first { it >= 1 }
+        refreshes.attempts.first { it >= 1 }
         outlastSeveralRetries()
 
-        assertEquals(1, attempts.value)
+        assertEquals(1, refreshes.attempts.value)
     }
 
     @Test
@@ -125,7 +120,7 @@ class SessionAboutToExpireTest {
         val signedInUsers: List<String?> = backgroundScope.recordSignedInUsers(auth)
 
         backgroundScope.launch { SessionAutoRefresh(auth, Clock.System).follow(emptyFlow()) }
-        attempts.first { it >= 1 }
+        refreshes.attempts.first { it >= 1 }
 
         assertEquals(emptyList(), signedInUsers)
     }
@@ -179,14 +174,14 @@ class SessionAboutToExpireTest {
         SessionAutoRefresh(auth, Clock.System).follow(
             flow {
                 emit(true)
-                attempts.first { it >= 2 }
+                refreshes.attempts.first { it >= 2 }
                 emit(false)
             },
         )
-        inFlight.first { it == 0 }
-        val attemptsOnLeaving: Int = attempts.value
+        refreshes.inFlight.first { it == 0 }
+        val attemptsOnLeaving: Int = refreshes.attempts.value
         outlastSeveralRetries()
-        return attempts.value - attemptsOnLeaving
+        return refreshes.attempts.value - attemptsOnLeaving
     }
 
     private suspend fun retrying(): Auth {
@@ -194,7 +189,7 @@ class SessionAboutToExpireTest {
             if (isReachable.value) respond(sessionJson(USER), headers = JSON) else offline(attempt)
         }
         SessionAutoRefresh(auth, Clock.System).follow(emptyFlow())
-        attempts.first { it >= 2 }
+        refreshes.attempts.first { it >= 2 }
         return auth
     }
 
@@ -205,7 +200,16 @@ class SessionAboutToExpireTest {
             supabaseUrl = "https://project.supabase.co",
             supabaseKey = "test-anon-key",
         ) {
-            httpEngine = MockEngine { request -> if (request.isRefresh()) refresh(answer) else accept(request) }
+            httpEngine = MockEngine { request ->
+                if (request.isRefresh()) {
+                    refreshes.reply(
+                        this,
+                        answer,
+                    )
+                } else {
+                    accept(request)
+                }
+            }
             httpConfig { install(keepSessionOnRefusedRefresh(Clock.System)) }
             install(Auth) {
                 sessionManager = MemorySessionManager()
@@ -222,23 +226,10 @@ class SessionAboutToExpireTest {
         return client.auth
     }
 
-    private suspend fun MockRequestHandleScope.refresh(answer: RefreshAnswer): HttpResponseData {
-        inFlight.update { it + 1 }
-        mostInFlight.update { maxOf(it, inFlight.value) }
-        attempts.update { it + 1 }
-        return try {
-            answer(attempts.value)
-        } finally {
-            inFlight.update { it - 1 }
-        }
-    }
-
     private fun MockRequestHandleScope.accept(request: HttpRequestData): HttpResponseData {
         val body: String = if (request.url.encodedPath.endsWith("/token")) sessionJson(OTHER_USER) else "{}"
         return respond(body, headers = JSON)
     }
-
-    private fun HttpRequestData.isRefresh(): Boolean = url.parameters["grant_type"] == "refresh_token"
 
     private companion object {
 

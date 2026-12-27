@@ -36,7 +36,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -49,7 +48,7 @@ class KeepSessionOnRefusedRefreshTest {
 
     private val requests: AtomicInteger = AtomicInteger(0)
     private val clients: MutableList<SupabaseClient> = CopyOnWriteArrayList()
-    private val clock = MovableClock()
+    private val clock = MovableClock(Instant.parse("2026-08-14T12:00:00Z"))
 
     @After
     fun stopRetrying() {
@@ -228,18 +227,6 @@ class KeepSessionOnRefusedRefreshTest {
         user = UserInfo(id = USER.userId, aud = "authenticated", email = USER.email),
         expiresAt = Clock.System.now() - 1.hours,
     )
-
-    private class MovableClock : Clock {
-
-        @Volatile
-        private var now: Instant = Instant.parse("2026-08-14T12:00:00Z")
-
-        fun moveBy(duration: Duration) {
-            now += duration
-        }
-
-        override fun now(): Instant = now
-    }
 
     private companion object {
 
