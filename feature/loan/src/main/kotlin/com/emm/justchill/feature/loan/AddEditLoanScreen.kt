@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,6 +38,7 @@ import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.atoms.UnderlineTextField
 import com.emm.justchill.core.ui.atoms.rewrittenTo
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewRedmi15C
 import com.emm.justchill.core.ui.sheets.AmountInputSheet
 import com.emm.justchill.core.ui.sheets.DatePickerSheet
@@ -61,16 +61,14 @@ fun AddEditLoanScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val currentOnBack by rememberUpdatedState(onBack)
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect ->
-            when (effect) {
-                AddEditLoanEffect.NavigateBack -> currentOnBack()
+    EffectsWhenResumed(vm.effect) { effect ->
+        when (effect) {
+            AddEditLoanEffect.NavigateBack -> currentOnBack()
 
-                is AddEditLoanEffect.ShowError -> snackbarHostState.showEmmSnackbar(
-                    message = effect.message,
-                    tone = EmmSnackbarTone.Error,
-                )
-            }
+            is AddEditLoanEffect.ShowError -> snackbarHostState.showEmmSnackbar(
+                message = effect.message,
+                tone = EmmSnackbarTone.Error,
+            )
         }
     }
 

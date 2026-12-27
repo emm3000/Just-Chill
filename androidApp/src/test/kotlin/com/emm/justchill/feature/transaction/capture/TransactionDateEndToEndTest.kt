@@ -21,6 +21,7 @@ import com.emm.justchill.core.domain.transaction.GetTopUsedCategoryIdsUseCase
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
+import com.emm.justchill.core.inMemorySqliteDriver
 import com.emm.justchill.core.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.every
@@ -87,7 +88,7 @@ class TransactionDateEndToEndTest {
 
     @Before
     fun setUp() {
-        driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        driver = inMemorySqliteDriver()
         JustChillDatabase.Schema.create(driver)
         db = JustChillDatabase(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)

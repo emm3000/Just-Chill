@@ -131,10 +131,6 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
                     onFirstLaunchSeen = { appPrefs.firstLaunchSeen = true },
                 )
             }
-            val transitions: ScreenTransitions = remember {
-                ScreenTransitions(tabKeys = TAB_ROUTES.map { tab -> resolveEntry(tab).contentKey }.toSet())
-            }
-
             NavDisplay(
                 entries = rememberTabEntries(tabStacks, resolveEntry),
                 modifier = Modifier
@@ -142,9 +138,9 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
                     .background(colors.bg)
                     .padding(padding)
                     .consumeWindowInsets(padding),
-                transitionSpec = transitions.forward,
-                popTransitionSpec = transitions.backward,
-                predictivePopTransitionSpec = transitions.predictiveBack,
+                transitionSpec = ScreenTransitions.forward,
+                popTransitionSpec = ScreenTransitions.backward,
+                predictivePopTransitionSpec = ScreenTransitions.predictiveBack,
                 onBack = hostNav::pop,
             )
         }

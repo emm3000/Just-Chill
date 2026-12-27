@@ -2,6 +2,10 @@ plugins {
     id("justchill.android.compose")
 }
 
+android {
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
 composeCompiler {
     stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_stability.conf"))
 }
@@ -14,4 +18,7 @@ dependencies {
     api(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.material.icons.extended)
+    debugImplementation(libs.androidx.ui.test.manifest)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
 }

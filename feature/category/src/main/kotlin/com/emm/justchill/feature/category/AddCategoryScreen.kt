@@ -53,6 +53,7 @@ import com.emm.justchill.core.ui.atoms.Eyebrow
 import com.emm.justchill.core.ui.atoms.JcTopBar
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -79,19 +80,17 @@ fun AddCategoryScreen(
         onBack()
     }
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect ->
-            when (effect) {
-                is AddCategoryEffect.CategorySaved -> {
-                    keyboard?.hide()
-                    currentOnCategorySave(effect.created)
-                }
-
-                is AddCategoryEffect.ShowError -> snackbarHostState.showEmmSnackbar(
-                    message = effect.message,
-                    tone = EmmSnackbarTone.Error,
-                )
+    EffectsWhenResumed(vm.effect) { effect ->
+        when (effect) {
+            is AddCategoryEffect.CategorySaved -> {
+                keyboard?.hide()
+                currentOnCategorySave(effect.created)
             }
+
+            is AddCategoryEffect.ShowError -> snackbarHostState.showEmmSnackbar(
+                message = effect.message,
+                tone = EmmSnackbarTone.Error,
+            )
         }
     }
 

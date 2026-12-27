@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +54,7 @@ import com.emm.justchill.core.ui.atoms.OutlinedCta
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.atoms.UnderlineTextField
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -80,29 +80,27 @@ fun AuthScreen(
 
     BackHandler(enabled = state is AuthUiState.CheckEmail) { vm.onIntent(AuthIntent.Back) }
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect ->
-            when (effect) {
-                AuthEffect.NavigateBack -> currentOnBack()
+    EffectsWhenResumed(vm.effect) { effect ->
+        when (effect) {
+            AuthEffect.NavigateBack -> currentOnBack()
 
-                AuthEffect.OpenEmailApp -> currentOnOpenEmailApp()
+            AuthEffect.OpenEmailApp -> currentOnOpenEmailApp()
 
-                is AuthEffect.ShowError -> snackbarHostState.showEmmSnackbar(
-                    message = effect.error.toUserMessage(),
-                    tone = EmmSnackbarTone.Error,
-                )
+            is AuthEffect.ShowError -> snackbarHostState.showEmmSnackbar(
+                message = effect.error.toUserMessage(),
+                tone = EmmSnackbarTone.Error,
+            )
 
-                is AuthEffect.Notify -> snackbarHostState.showEmmSnackbar(
-                    message = effect.message.text,
-                    tone = when (effect.message) {
-                        AuthMessage.GoogleAccountUnavailable,
-                        AuthMessage.GoogleSignInFailed,
-                        -> EmmSnackbarTone.Error
+            is AuthEffect.Notify -> snackbarHostState.showEmmSnackbar(
+                message = effect.message.text,
+                tone = when (effect.message) {
+                    AuthMessage.GoogleAccountUnavailable,
+                    AuthMessage.GoogleSignInFailed,
+                    -> EmmSnackbarTone.Error
 
-                        AuthMessage.ConfirmationLinkResent -> EmmSnackbarTone.Success
-                    },
-                )
-            }
+                    AuthMessage.ConfirmationLinkResent -> EmmSnackbarTone.Success
+                },
+            )
         }
     }
 

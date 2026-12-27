@@ -18,16 +18,29 @@ private const val SLIDE_WIDTH_DIVISOR: Int = 8
 
 private typealias SceneChange = AnimatedContentTransitionScope<Scene<NavKey>>
 
-internal class ScreenTransitions(private val tabKeys: Set<Any>) {
+internal enum class ScreenTransition(val transform: () -> ContentTransform) {
+    TabChange(::tabChange),
+    Push(::push),
+    Back(::back),
+}
 
-    val forward: SceneChange.() -> ContentTransform = { if (isBetweenTabs()) tabChange() else push() }
+internal object ScreenTransitions {
 
-    val backward: SceneChange.() -> ContentTransform = { if (isBetweenTabs()) tabChange() else back() }
+    val forward: SceneChange.() -> ContentTransform = { forwardFrom(initialState, targetState).transform() }
+
+    val backward: SceneChange.() -> ContentTransform = { backwardFrom(initialState, targetState).transform() }
 
     val predictiveBack: SceneChange.(Int) -> ContentTransform = { backward() }
-
-    private fun SceneChange.isBetweenTabs(): Boolean = initialState.key in tabKeys && targetState.key in tabKeys
 }
+
+internal fun forwardFrom(left: Scene<NavKey>, shown: Scene<NavKey>): ScreenTransition =
+    if (isTabChange(left, shown)) ScreenTransition.TabChange else ScreenTransition.Push
+
+internal fun backwardFrom(left: Scene<NavKey>, shown: Scene<NavKey>): ScreenTransition =
+    if (isTabChange(left, shown)) ScreenTransition.TabChange else ScreenTransition.Back
+
+private fun isTabChange(left: Scene<NavKey>, shown: Scene<NavKey>): Boolean =
+    left.tabPlace.isRoot && left.tabPlace.tab != shown.tabPlace.tab
 
 private fun tabChange(): ContentTransform =
     fadeIn(tween(TAB_CHANGE_MILLIS)) togetherWith fadeOut(tween(TAB_CHANGE_MILLIS))

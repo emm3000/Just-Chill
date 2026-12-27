@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import org.koin.compose.viewmodel.koinViewModel
@@ -124,13 +125,11 @@ private fun LoanDetailEntry(
     val currentShowError by rememberUpdatedState(onShowError)
     val currentLoanDelete by rememberUpdatedState(onLoanDelete)
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect ->
-            when (effect) {
-                is LoanDetailEffect.ShowError -> currentShowError(effect.message)
-                LoanDetailEffect.NavigateToEditLoan -> currentNavigateToEditLoan()
-                LoanDetailEffect.LoanDeleted -> currentLoanDelete()
-            }
+    EffectsWhenResumed(vm.effect) { effect ->
+        when (effect) {
+            is LoanDetailEffect.ShowError -> currentShowError(effect.message)
+            LoanDetailEffect.NavigateToEditLoan -> currentNavigateToEditLoan()
+            LoanDetailEffect.LoanDeleted -> currentLoanDelete()
         }
     }
 
