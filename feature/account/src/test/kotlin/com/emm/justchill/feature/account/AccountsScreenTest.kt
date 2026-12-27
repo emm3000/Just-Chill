@@ -12,8 +12,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.account.AccountType
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.datetime.Month
@@ -41,6 +45,18 @@ class AccountsScreenTest {
     private val emptyLedger: AccountsUiState =
         AccountsUiState(month = december, isLoaded = true, loans = LoansTotalUi(isLoaded = true))
     private val failedPage: AccountsUiState = AccountsUiState(month = december, hasReadFailed = true)
+    private val loadedPage: AccountsUiState = AccountsUiState(
+        month = december,
+        isLoaded = true,
+        accounts = listOf(
+            AccountMonthUi(
+                account = Account(accountId = AccountId("acc-1"), name = "BCP", type = AccountType.Bank),
+                movementCount = 0,
+                net = "S/ 0.00",
+                netIsPositive = false,
+            ),
+        ),
+    )
     private var loanVisits: Int = 0
 
     @Test
@@ -156,6 +172,20 @@ class AccountsScreenTest {
         listOf("Aún sin cuentas", "Crear cuenta", "Nadie te debe").forEach { claim: String ->
             composeRule.onNodeWithText(claim).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `a loaded month scopes each account to this month`() {
+        render(loadedPage)
+
+        composeRule.onNodeWithContentDescription("BCP, Sin movimientos, Neto este mes S/ 0.00").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a month kept after a failed read is named on each account`() {
+        render(loadedPage.copy(hasReadFailed = true))
+
+        composeRule.onNodeWithContentDescription("BCP, Sin movimientos, Neto de diciembre S/ 0.00").assertIsDisplayed()
     }
 
     @Test

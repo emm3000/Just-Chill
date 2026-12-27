@@ -57,6 +57,7 @@ fun AccountsScreen(
                 items(state.accounts, key = { it.id }) { row: AccountMonthUi ->
                     AccountRow(
                         row = row,
+                        keptMonth = state.month.takeIf { state.hasReadFailed },
                         onEdit = { onIntent(AccountsIntent.OnEditClick(row.account)) },
                         onDelete = { onIntent(AccountsIntent.OnDeleteClick(row.account)) },
                     )

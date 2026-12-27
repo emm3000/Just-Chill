@@ -17,8 +17,10 @@ import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.presentation.format.formatIncome
 import com.emm.justchill.core.ui.theme.EmmTheme
+import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -70,6 +72,12 @@ class AccountRowTest {
         composeRule.runOnIdle { assertEquals(1, edits) }
     }
 
+    @Test
+    fun `the caption names a month kept after a failed read`() {
+        assertEquals("en sept", accountNetCaption(YearMonth(2026, Month.SEPTEMBER)))
+        assertEquals("este mes", accountNetCaption(null))
+    }
+
     private fun render(accountName: String, onEdit: () -> Unit = {}) {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f)) {
@@ -86,6 +94,7 @@ class AccountRowTest {
                                 net = sevenDigits,
                                 netIsPositive = true,
                             ),
+                            keptMonth = null,
                             onEdit = onEdit,
                             onDelete = {},
                         )
