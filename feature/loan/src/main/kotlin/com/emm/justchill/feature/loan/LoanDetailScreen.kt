@@ -2,7 +2,6 @@ package com.emm.justchill.feature.loan
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,10 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Handshake
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.ui.atoms.BackBtn
@@ -95,10 +92,6 @@ fun LoanDetailScreen(
                 interaction = if (summary.isSettled) CtaInteraction.Disabled else CtaInteraction.Enabled,
                 onClick = { onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick) },
             )
-        } else {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = colors.textTertiary)
-            }
         }
     }
 
@@ -227,7 +220,7 @@ private fun LoanDetailScreenSettledPreview() {
 @Preview
 @PreviewRedmi15C
 @Composable
-private fun LoanDetailScreenLoadingPreview() {
+private fun LoanDetailScreenUnreadPreview() {
     EmmTheme {
         LoanDetailScreen(
             state = LoanDetailUiState(),

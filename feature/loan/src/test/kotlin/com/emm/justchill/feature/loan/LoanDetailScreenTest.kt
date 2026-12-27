@@ -1,7 +1,9 @@
 package com.emm.justchill.feature.loan
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -88,7 +90,7 @@ class LoanDetailScreenTest {
             .assertIsNotEnabled()
     }
 
-    private fun renderLoanDetail(summary: LoanSummaryUi) {
+    private fun renderLoanDetail(summary: LoanSummaryUi?) {
         composeRule.setContent {
             EmmTheme {
                 LoanDetailScreen(
@@ -98,5 +100,13 @@ class LoanDetailScreenTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `an unread loan never spins`() {
+        renderLoanDetail(summary = null)
+
+        composeRule.onNodeWithContentDescription("Volver").assertHasClickAction()
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
     }
 }

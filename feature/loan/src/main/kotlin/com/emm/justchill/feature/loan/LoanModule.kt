@@ -10,7 +10,8 @@ val loanModule: Module = module {
 
     viewModel { parameters ->
         PersonLoansViewModel(
-            personKey = parameters.get(),
+            personKey = parameters[0],
+            personName = parameters[1],
             loanRepository = get(),
         )
     }

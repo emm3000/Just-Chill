@@ -11,13 +11,16 @@ class LoansViewModel(loanRepository: LoanRepository) :
 
     init {
         loanRepository.balancesByPerson()
-            .onEach { balances -> updateState { copy(people = balances.toUi()) } }
+            .onEach { balances -> updateState { copy(isLoaded = true, people = balances.toUi()) } }
             .launchSafeIn(onError = { e -> LoansEffect.ShowError(e.toUserMessage()) })
     }
 
     override fun onIntent(intent: LoansIntent) {
         when (intent) {
-            is LoansIntent.OnPersonClick -> sendEffect(LoansEffect.NavigateToPerson(intent.personKey))
+            is LoansIntent.OnPersonClick -> {
+                sendEffect(LoansEffect.NavigateToPerson(intent.personKey, intent.personName))
+            }
+
             LoansIntent.OnAddLoanClick -> sendEffect(LoansEffect.NavigateToAddLoan)
         }
     }

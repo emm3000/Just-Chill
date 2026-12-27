@@ -127,6 +127,7 @@ class CategoryRowsTest {
                 EmmTheme {
                     CategoriesScreen(
                         state = CategoriesUiState(
+                            isLoaded = true,
                             categories = listOf(category),
                             txCountByCategory = mapOf(category.categoryId to movementCount),
                             uncategorizedSpendCount = 3,

@@ -47,26 +47,25 @@ fun AccountsScreen(
     ) {
         item { AccountsHeader(state = state, addAccount = addAccount) }
 
-        if (state.accounts.isEmpty()) {
-            item { AccountsEmptyState(onCreate = addAccount) }
-        } else {
-            item { SectionHeader(title = "Por cuenta", modifier = Modifier.padding(top = spacing.s6)) }
-            items(state.accounts, key = { it.id }) { row: AccountMonthUi ->
-                AccountRow(
-                    row = row,
-                    onEdit = { onIntent(AccountsIntent.OnEditClick(row.account)) },
-                    onDelete = { onIntent(AccountsIntent.OnDeleteClick(row.account)) },
-                )
+        when {
+            !state.isLoaded -> Unit
+
+            state.accounts.isEmpty() -> item { AccountsEmptyState(onCreate = addAccount) }
+
+            else -> {
+                item { SectionHeader(title = "Por cuenta", modifier = Modifier.padding(top = spacing.s6)) }
+                items(state.accounts, key = { it.id }) { row: AccountMonthUi ->
+                    AccountRow(
+                        row = row,
+                        onEdit = { onIntent(AccountsIntent.OnEditClick(row.account)) },
+                        onDelete = { onIntent(AccountsIntent.OnDeleteClick(row.account)) },
+                    )
+                }
             }
         }
 
         item {
-            LoansSection(
-                totalOwed = state.loansTotalOwed,
-                totalOwedIsPositive = state.loansTotalOwedIsPositive,
-                people = state.loansPeople,
-                onClick = navigateToLoans,
-            )
+            LoansSection(loans = state.loans, onClick = navigateToLoans)
         }
     }
 
@@ -118,14 +117,18 @@ private fun AccountsScreenPreview() {
         AccountsScreen(
             state = AccountsUiState(
                 month = previewMonth,
+                isLoaded = true,
                 accounts = previewAccounts,
                 monthSpent = "S/ 193.45",
                 monthIncome = "S/ 1,240.00",
                 monthNet = "+S/ 1,046.55",
                 monthNetIsPositive = true,
-                loansTotalOwed = "+S/ 500.00",
-                loansTotalOwedIsPositive = true,
-                loansPeople = listOf("Carlos"),
+                loans = LoansTotalUi(
+                    isLoaded = true,
+                    totalOwed = "+S/ 500.00",
+                    totalOwedIsPositive = true,
+                    people = listOf("Carlos"),
+                ),
             ),
             onIntent = {},
             addAccount = {},
@@ -140,7 +143,12 @@ private fun AccountsScreenPreview() {
 private fun AccountsScreenZeroTotalsPreview() {
     EmmTheme {
         AccountsScreen(
-            state = AccountsUiState(month = previewMonth, accounts = previewAccounts),
+            state = AccountsUiState(
+                month = previewMonth,
+                isLoaded = true,
+                accounts = previewAccounts,
+                loans = LoansTotalUi(isLoaded = true),
+            ),
             onIntent = {},
             addAccount = {},
             navigateToLoans = {},
@@ -154,7 +162,7 @@ private fun AccountsScreenZeroTotalsPreview() {
 private fun AccountsScreenEmptyPreview() {
     EmmTheme {
         AccountsScreen(
-            state = AccountsUiState(month = previewMonth),
+            state = AccountsUiState(month = previewMonth, isLoaded = true, loans = LoansTotalUi(isLoaded = true)),
             onIntent = {},
             addAccount = {},
             navigateToLoans = {},

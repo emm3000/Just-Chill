@@ -3,11 +3,15 @@ package com.emm.justchill.feature.account
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.shared.YearMonth
@@ -28,11 +32,14 @@ class AccountsScreenTest {
     private val december: YearMonth = YearMonth(2026, Month.DECEMBER)
     private val decemberFigures: AccountsUiState = AccountsUiState(
         month = december,
+        isLoaded = true,
         monthSpent = "S/ 1,284.50",
         monthIncome = "S/ 3,200.00",
         monthNet = "+S/ 1,915.50",
         monthNetIsPositive = true,
     )
+    private val emptyLedger: AccountsUiState =
+        AccountsUiState(month = december, isLoaded = true, loans = LoansTotalUi(isLoaded = true))
     private var loanVisits: Int = 0
 
     @Test
@@ -58,7 +65,7 @@ class AccountsScreenTest {
 
     @Test
     fun `an empty ledger still leads to the loans`() {
-        render(AccountsUiState(month = december))
+        render(emptyLedger)
 
         composeRule.onNode(hasText("Te deben") and hasClickAction())
             .assert(
@@ -82,5 +89,73 @@ class AccountsScreenTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `an unread page keeps its title`() {
+        render(AccountsUiState(month = december))
+
+        composeRule.onNodeWithText("Cuentas").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an unread page still offers a new account`() {
+        render(AccountsUiState(month = december))
+
+        composeRule.onNodeWithText("Nueva").assertIsDisplayed().assertHasClickAction()
+    }
+
+    @Test
+    fun `an unread page still leads to the loans`() {
+        render(AccountsUiState(month = december))
+
+        composeRule.onNode(hasText("Te deben") and hasClickAction()).assertIsDisplayed().performClick()
+
+        composeRule.runOnIdle { assertEquals(1, loanVisits) }
+    }
+
+    @Test
+    fun `an unread page claims nothing about the ledger`() {
+        render(AccountsUiState(month = december))
+
+        composeRule.onNodeWithText("Cuentas").assertIsDisplayed()
+        val claims: List<String> = listOf(
+            "Aún sin cuentas",
+            "Crear cuenta",
+            "Nadie te debe",
+            "Gastado",
+            "Neto de",
+            "S/",
+        )
+        claims.forEach { claim: String ->
+            composeRule.onAllNodesWithText(claim, substring = true).assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun `a ledger read as empty says so`() {
+        render(emptyLedger)
+
+        listOf("Aún sin cuentas", "Crear cuenta", "Nadie te debe").forEach { claim: String ->
+            composeRule.onNodeWithText(claim).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `loans that were not read claim nothing beside a loaded month`() {
+        render(emptyLedger.copy(loans = LoansTotalUi()))
+
+        composeRule.onNodeWithText("Te deben").assertIsDisplayed()
+        composeRule.onNodeWithText("Aún sin cuentas").assertIsDisplayed()
+        composeRule.onNodeWithText("Nadie te debe").assertDoesNotExist()
+    }
+
+    @Test
+    fun `loans that were read are shown beside an unread month`() {
+        val oneDebtor: LoansTotalUi = LoansTotalUi(isLoaded = true, totalOwed = "+S/ 500.00", people = listOf("Carlos"))
+        render(AccountsUiState(month = december, loans = oneDebtor))
+
+        composeRule.onNodeWithText("Te deben").assertTextEquals("Te deben", "+S/ 500.00", "1 persona · Carlos")
+        composeRule.onNodeWithText("Aún sin cuentas").assertDoesNotExist()
     }
 }

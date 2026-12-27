@@ -23,7 +23,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
     entry<LoansRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         LoansEntry(
-            onNavigateToPerson = { personKey -> nav.push(PersonLoansRoute(personKey)) },
+            onNavigateToPerson = { personKey, personName -> nav.push(PersonLoansRoute(personKey, personName)) },
             onNavigateToAddLoan = { nav.push(AddEditLoanRoute()) },
             onShowError = showError,
             onBack = { nav.pop() },
@@ -34,6 +34,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         PersonLoansEntry(
             personKey = key.personKey,
+            personName = key.personName,
             onNavigateToLoanDetail = { loanId -> nav.push(LoanDetailRoute(loanId)) },
             onShowError = showError,
             onBack = { nav.pop() },
@@ -63,7 +64,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
 
 @Composable
 private fun LoansEntry(
-    onNavigateToPerson: (String) -> Unit,
+    onNavigateToPerson: (String, String) -> Unit,
     onNavigateToAddLoan: () -> Unit,
     onShowError: (String) -> Unit,
     onBack: () -> Unit,
@@ -77,7 +78,7 @@ private fun LoansEntry(
     LaunchedEffect(vm) {
         vm.effect.collect { effect ->
             when (effect) {
-                is LoansEffect.NavigateToPerson -> currentNavigateToPerson(effect.personKey)
+                is LoansEffect.NavigateToPerson -> currentNavigateToPerson(effect.personKey, effect.personName)
                 LoansEffect.NavigateToAddLoan -> currentNavigateToAddLoan()
                 is LoansEffect.ShowError -> currentShowError(effect.message)
             }
@@ -90,11 +91,12 @@ private fun LoansEntry(
 @Composable
 private fun PersonLoansEntry(
     personKey: String,
+    personName: String,
     onNavigateToLoanDetail: (String) -> Unit,
     onShowError: (String) -> Unit,
     onBack: () -> Unit,
 ) {
-    val vm: PersonLoansViewModel = koinViewModel { parametersOf(personKey) }
+    val vm: PersonLoansViewModel = koinViewModel { parametersOf(personKey, personName) }
     val state by vm.state.collectAsStateWithLifecycle()
     val currentNavigateToLoanDetail by rememberUpdatedState(onNavigateToLoanDetail)
     val currentShowError by rememberUpdatedState(onShowError)

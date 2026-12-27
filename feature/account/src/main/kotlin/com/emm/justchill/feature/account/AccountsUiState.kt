@@ -9,6 +9,7 @@ import com.emm.justchill.core.presentation.mvi.UiState
 
 data class AccountsUiState(
     val month: YearMonth,
+    val isLoaded: Boolean = false,
     val accounts: List<AccountMonthUi> = emptyList(),
     val monthSpent: String = formatNeutral(Money.Zero.format()),
     val monthIncome: String = formatNeutral(Money.Zero.format()),
@@ -17,7 +18,5 @@ data class AccountsUiState(
     val pendingEdit: Account? = null,
     val editName: String = "",
     val pendingDelete: Account? = null,
-    val loansTotalOwed: String = formatNeutral(Money.Zero.format()),
-    val loansTotalOwedIsPositive: Boolean = false,
-    val loansPeople: List<String> = emptyList(),
+    val loans: LoansTotalUi = LoansTotalUi(),
 ) : UiState
