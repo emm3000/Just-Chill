@@ -61,7 +61,7 @@ class ResultsStartAtTheTopTest {
             categoryRepository = FakeCategoryRepository(FOOD),
             transactionRepository = FakeTransactionRepository(ledger),
             todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))),
-            getCategoryGroups = GetCategoryGroups(grouping = main),
+            getLedgerGroups = GetLedgerGroups(grouping = main),
         )
         composeRule.setContent {
             EmmTheme {

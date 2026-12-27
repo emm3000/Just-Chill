@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
@@ -44,6 +45,8 @@ class LedgerViewSurvivalTest {
 
     private val uncategorized: SemanticsMatcher = hasContentDescription("Sin categoría, Gasto −${CURRENCY_PREFIX}10.00")
     private val movement: SemanticsMatcher = hasContentDescription("Menú,", substring = true)
+    private val day: SemanticsMatcher = hasContentDescription("gastaste ${CURRENCY_PREFIX}10.00", substring = true)
+    private val openedDay: SemanticsMatcher = hasText("viernes 14", substring = true, ignoreCase = true) and isHeading()
     private val openedCategory: SemanticsMatcher = hasText("Sin categoría") and isHeading()
 
     @Before
@@ -91,6 +94,45 @@ class LedgerViewSurvivalTest {
 
         composeRule.onNode(openedCategory).assertIsDisplayed()
         composeRule.onNode(movement).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the days survive a visit to another tab`() {
+        chooseTheDays()
+
+        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Movimientos").performClick()
+
+        composeRule.onNodeWithText("Días").assertIsSelected()
+        composeRule.onNode(day).assertExists()
+    }
+
+    @Test
+    fun `the days survive the recreation of the activity`() {
+        chooseTheDays()
+
+        recreate()
+
+        composeRule.onNodeWithText("Días").assertIsSelected()
+        composeRule.onNode(day).assertExists()
+    }
+
+    @Test
+    fun `an opened day survives the recreation of the activity`() {
+        chooseTheDays()
+        composeRule.onNode(day).performScrollTo().performClick()
+
+        recreate()
+
+        composeRule.onNode(
+            hasText("viernes 14", substring = true, ignoreCase = true) and isHeading(),
+        ).assertIsDisplayed()
+        composeRule.onNode(movement).assertIsDisplayed()
+    }
+
+    private fun chooseTheDays() {
+        composeRule.onNodeWithText("Días").performClick()
+        waitFor(day)
     }
 
     private fun waitFor(node: SemanticsMatcher) {

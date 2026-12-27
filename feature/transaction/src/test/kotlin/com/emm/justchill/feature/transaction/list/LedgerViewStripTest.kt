@@ -36,7 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 private val PHONE_WIDTH: Dp = 360.dp
-private val TAB_NAMES: List<String> = listOf("Lista", "Categorías")
+private val TAB_NAMES: List<String> = listOf("Lista", "Categorías", "Días")
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

@@ -82,7 +82,7 @@ class SeeTransactionsViewModelTest {
         categoryRepository,
         transactionRepository,
         FakeTodayFlow(today),
-        GetCategoryGroups(grouping = testDispatcher),
+        GetLedgerGroups(grouping = testDispatcher),
     )
 
     private fun tx(

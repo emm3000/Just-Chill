@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -45,7 +47,7 @@ internal fun LedgerViewStrip(selected: LedgerView, onSelect: (LedgerView) -> Uni
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(modifier = modifier.fillMaxWidth().padding(top = spacing.s2)) {
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(spacing.s2),
             modifier = Modifier.padding(horizontal = spacing.s4).selectableGroup(),
         ) {
@@ -104,12 +106,14 @@ private val LedgerView.label: String
     get() = when (this) {
         LedgerView.List -> "Lista"
         LedgerView.Categories -> "Categorías"
+        LedgerView.Days -> "Días"
     }
 
 private val LedgerView.icon: ImageVector
     get() = when (this) {
         LedgerView.List -> Icons.AutoMirrored.Outlined.Notes
         LedgerView.Categories -> Icons.Outlined.Sell
+        LedgerView.Days -> Icons.Outlined.CalendarMonth
     }
 
 @PreviewAtom

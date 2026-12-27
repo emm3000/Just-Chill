@@ -47,8 +47,8 @@ data class SeeTransactionsUiState(
     val days: List<DayGroup> = emptyList(),
     val rowsSubject: RowsSubject? = null,
     val view: LedgerView = LedgerView.List,
-    val categories: List<CategoryGroup>? = null,
-    val openedCategoryKey: CategoryGroupKey? = null,
+    val groups: LedgerGroups? = null,
+    val openedGroupKey: LedgerGroupKey? = null,
     val summary: MonthSummaryUi? = null,
     val movementCount: Long? = null,
     val query: String = "",
@@ -92,11 +92,25 @@ data class SeeTransactionsUiState(
     val shownView: LedgerView
         get() = when (view) {
             LedgerView.List -> LedgerView.List
-            LedgerView.Categories -> if (categories == null) LedgerView.List else LedgerView.Categories
+            LedgerView.Categories, LedgerView.Days -> groups?.view ?: LedgerView.List
         }
 
+    val categories: List<CategoryGroup>?
+        get() = (groups as? LedgerGroups.ByCategory)?.categories
+
+    val calendar: List<CalendarMonth>?
+        get() = (groups as? LedgerGroups.ByDay)?.months
+
     val openedCategory: CategoryGroup?
-        get() = categories?.firstOrNull { group -> group.key == openedCategoryKey }
+        get() = categories?.firstOrNull { group -> group.key == openedGroupKey }
+
+    val openedDay: CalendarDay?
+        get() = calendar?.firstNotNullOfOrNull { month ->
+            month.days.values.firstOrNull { day -> day.key == openedGroupKey }
+        }
+
+    val isGroupOpened: Boolean
+        get() = openedCategory != null || openedDay != null
 
     val hasViewStrip: Boolean
         get() = listDisplayState == ListDisplayState.Content

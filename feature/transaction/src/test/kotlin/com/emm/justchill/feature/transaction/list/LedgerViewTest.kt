@@ -152,7 +152,7 @@ class LedgerViewTest {
     fun `closing a category returns to the categories`() = runTest(dispatcher) {
         val vm: SeeTransactionsViewModel = openFood()
 
-        vm.onIntent(LedgerViewIntent.OnCategoryClosed)
+        vm.onIntent(LedgerViewIntent.OnGroupClosed)
 
         assertNull(vm.state.value.openedCategory)
         assertEquals(LedgerView.Categories, vm.state.value.shownView)
@@ -217,7 +217,7 @@ class LedgerViewTest {
             categoryRepository = FakeCategoryRepository(FOOD, FOOD_INCOME),
             transactionRepository = FakeTransactionRepository(ledger),
             todayFlow = FakeTodayFlow(today),
-            getCategoryGroups = GetCategoryGroups(grouping = dispatcher),
+            getLedgerGroups = GetLedgerGroups(grouping = dispatcher),
         )
         advanceUntilIdle()
         return vm
@@ -232,7 +232,7 @@ class LedgerViewTest {
 
     private fun TestScope.openFood(): SeeTransactionsViewModel {
         val vm: SeeTransactionsViewModel = openCategories()
-        vm.onIntent(LedgerViewIntent.OnCategoryOpened(FOOD_KEY))
+        vm.onIntent(LedgerViewIntent.OnGroupOpened(FOOD_KEY))
         return vm
     }
 

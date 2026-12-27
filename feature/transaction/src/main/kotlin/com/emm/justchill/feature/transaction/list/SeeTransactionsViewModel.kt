@@ -38,7 +38,7 @@ class SeeTransactionsViewModel(
     categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
     todayFlow: TodayFlow,
-    private val getCategoryGroups: GetCategoryGroups,
+    private val getLedgerGroups: GetLedgerGroups,
 ) : MviViewModel<SeeTransactionsUiState, SeeTransactionsIntent, SeeTransactionsEffect>(
     SeeTransactionsUiState(month = YearMonth.of(todayFlow.today())),
 ) {
@@ -150,28 +150,23 @@ class SeeTransactionsViewModel(
                     days = transactions.toDayGroups(todayDate),
                     summary = if (currentFilter.isEmpty) transactions.toMonthSummary() else null,
                 )
-                areCategoriesShown().map { isShown: Boolean ->
-                    if (isShown) slice.copy(categories = getCategoryGroups(transactions, todayDate)) else slice
+                chosenView().map { view: LedgerView ->
+                    slice.copy(groups = getLedgerGroups(transactions, todayDate, view))
                 }
             }
             .catch { emit(ListSlice.emptyFor(subject)) }
     }
 
-    private fun areCategoriesShown(): Flow<Boolean> = state.map { current ->
-        when (current.view) {
-            LedgerView.List -> false
-            LedgerView.Categories -> true
-        }
-    }.distinctUntilChanged()
+    private fun chosenView(): Flow<LedgerView> = state.map { current -> current.view }.distinctUntilChanged()
 
     private fun onLedgerViewIntent(intent: SeeTransactionsIntent.LedgerViewIntent) {
         when (intent) {
             is SeeTransactionsIntent.LedgerViewIntent.OnViewSelected -> updateState { copy(view = intent.view) }
 
-            is SeeTransactionsIntent.LedgerViewIntent.OnCategoryOpened ->
-                updateState { copy(openedCategoryKey = intent.key) }
+            is SeeTransactionsIntent.LedgerViewIntent.OnGroupOpened ->
+                updateState { copy(openedGroupKey = intent.key) }
 
-            SeeTransactionsIntent.LedgerViewIntent.OnCategoryClosed -> updateState { copy(openedCategoryKey = null) }
+            SeeTransactionsIntent.LedgerViewIntent.OnGroupClosed -> updateState { copy(openedGroupKey = null) }
         }
     }
 
@@ -239,7 +234,7 @@ class SeeTransactionsViewModel(
 
     private fun selectMonth(month: YearMonth) {
         selectedMonth.value = month
-        updateState { copy(month = month, openedCategoryKey = null) }
+        updateState { copy(month = month, openedGroupKey = null) }
     }
 
     private fun buildCategoryFilterState(
@@ -289,7 +284,7 @@ internal data class ListSlice(
     val subject: RowsSubject,
     val days: List<DayGroup>,
     val summary: MonthSummaryUi?,
-    val categories: List<CategoryGroup>? = null,
+    val groups: LedgerGroups? = null,
 ) {
     companion object {
         fun emptyFor(subject: RowsSubject): ListSlice = ListSlice(subject = subject, days = emptyList(), summary = null)
@@ -299,13 +294,13 @@ internal data class ListSlice(
 internal fun SeeTransactionsUiState.withListSlice(slice: ListSlice, selectedMonth: YearMonth): SeeTransactionsUiState {
     val isStale: Boolean = slice.subject.month != null && slice.subject.month != selectedMonth
     if (isStale) return this
-    return copy(
+    val next: SeeTransactionsUiState = copy(
         rowsSubject = slice.subject,
         days = slice.days,
         summary = slice.summary,
-        categories = slice.categories,
-        openedCategoryKey = openedCategoryKey?.takeIf { key -> slice.categories.orEmpty().any { it.key == key } },
+        groups = slice.groups,
     )
+    return if (next.isGroupOpened) next else next.copy(openedGroupKey = null)
 }
 
 private fun List<TransactionWithCategory>.toMonthSummary(): MonthSummaryUi {
