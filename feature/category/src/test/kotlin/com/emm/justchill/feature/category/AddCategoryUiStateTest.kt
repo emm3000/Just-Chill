@@ -16,6 +16,18 @@ class AddCategoryUiStateTest {
     }
 
     @Test
+    fun `a long name is cut on the save button`() {
+        val state: AddCategoryUiState = AddCategoryUiState(name = "Cuidado personal, salud y seguros")
+
+        assertEquals("Crear «Cuidado personal, s…»", state.saveLabel)
+    }
+
+    @Test
+    fun `a name that just fits is whole on the save button`() {
+        assertEquals("Crear «Transporte escolares»", AddCategoryUiState(name = "Transporte escolares").saveLabel)
+    }
+
+    @Test
     fun `a blank name previews as a placeholder`() {
         val state: AddCategoryUiState = AddCategoryUiState(name = " ")
 
