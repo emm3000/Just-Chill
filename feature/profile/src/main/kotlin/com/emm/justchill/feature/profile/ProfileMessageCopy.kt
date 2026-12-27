@@ -17,6 +17,8 @@ fun ProfileMessage.toText(): String = when (this) {
 
     ProfileMessage.ExportFailed -> "No pude exportar tu data. Inténtalo de nuevo."
 
+    ProfileMessage.ExportIncomplete -> "El archivo quedó incompleto: no es un respaldo. Exporta de nuevo."
+
     ProfileMessage.CsvExportFailed -> "No pude exportar tus movimientos. Inténtalo de nuevo."
 
     is ProfileMessage.ImportDone -> importDoneText(transactions, recurring, loans, loanPayments)

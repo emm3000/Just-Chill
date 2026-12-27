@@ -1,34 +1,27 @@
 package com.emm.justchill.feature.profile
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 
 internal data class ProfileDestinationActions(val onCategoriesClick: () -> Unit, val onLoansClick: () -> Unit)
 
 @Composable
 internal fun DestinationsSection(categoriesLabel: String, destinations: ProfileDestinationActions) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SectionHeader(text = "Registro")
-        ProfileGroup {
-            ProfileRow(
-                icon = Icons.Outlined.Category,
-                label = "Categorías",
-                meta = categoriesLabel,
-                metaIsPrimary = false,
-                onClick = destinations.onCategoriesClick,
-            )
-            ProfileRow(
-                icon = Icons.Outlined.People,
-                label = "Préstamos",
-                meta = "",
-                metaIsPrimary = false,
-                onClick = destinations.onLoansClick,
-            )
-        }
+    ProfileSection(title = "Registro") {
+        ProfileRow(
+            icon = Icons.Outlined.Category,
+            label = "Categorías",
+            meta = categoriesLabel,
+            isNavigable = true,
+            onClick = destinations.onCategoriesClick,
+        )
+        ProfileRow(
+            icon = Icons.Outlined.People,
+            label = "Préstamos",
+            isNavigable = true,
+            onClick = destinations.onLoansClick,
+        )
     }
 }

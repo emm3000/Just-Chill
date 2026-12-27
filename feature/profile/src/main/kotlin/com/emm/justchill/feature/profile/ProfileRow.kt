@@ -7,10 +7,11 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,12 +24,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.atoms.ChevronTrailing
-import com.emm.justchill.core.ui.atoms.Eyebrow
-import com.emm.justchill.core.ui.atoms.IconTile
-import com.emm.justchill.core.ui.atoms.IconTileSize
+import com.emm.justchill.core.ui.atoms.Hairline
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmType
@@ -36,105 +33,76 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-private val LabelMetaGap: Dp = 2.dp
-
 @Composable
-internal fun SectionHeader(text: String) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    Eyebrow(
-        text = text,
-        modifier = Modifier.padding(
-            start = spacing.s6,
-            end = spacing.s6,
-            top = spacing.s6,
-            bottom = spacing.s1,
-        ),
-    )
-}
-
-@Composable
-internal fun ProfileGroup(content: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        content()
-    }
-}
-
-@Composable
-internal fun ProfileRow(icon: ImageVector, label: String, meta: String, metaIsPrimary: Boolean, onClick: () -> Unit) {
-    ProfileRowWithTrailing(
-        icon = icon,
-        label = label,
-        meta = meta,
-        metaIsPrimary = metaIsPrimary,
-        onClick = onClick,
-        trailing = { ChevronTrailing(enabled = true) },
-    )
-}
-
-@Composable
-internal fun ProfileRowWithTrailing(
+internal fun ProfileRow(
     icon: ImageVector,
     label: String,
-    meta: String,
-    metaIsPrimary: Boolean,
     onClick: (() -> Unit)?,
-    trailing: @Composable () -> Unit,
-    metaColor: Color? = null,
+    meta: String = "",
+    isNavigable: Boolean = false,
     enabled: Boolean = true,
     busy: Boolean = false,
 ) {
     val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-
     val active: Boolean = enabled || busy
-    val press: Modifier = if (onClick != null) {
-        pressableRow(onClick = onClick, enabled = enabled, pressedGround = colors.surface1)
+    val target: Modifier = if (onClick != null) {
+        pressableRow(onClick = onClick, enabled = enabled)
     } else {
         Modifier.semantics(mergeDescendants = true) {}
     }
 
+    Hairline(insetStart = spacing.s4, insetEnd = spacing.s4)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(press)
-            .padding(horizontal = spacing.s6, vertical = spacing.s3),
+            .then(target)
+            .heightIn(min = spacing.s12)
+            .padding(horizontal = spacing.s4, vertical = spacing.s3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.s3),
     ) {
-        IconTile(icon = icon, size = IconTileSize.Lg, enabled = active)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = type.bodyL.copy(fontWeight = FontWeight.W500),
-                color = if (active) colors.textPrimary else colors.textTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (meta.isNotEmpty()) {
-                Spacer(Modifier.height(LabelMetaGap))
-                Text(
-                    text = meta,
-                    style = type.bodyM,
-                    color = if (active) {
-                        metaColor ?: if (metaIsPrimary) colors.textSecondary else colors.textTertiary
-                    } else {
-                        colors.textDisabled
-                    },
-                )
-            }
-        }
-        trailing()
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (active) colors.textSecondary else colors.textTertiary,
+            modifier = Modifier.size(spacing.s5),
+        )
+        RowText(label = label, meta = meta, active = active, modifier = Modifier.weight(1f))
+        if (isNavigable) ChevronTrailing()
     }
 }
 
 @Composable
-private fun pressableRow(onClick: () -> Unit, enabled: Boolean, pressedGround: Color): Modifier {
+private fun RowText(label: String, meta: String, active: Boolean, modifier: Modifier = Modifier) {
+    val colors: EmmColors = LocalEmmColors.current
+    val type: EmmType = LocalEmmType.current
+
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = type.bodyL.copy(fontWeight = FontWeight.W500),
+            color = if (active) colors.textPrimary else colors.textTertiary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (meta.isNotEmpty()) {
+            Text(
+                text = meta,
+                style = type.bodyM,
+                color = if (active) colors.textSecondary else colors.textDisabled,
+            )
+        }
+    }
+}
+
+@Composable
+private fun pressableRow(onClick: () -> Unit, enabled: Boolean): Modifier {
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isPressed: Boolean by interactionSource.collectIsPressedAsState()
-    val bg: Color = if (isPressed) pressedGround else Color.Transparent
+    val ground: Color = if (isPressed) LocalEmmColors.current.surface1 else Color.Transparent
     return Modifier
-        .background(bg)
+        .background(ground)
         .clickable(
             interactionSource = interactionSource,
             indication = null,

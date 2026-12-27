@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
@@ -126,7 +127,7 @@ class HiddenTabTest {
     }
 
     private fun askForAnExport() {
-        composeRule.onNodeWithText("Exportar mi data").performClick()
+        composeRule.onNodeWithText("Exportar mi data").performScrollTo().performClick()
         composeRule.onNodeWithText("Respaldo completo").performClick()
         composeRule.waitForIdle()
     }

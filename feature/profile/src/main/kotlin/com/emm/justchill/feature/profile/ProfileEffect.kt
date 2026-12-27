@@ -24,6 +24,7 @@ sealed interface ProfileMessage {
     data object AccountDeleted : ProfileMessage
     data object ExportDone : ProfileMessage
     data object ExportFailed : ProfileMessage
+    data object ExportIncomplete : ProfileMessage
     data object CsvExportFailed : ProfileMessage
     data class ImportDone(val transactions: Int, val recurring: Int, val loans: Int, val loanPayments: Int) :
         ProfileMessage

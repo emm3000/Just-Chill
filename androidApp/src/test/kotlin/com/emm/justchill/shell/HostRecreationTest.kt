@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import org.junit.Rule
@@ -82,7 +83,7 @@ class HostRecreationTest {
         documentPicker.files.hold(file, text = "")
         showTheApp()
         composeRule.tab("Más").performClick()
-        composeRule.onNodeWithText("Exportar mi data").performClick()
+        composeRule.onNodeWithText("Exportar mi data").performScrollTo().performClick()
         composeRule.onNodeWithText("Respaldo completo").performClick()
         composeRule.waitForIdle()
         backupRepository.finishExport("{\"from\":\"phone\"}")
@@ -98,7 +99,7 @@ class HostRecreationTest {
     private fun openTheImportPicker() {
         showTheApp()
         composeRule.tab("Más").performClick()
-        composeRule.onNodeWithText("Importar respaldo").performClick()
+        composeRule.onNodeWithText("Importar respaldo").performScrollTo().performClick()
         composeRule.onNodeWithText("Reemplazar").performClick()
         composeRule.waitForIdle()
     }

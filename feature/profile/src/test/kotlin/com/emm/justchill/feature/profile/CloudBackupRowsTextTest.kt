@@ -34,15 +34,6 @@ class CloudBackupRowsTextTest {
     }
 
     @Test
-    fun `the last-backup row asks to sign in only once the session is known to be gone`() {
-        assertEquals("Cargando…", ProfileUiState(session = SessionUiState.Initializing).lastBackupMeta)
-        assertEquals(
-            "Inicia sesión para respaldar en la nube",
-            ProfileUiState(session = SessionUiState.SignedOut).lastBackupMeta,
-        )
-    }
-
-    @Test
     fun `the verify row says it is running only while a verification is in flight`() {
         assertEquals("Revisa que el último se pueda restaurar", signedInProfile.verifyBackupMeta)
         assertFalse(signedInProfile.isVerifyingBackup)

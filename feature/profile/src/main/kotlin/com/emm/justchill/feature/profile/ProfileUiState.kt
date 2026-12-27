@@ -109,8 +109,15 @@ data class ProfileUiState(
     val showsSignInRow: Boolean
         get() = isCloudBackupAvailable && session == SessionUiState.SignedOut
 
-    val lastBackupMeta: String
-        get() = if (isBackupRowLoading) "Cargando…" else backupRow.toMetaText()
+    val backupSentence: String
+        get() = when {
+            !isCloudBackupAvailable -> LOCAL_ONLY_SENTENCE
+            isBackupRowLoading -> BACKUP_LOADING_SENTENCE
+            else -> backupRow.toSentence()
+        }
+
+    val backupSeverity: BackupRowSeverity
+        get() = if (isCloudBackupAvailable) backupRow.severity() else BackupRowSeverity.Normal
 
     private val isBackupRowLoading: Boolean
         get() = when (session) {

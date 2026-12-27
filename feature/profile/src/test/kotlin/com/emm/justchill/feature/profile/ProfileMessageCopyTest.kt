@@ -16,6 +16,14 @@ class ProfileMessageCopyTest {
     }
 
     @Test
+    fun `an export cut halfway says the file is not a backup`() {
+        assertEquals(
+            "El archivo quedó incompleto: no es un respaldo. Exporta de nuevo.",
+            ProfileMessage.ExportIncomplete.toText(),
+        )
+    }
+
+    @Test
     fun `a failed csv export names the movements and asks to retry`() {
         assertEquals("No pude exportar tus movimientos. Inténtalo de nuevo.", ProfileMessage.CsvExportFailed.toText())
     }

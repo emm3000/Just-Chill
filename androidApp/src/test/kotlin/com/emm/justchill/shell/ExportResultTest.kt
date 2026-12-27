@@ -24,7 +24,10 @@ class ExportResultTest {
             document = document,
             pending = pending,
             io = io,
-            write = { target, _ -> written.add(target) },
+            write = { target, _ ->
+                written += target
+                ExportWrite.Saved
+            },
             notify = { message, tone -> notified += message to tone },
         )
     }
@@ -48,7 +51,10 @@ class ExportResultTest {
                 document = "export-document",
                 pending = PendingExport(json = "{}", onResult = { resultThreads += Thread.currentThread().name }),
                 io = io,
-                write = { _, _ -> writeThreads.add(Thread.currentThread().name) },
+                write = { _, _ ->
+                    writeThreads += Thread.currentThread().name
+                    ExportWrite.Saved
+                },
                 notify = { _, _ -> },
             )
         }
@@ -72,7 +78,7 @@ class ExportResultTest {
                     write = { _, _ ->
                         writeStarted.complete(Unit)
                         writeReleased.await()
-                        true
+                        ExportWrite.Saved
                     },
                     notify = { _, _ -> },
                 )
