@@ -32,6 +32,11 @@ class AccountRowToneTest {
     }
 
     @Test
+    fun `the month's net takes success only when it is positive`() {
+        assertEquals(listOf(AmountTone.Pos, AmountTone.Neutral), listOf(true, false).map(::monthNetTone))
+    }
+
+    @Test
     fun `the row's id is its account's id as a plain string, whatever the account is renamed to`() {
         val original: AccountMonthUi = accountRow(movementCount = 1, netIsPositive = true, name = "BCP")
         val renamed: AccountMonthUi = accountRow(movementCount = 1, netIsPositive = true, name = "Sueldo")

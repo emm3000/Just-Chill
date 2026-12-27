@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.account
 
 import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.Transaction
@@ -32,6 +33,8 @@ internal data class AccountsMonthSlice(
     val accounts: List<AccountMonthUi>,
     val spent: String,
     val income: String,
+    val net: String,
+    val netIsPositive: Boolean,
 )
 
 internal fun accountsMonthSlice(
@@ -39,9 +42,11 @@ internal fun accountsMonthSlice(
     transactions: List<Transaction>,
     month: YearMonth,
 ): AccountsMonthSlice {
-    val byAccount = transactions
+    val byAccount: Map<AccountId, List<Transaction>> = transactions
         .filter { YearMonth.of(it.occurredAt.date) == month }
         .groupBy { it.accountId }
+    val inMonth: List<Transaction> = byAccount.values.flatten()
+    val monthNet: Money = inMonth.net()
 
     return AccountsMonthSlice(
         month = month,
@@ -55,8 +60,10 @@ internal fun accountsMonthSlice(
                 netIsPositive = net.cents > 0L,
             )
         },
-        spent = byAccount.values.flatten().total(TransactionType.Spend).unsigned(),
-        income = byAccount.values.flatten().total(TransactionType.Income).unsigned(),
+        spent = inMonth.total(TransactionType.Spend).unsigned(),
+        income = inMonth.total(TransactionType.Income).unsigned(),
+        net = monthNet.positiveMoneyFormatted(),
+        netIsPositive = monthNet.cents > 0L,
     )
 }
 

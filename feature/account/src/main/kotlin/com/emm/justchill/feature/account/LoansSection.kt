@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,31 +21,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.ChevronTrailing
-import com.emm.justchill.core.ui.atoms.Eyebrow
-import com.emm.justchill.core.ui.atoms.IconTile
-import com.emm.justchill.core.ui.atoms.IconTileSize
+import com.emm.justchill.core.ui.atoms.Hairline
+import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.color
+import com.emm.justchill.core.ui.theme.EmmColors
+import com.emm.justchill.core.ui.theme.EmmSpacing
+import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
 internal fun LoansSection(totalOwed: String, totalOwedIsPositive: Boolean, people: List<String>, onClick: () -> Unit) {
-    val colors = LocalEmmColors.current
-    val spacing = LocalEmmSpacing.current
-    val type = LocalEmmType.current
+    val colors: EmmColors = LocalEmmColors.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    val type: EmmType = LocalEmmType.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isPressed: Boolean by interactionSource.collectIsPressedAsState()
     val rowBackground: Color = if (isPressed) colors.surface1 else Color.Transparent
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Eyebrow(
-            text = "Préstamos",
-            modifier = Modifier.padding(start = spacing.s6, end = spacing.s6, top = spacing.s6, bottom = spacing.s2),
-        )
+        SectionHeader(title = "Préstamos", modifier = Modifier.padding(top = spacing.s6))
+        Hairline(insetStart = spacing.s4, insetEnd = spacing.s4)
 
         Row(
             modifier = Modifier
@@ -54,32 +57,41 @@ internal fun LoansSection(totalOwed: String, totalOwedIsPositive: Boolean, peopl
                     interactionSource = interactionSource,
                     indication = null,
                     onClickLabel = "Ver préstamos",
+                    role = Role.Button,
                     onClick = onClick,
                 )
-                .padding(horizontal = spacing.s6, vertical = spacing.s3),
+                .padding(horizontal = spacing.s4, vertical = spacing.s2),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.s3),
         ) {
-            IconTile(icon = Icons.Outlined.People, size = IconTileSize.Lg)
-
-            Column(
+            AccountsRowLayout(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.s1),
-            ) {
-                Text(text = "Te deben", style = type.titleM, color = colors.textPrimary)
-                Text(
-                    text = loansSubtitle(people),
-                    style = type.labelM,
-                    color = colors.textTertiary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Text(
-                text = totalOwed,
-                style = type.amountM,
-                color = loansTotalTone(totalOwedIsPositive).color(colors),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.People,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(spacing.s5),
+                    )
+                },
+                title = { Text(text = "Te deben", style = type.bodyL, color = colors.textPrimary) },
+                amount = {
+                    Text(
+                        text = totalOwed,
+                        style = type.amountM,
+                        color = loansTotalTone(totalOwedIsPositive).color(colors),
+                        softWrap = false,
+                    )
+                },
+                subtitle = {
+                    Text(
+                        text = loansSubtitle(people),
+                        style = type.labelM,
+                        color = colors.textTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
 
             ChevronTrailing()

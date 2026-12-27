@@ -7,7 +7,7 @@ class AccountsCopyTest {
 
     @Test
     fun `an account with no movement this month says so instead of naming its type`() {
-        assertEquals("Sin movimientos este mes", accountSubtitle(typeLabel = "Banco", movementCount = 0))
+        assertEquals("Sin movimientos", accountSubtitle(typeLabel = "Banco", movementCount = 0))
     }
 
     @Test
