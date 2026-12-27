@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.loan
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,9 +10,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,18 +23,17 @@ import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.CtaInteraction
-import com.emm.justchill.core.ui.atoms.FormSection
+import com.emm.justchill.core.ui.atoms.PropertySwitchRow
+import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.SegmentOption
-import com.emm.justchill.core.ui.atoms.Segmented
 import com.emm.justchill.core.ui.atoms.SheetDragHandle
 import com.emm.justchill.core.ui.atoms.StickyCTA
-import com.emm.justchill.core.ui.atoms.UnderlineTextField
 import com.emm.justchill.core.ui.sheets.AmountInputSheet
 import com.emm.justchill.core.ui.sheets.DatePickerSheet
+import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.core.ui.theme.LocalEmmType
 import kotlinx.datetime.LocalDate
 
 private val PREVIEW_HEIGHT_FOR_WEIGHTED_BODY: Dp = 560.dp
@@ -99,10 +98,8 @@ private fun LoanPaymentSheetContent(
     onIntent: (LoanDetailIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalEmmColors.current
-    val spacing = LocalEmmSpacing.current
-    val type = LocalEmmType.current
-    val sheetLabel = if (form.editingPaymentId != null) "Editar abono" else "Registrar abono"
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    val sheetLabel: String = if (form.editingPaymentId != null) "Editar abono" else "Registrar abono"
 
     Column(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -110,40 +107,25 @@ private fun LoanPaymentSheetContent(
                 .fillMaxWidth()
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.s5),
-            verticalArrangement = Arrangement.spacedBy(spacing.s5),
+                .padding(bottom = spacing.s2),
         ) {
-            Text(text = sheetLabel, style = type.titleM, color = colors.textPrimary)
-
-            FormSection(eyebrow = "MONTO") {
-                AmountCard(amountDigits = form.amountDigits, onClick = onAmountClick)
-                form.amountError?.let { message ->
-                    Text(text = message, style = type.labelM, color = colors.danger)
-                }
-            }
-
-            FormSection(eyebrow = "MÉTODO") {
-                Segmented(
-                    options = listOf(
-                        SegmentOption(PaymentMethod.Cash, PaymentMethod.Cash.label),
-                        SegmentOption(PaymentMethod.Transfer, PaymentMethod.Transfer.label),
-                    ),
-                    selected = form.method,
-                    onSelect = { onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentMethodChange(it)) },
-                )
-            }
-
-            FormSection(eyebrow = "FECHA") {
-                DateRow(label = form.dateLabel, onClick = onDateClick)
-            }
-
-            FormSection(eyebrow = "NOTA · OPCIONAL") {
-                UnderlineTextField(
-                    value = form.note,
-                    onValueChange = { onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentNoteChange(it)) },
-                    placeholder = "Ej. Pago en efectivo",
-                )
-            }
+            SectionHeader(title = sheetLabel)
+            LoanAmountRow(amountDigits = form.amountDigits, error = form.amountError, onClick = onAmountClick)
+            LoanNoteRow(
+                note = form.note,
+                onNoteChange = { onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentNoteChange(it)) },
+            )
+            PropertySwitchRow(
+                icon = Icons.Outlined.AccountBalanceWallet,
+                label = "Método",
+                options = listOf(
+                    SegmentOption(PaymentMethod.Cash, PaymentMethod.Cash.label),
+                    SegmentOption(PaymentMethod.Transfer, PaymentMethod.Transfer.label),
+                ),
+                selected = form.method,
+                onSelect = { onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentMethodChange(it)) },
+            )
+            LoanDateRow(label = form.dateLabel, onClick = onDateClick)
         }
 
         StickyCTA(

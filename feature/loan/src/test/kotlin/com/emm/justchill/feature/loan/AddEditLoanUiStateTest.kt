@@ -15,4 +15,14 @@ class AddEditLoanUiStateTest {
 
         assertEquals(dateShortcutsOf(today), state.dateShortcuts)
     }
+
+    @Test
+    fun `the form offers the first three known people and leaves the rest to typing`() {
+        val state: AddEditLoanUiState = AddEditLoanUiState(
+            today = LocalDate(2026, Month.AUGUST, 28),
+            personSuggestions = listOf("Ana", "Beto", "Carla", "Diego"),
+        )
+
+        assertEquals(listOf("Ana", "Beto", "Carla"), state.offeredPeople)
+    }
 }
