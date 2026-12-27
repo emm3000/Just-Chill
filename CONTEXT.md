@@ -129,7 +129,9 @@ Income minus Spend for one Month, signed. Positive is tinted; zero or negative s
 _Avoid_: balance, savings, profit, result
 
 **Savings rate**:
-Net as a percentage of Income for one Month, with its change in points against the prior Month.
+Net as a percentage of Income over the last six Months, the current one included, rounded down to a
+whole percent, with its change in points against the six Months before. A period with no Income has
+none.
 _Avoid_: ratio, margin, saving percentage
 
 **Monthly comparison**:
