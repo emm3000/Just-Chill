@@ -37,6 +37,16 @@ class EmmSnackbarDurationTest {
     }
 
     @Test
+    fun `a success message of 35 characters stays for the short duration`() {
+        assertEquals(SnackbarDuration.Short, EmmSnackbarVisuals(message = "a".repeat(35)).duration)
+    }
+
+    @Test
+    fun `a success message of 36 characters stays for the long duration`() {
+        assertEquals(SnackbarDuration.Long, EmmSnackbarVisuals(message = "a".repeat(36)).duration)
+    }
+
+    @Test
     fun `an explicit duration wins over the tone default`() {
         val error: EmmSnackbarVisuals = EmmSnackbarVisuals(
             message = "No se pudo guardar",
