@@ -36,6 +36,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,8 +77,12 @@ fun DatePickerSheet(
     val type: EmmType = LocalEmmType.current
     val sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var selectedDate: LocalDate by remember(currentDate) { mutableStateOf(currentDate) }
-    var displayedMonth: LocalDate by remember(currentDate) { mutableStateOf(currentDate.firstOfMonth()) }
+    var selectedDate: LocalDate by rememberSaveable(currentDate, stateSaver = localDateSaver) {
+        mutableStateOf(currentDate)
+    }
+    var displayedMonth: LocalDate by rememberSaveable(currentDate, stateSaver = localDateSaver) {
+        mutableStateOf(currentDate.firstOfMonth())
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -290,6 +296,11 @@ private fun DayCell(
         }
     }
 }
+
+private val localDateSaver: Saver<LocalDate, String> = Saver(
+    save = { date -> date.toString() },
+    restore = LocalDate::parse,
+)
 
 private const val CALENDAR_GRID_CELLS = 42
 private const val CALENDAR_WEEKS: Int = 6

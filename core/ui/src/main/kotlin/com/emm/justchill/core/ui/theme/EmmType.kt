@@ -16,13 +16,7 @@ val InterFontFamily: FontFamily = FontFamily(
     Font(R.font.inter_bold, FontWeight.Bold),
 )
 
-val PlexMonoFontFamily: FontFamily = FontFamily(
-    Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
-    Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
-    Font(R.font.ibm_plex_mono_semibold, FontWeight.SemiBold),
-)
-
-private const val TABULAR = "tnum"
+const val TABULAR_FIGURES: String = "tnum"
 
 @Immutable
 data class EmmType(
@@ -53,52 +47,52 @@ data class EmmType(
 
 internal val emmType: EmmType = EmmType(
     amountHero = TextStyle(
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
         fontSize = 64.sp,
         lineHeight = 64.sp,
         fontWeight = FontWeight.W500,
         letterSpacing = (-2.56).sp,
-        fontFeatureSettings = TABULAR,
+        fontFeatureSettings = TABULAR_FIGURES,
     ),
     amountL = TextStyle(
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
         fontSize = 52.sp,
         lineHeight = 52.sp,
         fontWeight = FontWeight.W500,
         letterSpacing = (-2.08).sp,
-        fontFeatureSettings = TABULAR,
+        fontFeatureSettings = TABULAR_FIGURES,
     ),
     amountCard = TextStyle(
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
         fontSize = 32.sp,
         lineHeight = 32.sp,
         fontWeight = FontWeight.W500,
         letterSpacing = (-1.28).sp,
-        fontFeatureSettings = TABULAR,
+        fontFeatureSettings = TABULAR_FIGURES,
     ),
     amountLead = TextStyle(
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
         fontSize = 18.sp,
         lineHeight = 24.sp,
         fontWeight = FontWeight.W500,
         letterSpacing = (-0.36).sp,
-        fontFeatureSettings = TABULAR,
+        fontFeatureSettings = TABULAR_FIGURES,
     ),
     amountM = TextStyle(
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
         fontSize = 15.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.W500,
         letterSpacing = (-0.3).sp,
-        fontFeatureSettings = TABULAR,
+        fontFeatureSettings = TABULAR_FIGURES,
     ),
     amountS = TextStyle(
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         fontWeight = FontWeight.W500,
         letterSpacing = 0.sp,
-        fontFeatureSettings = TABULAR,
+        fontFeatureSettings = TABULAR_FIGURES,
     ),
 
     display = TextStyle(
@@ -110,9 +104,9 @@ internal val emmType: EmmType = EmmType(
     ),
     headlineL = TextStyle(
         fontFamily = InterFontFamily,
-        fontSize = 28.sp,
+        fontSize = 30.sp,
         lineHeight = 36.sp,
-        fontWeight = FontWeight.W600,
+        fontWeight = FontWeight.W700,
         letterSpacing = (-0.25).sp,
     ),
     headlineM = TextStyle(

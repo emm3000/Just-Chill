@@ -355,7 +355,7 @@ private fun ActiveFilterBanner(segments: List<FilterBannerSegment>, onClear: () 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(radii.rXS)
+                    .clip(radii.rS)
                     .indication(clearInteraction, ripple())
                     .padding(horizontal = spacing.s3),
             ) {
@@ -399,7 +399,7 @@ private fun LazyListScope.dayGroupedItems(
                     Text(
                         text = dayGroup.monthYearCaption,
                         style = type.caption,
-                        color = colors.textDisabled,
+                        color = colors.textTertiary,
                     )
                 } else {
                     dayGroup.spendTotal?.let { spendTotal ->

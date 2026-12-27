@@ -63,7 +63,7 @@ private fun CopyableCommitRow(label: String, onCopyClick: () -> Unit) {
     val radii: EmmRadii = LocalEmmRadii.current
     Row(
         modifier = Modifier
-            .clip(radii.rXS)
+            .clip(radii.rS)
             .clickable(onClick = onCopyClick)
             .semantics { role = Role.Button }
             .heightIn(min = spacing.s12)

@@ -71,7 +71,7 @@ fun EmmSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier)
     }
 }
 
-private data class ToneVisuals(val icon: ImageVector, val tint: Color, val circleBg: Color)
+private data class ToneVisuals(val icon: ImageVector, val tint: Color)
 
 @Composable
 private fun EmmSnackbarBody(data: SnackbarData) {
@@ -79,7 +79,7 @@ private fun EmmSnackbarBody(data: SnackbarData) {
     val radii = LocalEmmRadii.current
     val spacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
-    val shape = radii.rL
+    val shape = radii.rM
 
     val tone = (data.visuals as? EmmSnackbarVisuals)?.tone ?: EmmSnackbarTone.Success
 
@@ -87,13 +87,11 @@ private fun EmmSnackbarBody(data: SnackbarData) {
         EmmSnackbarTone.Success -> ToneVisuals(
             icon = Icons.Outlined.Check,
             tint = colors.success,
-            circleBg = colors.posMuted,
         )
 
         EmmSnackbarTone.Error -> ToneVisuals(
             icon = Icons.Outlined.ErrorOutline,
             tint = colors.danger,
-            circleBg = colors.negMuted,
         )
     }
 
@@ -115,7 +113,7 @@ private fun EmmSnackbarBody(data: SnackbarData) {
             modifier = Modifier
                 .size(spacing.s6)
                 .clip(CircleShape)
-                .background(visuals.circleBg),
+                .background(colors.surface2),
         ) {
             Icon(
                 imageVector = visuals.icon,

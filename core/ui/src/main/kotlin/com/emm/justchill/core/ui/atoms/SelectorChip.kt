@@ -115,7 +115,7 @@ private fun SelectorChipPreview() {
             )
             SelectorChip(
                 label = "Supermercado",
-                dotColor = colors.catSage,
+                dotColor = colors.sage.ink,
                 onClickLabel = "Cambiar categoría",
                 onClick = {},
             )

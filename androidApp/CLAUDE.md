@@ -16,6 +16,11 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 - The bottom bar (`shell/AppBottomBar.kt`) has five slots, no more; a new destination swaps a tab out. `AppNavHost`'s `Scaffold` draws it only while the top of the stack is a `BottomBarRoute` (the four tab roots) and the keyboard is closed, so every pushed screen hides it and the content keeps the IME inset. A tab tap is `AppNavigator.selectTab`, which leaves every stack as it was; on the active tab it announces a reselection and the screen scrolls to its top. The add key pushes `AddTransactionRoute()`. The bar never touches Koin: `AppNavHost` collects `BackupDisclosureSignal.isPending` and passes `profileNeedsAttention`, which draws a `warning` dot on the Más slot and names it `Más, requiere tu atención`. `LABEL_MIN_SCALE` is measured: at font scale 1.3, "Movimientos" fits its slot on a 360dp bar only from 0.75 of `caption` down.
 - `shell/ShortcutRoutes.kt` is the launcher intent contract: `MainActivity` flattens an `Intent` into `ShortcutIntent`, `ShortcutPublisher` writes the same action and extra keys, and `ShortcutXmlActionsTest` pins them against both `shortcuts.xml` copies.
 
+## The window
+
+- `res/values/window.xml` and `res/values-night/window.xml` hold what paints before the first frame: the background, which repeats `:core:ui`'s `bg`, and whether the bar icons are dark. `WindowBackgroundTest` compares the background with `EmmTheme`'s in each theme.
+- The manifest declares no `configChanges`, so switching the phone's theme recreates `MainActivity`; `enableEdgeToEdge` then picks the bar icons again. `isNavigationBarContrastEnforced` is off because `SystemBarStyle.auto` turns it on and draws a scrim over the bottom bar.
+
 ## The Koin graph
 
 `appModules()` (`core/AppGraph.kt`) is `coreModules + featureWirings + androidPlatformModule`.

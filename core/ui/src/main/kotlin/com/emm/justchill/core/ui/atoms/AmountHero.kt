@@ -45,11 +45,12 @@ import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.InterFontFamily
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.core.ui.theme.PlexMonoFontFamily
+import com.emm.justchill.core.ui.theme.TABULAR_FIGURES
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -84,15 +85,15 @@ fun AmountHero(
     val prefixSize = (size.value * 0.40f).sp
 
     val prefixStyle = TextStyle(
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
         fontWeight = FontWeight.W400,
         fontSize = prefixSize,
     )
 
     val numberStyle = TextStyle(
-        fontFamily = PlexMonoFontFamily,
+        fontFamily = InterFontFamily,
         fontWeight = FontWeight.W500,
-        fontFeatureSettings = "tnum",
+        fontFeatureSettings = TABULAR_FIGURES,
         fontSize = size,
         letterSpacing = TIGHT_TRACKING,
     )
@@ -101,7 +102,7 @@ fun AmountHero(
         if (isNegative) append("−")
         append(intPart)
         if (decPart != null) {
-            withStyle(SpanStyle(color = mainColor.copy(alpha = 0.55f))) {
+            withStyle(SpanStyle(color = mainColor.copy(alpha = DECIMALS_ALPHA))) {
                 append(".$decPart")
             }
         }
@@ -150,6 +151,8 @@ fun AmountHero(
         )
     }
 }
+
+internal const val DECIMALS_ALPHA: Float = 0.8f
 
 private const val CARET_ID = "caret"
 

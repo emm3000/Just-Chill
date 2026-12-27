@@ -10,12 +10,12 @@ import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.theme.EmmColors
 
 fun EmmColors.resolvedColor(colorId: String?): Color = when (colorId) {
-    "blue" -> catSlate
-    "green", "teal" -> catSage
-    "red", "brown" -> catTerracotta
-    "purple", "pink" -> catMauve
-    "orange", "yellow" -> catOchre
-    else -> catGraphite
+    "blue" -> slate.ink
+    "green", "teal" -> sage.ink
+    "red", "brown" -> terracotta.ink
+    "purple", "pink" -> mauve.ink
+    "orange", "yellow" -> ochre.ink
+    else -> graphite.ink
 }
 
 val CategoryUi.resolvedIcon: ImageVector

@@ -60,7 +60,7 @@ private fun DateAction(label: String, onClick: () -> Unit, modifier: Modifier = 
         modifier = modifier
             .fillMaxHeight()
             .widthIn(min = spacing.s12)
-            .clip(radii.rXS)
+            .clip(radii.rS)
             .clickable(
                 onClickLabel = "Cambiar la fecha",
                 onClick = onClick,
@@ -90,7 +90,7 @@ private fun NoteAction(note: String, onClick: () -> Unit, modifier: Modifier = M
     Row(
         modifier = modifier
             .fillMaxHeight()
-            .clip(radii.rXS)
+            .clip(radii.rS)
             .clickable(
                 onClickLabel = if (empty) "Agregar una nota" else "Editar la nota",
                 onClick = onClick,

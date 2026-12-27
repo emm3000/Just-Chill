@@ -58,8 +58,8 @@ fun OutlinedCta(
         modifier = modifier
             .fillMaxWidth()
             .height(CtaHeight)
-            .clip(radii.rL)
-            .border(width = spacing.hairline, color = colors.border, shape = radii.rL)
+            .clip(radii.rS)
+            .border(width = spacing.hairline, color = colors.border, shape = radii.rS)
             .indication(interactionSource, ripple())
             .clickable(
                 interactionSource = interactionSource,

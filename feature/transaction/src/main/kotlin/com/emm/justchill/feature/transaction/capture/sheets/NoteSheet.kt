@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +60,7 @@ fun NoteSheet(initialNote: String, onSave: (String) -> Unit, onDismiss: () -> Un
     val type: EmmType = LocalEmmType.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var draft by remember {
+    var draft: TextFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         val initial = initialNote.take(NOTE_MAX_CHARS)
         mutableStateOf(TextFieldValue(text = initial, selection = TextRange(initial.length)))
     }

@@ -1,43 +1,52 @@
 package com.emm.justchill.core.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 
-private val materialDarkScheme = darkColorScheme(
-    background = emmDarkColors.bg,
-    onBackground = emmDarkColors.textPrimary,
-    surface = emmDarkColors.surface1,
-    onSurface = emmDarkColors.textPrimary,
-    surfaceVariant = emmDarkColors.surface2,
-    onSurfaceVariant = emmDarkColors.textSecondary,
-    surfaceContainer = emmDarkColors.surface1,
-    surfaceContainerLow = emmDarkColors.surface1,
-    surfaceContainerHigh = emmDarkColors.surface2,
-    surfaceContainerHighest = emmDarkColors.surface3,
-    primary = emmDarkColors.textPrimary,
-    onPrimary = emmDarkColors.bg,
-    primaryContainer = emmDarkColors.surface2,
-    onPrimaryContainer = emmDarkColors.textPrimary,
-    secondary = emmDarkColors.surface2,
-    onSecondary = emmDarkColors.textPrimary,
-    error = emmDarkColors.danger,
-    onError = emmDarkColors.textPrimary,
-    outline = emmDarkColors.border,
-    outlineVariant = emmDarkColors.border,
+private val materialLightScheme: ColorScheme = lightColorScheme().paintedWith(emmLightColors)
+
+private val materialDarkScheme: ColorScheme = darkColorScheme().paintedWith(emmDarkColors)
+
+private fun ColorScheme.paintedWith(colors: EmmColors): ColorScheme = copy(
+    background = colors.bg,
+    onBackground = colors.textPrimary,
+    surface = colors.surface1,
+    onSurface = colors.textPrimary,
+    surfaceVariant = colors.surface2,
+    onSurfaceVariant = colors.textSecondary,
+    surfaceContainer = colors.surface1,
+    surfaceContainerLow = colors.surface1,
+    surfaceContainerHigh = colors.surface2,
+    surfaceContainerHighest = colors.surface3,
+    primary = colors.textPrimary,
+    onPrimary = colors.bg,
+    primaryContainer = colors.surface2,
+    onPrimaryContainer = colors.textPrimary,
+    secondary = colors.surface2,
+    onSecondary = colors.textPrimary,
+    error = colors.danger,
+    onError = colors.bg,
+    outline = colors.border,
+    outlineVariant = colors.border,
 )
 
 @Composable
 fun EmmTheme(content: @Composable () -> Unit) {
+    val isDark: Boolean = isSystemInDarkTheme()
+
     CompositionLocalProvider(
-        LocalEmmColors provides emmDarkColors,
+        LocalEmmColors provides if (isDark) emmDarkColors else emmLightColors,
         LocalEmmType provides emmType,
         LocalEmmSpacing provides emmSpacing,
         LocalEmmRadii provides emmRadii,
     ) {
         MaterialTheme(
-            colorScheme = materialDarkScheme,
+            colorScheme = if (isDark) materialDarkScheme else materialLightScheme,
             typography = AppTypography,
             content = content,
         )
