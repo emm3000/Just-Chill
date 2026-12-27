@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.emm.justchill.core.backup.decodeBackupPayloadOrNull
+import com.emm.justchill.core.ui.navigation.PickedBackup
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ResultSlot
 import org.junit.Rule
@@ -25,6 +26,7 @@ class ExportedFileTest {
 
     private val restoration = StateRestorationTester(composeRule)
     private val documentPicker = DocumentPicker()
+    private val pickedBackup: ResultSlot<PickedBackup> = ResultSlot(mutableStateOf(null))
     private val target: Uri = Uri.parse("content://cloud/yesterday")
     private val saved: MutableList<Boolean> = mutableListOf()
     private val messages: MutableList<String> = mutableListOf()
@@ -65,7 +67,7 @@ class ExportedFileTest {
                     showMessage = { text, _ -> messages += text },
                     showReadError = messages::add,
                     withdrawReadError = {},
-                    pickedBackup = ResultSlot(mutableStateOf(null)),
+                    pickedBackup = pickedBackup,
                     io = ThreadPerTaskDispatcher,
                 )
             }
