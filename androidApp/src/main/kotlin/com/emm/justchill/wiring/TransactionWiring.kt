@@ -7,7 +7,9 @@ import com.emm.justchill.core.domain.transaction.GetMonthSpendUseCase
 import com.emm.justchill.core.domain.transaction.GetTopUsedCategoryIdsUseCase
 import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
 import com.emm.justchill.feature.transaction.capture.GetSpendShortcutCombos
+import com.emm.justchill.feature.transaction.list.GetCategoryGroups
 import com.emm.justchill.feature.transaction.transactionModule
+import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
@@ -22,4 +24,5 @@ val transactionWiring: Module = module {
     factoryOf(::GetFrequentCombosUseCase)
     factoryOf(::GetMonthSpendUseCase)
     factoryOf(::GetSpendShortcutCombos)
+    factory { GetCategoryGroups(grouping = Dispatchers.Default) }
 }

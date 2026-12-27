@@ -82,6 +82,7 @@ class SeeTransactionsViewModelTest {
         categoryRepository,
         transactionRepository,
         FakeTodayFlow(today),
+        GetCategoryGroups(grouping = testDispatcher),
     )
 
     private fun tx(
@@ -644,7 +645,7 @@ class SeeTransactionsViewModelTest {
     fun `a confirmed minimum bound reaches searchWithCategory in the filter`() = runTest(testDispatcher) {
         val vm: SeeTransactionsViewModel = buildViewModel()
         val states: MutableList<Money?> = mutableListOf()
-        backgroundScope.launch { vm.state.collect { states += it.minAmount } }
+        backgroundScope.launch { vm.state.map { it.minAmount }.distinctUntilChanged().collect { states += it } }
         advanceUntilIdle()
 
         vm.onIntent(SeeTransactionsIntent.AmountFilterIntent.OnAmountSheetRequested(AmountRangeTarget.Min))
@@ -659,7 +660,7 @@ class SeeTransactionsViewModelTest {
     fun `a confirmed maximum bound reaches searchWithCategory in the filter`() = runTest(testDispatcher) {
         val vm: SeeTransactionsViewModel = buildViewModel()
         val states: MutableList<Money?> = mutableListOf()
-        backgroundScope.launch { vm.state.collect { states += it.maxAmount } }
+        backgroundScope.launch { vm.state.map { it.maxAmount }.distinctUntilChanged().collect { states += it } }
         advanceUntilIdle()
 
         vm.onIntent(SeeTransactionsIntent.AmountFilterIntent.OnAmountSheetRequested(AmountRangeTarget.Max))
@@ -674,7 +675,9 @@ class SeeTransactionsViewModelTest {
     fun `a minimum set above an existing maximum arrives swapped`() = runTest(testDispatcher) {
         val vm: SeeTransactionsViewModel = buildViewModel()
         val ranges: MutableList<Pair<Money?, Money?>> = mutableListOf()
-        backgroundScope.launch { vm.state.collect { ranges += it.minAmount to it.maxAmount } }
+        backgroundScope.launch {
+            vm.state.map { it.minAmount to it.maxAmount }.distinctUntilChanged().collect { ranges += it }
+        }
         advanceUntilIdle()
 
         vm.onIntent(SeeTransactionsIntent.AmountFilterIntent.OnAmountSheetRequested(AmountRangeTarget.Max))

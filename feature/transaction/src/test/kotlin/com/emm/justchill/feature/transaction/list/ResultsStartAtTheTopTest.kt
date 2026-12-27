@@ -78,6 +78,7 @@ class ResultsStartAtTheTopTest {
             categoryRepository = mockk<CategoryRepository> { every { all() } returns flowOf(listOf(FOOD)) },
             transactionRepository = ledgerRepository(),
             todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))),
+            getCategoryGroups = GetCategoryGroups(grouping = main),
         )
         composeRule.setContent {
             EmmTheme {

@@ -23,11 +23,17 @@ internal fun rememberTransactionsListState(state: SeeTransactionsUiState): LazyL
         filter?.minAmount?.cents,
         filter?.maxAmount?.cents,
     ) {
-        val listState: LazyListState = rememberLazyListState()
+        val places: Map<LedgerView, LazyListState> = LedgerView.entries.associateWith { view: LedgerView ->
+            key(view) { rememberLazyListState() }
+        }
+        val listState: LazyListState = places.getValue(state.placeHolder)
         StayAtTheTopWhenRowsArrive(listState, state.days)
         listState
     }
 }
+
+private val SeeTransactionsUiState.placeHolder: LedgerView
+    get() = if (isMonthPage) LedgerView.List else shownView
 
 @Composable
 private fun StayAtTheTopWhenRowsArrive(listState: LazyListState, days: List<DayGroup>) {

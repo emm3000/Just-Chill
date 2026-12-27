@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.transaction.list
 
+import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -18,6 +19,7 @@ internal fun transactionFixture(
     cents: Long,
     month: YearMonth,
     daysIntoMonth: Int = 5,
+    category: Category? = null,
 ): TransactionWithCategory = TransactionWithCategory(
     transactionId = TransactionId(id),
     type = type,
@@ -26,5 +28,5 @@ internal fun transactionFixture(
     occurredAt = LocalDateTime(LocalDate(month.year, month.month, daysIntoMonth), FIXTURE_NOON),
     accountId = AccountId("acc-1"),
     accountName = "BCP",
-    category = null,
+    category = category,
 )

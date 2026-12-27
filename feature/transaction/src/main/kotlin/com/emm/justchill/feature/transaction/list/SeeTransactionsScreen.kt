@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.runtime.Composable
@@ -24,17 +23,13 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
-import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatExpense
 import com.emm.justchill.core.presentation.format.formatIncome
-import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.moneyCentsString
 import com.emm.justchill.core.presentation.transaction.TransactionUi
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.PageHeader
 import com.emm.justchill.core.ui.atoms.PageOpening
-import com.emm.justchill.core.ui.atoms.SectionHeader
-import com.emm.justchill.core.ui.atoms.SectionLevel
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.ResultEffect
 import com.emm.justchill.core.ui.navigation.ResultSlot
@@ -45,7 +40,6 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.core.ui.transaction.TransactionRow
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -89,10 +83,50 @@ internal fun SeeTransactionsContent(
     reselections: Flow<BottomBarRoute> = emptyFlow(),
     listState: LazyListState = rememberTransactionsListState(state),
 ) {
-    TabReselectedEffect(SeeTransactionRoute, reselections) { listState.animateScrollToItem(0) }
+    val openedCategory: CategoryGroup? = state.openedCategory
+    val closeCategory: () -> Unit = { onIntent(SeeTransactionsIntent.LedgerViewIntent.OnCategoryClosed) }
+
+    TabReselectedEffect(SeeTransactionRoute, reselections) {
+        if (openedCategory == null) {
+            listState.animateScrollToItem(0)
+        } else {
+            listState.requestScrollToItem(0)
+            closeCategory()
+        }
+    }
 
     BackHandler(enabled = state.isSearchOpen) { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnSearchClosed) }
+    BackHandler(enabled = openedCategory != null, onBack = closeCategory)
 
+    if (openedCategory == null) {
+        LedgerPage(state = state, listState = listState, onIntent = onIntent, navigateToEdit = navigateToEdit)
+    } else {
+        OpenedCategoryPage(
+            state = state,
+            category = openedCategory,
+            onBack = closeCategory,
+            onItemClick = navigateToEdit,
+        )
+    }
+
+    FilterSheets(state = state, onIntent = onIntent)
+
+    if (state.showMonthPicker) {
+        MonthPickerSheet(
+            current = state.month,
+            onSelect = { onIntent(SeeTransactionsIntent.OnMonthSelected(it)) },
+            onDismiss = { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnMonthPickerDismissed) },
+        )
+    }
+}
+
+@Composable
+private fun LedgerPage(
+    state: SeeTransactionsUiState,
+    listState: LazyListState,
+    onIntent: (SeeTransactionsIntent) -> Unit,
+    navigateToEdit: (String) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -105,16 +139,6 @@ internal fun SeeTransactionsContent(
             listState = listState,
             onIntent = onIntent,
             navigateToEdit = navigateToEdit,
-        )
-    }
-
-    FilterSheets(state = state, onIntent = onIntent)
-
-    if (state.showMonthPicker) {
-        MonthPickerSheet(
-            current = state.month,
-            onSelect = { onIntent(SeeTransactionsIntent.OnMonthSelected(it)) },
-            onDismiss = { onIntent(SeeTransactionsIntent.ScreenChromeIntent.OnMonthPickerDismissed) },
         )
     }
 }
@@ -146,6 +170,12 @@ private fun ResultsHeader(state: SeeTransactionsUiState, onIntent: (SeeTransacti
                 onClear = { onIntent(SeeTransactionsIntent.OnClearCategoryFilter) },
             )
         }
+        if (state.hasViewStrip) {
+            LedgerViewStrip(
+                selected = state.view,
+                onSelect = { onIntent(SeeTransactionsIntent.LedgerViewIntent.OnViewSelected(it)) },
+            )
+        }
     }
 }
 
@@ -170,6 +200,14 @@ private fun TransactionListColumn(
             }
             state.shownSummary?.let { summary: MonthSummaryUi ->
                 item(key = "month-totals", contentType = "month-totals") { MonthTotals(summary) }
+            }
+            if (state.hasViewStrip) {
+                item(key = "view-strip", contentType = "view-strip") {
+                    LedgerViewStrip(
+                        selected = state.view,
+                        onSelect = { onIntent(SeeTransactionsIntent.LedgerViewIntent.OnViewSelected(it)) },
+                    )
+                }
             }
         }
 
@@ -197,10 +235,30 @@ private fun TransactionListColumn(
                 )
             }
 
-            ListDisplayState.Content -> dayGroupedItems(
-                days = state.days,
-                isCrossMonth = state.isFilterActive,
-                onItemClick = navigateToEdit,
+            ListDisplayState.Content -> shownViewItems(state, onIntent, navigateToEdit)
+        }
+    }
+}
+
+private fun LazyListScope.shownViewItems(
+    state: SeeTransactionsUiState,
+    onIntent: (SeeTransactionsIntent) -> Unit,
+    navigateToEdit: (String) -> Unit,
+) {
+    when (state.shownView) {
+        LedgerView.List -> dayGroupItems(
+            days = state.days,
+            isCrossMonth = state.isFilterActive,
+            onItemClick = navigateToEdit,
+        )
+
+        LedgerView.Categories -> {
+            if (state.isCappedAtNewestResults) {
+                item(key = "newest-results", contentType = "newest-results") { NewestResultsLine() }
+            }
+            categoryGroupItems(
+                categories = state.categories.orEmpty(),
+                onOpen = { onIntent(SeeTransactionsIntent.LedgerViewIntent.OnCategoryOpened(it)) },
             )
         }
     }
@@ -252,38 +310,6 @@ private fun FilterSheets(state: SeeTransactionsUiState, onIntent: (SeeTransactio
             onDismiss = { onIntent(SeeTransactionsIntent.AmountFilterIntent.OnAmountSheetDismissed) },
         )
     }
-}
-
-private fun LazyListScope.dayGroupedItems(days: List<DayGroup>, isCrossMonth: Boolean, onItemClick: (String) -> Unit) {
-    days.forEach { dayGroup: DayGroup ->
-        val key: String = "header-${dayGroup.date}"
-        if (isCrossMonth) {
-            stickyHeader(key = key, contentType = "day-header") { DayHeader(dayGroup, isCrossMonth = true) }
-        } else {
-            item(key = key, contentType = "day-header") { DayHeader(dayGroup, isCrossMonth = false) }
-        }
-
-        items(
-            items = dayGroup.transactions,
-            key = TransactionUi::transactionId,
-            contentType = { "transaction" },
-        ) { tx: TransactionUi ->
-            TransactionRow(tx = tx, onClick = { onItemClick(tx.transactionId) })
-        }
-    }
-}
-
-@Composable
-private fun DayHeader(dayGroup: DayGroup, isCrossMonth: Boolean) {
-    SectionHeader(
-        title = if (isCrossMonth) dayGroup.fullDateLabel else dayGroup.primaryLabel,
-        level = SectionLevel.Group,
-        amount = dayGroup.spendTotal?.takeUnless { isCrossMonth }?.let { formatNeutral(it.format()) },
-        column = LocalEmmSpacing.current.s6,
-        modifier = Modifier
-            .background(LocalEmmColors.current.bg)
-            .padding(top = LocalEmmSpacing.current.s2),
-    )
 }
 
 @Preview
