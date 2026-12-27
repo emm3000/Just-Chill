@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 026
 date: 2026-09-20
 ---
 # The app is a spending keypad

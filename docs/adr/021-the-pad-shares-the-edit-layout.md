@@ -4,6 +4,9 @@ date: 2026-09-24
 ---
 # The pad shares the edit layout
 
+Amended by ADR 026: the selectors become property rows and the note moves under
+the amount. The keypad, the preselection and the one shared layout stand.
+
 Supersedes ADRs 019 and 020 and amends ADR 017's `±` key. The frequent-combo
 chip row was the only block on the capture pad whose height changed, and it
 was the only reason the pad had two arrangements, a measured placeholder pad
