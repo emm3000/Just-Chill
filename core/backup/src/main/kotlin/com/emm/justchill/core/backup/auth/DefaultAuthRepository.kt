@@ -71,10 +71,18 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
         user.toDomain()
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     override suspend fun signOut(): SignOutResult = authCall {
+        client.endSession {
+            val revoked: Boolean = revoke()
+            client.auth.clearSession()
+            if (revoked) SignOutResult.Revoked else SignOutResult.LocalOnly
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private suspend fun revoke(): Boolean {
         val isRefreshFailing: Boolean = client.auth.sessionStatus.value is SupabaseSessionStatus.RefreshFailure
-        val revoked: Boolean = try {
+        return try {
             client.auth.signOut(SignOutScope.LOCAL)
             !isRefreshFailing
         } catch (e: CancellationException) {
@@ -82,24 +90,18 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
         } catch (e: Exception) {
             false
         }
-        client.auth.clearSession()
-        if (revoked) SignOutResult.Revoked else SignOutResult.LocalOnly
     }
 
     override suspend fun resendConfirmationEmail(email: String): Unit = authCall {
         client.auth.resendEmail(OtpType.Email.SIGNUP, email)
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     override suspend fun deleteAccount(): Unit = authCall {
         requestAccountDeletion()
         try {
-            client.auth.signOut(SignOutScope.LOCAL)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (ignoredAsTheAccountIsGone: Exception) {
+            client.endSession { revoke() }
         } finally {
-            withContext(NonCancellable) { client.auth.clearSession() }
+            withContext(NonCancellable) { client.endSession { client.auth.clearSession() } }
         }
     }
 

@@ -68,6 +68,6 @@ internal fun session(expiresAt: Instant, lifetime: Duration = 1.hours): UserSess
     expiresAt = expiresAt,
 )
 
-internal fun sessionJson(userId: String): String =
-    """{"access_token":"$NEW_TOKEN","refresh_token":"next-refresh-token","expires_in":3600,""" +
+internal fun sessionJson(userId: String, accessToken: String = NEW_TOKEN): String =
+    """{"access_token":"$accessToken","refresh_token":"next-refresh-token","expires_in":3600,""" +
         """"token_type":"bearer","user":{"id":"$userId","aud":"authenticated"}}"""

@@ -170,7 +170,7 @@ class BackgroundBackupTest {
 
         moveAppTo(Lifecycle.Event.ON_STOP)
 
-        assertFalse(client.auth.isAutoRefreshRunning)
+        awaitNoRefreshRunning()
     }
 
     @Test
@@ -353,6 +353,10 @@ class BackgroundBackupTest {
     private suspend inline fun <reified T : SessionStatus> awaitStatus(
         crossinline isExpected: (T) -> Boolean = { true },
     ): T = withTimeout(DEADLOCK_GUARD) { client.auth.sessionStatus.first { it is T && isExpected(it) } as T }
+
+    private suspend fun awaitNoRefreshRunning(): Unit = withTimeout(DEADLOCK_GUARD) {
+        while (client.auth.isAutoRefreshRunning) delay(1.milliseconds)
+    }
 
     private suspend fun returnWhileTheMainThreadIsBusy(untilStarted: StateFlow<Int>): Unit =
         withContext(Dispatchers.Main) {
