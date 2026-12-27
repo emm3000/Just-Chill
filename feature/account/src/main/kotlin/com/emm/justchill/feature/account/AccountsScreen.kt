@@ -64,8 +64,8 @@ fun AccountsScreen(
             }
         }
 
-        item {
-            LoansSection(loans = state.loans, onClick = navigateToLoans)
+        if (state.isLoaded || state.hasReadFailed) {
+            item { LoansSection(loans = state.loans, onClick = navigateToLoans) }
         }
     }
 

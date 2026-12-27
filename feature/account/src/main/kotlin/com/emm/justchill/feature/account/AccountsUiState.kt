@@ -10,6 +10,7 @@ import com.emm.justchill.core.presentation.mvi.UiState
 data class AccountsUiState(
     val month: YearMonth,
     val isLoaded: Boolean = false,
+    val hasReadFailed: Boolean = false,
     val accounts: List<AccountMonthUi> = emptyList(),
     val monthSpent: String = formatNeutral(Money.Zero.format()),
     val monthIncome: String = formatNeutral(Money.Zero.format()),

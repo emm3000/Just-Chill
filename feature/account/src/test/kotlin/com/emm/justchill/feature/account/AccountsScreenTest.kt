@@ -40,6 +40,7 @@ class AccountsScreenTest {
     )
     private val emptyLedger: AccountsUiState =
         AccountsUiState(month = december, isLoaded = true, loans = LoansTotalUi(isLoaded = true))
+    private val failedPage: AccountsUiState = AccountsUiState(month = december, hasReadFailed = true)
     private var loanVisits: Int = 0
 
     @Test
@@ -106,8 +107,16 @@ class AccountsScreenTest {
     }
 
     @Test
-    fun `an unread page still leads to the loans`() {
-        render(AccountsUiState(month = december))
+    fun `the loans wait for the month, so they never jump down the page`() {
+        render(AccountsUiState(month = december, loans = LoansTotalUi(isLoaded = true)))
+
+        composeRule.onNodeWithText("Cuentas").assertIsDisplayed()
+        composeRule.onNodeWithText("Te deben").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that could not be read still leads to the loans`() {
+        render(failedPage)
 
         composeRule.onNode(hasText("Te deben") and hasClickAction()).assertIsDisplayed().performClick()
 
@@ -115,8 +124,8 @@ class AccountsScreenTest {
     }
 
     @Test
-    fun `an unread page claims nothing about the ledger`() {
-        render(AccountsUiState(month = december))
+    fun `a page that could not be read claims nothing about the ledger`() {
+        render(failedPage)
 
         composeRule.onNodeWithText("Cuentas").assertIsDisplayed()
         val claims: List<String> = listOf(
@@ -130,6 +139,14 @@ class AccountsScreenTest {
         claims.forEach { claim: String ->
             composeRule.onAllNodesWithText(claim, substring = true).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun `an unread page never says there are no accounts`() {
+        render(AccountsUiState(month = december))
+
+        composeRule.onNodeWithText("Cuentas").assertIsDisplayed()
+        composeRule.onNodeWithText("Aún sin cuentas").assertDoesNotExist()
     }
 
     @Test
@@ -151,9 +168,9 @@ class AccountsScreenTest {
     }
 
     @Test
-    fun `loans that were read are shown beside an unread month`() {
+    fun `loans that were read are shown beside a month that could not be read`() {
         val oneDebtor: LoansTotalUi = LoansTotalUi(isLoaded = true, totalOwed = "+S/ 500.00", people = listOf("Carlos"))
-        render(AccountsUiState(month = december, loans = oneDebtor))
+        render(failedPage.copy(loans = oneDebtor))
 
         composeRule.onNodeWithText("Te deben").assertTextEquals("Te deben", "+S/ 500.00", "1 persona · Carlos")
         composeRule.onNodeWithText("Aún sin cuentas").assertDoesNotExist()
