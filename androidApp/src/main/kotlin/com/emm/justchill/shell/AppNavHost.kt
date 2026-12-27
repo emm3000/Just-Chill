@@ -24,6 +24,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.emm.justchill.core.CommitHash
 import com.emm.justchill.core.backup.BackupDisclosureSignal
+import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.ui.atoms.EmmSnackbarHost
 import com.emm.justchill.core.ui.navigation.AppNavigator
@@ -67,7 +68,8 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         val messages: HostMessages = rememberHostMessages(snackbarHostState, tabStacks)
         val platform: PlatformHostActions = rememberPlatformHostActions(
             showMessage = messages::show,
-            onImport = results.importJson::post,
+            pickedBackup = results.pickedBackup,
+            io = ioDispatcher,
         )
 
         val bindings: NavHostBindings = NavHostBindings(

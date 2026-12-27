@@ -29,7 +29,7 @@ private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
 class HostMessagesTest {
 
     private val backupRepository = FakeBackupRepository()
-    private val importPicker = ImportPicker()
+    private val documentPicker = DocumentPicker()
 
     @get:Rule(order = 0)
     val host = AppHostRule(
@@ -87,7 +87,7 @@ class HostMessagesTest {
         composeRule.onNodeWithText("Reemplazar").performClick()
         openThePad()
 
-        composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { importPicker.pickUnreadable() }
+        composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { documentPicker.pickUnreadable() }
 
         composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
@@ -177,6 +177,6 @@ class HostMessagesTest {
     }
 
     private fun openApp() {
-        composeRule.setContent { KoinIsolatedContext(host.app) { importPicker.Provide { AppNavHost() } } }
+        composeRule.setContent { KoinIsolatedContext(host.app) { documentPicker.Provide { AppNavHost() } } }
     }
 }
