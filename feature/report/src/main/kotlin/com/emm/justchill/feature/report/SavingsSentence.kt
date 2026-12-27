@@ -4,15 +4,15 @@ import kotlin.math.abs
 
 private const val ALL_THAT_CAME_IN_PERCENT: Long = 100L
 
-internal fun savingsSentence(ratePercent: Int?, deltaPoints: Int?): String = when {
+internal fun savingsSentence(ratePercent: Long?, deltaPoints: Long?): String = when {
     ratePercent == null -> "No entró dinero en los últimos $TRENDS_WINDOW_MONTHS meses."
     ratePercent < 0 -> spentSentence(ratePercent, deltaPoints)
-    else -> "Ahorraste el $ratePercent% de lo que entró${pointsClause(deltaPoints?.toLong())}."
+    else -> "Ahorraste el $ratePercent% de lo que entró${pointsClause(deltaPoints)}."
 }
 
-private fun spentSentence(ratePercent: Int, deltaPoints: Int?): String {
+private fun spentSentence(ratePercent: Long, deltaPoints: Long?): String {
     val spentPercent: Long = ALL_THAT_CAME_IN_PERCENT - ratePercent
-    val spentDeltaPoints: Long? = deltaPoints?.let { points -> -points.toLong() }
+    val spentDeltaPoints: Long? = deltaPoints?.let { points -> -points }
     return "Gastaste el $spentPercent% de lo que entró${pointsClause(spentDeltaPoints)}."
 }
 

@@ -142,7 +142,7 @@ class ReportViewModelTest {
             vm.state.value.shares.map(CategoryShare::name),
             "the ViewModel outlives a tab change, so a movement saved from another tab was missing from the report",
         )
-        assertEquals(35, vm.state.value.trends.savingsRatePercent)
+        assertEquals(35L, vm.state.value.trends.savingsRatePercent)
         assertEquals(YearMonth(2026, Month.MARCH), vm.state.value.month, "coming back must not move the month")
     }
 
@@ -237,7 +237,7 @@ class ReportViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf<ReportEffect>(ReportEffect.ShowError("No pudimos leer tu data")), effects)
-        assertEquals(35, beforeTheReload.savingsRatePercent)
+        assertEquals(35L, beforeTheReload.savingsRatePercent)
         assertEquals(beforeTheReload, vm.state.value.trends)
     }
 
@@ -265,7 +265,7 @@ class ReportViewModelTest {
             advanceUntilIdle()
 
             assertEquals(listOf<ReportEffect>(ReportEffect.ShowError("No pudimos leer tu data")), effects)
-            assertEquals(listOf(35, null), shown.map { trends -> trends.savingsRatePercent })
+            assertEquals(listOf(35L, null), shown.map { trends -> trends.savingsRatePercent })
             assertEquals(TrendsUiData(), shown.last())
         }
 
@@ -392,6 +392,28 @@ class ReportViewModelTest {
         assertEquals("10 pts", trends.deltaText)
         assertEquals(false, trends.deltaIsPositive)
     }
+
+    @Test
+    fun `an extreme deficit after savings is a fall in the row, the sentence and the shared text`() =
+        runTest(testDispatcher) {
+            stubEmptyReport()
+            coEvery { getSavingsRate(any(), any()) } returns emptySavingsRate().copy(
+                currentRatePercent = -2_999_999_900L,
+                deltaPointsVsPrior = -2_999_999_935L,
+            )
+            val vm: ReportViewModel = buildViewModel()
+            advanceUntilIdle()
+
+            val state: ReportUiState = vm.state.value
+            val sharedRate: String = ReportShareFormatter.buildTrendsShareText(state).lines()[1]
+            assertEquals("−2999999900%", state.trends.savingsRateText)
+            assertEquals("Bajó 2999999935 pts", state.trends.deltaDescription)
+            assertEquals(
+                "Gastaste el 3000000000% de lo que entró, 2999999935 puntos más que en los 6 meses previos.",
+                state.trends.contextSentence,
+            )
+            assertEquals("Tasa de ahorro: −2999999900% (↓ 2999999935 pts vs. 6 meses previos)", sharedRate)
+        }
 
     @Test
     fun `an improving delta reports the magnitude and a positive direction`() = runTest(testDispatcher) {
