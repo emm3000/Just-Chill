@@ -31,19 +31,6 @@ fun CategoryDot(color: Color, modifier: Modifier = Modifier) {
     )
 }
 
-@Composable
-fun CategoryDotSlot(color: Color?, modifier: Modifier = Modifier) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.size(spacing.s2),
-    ) {
-        if (color != null) {
-            CategoryDot(color = color)
-        }
-    }
-}
-
 @Preview
 @PreviewRedmi15CWidth
 @Composable

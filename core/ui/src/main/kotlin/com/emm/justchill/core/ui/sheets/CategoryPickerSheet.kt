@@ -36,18 +36,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.presentation.category.SelectableCategory
-import com.emm.justchill.core.ui.atoms.CategoryDot
-import com.emm.justchill.core.ui.atoms.Eyebrow
+import com.emm.justchill.core.ui.atoms.CategoryTag
 import com.emm.justchill.core.ui.atoms.IconTile
 import com.emm.justchill.core.ui.atoms.IconTileSize
 import com.emm.justchill.core.ui.atoms.OutlinedCta
 import com.emm.justchill.core.ui.atoms.SearchField
+import com.emm.justchill.core.ui.atoms.SectionHeader
+import com.emm.justchill.core.ui.atoms.SectionLevel
 import com.emm.justchill.core.ui.atoms.SheetDragHandle
-import com.emm.justchill.core.ui.category.resolvedColor
+import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.category.resolvedIcon
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -161,9 +161,9 @@ fun CategoryPickerSheet(
                     frequent.isEmpty() -> categoryRows(other, "all_", selectedCategoryId, pick)
 
                     else -> {
-                        item("header_frequent") { SectionHeader("Frecuentes") }
+                        item("header_frequent") { PickerSectionHeader("Frecuentes") }
                         categoryRows(frequent, "freq_", selectedCategoryId, pick)
-                        item("header_all") { SectionHeader("Todas") }
+                        item("header_all") { PickerSectionHeader("Todas") }
                         categoryRows(other, "rest_", selectedCategoryId, pick)
                     }
                 }
@@ -205,21 +205,14 @@ private fun LazyListScope.categoryRows(
 }
 
 @Composable
-private fun SectionHeader(text: String) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    Eyebrow(
-        text = text,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = spacing.s6, end = spacing.s6, top = spacing.s3, bottom = spacing.s2),
-    )
+private fun PickerSectionHeader(title: String) {
+    SectionHeader(title = title, level = SectionLevel.Group, column = LocalEmmSpacing.current.s6)
 }
 
 @Composable
 private fun CategoryRow(category: SelectableCategory, isActive: Boolean, onClick: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val type: EmmType = LocalEmmType.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -231,17 +224,8 @@ private fun CategoryRow(category: SelectableCategory, isActive: Boolean, onClick
     ) {
         IconTile(icon = category.resolvedIcon, size = IconTileSize.Sm)
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.s2),
-            modifier = Modifier.weight(1f),
-        ) {
-            CategoryDot(color = colors.resolvedColor(category.colorId))
-            Text(
-                text = category.name,
-                style = type.titleM.copy(fontWeight = FontWeight.W500),
-                color = colors.textPrimary,
-            )
+        Box(modifier = Modifier.weight(1f)) {
+            CategoryTag(name = category.name, hue = colors.resolvedHue(category.colorId))
         }
 
         if (isActive) {

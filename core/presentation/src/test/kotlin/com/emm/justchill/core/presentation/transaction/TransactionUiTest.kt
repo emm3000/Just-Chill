@@ -12,6 +12,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TransactionUiTest {
@@ -27,62 +28,53 @@ class TransactionUiTest {
     private fun row(
         description: String,
         category: Category? = spendCategory,
-        accountName: String = "BCP",
+        type: TransactionType = TransactionType.Spend,
     ): TransactionUi = listOf(
         TransactionWithCategory(
             transactionId = TransactionId("tx-1"),
-            type = TransactionType.Spend,
+            type = type,
             amount = Money(4250L),
             description = description,
             occurredAt = LocalDateTime(2026, 8, 10, 14, 30),
             accountId = AccountId("acc-1"),
-            accountName = accountName,
+            accountName = "BCP",
             category = category,
         ),
     ).toUi().single()
 
     @Test
-    fun `a written description is the title`() {
-        assertEquals("Compra de la semana", row("Compra de la semana").title)
-    }
-
-    @Test
-    fun `a blank description falls back to the category name`() {
-        assertEquals("Supermercado", row("").title)
+    fun `the category leads a row only when nothing was written`() {
+        assertTrue(row("").categoryLeads)
+        assertTrue(row("   ").categoryLeads)
+        assertFalse(row("Compra de la semana").categoryLeads)
     }
 
     @Test
     fun `a movement whose category is gone is named Sin categoria`() {
         assertEquals("Sin categoría", row("", category = null).categoryName)
-        assertEquals("Sin categoría", row("", category = null).title)
     }
 
     @Test
-    fun `the category dot rides the title only when the title is the category name`() {
-        assertTrue(row("").categoryLeadsTitle)
-        assertFalse(row("Compra de la semana").categoryLeadsTitle)
+    fun `a row carries the colour its category stores and none when the category is gone`() {
+        assertEquals("green", row("").categoryColorId)
+        assertNull(row("", category = null).categoryColorId)
     }
 
     @Test
-    fun `a described row subtitles with the category, the account and the time`() {
-        assertEquals("Supermercado · BCP · 14:30", row("Compra de la semana").subtitle)
+    fun `a row with a note speaks the note, the category and the signed amount`() {
+        assertEquals(
+            "Compra de la semana, Supermercado, Gasto −S/\u00A042.50",
+            row("Compra de la semana").spokenSummary,
+        )
     }
 
     @Test
-    fun `a row titled by its category subtitles with the account and the time`() {
-        assertEquals("BCP · 14:30", row("").subtitle)
+    fun `a row without a note speaks its category once`() {
+        assertEquals("Supermercado, Gasto −S/\u00A042.50", row("").spokenSummary)
     }
 
     @Test
-    fun `an account the join could not name leaves the category and the time`() {
-        assertEquals("Supermercado · 14:30", row("Compra de la semana", accountName = "").subtitle)
-    }
-
-    @Test
-    fun `a row with neither a description nor an account still subtitles with the time`() {
-        val orphan: TransactionUi = row("", category = null, accountName = "")
-
-        assertEquals("Sin categoría", orphan.title)
-        assertEquals("14:30", orphan.subtitle)
+    fun `an income is spoken as one`() {
+        assertEquals("Supermercado, Ingreso +S/\u00A042.50", row("", type = TransactionType.Income).spokenSummary)
     }
 }

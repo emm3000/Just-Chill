@@ -2,14 +2,12 @@ package com.emm.justchill.core.presentation.transaction
 
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
-import com.emm.justchill.core.presentation.category.CategoryUi
-import com.emm.justchill.core.presentation.format.SpanishDateFormat
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatExpense
 import com.emm.justchill.core.presentation.format.formatIncome
 import kotlinx.datetime.LocalDateTime
 
-private const val UNKNOWN_CATEGORY = "Sin categoría"
+private const val UNKNOWN_CATEGORY: String = "Sin categoría"
 
 data class TransactionUi(
     val transactionId: String,
@@ -18,21 +16,24 @@ data class TransactionUi(
     val description: String,
     val occurredAt: LocalDateTime,
     val categoryName: String,
-    val accountName: String,
-    val category: CategoryUi,
+    val categoryColorId: String?,
 ) {
 
-    val title: String get() = description.ifBlank { categoryName }
+    val categoryLeads: Boolean get() = description.isBlank()
 
-    val categoryLeadsTitle: Boolean get() = description.isBlank()
-
-    val subtitle: String
+    val spokenSummary: String
         get() = listOfNotNull(
-            categoryName.takeIf { description.isNotBlank() },
-            accountName.takeIf { it.isNotBlank() },
-            SpanishDateFormat.time(occurredAt.time),
-        ).joinToString(" · ")
+            description.takeUnless { categoryLeads },
+            categoryName,
+            "${type.spokenName} $amount",
+        ).joinToString(", ")
 }
+
+private val TransactionType.spokenName: String
+    get() = when (this) {
+        TransactionType.Income -> "Ingreso"
+        TransactionType.Spend -> "Gasto"
+    }
 
 private fun TransactionWithCategory.toUi(): TransactionUi {
     val formattedNumber: String = amount.format()
@@ -46,11 +47,7 @@ private fun TransactionWithCategory.toUi(): TransactionUi {
         description = description,
         occurredAt = occurredAt,
         categoryName = category?.name ?: UNKNOWN_CATEGORY,
-        accountName = accountName,
-        category = CategoryUi(
-            iconId = category?.icon,
-            colorId = category?.color,
-        ),
+        categoryColorId = category?.color,
     )
 }
 

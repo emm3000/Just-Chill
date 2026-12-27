@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
-import com.emm.justchill.core.presentation.category.CategoryUi
 import com.emm.justchill.core.presentation.transaction.TransactionUi
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.datetime.LocalDate
@@ -35,8 +34,7 @@ class SeeTransactionsMonthSummaryLabelsTest {
             description = "Pan",
             occurredAt = LocalDateTime(2026, Month.MAY, 12, 9, 0),
             categoryName = "Comida",
-            accountName = "Efectivo",
-            category = CategoryUi(iconId = null, colorId = null),
+            categoryColorId = null,
         )
         val state = SeeTransactionsUiState(
             month = YearMonth(2026, Month.MAY),
