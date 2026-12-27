@@ -18,60 +18,6 @@ class ReportShareFormatterTest {
     }
 
     @Test
-    fun `buildContextSentence with null delta returns base sentence only`() {
-        val result = ReportShareFormatter.buildContextSentence(ratePercent = 30, deltaPoints = null)
-        assertEquals("De cada S/\u00A0100 que entró, ahorraste S/\u00A030.", result)
-    }
-
-    @Test
-    fun `buildContextSentence with positive delta appends improvement text`() {
-        val result = ReportShareFormatter.buildContextSentence(ratePercent = 40, deltaPoints = 5)
-        assertEquals(
-            "De cada S/\u00A0100 que entró, ahorraste S/\u00A040. Mejoraste vs. los 6 meses previos.",
-            result,
-        )
-    }
-
-    @Test
-    fun `buildContextSentence with negative delta appends worsening text`() {
-        val result = ReportShareFormatter.buildContextSentence(ratePercent = 20, deltaPoints = -3)
-        assertEquals(
-            "De cada S/\u00A0100 que entró, ahorraste S/\u00A020. Empeoraste vs. los 6 meses previos.",
-            result,
-        )
-    }
-
-    @Test
-    fun `buildContextSentence with zero delta appends same-pace text`() {
-        val result = ReportShareFormatter.buildContextSentence(ratePercent = 25, deltaPoints = 0)
-        assertEquals(
-            "De cada S/\u00A0100 que entró, ahorraste S/\u00A025. Mantuviste el mismo ritmo que los 6 meses previos.",
-            result,
-        )
-    }
-
-    @Test
-    fun `buildContextSentence with a negative rate says what was overspent`() {
-        val result = ReportShareFormatter.buildContextSentence(ratePercent = -50, deltaPoints = null)
-        assertEquals("De cada S/\u00A0100 que entró, gastaste S/\u00A0150.", result)
-    }
-
-    @Test
-    fun `buildContextSentence with a negative rate still appends the comparison`() {
-        val result = ReportShareFormatter.buildContextSentence(ratePercent = -20, deltaPoints = 8)
-        assertEquals(
-            "De cada S/\u00A0100 que entró, gastaste S/\u00A0120. Mejoraste vs. los 6 meses previos.",
-            result,
-        )
-    }
-
-    @Test
-    fun `buildContextSentence at exactly zero still reads as savings`() {
-        val result = ReportShareFormatter.buildContextSentence(ratePercent = 0, deltaPoints = null)
-        assertEquals("De cada S/\u00A0100 que entró, ahorraste S/\u00A00.", result)
-    }
-
-    @Test
     fun `buildTopMetaText formats months-in-top label correctly`() {
         assertEquals("Top en 4 de 6 meses", ReportShareFormatter.buildTopMetaText(4, 6))
     }
@@ -148,6 +94,15 @@ class ReportShareFormatterTest {
         )
         val result = ReportShareFormatter.buildTrendsShareText(state)
         assertTrue(result.contains("35%"), "Expected rate '35%' in: $result")
+    }
+
+    @Test
+    fun `a deficit is shared with the minus sign the screen draws`() {
+        val state: ReportUiState = ReportUiState(month = may2026, trends = TrendsUiData(savingsRatePercent = -12))
+
+        val result: String = ReportShareFormatter.buildTrendsShareText(state)
+
+        assertTrue(result.lines().contains("Tasa de ahorro: −12%"), "Expected the minus sign in: $result")
     }
 
     @Test

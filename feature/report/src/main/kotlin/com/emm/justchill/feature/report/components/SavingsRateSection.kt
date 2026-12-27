@@ -75,7 +75,7 @@ private fun SavingsRateSectionPreview() {
                 savingsRatePercent = 26,
                 deltaText = "4 pts",
                 deltaIsPositive = true,
-                contextSentence = "De cada S/\u00A0100 que entró, ahorraste S/\u00A026.",
+                contextSentence = "Ahorraste el 26% de lo que entró, 4 puntos más que en los 6 meses previos.",
             ),
             modifier = Modifier.background(LocalEmmColors.current.bg),
         )

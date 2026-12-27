@@ -1,28 +1,9 @@
 package com.emm.justchill.feature.report
 
 import com.emm.justchill.core.domain.transaction.TransactionType
-import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.monthLabel
 
-private const val PERCENT_BASE = 100
-
 internal object ReportShareFormatter {
-
-    fun buildContextSentence(ratePercent: Int, deltaPoints: Int?): String {
-        val perHundred: String = formatNeutral(PERCENT_BASE.toString())
-        val base: String = if (ratePercent < 0) {
-            "De cada $perHundred que entró, gastaste ${formatNeutral((PERCENT_BASE - ratePercent).toString())}."
-        } else {
-            "De cada $perHundred que entró, ahorraste ${formatNeutral(ratePercent.toString())}."
-        }
-        if (deltaPoints == null) return base
-        val comparison: String = when {
-            deltaPoints > 0 -> " Mejoraste vs. los $TRENDS_WINDOW_MONTHS meses previos."
-            deltaPoints < 0 -> " Empeoraste vs. los $TRENDS_WINDOW_MONTHS meses previos."
-            else -> " Mantuviste el mismo ritmo que los $TRENDS_WINDOW_MONTHS meses previos."
-        }
-        return base + comparison
-    }
 
     fun buildTopMetaText(monthsInTop: Int, totalMonths: Int): String = "Top en $monthsInTop de $totalMonths meses"
 
@@ -65,7 +46,7 @@ internal object ReportShareFormatter {
                 }
                 " ($sign$text vs. $TRENDS_WINDOW_MONTHS meses previos)"
             }.orEmpty()
-            appendLine("Tasa de ahorro: ${t.savingsRatePercent}%$deltaStr")
+            appendLine("Tasa de ahorro: ${formatRatePercent(t.savingsRatePercent)}$deltaStr")
             appendLine("Promedio mensual: ingresos ${t.averageIncomeFormatted} · gastos ${t.averageExpenseFormatted}")
             if (t.topExpenses.isNotEmpty()) {
                 appendLine("Mayores gastos:")

@@ -114,6 +114,7 @@ private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit)
             icon = Icons.Outlined.IosShare,
             onClick = { onIntent(ReportIntent.ShareReport) },
             contentDescription = ReportCopy.SHARE,
+            enabled = state.canShare,
         )
     }
 }
