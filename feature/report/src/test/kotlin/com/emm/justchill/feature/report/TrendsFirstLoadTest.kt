@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.report
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -31,6 +32,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
+import kotlin.test.assertIs
 
 @RunWith(RobolectricTestRunner::class)
 class TrendsFirstLoadTest {
@@ -48,6 +50,8 @@ class TrendsFirstLoadTest {
         ),
     )
 
+    private val effects: MutableList<ReportEffect> = mutableListOf()
+
     private val figureMarks: List<String> = listOf("S/", "%", "pts", "Ahorraste", "Gastaste")
 
     @Test
@@ -60,6 +64,7 @@ class TrendsFirstLoadTest {
     @Test
     fun `Tendencias shows its figures once the first load ends`() {
         openTrends()
+        assertNoFigure()
 
         stats.finishTrends()
 
@@ -71,7 +76,9 @@ class TrendsFirstLoadTest {
         openTrends()
 
         stats.failTrends()
+        composeRule.waitForIdle()
 
+        assertIs<ReportEffect.ShowError>(effects.single())
         assertNoFigure()
     }
 
@@ -108,7 +115,10 @@ class TrendsFirstLoadTest {
             getTopCategories = GetTopCategoriesOverMonthsUseCase(stats),
             todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.DECEMBER, 27))),
         )
-        composeRule.setContent { EmmTheme { ReportScreen(vm = vm) } }
+        composeRule.setContent {
+            LaunchedEffect(vm) { vm.effect.collect { effect -> effects += effect } }
+            EmmTheme { ReportScreen(vm = vm) }
+        }
         vm.onIntent(ReportIntent.ScreenShown)
         composeRule.onNodeWithText("Tendencias").performClick()
     }
