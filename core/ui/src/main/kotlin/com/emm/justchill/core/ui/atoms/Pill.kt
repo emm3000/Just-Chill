@@ -5,15 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
@@ -28,12 +25,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-fun Pill(
-    text: String,
-    modifier: Modifier = Modifier,
-    tone: PillTone = PillTone.Neutral,
-    leadingIcon: ImageVector? = null,
-) {
+fun Pill(text: String, modifier: Modifier = Modifier, tone: PillTone = PillTone.Neutral) {
     val colors: EmmColors = LocalEmmColors.current
     val radii: EmmRadii = LocalEmmRadii.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -54,14 +46,6 @@ fun Pill(
             .border(spacing.hairline, borderColor, radii.rFull)
             .padding(horizontal = spacing.s2, vertical = spacing.s1),
     ) {
-        if (leadingIcon != null) {
-            Icon(
-                imageVector = leadingIcon,
-                contentDescription = null,
-                tint = fgColor,
-                modifier = Modifier.size(spacing.s3),
-            )
-        }
         Text(
             text = text,
             style = type.labelM,

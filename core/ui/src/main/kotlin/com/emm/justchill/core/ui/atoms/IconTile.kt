@@ -25,24 +25,17 @@ import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
-enum class IconTileSize { Sm, Md, Lg }
+enum class IconTileSize { Sm, Md }
 
 @Composable
-fun IconTile(
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    size: IconTileSize = IconTileSize.Md,
-    enabled: Boolean = true,
-) {
+fun IconTile(icon: ImageVector, modifier: Modifier = Modifier, size: IconTileSize = IconTileSize.Md) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val geometry: IconTileGeometry = when (size) {
         IconTileSize.Sm -> IconTileGeometry(spacing.s6, spacing.s3, RoundedCornerShape(SM_TILE_RADIUS))
         IconTileSize.Md -> IconTileGeometry(spacing.s8, MD_GLYPH_SIZE, RoundedCornerShape(MD_TILE_RADIUS))
-        IconTileSize.Lg -> IconTileGeometry(spacing.s10, LG_GLYPH_SIZE, LocalEmmRadii.current.rM)
     }
 
     Box(
@@ -55,7 +48,7 @@ fun IconTile(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) colors.textSecondary else colors.textTertiary,
+            tint = colors.textSecondary,
             modifier = Modifier.size(geometry.glyphSize),
         )
     }
@@ -67,7 +60,6 @@ private val SM_TILE_RADIUS: Dp = 7.dp
 private val MD_TILE_RADIUS: Dp = 9.dp
 
 private val MD_GLYPH_SIZE: Dp = 15.dp
-private val LG_GLYPH_SIZE: Dp = 18.dp
 
 @Preview
 @PreviewRedmi15CWidth
@@ -85,8 +77,6 @@ private fun IconTilePreview() {
         ) {
             IconTile(icon = Icons.Outlined.ShoppingCart, size = IconTileSize.Sm)
             IconTile(icon = Icons.Outlined.ShoppingCart, size = IconTileSize.Md)
-            IconTile(icon = Icons.Outlined.ShoppingCart, size = IconTileSize.Lg)
-            IconTile(icon = Icons.Outlined.ShoppingCart, size = IconTileSize.Lg, enabled = false)
         }
     }
 }

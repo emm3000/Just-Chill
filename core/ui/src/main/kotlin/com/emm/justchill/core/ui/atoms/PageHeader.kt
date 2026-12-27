@@ -51,7 +51,6 @@ import com.emm.justchill.core.ui.theme.edgeGiveback
 fun PageHeader(
     title: String,
     modifier: Modifier = Modifier,
-    hasCover: Boolean = false,
     icon: ImageVector? = null,
     iconHue: TagHue? = null,
     titleAction: LabeledAction? = null,
@@ -63,7 +62,7 @@ fun PageHeader(
     val actionsEnd: Dp = if (actions != null) column - spacing.edgeGiveback(actionsArtwork) else column
 
     Column(modifier = modifier.fillMaxWidth()) {
-        PageOpening(hasCover = hasCover, icon = icon, iconHue = iconHue, column = column)
+        PageOpening(hasCover = false, icon = icon, iconHue = iconHue, column = column)
         PageTitleLine(modifier = Modifier.padding(start = column, end = actionsEnd)) {
             PageTitle(title = title, action = titleAction)
             if (actions != null) {
@@ -163,7 +162,6 @@ private fun PageHeaderPreview() {
         ) {
             PageHeader(
                 title = "Diciembre",
-                hasCover = true,
                 icon = Icons.Outlined.CalendarMonth,
                 titleAction = LabeledAction(label = "Cambiar de mes", onClick = {}),
             ) {
