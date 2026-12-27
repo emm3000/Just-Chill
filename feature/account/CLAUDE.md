@@ -13,7 +13,7 @@ Accounts: the month list, create, edit, delete, and the Loan balance row that si
 ## Feature gotchas
 
 - No screen shows an account balance. Accounts have no opening balance, so `AccountMonthUi.net` is a month-scoped net and the row says so.
-- An account carries no colour: its row shows the type icon in grey (ADR 026). `AccountPalette.kt` here holds the type icon and label maps and nothing else.
+- An account carries no colour: its row shows the type icon in grey (`.claude/rules/ui-components.md`, icons are never tinted). `AccountPalette.kt` here holds the type icon and label maps and nothing else.
 - Delete refuses while the account still has live transactions (`AccountHasTransactions`); the confirm dialog warns about them.
 - `AccountsViewModel` takes six constructor parameters, the ceiling review holds it to: a new datum needs a join through the query or an existing flow, never a seventh parameter.
 - The month comes from the injected `TodayFlow`, never a hand-written `today()`.
