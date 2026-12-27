@@ -4,7 +4,7 @@ import com.emm.justchill.core.presentation.format.formatNeutral
 
 data class TrendsUiData(
     val isLoaded: Boolean = false,
-    val savingsRatePercent: Int = 0,
+    val savingsRatePercent: Int? = null,
     val deltaText: String? = null,
     val deltaIsPositive: Boolean? = null,
     val contextSentence: String = "",
@@ -16,7 +16,10 @@ data class TrendsUiData(
 ) {
 
     val isSavingsRateDeficit: Boolean
-        get() = savingsRatePercent < 0
+        get() = savingsRatePercent != null && savingsRatePercent < 0
+
+    val savingsRateText: String
+        get() = savingsRatePercent?.let(::formatRatePercent) ?: "Sin ingresos"
 
     val deltaDescription: String?
         get() = deltaText?.let { text ->

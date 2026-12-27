@@ -113,11 +113,50 @@ class GetSavingsRateUseCaseTest {
     }
 
     @Test
-    fun `returns zero rate when income is zero`() = runTest {
-        val result = useCase(currentMonth, months = 6)
+    fun `a period with no income has no rate`() = runTest {
+        stubMonths(YearMonth(2026, Month.MAY), count = 6, income = 0L, expense = 400_000L)
 
-        assertEquals(0, result.currentRatePercent)
+        val result: SavingsRate = useCase(currentMonth, months = 6)
+
+        assertNull(result.currentRatePercent)
+    }
+
+    @Test
+    fun `a period with no income has no difference with an earlier one that had it`() = runTest {
+        val priorEnd: YearMonth = stubMonths(YearMonth(2026, Month.MAY), count = 6, income = 0L, expense = 400_000L)
+        stubMonths(priorEnd, count = 6, income = 100_000L, expense = 120_000L)
+
+        val result: SavingsRate = useCase(currentMonth, months = 6)
+
         assertNull(result.deltaPointsVsPrior)
+    }
+
+    @Test
+    fun `the rate rounds down, so any deficit is below zero`() = runTest {
+        val rateBySpentPerThousand: Map<Long, Int> = mapOf(
+            995L to 0,
+            1_000L to 0,
+            1_004L to -1,
+            1_005L to -1,
+            1_120L to -12,
+        )
+
+        rateBySpentPerThousand.forEach { (spentPerThousand: Long, expectedRate: Int) ->
+            stubMonths(currentMonth, count = 1, income = 100_000L, expense = spentPerThousand * 100L)
+
+            val result: SavingsRate = useCase(currentMonth, months = 6)
+
+            assertEquals(expectedRate, result.currentRatePercent, "spent $spentPerThousand of every 1000 that came in")
+        }
+    }
+
+    @Test
+    fun `a deficit too large for a percent stays a deficit`() = runTest {
+        stubMonths(currentMonth, count = 1, income = 1L, expense = 30_000_000L)
+
+        val result: SavingsRate = useCase(currentMonth, months = 6)
+
+        assertEquals(Int.MIN_VALUE, result.currentRatePercent)
     }
 
     @Test

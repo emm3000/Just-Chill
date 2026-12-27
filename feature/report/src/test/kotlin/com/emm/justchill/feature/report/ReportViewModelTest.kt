@@ -212,13 +212,62 @@ class ReportViewModelTest {
         val dates: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))
         val vm: ReportViewModel = buildViewModel(dates)
         advanceUntilIdle()
-        coEvery { getSavingsRate(any(), any()) } throws DomainException.DatabaseError(RuntimeException("locked"))
+        coEvery { getSavingsRate(any(), any()) } throws DomainException.DatabaseReadError(RuntimeException("locked"))
 
         dates.value = LocalDate(2026, Month.SEPTEMBER, 1)
         advanceUntilIdle()
 
         assertFalse(vm.state.value.isCurrentMonth)
     }
+
+    @Test
+    fun `a trends reload that fails in the same month keeps the figures on screen`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        coEvery { getSavingsRate(any(), any()) } returns emptySavingsRate().copy(currentRatePercent = 35)
+        val vm: ReportViewModel = buildViewModel()
+        val effects: MutableList<ReportEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.effect.collect { effect -> effects += effect }
+        }
+        advanceUntilIdle()
+        val beforeTheReload: TrendsUiData = vm.state.value.trends
+        coEvery { getSavingsRate(any(), any()) } throws DomainException.DatabaseReadError(RuntimeException("locked"))
+
+        vm.onIntent(ReportIntent.SelectTab(ReportTab.Trends))
+        advanceUntilIdle()
+
+        assertEquals(listOf<ReportEffect>(ReportEffect.ShowError("No pudimos leer tu data")), effects)
+        assertEquals(35, beforeTheReload.savingsRatePercent)
+        assertEquals(beforeTheReload, vm.state.value.trends)
+    }
+
+    @Test
+    fun `a trends reload that fails after a month rollover leaves no figure of the old window`() =
+        runTest(testDispatcher) {
+            stubEmptyReport()
+            coEvery { getSavingsRate(any(), any()) } returns emptySavingsRate().copy(currentRatePercent = 35)
+            val dates: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))
+            val vm: ReportViewModel = buildViewModel(dates)
+            val effects: MutableList<ReportEffect> = mutableListOf()
+            val shown: MutableList<TrendsUiData> = mutableListOf()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                vm.effect.collect { effect -> effects += effect }
+            }
+            advanceUntilIdle()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                vm.state.map { state -> state.trends }.distinctUntilChanged().collect { trends -> shown += trends }
+            }
+            coEvery {
+                getSavingsRate(any(), any())
+            } throws DomainException.DatabaseReadError(RuntimeException("locked"))
+
+            dates.value = LocalDate(2026, Month.SEPTEMBER, 1)
+            advanceUntilIdle()
+
+            assertEquals(listOf<ReportEffect>(ReportEffect.ShowError("No pudimos leer tu data")), effects)
+            assertEquals(listOf(35, null), shown.map { trends -> trends.savingsRatePercent })
+            assertEquals(TrendsUiData(), shown.last())
+        }
 
     @Test
     fun `a month rollover moves the trends bar marker, not just the pill`() = runTest(testDispatcher) {
@@ -553,6 +602,20 @@ class ReportViewModelTest {
     }
 
     @Test
+    fun `a period with nothing in has no rate on screen`() = runTest(testDispatcher) {
+        stubEmptyReport()
+        coEvery { getSavingsRate(any(), any()) } returns emptySavingsRate().copy(currentRatePercent = null)
+
+        val vm: ReportViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        val trends: TrendsUiData = vm.state.value.trends
+        assertEquals("Sin ingresos", trends.savingsRateText)
+        assertEquals("No entró dinero en los últimos 6 meses.", trends.contextSentence)
+        assertFalse(trends.isSavingsRateDeficit)
+    }
+
+    @Test
     fun `the trends bars scale against the tallest bar of the window`() = runTest(testDispatcher) {
         val august = YearMonth(2026, Month.AUGUST)
         val september = YearMonth(2026, Month.SEPTEMBER)
@@ -725,7 +788,7 @@ class ReportViewModelTest {
             coEvery { getMonthlyAmountByCategory(currentMonth, TransactionType.Spend) } returns amountsOf(1_284_50L)
             coEvery {
                 getMonthlyAmountByCategory(april, any())
-            } throws DomainException.DatabaseError(RuntimeException("locked"))
+            } throws DomainException.DatabaseReadError(RuntimeException("locked"))
             val vm: ReportViewModel = buildViewModel()
             advanceUntilIdle()
 

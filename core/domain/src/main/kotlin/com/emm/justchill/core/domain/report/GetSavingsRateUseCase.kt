@@ -4,7 +4,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 
-private const val PERCENT_MULTIPLIER = 100
+private const val PERCENT_MULTIPLIER: Long = 100L
 
 class GetSavingsRateUseCase(private val transactionStatsRepository: TransactionStatsRepository) {
 
@@ -17,17 +17,13 @@ class GetSavingsRateUseCase(private val transactionStatsRepository: TransactionS
         val totalExpenseCurrent = currentWindow.fold(Money.Zero) { acc, m -> acc + m.expense }
         val totalIncomePrior = priorWindow.fold(Money.Zero) { acc, m -> acc + m.income }
 
-        val currentRatePercent = savingsRate(totalIncomeCurrent, totalExpenseCurrent)
-        val priorRatePercent = savingsRate(
+        val currentRatePercent: Int? = savingsRate(totalIncomeCurrent, totalExpenseCurrent)
+        val priorRatePercent: Int? = savingsRate(
             totalIncomePrior,
             priorWindow.fold(Money.Zero) { acc, m -> acc + m.expense },
         )
 
-        val deltaPoints: Int? = if (totalIncomePrior.cents == 0L) {
-            null
-        } else {
-            currentRatePercent - priorRatePercent
-        }
+        val deltaPoints: Int? = pointsBetween(currentRatePercent, priorRatePercent)
 
         val monthsWithData = currentWindow.count { it.income.cents > 0 || it.expense.cents > 0 }
 
@@ -59,8 +55,14 @@ class GetSavingsRateUseCase(private val transactionStatsRepository: TransactionS
 
     private fun List<CategoryAmount>.total(): Money = fold(Money.Zero) { acc, item -> acc + item.amount }
 
-    private fun savingsRate(income: Money, expense: Money): Int {
-        if (income.cents == 0L) return 0
-        return ((income.cents - expense.cents).toDouble() / income.cents * PERCENT_MULTIPLIER).toInt()
+    private fun pointsBetween(currentRatePercent: Int?, priorRatePercent: Int?): Int? {
+        if (currentRatePercent == null || priorRatePercent == null) return null
+        return currentRatePercent - priorRatePercent
+    }
+
+    private fun savingsRate(income: Money, expense: Money): Int? {
+        if (income.cents == 0L) return null
+        val roundedDown: Long = ((income.cents - expense.cents) * PERCENT_MULTIPLIER).floorDiv(income.cents)
+        return roundedDown.coerceAtLeast(Int.MIN_VALUE.toLong()).toInt()
     }
 }

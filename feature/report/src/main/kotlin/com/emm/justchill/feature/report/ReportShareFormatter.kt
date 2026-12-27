@@ -46,7 +46,7 @@ internal object ReportShareFormatter {
                 }
                 " ($sign$text vs. $TRENDS_WINDOW_MONTHS meses previos)"
             }.orEmpty()
-            appendLine("Tasa de ahorro: ${formatRatePercent(t.savingsRatePercent)}$deltaStr")
+            appendLine("Tasa de ahorro: ${t.savingsRateText}$deltaStr")
             appendLine("Promedio mensual: ingresos ${t.averageIncomeFormatted} · gastos ${t.averageExpenseFormatted}")
             if (t.topExpenses.isNotEmpty()) {
                 appendLine("Mayores gastos:")
