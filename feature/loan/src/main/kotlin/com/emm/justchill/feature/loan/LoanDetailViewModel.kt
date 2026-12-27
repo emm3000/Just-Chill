@@ -67,7 +67,12 @@ class LoanDetailViewModel(
                     )
                 }
             }
-            .launchSafeIn(onError = { e -> LoanDetailEffect.ShowError(e.toUserMessage()) })
+            .launchSafeIn(
+                onError = { e ->
+                    updateState { copy(hasReadFailed = true) }
+                    LoanDetailEffect.ShowError(e.toUserMessage())
+                },
+            )
     }
 
     private fun LoanPaymentFormUi.withCap(): LoanPaymentFormUi {

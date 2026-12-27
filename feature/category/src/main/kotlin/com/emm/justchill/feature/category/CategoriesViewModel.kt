@@ -42,7 +42,12 @@ class CategoriesViewModel(
                     )
                 }
             }
-            .launchSafeIn(onError = { e -> CategoriesEffect.ShowMessage(e.toUserMessage()) })
+            .launchSafeIn(
+                onError = { e ->
+                    updateState { copy(hasReadFailed = true) }
+                    CategoriesEffect.ShowMessage(e.toUserMessage())
+                },
+            )
     }
 
     override fun onIntent(intent: CategoriesIntent) {

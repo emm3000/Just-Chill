@@ -112,4 +112,27 @@ class LoansScreenTest {
 
         composeRule.onNodeWithText("Aún sin préstamos").assertIsDisplayed()
     }
+
+    @Test
+    fun `a page that could not be read says so`() {
+        renderState(LoansUiState(hasReadFailed = true))
+
+        composeRule.onNodeWithText("No pudimos leer tus préstamos: regresa y entra otra vez.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a page still being read says nothing failed`() {
+        renderState(LoansUiState())
+
+        composeRule.onNodeWithText("Préstamos").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that kept its data never says it could not be read`() {
+        renderState(LoansUiState(isLoaded = true, hasReadFailed = true, people = listOf(owingPerson)))
+
+        composeRule.onNodeWithContentDescription("Ana, te debe +S/ 250.00").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
 }

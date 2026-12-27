@@ -69,6 +69,9 @@ fun LoansScreen(
 
         LazyColumn(contentPadding = PaddingValues(bottom = spacing.s6)) {
             item { PageHeader(title = "Préstamos", modifier = Modifier.padding(bottom = spacing.s3)) }
+            if (state.isUnreadable) {
+                item { UnreadLoansCallout(unread = "tus préstamos") }
+            }
             if (state.isLoaded && state.people.isEmpty()) {
                 item {
                     EmptyMessage(

@@ -60,6 +60,8 @@ fun PersonLoansScreen(
                 item { PersonProperties(totals = state.totals, modifier = Modifier.padding(top = spacing.s2)) }
             }
             when {
+                state.isUnreadable -> item { UnreadLoansCallout(unread = "los préstamos de esta persona") }
+
                 !state.isLoaded -> Unit
 
                 state.loans.isEmpty() -> item {

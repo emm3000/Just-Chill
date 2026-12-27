@@ -5,6 +5,10 @@ import com.emm.justchill.core.presentation.mvi.UiState
 data class PersonLoansUiState(
     val personName: String,
     val isLoaded: Boolean = false,
+    val hasReadFailed: Boolean = false,
     val totals: PersonTotalsUi? = null,
     val loans: List<LoanRowUi> = emptyList(),
-) : UiState
+) : UiState {
+
+    val isUnreadable: Boolean get() = hasReadFailed && !isLoaded
+}

@@ -17,12 +17,15 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.failedRead
+import com.emm.justchill.core.testing.unfinishedRead
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
@@ -616,5 +619,32 @@ class LoanDetailViewModelTest {
         assertEquals("pay-1", vm.state.value.payments.single().paymentId)
         assertEquals(110_000L, vm.state.value.payment?.remainingCents)
         gate.complete(Unit)
+    }
+
+    @Test
+    fun `a loan is unreadable when either of its reads fails`() = runTest {
+        val pairsWithOneFailed: List<Pair<Flow<Loan?>, Flow<List<LoanPayment>>>> =
+            listOf(failedRead() to flowOf(emptyList()), flowOf(loan) to failedRead())
+
+        pairsWithOneFailed.forEach { (loans: Flow<Loan?>, payments: Flow<List<LoanPayment>>) ->
+            every { loanRepository.byId(loanIdValue) } returns loans
+            every { loanPaymentRepository.byLoan(loanIdValue) } returns payments
+            val vm: LoanDetailViewModel = viewModel()
+            advanceUntilIdle()
+
+            assertTrue(vm.state.value.isUnreadable)
+        }
+    }
+
+    @Test
+    fun `a loan still being read is not unreadable`() = runTest {
+        every { loanRepository.byId(loanIdValue) } returns unfinishedRead()
+        every { loanPaymentRepository.byLoan(loanIdValue) } returns flowOf(emptyList())
+        val vm: LoanDetailViewModel = viewModel()
+
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.summary)
+        assertFalse(vm.state.value.isUnreadable)
     }
 }

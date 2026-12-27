@@ -2,6 +2,7 @@ package com.emm.justchill.feature.loan
 
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -90,11 +91,11 @@ class LoanDetailScreenTest {
             .assertIsNotEnabled()
     }
 
-    private fun renderLoanDetail(summary: LoanSummaryUi?) {
+    private fun renderLoanDetail(summary: LoanSummaryUi?, hasReadFailed: Boolean = false) {
         composeRule.setContent {
             EmmTheme {
                 LoanDetailScreen(
-                    state = LoanDetailUiState(summary = summary),
+                    state = LoanDetailUiState(summary = summary, hasReadFailed = hasReadFailed),
                     onIntent = { intent -> recordedIntents.add(intent) },
                     onBack = {},
                 )
@@ -108,5 +109,28 @@ class LoanDetailScreenTest {
 
         composeRule.onNodeWithContentDescription("Volver").assertHasClickAction()
         composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that could not be read says so`() {
+        renderLoanDetail(summary = null, hasReadFailed = true)
+
+        composeRule.onNodeWithText("No pudimos leer este préstamo: regresa y entra otra vez.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a page still being read says nothing failed`() {
+        renderLoanDetail(summary = null)
+
+        composeRule.onNodeWithContentDescription("Volver").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that kept its data never says it could not be read`() {
+        renderLoanDetail(summary = openLoan, hasReadFailed = true)
+
+        composeRule.onNodeWithText("Abonos").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
     }
 }
