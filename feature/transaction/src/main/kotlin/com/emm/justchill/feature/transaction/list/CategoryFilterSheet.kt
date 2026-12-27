@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.VerticalAlignBottom
+import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -40,23 +42,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.category.AppIconCatalog
 import com.emm.justchill.core.presentation.category.CategoryIcon
 import com.emm.justchill.core.presentation.format.balanceFormatted
+import com.emm.justchill.core.ui.atoms.AmountTone
+import com.emm.justchill.core.ui.atoms.CategoryTag
 import com.emm.justchill.core.ui.atoms.CtaHeight
-import com.emm.justchill.core.ui.atoms.FormSection
 import com.emm.justchill.core.ui.atoms.IconTile
 import com.emm.justchill.core.ui.atoms.IconTileSize
+import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.OutlinedCta
+import com.emm.justchill.core.ui.atoms.PropertyRow
+import com.emm.justchill.core.ui.atoms.PropertyValue
 import com.emm.justchill.core.ui.atoms.SearchField
+import com.emm.justchill.core.ui.atoms.SectionHeader
+import com.emm.justchill.core.ui.atoms.SectionLevel
 import com.emm.justchill.core.ui.atoms.SegmentOption
 import com.emm.justchill.core.ui.atoms.Segmented
 import com.emm.justchill.core.ui.atoms.SheetDragHandle
 import com.emm.justchill.core.ui.category.icon
+import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -157,18 +167,15 @@ internal fun CategoryFilterSheet(
                 onQueryChange = { query = it },
                 placeholder = "Buscar entre $totalCount categorías",
                 modifier = Modifier
-                    .padding(horizontal = spacing.s5)
+                    .padding(horizontal = spacing.s6)
                     .padding(bottom = spacing.s3),
             )
 
-            MontoSection(
+            AmountRangeSection(
                 minAmount = minAmount,
                 maxAmount = maxAmount,
-                onMinClick = { onAmountBoundClick(AmountRangeTarget.Min) },
-                onMaxClick = { onAmountBoundClick(AmountRangeTarget.Max) },
-                onMinClear = { onAmountBoundClear(AmountRangeTarget.Min) },
-                onMaxClear = { onAmountBoundClear(AmountRangeTarget.Max) },
-                modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
+                onBoundClick = onAmountBoundClick,
+                onBoundClear = onAmountBoundClear,
             )
 
             Segmented(
@@ -178,7 +185,7 @@ internal fun CategoryFilterSheet(
                 ),
                 selected = segment,
                 onSelect = { segment = it },
-                modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s1),
+                modifier = Modifier.padding(horizontal = spacing.s6, vertical = spacing.s1),
             )
 
             Spacer(Modifier.height(spacing.s2))
@@ -233,7 +240,6 @@ internal fun CategoryFilterSheet(
 private fun SheetCategoryRow(item: CategorySheetItem, onClick: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val type: EmmType = LocalEmmType.current
     val icon: CategoryIcon = remember(item.iconId) { AppIconCatalog.findById(item.iconId) }
 
     Row(
@@ -247,13 +253,9 @@ private fun SheetCategoryRow(item: CategorySheetItem, onClick: () -> Unit) {
     ) {
         IconTile(icon = icon.icon, size = IconTileSize.Sm)
 
-        Text(
-            text = item.name,
-            style = type.titleM,
-            fontWeight = FontWeight.W500,
-            color = colors.textPrimary,
-            modifier = Modifier.weight(1f),
-        )
+        Box(modifier = Modifier.weight(1f)) {
+            CategoryTag(name = item.name, hue = colors.resolvedHue(item.colorId))
+        }
 
         if (item.isActive) {
             Box(
@@ -275,78 +277,90 @@ private fun SheetCategoryRow(item: CategorySheetItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MontoSection(
+private fun AmountRangeSection(
     minAmount: Money?,
     maxAmount: Money?,
-    onMinClick: () -> Unit,
-    onMaxClick: () -> Unit,
-    onMinClear: () -> Unit,
-    onMaxClear: () -> Unit,
-    modifier: Modifier = Modifier,
+    onBoundClick: (AmountRangeTarget) -> Unit,
+    onBoundClear: (AmountRangeTarget) -> Unit,
 ) {
-    FormSection(eyebrow = "MONTO", modifier = modifier) {
-        AmountBoundRow(label = "Mínimo", amount = minAmount, onClick = onMinClick, onClear = onMinClear)
-        AmountBoundRow(label = "Máximo", amount = maxAmount, onClick = onMaxClick, onClear = onMaxClear)
+    val column: Dp = LocalEmmSpacing.current.s6
+
+    Column {
+        SectionHeader(title = "Monto", level = SectionLevel.Group, column = column)
+        AmountBoundRow(
+            icon = Icons.Outlined.VerticalAlignBottom,
+            label = "Mínimo",
+            amount = minAmount,
+            onClick = { onBoundClick(AmountRangeTarget.Min) },
+            onClear = { onBoundClear(AmountRangeTarget.Min) },
+        )
+        AmountBoundRow(
+            icon = Icons.Outlined.VerticalAlignTop,
+            label = "Máximo",
+            amount = maxAmount,
+            onClick = { onBoundClick(AmountRangeTarget.Max) },
+            onClear = { onBoundClear(AmountRangeTarget.Max) },
+        )
     }
 }
 
 @Composable
-private fun AmountBoundRow(label: String, amount: Money?, onClick: () -> Unit, onClear: () -> Unit) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
+private fun AmountBoundRow(
+    icon: ImageVector,
+    label: String,
+    amount: Money?,
+    onClick: () -> Unit,
+    onClear: () -> Unit,
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-    val rowInteraction: MutableInteractionSource = remember { MutableInteractionSource() }
-    val isRowPressed: Boolean by rowInteraction.collectIsPressedAsState()
-    val rowBackground: Color = if (isRowPressed) colors.surface2 else colors.surface1
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(spacing.s12)
-            .clip(radii.rM)
-            .background(rowBackground)
-            .border(spacing.hairline, colors.border, radii.rM)
-            .clickable(interactionSource = rowInteraction, indication = null, onClick = onClick)
-            .padding(horizontal = spacing.s4),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+    PropertyRow(
+        icon = icon,
+        label = label,
+        action = LabeledAction(label = "Cambiar monto ${label.lowercase()}", onClick = onClick),
+        column = spacing.s6,
+        modifier = Modifier.heightIn(min = spacing.s12 + spacing.s2),
     ) {
-        Text(text = label, style = type.bodyM, color = colors.textSecondary)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = amount?.balanceFormatted() ?: "Sin límite",
-                style = type.amountS,
-                color = colors.textPrimary,
-            )
-            if (amount != null) {
-                val clearInteraction: MutableInteractionSource = remember { MutableInteractionSource() }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(spacing.s12)
-                        .clickable(
-                            interactionSource = clearInteraction,
-                            indication = null,
-                            onClick = onClear,
-                        ),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(spacing.s6)
-                            .clip(CircleShape)
-                            .indication(clearInteraction, ripple()),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = "Quitar $label",
-                            tint = colors.textTertiary,
-                            modifier = Modifier.size(spacing.s3),
-                        )
-                    }
-                }
+            if (amount == null) {
+                PropertyValue(text = "Sin límite", tone = AmountTone.Mute)
+            } else {
+                PropertyValue(text = amount.balanceFormatted())
+                ClearBoundButton(label = label, onClear = onClear)
             }
+        }
+    }
+}
+
+@Composable
+private fun ClearBoundButton(label: String, onClear: () -> Unit) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(spacing.s12)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClear,
+            ),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(spacing.s6)
+                .clip(CircleShape)
+                .indication(interactionSource, ripple()),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Close,
+                contentDescription = "Quitar $label",
+                tint = LocalEmmColors.current.textTertiary,
+                modifier = Modifier.size(spacing.s4),
+            )
         }
     }
 }

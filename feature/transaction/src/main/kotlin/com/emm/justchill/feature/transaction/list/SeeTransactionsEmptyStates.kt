@@ -1,129 +1,46 @@
 package com.emm.justchill.feature.transaction.list
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.ui.atoms.OutlinedCta
 import com.emm.justchill.core.ui.theme.EmmColors
-import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-private val EmptyGlyphTileSize: Dp = 56.dp
-
-private val TwoLineHintMaxWidth: Dp = 260.dp
-
-private val EmptyHintMaxWidth: Dp = 240.dp
-
 @Composable
 internal fun EmptyNoTransactionsAtAll(modifier: Modifier = Modifier) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-
-    Column(
-        modifier = modifier.padding(horizontal = spacing.s6, vertical = spacing.s8),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(EmptyGlyphTileSize)
-                .clip(radii.rS)
-                .background(colors.surface1)
-                .border(spacing.hairline, colors.border, radii.rS),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Receipt,
-                contentDescription = null,
-                tint = colors.textTertiary,
-                modifier = Modifier.size(spacing.s6),
-            )
-        }
-        Spacer(Modifier.height(spacing.s5))
-        Text(
-            text = "Aún sin transacciones",
-            style = type.titleM,
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(spacing.s2))
-        Text(
-            text = "Las que registres aparecerán acá agrupadas por día.",
-            style = type.caption,
-            color = colors.textTertiary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = TwoLineHintMaxWidth),
-        )
-    }
+    EmptyMessage(
+        title = "Aún sin transacciones",
+        hint = "Las que registres aparecerán acá agrupadas por día.",
+        icon = Icons.Outlined.Receipt,
+        modifier = modifier,
+    )
 }
 
 @Composable
 internal fun EmptyMonth(modifier: Modifier = Modifier) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-
-    Column(
-        modifier = modifier.padding(horizontal = spacing.s6, vertical = spacing.s8),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.CalendarMonth,
-            contentDescription = null,
-            tint = colors.textTertiary,
-            modifier = Modifier.size(spacing.s6),
-        )
-        Spacer(Modifier.height(spacing.s5))
-        Text(
-            text = "Sin movimientos este mes",
-            style = type.titleM,
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(spacing.s2))
-        Text(
-            text = "Toca el mes de arriba para cambiarlo.",
-            style = type.caption,
-            color = colors.textTertiary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = EmptyHintMaxWidth),
-        )
-    }
+    EmptyMessage(
+        title = "Sin movimientos este mes",
+        hint = "Toca el mes de arriba para cambiarlo.",
+        icon = Icons.Outlined.CalendarMonth,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -133,70 +50,63 @@ internal fun EmptyFilteredNoResults(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-
-    val headline: String = when {
+    val title: String = when {
         activeCategoryName != null -> "Sin resultados para «$activeCategoryName»"
         query.isNotEmpty() -> "Sin resultados para «$query»"
         else -> "Sin movimientos con esos filtros"
     }
 
-    Column(
-        modifier = modifier.padding(horizontal = spacing.s6, vertical = spacing.s8),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    EmptyMessage(
+        title = title,
+        hint = "Prueba con otro nombre, otro monto, o limpia los filtros activos.",
+        modifier = modifier,
     ) {
-        Text(
-            text = headline,
-            style = type.titleM,
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(spacing.s2))
-        Text(
-            text = "Prueba con otro nombre, otro monto, o limpia los filtros activos.",
-            style = type.caption,
-            color = colors.textTertiary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = EmptyHintMaxWidth),
-        )
-        Spacer(Modifier.height(spacing.s5))
-        val pillShape: RoundedCornerShape = radii.rFull
-        val clearInteraction: MutableInteractionSource = remember { MutableInteractionSource() }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .height(spacing.s12)
-                .clickable(
-                    interactionSource = clearInteraction,
-                    indication = null,
-                    onClick = onClear,
-                ),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(pillShape)
-                    .border(spacing.hairline, colors.borderFocus, pillShape)
-                    .indication(clearInteraction, ripple())
-                    .padding(horizontal = spacing.s4, vertical = spacing.s2),
-            ) {
+        OutlinedCta(
+            label = "Limpiar filtros",
+            onClick = onClear,
+            modifier = Modifier.padding(top = spacing.s3),
+            leading = {
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = null,
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(spacing.s3),
+                    tint = LocalEmmColors.current.textPrimary,
+                    modifier = Modifier.size(spacing.s5),
                 )
-                Spacer(Modifier.width(spacing.s2))
-                Text(
-                    text = "Limpiar filtros",
-                    style = type.labelM,
-                    color = colors.textPrimary,
-                )
-            }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EmptyMessage(
+    title: String,
+    hint: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val colors: EmmColors = LocalEmmColors.current
+    val type: EmmType = LocalEmmType.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+
+    Column(
+        modifier = modifier.padding(horizontal = spacing.s6, vertical = spacing.s8),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.s2, Alignment.CenterVertically),
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.textTertiary,
+                modifier = Modifier
+                    .padding(bottom = spacing.s2)
+                    .size(spacing.s8),
+            )
         }
+        Text(text = title, style = type.headlineM, color = colors.textPrimary, textAlign = TextAlign.Center)
+        Text(text = hint, style = type.bodyM, color = colors.textSecondary, textAlign = TextAlign.Center)
+        action?.invoke()
     }
 }

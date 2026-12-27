@@ -34,52 +34,53 @@ class SeeTransactionsUiStateTest {
         assertEquals(ListDisplayState.Loading, state.listDisplayState)
     }
 
-    @Test fun the_eyebrow_shows_while_the_count_is_still_unknown() {
-        assertTrue(SeeTransactionsUiState(month = august).isEyebrowVisible)
+    @Test fun the_month_can_change_while_the_count_is_still_unknown() {
+        assertTrue(SeeTransactionsUiState(month = august).canChangeMonth)
     }
 
-    @Test fun the_eyebrow_hides_on_an_empty_ledger() {
+    @Test fun `an empty ledger opens the month page with no month to change`() {
         val state = SeeTransactionsUiState(month = august, movementCount = 0)
 
-        assertFalse(state.isEyebrowVisible)
+        assertTrue(state.isMonthPage)
+        assertFalse(state.canChangeMonth)
     }
 
-    @Test fun the_eyebrow_shows_on_an_empty_month() {
+    @Test fun the_month_can_change_on_an_empty_month() {
         val state = SeeTransactionsUiState(month = august, movementCount = 12)
 
-        assertTrue(state.isEyebrowVisible)
+        assertTrue(state.canChangeMonth)
     }
 
-    @Test fun the_eyebrow_shows_over_content() {
+    @Test fun the_month_can_change_over_content() {
         val state = SeeTransactionsUiState(month = august, movementCount = 12, days = listOf(day))
 
-        assertTrue(state.isEyebrowVisible)
+        assertTrue(state.canChangeMonth)
     }
 
-    @Test fun the_eyebrow_hides_once_a_category_filter_makes_the_list_cross_month() {
+    @Test fun the_month_page_closes_once_a_category_filter_makes_the_list_cross_month() {
         val state = SeeTransactionsUiState(
             month = august,
             movementCount = 3,
             activeCategory = food,
         )
 
-        assertFalse(state.isEyebrowVisible)
+        assertFalse(state.isMonthPage)
     }
 
-    @Test fun the_eyebrow_hides_once_an_amount_bound_makes_the_list_cross_month() {
+    @Test fun the_month_page_closes_once_an_amount_bound_makes_the_list_cross_month() {
         val state = SeeTransactionsUiState(
             month = august,
             movementCount = 3,
             minAmount = Money(1000),
         )
 
-        assertFalse(state.isEyebrowVisible)
+        assertFalse(state.isMonthPage)
     }
 
-    @Test fun the_eyebrow_hides_while_search_is_open() {
+    @Test fun the_month_page_closes_while_search_is_open() {
         val state = SeeTransactionsUiState(month = august, movementCount = 3, searchRequested = true)
 
-        assertFalse(state.isEyebrowVisible)
+        assertFalse(state.isMonthPage)
     }
 
     @Test fun a_count_known_to_be_zero_is_an_empty_ledger() {
@@ -165,16 +166,24 @@ class SeeTransactionsUiStateTest {
         assertFalse(behind.isNetPositive)
     }
 
+    @Test fun `the totals show only over the rows they add up`() {
+        val totals = MonthSummaryUi(income = Money.Zero, spend = Money.Zero)
+        val emptyMonth = SeeTransactionsUiState(month = august, movementCount = 12, summary = totals)
+
+        assertNull(emptyMonth.shownSummary)
+        assertEquals(totals, emptyMonth.copy(days = listOf(day)).shownSummary)
+    }
+
     @Test fun `a month without a summary has no positive net`() {
         assertFalse(SeeTransactionsUiState(month = august).isNetPositive)
     }
 
-    @Test fun `the month year shows only outside the current year`() {
+    @Test fun `the title carries the year only outside the current one`() {
         val earlierYear = SeeTransactionsUiState(month = YearMonth(2025, Month.DECEMBER), currentMonth = august)
         val sameYear = SeeTransactionsUiState(month = YearMonth(2026, Month.JANUARY), currentMonth = august)
 
-        assertTrue(earlierYear.isMonthYearVisible)
-        assertFalse(sameYear.isMonthYearVisible)
+        assertEquals("Diciembre 2025", earlierYear.monthTitle)
+        assertEquals("Enero", sameYear.monthTitle)
     }
 
     @Test
@@ -301,6 +310,7 @@ class SeeTransactionsUiStateTest {
         id = categoryId.value,
         name = name,
         iconId = iconId,
+        colorId = colorId,
         type = categoryType,
         isActive = false,
     )
