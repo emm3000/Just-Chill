@@ -1,7 +1,8 @@
 package com.emm.justchill.core.database.transaction
 
 import com.emm.justchill.core.database.shared.catchAsDomainException
-import com.emm.justchill.core.database.shared.safeDbCall
+import com.emm.justchill.core.database.shared.safeDbRead
+import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.map
 
 class DefaultTransactionRepository(private val localDataSource: TransactionLocalDataSource) : TransactionRepository {
 
-    override suspend fun create(transactionInsert: TransactionInsert) = safeDbCall {
+    override suspend fun create(transactionInsert: TransactionInsert): Unit = safeDbWrite {
         localDataSource.create(transactionInsert)
     }
 
@@ -44,21 +45,22 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
         .map { it.toDomain() }
         .catchAsDomainException()
 
-    override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit = safeDbCall {
-        localDataSource.update(transactionId.value, transactionUpdate)
-        Unit
-    }
+    override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
+        safeDbWrite {
+            localDataSource.update(transactionId.value, transactionUpdate)
+            Unit
+        }
 
-    override suspend fun countLiveByAccount(accountId: AccountId): Long = safeDbCall {
+    override suspend fun countLiveByAccount(accountId: AccountId): Long = safeDbRead {
         localDataSource.countLiveByAccount(accountId.value)
     }
 
-    override suspend fun delete(transactionId: TransactionId): Unit = safeDbCall {
+    override suspend fun delete(transactionId: TransactionId): Unit = safeDbWrite {
         localDataSource.softDelete(transactionId.value)
         Unit
     }
 
-    override suspend fun find(transactionId: TransactionId): Transaction? = safeDbCall {
+    override suspend fun find(transactionId: TransactionId): Transaction? = safeDbRead {
         localDataSource.find(transactionId.value)
     }
 

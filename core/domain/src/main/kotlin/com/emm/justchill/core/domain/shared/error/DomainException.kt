@@ -12,6 +12,8 @@ sealed class DomainException(message: String, cause: Throwable? = null) : Except
 
     class DatabaseError(cause: Throwable) : DomainException(cause.message ?: "Database error", cause)
 
+    class DatabaseReadError(cause: Throwable) : DomainException(cause.message ?: "Database read error", cause)
+
     class Unauthorized(message: String, cause: Throwable? = null) : DomainException(message, cause)
 
     class Busy(message: String, cause: Throwable? = null) : DomainException(message, cause)

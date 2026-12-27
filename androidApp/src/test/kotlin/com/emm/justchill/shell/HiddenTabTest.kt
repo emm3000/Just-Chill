@@ -94,8 +94,8 @@ class HiddenTabTest {
         openApp()
         composeRule.tab("Más").performClick()
         askForAnExport()
-        backupRepository.failExport(DomainException.DatabaseError(IllegalStateException("disk I/O error")))
-        composeRule.onNodeWithText("Hubo un problema guardando tu data").assertIsDisplayed()
+        backupRepository.failExport(DomainException.DatabaseReadError(IllegalStateException("disk I/O error")))
+        composeRule.onNodeWithText("No pudimos leer tu data").assertIsDisplayed()
 
         askForAnExport()
         backupRepository.finishExport("{}")
@@ -113,7 +113,7 @@ class HiddenTabTest {
     fun `a report shared under an error message opens the share sheet at once and never on the next visit`() {
         openApp()
         composeRule.tab("Reporte").performClick()
-        composeRule.onNodeWithText("Hubo un problema guardando tu data").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos leer tu data").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Compartir reporte").performClick()
         composeRule.waitForIdle()

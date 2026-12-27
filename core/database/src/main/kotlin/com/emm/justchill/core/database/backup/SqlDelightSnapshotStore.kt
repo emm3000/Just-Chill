@@ -14,7 +14,8 @@ import com.emm.justchill.core.database.recurring.asExternalModel
 import com.emm.justchill.core.database.shared.catchAsDomainException
 import com.emm.justchill.core.database.shared.ioDispatcher
 import com.emm.justchill.core.database.shared.nowMillis
-import com.emm.justchill.core.database.shared.safeDbCall
+import com.emm.justchill.core.database.shared.safeDbRead
+import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.database.transaction.asEntity
 import com.emm.justchill.core.database.transaction.asExternalModel
 import com.emm.justchill.core.domain.shared.backup.ImportStats
@@ -27,19 +28,19 @@ import kotlin.time.Clock
 
 class SqlDelightSnapshotStore(private val db: JustChillDatabase, private val clock: Clock) : SnapshotStore {
 
-    override suspend fun export(): LocalSnapshot = safeDbCall {
+    override suspend fun export(): LocalSnapshot = safeDbRead {
         withContext(ioDispatcher) {
             db.transactionWithResult { db.readLive() }
         }
     }
 
-    override suspend fun restore(snapshot: LocalSnapshot): ImportStats = safeDbCall {
+    override suspend fun restore(snapshot: LocalSnapshot): ImportStats = safeDbWrite {
         withContext(ioDispatcher) {
             db.replaceWith(snapshot, clock.nowMillis())
         }
     }
 
-    override suspend fun latestLocalChangeAt(): Long? = safeDbCall {
+    override suspend fun latestLocalChangeAt(): Long? = safeDbRead {
         withContext(ioDispatcher) {
             db.backupQueries.latestLocalChange().executeAsOne().updatedAt
         }

@@ -70,4 +70,18 @@ class DomainExceptionExtTest {
         ).toUserMessage()
         assertTrue(message.contains("8"), "expected the minimum length in the message, got: $message")
     }
+
+    @Test
+    fun `a failed read says the data could not be read`() {
+        val unreadable: DomainException = DomainException.DatabaseReadError(RuntimeException("disk I/O error"))
+
+        assertEquals("No pudimos leer tu data", unreadable.toUserMessage())
+    }
+
+    @Test
+    fun `a failed write says the data was not saved`() {
+        val unwritable: DomainException = DomainException.DatabaseError(RuntimeException("disk full"))
+
+        assertEquals("Hubo un problema guardando tu data", unwritable.toUserMessage())
+    }
 }

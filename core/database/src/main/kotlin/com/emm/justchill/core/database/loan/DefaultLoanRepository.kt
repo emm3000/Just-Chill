@@ -1,7 +1,7 @@
 package com.emm.justchill.core.database.loan
 
 import com.emm.justchill.core.database.shared.catchAsDomainException
-import com.emm.justchill.core.database.shared.safeDbCall
+import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanRepository
@@ -19,17 +19,17 @@ class DefaultLoanRepository(private val localDataSource: LoanLocalDataSource) : 
 
     override fun byId(loanId: LoanId): Flow<Loan?> = localDataSource.byId(loanId.value).catchAsDomainException()
 
-    override suspend fun create(loan: Loan): Unit = safeDbCall {
+    override suspend fun create(loan: Loan): Unit = safeDbWrite {
         localDataSource.create(loan)
         Unit
     }
 
-    override suspend fun update(loan: Loan): Unit = safeDbCall {
+    override suspend fun update(loan: Loan): Unit = safeDbWrite {
         localDataSource.update(loan)
         Unit
     }
 
-    override suspend fun delete(loanId: LoanId): Unit = safeDbCall {
+    override suspend fun delete(loanId: LoanId): Unit = safeDbWrite {
         localDataSource.softDelete(loanId.value)
     }
 }
