@@ -141,6 +141,7 @@ private fun ReportScreenMonthPreview() {
             state = ReportUiState(
                 month = YearMonth(year = 2026, month = Month.DECEMBER),
                 isCurrentMonth = true,
+                isLoaded = true,
                 totalFormatted = "S/\u00A01,284.50",
                 comparisonText = "vs Noviembre",
                 comparisonDirectionUp = false,
@@ -170,6 +171,7 @@ private fun ReportScreenEmptyPreview() {
         ReportScreen(
             state = ReportUiState(
                 month = YearMonth(year = 2026, month = Month.MAY),
+                isLoaded = true,
                 isEmpty = true,
                 isMonthEmpty = true,
             ),

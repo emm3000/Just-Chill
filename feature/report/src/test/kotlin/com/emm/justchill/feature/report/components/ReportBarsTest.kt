@@ -13,16 +13,20 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.report.CategoryShare
 import com.emm.justchill.feature.report.MonthlyBarItem
+import com.emm.justchill.feature.report.ReportUiState
+import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -112,6 +116,27 @@ class ReportBarsTest {
             .onNodeWithContentDescription("Comida: ${CURRENCY_PREFIX}399, 31 por ciento del total")
             .assertExists()
         looseTexts("Comida", "31%", "${CURRENCY_PREFIX}399").forEach { nodes -> nodes.assertCountEquals(0) }
+    }
+
+    @Test
+    fun `a category's bar fills the share its percentage says, even for the largest one`() {
+        val largest: CategoryShare = CategoryShare("cat-1", "Casa", "${CURRENCY_PREFIX}462", 35, "blue")
+        val second: CategoryShare = CategoryShare("cat-2", "Comida", "${CURRENCY_PREFIX}399", 31, "red")
+
+        assertEquals(listOf(0.35f, 0.31f), listOf(largest, second).toBarRowItems().map(BarRowItem::fraction))
+    }
+
+    @Test
+    fun `a month that has not loaded draws no callout`() {
+        render {
+            MonthContent(
+                state = ReportUiState(month = YearMonth(2026, Month.DECEMBER)),
+                onIntent = {},
+                onAddTransaction = {},
+            )
+        }
+
+        composeRule.onAllNodes(hasText("Gastaste", substring = true)).assertCountEquals(0)
     }
 
     private fun looseTexts(vararg texts: String): List<SemanticsNodeInteractionCollection> =

@@ -27,6 +27,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.report.MonthlyBarItem
+import com.emm.justchill.feature.report.barFractions
 
 @Composable
 fun MonthlyAmountSection(items: List<MonthlyBarItem>, type: TransactionType, modifier: Modifier = Modifier) {
@@ -59,9 +60,10 @@ fun MonthlyAmountSection(items: List<MonthlyBarItem>, type: TransactionType, mod
 @Composable
 private fun MonthlyColumns(items: List<MonthlyBarItem>, type: TransactionType) {
     val colors: EmmColors = LocalEmmColors.current
+    val fractions: List<Float> = items.barFractions(type)
 
     MonthColumns(items = items, spokenText = { item -> item.spokenAmount(type) }) { index, item ->
-        val fraction: Float = animatedBarFraction(target = items.fractionOf(item, type), index = index)
+        val fraction: Float = animatedBarFraction(target = fractions[index], index = index)
         Text(
             text = item.barValue(type),
             style = LocalEmmType.current.labelM,
@@ -80,11 +82,13 @@ private fun MonthlyColumns(items: List<MonthlyBarItem>, type: TransactionType) {
 
 @Composable
 private fun MonthlyRows(items: List<MonthlyBarItem>, type: TransactionType) {
+    val fractions: List<Float> = items.barFractions(type)
+
     BarRows(
-        rows = items.map { item ->
-            BarRow(
+        rows = items.mapIndexed { index, item ->
+            BarRowItem(
                 spokenText = item.spokenAmount(type),
-                fraction = items.fractionOf(item, type),
+                fraction = fractions[index],
                 amountText = item.amountFormatted(type),
                 isCurrentMonth = item.isCurrentMonth,
                 name = { MonthName(item = item) },
@@ -94,11 +98,6 @@ private fun MonthlyRows(items: List<MonthlyBarItem>, type: TransactionType) {
 }
 
 private fun MonthlyBarItem.barValue(type: TransactionType): String = amountFormatted(type).removePrefix(CURRENCY_PREFIX)
-
-private fun List<MonthlyBarItem>.fractionOf(item: MonthlyBarItem, type: TransactionType): Float {
-    val tallest: Long = maxOf { it.amount(type) }
-    return if (tallest == 0L) 0f else item.amount(type).toFloat() / tallest
-}
 
 @PreviewAtom
 @Composable

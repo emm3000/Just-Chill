@@ -10,7 +10,6 @@ import com.emm.justchill.core.ui.atoms.CategoryTag
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.preview.PreviewAtom
-import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -18,25 +17,25 @@ import com.emm.justchill.feature.report.CategoryShare
 
 @Composable
 fun CategorySection(shares: List<CategoryShare>, modifier: Modifier = Modifier) {
-    val colors: EmmColors = LocalEmmColors.current
     val countText: String = if (shares.size == 1) "1 categoría" else "${shares.size} categorías"
-    val largestFraction: Float = shares.maxOfOrNull(CategoryShare::fraction) ?: 0f
 
     Column(modifier = modifier.fillMaxWidth()) {
         SectionHeader(title = "Por categoría", amount = countText)
         BarRows(
-            rows = shares.map { share ->
-                BarRow(
-                    spokenText = share.spokenSummary,
-                    fraction = if (largestFraction == 0f) 0f else share.fraction / largestFraction,
-                    amountText = share.amountFormatted,
-                    percentText = "${share.percentage}%",
-                    name = { CategoryTag(name = share.name, hue = colors.resolvedHue(share.colorKey)) },
-                )
-            },
+            rows = shares.toBarRowItems(),
             modifier = Modifier.padding(horizontal = LocalEmmSpacing.current.s4),
         )
     }
+}
+
+internal fun List<CategoryShare>.toBarRowItems(): List<BarRowItem> = map { share ->
+    BarRowItem(
+        spokenText = share.spokenSummary,
+        fraction = share.fraction,
+        amountText = share.amountFormatted,
+        percentText = "${share.percentage}%",
+        name = { CategoryTag(name = share.name, hue = LocalEmmColors.current.resolvedHue(share.colorKey)) },
+    )
 }
 
 @PreviewAtom

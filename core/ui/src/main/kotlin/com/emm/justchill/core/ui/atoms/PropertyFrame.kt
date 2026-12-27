@@ -35,15 +35,16 @@ internal fun PropertyFrame(
         contents = listOf(label, value),
         modifier = modifier,
         measurePolicy = { (labels: List<Measurable>, values: List<Measurable>), constraints ->
-            val valueLeft: Int = (iconRoom + LabelTextWidth * fontScale).roundToPx()
+            val labelRoom: Int = (iconRoom + LabelTextWidth * fontScale).roundToPx()
+            val valueLeft: Int = labelRoom + spacing.s2.roundToPx()
             val valueRoom: Int = constraints.maxWidth - valueLeft
             val narrowestValue: Int = values.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
-            val isLabelWiderThanValue: Boolean = valueRoom < valueLeft
+            val isLabelWiderThanValue: Boolean = valueRoom < labelRoom
 
             if (isLabelWiderThanValue || narrowestValue > valueRoom) {
                 measureStacked(labels + values, constraints)
             } else {
-                measureSideBySide(labels, values, constraints, valueLeft)
+                measureSideBySide(labels, values, constraints, labelRoom, valueLeft)
             }
         },
     )
@@ -66,10 +67,11 @@ private fun MeasureScope.measureSideBySide(
     labels: List<Measurable>,
     values: List<Measurable>,
     constraints: Constraints,
+    labelRoom: Int,
     valueLeft: Int,
 ): MeasureResult {
     val loose: Constraints = constraints.copy(minWidth = 0, minHeight = 0)
-    val labelPlaceables: List<Placeable> = labels.map { it.measure(loose.copy(maxWidth = valueLeft)) }
+    val labelPlaceables: List<Placeable> = labels.map { it.measure(loose.copy(maxWidth = labelRoom)) }
     val valuePlaceables: List<Placeable> = values.map {
         it.measure(loose.copy(maxWidth = constraints.maxWidth - valueLeft))
     }

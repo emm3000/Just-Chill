@@ -78,6 +78,7 @@ class TabReselectionTest {
             KoinIsolatedContext(host.app) { AppNavHost(Modifier.requiredHeight(SHORT_WINDOW)) }
         }
         if (tab != "Movimientos") composeRule.tab(tab).performClick()
+        composeRule.waitUntil { scrollRange() > 0f }
         scrollable().performTouchInput { swipeUp() }
         assertTrue(scrolled() > 0f, "$tab did not scroll, so this proves nothing")
 
@@ -88,6 +89,9 @@ class TabReselectionTest {
 
     private fun scrollable(): SemanticsNodeInteraction =
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+
+    private fun scrollRange(): Float =
+        scrollable().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
 
     private fun scrolled(): Float =
         scrollable().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()

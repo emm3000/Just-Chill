@@ -54,7 +54,7 @@ class AppNavHostTest {
         openApp()
         composeRule.tab("Reporte").performClick()
         composeRule.onNodeWithContentDescription("Mes anterior").performClick()
-        composeRule.onNodeWithText("Julio 2026").assertIsDisplayed()
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Julio 2026").fetchSemanticsNodes().isNotEmpty() }
 
         composeRule.tab("Cuentas").performClick()
         composeRule.tab("Reporte").performClick()

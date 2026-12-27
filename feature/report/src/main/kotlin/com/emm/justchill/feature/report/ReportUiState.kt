@@ -10,6 +10,7 @@ data class ReportUiState(
     val isCurrentMonth: Boolean = false,
     val selectedType: TransactionType = TransactionType.Spend,
     val selectedTab: ReportTab = ReportTab.Month,
+    val isLoaded: Boolean = false,
     val totalFormatted: String = formatNeutral("0.00"),
     val comparisonText: String? = null,
     val comparisonDirectionUp: Boolean? = null,
