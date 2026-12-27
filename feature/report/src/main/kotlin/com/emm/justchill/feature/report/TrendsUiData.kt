@@ -4,7 +4,7 @@ import com.emm.justchill.core.presentation.format.formatNeutral
 
 data class TrendsUiData(
     val isLoaded: Boolean = false,
-    val savingsRatePercent: Int? = null,
+    val savingsRatePercent: Long? = null,
     val deltaText: String? = null,
     val deltaIsPositive: Boolean? = null,
     val contextSentence: String = "",

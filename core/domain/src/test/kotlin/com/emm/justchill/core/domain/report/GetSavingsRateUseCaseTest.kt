@@ -76,8 +76,8 @@ class GetSavingsRateUseCaseTest {
 
         val result = useCase(currentMonth, months = 6)
 
-        assertEquals(33, result.currentRatePercent)
-        assertEquals(13, result.deltaPointsVsPrior)
+        assertEquals(33L, result.currentRatePercent)
+        assertEquals(13L, result.deltaPointsVsPrior)
         assertEquals(6, result.monthly.size)
     }
 
@@ -133,15 +133,15 @@ class GetSavingsRateUseCaseTest {
 
     @Test
     fun `the rate rounds down, so any deficit is below zero`() = runTest {
-        val rateBySpentPerThousand: Map<Long, Int> = mapOf(
-            995L to 0,
-            1_000L to 0,
-            1_004L to -1,
-            1_005L to -1,
-            1_120L to -12,
+        val rateBySpentPerThousand: Map<Long, Long> = mapOf(
+            995L to 0L,
+            1_000L to 0L,
+            1_004L to -1L,
+            1_005L to -1L,
+            1_120L to -12L,
         )
 
-        rateBySpentPerThousand.forEach { (spentPerThousand: Long, expectedRate: Int) ->
+        rateBySpentPerThousand.forEach { (spentPerThousand: Long, expectedRate: Long) ->
             stubMonths(currentMonth, count = 1, income = 100_000L, expense = spentPerThousand * 100L)
 
             val result: SavingsRate = useCase(currentMonth, months = 6)
@@ -151,12 +151,16 @@ class GetSavingsRateUseCaseTest {
     }
 
     @Test
-    fun `a deficit too large for a percent stays a deficit`() = runTest {
-        stubMonths(currentMonth, count = 1, income = 1L, expense = 30_000_000L)
+    fun `an extreme deficit after savings is a fall of its exact size`() = runTest {
+        val priorEnd: YearMonth = stubMonths(currentMonth, count = 6, income = 0L, expense = 0L)
+        stubMonth(currentMonth, TransactionType.Income, 1L)
+        stubMonth(currentMonth, TransactionType.Spend, 30_000_000L)
+        stubMonths(priorEnd, count = 6, income = 100_000L, expense = 65_000L)
 
         val result: SavingsRate = useCase(currentMonth, months = 6)
 
-        assertEquals(Int.MIN_VALUE, result.currentRatePercent)
+        assertEquals(-2_999_999_900L, result.currentRatePercent)
+        assertEquals(-2_999_999_935L, result.deltaPointsVsPrior)
     }
 
     @Test
@@ -165,7 +169,7 @@ class GetSavingsRateUseCaseTest {
 
         val result = useCase(currentMonth, months = 6)
 
-        assertEquals(-50, result.currentRatePercent)
+        assertEquals(-50L, result.currentRatePercent)
     }
 
     @Test
@@ -174,7 +178,7 @@ class GetSavingsRateUseCaseTest {
 
         val result = useCase(currentMonth, months = 6)
 
-        assertEquals(100, result.currentRatePercent)
+        assertEquals(100L, result.currentRatePercent)
     }
 
     @Test
@@ -184,8 +188,8 @@ class GetSavingsRateUseCaseTest {
 
         val result = useCase(currentMonth, months = 6)
 
-        assertEquals(-50, result.currentRatePercent)
-        assertEquals(100, result.deltaPointsVsPrior)
+        assertEquals(-50L, result.currentRatePercent)
+        assertEquals(100L, result.deltaPointsVsPrior)
     }
 
     @Test

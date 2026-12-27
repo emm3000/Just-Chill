@@ -17,13 +17,13 @@ class GetSavingsRateUseCase(private val transactionStatsRepository: TransactionS
         val totalExpenseCurrent = currentWindow.fold(Money.Zero) { acc, m -> acc + m.expense }
         val totalIncomePrior = priorWindow.fold(Money.Zero) { acc, m -> acc + m.income }
 
-        val currentRatePercent: Int? = savingsRate(totalIncomeCurrent, totalExpenseCurrent)
-        val priorRatePercent: Int? = savingsRate(
+        val currentRatePercent: Long? = savingsRate(totalIncomeCurrent, totalExpenseCurrent)
+        val priorRatePercent: Long? = savingsRate(
             totalIncomePrior,
             priorWindow.fold(Money.Zero) { acc, m -> acc + m.expense },
         )
 
-        val deltaPoints: Int? = pointsBetween(currentRatePercent, priorRatePercent)
+        val deltaPoints: Long? = pointsBetween(currentRatePercent, priorRatePercent)
 
         val monthsWithData = currentWindow.count { it.income.cents > 0 || it.expense.cents > 0 }
 
@@ -55,14 +55,13 @@ class GetSavingsRateUseCase(private val transactionStatsRepository: TransactionS
 
     private fun List<CategoryAmount>.total(): Money = fold(Money.Zero) { acc, item -> acc + item.amount }
 
-    private fun pointsBetween(currentRatePercent: Int?, priorRatePercent: Int?): Int? {
+    private fun pointsBetween(currentRatePercent: Long?, priorRatePercent: Long?): Long? {
         if (currentRatePercent == null || priorRatePercent == null) return null
         return currentRatePercent - priorRatePercent
     }
 
-    private fun savingsRate(income: Money, expense: Money): Int? {
+    private fun savingsRate(income: Money, expense: Money): Long? {
         if (income.cents == 0L) return null
-        val roundedDown: Long = ((income.cents - expense.cents) * PERCENT_MULTIPLIER).floorDiv(income.cents)
-        return roundedDown.coerceAtLeast(Int.MIN_VALUE.toLong()).toInt()
+        return ((income.cents - expense.cents) * PERCENT_MULTIPLIER).floorDiv(income.cents)
     }
 }

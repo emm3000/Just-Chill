@@ -173,9 +173,9 @@ class ReportViewModel(
 
             val isEarlyState: Boolean = savingsRate.monthsWithData < MONTHS_FOR_A_MEANINGFUL_TREND
 
-            val deltaPoints: Int? = savingsRate.deltaPointsVsPrior
+            val deltaPoints: Long? = savingsRate.deltaPointsVsPrior
             val deltaText: String? = deltaPoints?.let { points -> "${abs(points)} pts" }
-            val deltaIsPositive: Boolean? = deltaPoints?.takeIf { points -> points != 0 }?.let { points -> points > 0 }
+            val deltaIsPositive: Boolean? = deltaPoints?.takeUnless { it == 0L }?.let { points -> points > 0L }
 
             val contextSentence: String = savingsSentence(
                 ratePercent = savingsRate.currentRatePercent,
