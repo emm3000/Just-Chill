@@ -1,8 +1,9 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.domain.transaction.DatedAmount
+import com.emm.justchill.core.domain.transaction.MonthLedger
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
+import com.emm.justchill.core.testing.monthLedgerOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.assertIs
@@ -16,17 +17,20 @@ internal fun november(day: Int): LocalDate = LocalDate(2026, Month.NOVEMBER, day
 
 internal fun december(day: Int): LocalDate = LocalDate(2026, Month.DECEMBER, day)
 
-internal fun answerOn(today: LocalDate, vararg transactions: DatedAmount): MonthAnswer =
+internal fun answerOn(today: LocalDate, vararg transactions: TransactionWithCategory): MonthAnswer =
     answerOfNewLedger(today, *transactions, spend(longAgo, 100L))
 
-internal fun answerOfNewLedger(today: LocalDate, vararg transactions: DatedAmount): MonthAnswer =
-    buildMonthAnswer(today, transactions.toList())
+internal fun answerOfNewLedger(today: LocalDate, vararg transactions: TransactionWithCategory): MonthAnswer =
+    pageOfNewLedger(today, *transactions).answer
 
 internal fun pageOn(today: LocalDate, vararg transactions: TransactionWithCategory): HomePage.Answered =
     pageOfNewLedger(today, *transactions, spend(longAgo, 100L))
 
 internal fun pageOfNewLedger(today: LocalDate, vararg transactions: TransactionWithCategory): HomePage.Answered =
-    assertIs(buildHomePage(today, transactions.toList()))
+    assertIs(buildHomePage(today, ledgerOn(today, transactions.toList())))
+
+internal fun ledgerOn(today: LocalDate, transactions: List<TransactionWithCategory>): MonthLedger =
+    monthLedgerOf(YearMonth.of(today), transactions)
 
 internal fun comparedPage(): HomePage.Answered = pageOn(
     december(27),

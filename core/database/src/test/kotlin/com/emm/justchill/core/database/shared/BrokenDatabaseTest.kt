@@ -30,9 +30,11 @@ import com.emm.justchill.core.database.loan.PersonBalanceLocalDataSource
 import com.emm.justchill.core.database.loan.PersonPaymentLocalDataSource
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
+import com.emm.justchill.core.database.transaction.DefaultMonthLedgerRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
+import com.emm.justchill.core.database.transaction.MonthLedgerLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionStatsLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
@@ -70,6 +72,7 @@ import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.split.SpendSplitRepository
+import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -118,6 +121,8 @@ class BrokenDatabaseTest {
         DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(ledger))
     private val transactions: TransactionRepository =
         DefaultTransactionRepository(TransactionLocalDataSource(ledger, Clock.System))
+    private val monthLedgers: MonthLedgerRepository =
+        DefaultMonthLedgerRepository(MonthLedgerLocalDataSource(ledger))
     private val stats: TransactionStatsRepository =
         DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(ledger))
     private val transactionUndo: TransactionUndoRepository =
@@ -191,6 +196,7 @@ class BrokenDatabaseTest {
         "transactions.countLiveByAccount" to { transactions.countLiveByAccount(accountId) },
         "transactions.find" to { transactions.find(transactionId) },
         "transactions.searchWithCategory" to { transactions.searchWithCategory(TransactionFilter()).first() },
+        "monthLedgers.observe" to { monthLedgers.observe(december).first() },
         "stats.topUsedCategoryIds" to { stats.topUsedCategoryIds(TransactionType.Spend, START, 1) },
         "stats.topUsedCombos" to { stats.topUsedCombos(TransactionType.Spend, START, 1) },
         "stats.lastUsedAccountId" to { stats.lastUsedAccountId() },

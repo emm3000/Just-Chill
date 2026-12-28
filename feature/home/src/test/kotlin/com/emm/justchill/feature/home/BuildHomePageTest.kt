@@ -17,7 +17,7 @@ class BuildHomePageTest {
 
     @Test
     fun `a ledger with no movement is empty`() {
-        assertEquals(HomePage.EmptyLedger(today), buildHomePage(today, emptyList()))
+        assertEquals(HomePage.EmptyLedger(today), buildHomePage(today, ledgerOn(today, emptyList())))
     }
 
     @Test
@@ -126,7 +126,7 @@ class BuildHomePageTest {
     }
 
     private fun daysOf(vararg transactions: TransactionWithCategory): List<MonthDayUi> =
-        assertIs<HomePage.Answered>(buildHomePage(today, transactions.toList())).days
+        assertIs<HomePage.Answered>(buildHomePage(today, ledgerOn(today, transactions.toList()))).days
 
     private fun idsOfToday(vararg transactions: TransactionWithCategory): List<String> =
         daysOf(*transactions).single().transactions.map { transaction -> transaction.transactionId.value }

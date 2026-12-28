@@ -22,9 +22,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
+import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.core.ui.theme.TagHue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -187,6 +189,47 @@ class HomeStatesTest(private val theme: String) {
         assertTrue(colors.accentInk in drawn, "the line of the month")
         assertTrue(colors.borderFocus in drawn, "the line of the month before")
         assertEquals(theme == LIGHT, colors.accentArea in drawn, "the ground under the line")
+    }
+
+    @Test
+    fun `what came in is drawn in the ink of an income`() {
+        render(HomeUiState(openedOn = december(27), page = comparedPage()))
+        scrollTo("Sueldo")
+
+        assertTrue(colors.success in colorsOf("Ingreso S/\u00A03,200.00"))
+    }
+
+    @Test
+    fun `what was spent is not drawn in the ink of an income`() {
+        render(HomeUiState(openedOn = december(27), page = comparedPage()))
+        scrollTo("Comida")
+
+        val drawn: Set<Color> = colorsOf("Gasto S/\u00A030.50")
+        assertTrue(colors.textPrimary in drawn, "the ink of a spend")
+        assertFalse(colors.success in drawn, "the ink of an income")
+    }
+
+    @Test
+    fun `each category keeps its hue on its tile`() {
+        render(HomeUiState(openedOn = december(27), page = comparedPage()))
+        scrollTo("Comida")
+        assertHueOn(row = "Gasto S/\u00A030.50", hue = colors.resolvedHue("orange"))
+
+        scrollTo("Sueldo")
+        assertHueOn(row = "Ingreso S/\u00A03,200.00", hue = colors.resolvedHue("green"))
+    }
+
+    private fun assertHueOn(row: String, hue: TagHue) {
+        val drawn: Set<Color> = colorsOf(row)
+        assertTrue(hue.ground in drawn, "the ground of $row")
+        assertTrue(hue.ink in drawn, "the ink of $row")
+    }
+
+    private fun colorsOf(spokenRow: String): Set<Color> {
+        val pixels: PixelMap = composeRule.onNodeWithContentDescription(spokenRow).captureToImage().toPixelMap()
+        return (0 until pixels.height)
+            .flatMap { y: Int -> (0 until pixels.width).map { x: Int -> pixels[x, y] } }
+            .toSet()
     }
 
     private fun colorsOverTheAxis(): Set<Color> {
