@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit.components
+package com.emm.justchill.feature.home.limitpad.components
 
 internal data class LimitPadHeights(val question: Int, val amount: Int, val keypad: Int, val keypadMargin: Int)
 

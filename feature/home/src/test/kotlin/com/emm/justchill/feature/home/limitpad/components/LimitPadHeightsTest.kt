@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit.components
+package com.emm.justchill.feature.home.limitpad.components
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

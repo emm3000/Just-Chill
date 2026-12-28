@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit.components
+package com.emm.justchill.feature.home.limitpad.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable

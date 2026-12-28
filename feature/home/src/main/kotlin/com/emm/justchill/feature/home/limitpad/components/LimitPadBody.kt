@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit.components
+package com.emm.justchill.feature.home.limitpad.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,13 +23,13 @@ import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.home.limit.LIMIT_QUESTION
-import com.emm.justchill.feature.home.limit.LimitAttempt
-import com.emm.justchill.feature.home.limit.LimitChange
-import com.emm.justchill.feature.home.limit.LimitPadIntent
-import com.emm.justchill.feature.home.limit.LimitPadUiState
-import com.emm.justchill.feature.home.limit.LimitRead
-import com.emm.justchill.feature.home.limit.hint
+import com.emm.justchill.feature.home.limitpad.LIMIT_QUESTION
+import com.emm.justchill.feature.home.limitpad.LimitAttempt
+import com.emm.justchill.feature.home.limitpad.LimitChange
+import com.emm.justchill.feature.home.limitpad.LimitPadIntent
+import com.emm.justchill.feature.home.limitpad.LimitPadUiState
+import com.emm.justchill.feature.home.limitpad.LimitRead
+import com.emm.justchill.feature.home.limitpad.hint
 
 @Composable
 internal fun LimitPadBody(

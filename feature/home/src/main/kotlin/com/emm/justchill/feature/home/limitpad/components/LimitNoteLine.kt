@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit.components
+package com.emm.justchill.feature.home.limitpad.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,9 +15,9 @@ import com.emm.justchill.core.ui.atoms.rememberFailureToldOncePerCount
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.home.limit.LimitAttempt
-import com.emm.justchill.feature.home.limit.LimitRead
-import com.emm.justchill.feature.home.limit.note
+import com.emm.justchill.feature.home.limitpad.LimitAttempt
+import com.emm.justchill.feature.home.limitpad.LimitRead
+import com.emm.justchill.feature.home.limitpad.note
 
 @Composable
 internal fun LimitNoteLine(
