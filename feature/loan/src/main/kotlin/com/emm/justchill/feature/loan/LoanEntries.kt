@@ -17,6 +17,8 @@ import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
+import com.emm.justchill.feature.loan.addloan.AddLoanEntry
+import com.emm.justchill.feature.loan.addloan.openAddLoanRoute
 import com.emm.justchill.feature.loan.loans.LoansEffect
 import com.emm.justchill.feature.loan.loans.LoansIntent
 import com.emm.justchill.feature.loan.loans.LoansScreen
@@ -46,7 +48,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
             onNavigateToPerson = { person ->
                 nav.push(PersonLoansRoute(person.personKey, person.personName, person.direction))
             },
-            onNavigateToAddLoan = { nav.push(AddEditLoanRoute()) },
+            onNavigateToAddLoan = { nav.pushToTop(bindings.tabStacks.openAddLoanRoute() ?: AddLoanRoute()) },
             onBack = { nav.pop() },
         )
     }
@@ -68,7 +70,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         LoanDetailEntry(
             loanId = key.loanId,
-            onNavigateToEditLoan = { nav.push(AddEditLoanRoute(key.loanId)) },
+            onNavigateToEditLoan = { nav.push(EditLoanRoute(key.loanId)) },
             onSharePaymentRequest = sharePaymentRequest,
             onShowError = showError,
             onShowReadError = showReadError,
@@ -77,9 +79,11 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
         )
     }
 
-    entry<AddEditLoanRoute> { key ->
+    entry<AddLoanRoute> { key -> AddLoanEntry(route = key, bindings = bindings) }
+
+    entry<EditLoanRoute> { key ->
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        AddEditLoanScreen(
+        EditLoanScreen(
             onBack = { nav.pop() },
             snackbarHostState = bindings.snackbarHostState,
             loanId = key.loanId,

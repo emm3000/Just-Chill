@@ -22,10 +22,12 @@ import com.emm.justchill.feature.category.CategoryRoute
 import com.emm.justchill.feature.category.EditCategoryRoute
 import com.emm.justchill.feature.category.MovementToSave
 import com.emm.justchill.feature.category.categoryRoutes
-import com.emm.justchill.feature.loan.AddEditLoanRoute
+import com.emm.justchill.feature.loan.AddLoanRoute
+import com.emm.justchill.feature.loan.EditLoanRoute
 import com.emm.justchill.feature.loan.LoanDetailRoute
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.loan.PersonLoansRoute
+import com.emm.justchill.feature.loan.TakenBackLoan
 import com.emm.justchill.feature.loan.loanRoutes
 import com.emm.justchill.feature.onboarding.ManifestoRoute
 import com.emm.justchill.feature.onboarding.onboardingRoutes
@@ -185,7 +187,18 @@ class RouteSerializationTest {
         LoansRoute,
         PersonLoansRoute(personKey = "person-1", personName = "Ana", direction = LoanDirection.Borrowed),
         LoanDetailRoute(loanId = "loan-1"),
-        AddEditLoanRoute(loanId = "loan-1"),
+        AddLoanRoute(
+            takenBack = TakenBackLoan(
+                loanId = "loan-1",
+                direction = LoanDirection.Borrowed,
+                personName = "Ana",
+                cents = 5_000L,
+                interestBps = 1_000,
+                lentAt = LocalDateTime(2026, Month.DECEMBER, 28, 12, 30),
+                note = "Pasajes",
+            ),
+        ),
+        EditLoanRoute(loanId = "loan-1"),
     ).associateBy { it::class }
 
     private fun KClass<*>.render(): String = simpleName ?: qualifiedName ?: toString()

@@ -1,13 +1,10 @@
 package com.emm.justchill.feature.loan
 
-import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
-import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUpdate
 import com.emm.justchill.core.domain.loan.UpdateLoanUseCase
 import com.emm.justchill.core.domain.shared.LoanId
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.time.TodayFlow
@@ -25,16 +22,15 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 @Suppress("LongParameterList")
-class AddEditLoanViewModel(
-    private val loanId: String?,
+class EditLoanViewModel(
+    private val loanId: String,
     private val loanRepository: LoanRepository,
-    private val createLoan: CreateLoanUseCase,
     private val updateLoan: UpdateLoanUseCase,
     private val todayFlow: TodayFlow,
     private val clock: Clock,
     private val zone: TimeZone,
-) : MviViewModel<AddEditLoanUiState, AddEditLoanIntent, AddEditLoanEffect>(
-    AddEditLoanUiState(today = todayFlow.today(), isEdit = loanId != null),
+) : MviViewModel<EditLoanUiState, EditLoanIntent, EditLoanEffect>(
+    EditLoanUiState(today = todayFlow.today()),
 ) {
 
     private var loadedLentAt: LocalDateTime? = null
@@ -47,17 +43,15 @@ class AddEditLoanViewModel(
                 allPersonNames = balances.map { it.personName }.distinct().sorted()
                 updateState { copy(personSuggestions = filterPersonSuggestions(personName)) }
             }
-            .launchSafeIn(onError = { e -> AddEditLoanEffect.ShowError(e.toUserMessage()) })
+            .launchSafeIn(onError = { e -> EditLoanEffect.ShowError(e.toUserMessage()) })
 
-        if (loanId != null) {
-            launchSafe(onError = { e -> AddEditLoanEffect.ShowError(e.toUserMessage()) }) { loadLoan(loanId) }
-        }
+        launchSafe(onError = { e -> EditLoanEffect.ShowError(e.toUserMessage()) }) { loadLoan() }
     }
 
-    override fun onIntent(intent: AddEditLoanIntent) {
+    override fun onIntent(intent: EditLoanIntent) {
         updateState { copy(today = todayFlow.today()) }
         when (intent) {
-            is AddEditLoanIntent.OnPersonNameChange -> {
+            is EditLoanIntent.OnPersonNameChange -> {
                 updateState {
                     copy(
                         personName = intent.value,
@@ -66,11 +60,11 @@ class AddEditLoanViewModel(
                 }
             }
 
-            is AddEditLoanIntent.OnAmountChange -> {
+            is EditLoanIntent.OnAmountChange -> {
                 updateState { copy(amountDigits = intent.digits, amountError = null).recalcSaveEnabled() }
             }
 
-            is AddEditLoanIntent.OnInterestPercentChange -> {
+            is EditLoanIntent.OnInterestPercentChange -> {
                 updateState {
                     copy(
                         interestPercentText = sanitizeInterestPercentInput(intent.value),
@@ -80,22 +74,22 @@ class AddEditLoanViewModel(
                 }
             }
 
-            is AddEditLoanIntent.OnDateSelected -> updateState { copy(date = intent.value) }
+            is EditLoanIntent.OnDateSelected -> updateState { copy(date = intent.value) }
 
-            is AddEditLoanIntent.OnNoteChange -> updateState { copy(note = intent.value) }
+            is EditLoanIntent.OnNoteChange -> updateState { copy(note = intent.value) }
 
-            AddEditLoanIntent.Save -> save()
+            EditLoanIntent.Save -> save()
 
-            is AddEditLoanIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
+            is EditLoanIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
 
-            AddEditLoanIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
+            EditLoanIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
         }
     }
 
-    private suspend fun loadLoan(id: String) {
-        val loan: Loan? = loanRepository.byId(LoanId(id)).first()
+    private suspend fun loadLoan() {
+        val loan: Loan? = loanRepository.byId(LoanId(loanId)).first()
         if (loan == null) {
-            sendEffect(AddEditLoanEffect.NavigateBack)
+            sendEffect(EditLoanEffect.NavigateBack)
             return
         }
         loadedLentAt = loan.lentAt
@@ -117,38 +111,23 @@ class AddEditLoanViewModel(
     private fun save() = launchSafe(onError = ::refuse) {
         if (currentState.isSaving) return@launchSafe
         updateState { copy(isSaving = true) }
-        val form: AddEditLoanUiState = currentState
+        val form: EditLoanUiState = currentState
         val timeOfDay: LocalTime = clock.now().toLocalDateTime(zone).time
         val lentAt = LocalDateTime(form.date ?: todayFlow.today(), loadedLentAt?.time ?: timeOfDay)
-        val principal: Money = centsToMoney(form.amountDigits)
-        val interestBps: Int = percentTextToBps(form.interestPercentText)
-        val id: String? = loanId
-        if (id != null) {
-            updateLoan(
-                LoanId(id),
-                LoanUpdate(
-                    personName = form.personName,
-                    principal = principal,
-                    interestBps = interestBps,
-                    note = form.note,
-                    lentAt = lentAt,
-                ),
-            )
-        } else {
-            createLoan(
-                LoanInsert(
-                    personName = form.personName,
-                    principal = principal,
-                    interestBps = interestBps,
-                    note = form.note,
-                    lentAt = lentAt,
-                ),
-            )
-        }
-        sendEffect(AddEditLoanEffect.NavigateBack)
+        updateLoan(
+            LoanId(loanId),
+            LoanUpdate(
+                personName = form.personName,
+                principal = centsToMoney(form.amountDigits),
+                interestBps = percentTextToBps(form.interestPercentText),
+                note = form.note,
+                lentAt = lentAt,
+            ),
+        )
+        sendEffect(EditLoanEffect.NavigateBack)
     }
 
-    private fun refuse(error: DomainException): AddEditLoanEffect? {
+    private fun refuse(error: DomainException): EditLoanEffect? {
         val code: ValidationCode = (error as? DomainException.ValidationError)?.code ?: ValidationCode.Unspecified
         val message: String = error.toUserMessage()
         updateState { copy(isSaving = false) }
@@ -163,10 +142,10 @@ class AddEditLoanViewModel(
                 null
             }
 
-            else -> AddEditLoanEffect.ShowError(message)
+            else -> EditLoanEffect.ShowError(message)
         }
     }
 }
 
-private fun AddEditLoanUiState.recalcSaveEnabled(): AddEditLoanUiState =
+private fun EditLoanUiState.recalcSaveEnabled(): EditLoanUiState =
     copy(isSaveEnabled = personName.isNotBlank() && amountDigits.isSavableAmount())

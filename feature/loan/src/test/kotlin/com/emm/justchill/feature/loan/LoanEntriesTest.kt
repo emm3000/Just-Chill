@@ -23,10 +23,12 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.PersonLoansRepository
 import com.emm.justchill.core.domain.loan.RegisterLoanPaymentUseCase
@@ -34,10 +36,12 @@ import com.emm.justchill.core.domain.loan.UpdateLoanPaymentUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.file.FileSaveResult
+import com.emm.justchill.core.testing.FakeLoanUndoRepository
 import com.emm.justchill.core.testing.FakePersonBalanceRepository
 import com.emm.justchill.core.testing.FakePersonLoansRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.failedRead
+import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
@@ -53,6 +57,8 @@ import com.emm.justchill.feature.loan.personloans.concertTickets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import org.junit.Rule
@@ -106,6 +112,16 @@ class LoanEntriesTest {
     private val page: PageLifecycleOwner = PageLifecycleOwner()
     private var isPageShown: Boolean by mutableStateOf(true)
     private val messagesTrueOnceHeld: MutableList<Boolean> = mutableListOf()
+    private val undoables: MutableList<Pair<String, AppRoute?>> = mutableListOf()
+    private val takenBackFromLuis = TakenBackLoan(
+        loanId = "loan-luis",
+        direction = LoanDirection.Lent,
+        personName = "Luis",
+        cents = 5_000L,
+        interestBps = 0,
+        lentAt = LocalDateTime(2026, Month.AUGUST, 9, 12, 0),
+        note = "",
+    )
 
     private val graph: KoinApplication = koinApplication {
         modules(
@@ -119,6 +135,8 @@ class LoanEntriesTest {
                 single<Clock> { noonInLima }
                 single<TimeZone> { lima }
                 single<UniqueIdProvider> { FixedPaymentId }
+                single<LoanUndoRepository> { FakeLoanUndoRepository() }
+                factory { CreateLoanUseCase(get(), get(), get()) }
                 factory { DeleteLoanUseCase(get()) }
                 factory { RegisterLoanPaymentUseCase(get(), get(), get(), get(), get()) }
                 factory { UpdateLoanPaymentUseCase(get(), get(), get(), get()) }
@@ -218,13 +236,85 @@ class LoanEntriesTest {
     }
 
     @Test
-    fun `noting a debt from Deudas opens its form`() {
+    fun `noting a debt from Deudas opens its pad`() {
         render(LoansRoute)
 
         composeRule.onNodeWithContentDescription("Anotar una deuda").performClick()
         composeRule.waitForIdle()
 
-        assertEquals<NavKey>(AddEditLoanRoute(), backStack.last())
+        assertEquals<NavKey>(AddLoanRoute(), backStack.last())
+    }
+
+    @Test
+    fun `noting a debt goes back to the pad that was left under Deudas`() {
+        val kept = AddLoanRoute(takenBack = takenBackFromLuis)
+        render(LoansRoute, under = listOf(kept))
+
+        composeRule.onNodeWithContentDescription("Anotar una deuda").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<NavKey>(HomeRoute, kept), backStack.toList())
+    }
+
+    @Test
+    fun `a debt saved goes back to Deudas with Deshacer`() {
+        render(AddLoanRoute(), under = listOf(LoansRoute))
+
+        saveFiftyFor("Ana Torres")
+
+        assertEquals(listOf<NavKey>(HomeRoute, LoansRoute), backStack.toList())
+        assertEquals(listOf("Guardaste S/\u00A050.00 que le prestaste a Ana Torres"), undoables.map { it.first })
+    }
+
+    @Test
+    fun `Deshacer opens the pad with the debt that was saved`() {
+        render(AddLoanRoute(), under = listOf(LoansRoute))
+        composeRule.onNodeWithText("Me prestaron").performClick()
+
+        saveFiftyFor("Ana Torres")
+
+        val expected = TakenBackLoan(
+            loanId = FixedPaymentId.id,
+            direction = LoanDirection.Borrowed,
+            personName = "Ana Torres",
+            cents = 5_000L,
+            interestBps = 0,
+            lentAt = LocalDateTime(2026, Month.AUGUST, 10, 12, 0),
+            note = "",
+        )
+        assertEquals(
+            listOf<Pair<String, AppRoute?>>(
+                "Guardaste S/\u00A050.00 que te prestó Ana Torres" to AddLoanRoute(takenBack = expected),
+            ),
+            undoables.toList(),
+        )
+    }
+
+    @Test
+    fun `coming back to a pad that already left says nothing twice`() {
+        render(AddLoanRoute(), under = listOf(LoansRoute))
+        saveFiftyFor("Ana Torres")
+
+        composeRule.runOnUiThread {
+            page.lifecycle.currentState = Lifecycle.State.STARTED
+            page.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(1, undoables.size)
+        assertEquals(listOf<NavKey>(HomeRoute, LoansRoute), backStack.toList())
+    }
+
+    @Test
+    fun `closing the pad saves nothing`() {
+        render(AddLoanRoute(), under = listOf(LoansRoute))
+        composeRule.onNodeWithContentDescription("5").performClick()
+
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<NavKey>(HomeRoute, LoansRoute), backStack.toList())
+        assertEquals(emptyList(), undoables)
     }
 
     @Test
@@ -291,6 +381,13 @@ class LoanEntriesTest {
         sharesAgainAfterTheShareSheet(whatAnaOwes, hasText("Pedirle la plata"))
     }
 
+    private fun saveFiftyFor(personName: String) {
+        listOf("5", "0").forEach { key -> composeRule.onNodeWithContentDescription(key).performClick() }
+        composeRule.onNodeWithText(personName).performClick()
+        composeRule.waitUntil { undoables.isNotEmpty() }
+        composeRule.waitForIdle()
+    }
+
     private fun waitUntilDrawn(text: String) {
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
             composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -349,8 +446,8 @@ class LoanEntriesTest {
         assertEquals(listOf(false), messagesTrueOnceHeld)
     }
 
-    private fun render(route: NavKey) {
-        backStack = NavBackStack(HomeRoute, route)
+    private fun render(route: NavKey, under: List<NavKey> = emptyList()) {
+        backStack = NavBackStack<NavKey>(HomeRoute).apply { addAll(under + route) }
         val bindings: NavHostBindings = NavHostBindings(
             tabStacks = TabBackStacks(
                 home = HomeRoute,
@@ -366,7 +463,7 @@ class LoanEntriesTest {
                 padType = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, isStillTrue -> messagesTrueOnceHeld += isStillTrue() },
-            onUndoable = { _, _, _ -> },
+            onUndoable = { text, pageAfterUndo, _ -> undoables += text to pageAfterUndo },
         )
         val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider { loanEntries(bindings) }
         val entry: NavEntry<NavKey> = resolveEntry(route)

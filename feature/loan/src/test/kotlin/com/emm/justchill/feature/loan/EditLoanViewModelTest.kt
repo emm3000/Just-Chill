@@ -1,8 +1,6 @@
 package com.emm.justchill.feature.loan
 
-import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
-import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUpdate
 import com.emm.justchill.core.domain.loan.UpdateLoanUseCase
@@ -47,7 +45,7 @@ import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-class AddEditLoanViewModelTest {
+class EditLoanViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -72,8 +70,8 @@ class AddEditLoanViewModelTest {
 
     private val loanRepository = mockk<LoanRepository> {
         every { balancesByPerson() } returns flowOf(emptyList())
+        every { byId(LoanId("loan-1")) } answers { flowOf(storedLoan) }
     }
-    private val createLoan = mockk<CreateLoanUseCase>(relaxed = true)
     private val updateLoan = mockk<UpdateLoanUseCase>(relaxed = true)
 
     private val marchDay = LocalDate(2026, Month.MARCH, 4)
@@ -101,10 +99,9 @@ class AddEditLoanViewModelTest {
     private val interestRefusal: String = "El interés debe estar entre 0% y 100%"
     private val totalRefusal: String = "El nuevo total es menor de lo que ya se pagó"
 
-    private fun viewModel(loanId: String? = null) = AddEditLoanViewModel(
+    private fun viewModel(loanId: String = "loan-1") = EditLoanViewModel(
         loanId = loanId,
         loanRepository = loanRepository,
-        createLoan = createLoan,
         updateLoan = updateLoan,
         todayFlow = FakeTodayFlow(todayDates),
         clock = fixedClock,
@@ -116,7 +113,7 @@ class AddEditLoanViewModelTest {
         val christmas = LocalDate(2026, Month.DECEMBER, 25)
         todayDates.value = christmas
 
-        val vm: AddEditLoanViewModel = viewModel()
+        val vm: EditLoanViewModel = viewModel()
         advanceUntilIdle()
 
         assertEquals(christmas, vm.state.value.today)
@@ -124,7 +121,7 @@ class AddEditLoanViewModelTest {
 
     @Test
     fun `a form left open past midnight opens the date sheet on the new today`() = runTest {
-        val vm: AddEditLoanViewModel = viewModel()
+        val vm: EditLoanViewModel = viewModel()
         val todays: MutableList<LocalDate> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             vm.state.map { it.today }.distinctUntilChanged().collect { todays += it }
@@ -133,42 +130,25 @@ class AddEditLoanViewModelTest {
         val nextDay: LocalDate = LocalDate(2026, Month.AUGUST, 11)
 
         todayDates.value = nextDay
-        vm.onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Date))
+        vm.onIntent(EditLoanIntent.OnSheetRequested(LoanFormSheet.Date))
         advanceUntilIdle()
 
         assertEquals(listOf(today, nextDay), todays)
     }
 
     @Test
-    fun `an untouched date is lent on TodayFlow's day, at the clock's hour`() = runTest {
-        coEvery { createLoan(any()) } returns Unit
-        val christmas = LocalDate(2026, Month.DECEMBER, 25)
-        todayDates.value = christmas
-        val vm: AddEditLoanViewModel = viewModel()
-
-        vm.onIntent(AddEditLoanIntent.OnPersonNameChange("Ana"))
-        vm.onIntent(AddEditLoanIntent.OnAmountChange("150000"))
-        vm.onIntent(AddEditLoanIntent.Save)
-        advanceUntilIdle()
-
-        val insert: CapturingSlot<LoanInsert> = slot<LoanInsert>()
-        coVerify { createLoan(capture(insert)) }
-        assertEquals(LocalDateTime(christmas, LocalTime(14, 30)), insert.captured.lentAt)
-    }
-
-    @Test
-    fun `create with CreateLoanUseCase throwing PersonRequired emits ShowError with the Spanish message`() = runTest {
+    fun `a save without a person says so in Spanish`() = runTest {
         val error = DomainException.ValidationError("Person is required", ValidationCode.PersonRequired)
-        coEvery { createLoan(any()) } throws error
-        val vm: AddEditLoanViewModel = viewModel()
-        val effects: MutableList<AddEditLoanEffect> = mutableListOf<AddEditLoanEffect>()
+        coEvery { updateLoan(any(), any()) } throws error
+        val vm: EditLoanViewModel = viewModel()
+        val effects: MutableList<EditLoanEffect> = mutableListOf<EditLoanEffect>()
         val job: Job = launch { vm.effect.collect { effects.add(it) } }
 
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
 
-        val showError: AddEditLoanEffect.ShowError? =
-            effects.filterIsInstance<AddEditLoanEffect.ShowError>().firstOrNull()
+        val showError: EditLoanEffect.ShowError? =
+            effects.filterIsInstance<EditLoanEffect.ShowError>().firstOrNull()
         checkNotNull(showError) { "Expected ShowError effect but got: $effects" }
         assertEquals(error.toUserMessage(), showError.message)
         assertEquals("Escribe el nombre de la persona", showError.message)
@@ -178,9 +158,9 @@ class AddEditLoanViewModelTest {
 
     @Test
     fun `an interest above the ceiling refuses under the interest field, with no effect`() = runTest {
-        coEvery { createLoan(any()) } throws interestOutOfRange
-        val vm: AddEditLoanViewModel = viewModel()
-        val effects: MutableList<AddEditLoanEffect> = mutableListOf()
+        coEvery { updateLoan(any(), any()) } throws interestOutOfRange
+        val vm: EditLoanViewModel = viewModel()
+        val effects: MutableList<EditLoanEffect> = mutableListOf()
         val savingFlags: MutableList<Boolean> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect { effects += it } }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -188,10 +168,10 @@ class AddEditLoanViewModelTest {
         }
         advanceUntilIdle()
 
-        vm.onIntent(AddEditLoanIntent.OnPersonNameChange("Ana"))
-        vm.onIntent(AddEditLoanIntent.OnAmountChange("150000"))
-        vm.onIntent(AddEditLoanIntent.OnInterestPercentChange("150"))
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.OnPersonNameChange("Ana"))
+        vm.onIntent(EditLoanIntent.OnAmountChange("150000"))
+        vm.onIntent(EditLoanIntent.OnInterestPercentChange("150"))
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
 
         assertEquals(interestRefusal, vm.state.value.interestError)
@@ -202,15 +182,14 @@ class AddEditLoanViewModelTest {
 
     @Test
     fun `an edited total below what was paid refuses under the amount field, with no effect`() = runTest {
-        every { loanRepository.byId(LoanId("loan-1")) } returns flowOf(storedLoan)
         coEvery { updateLoan(LoanId("loan-1"), any()) } throws totalBelowPaid
-        val vm: AddEditLoanViewModel = viewModel(loanId = "loan-1")
-        val effects: MutableList<AddEditLoanEffect> = mutableListOf()
+        val vm: EditLoanViewModel = viewModel(loanId = "loan-1")
+        val effects: MutableList<EditLoanEffect> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect { effects += it } }
         advanceUntilIdle()
 
-        vm.onIntent(AddEditLoanIntent.OnAmountChange("1000"))
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.OnAmountChange("1000"))
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
 
         assertEquals(totalRefusal, vm.state.value.amountError)
@@ -221,18 +200,18 @@ class AddEditLoanViewModelTest {
 
     @Test
     fun `a keystroke in the interest field clears its refusal`() = runTest {
-        coEvery { createLoan(any()) } throws interestOutOfRange
-        val vm: AddEditLoanViewModel = viewModel()
+        coEvery { updateLoan(any(), any()) } throws interestOutOfRange
+        val vm: EditLoanViewModel = viewModel()
         val interestErrors: MutableList<String?> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             vm.state.map { it.interestError }.distinctUntilChanged().collect { interestErrors += it }
         }
         advanceUntilIdle()
 
-        vm.onIntent(AddEditLoanIntent.OnInterestPercentChange("150"))
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.OnInterestPercentChange("150"))
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
-        vm.onIntent(AddEditLoanIntent.OnInterestPercentChange("15"))
+        vm.onIntent(EditLoanIntent.OnInterestPercentChange("15"))
         advanceUntilIdle()
 
         assertEquals(listOf(null, interestRefusal, null), interestErrors)
@@ -240,22 +219,21 @@ class AddEditLoanViewModelTest {
 
     @Test
     fun `a keystroke in the amount or the interest field clears the total refusal`() = runTest {
-        every { loanRepository.byId(LoanId("loan-1")) } returns flowOf(storedLoan)
         coEvery { updateLoan(LoanId("loan-1"), any()) } throws totalBelowPaid
-        val vm: AddEditLoanViewModel = viewModel(loanId = "loan-1")
+        val vm: EditLoanViewModel = viewModel(loanId = "loan-1")
         val amountErrors: MutableList<String?> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             vm.state.map { it.amountError }.distinctUntilChanged().collect { amountErrors += it }
         }
         advanceUntilIdle()
 
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
-        vm.onIntent(AddEditLoanIntent.OnAmountChange("1000"))
+        vm.onIntent(EditLoanIntent.OnAmountChange("1000"))
         advanceUntilIdle()
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
-        vm.onIntent(AddEditLoanIntent.OnInterestPercentChange("5"))
+        vm.onIntent(EditLoanIntent.OnInterestPercentChange("5"))
         advanceUntilIdle()
 
         assertEquals(listOf(null, totalRefusal, null, totalRefusal, null), amountErrors)
@@ -263,17 +241,19 @@ class AddEditLoanViewModelTest {
 
     @Test
     fun `a database failure on save stays an effect and refuses neither field`() = runTest {
-        coEvery { createLoan(any()) } throws DomainException.DatabaseError(IllegalStateException("disk I/O error"))
-        val vm: AddEditLoanViewModel = viewModel()
-        val effects: MutableList<AddEditLoanEffect> = mutableListOf()
+        coEvery { updateLoan(any(), any()) } throws DomainException.DatabaseError(
+            IllegalStateException("disk I/O error"),
+        )
+        val vm: EditLoanViewModel = viewModel()
+        val effects: MutableList<EditLoanEffect> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect { effects += it } }
         advanceUntilIdle()
 
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
 
         assertEquals(
-            listOf<AddEditLoanEffect>(AddEditLoanEffect.ShowError("Hubo un problema guardando tu data")),
+            listOf<EditLoanEffect>(EditLoanEffect.ShowError("Hubo un problema guardando tu data")),
             effects,
         )
         assertNull(vm.state.value.amountError)
@@ -283,64 +263,49 @@ class AddEditLoanViewModelTest {
 
     @Test
     fun `an edit of a loan that is no longer stored can be saved again`() = runTest {
-        every { loanRepository.byId(LoanId("loan-1")) } returns flowOf(storedLoan)
         coEvery { updateLoan(any(), any()) } throws DomainException.NotFound("Loan")
-        val vm: AddEditLoanViewModel = viewModel(loanId = "loan-1")
+        val vm: EditLoanViewModel = viewModel(loanId = "loan-1")
         advanceUntilIdle()
 
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
 
         coVerify(exactly = 2) { updateLoan(LoanId("loan-1"), any()) }
     }
 
     @Test
-    fun `a null loanId calls CreateLoanUseCase and never UpdateLoanUseCase`() = runTest {
-        val vm: AddEditLoanViewModel = viewModel(loanId = null)
-
-        vm.onIntent(AddEditLoanIntent.Save)
-        advanceUntilIdle()
-
-        coVerify(exactly = 1) { createLoan(any()) }
-        coVerify(exactly = 0) { updateLoan(any(), any()) }
-    }
-
-    @Test
-    fun `Save dispatched twice before the first resolves calls CreateLoanUseCase once`() = runTest {
+    fun `two quick taps on save write once`() = runTest {
         val gate = CompletableDeferred<Unit>()
-        coEvery { createLoan(any()) } coAnswers { gate.await() }
-        val vm: AddEditLoanViewModel = viewModel()
+        coEvery { updateLoan(any(), any()) } coAnswers { gate.await() }
+        val vm: EditLoanViewModel = viewModel()
 
-        vm.onIntent(AddEditLoanIntent.Save)
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { createLoan(any()) }
+        coVerify(exactly = 1) { updateLoan(any(), any()) }
         gate.complete(Unit)
     }
 
     @Test
-    fun `a non-null loanId calls UpdateLoanUseCase with that LoanId and never CreateLoanUseCase`() = runTest {
-        every { loanRepository.byId(LoanId("loan-1")) } returns flowOf(storedLoan)
-        val vm: AddEditLoanViewModel = viewModel(loanId = "loan-1")
+    fun `a save writes the loan the form was opened for`() = runTest {
+        val vm: EditLoanViewModel = viewModel(loanId = "loan-1")
         advanceUntilIdle()
 
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
 
         coVerify(exactly = 1) { updateLoan(LoanId("loan-1"), any()) }
-        coVerify(exactly = 0) { createLoan(any()) }
     }
 
     @Test
     fun `loadLoan seeds every field from the loaded loan`() = runTest {
-        every { loanRepository.byId(LoanId("loan-1")) } returns flowOf(storedLoan)
-        val vm: AddEditLoanViewModel = viewModel(loanId = "loan-1")
+        val vm: EditLoanViewModel = viewModel(loanId = "loan-1")
         advanceUntilIdle()
 
-        val state: AddEditLoanUiState = vm.state.value
+        val state: EditLoanUiState = vm.state.value
         assertEquals("Ana", state.personName)
         assertEquals(moneyCentsString(storedLoan.principal), state.amountDigits)
         assertEquals("7.50", state.interestPercentText)
@@ -351,23 +316,22 @@ class AddEditLoanViewModelTest {
     @Test
     fun `a loanId whose loan no longer exists emits NavigateBack instead of an empty edit form`() = runTest {
         every { loanRepository.byId(LoanId("loan-gone")) } returns flowOf(null)
-        val vm: AddEditLoanViewModel = viewModel(loanId = "loan-gone")
-        val effects: MutableList<AddEditLoanEffect> = mutableListOf<AddEditLoanEffect>()
+        val vm: EditLoanViewModel = viewModel(loanId = "loan-gone")
+        val effects: MutableList<EditLoanEffect> = mutableListOf<EditLoanEffect>()
         val job: Job = launch { vm.effect.collect { effects.add(it) } }
         advanceUntilIdle()
 
-        assertEquals(listOf<AddEditLoanEffect>(AddEditLoanEffect.NavigateBack), effects)
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.NavigateBack), effects)
         job.cancel()
     }
 
     @Test
     fun `an interest-only edit preserves the loaded lentAt time-of-day`() = runTest {
-        every { loanRepository.byId(LoanId("loan-1")) } returns flowOf(storedLoan)
-        val vm: AddEditLoanViewModel = viewModel(loanId = "loan-1")
+        val vm: EditLoanViewModel = viewModel(loanId = "loan-1")
         advanceUntilIdle()
 
-        vm.onIntent(AddEditLoanIntent.OnInterestPercentChange("15"))
-        vm.onIntent(AddEditLoanIntent.Save)
+        vm.onIntent(EditLoanIntent.OnInterestPercentChange("15"))
+        vm.onIntent(EditLoanIntent.Save)
         advanceUntilIdle()
 
         val update: CapturingSlot<LoanUpdate> = slot<LoanUpdate>()
@@ -377,22 +341,22 @@ class AddEditLoanViewModelTest {
 
     @Test
     fun `OnSheetRequested opens the requested sheet and OnSheetDismissed closes it`() = runTest {
-        val vm: AddEditLoanViewModel = viewModel()
+        val vm: EditLoanViewModel = viewModel()
         advanceUntilIdle()
         assertNull(vm.state.value.openSheet)
 
-        vm.onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Amount))
+        vm.onIntent(EditLoanIntent.OnSheetRequested(LoanFormSheet.Amount))
         advanceUntilIdle()
         assertEquals(LoanFormSheet.Amount, vm.state.value.openSheet)
 
-        vm.onIntent(AddEditLoanIntent.OnSheetDismissed)
+        vm.onIntent(EditLoanIntent.OnSheetDismissed)
         advanceUntilIdle()
         assertNull(vm.state.value.openSheet)
     }
 
     @Test
     fun `a date pick leaves the date sheet open until the sheet dismisses itself`() = runTest {
-        val vm: AddEditLoanViewModel = viewModel()
+        val vm: EditLoanViewModel = viewModel()
         val sheets: MutableList<LoanFormSheet?> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             vm.state.map { it.openSheet }.distinctUntilChanged().collect { sheets += it }
@@ -400,14 +364,14 @@ class AddEditLoanViewModelTest {
         advanceUntilIdle()
         val pickedDay: LocalDate = LocalDate(2026, Month.AUGUST, 3)
 
-        vm.onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Date))
-        vm.onIntent(AddEditLoanIntent.OnDateSelected(pickedDay))
+        vm.onIntent(EditLoanIntent.OnSheetRequested(LoanFormSheet.Date))
+        vm.onIntent(EditLoanIntent.OnDateSelected(pickedDay))
         advanceUntilIdle()
 
         assertEquals(listOf(null, LoanFormSheet.Date), sheets)
         assertEquals(pickedDay, vm.state.value.date)
 
-        vm.onIntent(AddEditLoanIntent.OnSheetDismissed)
+        vm.onIntent(EditLoanIntent.OnSheetDismissed)
         advanceUntilIdle()
 
         assertEquals(listOf(null, LoanFormSheet.Date, null), sheets)

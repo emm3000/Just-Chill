@@ -8,9 +8,8 @@ import kotlinx.datetime.LocalDate
 
 private const val MAX_OFFERED_PEOPLE: Int = 3
 
-data class AddEditLoanUiState(
+data class EditLoanUiState(
     val today: LocalDate,
-    val isEdit: Boolean = false,
     val personName: String = "",
     val personSuggestions: List<String> = emptyList(),
     val amountDigits: String = "",

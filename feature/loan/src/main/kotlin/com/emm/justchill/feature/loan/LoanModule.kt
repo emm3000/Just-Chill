@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan
 
+import com.emm.justchill.feature.loan.addloan.AddLoanViewModel
 import com.emm.justchill.feature.loan.loans.LoansViewModel
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import org.koin.core.module.Module
@@ -35,10 +36,22 @@ val loanModule: Module = module {
     }
 
     viewModel { parameters ->
-        AddEditLoanViewModel(
-            loanId = parameters.getOrNull(),
-            loanRepository = get(),
+        AddLoanViewModel(
+            takenBack = parameters.getOrNull(),
             createLoan = get(),
+            uniqueIdProvider = get(),
+            personBalanceRepository = get(),
+            todayFlow = get(),
+            clock = get(),
+            zone = get(),
+            savedState = get(),
+        )
+    }
+
+    viewModel { parameters ->
+        EditLoanViewModel(
+            loanId = parameters.get(),
+            loanRepository = get(),
             updateLoan = get(),
             todayFlow = get(),
             clock = get(),
