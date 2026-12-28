@@ -21,7 +21,8 @@ paths:
 
 - Additive only: `ALTER TABLE ... ADD COLUMN` appended last, nullable or with a default. Renames, drops and new constraints go through a new table plus a copy, with the data repaired before the copy when foreign keys could reject rows (`4.sqm` is the pattern).
 - **The new column goes at the END of `CREATE TABLE` too.** `ADD COLUMN` appends, so a column placed mid-table leaves a fresh install and a migrated install disagreeing on column order; `verifySqlDelightMigration` reports it as an `ordinalPosition - CHANGED` mismatch.
-- Deletes are soft (`deletedAt`, `syncState = 'Pending'`) and every read query filters `deletedAt IS NULL`. Foreign-key clauses fire only on physical `DELETE`; deletion integrity lives above the schema.
+- A new table carries `createdAt`, `updatedAt` and `deletedAt`, and neither `userId` nor `syncState`, which only the removed sync engine read. Its primary key is the domain's own when it has one, a Month for `monthly_limits`, and a UUID otherwise (ADR 029 Decision 5). The six tables that have the sync columns keep them (ADR 009 Decision 9).
+- Deletes are soft (`deletedAt`, plus `syncState = 'Pending'` where the table has it) and every read query filters `deletedAt IS NULL`. Foreign-key clauses fire only on physical `DELETE`; deletion integrity lives above the schema.
 - `transactions.occurredAt` is ISO local text with no zone; `createdAt` / `updatedAt` / `deletedAt` are epoch millis. Keep that split.
 
 ## The migration test
@@ -38,8 +39,8 @@ paths:
 
 The suite proves a migration keeps rows already on the device, never that a snapshot written before the bump still restores after it. Before shipping a bump, run it on `justchill-api36` with the dev flavor (`com.emm.justchill.dev`), never on a second AVD and never with a seeded database file:
 
-1. Install the pre-bump build (`./gradlew installDevDebug` from `trunk`), import the latest production snapshot through the app, and record the six `ImportStats` counts (`accounts`, `categories`, `transactions`, `recurring`, `loans`, `loanPayments`).
+1. Install the pre-bump build (`./gradlew installDevDebug` from `trunk`), import the latest production snapshot through the app, and record every `ImportStats` count, one per kind of row the file carries.
 2. The owner wipes the dev app's data. Agents are denied `adb uninstall` and `adb shell pm clear`, so this step is always the owner's.
-3. Install the post-bump build, import the same file, and compare the six counts. Any count that moved is a failure.
+3. Install the post-bump build, import the same file, and compare those counts. Any count that moved is a failure.
 
 Restore is the only way back from a migration that loses data, so a bump never restored from is untested.
