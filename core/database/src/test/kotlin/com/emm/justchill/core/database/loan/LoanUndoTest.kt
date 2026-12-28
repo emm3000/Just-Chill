@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.loan
 
+import com.emm.justchill.core.database.backup.replaceAllWith
 import com.emm.justchill.core.database.shared.UndoableLedger
 import com.emm.justchill.core.database.shared.UndoableLedger.Companion.anasLoan
 import com.emm.justchill.core.database.shared.UndoableLedger.Companion.anasOtherLoan
@@ -166,7 +167,7 @@ class LoanUndoTest {
         val undo: Undo = ledger.loanUndo.deleteWithUndo(anasLoan.id)
         val copyWithoutTheDebt: LocalSnapshot = ledger.snapshots.export()
         ledger.advance(1.seconds)
-        ledger.snapshots.restore(copyWithoutTheDebt)
+        ledger.snapshots.replaceAllWith(copyWithoutTheDebt)
 
         ledger.assertRefusedWithoutAWrite("restore") { undo() }
     }

@@ -1,10 +1,11 @@
 package com.emm.justchill.core.domain.shared.backup
 
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
-import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
+import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.domain.shared.backup.preview.emptyLedger
 import com.emm.justchill.core.domain.shared.backup.preview.movement
 import kotlinx.coroutines.CompletableDeferred
@@ -28,6 +29,8 @@ class RestoreSnapshotUseCaseTest {
         exportedAt = Instant.parse("2026-12-15T21:40:00Z"),
         content = emptyLedger.copy(transactions = listOf(movement("a"), movement("b"))),
     )
+    private val phoneWithAnotherAmount: LocalSnapshot =
+        phone.copy(transactions = phone.transactions.map { it.copy(amount = Money(990L)) })
     private val store = LedgerInMemory(phone)
     private val mutex = RemoteWriteMutex()
     private val previewRestore = PreviewRestoreUseCase(
@@ -48,25 +51,46 @@ class RestoreSnapshotUseCaseTest {
 
     @Test
     fun `a phone that changed since it was shown is not replaced`() = runTest {
-        val shown: RestorePreview = previewRestore(copy)
+        val shown: PreviewedLedger = previewRestore(copy)
         val changed: LocalSnapshot = phone.copy(transactions = phone.transactions + movement("meanwhile"))
         store.ledger = changed
 
         val outcome: RestoreOutcome = restoreSnapshot(copy, shown)
 
-        assertEquals(RestoreOutcome.PhoneChanged(previewRestore(copy)), outcome)
+        assertEquals(changed, assertIs<RestoreOutcome.PhoneChanged>(outcome).phone.ledger)
         assertEquals(changed, store.ledger)
     }
 
     @Test
+    fun `an amount edited with the same figures is asked about again`() = runTest {
+        val shown: PreviewedLedger = previewRestore(copy)
+        store.ledger = phoneWithAnotherAmount
+
+        val outcome: RestoreOutcome = restoreSnapshot(copy, shown)
+
+        val phoneNow: PreviewedLedger = assertIs<RestoreOutcome.PhoneChanged>(outcome).phone
+        assertEquals(shown.preview, phoneNow.preview)
+        assertEquals(listOf(phoneWithAnotherAmount, phoneWithAnotherAmount), listOf(phoneNow.ledger, store.ledger))
+    }
+
+    @Test
+    fun `an amount edited while the copy lands is asked about again`() = runTest {
+        val shown: PreviewedLedger = previewRestore(copy)
+        store.beforeReplacing = { store.ledger = phoneWithAnotherAmount }
+
+        assertIs<RestoreOutcome.PhoneChanged>(restoreSnapshot(copy, shown))
+        assertEquals(phoneWithAnotherAmount, store.ledger)
+    }
+
+    @Test
     fun `a movement saved while the copy lands is asked about again`() = runTest {
-        val shown: RestorePreview = previewRestore(copy)
+        val shown: PreviewedLedger = previewRestore(copy)
         val changed: LocalSnapshot = phone.copy(transactions = phone.transactions + movement("meanwhile"))
         store.beforeReplacing = { store.ledger = changed }
 
         val outcome: RestoreOutcome = restoreSnapshot(copy, shown)
 
-        assertEquals(RestoreOutcome.PhoneChanged(previewRestore(copy)), outcome)
+        assertEquals(changed, assertIs<RestoreOutcome.PhoneChanged>(outcome).phone.ledger)
         assertEquals(changed, store.ledger)
     }
 
@@ -91,7 +115,7 @@ class RestoreSnapshotUseCaseTest {
         val upload: CompletableDeferred<Unit> = CompletableDeferred()
         val uploading: Job = launch { mutex.withLock { upload.await() } }
         runCurrent()
-        val shown: RestorePreview = previewRestore(copy)
+        val shown: PreviewedLedger = previewRestore(copy)
         var outcome: RestoreOutcome? = null
 
         val restoring: Job = launch { outcome = restoreSnapshot(copy, shown) }
@@ -112,7 +136,9 @@ private class LedgerInMemory(var ledger: LocalSnapshot) : SnapshotStore {
 
     override suspend fun export(): LocalSnapshot = ledger
 
-    override suspend fun restore(snapshot: LocalSnapshot): RestoredLedger {
+    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? {
+        beforeReplacing()
+        if (ledger != replacing) return null
         ledger = snapshot
         val stats = ImportStats(
             accounts = snapshot.accounts.size,
@@ -124,11 +150,6 @@ private class LedgerInMemory(var ledger: LocalSnapshot) : SnapshotStore {
             monthlyLimits = snapshot.monthlyLimits.orEmpty().size,
         )
         return RestoredLedger(stats, stampedAt = 0L)
-    }
-
-    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? {
-        beforeReplacing()
-        return if (ledger == replacing) restore(snapshot) else null
     }
 
     override suspend fun latestLocalChangeAt(): Long? = null

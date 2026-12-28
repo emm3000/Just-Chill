@@ -56,6 +56,6 @@ private object SilentPlatformHostActions : PlatformHostActions {
     override val onOpenEmailApp: () -> Unit = { }
     override val requestExport: (fileName: String, json: String, onResult: (FileSaveResult) -> Unit) -> Unit =
         { _, _, _ -> }
-    override val requestImport: () -> Unit = { }
+    override val requestImport: (() -> Unit) -> Unit = {}
     override val shareCsv: (fileName: String, content: String, onFailed: () -> Unit) -> Unit = { _, _, _ -> }
 }

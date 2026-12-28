@@ -30,6 +30,7 @@ sealed interface ProfileIntent : UiIntent {
     data class ExportFinished(val result: FileSaveResult) : ProfileIntent
 
     data object BringCopyClicked : Replacement
+    data object PickerClosed : Replacement
     data class CopyPicked(val text: String) : Replacement
     data class FileRefused(val reason: RefusedFile) : Replacement
     data object SavePhoneFirstClicked : AnswerToTheQuestion {

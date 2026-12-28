@@ -10,6 +10,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.emm.justchill.core.backup.replaceAllWith
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
@@ -86,7 +88,7 @@ class ReplaceFromAFileTest {
     fun `a movement noted under the question is asked about before it is lost`() {
         openAppWithTheQuestion()
         val asked: LocalSnapshot = ledger()
-        runBlocking { host.get<SnapshotStore>().restore(asked.copy(transactions = emptyList())) }
+        runBlocking { host.get<SnapshotStore>().replaceAllWith(asked.copy(transactions = emptyList())) }
 
         composeRule.onNodeWithText("Reemplazar todo").performClick()
 
@@ -190,6 +192,46 @@ class ReplaceFromAFileTest {
         assertEquals(listOf("menu"), movements())
         composeRule.onNodeWithText("Reemplazar todo").performClick()
         composeRule.waitUntilDrawn(hasText(LANDED))
+    }
+
+    @Test
+    fun `an amount edited after the save has to be saved again`() {
+        val file: Uri = Uri.parse("content://cloud/new")
+        documentPicker.files.hold(file, text = "")
+        openAppWithTheQuestion()
+        askWhereToSaveFirst()
+        composeRule.runOnUiThread { documentPicker.saveOver(file) }
+        composeRule.waitUntilDrawn(hasText("Listo, ya guardaste lo de ahora"))
+        val saved: LocalSnapshot = ledger()
+        val edited: LocalSnapshot =
+            saved.copy(transactions = saved.transactions.map { it.copy(amount = Money(990L)) })
+        runBlocking { host.get<SnapshotStore>().replaceAllWith(edited) }
+
+        composeRule.onNodeWithText("Reemplazar todo").performClick()
+
+        composeRule.waitUntilDrawn(hasText("Mira otra vez", substring = true))
+        composeRule.waitUntilDrawn(hasText(SAVE_FIRST) and hasClickAction())
+        assertEquals(edited, ledger())
+    }
+
+    @Test
+    fun `two quick taps on bring a copy open one picker`() {
+        openApp()
+        composeRule.openTheImportPicker()
+        composeRule.openTheImportPicker()
+
+        assertEquals(1, documentPicker.openings)
+    }
+
+    @Test
+    fun `a cancelled picker can be opened again`() {
+        openApp()
+        composeRule.openTheImportPicker()
+        composeRule.runOnUiThread { documentPicker.cancel() }
+
+        composeRule.openTheImportPicker()
+
+        assertEquals(2, documentPicker.openings)
     }
 
     private fun askWhereToSaveFirst() {

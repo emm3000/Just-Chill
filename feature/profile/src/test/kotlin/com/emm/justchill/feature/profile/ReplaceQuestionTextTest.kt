@@ -80,16 +80,16 @@ class ReplaceQuestionTextTest {
             questionOf(onlyOnPhone = nothingLost.copy(monthsThatSetLimit = 1, limitInForce = Money(150_000L)))
 
         assertEquals("Esto solo está aquí. Se borra y no se puede recuperar.", question.lossSentence())
-        assertEquals(listOf("Límite del mes: S/\u00A01,500.00"), question.preview.onlyOnPhone.namedLines())
+        assertEquals(listOf("Límite del mes: S/\u00A01,500"), question.preview.onlyOnPhone.namedLines())
     }
 
     @Test
     fun `the limit is never told as a number of months`() {
         val linesByLimit: Map<OnlyOnPhone, List<String>> = mapOf(
             nothingLost.copy(monthsThatSetLimit = 3, limitInForce = Money(150_000L)) to
-                listOf("Límite del mes: S/\u00A01,500.00, y los de antes"),
+                listOf("Límite del mes: S/\u00A01,500, y los de antes"),
             nothingLost.copy(monthsThatSetLimit = 2) to listOf("Límite del mes: el que pusiste antes"),
-            nothingLost.copy(limitInForce = Money(150_000L)) to listOf("Límite del mes: S/\u00A01,500.00"),
+            nothingLost.copy(limitInForce = Money(150_000L)) to listOf("Límite del mes: S/\u00A01,500"),
             nothingLost to emptyList(),
         )
 

@@ -22,7 +22,8 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
         return ledger
     }
 
-    override suspend fun restore(snapshot: LocalSnapshot): RestoredLedger {
+    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? {
+        if (ledger != replacing) return null
         restoreFailure?.let { failure: DomainException -> throw failure }
         restoreCount++
         ledger = snapshot
@@ -37,9 +38,6 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
         )
         return RestoredLedger(stats, stampedAt = 0L)
     }
-
-    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? =
-        if (ledger == replacing) restore(snapshot) else null
 
     override suspend fun latestLocalChangeAt(): Long? = null
 

@@ -163,7 +163,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `export reads every live table`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
         val exported: LocalSnapshot = store.export()
 
@@ -178,7 +178,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `restore counts every row it wrote`() = runTest {
-        val stats: ImportStats = store.restore(fullSnapshot()).stats
+        val stats: ImportStats = store.replaceAllWith(fullSnapshot()).stats
 
         assertEquals(
             ImportStats(
@@ -196,7 +196,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `the ledger that was read is replaced`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         val read: LocalSnapshot = store.export()
 
         val restored: RestoredLedger? = store.restore(snapshotWithOnlyOneLimit(), replacing = read)
@@ -207,7 +207,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `a movement saved after the read keeps the ledger as it is`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         val read: LocalSnapshot = store.export()
         db.transactionsQueries.insert(
             transactionId = "just-saved",
@@ -230,7 +230,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `a movement deleted after the read keeps the ledger as it is`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         val read: LocalSnapshot = store.export()
         db.transactionsQueries.softDelete(deletedAt = restoredAt, updatedAt = restoredAt, transactionId = "tx-1")
 
@@ -241,7 +241,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `an amount corrected after the read keeps the ledger as it is`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         val read: LocalSnapshot = store.export()
         db.transactionsQueries.updateAmount(amount = 700L, updatedAt = restoredAt, transactionId = "tx-1")
 
@@ -252,7 +252,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `a movement saved again as it was does not stop the restore`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         val read: LocalSnapshot = store.export()
         db.transactionsQueries.updateAmount(
             amount = lunch.amount.cents,
@@ -265,7 +265,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `a movement saved while the restore reads the ledger is a local change`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         val read: LocalSnapshot = store.export()
         var now: Instant = clock.now()
         val movingClock: Clock = object : Clock {
@@ -283,10 +283,10 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `restore replaces the rows already on the device`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
         val otherAccount = cashAccount.copy(accountId = AccountId("acc-2"), name = "BCP")
-        store.restore(fullSnapshot().copy(accounts = listOf(otherAccount), transactions = emptyList()))
+        store.replaceAllWith(fullSnapshot().copy(accounts = listOf(otherAccount), transactions = emptyList()))
 
         val exported: LocalSnapshot = store.export()
         assertEquals(listOf(otherAccount), exported.accounts)
@@ -295,9 +295,9 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `a table the snapshot does not carry keeps its rows`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
-        store.restore(
+        store.replaceAllWith(
             fullSnapshot().copy(
                 recurringMovements = null,
                 loanDirections = emptySet(),
@@ -314,10 +314,10 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `a table the snapshot carries empty is emptied`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
         val stats: ImportStats =
-            store.restore(fullSnapshot().copy(loans = emptyList(), loanPayments = emptyList())).stats
+            store.replaceAllWith(fullSnapshot().copy(loans = emptyList(), loanPayments = emptyList())).stats
 
         assertEquals(0, stats.loans)
         assertTrue(store.export().loans.isEmpty())
@@ -325,58 +325,58 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `a snapshot without limits leaves the ones on the device alone`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
-        store.restore(fullSnapshot().copy(monthlyLimits = null))
+        store.replaceAllWith(fullSnapshot().copy(monthlyLimits = null))
 
         assertEquals(listOf(novemberLimit, decemberRemoval), store.export().monthlyLimits)
     }
 
     @Test
     fun `a snapshot with an empty limits section empties them`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
-        store.restore(fullSnapshot().copy(monthlyLimits = emptyList()))
+        store.replaceAllWith(fullSnapshot().copy(monthlyLimits = emptyList()))
 
         assertEquals(emptyList(), store.export().monthlyLimits)
     }
 
     @Test
     fun `a limit already on the device takes the amount of the snapshot`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         val higherLimit: MonthlyLimit = novemberLimit.copy(amount = Money(2000_00L))
 
-        store.restore(fullSnapshot().copy(monthlyLimits = listOf(higherLimit)))
+        store.replaceAllWith(fullSnapshot().copy(monthlyLimits = listOf(higherLimit)))
 
         assertEquals(listOf(higherLimit), store.export().monthlyLimits)
     }
 
     @Test
     fun `a restore that fails on the limits leaves every table as it was`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         driver.refuseInsertsInto("monthly_limits")
 
-        assertFailsWith<DomainException> { store.restore(snapshotWithOnlyOneLimit()) }
+        assertFailsWith<DomainException> { store.replaceAllWith(snapshotWithOnlyOneLimit()) }
 
         assertEquals(fullSnapshot(), store.export())
     }
 
     @Test
     fun `a restore that fails on the loans leaves every table as it was`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         driver.refuseInsertsInto("loans")
 
-        assertFailsWith<DomainException> { store.restore(snapshotWithOnlyTheLentLoan()) }
+        assertFailsWith<DomainException> { store.replaceAllWith(snapshotWithOnlyTheLentLoan()) }
 
         assertEquals(fullSnapshot(), store.export())
     }
 
     @Test
     fun `a restore that fails on the payments leaves every table as it was`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
         driver.refuseInsertsInto("loan_payments")
 
-        assertFailsWith<DomainException> { store.restore(snapshotWithOnlyTheLentLoan()) }
+        assertFailsWith<DomainException> { store.replaceAllWith(snapshotWithOnlyTheLentLoan()) }
 
         assertEquals(fullSnapshot(), store.export())
     }
@@ -385,14 +385,14 @@ class SqlDelightSnapshotStoreTest {
     fun `a transaction whose category changed type restores without a category`() = runTest {
         val incomeCategory = spendCategory.copy(categoryType = CategoryType.Income)
 
-        store.restore(fullSnapshot().copy(categories = listOf(incomeCategory)))
+        store.replaceAllWith(fullSnapshot().copy(categories = listOf(incomeCategory)))
 
         assertNull(store.export().transactions.single().categoryId)
     }
 
     @Test
     fun `a payment whose loan the snapshot dropped is neither written nor counted`() = runTest {
-        val stats: ImportStats = store.restore(fullSnapshot().copy(loans = emptyList())).stats
+        val stats: ImportStats = store.replaceAllWith(fullSnapshot().copy(loans = emptyList())).stats
 
         assertEquals(0, stats.loanPayments)
         assertTrue(store.export().loanPayments.isEmpty())
@@ -404,7 +404,7 @@ class SqlDelightSnapshotStoreTest {
             rent.copy(id = RecurringMovementId("rec-gone"), accountId = AccountId("acc-gone"))
 
         val stats: ImportStats =
-            store.restore(fullSnapshot().copy(recurringMovements = listOf(rent, orphanTemplate))).stats
+            store.replaceAllWith(fullSnapshot().copy(recurringMovements = listOf(rent, orphanTemplate))).stats
 
         assertEquals(1, stats.recurring)
         assertEquals(listOf(rent), store.export().recurringMovements)
@@ -418,17 +418,17 @@ class SqlDelightSnapshotStoreTest {
             rent.copy(id = RecurringMovementId("rec-gone"), accountId = goneAccount.accountId)
         val snapshotWithOrphan: LocalSnapshot =
             fullSnapshot().copy(recurringMovements = listOf(rent, orphanTemplate))
-        store.restore(snapshotWithOrphan.copy(accounts = listOf(cashAccount, goneAccount)))
+        store.replaceAllWith(snapshotWithOrphan.copy(accounts = listOf(cashAccount, goneAccount)))
         db.accountsQueries.softDelete(deletedAt = 1L, updatedAt = 1L, accountId = goneAccount.accountId.value)
 
-        store.restore(snapshotWithOrphan)
+        store.replaceAllWith(snapshotWithOrphan)
 
         assertNull(db.recurring_movementsQueries.find(orphanTemplate.id.value).executeAsOneOrNull())
     }
 
     @Test
     fun `restore stamps every row with the injected clock`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
         assertEquals(restoredAt, db.accountsQueries.all().executeAsOne().updatedAt)
     }
@@ -444,7 +444,7 @@ class SqlDelightSnapshotStoreTest {
             createdAt = 1L,
         )
 
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
         assertEquals("PEN", db.accountsQueries.all().executeAsOne().currency)
     }
@@ -456,7 +456,7 @@ class SqlDelightSnapshotStoreTest {
 
     @Test
     fun `latestLocalChangeAt is the newest write across every table`() = runTest {
-        store.restore(fullSnapshot())
+        store.replaceAllWith(fullSnapshot())
 
         assertEquals(restoredAt, store.latestLocalChangeAt())
     }

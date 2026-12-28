@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.report
 
 import app.cash.sqldelight.db.SqlDriver
+import com.emm.justchill.core.backup.replaceAllWith
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
@@ -84,7 +85,7 @@ class ReportReadCostTest {
 
     @Test
     fun `a movement saved over a page of twenty thousand is one query`() = runTest {
-        backups.restore(ledgerOf(movementsInEachOfTheLast(months = 60)))
+        backups.replaceAllWith(ledgerOf(movementsInEachOfTheLast(months = 60)))
         val vm: ReportViewModel = openedReport()
         val before: Money = vm.report().spend
 
@@ -94,7 +95,7 @@ class ReportReadCostTest {
 
     @Test
     fun `a page whose first month is idle asks once more for what came before`() = runTest {
-        backups.restore(ledgerOf(movementsOf(YearMonth(2020, Month.MARCH))))
+        backups.replaceAllWith(ledgerOf(movementsOf(YearMonth(2020, Month.MARCH))))
         val vm: ReportViewModel = openedReport()
 
         assertEquals(2, queriesOf { savedMovements.create(TransactionId("lunch"), lunch) })
@@ -103,7 +104,7 @@ class ReportReadCostTest {
 
     @Test
     fun `a limit changed over the page is one query for each month drawn`() = runTest {
-        backups.restore(ledgerOf(movementsInEachOfTheLast(months = 60)))
+        backups.replaceAllWith(ledgerOf(movementsInEachOfTheLast(months = 60)))
         val vm: ReportViewModel = openedReport()
 
         assertEquals(
@@ -122,7 +123,7 @@ class ReportReadCostTest {
 
         assertEquals(
             oneForMovementsAndOneForAccounts + MONTHS_ON_THE_PAGE,
-            queriesOf { backups.restore(ledgerOf(restored)) },
+            queriesOf { backups.replaceAllWith(ledgerOf(restored)) },
         )
         assertEquals(
             restored.filter { YearMonth.of(it.occurredAt.date) == december }.sumOf { it.amount.cents },
@@ -132,7 +133,7 @@ class ReportReadCostTest {
 
     @Test
     fun `a hidden page asks for nothing when a movement is saved`() = runTest {
-        backups.restore(ledgerOf(movementsInEachOfTheLast(months = 60)))
+        backups.replaceAllWith(ledgerOf(movementsInEachOfTheLast(months = 60)))
         val vm: ReportViewModel = openedReport()
         vm.onIntent(ReportIntent.ScreenHidden)
 

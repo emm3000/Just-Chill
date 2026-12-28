@@ -7,7 +7,7 @@ import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.SnapshotFile
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
-import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
+import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import kotlinx.datetime.LocalDate
 
@@ -19,7 +19,8 @@ internal class CopyReplacement(
     private val show: (ProfileDialog) -> Unit,
     private val tell: (ProfileMessage) -> Unit,
 ) {
-    private var copyInHand: DatedSnapshot? = null
+    private var inHand: CopyInHand? = null
+    private var phoneBeingSaved: PreviewedLedger? = null
 
     suspend fun open(text: String) {
         when (val file: SnapshotFile = fileReader.read(text)) {
@@ -33,45 +34,60 @@ internal class CopyReplacement(
     }
 
     suspend fun confirm(question: ReplaceQuestion) {
-        val copy: DatedSnapshot = copyInHand ?: return
-        restore(copy, question, failureIfPhoneChanged = ReplaceFailure.PhoneChanged)
+        val held: CopyInHand = inHand ?: return
+        restore(held, question, failureIfPhoneChanged = ReplaceFailure.PhoneChanged)
+    }
+
+    suspend fun holdPhoneBeingSaved() {
+        val held: CopyInHand = inHand ?: return
+        phoneBeingSaved = previewRestore(held.copy, held.shown)
     }
 
     suspend fun askAfterSaving(question: ReplaceQuestion, result: FileSaveResult) {
-        val copy: DatedSnapshot = copyInHand ?: return
-        val current: RestorePreview = previewRestore(copy)
-        if (copyInHand !== copy) return
-        val isAsShown: Boolean = current == question.preview
-        val hasSaved: Boolean = question.hasSavedPhoneFirst || result == FileSaveResult.Saved
-        val again: ReplaceQuestion = question
-            .copy(preview = current, hasSavedPhoneFirst = isAsShown && hasSaved)
-            .askingAgain(result.toReplaceFailure() ?: ReplaceFailure.PhoneChanged.takeUnless { isAsShown })
-        show(ProfileDialog.Replace(again))
+        val held: CopyInHand = inHand ?: return
+        val inTheFile: PreviewedLedger = phoneBeingSaved ?: held.shown
+        val current: PreviewedLedger = previewRestore(held.copy, inTheFile)
+        if (inHand !== held) return
+        phoneBeingSaved = null
+        val isSaved: Boolean = result == FileSaveResult.Saved && current === inTheFile
+        ask(
+            held = CopyInHand(held.copy, current, isShownPhoneSaved = isSaved),
+            question = question.askingAgain(
+                result.toReplaceFailure() ?: ReplaceFailure.PhoneChanged.takeUnless { current === held.shown },
+            ),
+        )
+    }
+
+    suspend fun askAgainIfPhoneChanged(question: ReplaceQuestion, isUnanswered: () -> Boolean) {
+        val held: CopyInHand = inHand ?: return
+        val current: PreviewedLedger = previewRestore(held.copy, held.shown)
+        if (current === held.shown || inHand !== held || !isUnanswered()) return
+        ask(
+            held = CopyInHand(held.copy, current, isShownPhoneSaved = false),
+            question = question.askingAgain(ReplaceFailure.PhoneChanged),
+        )
     }
 
     fun letGo() {
-        copyInHand = null
+        inHand = null
+        phoneBeingSaved = null
     }
 
     private suspend fun bring(copy: DatedSnapshot) {
-        val question = ReplaceQuestion(preview = previewRestore(copy), today = today())
+        val held = CopyInHand(copy, shown = previewRestore(copy), isShownPhoneSaved = false)
+        val question = ReplaceQuestion(preview = held.shown.preview, today = today())
         if (question.preview.isPhoneUntouched) {
-            restore(copy, question, failureIfPhoneChanged = null)
+            restore(held, question, failureIfPhoneChanged = null)
         } else {
-            ask(copy, question)
+            ask(held, question)
         }
     }
 
-    private suspend fun restore(
-        copy: DatedSnapshot,
-        question: ReplaceQuestion,
-        failureIfPhoneChanged: ReplaceFailure?,
-    ) {
-        when (val outcome: RestoreOutcome = restoreSnapshot(copy, question.preview)) {
+    private suspend fun restore(held: CopyInHand, question: ReplaceQuestion, failureIfPhoneChanged: ReplaceFailure?) {
+        when (val outcome: RestoreOutcome = restoreSnapshot(held.copy, held.shown)) {
             is RestoreOutcome.PhoneChanged -> ask(
-                copy = copy,
-                question = question.copy(preview = outcome.preview, hasSavedPhoneFirst = false)
-                    .askingAgain(failureIfPhoneChanged),
+                held = CopyInHand(held.copy, outcome.phone, isShownPhoneSaved = false),
+                question = question.askingAgain(failureIfPhoneChanged),
             )
 
             is RestoreOutcome.Restored -> {
@@ -82,9 +98,13 @@ internal class CopyReplacement(
         }
     }
 
-    private fun ask(copy: DatedSnapshot, question: ReplaceQuestion) {
-        copyInHand = copy
-        show(ProfileDialog.Replace(question))
+    private fun ask(held: CopyInHand, question: ReplaceQuestion) {
+        inHand = held
+        show(
+            ProfileDialog.Replace(
+                question.copy(preview = held.shown.preview, hasSavedPhoneFirst = held.isShownPhoneSaved),
+            ),
+        )
     }
 
     private fun importDone(stats: ImportStats, copyDay: LocalDate): ProfileMessage = ProfileMessage.ImportDone(

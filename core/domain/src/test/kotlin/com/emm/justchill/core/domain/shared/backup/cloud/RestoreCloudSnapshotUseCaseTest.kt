@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.auth.SignOutResult
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
@@ -14,7 +15,7 @@ import com.emm.justchill.core.domain.shared.backup.RestoreOutcome
 import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
-import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
+import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.domain.shared.backup.preview.debt
 import com.emm.justchill.core.domain.shared.backup.preview.limitFrom
 import com.emm.justchill.core.domain.shared.backup.preview.movement
@@ -109,25 +110,39 @@ class RestoreCloudSnapshotUseCaseTest {
 
     @Test
     fun `a movement saved after the reader confirmed asks again`() = runTest {
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         phone.ledger = phone.ledger.copy(transactions = phone.ledger.transactions + movement("just-saved"))
         val before: LocalSnapshot = phone.ledger
 
         val outcome: RestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed)
 
-        assertEquals(2, assertIs<RestoreOutcome.PhoneChanged>(outcome).preview.onlyOnPhone.movements)
+        assertEquals(2, assertIs<RestoreOutcome.PhoneChanged>(outcome).phone.preview.onlyOnPhone.movements)
         assertEquals(before, phone.ledger)
         assertEquals(emptyMap(), marks)
     }
 
     @Test
-    fun `a movement saved after the second preview asks again`() = runTest {
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+    fun `an amount edited after the reader confirmed asks again`() = runTest {
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
+        val edited: LocalSnapshot =
+            phone.ledger.copy(transactions = phone.ledger.transactions.map { it.copy(amount = Money(990L)) })
+        phone.ledger = edited
+
+        val outcome: RestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed)
+
+        assertEquals(confirmed.preview, assertIs<RestoreOutcome.PhoneChanged>(outcome).phone.preview)
+        assertEquals(edited, phone.ledger)
+        assertEquals(emptyMap(), marks)
+    }
+
+    @Test
+    fun `a movement saved as the snapshot lands asks again`() = runTest {
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         phone.savedJustBefore = movement("just-saved")
 
         val outcome: RestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed)
 
-        assertEquals(2, assertIs<RestoreOutcome.PhoneChanged>(outcome).preview.onlyOnPhone.movements)
+        assertEquals(2, assertIs<RestoreOutcome.PhoneChanged>(outcome).phone.preview.onlyOnPhone.movements)
         assertEquals(emptyMap(), marks)
     }
 
@@ -164,7 +179,7 @@ class RestoreCloudSnapshotUseCaseTest {
 
     @Test
     fun `a restore waits for the upload that was running`() = runTest {
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         val uploading: CompletableDeferred<Unit> = CompletableDeferred()
         launch { mutex.withLock { uploading.await() } }
         runCurrent()
@@ -181,7 +196,7 @@ class RestoreCloudSnapshotUseCaseTest {
     @Test
     fun `an account that changed while the restore waited is refused`() = runTest {
         val before: LocalSnapshot = phone.ledger
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         val uploading: CompletableDeferred<Unit> = CompletableDeferred()
         launch { mutex.withLock { uploading.await() } }
         runCurrent()
@@ -199,7 +214,7 @@ class RestoreCloudSnapshotUseCaseTest {
     @Test
     fun `an upload that starts in the middle waits for the mark`() = runTest {
         val marksSeenByTheUpload: MutableList<BackupMark?> = mutableListOf()
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         phone.reachedTheDatabase = CompletableDeferred()
         launch { restoreCloudSnapshot(SNAPSHOT, confirmed) }
         runCurrent()
@@ -218,7 +233,7 @@ class RestoreCloudSnapshotUseCaseTest {
     @Test
     fun `a cancel before the lock is taken writes nothing`() = runTest {
         val before: LocalSnapshot = phone.ledger
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         val uploading: CompletableDeferred<Unit> = CompletableDeferred()
         launch { mutex.withLock { uploading.await() } }
         runCurrent()
@@ -233,7 +248,7 @@ class RestoreCloudSnapshotUseCaseTest {
 
     @Test
     fun `a cancel while the ledger is replaced still records what came back`() = runTest {
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         phone.reachedTheDatabase = CompletableDeferred()
         val restore: Job = launch { restoreCloudSnapshot(SNAPSHOT, confirmed) }
         runCurrent()
@@ -248,7 +263,7 @@ class RestoreCloudSnapshotUseCaseTest {
 
     @Test
     fun `signing out while the ledger is replaced records it for the account it came from`() = runTest {
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         phone.reachedTheDatabase = CompletableDeferred()
         val restore: Job = launch { restoreCloudSnapshot(SNAPSHOT, confirmed) }
         runCurrent()
@@ -262,7 +277,7 @@ class RestoreCloudSnapshotUseCaseTest {
 
     @Test
     fun `a replacement that fails records nothing`() = runTest {
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         phone.failure = DomainException.DatabaseError(IllegalStateException("disk full"))
 
         assertFailsWith<DomainException.DatabaseError> { restoreCloudSnapshot(SNAPSHOT, confirmed) }
@@ -270,12 +285,12 @@ class RestoreCloudSnapshotUseCaseTest {
         assertTrue(marks.isEmpty())
     }
 
-    private suspend fun preview(snapshot: VerifiedCloudSnapshot): RestorePreview =
+    private suspend fun preview(snapshot: VerifiedCloudSnapshot): PreviewedLedger =
         previewRestore(snapshot.datedSnapshot)
 
     private suspend inline fun <reified T : DomainException> assertRefusedWithoutAWrite() {
         val before: LocalSnapshot = phone.ledger
-        val confirmed: RestorePreview = preview(SNAPSHOT)
+        val confirmed: PreviewedLedger = preview(SNAPSHOT)
         assertFailsWith<T> { restoreCloudSnapshot(SNAPSHOT, confirmed) }
         assertEquals(before, phone.ledger)
         assertTrue(marks.isEmpty())
@@ -289,9 +304,6 @@ private class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
     var failure: DomainException? = null
 
     override suspend fun export(): LocalSnapshot = ledger
-
-    override suspend fun restore(snapshot: LocalSnapshot): RestoredLedger =
-        error("a snapshot of the account replaces only the ledger that was previewed")
 
     override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? {
         reachedTheDatabase.await()

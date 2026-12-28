@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
@@ -12,6 +13,7 @@ import com.emm.justchill.core.domain.shared.backup.SnapshotFile
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
+import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeBackupAvailability
@@ -55,6 +57,8 @@ class ProfileViewModelReplaceTest {
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(testDispatcher)
 
     private val phone: LocalSnapshot = ledgerOf("both", "here")
+    private val phoneWithAnotherAmount: LocalSnapshot =
+        phone.copy(transactions = phone.transactions.map { it.copy(amount = Money(990L)) })
     private val copy: LocalSnapshot = ledgerOf("both", "x", "y")
     private val store = FakeSnapshotStore(phone)
     private var file: SnapshotFile =
@@ -345,7 +349,7 @@ class ProfileViewModelReplaceTest {
     }
 
     @Test
-    fun `the question comes back with the figures as they are then`() = runTest(testDispatcher) {
+    fun `what changed under the question is in the file saved after it`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = viewModelThatAsks()
         store.ledger = ledgerOf("both", "here", "meanwhile")
 
@@ -354,7 +358,185 @@ class ProfileViewModelReplaceTest {
         val question: ReplaceQuestion = vm.question()
         assertEquals(3, question.preview.phone.movements)
         assertEquals(ReplaceFailure.PhoneChanged, question.failure)
+        assertTrue(question.hasSavedPhoneFirst)
+    }
+
+    @Test
+    fun `an amount edited while the file is saved is not in it`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+        advanceUntilIdle()
+        store.ledger = phoneWithAnotherAmount
+
+        vm.onIntent(ProfileIntent.ExportFinished(FileSaveResult.Saved))
+        advanceUntilIdle()
+
+        val question: ReplaceQuestion = vm.question()
         assertFalse(question.hasSavedPhoneFirst)
+        assertEquals(ReplaceFailure.PhoneChanged, question.failure)
+    }
+
+    @Test
+    fun `an amount edited under the question is asked about again`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+        val shown: RestorePreview = vm.question().preview
+        store.ledger = phoneWithAnotherAmount
+
+        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(phoneWithAnotherAmount, store.ledger)
+        assertEquals(shown, vm.question().preview)
+        assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
+    }
+
+    @Test
+    fun `an amount edited after the save is asked about again as not saved`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+        vm.saveFirst(FileSaveResult.Saved)
+        assertTrue(vm.question().hasSavedPhoneFirst)
+        store.ledger = phoneWithAnotherAmount
+
+        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(phoneWithAnotherAmount, store.ledger)
+        assertFalse(vm.question().hasSavedPhoneFirst)
+        assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
+    }
+
+    @Test
+    fun `coming back after an edit no longer says that the phone is in the file`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+        vm.saveFirst(FileSaveResult.Saved)
+        assertTrue(vm.question().hasSavedPhoneFirst)
+
+        vm.leaveAndComeBack { store.ledger = phoneWithAnotherAmount }
+
+        assertFalse(vm.question().hasSavedPhoneFirst)
+        assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
+    }
+
+    @Test
+    fun `coming back to an unchanged phone leaves the question as it was`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+        vm.saveFirst(FileSaveResult.Saved)
+        val before: ReplaceQuestion = vm.question()
+
+        vm.leaveAndComeBack { store.ledger = phone.copy(transactions = phone.transactions.map { it.copy() }) }
+        val question: ReplaceQuestion = vm.question()
+        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(before, question)
+        assertEquals(copy, store.ledger)
+    }
+
+    @Test
+    fun `a phone that cannot be read on coming back says so`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+
+        vm.leaveAndComeBack { store.readFailure = unreadableDisk }
+
+        assertEquals(ReplaceFailure.PhoneNotRead, vm.question().failure)
+    }
+
+    @Test
+    fun `a confirm given before the edit is shown does not replace it`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+
+        vm.leaveAndComeBack {
+            store.ledger = phoneWithAnotherAmount
+            store.onRead = {
+                store.onRead = {}
+                vm.onIntent(ProfileIntent.ReplaceConfirmed)
+            }
+        }
+
+        assertEquals(phoneWithAnotherAmount, store.ledger)
+        assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
+        assertEquals(1, vm.question().failureCount)
+    }
+
+    @Test
+    fun `two taps on bring a copy open one picker`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = recordedViewModel()
+
+        repeat(2) {
+            vm.onIntent(ProfileIntent.BringCopyClicked)
+            advanceUntilIdle()
+        }
+
+        assertEquals(listOf<ProfileEffect>(ProfileEffect.PickCopy), effects)
+    }
+
+    @Test
+    fun `a picker that closed can be opened again`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = recordedViewModel()
+        vm.onIntent(ProfileIntent.BringCopyClicked)
+        vm.onIntent(ProfileIntent.PickerClosed)
+
+        vm.onIntent(ProfileIntent.BringCopyClicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf<ProfileEffect>(ProfileEffect.PickCopy, ProfileEffect.PickCopy), effects)
+    }
+
+    @Test
+    fun `a copy asked for while the phone backs up does not hold the next one`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = recordedViewModel()
+        isBackingUpFlow.value = true
+        advanceUntilIdle()
+        vm.onIntent(ProfileIntent.BringCopyClicked)
+        isBackingUpFlow.value = false
+        advanceUntilIdle()
+
+        vm.onIntent(ProfileIntent.BringCopyClicked)
+        advanceUntilIdle()
+
+        assertEquals(ProfileEffect.PickCopy, effects.last())
+    }
+
+    @Test
+    fun `two taps on save a copy open one picker`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = recordedViewModel()
+
+        repeat(2) {
+            vm.onIntent(ProfileIntent.ExportRequested)
+            advanceUntilIdle()
+        }
+
+        assertEquals(listOf<ProfileEffect>(phoneFile), effects)
+    }
+
+    @Test
+    fun `any end of a save lets another one start`() = runTest(testDispatcher) {
+        for (result: FileSaveResult in FileSaveResult.entries) {
+            effects.clear()
+            val vm: ProfileViewModel = recordedViewModel()
+            vm.onIntent(ProfileIntent.ExportRequested)
+            advanceUntilIdle()
+            vm.onIntent(ProfileIntent.ExportFinished(result))
+
+            vm.onIntent(ProfileIntent.ExportRequested)
+            advanceUntilIdle()
+
+            assertEquals(2, effects.count { effect -> effect == phoneFile }, "$result")
+        }
+    }
+
+    @Test
+    fun `a file ready with the page hidden does not hold the next save`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = recordedViewModel()
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+        vm.onIntent(ProfileIntent.ExportRequested)
+        advanceUntilIdle()
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+
+        vm.onIntent(ProfileIntent.ExportRequested)
+        advanceUntilIdle()
+
+        assertEquals(phoneFile, effects.last())
     }
 
     @Test
@@ -410,9 +592,12 @@ class ProfileViewModelReplaceTest {
     @Test
     fun `a phone that cannot be compared after saving keeps its question`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = viewModelThatAsks()
+        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+        advanceUntilIdle()
         store.readFailure = unreadableDisk
 
-        vm.saveFirst(FileSaveResult.Saved)
+        vm.onIntent(ProfileIntent.ExportFinished(FileSaveResult.Saved))
+        advanceUntilIdle()
 
         assertEquals(ReplaceStep.Asking, vm.question().step)
         assertEquals(ReplaceFailure.PhoneNotRead, vm.question().failure)
@@ -467,6 +652,13 @@ class ProfileViewModelReplaceTest {
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
+    private fun ProfileViewModel.leaveAndComeBack(meanwhile: () -> Unit) {
+        onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+        meanwhile()
+        onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
     private fun ProfileViewModel.question(): ReplaceQuestion =
         assertIs<ProfileDialog.Replace>(state.value.dialog).question
 
@@ -516,6 +708,7 @@ class ProfileViewModelReplaceTest {
     }
 
     private companion object {
+        val phoneFile: ProfileEffect = ProfileEffect.ExportReady("justchill-backup-2026-12-28.json", "{}")
         val landed: ProfileMessage = ProfileMessage.ImportDone(
             copyDay = LocalDate(2026, Month.DECEMBER, 15),
             today = LocalDate(2026, Month.DECEMBER, 28),

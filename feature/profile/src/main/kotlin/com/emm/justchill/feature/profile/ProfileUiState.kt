@@ -83,6 +83,7 @@ data class ProfileUiState(
     val backupRow: BackupRowUi = BackupRowUi.NeedsAccount,
     val isCloudBackupAvailable: Boolean = false,
     val theme: ThemeChoice = ThemeChoice.Dark,
+    val isChoosingFile: Boolean = false,
 ) : UiState {
 
     val categoriesLine: String?
@@ -189,6 +190,12 @@ internal fun ProfileUiState.backUpRefusal(): ProfileMessage? = when {
     op != ProfileOp.None -> ProfileMessage.OperationInProgress
     session !is SessionUiState.SignedIn -> ProfileMessage.BackupNeedsAccount
     backupRow == BackupRowUi.DisclosurePending -> ProfileMessage.BackupNeedsDisclosure
+    else -> null
+}
+
+internal fun ProfileUiState.verifyRefusal(): ProfileMessage? = when {
+    op != ProfileOp.None -> ProfileMessage.OperationInProgress
+    session !is SessionUiState.SignedIn -> ProfileMessage.BackupNeedsAccount
     else -> null
 }
 

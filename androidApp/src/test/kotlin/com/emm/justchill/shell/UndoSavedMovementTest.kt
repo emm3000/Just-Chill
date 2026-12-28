@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import com.emm.justchill.core.backup.replaceAllWith
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.account.AccountUpsert
@@ -182,7 +183,7 @@ class UndoSavedMovementTest {
 
         runBlocking {
             val copy: LocalSnapshot = host.get<SnapshotStore>().export()
-            host.get<SnapshotStore>().restore(copy)
+            host.get<SnapshotStore>().replaceAllWith(copy)
         }
         composeRule.waitForIdle()
 

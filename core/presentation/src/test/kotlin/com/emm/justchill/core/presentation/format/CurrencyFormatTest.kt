@@ -17,6 +17,12 @@ class CurrencyFormatTest {
     }
 
     @Test
+    fun `whole soles are told without cents`() {
+        assertEquals("S/\u00A01,800", Money(180_000L).wholeSolesFormatted())
+        assertEquals("S/\u00A01", Money(100L).wholeSolesFormatted())
+    }
+
+    @Test
     fun `a negative amount keeps balanceFormatted's monochrome minus`() {
         assertEquals("−S/\u00A025.50", Money(-2_550L).positiveMoneyFormatted())
     }
