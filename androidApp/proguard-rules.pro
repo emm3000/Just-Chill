@@ -21,3 +21,7 @@
 #-renamesourcefileattribute SourceFile
 
 -keep class com.emm.justchill.core.domain.transaction.TransactionType { *; }
+
+# Navigation 3's NavKeySerializer saves a route by its class name and finds it again with
+# Class.forName, so the name has to be the same in the next release.
+-keep,allowshrinking,allowoptimization class * implements androidx.navigation3.runtime.NavKey
