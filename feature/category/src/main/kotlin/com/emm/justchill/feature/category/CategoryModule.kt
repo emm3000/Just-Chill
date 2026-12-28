@@ -1,5 +1,8 @@
 package com.emm.justchill.feature.category
 
+import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
+import com.emm.justchill.feature.category.categories.CategoriesViewModel
+import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -14,6 +17,16 @@ val categoryModule: Module = module {
             createCategory = get(),
             initialType = parameters.get(),
             initialName = parameters.get(),
+        )
+    }
+
+    viewModel { parameters ->
+        EditCategoryViewModel(
+            categoryRepository = get(),
+            movementCountsRepository = get(),
+            updateCategory = get(),
+            deleteCategory = get(),
+            categoryId = parameters.get(),
         )
     }
 }

@@ -13,7 +13,8 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.testing.MainDispatcherRule
-import com.emm.justchill.feature.category.AddCategoryViewModel
+import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
+import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
 import com.emm.justchill.feature.loan.AddEditLoanViewModel
 import com.emm.justchill.feature.loan.LoanDetailViewModel
 import com.emm.justchill.feature.loan.PersonLoansViewModel
@@ -276,6 +277,7 @@ class AppGraphKoinTest {
             "AuthViewModel",
             "CategoriesViewModel",
             "CategoryReportViewModel",
+            "EditCategoryViewModel",
             "EditTransactionViewModel",
             "LoanDetailViewModel",
             "LoansViewModel",
@@ -292,6 +294,7 @@ class AppGraphKoinTest {
             CategoryReportViewModel::class to {
                 parametersOf(CategoryReportRoute("test-category-id", "Test Category", year = 2026, monthNumber = 12))
             },
+            EditCategoryViewModel::class to { parametersOf("test-category-id") },
             EditTransactionViewModel::class to { parametersOf("test-transaction-id") },
             SplitSpendViewModel::class to { parametersOf("test-transaction-id") },
             PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person") },

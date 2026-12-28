@@ -1,63 +1,113 @@
 package com.emm.justchill.feature.category
 
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.presentation.category.toSelectable
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.CreatedCategory
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.feature.category.addcategory.AddCategoryEffect
+import com.emm.justchill.feature.category.addcategory.AddCategoryScreen
+import com.emm.justchill.feature.category.addcategory.AddCategoryUiState
+import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
+import com.emm.justchill.feature.category.categories.CategoriesEffect
+import com.emm.justchill.feature.category.categories.CategoriesIntent
+import com.emm.justchill.feature.category.categories.CategoriesScreen
+import com.emm.justchill.feature.category.categories.CategoriesUiState
+import com.emm.justchill.feature.category.categories.CategoriesViewModel
+import com.emm.justchill.feature.category.editcategory.EditCategoryEffect
+import com.emm.justchill.feature.category.editcategory.EditCategoryScreen
+import com.emm.justchill.feature.category.editcategory.EditCategoryUiState
+import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 fun EntryProviderScope<NavKey>.categoryEntries(bindings: NavHostBindings) {
-    entry<CategoriesListRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        val vm: CategoriesViewModel = koinViewModel()
-        val categoriesState by vm.state.collectAsStateWithLifecycle()
-
-        LaunchedEffect(vm) {
-            vm.effect.collect { effect ->
-                when (effect) {
-                    is CategoriesEffect.ShowMessage -> bindings.showMessage(effect.text, EmmSnackbarTone.Error)
-                }
-            }
-        }
-
-        CategoriesScreen(
-            state = categoriesState,
-            onIntent = vm::onIntent,
-            onAddCategory = { nav.push(CategoryRoute()) },
-            onBack = { nav.pop() },
-            modifier = Modifier.fillMaxSize(),
-        )
+    val tellDone: (String) -> Unit = { message: String ->
+        bindings.showMessage(message, EmmSnackbarTone.Success) { false }
     }
 
-    entry<CategoryRoute> { key ->
+    entry<CategoriesListRoute> { CategoriesEntry(nav = rememberAppNavigator(bindings.tabStacks)) }
+
+    entry<CategoryRoute> { key: CategoryRoute ->
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        AddCategoryScreen(
-            onBack = { nav.pop() },
-            snackbarHostState = bindings.snackbarHostState,
-            isTypeFixed = key.propagateToTransaction,
-            onCategorySave = { created ->
+        AddCategoryEntry(
+            route = key,
+            onCreate = { created: Category ->
                 if (key.propagateToTransaction) {
                     nav.popToCapture()?.let { capture ->
                         bindings.results.createdCategory.post(CreatedCategory(created.toSelectable(), capture))
                     }
                 } else {
-                    bindings.showMessage("Categoría «${created.name}» creada", EmmSnackbarTone.Success) { false }
+                    tellDone("Categoría «${created.name}» creada")
                     nav.pop()
                 }
             },
-            vm = koinViewModel(
-                parameters = { parametersOf(key.initialType, key.initialName) },
-            ),
+            onBack = { nav.pop() },
         )
     }
+
+    entry<EditCategoryRoute> { key: EditCategoryRoute ->
+        EditCategoryEntry(
+            route = key,
+            nav = rememberAppNavigator(bindings.tabStacks),
+            onDone = tellDone,
+        )
+    }
+}
+
+@Composable
+private fun CategoriesEntry(nav: AppNavigator) {
+    val vm: CategoriesViewModel = koinViewModel()
+    val state: CategoriesUiState by vm.state.collectAsStateWithLifecycle()
+
+    EffectsWhenResumed(vm.effect) { effect: CategoriesEffect ->
+        when (effect) {
+            is CategoriesEffect.NavigateToAddCategory -> nav.push(CategoryRoute(initialType = effect.type))
+            is CategoriesEffect.NavigateToCategory -> nav.push(EditCategoryRoute(effect.categoryId))
+        }
+    }
+    LaunchedEffect(vm) { vm.onIntent(CategoriesIntent.ScreenShown) }
+
+    CategoriesScreen(state = state, onIntent = vm::onIntent, onBack = { nav.pop() })
+}
+
+@Composable
+private fun AddCategoryEntry(route: CategoryRoute, onCreate: (Category) -> Unit, onBack: () -> Unit) {
+    val vm: AddCategoryViewModel = koinViewModel { parametersOf(route.initialType, route.initialName) }
+    val state: AddCategoryUiState by vm.state.collectAsStateWithLifecycle()
+
+    EffectsWhenResumed(vm.effect) { effect: AddCategoryEffect ->
+        when (effect) {
+            is AddCategoryEffect.CategorySaved -> onCreate(effect.created)
+            AddCategoryEffect.NavigateBack -> onBack()
+        }
+    }
+
+    AddCategoryScreen(state = state, onIntent = vm::onIntent)
+}
+
+@Composable
+private fun EditCategoryEntry(route: EditCategoryRoute, nav: AppNavigator, onDone: (String) -> Unit) {
+    val vm: EditCategoryViewModel = koinViewModel { parametersOf(route.categoryId) }
+    val state: EditCategoryUiState by vm.state.collectAsStateWithLifecycle()
+
+    EffectsWhenResumed(vm.effect) { effect: EditCategoryEffect ->
+        when (effect) {
+            EditCategoryEffect.CategorySaved -> onDone("Cambios guardados")
+            is EditCategoryEffect.CategoryDeleted -> onDone("Categoría «${effect.name}» borrada")
+            EditCategoryEffect.NavigateBack -> Unit
+        }
+        nav.pop()
+    }
+
+    EditCategoryScreen(state = state, onIntent = vm::onIntent)
 }
