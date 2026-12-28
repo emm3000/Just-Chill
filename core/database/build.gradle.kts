@@ -13,6 +13,9 @@ android {
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    sourceSets.named("test") {
+        resources.srcDir(SqlDelightConventionPlugin.SCHEMA_DIRECTORY)
+    }
     sourceSets.named("androidTest") {
         resources.srcDir(SqlDelightConventionPlugin.SCHEMA_DIRECTORY)
     }
