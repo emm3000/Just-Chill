@@ -44,6 +44,7 @@ class LoanDetailViewModel(
 
     private var loadedLoan: Loan? = null
     private var loadedPayments: List<LoanPayment> = emptyList()
+    private var untoldReadFailure: String? = null
 
     init {
         combine(
@@ -70,7 +71,7 @@ class LoanDetailViewModel(
             .launchSafeIn(
                 onError = { e ->
                     updateState { copy(hasReadFailed = true) }
-                    tellWhereItIsSeen(e.toUserMessage())
+                    tellReadFailureOnThePage(e.toUserMessage())
                 },
             )
     }
@@ -136,7 +137,7 @@ class LoanDetailViewModel(
 
             LoanDetailIntent.PaymentFormIntent.OnPaymentSheetDismissed -> updatePayment { copy(openSheet = null) }
 
-            LoanDetailIntent.PaymentFormIntent.OnPaymentDismiss -> updateState { copy(payment = null) }
+            LoanDetailIntent.PaymentFormIntent.OnPaymentDismiss -> closePaymentSheet()
 
             LoanDetailIntent.PaymentFormIntent.OnPaymentConfirm -> confirmPayment()
         }
@@ -146,10 +147,17 @@ class LoanDetailViewModel(
         updateState { copy(payment = payment?.reducer()) }
     }
 
-    private fun tellWhereItIsSeen(message: String): LoanDetailEffect? {
+    private fun tellReadFailureOnThePage(message: String): LoanDetailEffect? {
         if (currentState.payment == null) return LoanDetailEffect.ShowError(message)
-        updatePayment { withFailure(message) }
+        untoldReadFailure = message
         return null
+    }
+
+    private fun closePaymentSheet() {
+        updateState { copy(payment = null) }
+        val message: String = untoldReadFailure ?: return
+        untoldReadFailure = null
+        sendEffect(LoanDetailEffect.ShowError(message))
     }
 
     private fun onEditPaymentClick(paymentId: String) {
@@ -204,8 +212,10 @@ class LoanDetailViewModel(
 
     private fun confirmPayment() = launchSafe(
         onError = { e ->
-            updatePayment { copy(isSaving = false) }
-            tellWhereItIsSeen(e.toUserMessage())
+            val message: String = e.toUserMessage()
+            val isSheetOpen: Boolean = currentState.payment != null
+            updatePayment { withFailure(message) }
+            if (isSheetOpen) null else LoanDetailEffect.ShowError(message)
         },
     ) {
         val form = currentState.payment ?: return@launchSafe
@@ -235,6 +245,6 @@ class LoanDetailViewModel(
                 ),
             )
         }
-        updateState { copy(payment = null) }
+        closePaymentSheet()
     }
 }

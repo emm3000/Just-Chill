@@ -41,7 +41,7 @@ data class LoanPaymentFormUi(
         get() = if (exceedsRemaining) ValidationCode.PaymentExceedsBalance.toUserMessage() else null
 
     fun withFailure(message: String): LoanPaymentFormUi =
-        copy(failureMessage = message, failureCount = failureCount + 1)
+        copy(isSaving = false, failureMessage = message, failureCount = failureCount + 1)
 
     private val exceedsRemaining: Boolean get() = amountDigits.isSavableAmount() && amountCents > remainingCents
 
