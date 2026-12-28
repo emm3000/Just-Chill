@@ -21,7 +21,7 @@ fun EntryProviderScope<NavKey>.splitSpendEntries(bindings: NavHostBindings) {
         val state: SplitSpendUiState by vm.state.collectAsStateWithLifecycle()
 
         EffectsWhenResumed(vm.effect) { effect ->
-            nav.popToHome()
+            nav.leaveTheSplit()
             when (effect) {
                 is SplitSpendEffect.SplitDone -> bindings.showMessage(effect.summary(), EmmSnackbarTone.Success)
                 SplitSpendEffect.SpendGone -> bindings.showMessage("Ese gasto ya no existe", EmmSnackbarTone.Error)
@@ -30,6 +30,11 @@ fun EntryProviderScope<NavKey>.splitSpendEntries(bindings: NavHostBindings) {
 
         SplitSpendScreen(state = state, onIntent = vm::onIntent, onBack = { nav.pop() })
     }
+}
+
+private fun AppNavigator.leaveTheSplit() {
+    pop()
+    popToHome()
 }
 
 private fun SplitSpendEffect.SplitDone.summary(): String {
