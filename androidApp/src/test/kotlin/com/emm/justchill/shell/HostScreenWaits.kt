@@ -27,6 +27,13 @@ internal fun ComposeTestRule.waitUntilMoreStopsMoving() {
     waitUntil { isDrawn(hasText("Traer una copia")) && !isDrawn(hasText(BACKUP_LOADING_TITLE)) }
 }
 
+internal fun ComposeTestRule.waitUntilOpen(picker: DocumentPicker) {
+    waitUntil {
+        waitForIdle()
+        picker.isOpen
+    }
+}
+
 internal fun ComposeTestRule.openTheImportPicker() {
     onNodeWithText("Traer una copia").performScrollTo().performClick()
     waitForIdle()

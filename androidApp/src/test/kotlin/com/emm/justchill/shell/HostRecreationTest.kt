@@ -97,7 +97,7 @@ class HostRecreationTest {
         composeRule.waitUntilDrawn(hasText(QUESTION))
         composeRule.onNodeWithText("Guardar antes en un archivo").performScrollTo().performClick()
         backupRepository.finishExport("""{"from":"phone"}""")
-        composeRule.waitForIdle()
+        composeRule.waitUntilOpen(documentPicker)
 
         recreate()
         composeRule.runOnUiThread { documentPicker.saveOver(file) }
@@ -108,6 +108,24 @@ class HostRecreationTest {
     }
 
     @Test
+    fun `a file saved first is still asked for when the activity is recreated while it is prepared`() {
+        host.saveASpend()
+        val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
+        openTheImportPicker()
+        composeRule.runOnUiThread { documentPicker.pick(document) }
+        composeRule.finishReading(document)
+        composeRule.waitUntilDrawn(hasText(QUESTION))
+        composeRule.onNodeWithText("Guardar antes en un archivo").performScrollTo().performClick()
+
+        recreate()
+        val openingsMeanwhile: Int = documentPicker.openings
+        backupRepository.finishExport("""{"from":"phone"}""")
+
+        composeRule.waitUntilOpen(documentPicker)
+        assertEquals(listOf(1, 2), listOf(openingsMeanwhile, documentPicker.openings))
+    }
+
+    @Test
     fun `an export is written when the activity is recreated under its file picker`() {
         val file: Uri = Uri.parse("content://cloud/new")
         documentPicker.files.hold(file, text = "")
@@ -115,7 +133,7 @@ class HostRecreationTest {
         composeRule.tab("Más").performClick()
         composeRule.askForAFullBackup()
         backupRepository.finishExport("""{"from":"phone"}""")
-        composeRule.waitForIdle()
+        composeRule.waitUntilOpen(documentPicker)
 
         recreate()
         composeRule.runOnUiThread { documentPicker.saveOver(file) }

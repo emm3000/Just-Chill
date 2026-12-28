@@ -151,7 +151,7 @@ class HiddenTabTest {
         addShortcutTaps += 1
         composeRule.tapOnceDrawn(hasContentDescription("5"))
         composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
-        composeRule.waitForIdle()
+        composeRule.waitUntilDrawn(isTab("Movimientos"))
         composeRule.tab("Movimientos").assertIsSelected()
     }
 

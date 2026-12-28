@@ -236,10 +236,7 @@ class ReplaceFromAFileTest {
 
     private fun askWhereToSaveFirst() {
         composeRule.onNodeWithText(SAVE_FIRST).performScrollTo().performClick()
-        composeRule.waitUntil {
-            composeRule.waitForIdle()
-            documentPicker.isOpen
-        }
+        composeRule.waitUntilOpen(documentPicker)
         composeRule.waitUntilDrawn(hasText(SAVE_FIRST) and !hasClickAction())
     }
 
