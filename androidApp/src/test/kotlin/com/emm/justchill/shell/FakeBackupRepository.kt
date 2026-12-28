@@ -46,6 +46,7 @@ internal class FakeBackupRepository : BackupRepository {
             recurring = 0,
             loans = 0,
             loanPayments = 0,
+            monthlyLimits = 0,
         )
     }
 

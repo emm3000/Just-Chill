@@ -31,6 +31,7 @@ internal data class BackupRowCountsDto(
     val recurringMovements: Int,
     val loans: Int = 0,
     val loanPayments: Int = 0,
+    val monthlyLimits: Int = 0,
 )
 
 internal fun buildBackupManifest(fileName: String, payloadBytes: ByteArray): BackupManifestDto {
@@ -55,6 +56,7 @@ internal fun buildBackupManifest(fileName: String, payloadBytes: ByteArray): Bac
             recurringMovements = payload.recurringMovements.size,
             loans = payload.loans.size,
             loanPayments = payload.loanPayments.size,
+            monthlyLimits = payload.monthlyLimits.size,
         ),
     )
 }

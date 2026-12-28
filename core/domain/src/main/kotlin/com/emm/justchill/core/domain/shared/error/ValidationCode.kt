@@ -29,5 +29,6 @@ enum class ValidationCode {
     SplitAboveSpend,
     SplitWithoutOwnShare,
     SpendChangedMeanwhile,
+    MonthlyLimitOutOfRange,
     Unspecified,
 }

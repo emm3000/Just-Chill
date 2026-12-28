@@ -163,6 +163,13 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
     }
 
     @Test
+    fun an_upgraded_database_holds_a_monthly_limit() {
+        database.monthly_limitsQueries.insertOrIgnore("2026-12", amount = 150_000L, createdAt = 1L, updatedAt = 1L)
+
+        assertEquals(150_000L, database.monthly_limitsQueries.inForceIn("2026-12").executeAsOne().amount)
+    }
+
+    @Test
     fun an_upgraded_database_refuses_a_payment_without_its_loan() {
         assertFailsWith<SQLiteConstraintException> { insertPayment(loanId = "missing") }
     }

@@ -90,6 +90,22 @@ class SqlDelightSnapshotStoreWatermarkTest {
     }
 
     @Test
+    fun `a row in monthly_limits alone is the watermark`() = runTest {
+        insertMonthlyLimit(updatedAt = 777L)
+
+        assertEquals(777L, store.latestLocalChangeAt())
+    }
+
+    @Test
+    fun `deleting the limit of a later month is the watermark`() = runTest {
+        insertMonthlyLimit(updatedAt = 1L)
+
+        db.monthly_limitsQueries.softDeleteAfter(deletedAt = 888L, updatedAt = 888L, month = "2026-11")
+
+        assertEquals(888L, store.latestLocalChangeAt())
+    }
+
+    @Test
     fun `the watermark is the maximum across tables, wherever it lives`() = runTest {
         insertAccount(updatedAt = 100L)
         insertCategory(updatedAt = 500L)
@@ -106,7 +122,8 @@ class SqlDelightSnapshotStoreWatermarkTest {
         insertTransaction(updatedAt = 300L)
         insertTemplate(updatedAt = 400L)
         insertLoan(updatedAt = 500L)
-        insertLoanPayment(updatedAt = 999L)
+        insertLoanPayment(updatedAt = 600L)
+        insertMonthlyLimit(updatedAt = 999L)
 
         assertEquals(999L, store.latestLocalChangeAt())
     }
@@ -217,6 +234,15 @@ class SqlDelightSnapshotStoreWatermarkTest {
             method = "Cash",
             paidAt = "2026-05-24T09:33:20",
             note = "",
+            createdAt = updatedAt,
+            updatedAt = updatedAt,
+        )
+    }
+
+    private fun insertMonthlyLimit(updatedAt: Long) {
+        db.monthly_limitsQueries.insertOrIgnore(
+            month = "2026-12",
+            amount = 1500_00L,
             createdAt = updatedAt,
             updatedAt = updatedAt,
         )

@@ -27,4 +27,5 @@ fun ExportPayloadV3Dto.toCurrent(): ExportPayloadDto = ExportPayloadDto(
     recurringMovements = recurringMovements,
     loans = emptyList(),
     loanPayments = emptyList(),
+    monthlyLimits = emptyList(),
 )

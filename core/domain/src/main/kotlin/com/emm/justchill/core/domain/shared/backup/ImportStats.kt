@@ -7,4 +7,5 @@ data class ImportStats(
     val recurring: Int,
     val loans: Int,
     val loanPayments: Int,
+    val monthlyLimits: Int,
 )

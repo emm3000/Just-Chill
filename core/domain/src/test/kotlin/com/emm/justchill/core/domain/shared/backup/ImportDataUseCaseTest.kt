@@ -23,6 +23,7 @@ class ImportDataUseCaseTest {
             recurring = 7,
             loans = 3,
             loanPayments = 11,
+            monthlyLimits = 0,
         )
         coEvery { backupRepository.importFromJson(any()) } returns expected
 

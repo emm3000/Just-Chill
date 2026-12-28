@@ -14,6 +14,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 private const val TRUNK_SNAPSHOT: String = "/backup/snapshot-v4-trunk.json"
+private const val CURRENT_SNAPSHOT: String = "/backup/snapshot-v5.json"
 
 class GoldenSnapshotRestoreTest {
 
@@ -41,24 +42,39 @@ class GoldenSnapshotRestoreTest {
 
     @Test
     fun `a snapshot written before the split restores every table`() = runTest {
-        val stats: ImportStats = repository.importFromJson(trunkSnapshot())
+        val stats: ImportStats = repository.importFromJson(snapshot(TRUNK_SNAPSHOT))
 
         assertEquals(
-            ImportStats(accounts = 1, categories = 1, transactions = 1, recurring = 1, loans = 1, loanPayments = 1),
+            ImportStats(
+                accounts = 1,
+                categories = 1,
+                transactions = 1,
+                recurring = 1,
+                loans = 1,
+                loanPayments = 1,
+                monthlyLimits = 0,
+            ),
             stats,
         )
     }
 
     @Test
+    fun `a snapshot of the current version restores its limits`() = runTest {
+        val stats: ImportStats = repository.importFromJson(snapshot(CURRENT_SNAPSHOT))
+
+        assertEquals(2, stats.monthlyLimits)
+    }
+
+    @Test
     fun `restoring and exporting it again writes the same bytes`() = runTest {
-        val original: String = trunkSnapshot()
+        val original: String = snapshot(CURRENT_SNAPSHOT)
 
         repository.importFromJson(original)
 
         assertEquals(original, repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION))
     }
 
-    private fun trunkSnapshot(): String = checkNotNull(javaClass.getResource(TRUNK_SNAPSHOT)).readText()
+    private fun snapshot(path: String): String = checkNotNull(javaClass.getResource(path)).readText()
 
     private companion object {
         const val EXPORTED_AT: Long = 1_755_000_000_000L

@@ -386,7 +386,8 @@ private val PAYLOAD: String = """
       "transactions": [],
       "recurringMovements": [],
       "loans": [],
-      "loanPayments": []
+      "loanPayments": [],
+      "monthlyLimits": []
     }
 """.trimIndent()
 
@@ -400,6 +401,7 @@ private val MALFORMED_PAYLOAD: String = """
       "transactions": [],
       "recurringMovements": [],
       "loans": [],
-      "loanPayments": []
+      "loanPayments": [],
+      "monthlyLimits": []
     }
 """.trimIndent()

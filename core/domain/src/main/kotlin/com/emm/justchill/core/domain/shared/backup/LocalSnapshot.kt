@@ -2,6 +2,7 @@ package com.emm.justchill.core.domain.shared.backup
 
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.recurring.RecurringMovement
@@ -14,4 +15,5 @@ data class LocalSnapshot(
     val recurringMovements: List<RecurringMovement>?,
     val loans: List<Loan>?,
     val loanPayments: List<LoanPayment>?,
+    val monthlyLimits: List<MonthlyLimit>?,
 )

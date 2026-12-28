@@ -8,6 +8,7 @@ import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.PaymentMethod
@@ -20,12 +21,14 @@ import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RecurringMovementId
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -106,6 +109,10 @@ class SqlDelightSnapshotStoreTest {
         note = "",
     )
 
+    private val novemberLimit = MonthlyLimit(YearMonth(2026, Month.NOVEMBER), Money(1500_00L))
+
+    private val decemberRemoval = MonthlyLimit(YearMonth(2026, Month.DECEMBER), amount = null)
+
     @Before
     fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
@@ -132,6 +139,7 @@ class SqlDelightSnapshotStoreTest {
         assertEquals(listOf(rent), exported.recurringMovements)
         assertEquals(listOf(loanToRosa), exported.loans)
         assertEquals(listOf(rosaPayment), exported.loanPayments)
+        assertEquals(listOf(novemberLimit, decemberRemoval), exported.monthlyLimits)
     }
 
     @Test
@@ -139,7 +147,15 @@ class SqlDelightSnapshotStoreTest {
         val stats: ImportStats = store.restore(fullSnapshot())
 
         assertEquals(
-            ImportStats(accounts = 1, categories = 1, transactions = 1, recurring = 1, loans = 1, loanPayments = 1),
+            ImportStats(
+                accounts = 1,
+                categories = 1,
+                transactions = 1,
+                recurring = 1,
+                loans = 1,
+                loanPayments = 1,
+                monthlyLimits = 2,
+            ),
             stats,
         )
     }
@@ -176,6 +192,34 @@ class SqlDelightSnapshotStoreTest {
 
         assertEquals(0, stats.loans)
         assertTrue(store.export().loans.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `a snapshot without limits leaves the ones on the device alone`() = runTest {
+        store.restore(fullSnapshot())
+
+        store.restore(fullSnapshot().copy(monthlyLimits = null))
+
+        assertEquals(listOf(novemberLimit, decemberRemoval), store.export().monthlyLimits)
+    }
+
+    @Test
+    fun `a snapshot with an empty limits section empties them`() = runTest {
+        store.restore(fullSnapshot())
+
+        store.restore(fullSnapshot().copy(monthlyLimits = emptyList()))
+
+        assertEquals(emptyList(), store.export().monthlyLimits)
+    }
+
+    @Test
+    fun `a limit already on the device takes the amount of the snapshot`() = runTest {
+        store.restore(fullSnapshot())
+        val higherLimit: MonthlyLimit = novemberLimit.copy(amount = Money(2000_00L))
+
+        store.restore(fullSnapshot().copy(monthlyLimits = listOf(higherLimit)))
+
+        assertEquals(listOf(higherLimit), store.export().monthlyLimits)
     }
 
     @Test
@@ -264,6 +308,7 @@ class SqlDelightSnapshotStoreTest {
         recurringMovements = listOf(rent),
         loans = listOf(loanToRosa),
         loanPayments = listOf(rosaPayment),
+        monthlyLimits = listOf(novemberLimit, decemberRemoval),
     )
 
     private fun recurringRowCount(id: RecurringMovementId): Long = driver.executeQuery(
