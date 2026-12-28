@@ -10,7 +10,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
-import com.emm.justchill.core.ui.atoms.AnnouncedFieldError
 import com.emm.justchill.core.ui.atoms.DialogAction
 import com.emm.justchill.core.ui.atoms.EmmDialog
 import com.emm.justchill.core.ui.atoms.IconBtnTone
@@ -55,8 +54,13 @@ internal fun EditCategoryDialog(
 internal fun EditCategoryFields(edit: CategoryEditUi, onNameChange: (String) -> Unit) {
     Column {
         Text(text = "Nombre", style = LocalEmmType.current.bodyM, color = LocalEmmColors.current.textSecondary)
-        UnderlineTextField(value = edit.name, onValueChange = onNameChange, placeholder = "ejm. Supermercado")
-        AnnouncedFieldError(message = edit.failureMessage, failureCount = edit.failureCount)
+        UnderlineTextField(
+            value = edit.name,
+            onValueChange = onNameChange,
+            placeholder = "ejm. Supermercado",
+            error = edit.failureMessage,
+            failureCount = edit.failureCount,
+        )
     }
 }
 

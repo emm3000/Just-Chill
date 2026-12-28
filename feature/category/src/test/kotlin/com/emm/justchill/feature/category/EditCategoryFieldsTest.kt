@@ -3,25 +3,26 @@ package com.emm.justchill.feature.category
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 private const val FAILURE: String = "Hubo un problema guardando tu data"
+private const val ONE_ACCESSIBILITY_PASS_MS: Long = 100
+private const val LONG_ENOUGH_TO_BE_TOLD_MS: Long = 1_000
+
+private val tellsTheFailure: SemanticsMatcher = SemanticsMatcher.expectValue(SemanticsProperties.Error, FAILURE)
+private val isLiveRegion: SemanticsMatcher = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
 
 @RunWith(RobolectricTestRunner::class)
 class EditCategoryFieldsTest {
@@ -34,28 +35,34 @@ class EditCategoryFieldsTest {
     )
 
     @Test
-    fun `a failure is drawn under the name it is about`() {
+    fun `a failure is told by the name it is about, and by nothing else`() {
         edit = edit.withFailure(FAILURE)
         render()
+        waitUntilTold()
 
-        val field: Rect = composeRule.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
-        val failure: Rect = composeRule.onNodeWithText(FAILURE).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(failure.top >= field.bottom, "the failure $failure covers the field $field")
+        composeRule.onNode(hasSetTextAction()).assert(tellsTheFailure)
+        composeRule.onAllNodes(hasText(FAILURE) or isLiveRegion, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
-    fun `a failure is announced as it arrives`() {
-        val politeLiveRegion: SemanticsMatcher =
-            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+    fun `failing twice in the same words is told twice`() {
+        edit = edit.withFailure(FAILURE)
         render()
-        val regionBeforeTheFailure: Int = composeRule.onNode(politeLiveRegion).fetchSemanticsNode().id
+        waitUntilTold()
 
         edit = edit.withFailure(FAILURE)
         composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(ONE_ACCESSIBILITY_PASS_MS)
+        composeRule.onNode(hasSetTextAction()).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
 
-        val regionWithTheFailure: Int =
-            composeRule.onNode(politeLiveRegion and hasText(FAILURE)).assertIsDisplayed().fetchSemanticsNode().id
-        assertEquals(regionBeforeTheFailure, regionWithTheFailure)
+        waitUntilTold()
+        composeRule.onNode(hasSetTextAction()).assert(tellsTheFailure)
+    }
+
+    private fun waitUntilTold() {
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(LONG_ENOUGH_TO_BE_TOLD_MS)
+        composeRule.waitForIdle()
     }
 
     private fun render() {

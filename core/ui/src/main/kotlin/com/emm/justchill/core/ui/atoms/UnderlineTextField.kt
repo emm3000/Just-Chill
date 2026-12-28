@@ -14,8 +14,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -49,8 +52,11 @@ import com.emm.justchill.core.ui.theme.InterFontFamily
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import kotlinx.coroutines.delay
 
 private val UnderlineFieldFontSize: TextUnit = 18.sp
+
+private const val LONGER_THAN_AN_ACCESSIBILITY_PASS_MS: Long = 300
 
 private val UnderlineFieldTextStyle = TextStyle(
     fontSize = UnderlineFieldFontSize,
@@ -70,6 +76,7 @@ fun UnderlineTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null,
     error: String? = null,
+    failureCount: Int? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
@@ -87,7 +94,7 @@ fun UnderlineTextField(
         visualTransformation = visualTransformation,
         modifier = modifier
             .fillMaxWidth()
-            .fieldErrorSemantics(error),
+            .fieldErrorSemantics(if (failureCount == null) error else errorToldPerFailure(error, failureCount)),
         decorationBox = { inner ->
             UnderlineDecoration(
                 placeholder = placeholder,
@@ -175,6 +182,17 @@ private fun underlineColor(isFocused: Boolean, isError: Boolean): Color {
         isFocused -> colors.borderFocus
         else -> colors.border
     }
+}
+
+@Composable
+private fun errorToldPerFailure(error: String?, failureCount: Int): String? {
+    var toldError: String? by remember { mutableStateOf(null) }
+    LaunchedEffect(error, failureCount) {
+        toldError = null
+        delay(LONGER_THAN_AN_ACCESSIBILITY_PASS_MS)
+        toldError = error
+    }
+    return toldError
 }
 
 private fun Modifier.fieldErrorSemantics(error: String?): Modifier =

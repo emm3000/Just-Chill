@@ -50,7 +50,8 @@ class CategoriesViewModel(
             .launchSafeIn(
                 onError = { e ->
                     updateState { copy(hasReadFailed = true) }
-                    tellReadFailure(e.toUserMessage())
+                    tellOrKeepReadFailure(e.toUserMessage())
+                    null
                 },
             )
     }
@@ -110,10 +111,12 @@ class CategoriesViewModel(
         tellUntoldReadFailure()
     }
 
-    private fun tellReadFailure(message: String): CategoriesEffect? {
-        if (currentState.edit == null) return CategoriesEffect.ShowMessage(message)
-        untoldReadFailure = message
-        return null
+    private fun tellOrKeepReadFailure(message: String) {
+        if (currentState.edit != null) {
+            untoldReadFailure = message
+            return
+        }
+        sendEffect(CategoriesEffect.ShowMessage(message))
     }
 
     private fun tellUntoldReadFailure() {
