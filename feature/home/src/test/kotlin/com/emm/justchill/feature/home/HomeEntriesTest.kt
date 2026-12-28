@@ -123,6 +123,7 @@ class HomeEntriesTest {
                 pickedBackup = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, _ -> },
+            onUndoable = { _, _, _ -> },
         )
         val resolveEntry: (NavKey) -> NavEntry<NavKey> =
             entryProvider { homeEntries(bindings, onOpenSettings = { nav -> nav.push(SettingsRoute) }) }
