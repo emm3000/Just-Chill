@@ -2,6 +2,7 @@ package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.shared.backup.BackupRowCounts
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
+import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,7 +26,7 @@ class ProfileEffectOutboxTest {
     fun `a file that was ready while hidden is read later as not exported`() {
         val readLater: List<ProfileEffect> = readAfterHiding(
             ProfileEffect.ExportReady("backup.json", "{}"),
-            ProfileEffect.CsvReady("movements.csv", ""),
+            ProfileEffect.CsvReady(TransactionsCsvScope.Everything, "movements.csv", ""),
         )
 
         assertEquals(

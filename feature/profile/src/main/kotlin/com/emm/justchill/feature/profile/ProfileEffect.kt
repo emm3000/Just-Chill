@@ -3,6 +3,7 @@ package com.emm.justchill.feature.profile
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.presentation.mvi.UiEffect
 
 private val nothingMakesItFalse: () -> Boolean = { true }
@@ -12,7 +13,7 @@ sealed interface ProfileEffect : UiEffect {
     data class Notify(val message: ProfileMessage, val isStillTrue: () -> Boolean = nothingMakesItFalse) :
         ProfileEffect
     data class ExportReady(val fileName: String, val json: String) : ProfileEffect
-    data class CsvReady(val fileName: String, val content: String) : ProfileEffect
+    data class CsvReady(val scope: TransactionsCsvScope, val fileName: String, val content: String) : ProfileEffect
 }
 
 sealed interface ProfileMessage {

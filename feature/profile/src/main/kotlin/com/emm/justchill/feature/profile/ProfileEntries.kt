@@ -91,7 +91,7 @@ private fun ProfileEntry(
                 }
 
                 is ProfileEffect.CsvReady -> bindings.platform.shareCsv(effect.fileName, effect.content) {
-                    vm.onIntent(ProfileIntent.CsvShareFailed)
+                    vm.onIntent(ProfileIntent.CsvShareFailed(effect.scope))
                 }
 
                 is ProfileEffect.Notify -> bindings.showMessage(
@@ -126,6 +126,7 @@ private fun ProfileEntry(
             if (bindings.platform.supportsBackup) vm.onIntent(ProfileIntent.ExportRequested)
         },
         onCsvExportClick = { scope -> vm.onIntent(ProfileIntent.CsvExportRequested(scope)) },
+        onCsvFailureShown = { vm.onIntent(ProfileIntent.CsvFailureShown) },
         onImportClick = { vm.onIntent(ProfileIntent.ImportClicked) },
         onImportConfirm = {
             vm.onIntent(ProfileIntent.DialogDismissed)

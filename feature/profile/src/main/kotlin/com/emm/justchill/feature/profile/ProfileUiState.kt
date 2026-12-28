@@ -74,6 +74,7 @@ enum class ProfileDialog { None, DeleteAccount, Import, Export }
 data class ProfileUiState(
     val op: ProfileOp = ProfileOp.None,
     val dialog: ProfileDialog = ProfileDialog.None,
+    val csvFailure: CsvExportFailureUi? = null,
     val categoryCount: Int = 0,
     val incomeCategoryCount: Int = 0,
     val lastExport: LastExportUi = LastExportUi.Never,
