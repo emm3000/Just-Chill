@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
@@ -20,6 +21,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -58,11 +60,18 @@ class LoanPaymentSheetTest {
 
     @Test
     fun `a failure is announced as it arrives`() {
-        val isPoliteLiveRegion: SemanticsMatcher =
+        val politeLiveRegion: SemanticsMatcher =
             SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        form = paymentForm(amountDigits = "5000")
         renderPaymentSheet()
+        val regionBeforeTheFailure: Int = composeRule.onNode(politeLiveRegion).fetchSemanticsNode().id
 
-        composeRule.onNode(isPoliteLiveRegion and hasText(FAILURE)).assertIsDisplayed()
+        form = form.withFailure(FAILURE)
+        composeRule.waitForIdle()
+
+        val announced: SemanticsNodeInteraction = composeRule.onNode(politeLiveRegion and hasText(FAILURE))
+        announced.assertIsDisplayed()
+        assertEquals(regionBeforeTheFailure, announced.fetchSemanticsNode().id)
     }
 
     @Test

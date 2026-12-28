@@ -768,17 +768,100 @@ class LoanDetailViewModelTest {
         job.cancel()
     }
 
-    @Test
-    fun `a read that fails under the payment sheet says so in the sheet`() = runTest {
+    private fun TestScope.openPaymentSheetWhoseReadFails(): LoanDetailViewModel {
         every { loanRepository.byId(loanIdValue) } returns flowOf(loan)
         every { loanPaymentRepository.byLoan(loanIdValue) } returns readThatFailsAfter(emptyList())
         val vm: LoanDetailViewModel = viewModel()
         runCurrent()
-
         vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick)
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange("5000"))
+        return vm
+    }
+
+    private val toldReadFailure: List<LoanDetailEffect> =
+        listOf(LoanDetailEffect.ShowError("No pudimos leer tu data"))
+
+    @Test
+    fun `a read that fails while a payment is saving is told on the page once the payment is saved`() = runTest {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        coEvery { registerLoanPayment(any()) } coAnswers { gate.await() }
+        val vm: LoanDetailViewModel = openPaymentSheetWhoseReadFails()
+        val effects: MutableList<LoanDetailEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effect -> effects.add(effect) } }
+        confirmPayment(vm)
+        assertTrue(vm.state.value.hasReadFailed)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.payment)
+        assertEquals(toldReadFailure, effects)
+        job.cancel()
+    }
+
+    @Test
+    fun `a read that fails under the amount pad is told on the page once the payment sheet closes`() = runTest {
+        val vm: LoanDetailViewModel = openPaymentSheetWhoseReadFails()
+        val effects: MutableList<LoanDetailEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effect -> effects.add(effect) } }
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentSheetRequested(PaymentSheet.Amount))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.hasReadFailed)
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange("4000"))
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentSheetDismissed)
+
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentDismiss)
+        advanceUntilIdle()
+
+        assertEquals(toldReadFailure, effects)
+        job.cancel()
+    }
+
+    @Test
+    fun `a failed try does not lose a read that failed under the payment sheet`() = runTest {
+        coEvery { registerLoanPayment(any()) } throws failedWrite()
+        val vm: LoanDetailViewModel = openPaymentSheetWhoseReadFails()
+        val effects: MutableList<LoanDetailEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effect -> effects.add(effect) } }
+        advanceUntilIdle()
+        confirmPayment(vm)
+        assertEquals("Hubo un problema guardando tu data", vm.state.value.payment?.failureMessage)
+
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentDismiss)
+        advanceUntilIdle()
+
+        assertEquals(toldReadFailure, effects)
+        job.cancel()
+    }
+
+    @Test
+    fun `a read that failed under the payment sheet waits for the sheet to close`() = runTest {
+        val vm: LoanDetailViewModel = openPaymentSheetWhoseReadFails()
+        val effects: MutableList<LoanDetailEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effect -> effects.add(effect) } }
+
         advanceUntilIdle()
 
         assertTrue(vm.state.value.hasReadFailed)
-        assertEquals("No pudimos leer tu data", vm.state.value.payment?.failureMessage)
+        assertNull(checkNotNull(vm.state.value.payment).failureMessage)
+        assertEquals(emptyList(), effects)
+        job.cancel()
+    }
+
+    @Test
+    fun `a read failure told as the payment sheet closed is not told at the next close`() = runTest {
+        val vm: LoanDetailViewModel = openPaymentSheetWhoseReadFails()
+        val effects: MutableList<LoanDetailEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effect -> effects.add(effect) } }
+        advanceUntilIdle()
+
+        repeat(2) {
+            vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentDismiss)
+            vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick)
+            advanceUntilIdle()
+        }
+
+        assertEquals(toldReadFailure, effects)
+        job.cancel()
     }
 }
