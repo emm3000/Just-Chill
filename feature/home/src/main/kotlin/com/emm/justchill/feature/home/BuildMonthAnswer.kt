@@ -1,11 +1,18 @@
 package com.emm.justchill.feature.home
 
+import com.emm.justchill.core.domain.limit.LeftToSpend
 import com.emm.justchill.core.domain.report.MonthByDay
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.MonthLedger
 import kotlinx.datetime.LocalDate
 
-internal fun buildMonthAnswer(today: LocalDate, month: YearMonth, ledger: MonthLedger.Noted): MonthAnswer {
+internal fun buildMonthAnswer(
+    today: LocalDate,
+    month: YearMonth,
+    ledger: MonthLedger.Noted,
+    limit: Money?,
+): MonthAnswer {
     val byDay = MonthByDay(month, ledger.monthAndMonthBefore)
     val monthBefore = MonthByDay(month.previous(), ledger.monthAndMonthBefore)
     val isClosed: Boolean = month < YearMonth.of(today)
@@ -17,13 +24,21 @@ internal fun buildMonthAnswer(today: LocalDate, month: YearMonth, ledger: MonthL
         income = byDay.income,
         net = byDay.net,
         runningSpend = byDay.runningSpendUntil(today),
-        reference = if (isClosed) {
-            closedReference(byDay, monthBefore, ledger)
-        } else {
-            currentReference(today, byDay, monthBefore, ledger)
+        reference = when {
+            limit != null -> limitReference(today, LeftToSpend(limit, byDay), ledger)
+            isClosed -> closedReference(byDay, monthBefore, ledger)
+            else -> currentReference(today, byDay, monthBefore, ledger)
         },
     )
 }
+
+private fun limitReference(today: LocalDate, left: LeftToSpend, ledger: MonthLedger.Noted): LineReference =
+    LineReference.Limit(
+        amount = left.limit,
+        left = left.amount,
+        perDay = left.perDay(today)?.takeUnless { perDay: Money -> perDay == Money.Zero },
+        isFirstDayOfLedger = ledger.isOnItsFirstDay(today),
+    )
 
 private fun closedReference(month: MonthByDay, monthBefore: MonthByDay, ledger: MonthLedger.Noted): LineReference {
     if (YearMonth.of(ledger.firstDay) > monthBefore.month) return LineReference.NothingToCompare
@@ -54,10 +69,12 @@ private fun currentReference(
             difference = month.spendDifferenceUntil(today, monthBefore),
         )
 
-    ledger.firstDay == today && ledger.lastDay == today -> LineReference.FirstDayOfLedger
+    ledger.isOnItsFirstDay(today) -> LineReference.FirstDayOfLedger
 
     else -> LineReference.NothingToCompare
 }
+
+private fun MonthLedger.Noted.isOnItsFirstDay(today: LocalDate): Boolean = firstDay == today && lastDay == today
 
 private fun LocalDate.sameDayIn(month: YearMonth): LocalDate =
     month.dates().let { dates: List<LocalDate> -> dates.getOrElse(day - 1) { dates.last() } }

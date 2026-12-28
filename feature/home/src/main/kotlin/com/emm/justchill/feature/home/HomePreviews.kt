@@ -30,6 +30,7 @@ private val previewAnswer: MonthAnswer = MonthAnswer(
 private val previewPage: HomePage.Answered = HomePage.Answered(
     answer = previewAnswer,
     firstMonth = YearMonth(2026, Month.AUGUST),
+    isLimitOffered = false,
     days = listOf(
         MonthDayUi(
             date = previewDay,
@@ -64,6 +65,24 @@ private fun HomeLightPreview() {
 
 @Preview
 @Composable
+private fun HomeWithLimitPreview() {
+    HomePreview(isDark = true, state = previewStateWithLimit(limit = Money(180_000L)))
+}
+
+@Preview
+@Composable
+private fun HomeOverLimitPreview() {
+    HomePreview(isDark = false, state = previewStateWithLimit(limit = Money(100_000L)))
+}
+
+@Preview
+@Composable
+private fun HomeLimitOfferPreview() {
+    HomePreview(isDark = true, state = HomeUiState(previewDay, lastRead = previewPage.copy(isLimitOffered = true)))
+}
+
+@Preview
+@Composable
 private fun HomeMonthSheetPreview() {
     HomePreview(
         isDark = true,
@@ -83,6 +102,20 @@ private fun HomeFailedPreview() {
     HomePreview(isDark = true, state = HomeUiState(today = previewDay, failure = ReadFailure()))
 }
 
+private fun previewStateWithLimit(limit: Money): HomeUiState {
+    val left: Money = limit - previewAnswer.spend
+    val reference = LineReference.Limit(
+        amount = limit,
+        left = left,
+        perDay = Money(left.cents / 5).takeIf { perDay: Money -> perDay.cents > 0L },
+        isFirstDayOfLedger = false,
+    )
+    return HomeUiState(
+        today = previewDay,
+        lastRead = previewPage.copy(answer = previewAnswer.copy(reference = reference)),
+    )
+}
+
 @Composable
 private fun HomePreview(isDark: Boolean, state: HomeUiState) {
     EmmTheme(isDark = isDark) {
@@ -92,6 +125,7 @@ private fun HomePreview(isDark: Boolean, state: HomeUiState) {
             onOpenSearch = {},
             onOpenSettings = {},
             onOpenTransaction = {},
+            onOpenLimitPad = {},
             onBringCopy = {},
         )
     }

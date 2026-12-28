@@ -15,7 +15,12 @@ sealed interface HomePage {
             get() = YearMonth.of(today)
     }
 
-    data class Answered(val answer: MonthAnswer, val days: List<MonthDayUi>, val firstMonth: YearMonth) : HomePage {
+    data class Answered(
+        val answer: MonthAnswer,
+        val days: List<MonthDayUi>,
+        val firstMonth: YearMonth,
+        val isLimitOffered: Boolean,
+    ) : HomePage {
 
         override val today: LocalDate
             get() = answer.today

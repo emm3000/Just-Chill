@@ -76,8 +76,8 @@ class MonthAnswerCopyTest {
 
     @Test
     fun `a closed month names itself beside what was spent`() {
-        assertEquals("Gastaste en noviembre", closedNovember().answer.spendLabel())
-        assertEquals("Gastaste", comparedAnswer().spendLabel())
+        assertEquals("Gastaste en noviembre", closedNovember().answer.answerLabel())
+        assertEquals("Gastaste", comparedAnswer().answerLabel())
     }
 
     @Test

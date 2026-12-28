@@ -42,6 +42,7 @@ fun EntryProviderScope<NavKey>.homeEntries(
             onOpenSearch = { nav.push(SearchRoute) },
             onOpenSettings = { onOpenSettings(nav) },
             onOpenTransaction = { transactionId: TransactionId -> onOpenTransaction(nav, transactionId) },
+            onOpenLimitPad = { nav.push(LimitPadRoute) },
             onBringCopy = { onBringCopy(nav) },
             listState = listState,
         )

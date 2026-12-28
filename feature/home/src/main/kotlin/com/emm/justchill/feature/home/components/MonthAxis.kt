@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.home.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.presentation.format.SpanishDateFormat
 import com.emm.justchill.core.presentation.format.monthLabel
@@ -24,7 +26,7 @@ import com.emm.justchill.feature.home.LineReference
 import kotlinx.datetime.LocalDate
 
 @Composable
-internal fun MonthAxis(month: YearMonth, reference: LineReference, modifier: Modifier = Modifier) {
+internal fun MonthAxis(month: YearMonth, reference: LineReference, limitName: String?, modifier: Modifier = Modifier) {
     val dates: List<LocalDate> = month.dates()
 
     FlowRow(
@@ -34,26 +36,40 @@ internal fun MonthAxis(month: YearMonth, reference: LineReference, modifier: Mod
     ) {
         AxisText(text = SpanishDateFormat.dayShortMonth(dates.first()))
         if (reference is LineReference.MonthBefore && reference.hasLine) {
-            MonthBeforeKey(name = reference.month.monthLabel())
+            ReferenceKey(name = reference.month.monthLabel()) { MonthBeforeSample() }
         }
+        if (limitName != null) ReferenceKey(name = limitName) { LimitSample() }
         AxisText(text = SpanishDateFormat.dayShortMonth(dates.last()))
     }
 }
 
 @Composable
-private fun MonthBeforeKey(name: String, modifier: Modifier = Modifier) {
+private fun ReferenceKey(name: String, modifier: Modifier = Modifier, sample: @Composable () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2),
         modifier = modifier,
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = LocalEmmSpacing.current.s4, height = ReferenceThickness)
-                .clip(LocalEmmRadii.current.rFull)
-                .background(LocalEmmColors.current.borderFocus),
-        )
+        sample()
         AxisText(text = name)
+    }
+}
+
+@Composable
+private fun MonthBeforeSample() {
+    Box(
+        modifier = Modifier
+            .size(width = LocalEmmSpacing.current.s4, height = ReferenceThickness)
+            .clip(LocalEmmRadii.current.rFull)
+            .background(LocalEmmColors.current.borderFocus),
+    )
+}
+
+@Composable
+private fun LimitSample() {
+    val ink: Color = LocalEmmColors.current.textSecondary
+    Canvas(modifier = Modifier.size(width = LocalEmmSpacing.current.s6, height = LimitThickness)) {
+        drawLimit(y = size.height / 2, color = ink)
     }
 }
 

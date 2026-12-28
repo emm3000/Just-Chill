@@ -2,6 +2,7 @@ package com.emm.justchill.feature.home.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,47 +15,80 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.feature.home.ChartFrame
 import com.emm.justchill.feature.home.ChartPoint
-import com.emm.justchill.feature.home.LineReference
+import com.emm.justchill.feature.home.LimitMark
 import com.emm.justchill.feature.home.MonthAnswer
 import com.emm.justchill.feature.home.MonthLineShape
 import com.emm.justchill.feature.home.monthLineShape
+import com.emm.justchill.feature.home.nameOnTheLine
 import com.emm.justchill.feature.home.spokenLine
 
 @Composable
 internal fun MonthLine(answer: MonthAnswer, lineHeight: Dp, modifier: Modifier = Modifier) {
-    val colors: EmmColors = LocalEmmColors.current
-    val ink: Color = if (answer.isClosed) colors.textPrimary else colors.accentInk
     val spoken: String = answer.spokenLine()
+    val limitName: String? = answer.limit?.nameOnTheLine()
+    val nameSize: IntSize = limitNameSize(limitName)
 
-    Column(modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
-        Box {
-            Canvas(modifier = Modifier.fillMaxWidth().height(lineHeight)) {
-                drawMonthLine(
-                    shape = monthLineShape(answer, monthLineFrame(size.width, size.height)),
-                    ink = ink,
-                    ground = if (answer.isClosed) Color.Transparent else colors.accentArea,
-                    referenceInk = colors.borderFocus,
-                )
-            }
-            if (answer.reference == LineReference.FirstDayOfLedger) {
-                StartOfLineLabel(answer = answer, lineHeight = lineHeight)
-            }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
+        val density: Density = LocalDensity.current
+        val frame: ChartFrame = with(density) {
+            monthLineFrame(constraints.maxWidth.toFloat(), lineHeight.toPx(), nameSize.height.toFloat())
         }
-        MonthAxis(month = answer.month, reference = answer.reference)
+        val shape: MonthLineShape = monthLineShape(answer, frame)
+        val margin: Dp = LocalEmmSpacing.current.s5
+        val limitUnderName: LimitMark? =
+            with(density) { limitWithRoomForItsName(shape, nameSize, margin, answer.isFirstDayOfLedger) }
+        Column {
+            Box {
+                MonthDrawing(answer = answer, shape = shape, lineHeight = lineHeight)
+                if (answer.isFirstDayOfLedger) StartOfLineLabel(shape = shape, frame = frame)
+                if (limitName != null && limitUnderName != null) {
+                    LimitName(name = limitName, size = nameSize, limit = limitUnderName, margin = margin)
+                }
+            }
+            MonthAxis(
+                month = answer.month,
+                reference = answer.reference,
+                limitName = limitName.takeIf { limitUnderName == null },
+            )
+        }
     }
 }
 
-private fun DrawScope.drawMonthLine(shape: MonthLineShape, ink: Color, ground: Color, referenceInk: Color) {
-    drawPath(path = shape.ground.closedUnder(LineThickness.toPx() / 2), color = ground)
-    drawLine(points = shape.monthBefore, color = referenceInk, thickness = ReferenceThickness)
-    drawLine(points = shape.line, color = ink, thickness = LineThickness)
-    drawCircle(color = ink, radius = DotRadius.toPx(), center = shape.dot.toOffset())
+@Composable
+private fun MonthDrawing(answer: MonthAnswer, shape: MonthLineShape, lineHeight: Dp) {
+    val colors: EmmColors = LocalEmmColors.current
+    val ink: Color = if (answer.isClosed) colors.textPrimary else colors.accentInk
+    val isOverLimit: Boolean = answer.limitStillRunning?.isOver == true
+    val inks = MonthLineInks(
+        line = ink,
+        ground = if (answer.isClosed) Color.Transparent else colors.accentArea,
+        monthBefore = colors.borderFocus,
+        limit = colors.textSecondary,
+        overLimit = colors.warning,
+        dot = if (isOverLimit) colors.warning else ink,
+    )
+
+    Canvas(modifier = Modifier.fillMaxWidth().height(lineHeight)) { drawMonthLine(shape, inks) }
+}
+
+private fun DrawScope.drawMonthLine(shape: MonthLineShape, inks: MonthLineInks) {
+    drawPath(path = shape.ground.closedUnder(LineThickness.toPx() / 2), color = inks.ground)
+    drawLine(points = shape.monthBefore, color = inks.monthBefore, thickness = ReferenceThickness)
+    if (shape.limit != null) drawLimit(y = shape.limit.y, color = inks.limit)
+    drawLine(points = shape.line, color = inks.line, thickness = LineThickness)
+    drawLine(points = shape.lineOverLimit, color = inks.overLimit, thickness = LineThickness)
+    drawCircle(color = inks.dot, radius = DotRadius.toPx(), center = shape.dot.toOffset())
 }
 
 private fun DrawScope.drawLine(points: List<ChartPoint>, color: Color, thickness: Dp) {

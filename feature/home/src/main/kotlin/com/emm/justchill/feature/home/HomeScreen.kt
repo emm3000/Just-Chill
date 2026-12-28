@@ -37,6 +37,7 @@ internal fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTransaction: (TransactionId) -> Unit,
+    onOpenLimitPad: () -> Unit,
     onBringCopy: () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberListPlaceOf(state.placeKey),
@@ -67,6 +68,8 @@ internal fun HomeScreen(
                 failure = failure,
                 onRetry = onRetry,
                 onOpenTransaction = onOpenTransaction,
+                onSetLimit = onOpenLimitPad,
+                onDeclineLimit = { onIntent(HomeIntent.LimitOfferDeclined) },
             )
 
             is HomePage.EmptyLedger -> EmptyLedgerPage(

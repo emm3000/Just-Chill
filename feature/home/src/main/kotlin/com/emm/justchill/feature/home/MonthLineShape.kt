@@ -7,38 +7,59 @@ private const val FIRST_MOVEMENT_HEADROOM: Float = 2.6f
 
 internal data class MonthLineShape(
     val line: List<ChartPoint>,
+    val lineOverLimit: List<ChartPoint>,
     val ground: List<ChartPoint>,
     val monthBefore: List<ChartPoint>,
     val dot: ChartPoint,
+    val limit: LimitMark?,
 )
 
 internal fun monthLineShape(answer: MonthAnswer, frame: ChartFrame): MonthLineShape {
     val thisMonth: List<Float> = answer.runningSpend.fromZero()
-    val scale = ChartScale(days = answer.month.dates().size, peak = answer.peak(), frame = frame)
+    val peak: Float = answer.peak()
+    val scale = ChartScale(days = answer.month.dates().size, peak = peak, frame = frame)
+    val limit: LimitMark? = answer.limit?.let { reference: LineReference.Limit ->
+        val amount: Float = reference.amount.cents.toFloat()
+        LimitMark(y = scale.pointOf(day = 0f, amount = amount).y, isTop = amount == peak)
+    }
     val dot: ChartPoint = scale.pointOf(day = thisMonth.lastIndex.toFloat(), amount = thisMonth.last())
-    if (answer.reference == LineReference.FirstDayOfLedger) {
-        return MonthLineShape(line = emptyList(), ground = emptyList(), monthBefore = emptyList(), dot = dot)
+    if (answer.isFirstDayOfLedger) {
+        return MonthLineShape(
+            line = emptyList(),
+            lineOverLimit = emptyList(),
+            ground = emptyList(),
+            monthBefore = emptyList(),
+            dot = dot,
+            limit = limit,
+        )
     }
 
     val curve: List<ChartPoint> = smoothCurve(thisMonth).map { point -> scale.pointOf(point.x, point.y) }
     val line: List<ChartPoint> = curve.endingBefore(dot, frame.gapBeforeDot)
+    val crossing: LineCrossing = line.crossing(limit?.y.takeUnless { answer.isClosed })
     return MonthLineShape(
-        line = line,
+        line = crossing.under,
+        lineOverLimit = crossing.over,
         ground = if (line.isEmpty()) emptyList() else curve,
         monthBefore = smoothCurve(answer.monthBeforeFromZero()).map { point -> scale.pointOf(point.x, point.y) },
         dot = dot,
+        limit = limit,
     )
 }
 
 private fun MonthAnswer.peak(): Float = when (reference) {
+    is LineReference.Limit -> maxOf(reference.amount.cents.toFloat(), spendWithHeadroom(reference.isFirstDayOfLedger))
     is LineReference.MonthBefore -> maxOf(spendUntilToday.cents, reference.runningSpend.last().cents).toFloat()
-    LineReference.FirstDayOfLedger -> spendUntilToday.cents * FIRST_MOVEMENT_HEADROOM
+    LineReference.FirstDayOfLedger -> spendWithHeadroom(isFirstDay = true)
     LineReference.NothingToCompare -> spendUntilToday.cents.toFloat()
 }
 
+private fun MonthAnswer.spendWithHeadroom(isFirstDay: Boolean): Float =
+    spendUntilToday.cents * if (isFirstDay) FIRST_MOVEMENT_HEADROOM else 1f
+
 private fun MonthAnswer.monthBeforeFromZero(): List<Float> = when (reference) {
     is LineReference.MonthBefore -> if (reference.hasLine) reference.runningSpend.fromZero() else emptyList()
-    LineReference.FirstDayOfLedger, LineReference.NothingToCompare -> emptyList()
+    is LineReference.Limit, LineReference.FirstDayOfLedger, LineReference.NothingToCompare -> emptyList()
 }
 
 private fun List<Money>.fromZero(): List<Float> = listOf(0f) + map { total: Money -> total.cents.toFloat() }
