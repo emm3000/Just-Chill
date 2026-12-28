@@ -16,11 +16,11 @@ import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
 import com.emm.justchill.core.presentation.category.toSelectable
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
-import com.emm.justchill.feature.transaction.split.SplitOffer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
@@ -50,14 +50,24 @@ class EditTransactionViewModel(
         if (currentState.editing != null) movementRead.restartIfStopped()
         when (intent) {
             is EditTransactionIntent.MovementEdit -> updateUnlessWriting { after(intent) }
+
             is EditTransactionIntent.CategoryCreated -> pickOnceRead(intent)
+
             is EditTransactionIntent.SheetRequested -> updateUnlessWriting { copy(sheet = intent.sheet) }
+
             EditTransactionIntent.SheetDismissed -> updateState { withEditing { copy(sheet = null) } }
+
             EditTransactionIntent.SaveClicked -> saveChanges()
+
             EditTransactionIntent.DeleteClicked -> deleteMovement()
-            EditTransactionIntent.SplitClicked -> openSplit()
+
+            EditTransactionIntent.SplitClicked ->
+                if (currentState.editing?.canSplit == true) sendEffect(EditTransactionEffect.OpenSplit)
+
             EditTransactionIntent.BackClicked -> leaveOrAsk()
+
             EditTransactionIntent.LeaveConfirmed -> leave()
+
             EditTransactionIntent.RetryClicked -> readAgain()
         }
     }
@@ -70,6 +80,9 @@ class EditTransactionViewModel(
         ReadMovement(stored, accounts, categories.map(Category::toSelectable))
     }
         .onEach { read: ReadMovement -> updateState { copy(page = page.afterReading(read)) } }
+        .onCompletion { failure: Throwable? ->
+            if (failure != null) updateState { withEditing { copy(isStale = true) } }
+        }
         .launchSafeIn(
             onError = {
                 updateState { copy(page = page.afterFailedRead()) }
@@ -92,7 +105,14 @@ class EditTransactionViewModel(
 
     private fun saveChanges() {
         val page: EditTransactionPage.Editing = currentState.editing ?: return
-        if (!page.canSave) return
+        when {
+            !page.canSave -> Unit
+            page.isStale -> updateState { withEditing { refusedAsStale() } }
+            else -> writeChanges(page)
+        }
+    }
+
+    private fun writeChanges(page: EditTransactionPage.Editing) {
         updateState { withEditing { copy(writing = writing.started(MovementWrite.Save)) } }
         launchSafe(onError = { error -> tellFailure(error, error.toSaveFailure()) }) {
             updateTransaction(page.stored, page.edited)
@@ -114,12 +134,6 @@ class EditTransactionViewModel(
         updateState { withEditing { copy(writing = writing.failedWith(failure)) } }
         if (error is DomainException.NotFound) updateState { copy(page = EditTransactionPage.Gone) }
         return null
-    }
-
-    private fun openSplit() {
-        val page: EditTransactionPage.Editing = currentState.editing ?: return
-        val canSplit: Boolean = page.splitOffer == SplitOffer.Ready && !page.writing.isRunning
-        if (canSplit) sendEffect(EditTransactionEffect.OpenSplit)
     }
 
     private fun leaveOrAsk() {
@@ -163,6 +177,9 @@ private fun EditTransactionPage.Editing.after(edit: EditTransactionIntent.Moveme
 
 private fun EditTransactionPage.Editing.editedTo(edits: MovementEdits): EditTransactionPage.Editing =
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
+
+private fun EditTransactionPage.Editing.refusedAsStale(): EditTransactionPage.Editing =
+    copy(writing = writing.failedWith(MovementWriteFailure.NotReadAgain))
 
 private fun EditTransactionPage.Editing.deletedWith(undo: Undo): DeletedMovement = DeletedMovement(
     type = stored.type,

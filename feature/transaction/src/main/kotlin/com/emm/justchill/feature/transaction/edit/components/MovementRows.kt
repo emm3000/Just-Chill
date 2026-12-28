@@ -21,7 +21,7 @@ import com.emm.justchill.core.ui.category.icon
 import com.emm.justchill.core.ui.category.resolvedIcon
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.transaction.capture.components.icon
+import com.emm.justchill.feature.transaction.accountoptions.icon
 import com.emm.justchill.feature.transaction.edit.EditTransactionPage
 import com.emm.justchill.feature.transaction.edit.EditTransactionSheet
 import com.emm.justchill.feature.transaction.edit.populatedEditorPage

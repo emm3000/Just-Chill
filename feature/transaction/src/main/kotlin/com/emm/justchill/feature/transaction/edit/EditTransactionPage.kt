@@ -2,7 +2,6 @@ package com.emm.justchill.feature.transaction.edit
 
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.category.CategoryType
-import com.emm.justchill.core.domain.category.canNameNewCategory
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
@@ -11,7 +10,8 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.feature.transaction.NewCategoryRequest
-import com.emm.justchill.feature.transaction.capture.matching
+import com.emm.justchill.feature.transaction.matching
+import com.emm.justchill.feature.transaction.requestNewCategory
 import com.emm.justchill.feature.transaction.split.SplitOffer
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -31,6 +31,7 @@ sealed interface EditTransactionPage {
         val edits: MovementEdits = MovementEdits(),
         val sheet: EditTransactionSheet? = null,
         val writing: MovementWriting = MovementWriting(),
+        val isStale: Boolean = false,
     ) : EditTransactionPage {
 
         val type: TransactionType
@@ -81,6 +82,8 @@ sealed interface EditTransactionPage {
                 else -> SplitOffer.Ready
             }
 
+        val canSplit: Boolean get() = splitOffer == SplitOffer.Ready && !writing.isRunning
+
         val typesOfferedFirst: List<TransactionType> get() = listOf(type) + (TransactionType.entries - type)
 
         fun categoriesOf(type: TransactionType): List<SelectableCategory> =
@@ -89,16 +92,12 @@ sealed interface EditTransactionPage {
         fun categoriesMatching(query: String, type: TransactionType): List<SelectableCategory> =
             categoriesOf(type).matching(query)
 
-        fun newCategoryFor(query: String): NewCategoryRequest {
-            val canCreateIt: Boolean =
-                canNameNewCategory(query, categoriesOf(type).map(SelectableCategory::name))
-
-            return NewCategoryRequest(
-                type = type.categoryType,
-                name = if (canCreateIt) query.trim().replaceFirstChar(Char::uppercaseChar) else "",
-                amountToSave = null,
-            )
-        }
+        fun newCategoryFor(query: String): NewCategoryRequest = requestNewCategory(
+            query = query,
+            type = type.categoryType,
+            categoriesOfItsType = categoriesOf(type),
+            amountToSave = null,
+        )
     }
 }
 

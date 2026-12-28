@@ -3,6 +3,7 @@ package com.emm.justchill.core.ui.sheets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,7 +33,9 @@ private val typedAmountSaver: Saver<TypedAmount, String> = Saver(
 fun TypedAmountSheet(title: String, amount: Money, onDone: (Money) -> Unit, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val inTheColumn: Modifier = Modifier.padding(horizontal = spacing.s5)
-    var typed: TypedAmount by rememberSaveable(stateSaver = typedAmountSaver) { mutableStateOf(amount.toTypedAmount()) }
+    var typed: TypedAmount by key(amount) {
+        rememberSaveable(stateSaver = typedAmountSaver) { mutableStateOf(amount.toTypedAmount()) }
+    }
     val hasAmount: Boolean = typed.money != Money.Zero
     val close: () -> Unit = { onDone(if (hasAmount) typed.money else amount) }
 

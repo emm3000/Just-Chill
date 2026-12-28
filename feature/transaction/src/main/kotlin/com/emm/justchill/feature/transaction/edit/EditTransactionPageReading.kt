@@ -16,6 +16,7 @@ internal fun EditTransactionPage.afterReading(read: ReadMovement): EditTransacti
             accounts = read.accounts,
             categories = read.categories,
             edits = editing.editsStillPossible(read),
+            isStale = false,
         )
     }
 }

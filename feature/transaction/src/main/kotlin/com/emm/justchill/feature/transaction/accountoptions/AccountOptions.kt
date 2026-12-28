@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.feature.transaction.accountoptions
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup

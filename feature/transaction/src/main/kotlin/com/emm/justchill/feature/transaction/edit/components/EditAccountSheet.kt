@@ -15,12 +15,12 @@ import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.transaction.capture.components.AccountOptions
-import com.emm.justchill.feature.transaction.capture.components.SheetExit
-import com.emm.justchill.feature.transaction.capture.components.accountQuestion
-import com.emm.justchill.feature.transaction.capture.components.rememberSheetExit
+import com.emm.justchill.feature.transaction.SheetExit
+import com.emm.justchill.feature.transaction.accountoptions.AccountOptions
+import com.emm.justchill.feature.transaction.accountoptions.accountQuestion
 import com.emm.justchill.feature.transaction.edit.EditTransactionPage
 import com.emm.justchill.feature.transaction.edit.populatedEditorPage
+import com.emm.justchill.feature.transaction.rememberSheetExit
 
 @Composable
 internal fun EditAccountSheet(

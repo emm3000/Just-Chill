@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.feature.transaction.categorychips
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

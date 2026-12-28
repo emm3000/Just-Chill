@@ -27,6 +27,11 @@ import com.emm.justchill.feature.transaction.capture.AddTransactionSheet
 import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.PadCatalog
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
+import com.emm.justchill.feature.transaction.categorychips.CHIP_COLUMNS
+import com.emm.justchill.feature.transaction.categorychips.ChipTextRoom
+import com.emm.justchill.feature.transaction.categorychips.chipDrawingSize
+import com.emm.justchill.feature.transaction.categorychips.gridOf
+import com.emm.justchill.feature.transaction.categorychips.rememberChipTextRoom
 
 private const val MOST_ROWS: Int = 5
 private const val FEWEST_ROWS: Int = 3

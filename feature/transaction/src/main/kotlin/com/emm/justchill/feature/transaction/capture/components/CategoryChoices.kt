@@ -17,6 +17,11 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.NewCategoryRequest
 import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
+import com.emm.justchill.feature.transaction.categorychips.CategoryChipPress
+import com.emm.justchill.feature.transaction.categorychips.CategoryChipRows
+import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
+import com.emm.justchill.feature.transaction.categorychips.NewCategoryChip
+import com.emm.justchill.feature.transaction.categorychips.rememberFitOf
 import com.emm.justchill.feature.transaction.scrollThumb
 
 @Composable

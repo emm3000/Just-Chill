@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.feature.transaction
 
 import androidx.compose.material3.SheetState
 import androidx.compose.runtime.Composable

@@ -1,8 +1,12 @@
 package com.emm.justchill.feature.transaction.edit
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -36,6 +40,7 @@ class EditorFitsTheWindowTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val window: EditorWindow by lazy { EditorWindow(composeRule) }
+    private val isBusy: SemanticsMatcher = SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
     private val largest: Transaction = lunch.copy(amount = Money(999_999_999L))
     private val changed: EditTransactionPage.Editing = lunchPage(largest).copy(edits = MovementEdits(note = "Menú"))
 
@@ -102,6 +107,28 @@ class EditorFitsTheWindowTest {
         window.inBothThemes {
             window.assertWhole("Movimiento")
             composeRule.onNodeWithContentDescription("Cargando").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `the save button is whole while it saves`() {
+        window.show(changed.copy(writing = MovementWriting().started(MovementWrite.Save)))
+
+        window.inBothThemes {
+            composeRule.onNode(isBusy).assert(hasText(SAVE))
+            window.assertWhole(SAVE)
+            window.assertIsATarget(SAVE, composeRule.onNodeWithText(SAVE))
+        }
+    }
+
+    @Test
+    fun `Reintentar is whole while it retries`() {
+        window.show(EditTransactionPage.Unreadable(isRetrying = true))
+
+        window.inBothThemes {
+            composeRule.onNode(isBusy).assert(hasText("Reintentar"))
+            window.assertWhole("Reintentar")
+            window.assertIsATarget("Reintentar", composeRule.onNodeWithText("Reintentar"))
         }
     }
 

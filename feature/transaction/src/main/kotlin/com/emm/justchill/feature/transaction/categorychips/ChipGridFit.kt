@@ -1,9 +1,11 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.feature.transaction.categorychips
 
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.presentation.category.SelectableCategory
 
 internal const val CHIP_COLUMNS: Int = 2
+
+internal const val MORE_LABEL: String = "Más"
 
 internal data class ChipGridFit(
     val categories: List<SelectableCategory>,
