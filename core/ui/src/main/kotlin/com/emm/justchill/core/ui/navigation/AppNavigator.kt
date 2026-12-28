@@ -37,6 +37,15 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         backStack.add(route)
     }
 
+    fun startOverAtHome() {
+        if (!isReady()) return
+        while (backStack.size > 1) backStack.removeLastOrNull()
+        tabStacks.selectedTab = tabStacks.home
+        if (backStack.toList() == listOf(tabStacks.home)) return
+        backStack.clear()
+        backStack.add(tabStacks.home)
+    }
+
     fun selectTab(tab: BottomBarRoute) {
         if (!isReady() || tabStacks.currentRoute !is BottomBarRoute) return
         if (tab == tabStacks.selectedTab) tabStacks.reselectCurrentTab() else tabStacks.selectedTab = tab

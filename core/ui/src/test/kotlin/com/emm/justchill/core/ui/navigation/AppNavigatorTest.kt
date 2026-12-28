@@ -48,6 +48,39 @@ class AppNavigatorTest {
     private val navigator = AppNavigator(tabStacks = tabStacks, isReady = { ready })
 
     @Test
+    fun `starting over at home closes the pages of the tab it leaves`() {
+        navigator.selectTab(reportTab)
+        navigator.push(ListRoute)
+        navigator.push(DeepRoute)
+
+        navigator.startOverAtHome()
+
+        assertEquals(root, tabStacks.selectedTab)
+        assertEquals(listOf<NavKey>(reportTab), reportStack.toList())
+        assertEquals(listOf<NavKey>(root), backStack.toList())
+    }
+
+    @Test
+    fun `starting over at home takes the place of a first page that is not the home`() {
+        navigator.replaceAll(SignInRoute)
+        navigator.push(ListRoute)
+
+        navigator.startOverAtHome()
+
+        assertEquals(listOf<NavKey>(root), backStack.toList())
+    }
+
+    @Test
+    fun `starting over at home waits for a page that is ready`() {
+        navigator.push(ListRoute)
+        ready = false
+
+        navigator.startOverAtHome()
+
+        assertEquals(listOf(root, ListRoute), backStack.toList())
+    }
+
+    @Test
     fun `push puts the route on top`() {
         navigator.push(CaptureFormRoute())
 
