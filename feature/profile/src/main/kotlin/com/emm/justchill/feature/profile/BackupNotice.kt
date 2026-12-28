@@ -21,6 +21,7 @@ internal fun BackupNotice(
     state: ProfileUiState,
     onReviewClick: () -> Unit,
     onBackUpNowClick: () -> Unit,
+    onIdentityClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tone: NoticeBlockTone = when (state.backupSeverity) {
@@ -33,14 +34,26 @@ internal fun BackupNotice(
         text = state.backupText.detail,
         tone = tone,
         modifier = modifier,
-        action = state.backupRow.noticeAction(onReview = onReviewClick, onBackUpNow = onBackUpNowClick),
+        action = state.backupRow.noticeAction(
+            onReview = onReviewClick,
+            onBackUpNow = onBackUpNowClick,
+            onIdentity = onIdentityClick,
+        ),
     )
 }
 
-private fun BackupRowUi.noticeAction(onReview: () -> Unit, onBackUpNow: () -> Unit): NoticeBlockAction = when (this) {
+private fun BackupRowUi.noticeAction(
+    onReview: () -> Unit,
+    onBackUpNow: () -> Unit,
+    onIdentity: () -> Unit,
+): NoticeBlockAction = when (this) {
     BackupRowUi.DisclosurePending -> NoticeBlockAction(label = "Revisar", isBusy = false, onClick = onReview)
 
-    is BackupRowUi.Failed -> NoticeBlockAction(label = "Reintentar", isBusy = false, onClick = onBackUpNow)
+    is BackupRowUi.Failed -> if (reason == BackupFailureReason.Unauthorized) {
+        NoticeBlockAction(label = "Ver tu cuenta", isBusy = false, onClick = onIdentity)
+    } else {
+        NoticeBlockAction(label = "Reintentar", isBusy = false, onClick = onBackUpNow)
+    }
 
     BackupRowUi.BackingUp,
     BackupRowUi.NeedsAccount,
@@ -74,6 +87,7 @@ private fun BackupNoticePreview() {
                     ),
                     onReviewClick = {},
                     onBackUpNowClick = {},
+                    onIdentityClick = {},
                 )
             }
         }

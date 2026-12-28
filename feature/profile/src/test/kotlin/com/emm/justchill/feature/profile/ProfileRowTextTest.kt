@@ -9,7 +9,7 @@ class ProfileRowTextTest {
     @Test
     fun `the row of the file says how old the last one is`() {
         val lineByExport: Map<LastExportUi, String> = mapOf(
-            LastExportUi.Never to "Todavía no has guardado ninguno",
+            LastExportUi.Never to "No tenemos registro de uno",
             LastExportUi.DaysAgo(0) to "La última vez, hoy",
             LastExportUi.DaysAgo(1) to "La última vez, ayer",
             LastExportUi.DaysAgo(3) to "La última vez, hace 3 días",

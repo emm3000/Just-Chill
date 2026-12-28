@@ -19,7 +19,7 @@ class FullPolicyTest {
             }
         }
 
-        assertTrue(browser.opens(PAGE))
+        assertTrue(browser.tryOpen(PAGE))
 
         assertEquals(listOf(PAGE), asked)
     }
@@ -30,6 +30,6 @@ class FullPolicyTest {
             override fun openUri(uri: String): Unit = throw IllegalArgumentException("Can't open $uri.")
         }
 
-        assertFalse(nothing.opens(PAGE))
+        assertFalse(nothing.tryOpen(PAGE))
     }
 }
