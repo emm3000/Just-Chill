@@ -38,6 +38,11 @@ CI=true ./gradlew qualityGate assembleDevDebug || code=$?
 duration=$SECONDS
 echo "gate exit code: $code"
 
+if (( code > 128 )); then
+  echo "a signal ended the gate, so nothing is posted" >&2
+  exit $code
+fi
+
 state=success
 if (( code != 0 )); then
   state=failure
