@@ -61,7 +61,6 @@ class LoanUndoLocalDataSource(private val database: JustChillDatabase, private v
 
     private fun readDeleted(loanId: String, paymentIdsDeletedWithIt: List<String>): DeletedLoan = DeletedLoan(
         loan = uq.loanRow(loanId).executeAsOne(),
-        everyPayment = uq.loanPaymentRowsOfLoan(loanId).executeAsList(),
         paymentIdsDeletedWithIt = paymentIdsDeletedWithIt,
         ledgerStamp = uq.ledgerStamp().executeAsOne(),
     )

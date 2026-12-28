@@ -49,12 +49,8 @@ class LoanPaymentUndoLocalDataSource(private val database: JustChillDatabase, pr
 
     private fun ensureAsSaved(saved: LoanPayment) {
         val stored: Loan_payments? = uq.loanPaymentRow(saved.id.value).executeAsOneOrNull()
-        if (stored == null || !stored.isAsSaved(saved) || !stored.hasLiveLoan()) {
-            throw DomainException.UndoRefused(ENTITY)
-        }
+        if (stored == null || !stored.isAsSaved(saved)) throw DomainException.UndoRefused(ENTITY)
     }
-
-    private fun Loan_payments.hasLiveLoan(): Boolean = database.loansQueries.byId(loanId).executeAsOneOrNull() != null
 
     private fun readDeleted(paymentId: String): DeletedLoanPayment {
         val payment: Loan_payments = uq.loanPaymentRow(paymentId).executeAsOne()

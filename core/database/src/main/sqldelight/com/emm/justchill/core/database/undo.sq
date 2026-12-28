@@ -17,9 +17,6 @@ SELECT * FROM loans WHERE loanId = ?;
 loanPaymentRow:
 SELECT * FROM loan_payments WHERE paymentId = ?;
 
-loanPaymentRowsOfLoan:
-SELECT * FROM loan_payments WHERE loanId = ? ORDER BY paymentId;
-
 bringBackTransaction:
 UPDATE transactions SET deletedAt = NULL, updatedAt = ?, syncState = 'Pending' WHERE transactionId = ?;
 

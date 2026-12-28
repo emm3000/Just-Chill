@@ -96,7 +96,7 @@ class LoanPaymentUndoTest {
 
     @Test
     fun `payments whose debt went away meanwhile are kept`() = runTest {
-        ledger.execute("UPDATE loans SET deletedAt = 1 WHERE loanId = 'loan-ana-2'")
+        ledger.loans.delete(anasOtherLoan.id)
 
         ledger.assertRefusedWithoutAWrite("debt gone") { ledger.paymentUndo.undoSave(savedTogether) }
     }
