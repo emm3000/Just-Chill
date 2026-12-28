@@ -48,7 +48,7 @@ A path answers "what is this" before the file is opened. `principles.md`, the tr
 - **What two screens of a feature share** goes in a package named for what it draws or does, or at the feature's root. Never `common`, `shared` or the other screen's package.
 - **One word per feature in every module.** `loan` is `loan` in the domain, the database, the presentation layer and the feature.
 
-It binds a new screen and a new file. The older features do not comply yet (`:feature:account`, `:feature:category` and `:feature:loan` are flat, and `:feature:transaction`'s `capture/` holds two screens): they move in their own tickets, because a move mixed with a behaviour change cannot be reviewed.
+It binds a new screen and a new file. Older packages do not comply yet (`:feature:loan` keeps a loan's page and its form together at the root, and `:feature:transaction`'s `capture/` holds two screens): they move in their own tickets, because a move mixed with a behaviour change cannot be reviewed.
 
 ## Patterns by layer
 
