@@ -5,11 +5,10 @@ import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.DatedAmount
 import kotlinx.datetime.LocalDate
 
-internal fun buildMonthAnswer(today: LocalDate, sinceMonthBefore: List<DatedAmount>, ledgerSize: Long): MonthAnswer {
-    val month = MonthByDay(YearMonth.of(today), sinceMonthBefore)
-    val monthBefore = MonthByDay(month.month.previous(), sinceMonthBefore)
-    val hasOlderMovements: Boolean = ledgerSize > sinceMonthBefore.size
-    val dates: List<LocalDate> = sinceMonthBefore.map { movement: DatedAmount -> movement.occurredAt.date }
+internal fun buildMonthAnswer(today: LocalDate, ledger: List<DatedAmount>): MonthAnswer {
+    val month = MonthByDay(YearMonth.of(today), ledger)
+    val monthBefore = MonthByDay(month.month.previous(), ledger)
+    val dates: List<LocalDate> = ledger.map { movement: DatedAmount -> movement.occurredAt.date }
 
     return MonthAnswer(
         today = today,
@@ -18,11 +17,8 @@ internal fun buildMonthAnswer(today: LocalDate, sinceMonthBefore: List<DatedAmou
         net = month.net,
         runningSpend = month.runningSpendUntil(today),
         reference = when {
-            hasOlderMovements || dates.reachBackTo(today.sameDayIn(monthBefore.month)) ->
-                monthBefore.asReferenceOf(month, today)
-
-            dates.isNotEmpty() && dates.all(today::equals) -> LineReference.FirstDayOfLedger
-
+            dates.reachBackTo(today.sameDayIn(monthBefore.month)) -> monthBefore.asReferenceOf(month, today)
+            dates.all(today::equals) -> LineReference.FirstDayOfLedger
             else -> LineReference.NothingToCompare
         },
     )

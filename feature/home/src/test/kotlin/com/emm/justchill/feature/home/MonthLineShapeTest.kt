@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.domain.transaction.Transaction
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.math.hypot
@@ -167,7 +167,7 @@ class MonthLineShapeTest {
 
     private fun shapeOf(answer: MonthAnswer): MonthLineShape = monthLineShape(answer, frame)
 
-    private fun everyDayOf(month: YearMonth): Array<Transaction> =
+    private fun everyDayOf(month: YearMonth): Array<TransactionWithCategory> =
         month.dates().map { date: LocalDate -> spend(date, 1_000L) }.toTypedArray()
 
     private fun isInsideTheChart(point: ChartPoint): Boolean =

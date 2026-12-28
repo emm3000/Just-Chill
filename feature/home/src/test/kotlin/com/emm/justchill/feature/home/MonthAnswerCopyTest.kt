@@ -64,11 +64,10 @@ class MonthAnswerCopyTest {
 
     @Test
     fun `the line is read with what it draws when a movement is dated after today`() {
-        val answer: MonthAnswer = answerOn(
+        val answer: MonthAnswer = answerOfNewLedger(
             december(27),
             spend(december(27), 1_000L),
             spend(december(28), 500L),
-            ledgerSize = 2L,
         )
 
         assertEquals("Llevas S/${NBSP}10.00 gastados al 27 de diciembre", answer.spokenLine())
