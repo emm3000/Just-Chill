@@ -186,7 +186,7 @@ class ReportViewModelTest {
     fun `a month that could not be read shows the failure`() = runTest {
         ledger.isReadable = false
 
-        assertEquals(ReportPage.Failed, shownPage())
+        assertEquals(ReportPage.Failed(), shownPage())
     }
 
     @Test
@@ -196,7 +196,7 @@ class ReportViewModelTest {
         val vm: ReportViewModel = viewModel()
         send(vm, ReportIntent.ScreenShown)
         send(vm, ReportIntent.MonthSelected(november))
-        assertEquals(ReportPage.Failed, vm.state.value.page)
+        assertEquals(ReportPage.Failed(), vm.state.value.page)
 
         ledger.isReadable = true
         send(vm, ReportIntent.RetryClicked)
@@ -214,7 +214,7 @@ class ReportViewModelTest {
         send(vm, ReportIntent.MonthSelected(november))
 
         assertEquals(
-            listOf(ReportPage.Loading, ReportPage.Failed, ReportPage.Loading, ReportPage.Failed),
+            listOf(ReportPage.Loading, ReportPage.Failed(), ReportPage.Loading, ReportPage.Failed()),
             pages.distinctUntilChanged(),
         )
     }
@@ -228,39 +228,96 @@ class ReportViewModelTest {
         ledger.gate = answer
 
         send(vm, ReportIntent.RetryClicked)
-        assertEquals(ReportPage.Failed, vm.state.value.page)
-        assertTrue(vm.state.value.isRetrying)
+        assertEquals(ReportPage.Failed(isRetrying = true), vm.state.value.page)
 
         answer.complete(Unit)
         runCurrent()
-        assertEquals(ReportPage.Failed, vm.state.value.page)
-        assertFalse(vm.state.value.isRetrying)
+        assertEquals(ReportPage.Failed(), vm.state.value.page)
     }
 
     @Test
-    fun `a retry that works is no longer being retried`() = runTest {
-        ledger.isReadable = false
-        val vm: ReportViewModel = viewModel()
-        send(vm, ReportIntent.ScreenShown)
-        ledger.isReadable = true
+    fun `figures being retried stay on screen until the read answers`() = runTest {
+        val vm: ReportViewModel = viewModelWithOutdatedDecember()
+        val report: MonthReportUi = vm.report()
+        ledger.gate = CompletableDeferred()
 
         send(vm, ReportIntent.RetryClicked)
 
-        assertFalse(vm.state.value.isRetrying)
+        assertEquals(ReportPage.Loaded(report, ReportFreshness.RetryingOutdated), vm.state.value.page)
     }
 
     @Test
-    fun `asking for another month ends the retry of the first`() = runTest {
-        ledger.isReadable = false
-        val vm: ReportViewModel = viewModel()
-        send(vm, ReportIntent.ScreenShown)
+    fun `asking for another month ends the retry of outdated figures`() = runTest {
+        val vm: ReportViewModel = viewModelWithOutdatedDecember()
         ledger.gate = CompletableDeferred()
         send(vm, ReportIntent.RetryClicked)
 
         send(vm, ReportIntent.MonthSelected(november))
 
-        assertEquals(ReportPage.Loading, vm.state.value.page)
-        assertFalse(vm.state.value.isRetrying)
+        assertEquals(ReportFreshness.Outdated, (vm.state.value.page as ReportPage.Loaded).freshness)
+    }
+
+    @Test
+    fun `after a failure the title is that of the month being read`() = runTest {
+        ledger.isReadable = false
+        val vm: ReportViewModel = viewModel()
+        send(vm, ReportIntent.ScreenShown)
+        ledger.gate = CompletableDeferred()
+
+        send(vm, ReportIntent.MonthSelected(november))
+
+        assertEquals(ReportUiState(november, december, ReportPage.Loading), vm.state.value)
+    }
+
+    @Test
+    fun `a month that turns while its read fails is shown as closed`() = runTest {
+        ledger.movements = listOf(
+            spend(november, 1_000L, day = 5),
+            spend(november, 9_000L, day = 30),
+            spend(december, 1_800L),
+        )
+        val vm: ReportViewModel = viewModel()
+        send(vm, ReportIntent.ScreenShown)
+        assertEquals(Money(800L), vm.report().differenceWithMonthBefore)
+
+        ledger.isReadable = false
+        dates.value = LocalDate(2027, Month.JANUARY, 1)
+        runCurrent()
+
+        assertEquals(MonthTiming.Closed, vm.report().timing)
+        assertEquals(Money(-8_200L), vm.report().differenceWithMonthBefore)
+    }
+
+    @Test
+    fun `a closed month is compared with every day of a longer month before`() = runTest {
+        ledger.movements = listOf(
+            spend(october, 20_000L, day = 5),
+            spend(october, 120_000L, day = 31),
+            spend(november, 50_000L),
+        )
+
+        assertEquals("S/\u00A0900.00 menos que en octubre", shownReport(november).differenceText)
+    }
+
+    @Test
+    fun `a ledger that began later than this day a month ago is compared with nothing`() = runTest {
+        ledger.movements = listOf(spend(november, 700L, day = 28), spend(december, 1_000L))
+
+        assertNull(shownReport().differenceWithMonthBefore)
+    }
+
+    @Test
+    fun `a ledger that began on this day a month ago is compared`() = runTest {
+        ledger.movements = listOf(income(november, 700L, day = 27), spend(december, 1_000L))
+
+        assertEquals(Money(1_000L), shownReport().differenceWithMonthBefore)
+    }
+
+    @Test
+    fun `an older ledger is compared with a month of late spends`() = runTest {
+        ledger.movements = listOf(spend(may, 100L), spend(november, 700L, day = 28), spend(december, 1_000L))
+
+        assertEquals(Money(1_000L), shownReport().differenceWithMonthBefore)
     }
 
     @Test
@@ -273,7 +330,7 @@ class ReportViewModelTest {
         ledger.isReadable = false
         send(vm, ReportIntent.ScreenShown)
 
-        assertEquals(ReportPage.Loaded(before, isOutdated = true), vm.state.value.page)
+        assertEquals(ReportPage.Loaded(before, ReportFreshness.Outdated), vm.state.value.page)
     }
 
     @Test
@@ -286,7 +343,7 @@ class ReportViewModelTest {
         ledger.isReadable = true
         send(vm, ReportIntent.RetryClicked)
 
-        assertFalse((vm.state.value.page as ReportPage.Loaded).isOutdated)
+        assertEquals(ReportFreshness.UpToDate, (vm.state.value.page as ReportPage.Loaded).freshness)
     }
 
     @Test
@@ -299,7 +356,7 @@ class ReportViewModelTest {
         send(vm, ReportIntent.MonthSelected(november))
 
         assertEquals(november, vm.state.value.month)
-        assertEquals(ReportPage.Failed, vm.state.value.page)
+        assertEquals(ReportPage.Failed(), vm.state.value.page)
     }
 
     @Test
@@ -310,7 +367,7 @@ class ReportViewModelTest {
         ledger.isReadable = false
         send(vm, ReportIntent.ScreenShown)
 
-        assertEquals(ReportPage.Failed, vm.state.value.page)
+        assertEquals(ReportPage.Failed(), vm.state.value.page)
     }
 
     @Test
@@ -380,6 +437,15 @@ class ReportViewModelTest {
     private fun viewModel(): ReportViewModel =
         ReportViewModel(ledger, FakeAccounts(listOf(yape, cash)), FakeTodayFlow(dates))
 
+    private fun TestScope.viewModelWithOutdatedDecember(): ReportViewModel {
+        ledger.movements = listOf(spend(december, 1_800L))
+        val vm: ReportViewModel = viewModel()
+        send(vm, ReportIntent.ScreenShown)
+        ledger.isReadable = false
+        send(vm, ReportIntent.ScreenShown)
+        return vm
+    }
+
     private fun TestScope.shownPage(month: YearMonth = december): ReportPage {
         val vm: ReportViewModel = viewModel()
         vm.onIntent(ReportIntent.MonthSelected(month))
@@ -416,8 +482,12 @@ class ReportViewModelTest {
         account: Account = yape,
     ): TransactionWithCategory = movement(TransactionType.Spend, month, cents, day, category, account)
 
-    private fun income(month: YearMonth, cents: Long, account: Account = yape): TransactionWithCategory =
-        movement(TransactionType.Income, month, cents, day = 10, category = null, account = account)
+    private fun income(
+        month: YearMonth,
+        cents: Long,
+        day: Int = 10,
+        account: Account = yape,
+    ): TransactionWithCategory = movement(TransactionType.Income, month, cents, day, category = null, account = account)
 
     private fun movement(
         type: TransactionType,

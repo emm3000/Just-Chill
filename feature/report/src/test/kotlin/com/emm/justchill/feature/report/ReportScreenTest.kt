@@ -77,14 +77,14 @@ class ReportScreenTest {
     @Test
     @Config(fontScale = 1.3f)
     fun `every word of a failure is whole on the smallest phone at font scale 1_3`() {
-        assertEveryWordIsWhole(ReportPage.Failed, expected = FAILED)
+        assertEveryWordIsWhole(ReportPage.Failed(), expected = FAILED)
     }
 
     @Test
     @Config(fontScale = 1.3f)
     fun `every word of an outdated month is whole on the smallest phone at font scale 1_3`() {
         assertEveryWordIsWhole(
-            ReportPage.Loaded(decemberReport, isOutdated = true),
+            ReportPage.Loaded(decemberReport, freshness = ReportFreshness.Outdated),
             expected = "No pudimos volver a leer este mes.",
         )
     }
@@ -169,7 +169,7 @@ class ReportScreenTest {
         render(ReportPage.Loaded(decemberReport))
         composeRule.onNodeWithContentDescription(SHARE).assertExists()
 
-        show(ReportPage.Failed)
+        show(ReportPage.Failed())
 
         composeRule.onNodeWithContentDescription(SHARE).assertDoesNotExist()
         composeRule.onNode(hasText("S/", substring = true)).assertDoesNotExist()
@@ -187,7 +187,7 @@ class ReportScreenTest {
 
     @Test
     fun `the button of a failure asks to read again`() {
-        render(ReportPage.Failed)
+        render(ReportPage.Failed())
 
         composeRule.onNodeWithText(RETRY).performClick()
 
@@ -196,7 +196,7 @@ class ReportScreenTest {
 
     @Test
     fun `an outdated month keeps its figures beside the way to read again`() {
-        render(ReportPage.Loaded(decemberReport, isOutdated = true))
+        render(ReportPage.Loaded(decemberReport, freshness = ReportFreshness.Outdated))
 
         composeRule.onNode(hasText("Gastaste") and hasText("S/\u00A01,157.50")).assertExists()
         composeRule.onNodeWithText(RETRY).performClick()
@@ -206,16 +206,16 @@ class ReportScreenTest {
 
     @Test
     fun `a failure being retried asks once`() {
-        render(ReportPage.Failed)
+        render(ReportPage.Failed())
 
-        assertRetryAsksOnce()
+        assertRetryAsksOnce(retrying = ReportPage.Failed(isRetrying = true))
     }
 
     @Test
     fun `an outdated month being retried asks once`() {
-        render(ReportPage.Loaded(decemberReport, isOutdated = true))
+        render(ReportPage.Loaded(decemberReport, freshness = ReportFreshness.Outdated))
 
-        assertRetryAsksOnce()
+        assertRetryAsksOnce(ReportPage.Loaded(decemberReport, ReportFreshness.RetryingOutdated))
     }
 
     @Test
@@ -236,11 +236,10 @@ class ReportScreenTest {
         assertEquals(listOf<ReportIntent>(ReportIntent.ShareClicked), intents)
     }
 
-    private fun assertRetryAsksOnce() {
+    private fun assertRetryAsksOnce(retrying: ReportPage) {
         val retryCenter: Offset = composeRule.onNodeWithText(RETRY).fetchSemanticsNode().boundsInRoot.center
         composeRule.onNodeWithText(RETRY).performClick()
-        state = state.copy(isRetrying = true)
-        composeRule.waitForIdle()
+        show(retrying)
 
         composeRule.onRoot().performTouchInput { click(retryCenter) }
 

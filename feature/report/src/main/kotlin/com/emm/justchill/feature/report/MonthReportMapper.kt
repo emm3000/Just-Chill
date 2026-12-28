@@ -25,23 +25,37 @@ internal fun List<TransactionWithCategory>.toMonthReport(
         ownTransactions.filter { transaction: TransactionWithCategory -> transaction.type == TransactionType.Spend }
     val byDay = MonthByDay(month, ownTransactions)
     val timing: MonthTiming = month.timingFrom(YearMonth.of(today))
-    val isComparable: Boolean = timing != MonthTiming.Ahead && month.previous() in notedMonths
+    val lastMonths: List<MonthSpendUi> =
+        notedMonths.map { noted: YearMonth -> MonthSpendUi(noted, MonthByDay(noted, this).spend) }
 
     return MonthReportUi(
         month = month,
         timing = timing,
         spend = byDay.spend,
         income = byDay.income,
-        differenceWithMonthBefore = if (isComparable) {
-            byDay.spendDifferenceUntil(today, MonthByDay(month.previous(), this))
-        } else {
-            null
+        differenceWithMonthBefore = when (timing) {
+            MonthTiming.Closed -> lastMonths.wholeDifferenceWithMonthBefore(month)
+            MonthTiming.Current -> differenceUntil(today, byDay, notedMonths)
+            MonthTiming.Ahead -> null
         },
         categories = categorySpends(spends),
         accounts = accountSpends(spends, accounts),
-        lastMonths = notedMonths.map { noted: YearMonth -> MonthSpendUi(noted, MonthByDay(noted, this).spend) },
+        lastMonths = lastMonths,
         hasMovements = ownTransactions.isNotEmpty(),
     )
+}
+
+private fun List<TransactionWithCategory>.differenceUntil(
+    today: LocalDate,
+    current: MonthByDay,
+    notedMonths: List<YearMonth>,
+): Money? {
+    val monthBefore: YearMonth = current.month.previous()
+    val hadBegunByThisDay: Boolean = when (monthBefore) {
+        notedMonths.firstOrNull() -> of(monthBefore).any { it.occurredAt.day <= today.day }
+        else -> monthBefore in notedMonths
+    }
+    return if (hadBegunByThisDay) current.spendDifferenceUntil(today, MonthByDay(monthBefore, this)) else null
 }
 
 internal fun List<TransactionWithCategory>.of(month: YearMonth): List<TransactionWithCategory> =
