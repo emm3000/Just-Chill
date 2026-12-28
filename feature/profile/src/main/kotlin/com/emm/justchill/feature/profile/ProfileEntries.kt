@@ -30,6 +30,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun EntryProviderScope<NavKey>.profileEntries(
     bindings: NavHostBindings,
     appVersion: String,
+    onLimitClick: (AppNavigator) -> Unit,
     onCategoriesClick: (AppNavigator) -> Unit,
     onAccountsClick: (AppNavigator) -> Unit,
     onSignInClick: (AppNavigator) -> Unit,
@@ -38,6 +39,7 @@ fun EntryProviderScope<NavKey>.profileEntries(
         ProfileEntry(
             bindings = bindings,
             appVersion = appVersion,
+            onLimitClick = onLimitClick,
             onCategoriesClick = onCategoriesClick,
             onAccountsClick = onAccountsClick,
             onSignInClick = onSignInClick,
@@ -72,6 +74,7 @@ fun EntryProviderScope<NavKey>.profileEntries(
 private fun ProfileEntry(
     bindings: NavHostBindings,
     appVersion: String,
+    onLimitClick: (AppNavigator) -> Unit,
     onCategoriesClick: (AppNavigator) -> Unit,
     onAccountsClick: (AppNavigator) -> Unit,
     onSignInClick: (AppNavigator) -> Unit,
@@ -97,6 +100,7 @@ private fun ProfileEntry(
     ProfileScreen(
         state = profileState,
         appVersion = appVersion,
+        onLimitClick = { onLimitClick(nav) },
         onCategoriesClick = { onCategoriesClick(nav) },
         onAccountsClick = { onAccountsClick(nav) },
         onExportClick = { vm.onIntent(ProfileIntent.ExportClicked) },

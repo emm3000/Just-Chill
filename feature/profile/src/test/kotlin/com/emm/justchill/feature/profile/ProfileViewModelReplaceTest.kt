@@ -19,6 +19,7 @@ import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeSnapshotStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -796,6 +797,7 @@ class ProfileViewModelReplaceTest {
             hasCopiesFromElsewhere = copiesFromElsewhereOver(),
             localExportHistory = exportHistory,
             todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.DECEMBER, 28))),
+            monthlyLimitRepository = FakeMonthlyLimits(),
             categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
             accountRepository = ReadOnlyAccountRepository(),
             getSessionStatus = mockk { every { this@mockk.invoke() } returns emptyFlow() },

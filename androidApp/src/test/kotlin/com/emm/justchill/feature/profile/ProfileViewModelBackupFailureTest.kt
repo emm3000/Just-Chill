@@ -26,6 +26,7 @@ import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.preferences.ThemePreference
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeCloudSnapshots
+import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.touchedLedgerCheck
@@ -35,6 +36,9 @@ import com.russhwolf.settings.MapSettings
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,9 +57,6 @@ import kotlinx.datetime.TimeZone
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelBackupFailureTest {
@@ -273,6 +274,7 @@ class ProfileViewModelBackupFailureTest {
             timeZone = TimeZone.UTC,
             logger = logger,
         ),
+        monthlyLimitRepository = FakeMonthlyLimits(),
         categoryRepository = categoryRepository,
         accountRepository = mockk { every { all() } returns flowOf(emptyList()) },
         localExportHistory = localExportHistory,

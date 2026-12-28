@@ -6,8 +6,11 @@ import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
@@ -16,6 +19,7 @@ import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.RecoveringRead
@@ -39,6 +43,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.plus
 import org.junit.Rule
 import org.junit.Test
@@ -72,11 +77,14 @@ class ProfileViewModelRowDataTest {
     private val categoryRepository: CategoryRepository = mockk {
         every { all() } returns flowOf(emptyList())
     }
+    private val limits: FakeMonthlyLimits = FakeMonthlyLimits()
     private var accounts: Flow<List<Account>> = flowOf(emptyList())
     private val localExportHistory: ExportHistory = mockk(relaxed = true) {
         every { daysSinceLastExport(any()) } returns null
     }
 
+    private val july = YearMonth(2026, Month.JULY)
+    private val august = YearMonth(2026, Month.AUGUST)
     private val today: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, 8, 28))
 
     private val getSessionStatus: GetSessionStatusUseCase = mockk(relaxed = true) {
@@ -101,6 +109,7 @@ class ProfileViewModelRowDataTest {
         hasCopiesFromElsewhere = copiesFromElsewhereOver(),
         localExportHistory = localExportHistory,
         todayFlow = FakeTodayFlow(today),
+        monthlyLimitRepository = limits,
         categoryRepository = categoryRepository,
         accountRepository = ReadOnlyAccountRepository(accounts),
         getSessionStatus = getSessionStatus,
@@ -247,6 +256,79 @@ class ProfileViewModelRowDataTest {
 
         assertEquals(listOf("Yape"), vm.state.value.accountNames)
         assertFalse(vm.state.value.hasAccountReadFailed)
+    }
+
+    @Test
+    fun `the row of the limit has the one of this month`() = runTest(testDispatcher) {
+        limits.changes = listOf(MonthlyLimit(july, Money(90_000L)), MonthlyLimit(august, Money(180_000L)))
+
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertEquals(MonthlyLimitUi.Answered(Money(180_000L)), vm.state.value.monthlyLimit)
+    }
+
+    @Test
+    fun `a limit removed is no limit in its row`() = runTest(testDispatcher) {
+        limits.changes = listOf(MonthlyLimit(july, Money(180_000L)))
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+        assertEquals(MonthlyLimitUi.Answered(Money(180_000L)), vm.state.value.monthlyLimit)
+
+        limits.replaceFromMonthOn(MonthlyLimit(august, amount = null))
+        advanceUntilIdle()
+
+        assertEquals(MonthlyLimitUi.Answered(amount = null), vm.state.value.monthlyLimit)
+    }
+
+    @Test
+    fun `the row of the limit moves to the new month at midnight`() = runTest(testDispatcher) {
+        today.value = LocalDate(2026, Month.JULY, 31)
+        limits.changes = listOf(MonthlyLimit(july, Money(90_000L)), MonthlyLimit(august, Money(180_000L)))
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+        assertEquals(MonthlyLimitUi.Answered(Money(90_000L)), vm.state.value.monthlyLimit)
+
+        today.value = LocalDate(2026, Month.AUGUST, 1)
+        advanceUntilIdle()
+
+        assertEquals(MonthlyLimitUi.Answered(Money(180_000L)), vm.state.value.monthlyLimit)
+    }
+
+    @Test
+    fun `a limit that could not be read is not called none`() = runTest(testDispatcher) {
+        limits.isReadable = false
+
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertEquals(MonthlyLimitUi.Unreadable, vm.state.value.monthlyLimit)
+    }
+
+    @Test
+    fun `returning after a failed read of the limit reads it`() = runTest(testDispatcher) {
+        limits.changes = listOf(MonthlyLimit(august, Money(180_000L)))
+        limits.isReadable = false
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        limits.isReadable = true
+        leaveAndReturn(vm)
+
+        assertEquals(MonthlyLimitUi.Answered(Money(180_000L)), vm.state.value.monthlyLimit)
+    }
+
+    @Test
+    fun `a limit read once stays when a later read fails`() = runTest(testDispatcher) {
+        limits.changes = listOf(MonthlyLimit(july, Money(180_000L)))
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        limits.isReadable = false
+        today.value = LocalDate(2026, Month.SEPTEMBER, 1)
+        advanceUntilIdle()
+
+        assertEquals(MonthlyLimitUi.Answered(Money(180_000L)), vm.state.value.monthlyLimit)
     }
 
     private fun account(name: String): Account = Account(accountId = AccountId(name), name = name)

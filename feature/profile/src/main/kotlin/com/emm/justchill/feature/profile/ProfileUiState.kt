@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.core.presentation.format.wholeSolesFormatted
 import com.emm.justchill.core.presentation.mvi.UiState
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
@@ -23,6 +24,7 @@ data class ProfileUiState(
     val op: ProfileOp = ProfileOp.None,
     val dialog: ProfileDialog = ProfileDialog.None,
     val csvFailure: CsvExportFailureUi? = null,
+    val monthlyLimit: MonthlyLimitUi = MonthlyLimitUi.Reading,
     val categoryCount: Int? = null,
     val hasCategoryReadFailed: Boolean = false,
     val accountNames: List<String>? = null,
@@ -35,6 +37,13 @@ data class ProfileUiState(
     val theme: ThemeChoice = ThemeChoice.Dark,
     val isChoosingFile: Boolean = false,
 ) : UiState {
+
+    val limitLine: String?
+        get() = when (monthlyLimit) {
+            MonthlyLimitUi.Reading -> null
+            MonthlyLimitUi.Unreadable -> "No pudimos leer tu límite"
+            is MonthlyLimitUi.Answered -> monthlyLimit.amount?.wholeSolesFormatted() ?: "Sin límite"
+        }
 
     val categoriesLine: String?
         get() = when {

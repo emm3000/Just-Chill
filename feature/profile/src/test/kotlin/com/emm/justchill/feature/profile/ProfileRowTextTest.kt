@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.core.domain.shared.Money
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,6 +30,28 @@ class ProfileRowTextTest {
     fun `a copy being brought back says so in its row`() {
         assertEquals("Desde un archivo que guardaste", ProfileUiState().importLine)
         assertEquals("Trayendo tu copia…", ProfileUiState(op = ProfileOp.Importing).importLine)
+    }
+
+    @Test
+    fun `the row of the limit says it in whole soles`() {
+        val state = ProfileUiState(monthlyLimit = MonthlyLimitUi.Answered(Money(180_000L)))
+
+        assertEquals("S/\u00A01,800", state.limitLine)
+    }
+
+    @Test
+    fun `whoever has no limit reads that there is none`() {
+        assertEquals("Sin límite", ProfileUiState(monthlyLimit = MonthlyLimitUi.Answered(amount = null)).limitLine)
+    }
+
+    @Test
+    fun `a limit still being read is not called none`() {
+        assertNull(ProfileUiState().limitLine)
+    }
+
+    @Test
+    fun `a limit that could not be read says so in its row`() {
+        assertEquals("No pudimos leer tu límite", ProfileUiState(monthlyLimit = MonthlyLimitUi.Unreadable).limitLine)
     }
 
     @Test
