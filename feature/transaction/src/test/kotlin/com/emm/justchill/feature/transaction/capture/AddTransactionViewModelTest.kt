@@ -567,14 +567,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `a tap repeated after dying during the write leaves one movement`() = padTest { pad ->
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
-        ledger.transactions.gate = gate
-        pad.press("18")
-        pad.tap(food)
-        advanceUntilIdle()
-        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
-        gate.complete(Unit)
-        advanceUntilIdle()
+        val reopened: AddTransactionViewModel = reopenedAfterDyingInTheWrite(pad)
 
         reopened.tap(transport)
         advanceUntilIdle()
@@ -585,14 +578,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `an amount typed after dying during the write is another movement`() = padTest { pad ->
-        pad.press("18")
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
-        ledger.transactions.gate = gate
-        pad.tap(food)
-        advanceUntilIdle()
-        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
-        gate.complete(Unit)
-        advanceUntilIdle()
+        val reopened: AddTransactionViewModel = reopenedAfterDyingInTheWrite(pad)
 
         reopened.press("5")
         reopened.tap(food)
@@ -602,6 +588,47 @@ class AddTransactionViewModelTest {
             listOf(Money(1_800L), Money(18_500L)),
             ledger.transactions.rows.values.map(TransactionInsert::amount),
         )
+    }
+
+    @Test
+    fun `a tap repeated over a movement that changed meanwhile leaves it as it is`() = padTest { pad ->
+        val reopened: AddTransactionViewModel = reopenedAfterDyingInTheWrite(pad)
+        val edited: TransactionInsert = ledger.transactions.rows.values.single().copy(description = "Editado")
+        ledger.transactions.rows[TransactionId("movement-1")] = edited
+
+        reopened.tap(food)
+        advanceUntilIdle()
+
+        assertEquals(listOf(edited), ledger.transactions.rows.values.toList())
+        assertEquals(PadPrompt.AlreadyNoted, reopened.state.value.prompt)
+    }
+
+    @Test
+    fun `the tap after being told notes another movement on purpose`() = padTest { pad ->
+        val reopened: AddTransactionViewModel = toldThatItWasNoted(pad)
+
+        reopened.tap(food)
+        advanceUntilIdle()
+
+        assertEquals(listOf(TransactionId("movement-2")), ledger.transactions.rows.keys.toList())
+    }
+
+    @Test
+    fun `another amount answers that the movement was already noted`() = padTest { pad ->
+        val reopened: AddTransactionViewModel = toldThatItWasNoted(pad)
+
+        reopened.press("5")
+
+        assertEquals(PadPrompt.AskCategory, reopened.state.value.prompt)
+    }
+
+    @Test
+    fun `a key that leaves the amount as it was does not answer that it was already noted`() = padTest { pad ->
+        val reopened: AddTransactionViewModel = toldThatItWasNoted(pad)
+
+        reopened.press(".")
+
+        assertEquals(PadPrompt.AlreadyNoted, reopened.state.value.prompt)
     }
 
     @Test
@@ -697,6 +724,27 @@ class AddTransactionViewModelTest {
             ),
         ),
     )
+
+    private fun TestScope.reopenedAfterDyingInTheWrite(pad: AddTransactionViewModel): AddTransactionViewModel {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.transactions.gate = gate
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        return reopened
+    }
+
+    private fun TestScope.toldThatItWasNoted(pad: AddTransactionViewModel): AddTransactionViewModel {
+        val reopened: AddTransactionViewModel = reopenedAfterDyingInTheWrite(pad)
+        ledger.transactions.rows.clear()
+        reopened.tap(food)
+        advanceUntilIdle()
+        assertEquals(PadPrompt.AlreadyNoted, reopened.state.value.prompt)
+        return reopened
+    }
 
     private fun TestScope.exitsOf(pad: AddTransactionViewModel): List<AddTransactionEffect> {
         val exits: MutableList<AddTransactionEffect> = mutableListOf()

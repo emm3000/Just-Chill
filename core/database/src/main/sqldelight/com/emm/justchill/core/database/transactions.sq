@@ -144,8 +144,18 @@ FROM transactions
 WHERE deletedAt IS NULL;
 
 insert:
-INSERT OR REPLACE INTO transactions(transactionId, type, amount, description, occurredAt, categoryId, accountId, createdAt, updatedAt, syncState)
+INSERT INTO transactions(transactionId, type, amount, description, occurredAt, categoryId, accountId, createdAt, updatedAt, syncState)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
+
+-- A tap repeated after the process died during the write carries the same id and must leave one movement.
+-- It changes only a row nobody has touched since: live and with both stamps equal. An edit, a split, a
+-- delete, its undo and a restore each move `updatedAt` alone. Here both move together: `updatedAt` must,
+-- or the backup and `ledgerStamp` would miss the change, and the undo of a save takes the row back only
+-- while the two are equal.
+rewriteUntouched:
+UPDATE transactions
+SET type = :type, amount = :amount, description = :description, occurredAt = :occurredAt, categoryId = :categoryId, accountId = :accountId, createdAt = :now, updatedAt = :now, syncState = 'Pending'
+WHERE transactionId = :transactionId AND deletedAt IS NULL AND updatedAt = createdAt;
 
 find:
 SELECT * FROM transactions WHERE transactionId = ? AND deletedAt IS NULL;

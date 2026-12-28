@@ -55,6 +55,7 @@ fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.TotalBelowPaid -> "El nuevo total es menor de lo que ya se pagó"
     ValidationCode.LoansChangedMeanwhile -> "Las deudas cambiaron mientras anotabas. Revisa a dónde va el pago"
     ValidationCode.LoanAlreadyNoted -> "Ya habías anotado esta deuda"
+    ValidationCode.MovementAlreadyNoted -> "Ya habías anotado este movimiento"
     ValidationCode.OnlySpendsAreSplit -> "Solo puedes repartir un gasto"
     ValidationCode.SplitWithoutPeople -> "Agrega a quienes te deben su parte"
     ValidationCode.SplitPersonRepeated -> "Esa persona ya está en el reparto"

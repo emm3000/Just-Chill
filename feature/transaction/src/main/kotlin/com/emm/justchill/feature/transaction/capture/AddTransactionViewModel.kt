@@ -12,6 +12,8 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -165,8 +167,8 @@ class AddTransactionViewModel(
 
     private fun write(movementId: TransactionId, category: SelectableCategory?, occurredAt: LocalDateTime) {
         launchSafe(
-            onError = {
-                updateState { unsaved(SaveAttempt.Failed) }
+            onError = { error: DomainException ->
+                updateState { refusedWith(error) }
                 null
             },
         ) {
@@ -197,12 +199,26 @@ class AddTransactionViewModel(
 
 private fun AddTransactionUiState.typing(key: KeypadKey): AddTransactionUiState {
     val next: TypedAmount = typed.after(key)
-    val isAnswered: Boolean = attempt is SaveAttempt.Refused && next.money != Money.Zero
+    val isAnswered: Boolean = when (attempt) {
+        is SaveAttempt.Refused -> next.money != Money.Zero
+        SaveAttempt.AlreadyNoted -> next.money != typed.money
+        SaveAttempt.None, SaveAttempt.Running, SaveAttempt.Failed, is SaveAttempt.Done -> false
+    }
     return copy(
         typed = next,
         attempt = if (isAnswered) SaveAttempt.None else attempt,
         movementId = movementId.takeIf { next.money == typed.money },
     )
+}
+
+private fun AddTransactionUiState.refusedWith(error: DomainException): AddTransactionUiState {
+    val isAlreadyNoted: Boolean =
+        error is DomainException.ValidationError && error.code == ValidationCode.MovementAlreadyNoted
+    return if (isAlreadyNoted) {
+        unsaved(SaveAttempt.AlreadyNoted).copy(movementId = null)
+    } else {
+        unsaved(SaveAttempt.Failed)
+    }
 }
 
 private fun AddTransactionUiState.preselecting(request: AddTransactionIntent.OnPreselected): AddTransactionUiState =

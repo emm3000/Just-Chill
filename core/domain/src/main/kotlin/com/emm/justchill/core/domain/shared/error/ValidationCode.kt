@@ -30,6 +30,7 @@ enum class ValidationCode {
     TotalBelowPaid,
     LoansChangedMeanwhile,
     LoanAlreadyNoted,
+    MovementAlreadyNoted,
     OnlySpendsAreSplit,
     SplitWithoutPeople,
     SplitPersonRepeated,
