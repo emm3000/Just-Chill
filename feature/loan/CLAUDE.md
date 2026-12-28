@@ -1,6 +1,6 @@
 # :feature:loan — CLAUDE.md
 
-The informal-loan ledger: Deudas, the list of people, a person's loans, a loan's detail with its payments, and the add/edit loan form. Deudas is in the package `loans/`; the other screens are at the root, `com.emm.justchill.feature.loan`. One source set: the four ViewModels, their `UiState` / `Intent` / `Effect`, `loanModule`, the Compose-free models they build (`LoanRowUi`, `LoanPaymentRowUi`, `LoanSummaryUi`, `PersonTotalsUi`, `LoanPaymentFormUi`, `PaymentMethodUi`, `InterestPercent`, the `LoanFormSheet` and `PaymentSheet` enums), and beside them the screens, sheets, dialogs, the `@Serializable` routes, `loanRoutes` and `loanEntries`. `checkComposeFreeViewModels` reads only `*ViewModel.kt` and `*UiState.kt`, so keeping Compose out of the other models is on the reviewer.
+The informal-loan ledger: Deudas, the list of people, a person's loans, a loan's detail with its payments, and the add/edit loan form. Deudas is in the package `loans/` and a person's loans in `personloans/`; the other screens are at the root, `com.emm.justchill.feature.loan`. One source set: the four ViewModels, their `UiState` / `Intent` / `Effect`, `loanModule`, the Compose-free models they build (`LoanPaymentRowUi`, `LoanSummaryUi`, `LoanPaymentFormUi`, `PaymentMethodUi`, `InterestPercent`, the `LoanFormSheet` and `PaymentSheet` enums), and beside them the screens, sheets, dialogs, the `@Serializable` routes, `loanRoutes` and `loanEntries`. `checkComposeFreeViewModels` reads only `*ViewModel.kt` and `*UiState.kt`, so keeping Compose out of the other models is on the reviewer.
 
 `justchill.android.feature`, plus `kotlinx-coroutines-core`, `kotlinx-datetime`, `androidx-lifecycle-runtime-compose` and `androidx-material-icons-extended`. `compose_stability.conf` is wired in this build file; losing that line fails nothing and turns the domain types the screens take unstable. Depends on `:core:ui`, `:core:presentation` and `:core:domain`, with `:core:testing` for its tests, and nothing else; `checkModuleBoundaries` fails the gate on any other edge.
 
@@ -15,6 +15,8 @@ This module is the repo's composition-test pilot; every other feature carries th
 `src/test/resources/robolectric.properties` carries `sdk=35` and `qualifiers=w411dp-h891dp` once for the module, not a `@Config` per suite: Robolectric refuses SDK 36 on Java 17 (`Android SDK 36 requires Java 21`) and this project is on the 17 toolchain, and the fixed viewport keeps the header and the CTA composed regardless of the host's default device.
 
 New suites import `androidx.compose.ui.test.junit4.v2.createComposeRule`, never the deprecated `androidx.compose.ui.test.junit4.createComposeRule`: v2 composes on a `StandardTestDispatcher`, so work is queued and a test that needs it settled calls `waitForIdle()` or advances `mainClock`.
+
+A text field inside a platform-width `Dialog` lays out without end here until the heap runs out: compose the dialog's body, not the dialog.
 
 Adding the harness to another module: copy those four lines and the properties file, and nothing else. Check the suite really runs: the `testDebugUnitTest` XML counts the new tests and shows 0 skipped.
 
@@ -57,16 +59,12 @@ Stored in basis points. `percentTextToBps` deliberately does not clamp: `MAX_INT
 
 ## Payment request
 
-`paymentRequest` is null, and the share button is not drawn, with nothing left to pay. `shareablePaymentRequest` is also null while the page is outdated: the button stays, disabled, because the amount may be old. The message quotes only a one-line note that titles the page. `isShareSheetOpen` drops a second tap, and `ScreenResumed` clears it.
+Only a Lent Loan has a payment request. On a loan's page `paymentRequest` is null, and the share button is not drawn, with nothing left to pay. `shareablePaymentRequest` is also null while the page is outdated: the button stays, disabled, because the amount may be old. The message quotes only a one-line note that titles the page. A person's page builds its own, for the whole of what is owed and with no note (`PersonLoansUiState.paymentRequest`), and it is null while the page is outdated too. On both, `isShareSheetOpen` drops a second tap, and `ScreenResumed` clears it.
 
 ## Pages
 
-- Deudas reads both directions in one query, through `PersonBalanceRepository`, so its lists fail together. `LoansUiState.page` (`LoansPageUi`) is what the screen draws. It reads again on `ScreenShown` and `RetryClicked`, only after a failure, and tells a failed read on the page, never as a message. A row for borrowed money cannot be pressed until the Person's page shows it (`PersonRowUi.canOpen`).
-- On a person's page `isLoaded` is false until the read succeeds, and only then can it say it is empty. `PersonLoansRoute` carries the name, so the page has its title before the read. A loan's `summary` is null until it is read, and until then the page is its bar alone. On a person's page and a loan's `isUnreadable` is a read that failed with nothing loaded, and adds `UnreadLoansCallout`.
-- `isOutdated` is a read that failed on a page that was loaded, and draws `OutdatedLoansCallout` between the title and the figures. Both pages read again on return (`ScreenVisibilityChanged`), a loan's page also after a payment is written, only if the last read failed and none is running. On a loan's page a new read drops `untoldReadFailure`: it tells its own failure. A read that fails while the page is hidden sends no message: the notice alone tells it.
-- `LoanSummaryUi.title` is the note up to `LONGEST_NOTE_AS_TITLE`, else "Préstamo a" and the name; `showsPerson` and `showsNote` say which property carries the other.
-- A person's "Total a pagar" sums `Loan.totalDue` and shows only when it differs from what was lent. Without it, Te debe, Prestado and Pagado do not add up once a loan has interest.
-
-## Tone
-
-Positive remaining takes `success`, a settled balance takes the muted step, and an unsettled non-positive remaining stays monochrome. This is the person's page: `PersonTotalsUi.balance` is a `PersonBalanceUi`, which carries the tone as `PersonRemainingTone`, set by its `toUi` in `:core:presentation`'s `core/presentation/loan/` (`PersonBalanceUiTest` pins the three). In Deudas the amounts are neutral, under the name of their direction.
+- Deudas reads both directions in one query, through `PersonBalanceRepository`, so its lists fail together. `LoansUiState.page` (`LoansPageUi`) is what the screen draws. It reads again on `ScreenShown` and `RetryClicked`, only after a failure, and tells a failed read on the page, never as a message. Its amounts are neutral, under the name of their direction.
+- A person's page reads as Deudas does, both directions together, and draws `PersonLoansUiState.page` (`PersonLoansPageUi`) in the one it was opened on. `PersonLoansRoute` carries the name and the direction, so the page has its title before the read. The row to the other direction uses `pushToTop`, which takes the page's place, so Back leaves the person.
+- A loan's `summary` is null until it is read, and until then the page is its bar alone. `isUnreadable` is a read that failed with nothing loaded, and adds `UnreadLoansCallout`.
+- `isOutdated` is a read that failed on a loan's page that was loaded, and draws `OutdatedLoansCallout` between the title and the figures. The page reads again on return (`ScreenVisibilityChanged`) and after a payment is written, only if the last read failed and none is running. A new read drops `untoldReadFailure`: it tells its own failure. A read that fails while the page is hidden sends no message: the notice alone tells it.
+- `LoanSummaryUi.title` is the note up to `LONGEST_NOTE_AS_TITLE`, else "Préstamo a" or "Préstamo de", by direction, and the name; `showsPerson` and `showsNote` say which property carries the other.

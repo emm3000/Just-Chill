@@ -6,8 +6,12 @@ Test-fixture module, a Kotlin JVM library (`justchill.jvm.library`, ADR 025 Deci
 - `RecoveringRead` — a read that fails until `isReadable` is set and counts its `attempts`; use it for a page that reads again after a failure.
 - `FakeBackupAvailability` — a fixed `BackupAvailability`; pass `true` or `false` to pin the snapshot backup door.
 - `FakePersonBalanceRepository` — a `PersonBalanceRepository` over a `read` the test can replace.
+- `FakePersonLoansRepository` — a `PersonLoansRepository` over a `read` that is given the person's key.
+- `FakeMonthLedgerRepository` — a `MonthLedgerRepository` over the `transactions` the test sets, through `monthLedgerOf(month, transactions)`. `isReadable` false fails the read, `isHeld` holds its values back and `reads` counts them.
 - `FakePersonPaymentRepository` — keeps the `LoanBalance`s it is given in `balances`, which a test can change under an open pad. A save lowers what is left and is recorded in `savedTogether`; one whose shown Loans differ from the stored ones is refused with `LoansChangedMeanwhile`. `brokenRead` replaces the read and `refusal` fails the save.
 - `FakeTransactionUndoRepository`, `FakeLoanUndoRepository`, `FakeLoanPaymentUndoRepository` — keep what was taken back in `undoneSaves` and the last deletion's `RecordingUndo` of each id in `undoOfDeletes`. They refuse a second undo, and a second deletion of what is still deleted. They fail with `refusal` when it is set.
+- `FakeSnapshotStore` — keeps one `ledger` and restores only over the `replacing` it is given, counted in `restoreCount`. `readFailure` and `restoreFailure` fail it, and `onRead` runs on each read.
+- `LedgerFixtures.kt` — `EMPTY_LEDGER`, and `touchedLedgerCheck()` and `untouchedLedgerCheck()`, a `CheckUntouchedLedgerUseCase` that always gives that answer.
 - `FakeLiveLedger` — a `LiveLedger` whose `ledger` the test sets. `FakeSnapshotReader` gives one `DatedSnapshot`, or its `failure` when set.
 - `NoOpDiagnosticsLogger` — a `DiagnosticsLogger` that drops every warning, for a graph that must resolve one and never asserts on logs.
 - `ReadFixtures.kt` — `unfinishedRead()`, `failedRead()` and `readThatFailsAfter(first)`: the flow of a read that never ends, one that fails, and one that fails after its first value.

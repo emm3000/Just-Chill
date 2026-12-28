@@ -17,7 +17,7 @@ Con qué pagas: the Accounts, how many movements each has, and the sheet that ad
 - A failed read is a state of the page (`AccountsPage`), never a message. The accounts and their counts are one read; `ScreenShown` and `RetryClicked` start it again only after it failed. While they load the page claims nothing, not even that there are none.
 - `AccountsUiState.deletion` says whether the open Account can go, and `DeleteAccountUseCase` decides again on the write.
 - While the editor writes, the ViewModel ignores every intent of the editor, so the sheet is there to say how the write ended: a failure is `AccountEditorUi.problem`, drawn in the sheet.
-- A suggestion is not offered while an Account has its name.
+- The suggestions and their chips are shared with the pad's sheet (`:core:presentation`'s `suggestionsMissingFrom`, `:core:ui`'s `AccountSuggestionChips`). One is not offered while an Account has its name.
 
 ## Testing
 

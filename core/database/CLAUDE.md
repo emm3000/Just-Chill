@@ -8,7 +8,7 @@ Root package `com.emm.justchill.core.database.<entity>`, `minSdk = 28`. Depends 
 
 `split/SpendSplitLocalDataSource` keeps that shape and is the one data source that writes both `transactions` and `loans`: it splits a Spend (ADR 027) in one transaction and reads the Spend again inside it.
 
-`PersonPaymentLocalDataSource` writes the Payments of one payment in one transaction and reads the Person's Loans in that direction again inside it: any difference from the ones shown throws `LoansChangedMeanwhile` and writes nothing.
+`PersonPaymentLocalDataSource` writes the Payments of one payment in one transaction and reads the Person's Loans in that direction again inside it: any difference from the ones shown throws a `ValidationError` with `LoansChangedMeanwhile` and writes nothing.
 
 `undo.sq` holds the reads that return deleted rows and the writes that bring them back. The `Undo` of a deletion keeps the rows it read and `ledgerStamp`, the sum of `updatedAt` over the seven tables, only in memory.
 
@@ -26,7 +26,7 @@ What this module exports: `app.cash.sqldelight:coroutines-extensions` is `implem
 
 ## Snapshots
 
-`backup/` holds this module's half of ADR 009: `SqlDelightSnapshotStore` reads the seven tables into a `LocalSnapshot` and replaces them from one, and `SnapshotRestore.kt` writes a row at a time. `SnapshotStore` extends `LiveLedger`, its read half. The file, its versions and Supabase are `:core:backup`'s; read `core/backup/CLAUDE.md` before either side.
+`backup/` holds this module's half of ADR 009: `SqlDelightSnapshotStore` reads the seven tables into a `LocalSnapshot` and replaces them from one, and `SnapshotRestore.kt` writes a row at a time. `SnapshotStore` extends `LiveLedger`, its read half. `restore(snapshot, replacing)` compares the live ledger with `replacing` inside its own transaction and returns null, with nothing written, when they differ. Its rows are stamped with a time taken before that transaction, `RestoredLedger.stampedAt`, so a movement saved meanwhile still counts as newer. The file, its versions and Supabase are `:core:backup`'s; read `core/backup/CLAUDE.md` before either side.
 
 - The sync schema stays so a future engine plugs in without re-migrating: never drop `userId` / `syncState` / `deletedAt`, never change the UUID keys, never return to hard deletes. `claimAll:` / `unclaimAll:` / `countUnclaimed:` and `updateFromRemote:` in the `.sq` files, except `recurring_movements.sq`, frozen by ADR 023, have no production caller and are that engine's re-entry point: a dead-code sweep leaves them.
 - Rows are not stamped with a `userId` and no read query filters by one. One SQLite file per device, no wipe on sign-out: the next account inherits the ledger and backs it up. The seeded rows carry the same UUIDs on every install with the same seed: fifteen categories and one account since ADR 028, 23 categories before it and 20 in the first. Eight of the fifteen category ids were already among the 23, and five of those among the first 20.
