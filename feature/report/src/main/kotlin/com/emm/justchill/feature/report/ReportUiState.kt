@@ -7,6 +7,5 @@ data class ReportUiState(
     val month: YearMonth,
     val currentMonth: YearMonth,
     val page: ReportPage = ReportPage.Loading,
-    val isRetrying: Boolean = false,
     val isMonthSheetOpen: Boolean = false,
 ) : UiState

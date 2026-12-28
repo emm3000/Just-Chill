@@ -13,3 +13,14 @@ internal fun YearMonth.timingFrom(currentMonth: YearMonth): MonthTiming = when {
     this > currentMonth -> MonthTiming.Ahead
     else -> MonthTiming.Current
 }
+
+internal fun MonthReportUi.asOf(currentMonth: YearMonth): MonthReportUi {
+    val newTiming: MonthTiming = month.timingFrom(currentMonth)
+    if (newTiming == timing) return this
+
+    val isClosed: Boolean = newTiming == MonthTiming.Closed
+    return copy(
+        timing = newTiming,
+        differenceWithMonthBefore = if (isClosed) lastMonths.wholeDifferenceWithMonthBefore(month) else null,
+    )
+}

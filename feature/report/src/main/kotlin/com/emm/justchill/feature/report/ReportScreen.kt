@@ -65,9 +65,9 @@ internal fun ReportContent(
             when (val page: ReportPage = state.page) {
                 ReportPage.Loading -> LoadingState()
 
-                ReportPage.Failed -> FailedState(
+                is ReportPage.Failed -> FailedState(
                     title = "No pudimos leer este mes",
-                    isRetrying = state.isRetrying,
+                    isRetrying = page.isRetrying,
                     onRetry = { onIntent(ReportIntent.RetryClicked) },
                 )
 
@@ -76,12 +76,7 @@ internal fun ReportContent(
                     text = "Con tu primer gasto verás aquí en qué se va tu plata y cómo cambia de un mes a otro.",
                 )
 
-                is ReportPage.Loaded -> LoadedPage(
-                    page = page,
-                    isRetrying = state.isRetrying,
-                    scrollState = scrollState,
-                    onIntent = onIntent,
-                )
+                is ReportPage.Loaded -> LoadedPage(page = page, scrollState = scrollState, onIntent = onIntent)
             }
         }
     }
@@ -116,19 +111,14 @@ private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit)
 }
 
 @Composable
-private fun LoadedPage(
-    page: ReportPage.Loaded,
-    isRetrying: Boolean,
-    scrollState: ScrollState,
-    onIntent: (ReportIntent) -> Unit,
-) {
+private fun LoadedPage(page: ReportPage.Loaded, scrollState: ScrollState, onIntent: (ReportIntent) -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = spacing.s8)) {
-        if (page.isOutdated) {
+        if (page.freshness != ReportFreshness.UpToDate) {
             OutdatedRowsNotice(
                 text = "No pudimos volver a leer este mes.",
-                isRetrying = isRetrying,
+                isRetrying = page.freshness == ReportFreshness.RetryingOutdated,
                 onRetry = { onIntent(ReportIntent.RetryClicked) },
                 modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
             )
