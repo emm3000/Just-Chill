@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.transaction.capture
 
-import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
@@ -63,17 +62,18 @@ class EditTransactionUiStateTest {
 
     @Test
     fun `a saved spend with nothing changed offers the split`() {
-        assertEquals(SplitOffer.Ready, stateOf(TransactionType.Spend).splitOffer)
+        assertEquals(SplitOffer.Ready, savedMovement(TransactionType.Spend).splitOffer)
     }
 
     @Test
     fun `an income never offers the split`() {
-        assertEquals(SplitOffer.None, stateOf(TransactionType.Income).splitOffer)
+        assertEquals(SplitOffer.None, savedMovement(TransactionType.Income).splitOffer)
     }
 
     @Test
     fun `every unsaved change holds the split until it is saved`() {
-        val saved: EditTransactionUiState = stateOf(TransactionType.Spend)
+        val saved: EditTransactionUiState =
+            savedMovement(TransactionType.Spend, categories = mapOf(CategoryType.Spend to listOf(taxi)))
         val changes: List<EditTransactionUiState> = listOf(
             saved.copy(amount = "9000"),
             saved.copy(description = "Cena"),
@@ -89,33 +89,7 @@ class EditTransactionUiStateTest {
 
     @Test
     fun `the split waits for the catalog instead of asking to save`() {
-        assertEquals(SplitOffer.None, stateOf(TransactionType.Spend).copy(catalog = Catalog.Loading).splitOffer)
-    }
-
-    private fun stateOf(type: TransactionType): EditTransactionUiState {
-        val account: Account = Account(AccountId("yape"), "Yape")
-        val stored: Transaction = Transaction(
-            transactionId = TransactionId("tx-1"),
-            type = type,
-            amount = Money(8_000L),
-            description = "Almuerzo",
-            occurredAt = LocalDateTime(2026, Month.AUGUST, 10, 9, 15),
-            accountId = account.accountId,
-            categoryId = null,
-        )
-        return EditTransactionUiState(
-            date = stored.occurredAt.date,
-            today = LocalDate(2026, Month.AUGUST, 28),
-            original = stored,
-            amount = "8000",
-            description = stored.description,
-            transactionType = type,
-            catalog = Catalog.Loaded(
-                accounts = listOf(account),
-                categories = mapOf(CategoryType.Spend to listOf(market, taxi, coffee)),
-            ),
-            accountId = account.accountId,
-        )
+        assertEquals(SplitOffer.None, savedMovement(TransactionType.Spend).copy(catalog = Catalog.Loading).splitOffer)
     }
 
     private fun stateWithFrequent(categoryIds: List<String>): EditTransactionUiState = EditTransactionUiState(

@@ -2,7 +2,9 @@ package com.emm.justchill.feature.transaction.split
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -27,6 +30,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.then
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -47,11 +51,13 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w1000dp-h1000dp")
 class SplitSpendScreenTest {
 
@@ -76,6 +82,20 @@ class SplitSpendScreenTest {
         people = listOf(SplitPerson("Ana", customShare = Money(1_000L)), SplitPerson("Beto")),
     )
 
+    private val heightOverTheKeyboard: Dp = 470.dp
+    private val situations: List<Situation> = listOf(
+        Situation("typing over the keyboard", lunch.withPeople(1), fontScale = 1f, height = heightOverTheKeyboard),
+        Situation("six people", lunch.withPeople(6), fontScale = 1f, height = 728.dp),
+        Situation("largest font", lunch.withPeople(6), fontScale = 2f, height = 728.dp),
+        Situation("largest font over the keyboard", lunch.withPeople(1), 2f, heightOverTheKeyboard),
+        Situation(
+            name = "a failed write at the largest font",
+            state = lunch.withPeople(1).copy(failure = "El gasto cambió mientras lo repartías. Revisa las partes"),
+            fontScale = 2f,
+            height = heightOverTheKeyboard,
+        ),
+    )
+
     @Test
     fun `every number is on the page before the split`() {
         show(amongThree)
@@ -89,20 +109,50 @@ class SplitSpendScreenTest {
     }
 
     @Test
-    fun `the button says what the spend becomes`() {
-        show(amongThree)
+    fun `whenever the split can be confirmed the account sentence is whole above the button`() {
+        val shown: MutableState<Situation> = mutableStateOf(situations.first())
+        composeRule.setContent { Framed(shown.value.state, shown.value.fontScale, shown.value.height) }
 
-        composeRule.onNode(confirm and hasText("De ${CURRENCY_PREFIX}80.00 a ${CURRENCY_PREFIX}35.00"))
-            .assertIsEnabled()
+        situations.forEach { situation: Situation ->
+            shown.value = situation
+            composeRule.waitForIdle()
+
+            val sentence: SemanticsNodeInteraction = composeRule.onNodeWithText("Tu cuenta mostrará", substring = true)
+            val sentenceBounds: DpRect = sentence.getUnclippedBoundsInRoot()
+            val button: SemanticsNodeInteraction = composeRule.onNode(confirm).assertIsEnabled()
+            val buttonBounds: DpRect = button.getUnclippedBoundsInRoot()
+
+            assertEquals(sentenceBounds, sentence.getBoundsInRoot(), "$situation cuts the sentence")
+            assertEquals(buttonBounds, button.getBoundsInRoot(), "$situation cuts the button")
+            assertTrue(sentenceBounds.bottom <= buttonBounds.top, "$situation: $sentenceBounds, $buttonBounds")
+            assertTrue(buttonBounds.bottom <= situation.height, "$situation: $buttonBounds")
+        }
     }
 
     @Test
-    fun `the page says the account will show the smaller amount`() {
+    fun `the account sentence names what stays and what was paid`() {
         show(amongThree)
 
         composeRule.onNodeWithText(
-            "Tu cuenta mostrará un gasto de ${CURRENCY_PREFIX}35.00, aunque de ella salieron ${CURRENCY_PREFIX}80.00.",
-        ).performScrollTo().assertIsDisplayed()
+            "Tu cuenta mostrará ${CURRENCY_PREFIX}35.00, aunque pagaste ${CURRENCY_PREFIX}80.00",
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `at the largest font the focused field is whole over the keyboard`() {
+        val height: MutableState<Dp> = mutableStateOf(728.dp)
+        composeRule.setContent { Framed(lunch.withPeople(1), fontScale = 2f, height = height.value) }
+
+        val field: SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
+        field.performScrollTo().performClick()
+        height.value = heightOverTheKeyboard
+        composeRule.waitForIdle()
+
+        val bounds: DpRect = field.getUnclippedBoundsInRoot()
+        val sentence: DpRect =
+            composeRule.onNodeWithText("Tu cuenta mostrará", substring = true).getUnclippedBoundsInRoot()
+        assertEquals(bounds, field.getBoundsInRoot())
+        assertTrue(bounds.bottom <= sentence.top, "$bounds is under $sentence")
     }
 
     @Test
@@ -173,7 +223,7 @@ class SplitSpendScreenTest {
     fun `every target is 48dp whole at every font size`() {
         val state: SplitSpendUiState = amongThree.copy(typedName = "Caro")
         val scale: MutableFloatState = mutableFloatStateOf(1f)
-        composeRule.setContent { Framed(state, scale.floatValue) }
+        composeRule.setContent { Framed(state, scale.floatValue, height = 728.dp) }
 
         listOf(1f, 1.3f, 2f).forEach { fontScale: Float ->
             scale.floatValue = fontScale
@@ -189,6 +239,9 @@ class SplitSpendScreenTest {
         }
     }
 
+    private fun SplitSpendUiState.withPeople(count: Int): SplitSpendUiState =
+        copy(people = List(count) { index: Int -> SplitPerson("Persona ${index + 1}") })
+
     private fun assertRoomy(target: SemanticsMatcher, fontScale: Float) {
         val node: SemanticsNodeInteraction = composeRule.onNode(target)
         val bounds: DpRect = node.getUnclippedBoundsInRoot()
@@ -198,16 +251,25 @@ class SplitSpendScreenTest {
     }
 
     private fun show(state: SplitSpendUiState) {
-        composeRule.setContent { Framed(state, fontScale = 1f) }
+        composeRule.setContent { Framed(state, fontScale = 1f, height = 728.dp) }
     }
 
     @Composable
-    private fun Framed(state: SplitSpendUiState, fontScale: Float) {
+    private fun Framed(state: SplitSpendUiState, fontScale: Float, height: Dp) {
         DeviceConfigurationOverride(
-            DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 728.dp)) then
+            DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, height)) then
                 DeviceConfigurationOverride.FontScale(fontScale),
         ) {
             EmmTheme { SplitSpendScreen(state = state, onIntent = { intents += it }, onBack = {}) }
         }
+    }
+
+    private data class Situation(
+        val name: String,
+        val state: SplitSpendUiState,
+        val fontScale: Float,
+        val height: Dp,
+    ) {
+        override fun toString(): String = name
     }
 }

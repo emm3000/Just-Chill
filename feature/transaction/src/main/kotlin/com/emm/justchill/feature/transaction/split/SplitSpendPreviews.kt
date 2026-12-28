@@ -14,7 +14,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 
-private val lunchSplit: SplitSpendUiState = SplitSpendUiState(
+internal val lunchSplit: SplitSpendUiState = SplitSpendUiState(
     today = LocalDate(2026, Month.DECEMBER, 27),
     spend = Transaction(
         transactionId = TransactionId("lunch"),
