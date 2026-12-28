@@ -41,7 +41,7 @@ internal fun HomeScreen(
     val failure: ReadFailure? = state.failure
     val onRetry: () -> Unit = { onIntent(HomeIntent.RetryClicked) }
 
-    val listState: LazyListState = key(state.placeKey) { rememberLazyListState() }
+    val listState: LazyListState = rememberListPlaceOf(state.placeKey)
     val scope: CoroutineScope = rememberCoroutineScope()
 
     BackHandler(enabled = state.isMonthClosed) { onIntent(HomeIntent.ClosedMonthLeft) }
@@ -85,6 +85,9 @@ internal fun HomeScreen(
         )
     }
 }
+
+@Composable
+private fun rememberListPlaceOf(placeKey: String): LazyListState = key(placeKey) { rememberLazyListState() }
 
 @Composable
 private fun UnreadPage(failure: ReadFailure?, onRetry: () -> Unit) {
