@@ -6,13 +6,14 @@ import kotlinx.datetime.LocalDate
 
 data class MonthAnswer(
     val today: LocalDate,
+    val month: YearMonth,
     val spend: Money,
     val income: Money,
     val net: Money,
     val runningSpend: List<Money>,
     val reference: LineReference,
 ) {
-    val month: YearMonth = YearMonth.of(today)
+    val isClosed: Boolean = month < YearMonth.of(today)
 
     val spendUntilToday: Money = runningSpend.last()
 }

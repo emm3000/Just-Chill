@@ -20,9 +20,11 @@ import kotlinx.datetime.Month
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class HomeViewModelTest {
 
@@ -303,6 +305,210 @@ class HomeViewModelTest {
 
         assertEquals(emptyList(), vm.state.value.dayTitles())
     }
+
+    @Test
+    fun `picking a month shows its answer`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+
+        pick(vm, NOVEMBER)
+
+        assertEquals(NOVEMBER, vm.state.value.month)
+        assertEquals(Money(5_000L), vm.state.value.answer()?.spend)
+    }
+
+    @Test
+    fun `picking a month leaves the sheet open`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openSheet()
+
+        pick(vm, NOVEMBER)
+
+        assertTrue(vm.state.value.isMonthSheetOpen)
+    }
+
+    @Test
+    fun `a month picked is not drawn with the figures of the one before it`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        ledger.isHeld.value = true
+
+        pick(vm, NOVEMBER)
+
+        assertEquals(NOVEMBER, vm.state.value.month)
+        assertNull(vm.state.value.page)
+    }
+
+    @Test
+    fun `a month picked that cannot be read shows the failure`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        ledger.isReadable.value = false
+        advanceUntilIdle()
+
+        pick(vm, NOVEMBER)
+
+        assertNotNull(vm.state.value.failure)
+        assertNull(vm.state.value.page)
+    }
+
+    @Test
+    fun `a failure leaves the screen while another month is read`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        ledger.isReadable.value = false
+        advanceUntilIdle()
+        assertNotNull(vm.state.value.failure)
+
+        vm.onIntent(HomeIntent.MonthPicked(NOVEMBER))
+
+        assertNull(vm.state.value.failure)
+    }
+
+    @Test
+    fun `picking a month after a failure reads again`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        ledger.isReadable.value = false
+        advanceUntilIdle()
+        ledger.isReadable.value = true
+
+        pick(vm, NOVEMBER)
+
+        assertEquals(Money(5_000L), vm.state.value.answer()?.spend)
+    }
+
+    @Test
+    fun `a picked month that failed is read again as itself`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        ledger.isReadable.value = false
+        pick(vm, NOVEMBER)
+
+        ledger.isReadable.value = true
+        vm.onIntent(HomeIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(NOVEMBER, vm.state.value.page?.month)
+    }
+
+    @Test
+    fun `picking a day closes the sheet`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openSheet()
+
+        vm.onIntent(HomeIntent.DayPicked(december(27)))
+
+        assertFalse(vm.state.value.isMonthSheetOpen)
+        assertEquals(DECEMBER, vm.state.value.month)
+    }
+
+    @Test
+    fun `a day picked as midnight passes keeps its month`() = runTest(dispatcher) {
+        today.value = december(31)
+        val vm: HomeViewModel = openSheet()
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+        vm.onIntent(HomeIntent.DayPicked(december(27)))
+        advanceUntilIdle()
+
+        assertEquals(DECEMBER, vm.state.value.page?.month)
+    }
+
+    @Test
+    fun `the open sheet moves to the new month at midnight`() = runTest(dispatcher) {
+        today.value = december(31)
+        val vm: HomeViewModel = openSheet()
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.isMonthSheetOpen)
+        assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.month)
+    }
+
+    @Test
+    fun `a closed month stays when midnight ends the current one`() = runTest(dispatcher) {
+        today.value = december(31)
+        val vm: HomeViewModel = openHome()
+        pick(vm, NOVEMBER)
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+
+        assertEquals(NOVEMBER, vm.state.value.page?.month)
+        assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.pickableMonths.last())
+    }
+
+    @Test
+    fun `the current month picked again follows midnight`() = runTest(dispatcher) {
+        today.value = december(31)
+        val vm: HomeViewModel = openHome()
+        pick(vm, NOVEMBER)
+        pick(vm, DECEMBER)
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+
+        assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.month)
+    }
+
+    @Test
+    fun `a closed month stays when its page is shown again`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        pick(vm, NOVEMBER)
+
+        vm.onIntent(HomeIntent.ScreenShown)
+        advanceUntilIdle()
+
+        assertEquals(NOVEMBER, vm.state.value.page?.month)
+    }
+
+    @Test
+    fun `leaving a closed month goes to the current one`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        pick(vm, NOVEMBER)
+
+        vm.onIntent(HomeIntent.ClosedMonthLeft)
+        advanceUntilIdle()
+
+        assertEquals(DECEMBER, vm.state.value.page?.month)
+    }
+
+    @Test
+    fun `a write in a closed month is in its figure`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        pick(vm, NOVEMBER)
+
+        ledger.transactions.value += spend(november(3), 300L)
+        advanceUntilIdle()
+
+        assertEquals(Money(5_300L), vm.state.value.answer()?.spend)
+    }
+
+    @Test
+    fun `a ledger that empties closes the sheet`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openSheet()
+
+        ledger.transactions.value = emptyList()
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.isMonthSheetOpen)
+    }
+
+    @Test
+    fun `a ledger that empties goes back to the current month`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        pick(vm, NOVEMBER)
+
+        ledger.transactions.value = emptyList()
+        advanceUntilIdle()
+        ledger.transactions.value = listOf(spend(december(27), 1_200L))
+        advanceUntilIdle()
+
+        assertEquals(DECEMBER, assertIs<HomePage.Answered>(vm.state.value.page).month)
+    }
+
+    private fun TestScope.pick(vm: HomeViewModel, month: YearMonth) {
+        vm.onIntent(HomeIntent.MonthPicked(month))
+        advanceUntilIdle()
+    }
+
+    private fun TestScope.openSheet(): HomeViewModel =
+        openHome().also { vm: HomeViewModel -> vm.onIntent(HomeIntent.MonthTitleClicked) }
 
     private fun HomeUiState.answer(): MonthAnswer? = (page as? HomePage.Answered)?.answer
 

@@ -15,6 +15,7 @@ private val previewDay: LocalDate = LocalDate(2026, Month.DECEMBER, 27)
 
 private val previewAnswer: MonthAnswer = MonthAnswer(
     today = previewDay,
+    month = YearMonth.of(previewDay),
     spend = Money(115_560L),
     income = Money(320_000L),
     net = Money(204_440L),
@@ -28,6 +29,7 @@ private val previewAnswer: MonthAnswer = MonthAnswer(
 
 private val previewPage: HomePage.Answered = HomePage.Answered(
     answer = previewAnswer,
+    firstMonth = YearMonth(2026, Month.AUGUST),
     days = listOf(
         MonthDayUi(
             date = previewDay,
@@ -51,25 +53,34 @@ private val previewPage: HomePage.Answered = HomePage.Answered(
 @Preview
 @Composable
 private fun HomeDarkPreview() {
-    HomePreview(isDark = true, state = HomeUiState(openedOn = previewDay, page = previewPage))
+    HomePreview(isDark = true, state = HomeUiState(today = previewDay, lastRead = previewPage))
 }
 
 @Preview
 @Composable
 private fun HomeLightPreview() {
-    HomePreview(isDark = false, state = HomeUiState(openedOn = previewDay, page = previewPage))
+    HomePreview(isDark = false, state = HomeUiState(today = previewDay, lastRead = previewPage))
+}
+
+@Preview
+@Composable
+private fun HomeMonthSheetPreview() {
+    HomePreview(
+        isDark = true,
+        state = HomeUiState(today = previewDay, lastRead = previewPage, isMonthSheetOpen = true),
+    )
 }
 
 @Preview
 @Composable
 private fun HomeEmptyLedgerPreview() {
-    HomePreview(isDark = true, state = HomeUiState(openedOn = previewDay, page = HomePage.EmptyLedger(previewDay)))
+    HomePreview(isDark = true, state = HomeUiState(today = previewDay, lastRead = HomePage.EmptyLedger(previewDay)))
 }
 
 @Preview
 @Composable
 private fun HomeFailedPreview() {
-    HomePreview(isDark = true, state = HomeUiState(openedOn = previewDay, failure = ReadFailure()))
+    HomePreview(isDark = true, state = HomeUiState(today = previewDay, failure = ReadFailure()))
 }
 
 @Composable

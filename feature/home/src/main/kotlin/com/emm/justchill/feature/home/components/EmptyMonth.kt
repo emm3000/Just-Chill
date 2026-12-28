@@ -8,30 +8,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
-import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.presentation.format.SpanishDateFormat
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.home.MonthAnswer
+import com.emm.justchill.feature.home.emptyMonthHint
+import com.emm.justchill.feature.home.emptyMonthTitle
 
 @Composable
-internal fun EmptyMonth(month: YearMonth, modifier: Modifier = Modifier) {
+internal fun EmptyMonth(answer: MonthAnswer, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
 
     Column(modifier = modifier.padding(start = spacing.s5, top = spacing.s8, end = spacing.s5)) {
         Text(
-            text = "Aún no hay nada en ${SpanishDateFormat.fullMonth(month.month)}",
+            text = answer.emptyMonthTitle(),
             style = type.headlineM.copy(lineBreak = LineBreak.Heading),
             color = colors.textPrimary,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = "Lo que anotes este mes aparecerá aquí, día por día.",
+            text = answer.emptyMonthHint(),
             style = type.bodyL,
             color = colors.textSecondary,
             modifier = Modifier.padding(top = spacing.s2),

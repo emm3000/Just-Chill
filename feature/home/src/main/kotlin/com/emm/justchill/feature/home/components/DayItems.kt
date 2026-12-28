@@ -17,6 +17,9 @@ import com.emm.justchill.core.ui.atoms.SectionTitle
 import com.emm.justchill.core.ui.category.icon
 import com.emm.justchill.feature.home.DayTransactionUi
 import com.emm.justchill.feature.home.MonthDayUi
+import kotlinx.datetime.LocalDate
+
+private const val ITEMS_OVER_THE_DAYS: Int = 1
 
 internal fun LazyListScope.dayItems(days: List<MonthDayUi>, onOpenTransaction: (TransactionId) -> Unit) {
     days.forEach { day: MonthDayUi ->
@@ -35,6 +38,10 @@ internal fun LazyListScope.dayItems(days: List<MonthDayUi>, onOpenTransaction: (
         }
     }
 }
+
+internal fun List<MonthDayUi>.itemIndexOf(date: LocalDate): Int =
+    ITEMS_OVER_THE_DAYS + takeWhile { day: MonthDayUi -> day.date != date }
+        .sumOf { day: MonthDayUi -> 1 + day.transactions.size }
 
 @Composable
 private fun DayTransactionRow(transaction: DayTransactionUi, onOpen: () -> Unit) {

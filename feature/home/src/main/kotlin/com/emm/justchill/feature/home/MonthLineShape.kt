@@ -9,7 +9,7 @@ internal data class MonthLineShape(
     val line: List<ChartPoint>,
     val ground: List<ChartPoint>,
     val monthBefore: List<ChartPoint>,
-    val today: ChartPoint,
+    val dot: ChartPoint,
 )
 
 internal fun monthLineShape(answer: MonthAnswer, frame: ChartFrame): MonthLineShape {
@@ -17,7 +17,7 @@ internal fun monthLineShape(answer: MonthAnswer, frame: ChartFrame): MonthLineSh
     val scale = ChartScale(days = answer.month.dates().size, peak = answer.peak(), frame = frame)
     val dot: ChartPoint = scale.pointOf(day = thisMonth.lastIndex.toFloat(), amount = thisMonth.last())
     if (answer.reference == LineReference.FirstDayOfLedger) {
-        return MonthLineShape(line = emptyList(), ground = emptyList(), monthBefore = emptyList(), today = dot)
+        return MonthLineShape(line = emptyList(), ground = emptyList(), monthBefore = emptyList(), dot = dot)
     }
 
     val curve: List<ChartPoint> = smoothCurve(thisMonth).map { point -> scale.pointOf(point.x, point.y) }
@@ -26,7 +26,7 @@ internal fun monthLineShape(answer: MonthAnswer, frame: ChartFrame): MonthLineSh
         line = line,
         ground = if (line.isEmpty()) emptyList() else curve,
         monthBefore = smoothCurve(answer.monthBeforeFromZero()).map { point -> scale.pointOf(point.x, point.y) },
-        today = dot,
+        dot = dot,
     )
 }
 

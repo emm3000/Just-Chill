@@ -28,14 +28,14 @@ class MonthLineShapeTest {
 
     @Test
     fun `the dot stands on today`() {
-        assertEquals(27 * DAY_WIDTH, shapeOf(comparedAnswer()).today.x, NEAR)
+        assertEquals(27 * DAY_WIDTH, shapeOf(comparedAnswer()).dot.x, NEAR)
     }
 
     @Test
     fun `the dot of the last day keeps clear of the edge`() {
         val answer: MonthAnswer = answerOn(december(31), spend(december(5), 1_000L))
 
-        assertEquals(frame.width - frame.endInset, shapeOf(answer).today.x, NEAR)
+        assertEquals(frame.width - frame.endInset, shapeOf(answer).dot.x, NEAR)
     }
 
     @Test
@@ -47,7 +47,7 @@ class MonthLineShapeTest {
     fun `the line ends before the dot`() {
         val shape: MonthLineShape = shapeOf(comparedAnswer())
 
-        assertEquals(GAP, shape.line.last().distanceTo(shape.today), 1f)
+        assertEquals(GAP, shape.line.last().distanceTo(shape.dot), 1f)
     }
 
     @Test
@@ -88,21 +88,21 @@ class MonthLineShapeTest {
         val shape: MonthLineShape = shapeOf(comparedAnswer())
 
         assertEquals(TOP, shape.monthBefore.last().y, NEAR)
-        assertTrue(shape.today.y > TOP)
+        assertTrue(shape.dot.y > TOP)
     }
 
     @Test
     fun `this month reaches the top when it spent more`() {
         val answer: MonthAnswer = answerOn(december(27), spend(november(3), 500L), spend(december(3), 1_000L))
 
-        assertEquals(TOP, shapeOf(answer).today.y, NEAR)
+        assertEquals(TOP, shapeOf(answer).dot.y, NEAR)
     }
 
     @Test
     fun `both lines share one scale`() {
         val answer: MonthAnswer = answerOn(december(27), spend(november(3), 1_000L), spend(december(3), 500L))
 
-        assertEquals((TOP + BASELINE) / 2, shapeOf(answer).today.y, NEAR)
+        assertEquals((TOP + BASELINE) / 2, shapeOf(answer).dot.y, NEAR)
     }
 
     @Test
@@ -110,9 +110,9 @@ class MonthLineShapeTest {
         (1..31).forEach { day: Int ->
             val shape: MonthLineShape =
                 shapeOf(answerOn(december(day), *everyDayOf(NOVEMBER), *everyDayOf(DECEMBER)))
-            val points: List<ChartPoint> = shape.line + shape.monthBefore + shape.today
+            val points: List<ChartPoint> = shape.line + shape.monthBefore + shape.dot
 
-            assertTrue(shape.today.y < BASELINE, "$day")
+            assertTrue(shape.dot.y < BASELINE, "$day")
             assertEquals(emptyList(), points.filterNot(::isInsideTheChart), "$day")
         }
     }
@@ -121,7 +121,7 @@ class MonthLineShapeTest {
     fun `a month with nothing spent lies on the baseline`() {
         val shape: MonthLineShape = shapeOf(answerOn(december(27)))
 
-        assertEquals(ChartPoint(27 * DAY_WIDTH, BASELINE), shape.today)
+        assertEquals(ChartPoint(27 * DAY_WIDTH, BASELINE), shape.dot)
         assertEquals(setOf(BASELINE), shape.line.map(ChartPoint::y).toSet())
     }
 
@@ -129,7 +129,7 @@ class MonthLineShapeTest {
     fun `the first day has no room for a line before its dot`() {
         val shape: MonthLineShape = shapeOf(answerOn(december(1), spend(november(3), 1_000L)))
 
-        assertEquals(ChartPoint(DAY_WIDTH, BASELINE), shape.today)
+        assertEquals(ChartPoint(DAY_WIDTH, BASELINE), shape.dot)
         assertEquals(emptyList(), shape.line)
         assertEquals(emptyList(), shape.ground)
     }
@@ -138,7 +138,7 @@ class MonthLineShapeTest {
     fun `the ground runs under the line up to today`() {
         val shape: MonthLineShape = shapeOf(comparedAnswer())
 
-        assertEquals(shape.today, shape.ground.last())
+        assertEquals(shape.dot, shape.ground.last())
     }
 
     @Test
@@ -156,13 +156,13 @@ class MonthLineShapeTest {
     fun `the first movement ever is a dot alone`() {
         val shape: MonthLineShape = shapeOf(firstMovementAnswer())
 
-        assertEquals(27 * DAY_WIDTH, shape.today.x, NEAR)
+        assertEquals(27 * DAY_WIDTH, shape.dot.x, NEAR)
         assertEquals(emptyList(), shape.line + shape.ground + shape.monthBefore)
     }
 
     @Test
     fun `the dot of the first movement stands between the baseline and the top`() {
-        assertTrue(shapeOf(firstMovementAnswer()).today.y in TOP + 40f..BASELINE - 40f)
+        assertTrue(shapeOf(firstMovementAnswer()).dot.y in TOP + 40f..BASELINE - 40f)
     }
 
     private fun shapeOf(answer: MonthAnswer): MonthLineShape = monthLineShape(answer, frame)

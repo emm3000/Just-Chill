@@ -4,11 +4,12 @@ import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.MonthLedger
 import kotlinx.datetime.LocalDate
 
-internal fun buildHomePage(today: LocalDate, ledger: MonthLedger): HomePage = when (ledger) {
+internal fun buildHomePage(today: LocalDate, month: YearMonth, ledger: MonthLedger): HomePage = when (ledger) {
     MonthLedger.Empty -> HomePage.EmptyLedger(today)
 
     is MonthLedger.Noted -> HomePage.Answered(
-        answer = buildMonthAnswer(today, ledger),
-        days = ledger.monthAndMonthBefore.daysOf(YearMonth.of(today), today),
+        answer = buildMonthAnswer(today, month, ledger),
+        days = ledger.monthAndMonthBefore.daysOf(month, today),
+        firstMonth = YearMonth.of(ledger.firstDay),
     )
 }

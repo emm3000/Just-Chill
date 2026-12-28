@@ -27,7 +27,7 @@ internal fun pageOn(today: LocalDate, vararg transactions: TransactionWithCatego
     pageOfNewLedger(today, *transactions, spend(longAgo, 100L))
 
 internal fun pageOfNewLedger(today: LocalDate, vararg transactions: TransactionWithCategory): HomePage.Answered =
-    assertIs(buildHomePage(today, ledgerOn(today, transactions.toList())))
+    assertIs(buildHomePage(today, YearMonth.of(today), ledgerOn(today, transactions.toList())))
 
 internal fun ledgerOn(today: LocalDate, transactions: List<TransactionWithCategory>): MonthLedger =
     monthLedgerOf(YearMonth.of(today), transactions)
@@ -54,3 +54,27 @@ internal fun pageWithNothingToCompare(): HomePage.Answered =
     pageOfNewLedger(december(27), spend(december(3), 5_000L), spend(december(27), 1_200L))
 
 internal fun answerWithNothingToCompare(): MonthAnswer = pageWithNothingToCompare().answer
+
+internal fun closedPage(
+    vararg transactions: TransactionWithCategory,
+    month: YearMonth = NOVEMBER,
+    today: LocalDate = december(27),
+): HomePage.Answered = assertIs(buildHomePage(today, month, monthLedgerOf(month, transactions.toList())))
+
+internal fun closedNovember(): HomePage.Answered = closedPage(
+    spend(LocalDate(2026, Month.OCTOBER, 31), 148_000L),
+    income(november(15), 320_000L),
+    spend(november(2), 100_000L),
+    spend(november(20), 49_200L),
+    spend(november(30), 9_800L),
+    spend(december(5), 7_000L),
+)
+
+internal fun stateOf(page: HomePage, isMonthSheetOpen: Boolean = false, failure: ReadFailure? = null): HomeUiState =
+    HomeUiState(
+        today = page.today,
+        month = page.month,
+        lastRead = page,
+        failure = failure,
+        isMonthSheetOpen = isMonthSheetOpen,
+    )

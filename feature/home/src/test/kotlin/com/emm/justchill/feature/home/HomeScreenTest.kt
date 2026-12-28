@@ -1,5 +1,7 @@
 package com.emm.justchill.feature.home
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,6 +41,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val FAILED: String = "No pudimos leer tus movimientos"
@@ -53,10 +56,11 @@ class HomeScreenTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val answered: HomeUiState = HomeUiState(openedOn = december(27), page = comparedPage())
+    private val answered: HomeUiState = HomeUiState(today = december(27), lastRead = comparedPage())
     private var state: HomeUiState by mutableStateOf(answered)
     private val intents: MutableList<HomeIntent> = mutableListOf()
     private val openedTransactions: MutableList<TransactionId> = mutableListOf()
+    private lateinit var backPresses: OnBackPressedDispatcher
     private var settingsOpened: Int = 0
     private var copiesAsked: Int = 0
 
@@ -66,7 +70,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
         composeRule.onNodeWithText(FIGURE).assertExists()
 
-        state = answered.copy(page = null, failure = ReadFailure())
+        state = answered.copy(lastRead = null, failure = ReadFailure())
 
         composeRule.onNodeWithText(FAILED).assertIsDisplayed()
         composeRule.onNodeWithText("Gastaste", substring = true).assertDoesNotExist()
@@ -78,7 +82,7 @@ class HomeScreenTest {
         render()
         line().assertExists()
 
-        state = answered.copy(page = null, failure = ReadFailure())
+        state = answered.copy(lastRead = null, failure = ReadFailure())
 
         composeRule.onNodeWithText(FAILED).assertIsDisplayed()
         line().assertDoesNotExist()
@@ -89,7 +93,7 @@ class HomeScreenTest {
         render()
         composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
 
-        state = answered.copy(page = null)
+        state = answered.copy(lastRead = null)
 
         composeRule.onNodeWithText("Gastaste", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText(FAILED).assertDoesNotExist()
@@ -97,7 +101,7 @@ class HomeScreenTest {
 
     @Test
     fun `a failure can be tried again`() {
-        state = answered.copy(page = null, failure = ReadFailure())
+        state = answered.copy(lastRead = null, failure = ReadFailure())
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
@@ -125,7 +129,7 @@ class HomeScreenTest {
 
     @Test
     fun `a failure already being tried again is not asked twice`() {
-        state = answered.copy(page = null, failure = ReadFailure(isRetrying = true))
+        state = answered.copy(lastRead = null, failure = ReadFailure(isRetrying = true))
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
@@ -145,7 +149,7 @@ class HomeScreenTest {
 
     @Test
     fun `a month before with no line is not named`() {
-        state = answered.copy(page = pageOn(december(27), spend(december(3), 5_000L)))
+        state = answered.copy(lastRead = pageOn(december(27), spend(december(3), 5_000L)))
         render()
 
         composeRule.onNodeWithText("1 dic", useUnmergedTree = true).assertExists()
@@ -154,7 +158,7 @@ class HomeScreenTest {
 
     @Test
     fun `a first day with money that came in has the pair of amounts`() {
-        state = answered.copy(page = pageOfNewLedger(december(27), income(december(27), 320_000L)))
+        state = answered.copy(lastRead = pageOfNewLedger(december(27), income(december(27), 320_000L)))
         render()
 
         composeRule.onNodeWithText("Entró", useUnmergedTree = true).assertExists()
@@ -162,7 +166,7 @@ class HomeScreenTest {
 
     @Test
     fun `a month with nothing that came in has no pair of amounts`() {
-        state = answered.copy(page = pageWithNothingToCompare())
+        state = answered.copy(lastRead = pageWithNothingToCompare())
         render()
 
         composeRule.onNodeWithText("Gastaste", useUnmergedTree = true).assertExists()
@@ -201,7 +205,7 @@ class HomeScreenTest {
         render()
         composeRule.onNodeWithText("Entró", substring = true).assertExists()
 
-        state = answered.copy(page = firstMovementPage())
+        state = answered.copy(lastRead = firstMovementPage())
 
         composeRule.onNodeWithText("Entró", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Diferencia", substring = true).assertDoesNotExist()
@@ -215,7 +219,7 @@ class HomeScreenTest {
             val lastDay: LocalDate = YearMonth(2026, month).dates().last()
             val monthBefore: YearMonth = YearMonth(2026, month).previous()
             val page: HomePage = pageOn(lastDay, spend(monthBefore.dates().first(), 1_000L))
-            state = HomeUiState(openedOn = lastDay, page = page)
+            state = HomeUiState(today = lastDay, lastRead = page)
 
             val name: DpRect = boundsOf(monthBefore.monthLabel())
             assertTrue(boundsOf("1 ${SpanishDateFormat.shortMonth(month)}").right < name.left, "$month")
@@ -240,11 +244,11 @@ class HomeScreenTest {
 
     @Test
     fun `the words of the first movement keep clear of their dot on any day`() {
-        state = answered.copy(page = firstMovementPage(december(1)))
+        state = answered.copy(lastRead = firstMovementPage(december(1)))
         render()
 
         (1..31).forEach { day: Int ->
-            state = answered.copy(page = firstMovementPage(december(day)))
+            state = answered.copy(lastRead = firstMovementPage(december(day)))
 
             val words: DpRect = boundsOf("Tu línea empieza aquí")
             val dotCenter: Dp = 340.dp * (day / 31f)
@@ -264,7 +268,7 @@ class HomeScreenTest {
     @Test
     fun `a row is one stop that says all it holds`() {
         val lunch: TransactionWithCategory = spend(december(27), 1_800L).copy(description = "Almuerzo")
-        state = answered.copy(page = pageOn(december(27), lunch))
+        state = answered.copy(lastRead = pageOn(december(27), lunch))
         render()
         scrollTo(hasText("Almuerzo"))
 
@@ -277,7 +281,7 @@ class HomeScreenTest {
     fun `a row opens its own movement`() {
         val lunch: TransactionWithCategory = spend(december(27), 1_800L).copy(description = "Almuerzo")
         val taxi: TransactionWithCategory = spend(december(27), 1_250L).copy(description = "Taxi")
-        state = answered.copy(page = pageOn(december(27), lunch, taxi))
+        state = answered.copy(lastRead = pageOn(december(27), lunch, taxi))
         render()
         scrollTo(hasText("Taxi"))
 
@@ -291,7 +295,7 @@ class HomeScreenTest {
         render()
         composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
 
-        state = answered.copy(page = HomePage.EmptyLedger(december(27)))
+        state = answered.copy(lastRead = HomePage.EmptyLedger(december(27)))
 
         composeRule.onNodeWithText("Todavía no anotas nada").assertExists()
         composeRule.onNodeWithText("Gastaste", substring = true).assertDoesNotExist()
@@ -300,7 +304,7 @@ class HomeScreenTest {
 
     @Test
     fun `an empty month keeps its answer`() {
-        state = answered.copy(page = pageOn(december(27)))
+        state = answered.copy(lastRead = pageOn(december(27)))
         render()
 
         composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
@@ -310,11 +314,11 @@ class HomeScreenTest {
 
     @Test
     fun `a month with days does not pass for an empty one`() {
-        state = answered.copy(page = pageOn(december(27)))
+        state = answered.copy(lastRead = pageOn(december(27)))
         render()
         scrollTo(hasText("Aún no hay nada en diciembre"))
 
-        state = answered.copy(page = firstMovementPage())
+        state = answered.copy(lastRead = firstMovementPage())
         scrollTo(hasText("Hoy"))
 
         composeRule.onNodeWithText("Aún no hay nada en diciembre").assertDoesNotExist()
@@ -322,7 +326,7 @@ class HomeScreenTest {
 
     @Test
     fun `an empty ledger asks for a copy`() {
-        state = answered.copy(page = HomePage.EmptyLedger(december(27)))
+        state = answered.copy(lastRead = HomePage.EmptyLedger(december(27)))
         render()
 
         composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
@@ -332,7 +336,7 @@ class HomeScreenTest {
 
     @Test
     fun `an empty ledger that could not be read again can be tried again`() {
-        state = answered.copy(page = HomePage.EmptyLedger(december(27)), failure = ReadFailure())
+        state = answered.copy(lastRead = HomePage.EmptyLedger(december(27)), failure = ReadFailure())
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
@@ -354,7 +358,7 @@ class HomeScreenTest {
         val movements: List<TransactionWithCategory> = (1..500).map { cents: Int ->
             spend(december(27), cents.toLong())
         }
-        state = answered.copy(page = pageOn(december(27), *movements.toTypedArray()))
+        state = answered.copy(lastRead = pageOn(december(27), *movements.toTypedArray()))
         render()
         scrollTo(hasText("Hoy"))
 
@@ -366,15 +370,49 @@ class HomeScreenTest {
     @Test
     fun `a movement saved above leaves the rows where they were`() {
         val movements: List<TransactionWithCategory> = (1..40).map { cents: Int -> spend(december(20), cents.toLong()) }
-        state = answered.copy(page = pageOn(december(27), *movements.toTypedArray()))
+        state = answered.copy(lastRead = pageOn(december(27), *movements.toTypedArray()))
         render()
         val row: SemanticsMatcher = hasContentDescription("Gasto S/\u00A00.30")
         scrollTo(row)
         val top: Dp = composeRule.onNode(row).getUnclippedBoundsInRoot().top
 
-        state = answered.copy(page = pageOn(december(27), *movements.toTypedArray(), spend(december(27), 900L)))
+        state = answered.copy(lastRead = pageOn(december(27), *movements.toTypedArray(), spend(december(27), 900L)))
 
         assertEquals(top, composeRule.onNode(row).getUnclippedBoundsInRoot().top)
+    }
+
+    @Test
+    fun `the title opens the months`() {
+        render()
+
+        composeRule.onNodeWithText("Diciembre").performClick()
+
+        assertEquals(listOf<HomeIntent>(HomeIntent.MonthTitleClicked), intents)
+    }
+
+    @Test
+    fun `an empty ledger has no months to open`() {
+        state = stateOf(HomePage.EmptyLedger(december(27)))
+        render()
+
+        composeRule.onNodeWithText("Diciembre").assert(!hasClickAction())
+    }
+
+    @Test
+    fun `back from a closed month goes to the current one`() {
+        state = stateOf(closedNovember())
+        render()
+
+        composeRule.runOnUiThread(backPresses::onBackPressed)
+
+        assertEquals(listOf<HomeIntent>(HomeIntent.ClosedMonthLeft), intents)
+    }
+
+    @Test
+    fun `back from the current month is left to the app`() {
+        render()
+
+        assertFalse(backPresses.hasEnabledCallbacks())
     }
 
     private fun scrollTo(matcher: SemanticsMatcher) {
@@ -397,6 +435,7 @@ class HomeScreenTest {
 
     private fun render() {
         composeRule.setContent {
+            backPresses = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             EmmTheme {
                 HomeScreen(
                     state = state,

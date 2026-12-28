@@ -3,11 +3,6 @@ package com.emm.justchill.feature.home
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,12 +16,15 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.TagHue
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -51,7 +49,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `a month against the month before is whole`() {
-        render(HomeUiState(openedOn = december(27), page = comparedPage()))
+        render(HomeUiState(today = december(27), lastRead = comparedPage()))
 
         assertWhole(
             "Diciembre",
@@ -80,14 +78,14 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `a month with nothing to compare is whole`() {
-        render(HomeUiState(openedOn = december(27), page = pageWithNothingToCompare()))
+        render(HomeUiState(today = december(27), lastRead = pageWithNothingToCompare()))
 
         assertWhole("S/\u00A062.00", "En lo que va de diciembre", "1 dic", "31 dic")
     }
 
     @Test
     fun `the first movement ever is whole`() {
-        render(HomeUiState(openedOn = december(27), page = firstMovementPage()))
+        render(HomeUiState(today = december(27), lastRead = firstMovementPage()))
 
         assertWhole("S/\u00A012.00", "Contando desde el 27 de diciembre", "Tu línea empieza aquí", "1 dic", "31 dic")
     }
@@ -100,7 +98,7 @@ class HomeStatesTest(private val theme: String) {
             income(december(3), 999_999_999L),
             spend(december(4), 999_999_998L),
         )
-        render(HomeUiState(openedOn = december(27), page = page))
+        render(HomeUiState(today = december(27), lastRead = page))
 
         assertWhole(
             "S/\u00A09,999,999.98",
@@ -117,7 +115,7 @@ class HomeStatesTest(private val theme: String) {
             accountName = "Cuenta de ahorros",
             category = foodCategory.copy(name = "Restaurantes y mercado"),
         )
-        render(HomeUiState(openedOn = december(27), page = pageOn(december(27), rent)))
+        render(HomeUiState(today = december(27), lastRead = pageOn(december(27), rent)))
 
         assertWhole(
             "Alquiler del departamento",
@@ -128,7 +126,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `an empty ledger is whole`() {
-        render(HomeUiState(openedOn = december(27), page = HomePage.EmptyLedger(december(27))))
+        render(HomeUiState(today = december(27), lastRead = HomePage.EmptyLedger(december(27))))
 
         assertWhole(
             "Diciembre",
@@ -140,7 +138,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `an empty month is whole`() {
-        render(HomeUiState(openedOn = december(27), page = pageOn(december(27))))
+        render(HomeUiState(today = december(27), lastRead = pageOn(december(27))))
 
         assertWhole(
             "S/\u00A00.00",
@@ -150,8 +148,51 @@ class HomeStatesTest(private val theme: String) {
     }
 
     @Test
+    fun `a closed month is whole`() {
+        render(stateOf(closedNovember()))
+
+        assertWhole(
+            "Noviembre",
+            "Gastaste en noviembre",
+            "S/\u00A01,590.00",
+            "S/\u00A0110.00 más que en octubre",
+            "1 nov",
+            "Octubre",
+            "30 nov",
+            "Lunes 30",
+        )
+    }
+
+    @Test
+    fun `a closed month of another year is whole`() {
+        val september = YearMonth(2025, Month.SEPTEMBER)
+        val rent: TransactionWithCategory = spend(LocalDate(2025, Month.SEPTEMBER, 30), 999_999_999L)
+        render(stateOf(closedPage(rent, month = september)))
+
+        assertWhole("Septiembre 2025", "Gastaste en septiembre", "S/\u00A09,999,999.99")
+    }
+
+    @Test
+    fun `an empty closed month is whole`() {
+        render(stateOf(closedPage(spend(december(1), 100L))))
+
+        assertWhole("No anotaste nada en noviembre", "Elige otro mes para ver tus gastos día por día.")
+    }
+
+    @Test
+    fun `the line of a closed month is drawn in white over no ground`() {
+        render(stateOf(closedNovember()))
+
+        val drawn: Set<Color> = colorsOverTheAxis(closedNovember().answer, firstDay = "1 nov")
+        assertTrue(colors.textPrimary in drawn, "the line of the month")
+        assertTrue(colors.borderFocus in drawn, "the line of the month before")
+        assertEquals(colors.accentInk == colors.textPrimary, colors.accentInk in drawn, "the accent")
+        assertFalse(colors.accentArea in drawn, "the ground under the line")
+    }
+
+    @Test
     fun `a month that could not be read is whole`() {
-        render(HomeUiState(openedOn = december(27), failure = ReadFailure()))
+        render(HomeUiState(today = december(27), failure = ReadFailure()))
 
         assertWhole("Diciembre", "No pudimos leer tus movimientos", "Reintentar")
     }
@@ -159,7 +200,7 @@ class HomeStatesTest(private val theme: String) {
     @Test
     fun `a month that could not be read again is whole`() {
         render(
-            HomeUiState(openedOn = december(27), page = comparedPage(), failure = ReadFailure()),
+            HomeUiState(today = december(27), lastRead = comparedPage(), failure = ReadFailure()),
         )
 
         assertWhole(
@@ -173,7 +214,7 @@ class HomeStatesTest(private val theme: String) {
     @Test
     fun `a month that takes long to read says so`() {
         composeRule.mainClock.autoAdvance = false
-        render(HomeUiState(openedOn = december(27)))
+        render(HomeUiState(today = december(27)))
 
         composeRule.mainClock.advanceTimeBy(NOTICEABLE_WAIT_MS)
 
@@ -183,9 +224,9 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `the lines are drawn in the inks of the theme`() {
-        render(HomeUiState(openedOn = december(27), page = comparedPage()))
+        render(HomeUiState(today = december(27), lastRead = comparedPage()))
 
-        val drawn: Set<Color> = colorsOverTheAxis()
+        val drawn: Set<Color> = colorsOverTheAxis(comparedAnswer(), firstDay = "1 dic")
         assertTrue(colors.accentInk in drawn, "the line of the month")
         assertTrue(colors.borderFocus in drawn, "the line of the month before")
         assertEquals(theme == LIGHT, colors.accentArea in drawn, "the ground under the line")
@@ -193,7 +234,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `what came in is drawn in the ink of an income`() {
-        render(HomeUiState(openedOn = december(27), page = comparedPage()))
+        render(HomeUiState(today = december(27), lastRead = comparedPage()))
         scrollTo("Sueldo")
 
         assertTrue(colors.success in colorsOf("Ingreso S/\u00A03,200.00"))
@@ -201,7 +242,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `what was spent is not drawn in the ink of an income`() {
-        render(HomeUiState(openedOn = december(27), page = comparedPage()))
+        render(HomeUiState(today = december(27), lastRead = comparedPage()))
         scrollTo("Comida")
 
         val drawn: Set<Color> = colorsOf("Gasto S/\u00A030.50")
@@ -211,7 +252,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `each category keeps its hue on its tile`() {
-        render(HomeUiState(openedOn = december(27), page = comparedPage()))
+        render(HomeUiState(today = december(27), lastRead = comparedPage()))
         scrollTo("Comida")
         assertHueOn(row = "Gasto S/\u00A030.50", hue = colors.resolvedHue("orange"))
 
@@ -232,9 +273,9 @@ class HomeStatesTest(private val theme: String) {
             .toSet()
     }
 
-    private fun colorsOverTheAxis(): Set<Color> {
-        val line: SemanticsNodeInteraction = composeRule.onNodeWithContentDescription(comparedAnswer().spokenLine())
-        val axis: SemanticsNodeInteraction = composeRule.onNodeWithText("1 dic", useUnmergedTree = true)
+    private fun colorsOverTheAxis(answer: MonthAnswer, firstDay: String): Set<Color> {
+        val line: SemanticsNodeInteraction = composeRule.onNodeWithContentDescription(answer.spokenLine())
+        val axis: SemanticsNodeInteraction = composeRule.onNodeWithText(firstDay, useUnmergedTree = true)
         val bottom: Float = axis.fetchSemanticsNode().positionInRoot.y - line.fetchSemanticsNode().positionInRoot.y
         val pixels: PixelMap = line.captureToImage().toPixelMap()
         return (0 until bottom.toInt() step 2)
@@ -245,7 +286,7 @@ class HomeStatesTest(private val theme: String) {
     private fun assertWhole(vararg expected: String) {
         expected.forEach { text: String ->
             scrollTo(text)
-            assertNothingCut(text)
+            composeRule.assertShownWithNoTextCut(text)
         }
     }
 
@@ -259,23 +300,6 @@ class HomeStatesTest(private val theme: String) {
 
         list.onFirst().performScrollToNode(hasText(text))
     }
-
-    private fun assertNothingCut(expected: String) {
-        val texts: SemanticsNodeInteractionCollection =
-            composeRule.onAllNodes(
-                SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
-                useUnmergedTree = true,
-            )
-        val shown: List<String> = texts.fetchSemanticsNodes().map(::textOf)
-
-        assertTrue(expected in shown, "$expected of $shown")
-        shown.forEachIndexed { index: Int, text: String ->
-            assertFalse(texts[index].isTextCut() || texts[index].isWordBroken(), text)
-        }
-    }
-
-    private fun textOf(node: SemanticsNode): String =
-        node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(separator = "")
 
     private fun render(state: HomeUiState) {
         composeRule.setContent {

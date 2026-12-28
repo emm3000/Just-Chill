@@ -29,12 +29,18 @@ import com.emm.justchill.feature.home.spokenLine
 @Composable
 internal fun MonthLine(answer: MonthAnswer, lineHeight: Dp, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
+    val ink: Color = if (answer.isClosed) colors.textPrimary else colors.accentInk
     val spoken: String = answer.spokenLine()
 
     Column(modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
         Box {
             Canvas(modifier = Modifier.fillMaxWidth().height(lineHeight)) {
-                drawMonthLine(shape = monthLineShape(answer, monthLineFrame(size.width, size.height)), colors = colors)
+                drawMonthLine(
+                    shape = monthLineShape(answer, monthLineFrame(size.width, size.height)),
+                    ink = ink,
+                    ground = if (answer.isClosed) Color.Transparent else colors.accentArea,
+                    referenceInk = colors.borderFocus,
+                )
             }
             if (answer.reference == LineReference.FirstDayOfLedger) {
                 StartOfLineLabel(answer = answer, lineHeight = lineHeight)
@@ -44,11 +50,11 @@ internal fun MonthLine(answer: MonthAnswer, lineHeight: Dp, modifier: Modifier =
     }
 }
 
-private fun DrawScope.drawMonthLine(shape: MonthLineShape, colors: EmmColors) {
-    drawPath(path = shape.ground.closedUnder(LineThickness.toPx() / 2), color = colors.accentArea)
-    drawLine(points = shape.monthBefore, color = colors.borderFocus, thickness = ReferenceThickness)
-    drawLine(points = shape.line, color = colors.accentInk, thickness = LineThickness)
-    drawCircle(color = colors.accentInk, radius = DotRadius.toPx(), center = shape.today.toOffset())
+private fun DrawScope.drawMonthLine(shape: MonthLineShape, ink: Color, ground: Color, referenceInk: Color) {
+    drawPath(path = shape.ground.closedUnder(LineThickness.toPx() / 2), color = ground)
+    drawLine(points = shape.monthBefore, color = referenceInk, thickness = ReferenceThickness)
+    drawLine(points = shape.line, color = ink, thickness = LineThickness)
+    drawCircle(color = ink, radius = DotRadius.toPx(), center = shape.dot.toOffset())
 }
 
 private fun DrawScope.drawLine(points: List<ChartPoint>, color: Color, thickness: Dp) {
