@@ -179,11 +179,8 @@ class BrokenDatabaseTest {
 
     private val reads: Map<String, suspend () -> Any?> = mapOf(
         "accounts.all" to { accounts.all().first() },
-        "accounts.find" to { accounts.find(accountId) },
-        "accounts.default" to { accounts.default().first() },
         "accountCounts.movementCounts" to { accountCounts.movementCounts().first() },
         "categories.all" to { categories.all().first() },
-        "categories.count" to { categories.count() },
         "usages.usagesOf" to {
             usages.usagesOf(CategoryType.Spend, MonthRange(START, END), Instant.DISTANT_FUTURE).first()
         },

@@ -37,7 +37,7 @@ class UpdateWithTheSameValuesTest {
     fun `an account saved unchanged is a success`() = runTest {
         ledger.accounts.update(ledger.account.accountId, ledger.account)
 
-        assertEquals(ledger.account.name, ledger.accounts.find(ledger.account.accountId)?.name)
+        assertEquals(ledger.account.name, ledger.accounts.all().first().single().name)
     }
 
     @Test

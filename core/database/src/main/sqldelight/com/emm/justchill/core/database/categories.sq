@@ -84,9 +84,6 @@ SELECT * FROM categories WHERE categoryId = ? AND deletedAt IS NULL;
 typeOf:
 SELECT categoryType FROM categories WHERE categoryId = ?;
 
-countDefaultCategories:
-SELECT COUNT(*) FROM categories WHERE isDefault = 1 AND deletedAt IS NULL;
-
 -- What the order of the capture pad's chips needs of each live category of one type: how often it was
 -- used in a window of months, and when a movement was last saved in it (ADR 028 Decision 3).
 --

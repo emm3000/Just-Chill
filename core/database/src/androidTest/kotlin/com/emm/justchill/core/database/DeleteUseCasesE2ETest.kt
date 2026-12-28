@@ -280,7 +280,10 @@ class DeleteUseCasesE2ETest {
 
         val deletedAt: Long? = rawAccountDeletedAt("A6")
         assertTrue(deletedAt != null && deletedAt > 0L, "a live template must not block the account delete")
-        assertNull(accountRepo.find(accountId), "tombstoned account must not be returned by find()")
+        assertTrue(
+            accountRepo.all().first().none { it.accountId == accountId },
+            "tombstoned account must not appear in all()",
+        )
         assertNull(rawRecurringDeletedAt("REC6"), "the template row stays as the snapshot left it")
     }
 
@@ -297,6 +300,9 @@ class DeleteUseCasesE2ETest {
 
         val deletedAt = rawAccountDeletedAt("A7")
         assertTrue(deletedAt != null && deletedAt > 0L, "account must be tombstoned after successful delete")
-        assertNull(accountRepo.find(accountId), "tombstoned account must not be returned by find()")
+        assertTrue(
+            accountRepo.all().first().none { it.accountId == accountId },
+            "tombstoned account must not appear in all()",
+        )
     }
 }

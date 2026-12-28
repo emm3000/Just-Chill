@@ -17,14 +17,6 @@ class AccountLocalDataSource(private val ledger: LedgerDatabase, private val clo
         rows.executeAsList().asEntity().asExternalModel()
     }
 
-    suspend fun find(accountId: String): Account? = ledger.onIo {
-        accountsQueries.find(accountId).executeAsOneOrNull()?.asEntity()?.asExternalModel()
-    }
-
-    fun default(): Flow<Account?> = ledger.observe({ accountsQueries.all() }) { rows: Query<Accounts> ->
-        rows.executeAsList().firstOrNull()?.asEntity()?.asExternalModel()
-    }
-
     suspend fun create(account: AccountUpsert) = ledger.onIo {
         val now = clock.nowMillis()
         accountsQueries.insert(

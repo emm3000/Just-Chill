@@ -15,10 +15,6 @@ internal class FakeAccounts(accounts: List<Account>) : AccountRepository {
 
     override fun all(): Flow<List<Account>> = stored
 
-    override suspend fun find(accountId: AccountId): Account? = notNeeded()
-
-    override fun default(): Flow<Account?> = notNeeded()
-
     override suspend fun create(account: AccountUpsert): Unit = notNeeded()
 
     override suspend fun update(accountId: AccountId, account: AccountUpsert): Unit = notNeeded()

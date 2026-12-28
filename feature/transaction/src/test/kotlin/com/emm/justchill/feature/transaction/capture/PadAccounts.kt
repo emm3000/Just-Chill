@@ -16,10 +16,6 @@ internal class PadAccounts(private val accounts: MutableStateFlow<List<Account>>
 
     override fun all(): Flow<List<Account>> = accounts
 
-    override suspend fun find(accountId: AccountId): Account? = error(OUTSIDE_THE_PAD)
-
-    override fun default(): Flow<Account?> = error(OUTSIDE_THE_PAD)
-
     override suspend fun create(account: AccountUpsert) {
         gate.await()
         if (refusals > 0) {

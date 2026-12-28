@@ -10,7 +10,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -38,11 +37,6 @@ internal class FakeAccounts(vararg stored: Account) :
             },
         )
     }
-
-    override suspend fun find(accountId: AccountId): Account? =
-        stored.first().find { account: Account -> account.accountId == accountId }
-
-    override fun default(): Flow<Account?> = stored.map { accounts: List<Account> -> accounts.firstOrNull() }
 
     override suspend fun create(account: AccountUpsert): Unit = write { it + account.toAccount() }
 

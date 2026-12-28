@@ -12,7 +12,6 @@ class FakeCategoryRepository(var stored: List<Category> = emptyList()) : Categor
     var lastUpdatedId: CategoryId? = null
     var lastUpdate: CategoryUpdate? = null
     var lastDeleted: CategoryId? = null
-    var countToReturn: Long = 0L
 
     override fun all(): Flow<List<Category>> = flow {
         if (!isReadable) throw DomainException.DatabaseReadError(IllegalStateException("disk I/O error"))
@@ -22,8 +21,6 @@ class FakeCategoryRepository(var stored: List<Category> = emptyList()) : Categor
     override suspend fun create(categoryUpsert: CategoryUpsert) {
         lastCreated = categoryUpsert
     }
-
-    override suspend fun count(): Long = countToReturn
 
     override suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate) {
         lastUpdatedId = categoryId

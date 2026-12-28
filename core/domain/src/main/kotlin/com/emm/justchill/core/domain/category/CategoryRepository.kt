@@ -9,8 +9,6 @@ interface CategoryRepository {
 
     suspend fun create(categoryUpsert: CategoryUpsert)
 
-    suspend fun count(): Long
-
     suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate)
 
     suspend fun delete(categoryId: CategoryId)

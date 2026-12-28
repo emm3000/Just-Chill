@@ -2,7 +2,6 @@ package com.emm.justchill.core.database.account
 
 import com.emm.justchill.core.database.shared.catchAsDomainException
 import com.emm.justchill.core.database.shared.ensureRowChanged
-import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
@@ -13,12 +12,6 @@ import kotlinx.coroutines.flow.Flow
 class DefaultAccountRepository(private val localDataSource: AccountLocalDataSource) : AccountRepository {
 
     override fun all(): Flow<List<Account>> = localDataSource.all().catchAsDomainException()
-
-    override suspend fun find(accountId: AccountId): Account? = safeDbRead {
-        localDataSource.find(accountId.value)
-    }
-
-    override fun default(): Flow<Account?> = localDataSource.default().catchAsDomainException()
 
     override suspend fun create(account: AccountUpsert): Unit = safeDbWrite {
         localDataSource.create(account)
