@@ -7,8 +7,6 @@ data class BackupHealth(
     val canUploadToDestination: Boolean,
     val isAwaitingCopyDecision: Boolean,
 ) {
-    fun hasSnapshotNewerThan(earlier: BackupHealth): Boolean = mark != null && mark != earlier.mark
-
     companion object {
         val None = BackupHealth(
             mark = null,

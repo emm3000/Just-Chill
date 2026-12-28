@@ -14,9 +14,6 @@ data class TransactionFilter(
     val isEmpty: Boolean
         get() = query.isBlank() && categoryIds.isEmpty() && minAmount == null && maxAmount == null
 
-    val amountQuery: Money?
-        get() = parseAmountQuery(query)
-
     companion object {
         val None = TransactionFilter()
     }
