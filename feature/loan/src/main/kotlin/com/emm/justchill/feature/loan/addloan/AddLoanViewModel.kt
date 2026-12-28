@@ -28,7 +28,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-@Suppress("LongParameterList")
 class AddLoanViewModel(
     takenBack: TakenBackLoan?,
     private val createLoan: CreateLoanUseCase,

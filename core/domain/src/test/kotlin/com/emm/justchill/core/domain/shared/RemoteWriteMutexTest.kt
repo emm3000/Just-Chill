@@ -75,7 +75,6 @@ class RemoteWriteMutexTest {
         assertTrue(remoteWriteMutex.withLock { true }, "the lock must be free after a failed block")
     }
 
-    @Suppress("InjectDispatcher")
     @Test
     fun `a release racing the deadline never leaves the lock held by the caller that gave up`() =
         runBlocking(Dispatchers.Default) {
@@ -145,7 +144,6 @@ class RemoteWriteMutexTest {
         assertTrue(remoteWriteMutex.withLock { true }, "a cancelled waiter must not hold the lock")
     }
 
-    @Suppress("InjectDispatcher")
     @Test
     fun `a cancellation racing the acquisition never leaves the lock held by the cancelled caller`() =
         runBlocking(Dispatchers.Default) {

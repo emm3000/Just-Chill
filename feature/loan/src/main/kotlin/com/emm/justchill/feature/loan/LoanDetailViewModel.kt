@@ -24,7 +24,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-@Suppress("LongParameterList")
 class LoanDetailViewModel(
     private val loanId: String,
     private val loanRepository: LoanRepository,

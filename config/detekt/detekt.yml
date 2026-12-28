@@ -8,6 +8,7 @@ complexity:
   LongMethod:
     allowedLines: 60
     ignoreAnnotated: ['Composable', 'Preview', 'PreviewRedmi15C', 'PreviewRedmi15CWidth', 'PreviewWindowEdges']
+    excludes: ['**/androidTest/**/Migration*Test.kt']
   NestedBlockDepth:
     allowedDepth: 4
   TooManyFunctions:

@@ -76,7 +76,6 @@ fun personState(
     failedRead = failedRead,
 )
 
-@Suppress("LongParameterList")
 private fun loanWithPayments(
     id: String,
     direction: LoanDirection,

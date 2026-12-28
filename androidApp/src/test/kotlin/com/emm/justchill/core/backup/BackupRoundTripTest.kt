@@ -603,7 +603,6 @@ class BackupRoundTripTest {
         )
     }
 
-    @Suppress("LongParameterList")
     private fun insertTransaction(
         transactionId: String,
         type: String,
@@ -626,7 +625,6 @@ class BackupRoundTripTest {
         )
     }
 
-    @Suppress("LongParameterList")
     private fun insertTemplate(
         id: String,
         name: String,

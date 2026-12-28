@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDateTime
 
-@Suppress("LongParameterList")
 class EditTransactionViewModel(
     private val transactionId: String,
     accountRepository: AccountRepository,

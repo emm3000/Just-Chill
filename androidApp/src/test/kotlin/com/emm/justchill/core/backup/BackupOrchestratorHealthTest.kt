@@ -326,7 +326,6 @@ class BackupOrchestratorHealthTest {
         }
     }
 
-    @Suppress("InjectDispatcher")
     @Test
     fun `a sign-out inside publishHealth leaves no stale account health`() = runBlocking {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT

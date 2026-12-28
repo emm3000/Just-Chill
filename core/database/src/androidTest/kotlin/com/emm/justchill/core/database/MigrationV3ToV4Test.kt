@@ -25,7 +25,6 @@ class MigrationV3ToV4Test {
     private val schemaV3 = object : SqlSchema<QueryResult.Value<Unit>> {
         override val version: Long = 3
 
-        @Suppress("LongMethod")
         override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
             driver.execute(
                 null,

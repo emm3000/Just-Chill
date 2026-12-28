@@ -21,7 +21,6 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
-@Suppress("LongParameterList")
 @Composable
 fun PropertyRow(
     icon: ImageVector,

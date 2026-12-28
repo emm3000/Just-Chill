@@ -42,7 +42,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-@Suppress("LongParameterList")
 @Composable
 fun AmountInputSheet(
     amountDigits: String,
@@ -70,7 +69,6 @@ fun AmountInputSheet(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun AmountInputSheetContent(
     amountDigits: String,
