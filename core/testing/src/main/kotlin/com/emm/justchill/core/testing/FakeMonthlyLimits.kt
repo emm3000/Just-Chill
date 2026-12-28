@@ -1,20 +1,26 @@
-package com.emm.justchill.feature.report
+package com.emm.justchill.core.testing
 
 import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.testing.failedRead
+import com.emm.justchill.core.domain.shared.error.DomainException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-internal class FakeMonthlyLimits : MonthlyLimitRepository {
+class FakeMonthlyLimits : MonthlyLimitRepository {
 
     private val stored: MutableStateFlow<List<MonthlyLimit>> = MutableStateFlow(emptyList())
 
     var changes: List<MonthlyLimit> by stored::value
     var isReadable: Boolean = true
+    var refusal: DomainException? = null
+    var heldWrite: CompletableDeferred<Unit>? = null
+
+    var writes: Int = 0
+        private set
 
     override fun inForceIn(month: YearMonth): Flow<Money?> {
         if (!isReadable) return failedRead()
@@ -23,9 +29,12 @@ internal class FakeMonthlyLimits : MonthlyLimitRepository {
         }
     }
 
-    override fun hasEverBeenSet(): Flow<Boolean> = notNeeded()
+    override fun hasEverBeenSet(): Flow<Boolean> = stored.map(List<MonthlyLimit>::isNotEmpty)
 
-    override suspend fun replaceFromMonthOn(limit: MonthlyLimit): Unit = notNeeded()
-
-    private fun notNeeded(): Nothing = error("The report never asks for this")
+    override suspend fun replaceFromMonthOn(limit: MonthlyLimit) {
+        writes++
+        heldWrite?.await()
+        refusal?.let { failure: DomainException -> throw failure }
+        changes = changes.filter { other: MonthlyLimit -> other.month < limit.month } + limit
+    }
 }
