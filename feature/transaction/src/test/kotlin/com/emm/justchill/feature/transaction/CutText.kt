@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture
+package com.emm.justchill.feature.transaction
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
