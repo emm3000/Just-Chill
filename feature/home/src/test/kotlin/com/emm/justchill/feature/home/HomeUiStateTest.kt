@@ -47,4 +47,9 @@ class HomeUiStateTest {
     fun `the page of another month is not shown under this one`() {
         assertNull(stateOf(comparedPage()).copy(month = NOVEMBER).page)
     }
+
+    @Test
+    fun `the place in a month is kept under a key that another process can find`() {
+        assertEquals("2026-11-01", stateOf(comparedPage()).copy(month = NOVEMBER).placeKey)
+    }
 }

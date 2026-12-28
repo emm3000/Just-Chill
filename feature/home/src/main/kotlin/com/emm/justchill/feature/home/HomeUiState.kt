@@ -21,6 +21,9 @@ data class HomeUiState(
     val isMonthClosed: Boolean
         get() = month < currentMonth
 
+    val placeKey: String
+        get() = month.startInclusiveDay()
+
     val canPickMonth: Boolean
         get() = lastRead is HomePage.Answered
 

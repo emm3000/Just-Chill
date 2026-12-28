@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -25,6 +26,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class HomeViewModelTest {
 
@@ -500,6 +503,26 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(DECEMBER, assertIs<HomePage.Answered>(vm.state.value.page).month)
+    }
+
+    @Test
+    fun `a late answer does not land on the month picked after it`() = runTest(dispatcher) {
+        ledger.transactions.value += spend(october(5), 700L)
+        val vm = HomeViewModel(
+            monthLedgerRepository = SlowMonthLedgerRepository(
+                ledger = ledger,
+                delays = mapOf(NOVEMBER to 1.seconds, OCTOBER to 100.milliseconds),
+            ),
+            todayFlow = FakeTodayFlow(today),
+        )
+        advanceUntilIdle()
+
+        vm.onIntent(HomeIntent.MonthPicked(NOVEMBER))
+        advanceTimeBy(50.milliseconds)
+        pick(vm, OCTOBER)
+
+        assertEquals(OCTOBER, assertIs<HomePage.Answered>(vm.state.value.page).month)
+        assertEquals(Money(700L), vm.state.value.answer()?.spend)
     }
 
     private fun TestScope.pick(vm: HomeViewModel, month: YearMonth) {
