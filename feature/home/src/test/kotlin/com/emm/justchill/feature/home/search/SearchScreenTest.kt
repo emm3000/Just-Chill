@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -26,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.DpRect
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -40,6 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val BEFORE_IT_SETTLES_MS: Long = 1_400L
 private const val ONE_TAXI: String = "1 movimiento, gastaste S/\u00A018.00"
@@ -249,6 +253,13 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `the field of the sheet says what it searches`() {
+        render(searchState(word).copy(openSheet = SearchSheet.Categories))
+
+        inSheet(hasSetTextAction() and hasContentDescription("Buscar una categoría")).assertExists()
+    }
+
+    @Test
     fun `a name that no category has is told`() {
         render(searchState(word).copy(openSheet = SearchSheet.Categories))
 
@@ -298,7 +309,34 @@ class SearchScreenTest {
     fun `the sheet of amounts shows what was typed`() {
         render(SearchUiState(openSheet = SearchSheet.Amounts(TypedAmountRange().withSmallest("10,5"))))
 
-        end("Desde").assertTextContains("10.5")
+        end("Desde").assertTextContains("S/\u00A010.5")
+    }
+
+    @Test
+    fun `an end with nothing typed has no currency`() {
+        render(SearchUiState(openSheet = SearchSheet.Amounts(TypedAmountRange().withSmallest("10"))))
+        end("Desde").assertTextContains("S/\u00A010")
+
+        end("Hasta").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+    }
+
+    @Test
+    fun `the sheet of amounts opens on the smallest`() {
+        render(SearchUiState(openSheet = SearchSheet.Amounts(TypedAmountRange())))
+
+        end("Desde").assertIsFocused()
+    }
+
+    @Test
+    fun `the two ends stand side by side`() {
+        render(
+            SearchUiState(openSheet = SearchSheet.Amounts(TypedAmountRange().withSmallest("10").withLargest("50"))),
+        )
+
+        val smallest: DpRect = end("Desde").getUnclippedBoundsInRoot()
+        val largest: DpRect = end("Hasta").getUnclippedBoundsInRoot()
+        assertEquals(smallest.top, largest.top)
+        assertTrue(smallest.right < largest.left, "$smallest and $largest")
     }
 
     @Test

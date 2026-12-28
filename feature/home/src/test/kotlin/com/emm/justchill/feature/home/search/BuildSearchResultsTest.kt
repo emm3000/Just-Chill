@@ -62,7 +62,7 @@ class BuildSearchResultsTest {
     }
 
     @Test
-    fun `the month where the count stops says from which day it counts`() {
+    fun `the month where the count stops says that it counts the newest`() {
         val results: SearchResults =
             resultsOf(
                 taxi(december(5), 100L),
@@ -72,14 +72,21 @@ class BuildSearchResultsTest {
             )
 
         assertEquals(
-            listOf("Diciembre, 1 movimiento", "Noviembre, 2 movimientos desde el 12"),
+            listOf("Diciembre, 1 movimiento", "Noviembre, los 2 más recientes"),
             results.months.map(FoundMonthUi::title),
         )
         assertTrue(results.isSomethingLeftOut)
     }
 
     @Test
-    fun `a month found whole does not say from which day it counts`() {
+    fun `the month where the count stops may count one alone`() {
+        val results: SearchResults = resultsOf(taxi(november(12), 300L), leftOut = november(5))
+
+        assertEquals("Noviembre, el más reciente", results.months.single().title)
+    }
+
+    @Test
+    fun `a month found whole does not say that it counts the newest`() {
         val results: SearchResults = resultsOf(taxi(november(12), 300L), leftOut = october(31))
 
         assertEquals("Noviembre, 1 movimiento", results.months.single().title)

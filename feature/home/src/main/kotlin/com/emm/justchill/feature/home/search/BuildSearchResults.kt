@@ -22,12 +22,10 @@ internal fun buildSearchResults(asked: TransactionFilter, found: FoundTransactio
             .groupBy { transaction: TransactionWithCategory -> YearMonth.of(transaction.occurredAt.date) }
             .map { (month: YearMonth, transactions: List<TransactionWithCategory>) ->
                 val totals: FoundTotals = transactions.totals()
-                val firstDayCounted: LocalDate? =
-                    transactions.last().occurredAt.date.takeIf { month == cutMonth }
 
                 FoundMonthUi(
                     month = month,
-                    title = foundMonthTitle(month, YearMonth.of(today), totals.count, firstDayCounted),
+                    title = foundMonthTitle(month, YearMonth.of(today), totals.count, isCut = month == cutMonth),
                     totals = totals,
                     transactions = transactions.map { transaction: TransactionWithCategory ->
                         transaction.toFoundTransactionUi(today, isCategoryKnown)

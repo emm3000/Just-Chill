@@ -85,7 +85,7 @@ private fun ColumnScope.CategoryOptions(
     EmmSearchField(
         query = query,
         onQueryChange = onQueryChange,
-        hint = "Buscar",
+        hint = "Buscar una categoría",
         modifier = Modifier.padding(horizontal = spacing.s5),
     )
     if (spends.isEmpty() && incomes.isEmpty()) {

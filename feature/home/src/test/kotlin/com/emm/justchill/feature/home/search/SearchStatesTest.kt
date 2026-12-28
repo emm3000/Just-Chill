@@ -113,7 +113,7 @@ class SearchStatesTest(private val theme: String) {
 
         assertWhole(
             "Solo cuenta los 200 movimientos más recientes.",
-            "Noviembre 2025, 12 movimientos desde el 17",
+            "Noviembre 2025, los 12 más recientes",
         )
     }
 
