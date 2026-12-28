@@ -1,8 +1,10 @@
 package com.emm.justchill.feature.home.search
 
+import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -29,6 +31,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.DpRect
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -41,11 +46,14 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val BEFORE_IT_SETTLES_MS: Long = 1_400L
+private const val KEYBOARD_DP: Int = 300
 private const val ONE_TAXI: String = "1 movimiento, gastaste S/\u00A018.00"
 private const val TWO_TAXIS: String = "2 movimientos, gastaste S/\u00A030.50"
 
@@ -280,6 +288,19 @@ class SearchScreenTest {
     }
 
     @Test
+    fun `quitting the categories stays above the keyboard`() {
+        render(
+            searchState(word.copy(categoryIds = setOf(CategoryId("car")))).copy(openSheet = SearchSheet.Categories),
+        )
+
+        val keyboardTop: Float = openKeyboardOverTheSheet()
+
+        val button: Rect = inSheet(hasContentDescription("Quitar el filtro")).fetchSemanticsNode().boundsInRoot
+        assertTrue(button.height > 0f, "the button is not drawn")
+        assertTrue(button.bottom <= keyboardTop, "the button ends at ${button.bottom}, the keyboard is at $keyboardTop")
+    }
+
+    @Test
     fun `a sheet without a filter has nothing to quit`() {
         render(searchState(word).copy(openSheet = SearchSheet.Categories))
 
@@ -369,6 +390,20 @@ class SearchScreenTest {
 
     private fun inSheet(matcher: SemanticsMatcher): SemanticsNodeInteraction =
         composeRule.onNode(matcher and hasAnyAncestor(isDialog()))
+
+    private fun openKeyboardOverTheSheet(): Float {
+        val sheetWindow: View = checkNotNull(ShadowDialog.getLatestDialog().window).decorView
+        val height: Int = (KEYBOARD_DP * composeRule.density.density).roundToInt()
+        val keyboard: WindowInsetsCompat = WindowInsetsCompat.Builder()
+            .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, height))
+            .setVisible(WindowInsetsCompat.Type.ime(), true)
+            .build()
+        composeRule.runOnUiThread {
+            val _: WindowInsetsCompat = ViewCompat.dispatchApplyWindowInsets(sheetWindow, keyboard)
+        }
+        composeRule.waitForIdle()
+        return (sheetWindow.height - height).toFloat()
+    }
 
     private fun settle() {
         composeRule.waitForIdle()
