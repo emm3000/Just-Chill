@@ -15,6 +15,8 @@ class LoadOrNullTest {
 
     @Test
     fun `a defect that is no failed read is not hidden`() = runTest {
-        assertFailsWith<IllegalStateException> { loadOrNull<String> { error("a defect") } }
+        assertFailsWith<DomainException.Unknown> {
+            loadOrNull<String> { throw DomainException.Unknown(IllegalStateException("a defect")) }
+        }
     }
 }
