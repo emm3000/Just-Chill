@@ -23,6 +23,7 @@ import com.emm.justchill.core.database.transaction.asExternalModel
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
@@ -33,8 +34,16 @@ class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val cl
         ledger.onIo { transactionWithResult { readLive() } }
     }
 
-    override suspend fun restore(snapshot: LocalSnapshot): ImportStats = safeDbWrite {
-        ledger.onIo { replaceWith(snapshot, clock.nowMillis()) }
+    override suspend fun restore(snapshot: LocalSnapshot): RestoredLedger = safeDbWrite {
+        ledger.onIo { transactionWithResult { replaceWith(snapshot, clock.nowMillis()) } }
+    }
+
+    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? = safeDbWrite {
+        ledger.onIo {
+            transactionWithResult {
+                if (readLive() == replacing) replaceWith(snapshot, clock.nowMillis()) else null
+            }
+        }
     }
 
     override suspend fun latestLocalChangeAt(): Long? = safeDbRead {
@@ -58,34 +67,30 @@ private fun JustChillDatabase.readLive(): LocalSnapshot = LocalSnapshot(
     monthlyLimits = monthly_limitsQueries.all().executeAsList().asExternalModel(),
 )
 
-private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): ImportStats {
-    var restoredTemplates: Int = 0
-    var restoredLoanPayments: Int = 0
-    transaction {
-        transactionsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
-        if (snapshot.recurringMovements != null) {
-            recurring_movementsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
-        }
-        snapshot.loanDirections.forEach { direction: LoanDirection ->
-            loan_paymentsQueries.softDeleteLiveInDirection(now, now, direction.name)
-            loansQueries.softDeleteLiveInDirection(now, now, direction.name)
-        }
-        if (snapshot.monthlyLimits != null) {
-            monthly_limitsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
-        }
-        categoriesQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
-        accountsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
-
-        snapshot.accounts.forEach { account -> restore(account, now) }
-        snapshot.categories.forEach { category -> restore(category, now) }
-        snapshot.transactions.forEach { transaction -> restore(transaction, now) }
-        restoredTemplates = snapshot.recurringMovements?.count { template -> restore(template, now) } ?: 0
-        snapshot.loans.forEach { loan -> restore(loan, now) }
-        restoredLoanPayments = snapshot.loanPayments.count { payment -> restore(payment, now) }
-        snapshot.monthlyLimits?.forEach { limit -> monthly_limitsQueries.save(limit, now) }
+private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): RestoredLedger {
+    transactionsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
+    if (snapshot.recurringMovements != null) {
+        recurring_movementsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
     }
+    snapshot.loanDirections.forEach { direction: LoanDirection ->
+        loan_paymentsQueries.softDeleteLiveInDirection(now, now, direction.name)
+        loansQueries.softDeleteLiveInDirection(now, now, direction.name)
+    }
+    if (snapshot.monthlyLimits != null) {
+        monthly_limitsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
+    }
+    categoriesQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
+    accountsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
 
-    return ImportStats(
+    snapshot.accounts.forEach { account -> restore(account, now) }
+    snapshot.categories.forEach { category -> restore(category, now) }
+    snapshot.transactions.forEach { transaction -> restore(transaction, now) }
+    val restoredTemplates: Int = snapshot.recurringMovements?.count { template -> restore(template, now) } ?: 0
+    snapshot.loans.forEach { loan -> restore(loan, now) }
+    val restoredLoanPayments: Int = snapshot.loanPayments.count { payment -> restore(payment, now) }
+    snapshot.monthlyLimits?.forEach { limit -> monthly_limitsQueries.save(limit, now) }
+
+    val stats = ImportStats(
         accounts = snapshot.accounts.size,
         categories = snapshot.categories.size,
         transactions = snapshot.transactions.size,
@@ -94,4 +99,5 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): I
         loanPayments = restoredLoanPayments,
         monthlyLimits = snapshot.monthlyLimits?.size ?: 0,
     )
+    return RestoredLedger(stats, stampedAt = now)
 }

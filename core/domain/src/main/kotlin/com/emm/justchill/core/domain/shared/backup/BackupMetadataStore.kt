@@ -2,9 +2,9 @@ package com.emm.justchill.core.domain.shared.backup
 
 interface BackupMetadataStore {
 
-    fun lastSuccessfulBackupAt(userId: String): Long?
+    fun mark(userId: String): BackupMark?
 
-    fun setLastSuccessfulBackupAt(userId: String, epochMillis: Long)
+    fun setMark(userId: String, mark: BackupMark)
 
     fun failureState(userId: String): BackupFailureState
 

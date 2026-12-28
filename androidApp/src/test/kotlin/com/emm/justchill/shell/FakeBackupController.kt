@@ -3,6 +3,7 @@ package com.emm.justchill.shell
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,11 +16,11 @@ internal class FakeBackupController : BackupController {
     override val events: Flow<BackupEvent> = emptyFlow()
 
     override val health: MutableStateFlow<BackupHealth> = MutableStateFlow(
-        BackupHealth.None.copy(lastSuccessfulBackupAt = 1_000L, canUploadToDestination = true),
+        BackupHealth.None.copy(mark = BackupMark.uploadedAt(1_000L), canUploadToDestination = true),
     )
 
     fun finishABackup() {
-        health.value = health.value.copy(lastSuccessfulBackupAt = 2_000L)
+        health.value = health.value.copy(mark = BackupMark.uploadedAt(2_000L))
     }
 
     fun forgetTheSession() {

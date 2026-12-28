@@ -11,6 +11,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupStaleness
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
@@ -22,6 +23,7 @@ import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.touchedLedgerCheck
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -146,7 +148,7 @@ class ProfileViewModelBackupRowTest {
 
     @Test
     fun `a stored account is never asked to sign in while its backup row resolves`() = runTest(testDispatcher) {
-        healthFlow.value = health(lastSuccessfulBackupAt = null, consecutiveFailures = 0, lastFailureReason = null)
+        healthFlow.value = health(snapshotTakenAt = null, consecutiveFailures = 0, lastFailureReason = null)
         val vm: ProfileViewModel = buildViewModel(isCloudBackupAvailable = true)
         val titles: MutableList<String> = mutableListOf()
         val recordedTitles: Flow<String> = vm.state.map { it.backupText.title }.distinctUntilChanged()
@@ -190,7 +192,7 @@ class ProfileViewModelBackupRowTest {
 
     @Test
     fun `a fresh snapshot with no failures is UpToDate, carrying the day count`() = runTest(testDispatcher) {
-        coEvery { getBackupStaleness(LAST_BACKUP_AT) } returns
+        coEvery { getBackupStaleness(BackupMark.uploadedAt(LAST_BACKUP_AT)) } returns
             BackupStaleness(daysSinceLastBackup = 0, isStale = false)
         val vm: ProfileViewModel = buildViewModel()
 
@@ -203,7 +205,7 @@ class ProfileViewModelBackupRowTest {
 
     @Test
     fun `the staleness answer is what turns an old snapshot into a warning`() = runTest(testDispatcher) {
-        coEvery { getBackupStaleness(LAST_BACKUP_AT) } returns
+        coEvery { getBackupStaleness(BackupMark.uploadedAt(LAST_BACKUP_AT)) } returns
             BackupStaleness(daysSinceLastBackup = 7, isStale = true)
         val vm: ProfileViewModel = buildViewModel()
 
@@ -216,7 +218,7 @@ class ProfileViewModelBackupRowTest {
 
     @Test
     fun `an old snapshot the use case does not call stale stays UpToDate`() = runTest(testDispatcher) {
-        coEvery { getBackupStaleness(LAST_BACKUP_AT) } returns
+        coEvery { getBackupStaleness(BackupMark.uploadedAt(LAST_BACKUP_AT)) } returns
             BackupStaleness(daysSinceLastBackup = 7, isStale = false)
         val vm: ProfileViewModel = buildViewModel()
 
@@ -278,7 +280,7 @@ class ProfileViewModelBackupRowTest {
 
     @Test
     fun `a failure does not hide a snapshot taken today`() = runTest(testDispatcher) {
-        coEvery { getBackupStaleness(LAST_BACKUP_AT) } returns
+        coEvery { getBackupStaleness(BackupMark.uploadedAt(LAST_BACKUP_AT)) } returns
             BackupStaleness(daysSinceLastBackup = 0, isStale = false)
         val vm: ProfileViewModel = buildViewModel()
 
@@ -303,7 +305,7 @@ class ProfileViewModelBackupRowTest {
 
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
         healthFlow.value = health(
-            lastSuccessfulBackupAt = null,
+            snapshotTakenAt = null,
             consecutiveFailures = 1,
             lastFailureReason = BackupFailureReason.Network,
         )
@@ -364,7 +366,7 @@ class ProfileViewModelBackupRowTest {
 
     @Test
     fun `a stale snapshot under a failure streak escalates and names the action`() = runTest(testDispatcher) {
-        coEvery { getBackupStaleness(LAST_BACKUP_AT) } returns
+        coEvery { getBackupStaleness(BackupMark.uploadedAt(LAST_BACKUP_AT)) } returns
             BackupStaleness(daysSinceLastBackup = 30, isStale = true)
         val vm: ProfileViewModel = buildViewModel()
 
@@ -390,7 +392,12 @@ class ProfileViewModelBackupRowTest {
             val vm: ProfileViewModel = buildViewModel()
 
             sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
-            healthFlow.value = BackupHealth(LAST_BACKUP_AT, 0, null, canUploadToDestination = false)
+            healthFlow.value = BackupHealth(
+                BackupMark.uploadedAt(LAST_BACKUP_AT),
+                0,
+                null,
+                canUploadToDestination = false,
+            )
             advanceUntilIdle()
 
             assertEquals(BackupRowUi.DisclosurePending, vm.state.value.backupRow)
@@ -402,7 +409,7 @@ class ProfileViewModelBackupRowTest {
         val vm: ProfileViewModel = buildViewModel()
 
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
-        healthFlow.value = BackupHealth(LAST_BACKUP_AT, 0, null, canUploadToDestination = false)
+        healthFlow.value = BackupHealth(BackupMark.uploadedAt(LAST_BACKUP_AT), 0, null, canUploadToDestination = false)
         backingUpFlow.value = true
         advanceUntilIdle()
 
@@ -426,7 +433,7 @@ class ProfileViewModelBackupRowTest {
         val vm: ProfileViewModel = buildViewModel()
 
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
-        healthFlow.value = BackupHealth(LAST_BACKUP_AT, 0, null, canUploadToDestination = false)
+        healthFlow.value = BackupHealth(BackupMark.uploadedAt(LAST_BACKUP_AT), 0, null, canUploadToDestination = false)
         advanceUntilIdle()
 
         vm.onIntent(ProfileIntent.AcknowledgeBackupDestination)
@@ -445,7 +452,7 @@ class ProfileViewModelBackupRowTest {
 
         val vm: ProfileViewModel = buildViewModel()
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
-        healthFlow.value = BackupHealth(LAST_BACKUP_AT, 0, null, canUploadToDestination = false)
+        healthFlow.value = BackupHealth(BackupMark.uploadedAt(LAST_BACKUP_AT), 0, null, canUploadToDestination = false)
         advanceUntilIdle()
 
         vm.onIntent(ProfileIntent.ExportRequested)
@@ -467,7 +474,12 @@ class ProfileViewModelBackupRowTest {
             val vm: ProfileViewModel = buildViewModel()
 
             sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
-            healthFlow.value = BackupHealth(LAST_BACKUP_AT, 0, null, canUploadToDestination = false)
+            healthFlow.value = BackupHealth(
+                BackupMark.uploadedAt(LAST_BACKUP_AT),
+                0,
+                null,
+                canUploadToDestination = false,
+            )
             advanceUntilIdle()
 
             val effects: MutableList<ProfileEffect> = mutableListOf()
@@ -490,7 +502,12 @@ class ProfileViewModelBackupRowTest {
     fun `a movement saved after the last backup turns an old row stale without any other emission`() =
         runTest(testDispatcher) {
             val lastBackupAt: Long = (fixedClock.now() - 5.days).toEpochMilliseconds()
-            val stalenessReadingTheStore = GetBackupStalenessUseCase(backupRepository, fixedClock, TimeZone.UTC)
+            val stalenessReadingTheStore = GetBackupStalenessUseCase(
+                backupRepository,
+                touchedLedgerCheck(),
+                fixedClock,
+                TimeZone.UTC,
+            )
             latestLocalChangeFlow.value = lastBackupAt
             healthFlow.value = health(lastBackupAt, consecutiveFailures = 0, lastFailureReason = null)
             val vm: ProfileViewModel = buildViewModel(getBackupStaleness = stalenessReadingTheStore)
@@ -516,7 +533,12 @@ class ProfileViewModelBackupRowTest {
                 override fun now(): Instant = clockNow
             }
             val lastBackupAt: Long = (clockNow - 3.days).toEpochMilliseconds()
-            val stalenessReadingTheClock = GetBackupStalenessUseCase(backupRepository, movingClock, TimeZone.UTC)
+            val stalenessReadingTheClock = GetBackupStalenessUseCase(
+                backupRepository,
+                touchedLedgerCheck(),
+                movingClock,
+                TimeZone.UTC,
+            )
             todayDates.value = LocalDate(2026, 8, 11)
             every { localExportHistory.daysSinceLastExport(LocalDate(2026, 8, 11)) } returns 2
             every { localExportHistory.daysSinceLastExport(LocalDate(2026, 8, 12)) } returns 3
@@ -546,7 +568,7 @@ class ProfileViewModelBackupRowTest {
     fun `a failing local-change observation still lets session and health resolve the row`() = runTest(testDispatcher) {
         every { backupRepository.observeLatestLocalChangeAt() } returns
             flow { throw DomainException.DatabaseError(RuntimeException("disk I/O error")) }
-        coEvery { getBackupStaleness(LAST_BACKUP_AT) } returns
+        coEvery { getBackupStaleness(BackupMark.uploadedAt(LAST_BACKUP_AT)) } returns
             BackupStaleness(daysSinceLastBackup = 0, isStale = false)
         healthFlow.value = health(LAST_BACKUP_AT, consecutiveFailures = 0, lastFailureReason = null)
         val vm: ProfileViewModel = buildViewModel()
@@ -571,11 +593,13 @@ class ProfileViewModelBackupRowTest {
         verify { logger.warn(any(), any()) }
     }
 
-    private fun health(
-        lastSuccessfulBackupAt: Long?,
-        consecutiveFailures: Int,
-        lastFailureReason: BackupFailureReason?,
-    ) = BackupHealth(lastSuccessfulBackupAt, consecutiveFailures, lastFailureReason, canUploadToDestination = true)
+    private fun health(snapshotTakenAt: Long?, consecutiveFailures: Int, lastFailureReason: BackupFailureReason?) =
+        BackupHealth(
+            snapshotTakenAt?.let(BackupMark::uploadedAt),
+            consecutiveFailures,
+            lastFailureReason,
+            canUploadToDestination = true,
+        )
 
     private companion object {
         const val LAST_BACKUP_AT: Long = 1_785_856_445_000L

@@ -8,6 +8,7 @@ import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
@@ -17,6 +18,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.touchedLedgerCheck
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -82,7 +84,7 @@ class BackupOrchestratorHealthTest {
         every { getSessionStatus.invoke() } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
         coEvery { pruner.prune() } returns BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
-        every { metadata.lastSuccessfulBackupAt(any()) } returns null
+        every { metadata.mark(any()) } returns null
         every { metadata.failureState(any()) } answers { failures[firstArg()] ?: BackupFailureState.None }
         every { metadata.recordFailure(any(), any()) } answers {
             val userId = firstArg<String>()
@@ -98,6 +100,7 @@ class BackupOrchestratorHealthTest {
 
     private fun orchestratorOn(scope: CoroutineScope): BackupOrchestrator = BackupOrchestrator(
         backupRepository = backupRepository,
+        isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
         pruner = pruner,
         metadata = metadata,
@@ -137,7 +140,7 @@ class BackupOrchestratorHealthTest {
     @Test
     fun `signing in publishes the streak this account already had on disk`() = runTest(testDispatcher) {
         val lastSuccess = Instant.parse("2026-08-10T12:00:00Z").toEpochMilliseconds()
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns lastSuccess
+        every { metadata.mark(USER_ID) } returns BackupMark.uploadedAt(lastSuccess)
         failures[USER_ID] = BackupFailureState(2, BackupFailureReason.Network)
 
         val orchestrator = buildOrchestrator()
@@ -148,6 +151,21 @@ class BackupOrchestratorHealthTest {
         authenticate()
 
         assertEquals(health(lastSuccess, 2, BackupFailureReason.Network), orchestrator.health.value)
+    }
+
+    @Test
+    fun `a snapshot brought back keeps the streak of failed uploads`() = runTest(testDispatcher) {
+        failures[USER_ID] = BackupFailureState(2, BackupFailureReason.Network)
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+        val mark: BackupMark = BackupMark.uploadedAt(CHANGED_AT)
+        every { metadata.mark(USER_ID) } returns mark
+
+        orchestrator.record(USER_ID, mark)
+
+        assertEquals(health(CHANGED_AT, 2, BackupFailureReason.Network), orchestrator.health.value)
+        assertEquals(BackupFailureState(2, BackupFailureReason.Network), failures[USER_ID])
     }
 
     @Test
@@ -194,9 +212,9 @@ class BackupOrchestratorHealthTest {
         coEvery { uploader.upload(any(), any(), any()) } throws
             DomainException.NetworkUnavailable(RuntimeException("no net"))
         failures[USER_ID] = BackupFailureState(4, BackupFailureReason.Serialization)
-        val recorded = mutableListOf<Long>()
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } answers { recorded.lastOrNull() }
-        every { metadata.setLastSuccessfulBackupAt(USER_ID, any()) } answers { recorded += secondArg<Long>() }
+        val recorded: MutableList<BackupMark> = mutableListOf()
+        every { metadata.mark(USER_ID) } answers { recorded.lastOrNull() }
+        every { metadata.setMark(USER_ID, any()) } answers { recorded += secondArg<BackupMark>() }
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -317,7 +335,7 @@ class BackupOrchestratorHealthTest {
 
         lateinit var orchestrator: BackupOrchestrator
         var signedOutMidPublish = false
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } answers {
+        every { metadata.mark(USER_ID) } answers {
             if (failures.containsKey(USER_ID) && !signedOutMidPublish) {
                 signedOutMidPublish = true
                 sessionFlow.value = SessionStatus.NotAuthenticated
@@ -327,7 +345,7 @@ class BackupOrchestratorHealthTest {
                     }
                 }
             }
-            LAST_SUCCESS
+            BackupMark.uploadedAt(LAST_SUCCESS)
         }
 
         val multithreadedScope: CoroutineScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -358,14 +376,14 @@ class BackupOrchestratorHealthTest {
     @Test
     fun `an undisclosed destination is published as such so Perfil can ask`() = runTest(testDispatcher) {
         disclosed.clear()
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns LAST_SUCCESS
+        every { metadata.mark(USER_ID) } returns BackupMark.uploadedAt(LAST_SUCCESS)
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
         assertEquals(
-            BackupHealth(LAST_SUCCESS, 0, null, canUploadToDestination = false),
+            BackupHealth(BackupMark.uploadedAt(LAST_SUCCESS), 0, null, canUploadToDestination = false),
             orchestrator.health.value,
         )
 
@@ -375,11 +393,13 @@ class BackupOrchestratorHealthTest {
         assertTrue(orchestrator.health.value.canUploadToDestination)
     }
 
-    private fun health(
-        lastSuccessfulBackupAt: Long?,
-        consecutiveFailures: Int,
-        lastFailureReason: BackupFailureReason?,
-    ) = BackupHealth(lastSuccessfulBackupAt, consecutiveFailures, lastFailureReason, canUploadToDestination = true)
+    private fun health(snapshotTakenAt: Long?, consecutiveFailures: Int, lastFailureReason: BackupFailureReason?) =
+        BackupHealth(
+            snapshotTakenAt?.let(BackupMark::uploadedAt),
+            consecutiveFailures,
+            lastFailureReason,
+            canUploadToDestination = true,
+        )
 
     private class CycleWatch {
         val started = CompletableDeferred<Unit>()

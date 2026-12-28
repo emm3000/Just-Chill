@@ -7,6 +7,6 @@ internal fun inMemorySqliteDriver(): JdbcSqliteDriver {
     return JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
 }
 
-private fun registerSqliteDriverOfThisClassLoader() {
+internal fun registerSqliteDriverOfThisClassLoader() {
     Class.forName("org.sqlite.JDBC")
 }

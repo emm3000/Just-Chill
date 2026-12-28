@@ -4,7 +4,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupRowCounts
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import io.github.jan.supabase.SupabaseClient
-import kotlin.time.Instant
 
 internal const val BACKUP_VERIFY_MAX_PAIRS: Int = 5
 
@@ -15,8 +14,8 @@ class DefaultBackupVerifier internal constructor(private val store: BackupObject
     override suspend fun verifyLatest(): BackupVerification {
         val prefix: String = storageCall(PREFIX_UNRESOLVED) { store.ownedPrefix() }
         val names: List<String> = store.wholeBucket(prefix, LIST_FAILED, LISTING_NEVER_ENDED).names
-        val snapshots: List<Snapshot> = snapshotsNewestFirst(names)
-        val inspected: List<Snapshot> = snapshots.filter { it.hasManifest }.take(BACKUP_VERIFY_MAX_PAIRS)
+        val snapshots: List<StoredSnapshot> = storedSnapshotsNewestFirst(names)
+        val inspected: List<StoredSnapshot> = snapshots.filter { it.hasManifest }.take(BACKUP_VERIFY_MAX_PAIRS)
 
         val verified: BackupVerification.Verified? =
             firstThatVerifies(prefix, inspected, newestName = snapshots.firstOrNull()?.fileName)
@@ -29,7 +28,7 @@ class DefaultBackupVerifier internal constructor(private val store: BackupObject
 
     private suspend fun firstThatVerifies(
         prefix: String,
-        snapshots: List<Snapshot>,
+        snapshots: List<StoredSnapshot>,
         newestName: String?,
     ): BackupVerification.Verified? {
         for (snapshot in snapshots) {
@@ -42,7 +41,7 @@ class DefaultBackupVerifier internal constructor(private val store: BackupObject
 
     private suspend fun verify(
         prefix: String,
-        snapshot: Snapshot,
+        snapshot: StoredSnapshot,
         isNewestPair: Boolean,
     ): BackupVerification.Verified? {
         val manifestKey: String = prefix + manifestNameFor(snapshot.fileName)
@@ -66,15 +65,6 @@ private fun decodeIfDigestMatches(manifest: BackupManifestDto, payloadBytes: Byt
     return decodeBackupPayloadOrNull(payloadBytes.decodeToString())
 }
 
-private fun snapshotsNewestFirst(names: List<String>): List<Snapshot> {
-    val flat: List<String> = names.filterNot { it.contains('/') }
-    val present: Set<String> = flat.toSet()
-    return flat
-        .mapNotNull { name -> parseBackupSnapshotTakenAt(name)?.let { name to it } }
-        .sortedByDescending { (_, takenAt) -> takenAt }
-        .map { (name, takenAt) -> Snapshot(name, takenAt, hasManifest = manifestNameFor(name) in present) }
-}
-
 private fun ExportPayloadDto.rowCounts(): BackupRowCounts = BackupRowCounts(
     accounts = accounts.size,
     categories = categories.size,
@@ -83,8 +73,6 @@ private fun ExportPayloadDto.rowCounts(): BackupRowCounts = BackupRowCounts(
     loans = loans.size,
     loanPayments = loanPayments.size,
 )
-
-private class Snapshot(val fileName: String, val takenAt: Instant, val hasManifest: Boolean)
 
 private fun unreadable(key: String): String = "$VERIFY_FAILED $key could not be downloaded."
 

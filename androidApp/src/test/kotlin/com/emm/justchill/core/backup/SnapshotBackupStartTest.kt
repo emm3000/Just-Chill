@@ -56,6 +56,7 @@ class SnapshotBackupStartTest {
         }
         val orchestrator = BackupOrchestrator(
             backupRepository = mockk(),
+            isLedgerUntouched = mockk(),
             uploader = mockk(),
             pruner = mockk(),
             metadata = mockk(),
