@@ -2,7 +2,7 @@ package com.emm.justchill.core.backup
 
 import kotlinx.serialization.Serializable
 
-const val BACKUP_SCHEMA_VERSION: Int = 4
+const val BACKUP_SCHEMA_VERSION: Int = 5
 
 @Serializable
 data class ExportPayloadDto(
@@ -15,4 +15,5 @@ data class ExportPayloadDto(
     val recurringMovements: List<RecurringMovementDto>,
     val loans: List<LoanDto>,
     val loanPayments: List<LoanPaymentDto>,
+    val monthlyLimits: List<MonthlyLimitDto>,
 )

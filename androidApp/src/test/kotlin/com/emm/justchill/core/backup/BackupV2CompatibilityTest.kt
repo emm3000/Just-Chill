@@ -93,7 +93,15 @@ class BackupV2CompatibilityTest {
         val stats = repository.importFromJson(V2_BACKUP)
 
         assertEquals(
-            ImportStats(accounts = 1, categories = 2, transactions = 3, recurring = 0, loans = 0, loanPayments = 0),
+            ImportStats(
+                accounts = 1,
+                categories = 2,
+                transactions = 3,
+                recurring = 0,
+                loans = 0,
+                loanPayments = 0,
+                monthlyLimits = 0,
+            ),
             stats,
         )
         assertEquals(1, db.accountsQueries.all().executeAsList().size)

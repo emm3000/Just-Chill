@@ -214,7 +214,7 @@ class DefaultBackupRepositoryTest {
 
         spied.exportToJson(exportedAt = 0L, appVersion = "1.0.0")
 
-        assertEquals(List(6) { true }, spy.readsInsideTransaction)
+        assertEquals(List(7) { true }, spy.readsInsideTransaction)
     }
 
     private class TransactionSpyDriver(private val delegate: SqlDriver) : SqlDriver by delegate {

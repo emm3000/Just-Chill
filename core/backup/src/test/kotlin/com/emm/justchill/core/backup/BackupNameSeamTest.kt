@@ -99,7 +99,8 @@ private val PAYLOAD: String = """
       "transactions": [],
       "recurringMovements": [],
       "loans": [],
-      "loanPayments": []
+      "loanPayments": [],
+      "monthlyLimits": []
     }
 """.trimIndent()
 

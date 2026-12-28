@@ -6,15 +6,18 @@ import com.emm.justchill.core.database.Categories
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.Loan_payments
 import com.emm.justchill.core.database.Loans
+import com.emm.justchill.core.database.Monthly_limits
 import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
+import com.emm.justchill.core.database.limit.MonthlyLimitLocalDataSource
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.PaymentMethod
@@ -23,10 +26,12 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -127,6 +132,15 @@ class FreshRowInstantTest {
         )
 
         val row: Loan_payments = db.loan_paymentsQueries.all().executeAsList().single()
+        assertEquals(row.createdAt, row.updatedAt)
+    }
+
+    @Test
+    fun `a new monthly limit is not born edited`() = runTest {
+        MonthlyLimitLocalDataSource(db, clockMovingOnEveryRead)
+            .replaceFromMonthOn(MonthlyLimit(YearMonth(2026, Month.DECEMBER), Money(150_000L)))
+
+        val row: Monthly_limits = db.monthly_limitsQueries.all().executeAsList().single()
         assertEquals(row.createdAt, row.updatedAt)
     }
 

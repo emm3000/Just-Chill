@@ -1,0 +1,12 @@
+-- Migration 6 → 7: add the monthly_limits table (ADR 029).
+--
+-- Additive only: nothing that already exists is read, rebuilt or dropped, so there is no data to
+-- convert and no row this migration can lose.
+
+CREATE TABLE monthly_limits (
+    month     TEXT NOT NULL PRIMARY KEY,
+    amount    INTEGER,
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL,
+    deletedAt INTEGER
+);

@@ -71,6 +71,7 @@ class BackupRoundTripTest {
                 recurring = LIVE_RECURRING,
                 loans = 0,
                 loanPayments = 0,
+                monthlyLimits = 0,
             ),
             stats,
         )

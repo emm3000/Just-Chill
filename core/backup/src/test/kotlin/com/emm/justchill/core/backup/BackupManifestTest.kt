@@ -23,7 +23,15 @@ class BackupManifestTest {
             root.keys.toList(),
         )
         assertEquals(
-            listOf("accounts", "categories", "transactions", "recurringMovements", "loans", "loanPayments"),
+            listOf(
+                "accounts",
+                "categories",
+                "transactions",
+                "recurringMovements",
+                "loans",
+                "loanPayments",
+                "monthlyLimits",
+            ),
             root.getValue("rowCounts").jsonObject.keys.toList(),
         )
     }
@@ -66,6 +74,7 @@ class BackupManifestTest {
         assertEquals(payload.recurringMovements.size, manifest.rowCounts.recurringMovements)
         assertEquals(payload.loans.size, manifest.rowCounts.loans)
         assertEquals(payload.loanPayments.size, manifest.rowCounts.loanPayments)
+        assertEquals(payload.monthlyLimits.size, manifest.rowCounts.monthlyLimits)
         assertEquals(
             BackupRowCountsDto(
                 accounts = 1,
@@ -74,6 +83,7 @@ class BackupManifestTest {
                 recurringMovements = 1,
                 loans = 1,
                 loanPayments = 2,
+                monthlyLimits = 1,
             ),
             manifest.rowCounts,
         )
@@ -240,6 +250,7 @@ private fun samplePayload() = ExportPayloadDto(
         loanPayment(id = "pay-1", amountCents = 20_000, method = "Cash"),
         loanPayment(id = "pay-2", amountCents = 10_000, method = "Transfer"),
     ),
+    monthlyLimits = listOf(MonthlyLimitDto(month = "2026-08", amountCents = 150_000)),
 )
 
 private fun loanPayment(id: String, amountCents: Long, method: String) = LoanPaymentDto(

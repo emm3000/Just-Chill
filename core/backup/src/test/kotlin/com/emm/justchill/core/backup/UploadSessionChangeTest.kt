@@ -103,12 +103,12 @@ class UploadSessionChangeTest {
 
         const val OWNER_ID = "5f1a2b3c-0000-4000-8000-000000000001"
         const val OTHER_ID = "5f1a2b3c-0000-4000-8000-000000000002"
-        const val FILE_NAME = "backup-v4-2026-08-14T03-00-00Z.json"
+        const val FILE_NAME = "backup-v5-2026-08-14T03-00-00Z.json"
         const val UPLOADED = """{"Id":"object-id","Key":"backups/object"}"""
         const val REFUSED =
             """{"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy"}"""
         const val PAYLOAD =
-            """{"schemaVersion":4,"exportedAt":1755000000000,"appVersion":"v2.4.0","accounts":[],"categories":[],""" +
-                """"transactions":[],"recurringMovements":[],"loans":[],"loanPayments":[]}"""
+            """{"schemaVersion":5,"exportedAt":1755000000000,"appVersion":"v2.4.0","accounts":[],"categories":[],""" +
+                """"transactions":[],"recurringMovements":[],"loans":[],"loanPayments":[],"monthlyLimits":[]}"""
     }
 }
