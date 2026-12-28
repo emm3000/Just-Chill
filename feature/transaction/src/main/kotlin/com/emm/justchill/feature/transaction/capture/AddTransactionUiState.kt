@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryOrder
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.category.SelectableCategory
@@ -25,6 +26,7 @@ data class AddTransactionUiState(
     val catalog: PadCatalog = PadCatalog.Loading,
     val attempt: SaveAttempt = SaveAttempt.None,
     val attemptCount: Int = 0,
+    val movementId: TransactionId? = null,
     val isPreselectConsumed: Boolean = false,
     val openSheet: AddTransactionSheet? = null,
 ) : UiState {

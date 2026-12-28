@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.domain.category.CategoryOrder
+import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.transaction.TransactionType
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -117,6 +119,41 @@ class PadChipsTest {
         window.show()
 
         prompt("No se guardó. Toca la categoría otra vez").assert(isLiveRegion)
+    }
+
+    @Test
+    fun `the same refusal is read again on the next tap`() {
+        window.state = padWith("Comida", typed = "")
+            .copy(attempt = SaveAttempt.Refused(MissingField.Amount), attemptCount = 1)
+        window.show()
+        prompt("¿Cuánto fue?").assertExists()
+
+        window.state = window.state.copy(attemptCount = 2)
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(100)
+        prompt("¿Cuánto fue?").assertDoesNotExist()
+
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
+        prompt("¿Cuánto fue?").assertExists()
+    }
+
+    @Test
+    fun `the chips change with the type`() {
+        val spends: AddTransactionUiState = padWith("Comida")
+        val salaries: CategoryOrder = CategoryOrder(listOf(salary), lastSavedFirst = emptyList())
+        val loaded: PadCatalog.Loaded = assertIs<PadCatalog.Loaded>(spends.catalog)
+        window.state = spends.copy(
+            catalog = loaded.copy(categoryOrders = loaded.categoryOrders + (CategoryType.Income to salaries)),
+        )
+        window.show()
+        window.label("Comida").assertIsDisplayed()
+
+        window.state = window.state.copy(transactionType = TransactionType.Income)
+        composeRule.waitForIdle()
+
+        window.label("Sueldo").assertIsDisplayed()
+        window.label("Comida").assertDoesNotExist()
     }
 
     @Test

@@ -235,12 +235,12 @@ class TransactionDateEndToEndTest {
     private fun addViewModel(): AddTransactionViewModel = AddTransactionViewModel(
         createTransaction = CreateTransactionUseCase(
             transactionRepository = transactionRepository,
-            uniqueIdProvider = object : UniqueIdProvider {
-                override val id: String get() = "tx-1"
-            },
             clock = clock,
             zone = lima,
         ),
+        uniqueIdProvider = object : UniqueIdProvider {
+            override val id: String get() = "tx-1"
+        },
         getCategoryOrder = GetCategoryOrderUseCase(
             DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined))),
             lima,

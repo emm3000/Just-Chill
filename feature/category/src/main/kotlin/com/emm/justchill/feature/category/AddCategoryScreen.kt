@@ -64,6 +64,7 @@ private val typeOptions: List<SegmentOption<CategoryType>> = listOf(
 fun AddCategoryScreen(
     onBack: () -> Unit,
     snackbarHostState: SnackbarHostState,
+    isTypeFixed: Boolean = false,
     onCategorySave: (Category) -> Unit = {},
     vm: AddCategoryViewModel = koinViewModel(),
 ) {
@@ -91,6 +92,7 @@ fun AddCategoryScreen(
 
     AddCategoryContent(
         state = state,
+        isTypeFixed = isTypeFixed,
         onIntent = vm::onIntent,
         onBack = dismissAndBack,
     )
@@ -100,6 +102,7 @@ fun AddCategoryScreen(
 internal fun AddCategoryContent(
     state: AddCategoryUiState,
     onIntent: (AddCategoryIntent) -> Unit,
+    isTypeFixed: Boolean = false,
     onBack: () -> Unit = {},
 ) {
     val colors: EmmColors = LocalEmmColors.current
@@ -157,14 +160,16 @@ internal fun AddCategoryContent(
                 )
             }
 
-            PropertySwitchRow(
-                icon = Icons.Outlined.SwapVert,
-                label = "Tipo",
-                options = typeOptions,
-                selected = state.categoryType,
-                onSelect = { onIntent(AddCategoryIntent.OnCategoryTypeChange(it)) },
-                column = spacing.s0,
-            )
+            if (!isTypeFixed) {
+                PropertySwitchRow(
+                    icon = Icons.Outlined.SwapVert,
+                    label = "Tipo",
+                    options = typeOptions,
+                    selected = state.categoryType,
+                    onSelect = { onIntent(AddCategoryIntent.OnCategoryTypeChange(it)) },
+                    column = spacing.s0,
+                )
+            }
 
             Section(title = "Ícono") {
                 IconGrid(

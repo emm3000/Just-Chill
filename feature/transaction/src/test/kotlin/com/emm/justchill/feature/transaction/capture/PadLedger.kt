@@ -7,7 +7,6 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
-import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.testing.FakeTodayFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +32,7 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
     var lastUsedAccountId: AccountId? = null
     val savedState: SavedStateHandle = SavedStateHandle()
 
+    private val ids: PadIds = PadIds()
     private val zone: TimeZone = TimeZone.UTC
     private val days: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))
     private var now: LocalDateTime = LocalDateTime(2026, Month.AUGUST, 31, 14, 30)
@@ -48,12 +48,10 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
     fun openPad(savedState: SavedStateHandle = this.savedState): AddTransactionViewModel = AddTransactionViewModel(
         createTransaction = CreateTransactionUseCase(
             transactionRepository = transactions,
-            uniqueIdProvider = object : UniqueIdProvider {
-                override val id: String = "tx-1"
-            },
             clock = clock,
             zone = zone,
         ),
+        uniqueIdProvider = ids,
         getCategoryOrder = GetCategoryOrderUseCase(categories, zone),
         transactionStatsRepository = PadStats(lastUsedAccountId),
         accountRepository = PadAccounts(accounts),

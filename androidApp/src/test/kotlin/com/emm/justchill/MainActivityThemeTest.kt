@@ -193,7 +193,7 @@ class MainActivityThemeTest {
 
     private fun assertTypedIsThere() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("0.12", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("S/\u00A012").assertIsDisplayed()
     }
 
     private fun turnThePhoneDark(scenario: ActivityScenario<MainActivity>) {

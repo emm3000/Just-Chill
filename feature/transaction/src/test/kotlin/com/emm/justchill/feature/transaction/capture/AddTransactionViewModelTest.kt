@@ -3,6 +3,7 @@ package com.emm.justchill.feature.transaction.capture
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -176,7 +177,12 @@ class AddTransactionViewModelTest {
         pad.tap(salary)
         advanceUntilIdle()
 
-        assertEquals(typed.copy(attempt = SaveAttempt.Failed, attemptCount = 1), pad.state.value)
+        val expected: AddTransactionUiState = typed.copy(
+            attempt = SaveAttempt.Failed,
+            attemptCount = 1,
+            movementId = TransactionId("movement-1"),
+        )
+        assertEquals(expected, pad.state.value)
         assertEquals(PadPrompt.SaveFailed, pad.state.value.prompt)
     }
 
@@ -407,6 +413,45 @@ class AddTransactionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(pad.state.value, reopened.state.value)
+    }
+
+    @Test
+    fun `a tap repeated after dying during the write leaves one movement`() = padTest { pad ->
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.transactions.gate = gate
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        reopened.tap(transport)
+        advanceUntilIdle()
+
+        assertEquals(2, ledger.transactions.written.size)
+        assertEquals(transport.categoryId, ledger.transactions.rows.values.single().categoryId)
+    }
+
+    @Test
+    fun `an amount typed after dying during the write is another movement`() = padTest { pad ->
+        pad.press("18")
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.transactions.gate = gate
+        pad.tap(food)
+        advanceUntilIdle()
+        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        reopened.press("5")
+        reopened.tap(food)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(Money(1_800L), Money(18_500L)),
+            ledger.transactions.rows.values.map(TransactionInsert::amount),
+        )
     }
 
     @Test

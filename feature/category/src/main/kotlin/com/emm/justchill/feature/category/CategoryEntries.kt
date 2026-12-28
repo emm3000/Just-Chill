@@ -44,6 +44,7 @@ fun EntryProviderScope<NavKey>.categoryEntries(bindings: NavHostBindings) {
         AddCategoryScreen(
             onBack = { nav.pop() },
             snackbarHostState = bindings.snackbarHostState,
+            isTypeFixed = key.propagateToTransaction,
             onCategorySave = { created ->
                 if (key.propagateToTransaction) {
                     nav.popToCapture()?.let { capture ->

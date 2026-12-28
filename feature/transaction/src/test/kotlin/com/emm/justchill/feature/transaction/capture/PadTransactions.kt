@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flowOf
 internal class PadTransactions : TransactionRepository by FakeTransactionRepository(flowOf(emptyList())) {
 
     val written: MutableList<TransactionInsert> = mutableListOf()
+    val rows: MutableMap<TransactionId, TransactionInsert> = mutableMapOf()
     var refusals: Int = 0
     var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
@@ -21,5 +22,6 @@ internal class PadTransactions : TransactionRepository by FakeTransactionReposit
             throw DomainException.Busy("locked")
         }
         written += transactionInsert
+        rows[transactionId] = transactionInsert
     }
 }

@@ -8,9 +8,9 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
-import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
+import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
 import kotlinx.coroutines.flow.first
@@ -33,19 +33,16 @@ private const val START: String = "2026-12-01"
 private const val END: String = "2027-01-01"
 
 @RunWith(RobolectricTestRunner::class)
-class DeleteRightAfterSavingTest {
+class SavedMovementIdTest {
 
     private val ledger: StoredLedger = StoredLedger()
 
     private val noonOfThe27th: Clock = object : Clock {
         override fun now(): Instant = Instant.parse("2026-12-27T12:00:00Z")
     }
-    private val generatedId: UniqueIdProvider = object : UniqueIdProvider {
-        override val id: String = "coffee"
-    }
 
     private val createTransaction: CreateTransactionUseCase =
-        CreateTransactionUseCase(ledger.transactions, generatedId, noonOfThe27th, TimeZone.UTC)
+        CreateTransactionUseCase(ledger.transactions, noonOfThe27th, TimeZone.UTC)
     private val deleteTransaction: DeleteTransactionUseCase = DeleteTransactionUseCase(ledger.transactions)
 
     private val cash: AccountUpsert = AccountUpsert(AccountId("cash"), "Efectivo")
@@ -73,12 +70,22 @@ class DeleteRightAfterSavingTest {
     }
 
     @Test
-    fun `deleting the id a save returned leaves every read of the ledger as it was`() = runTest {
+    fun `saving again under the same id leaves one movement`() = runTest {
+        createTransaction(TransactionId("coffee"), coffee)
+
+        createTransaction(TransactionId("coffee"), coffee)
+
+        val stored: List<Transaction> = ledger.transactions.allInRange(START, END).first()
+        assertEquals(1, stored.count { it.transactionId == TransactionId("coffee") })
+    }
+
+    @Test
+    fun `deleting the id a movement was saved under leaves every read of the ledger as it was`() = runTest {
         val before: Map<String, Any?> = readTheLedger()
 
-        val savedId: TransactionId = createTransaction(coffee)
+        createTransaction(TransactionId("coffee"), coffee)
         val saved: Map<String, Any?> = readTheLedger()
-        deleteTransaction(savedId)
+        deleteTransaction(TransactionId("coffee"))
 
         before.forEach { (read: String, value: Any?) -> assertNotEquals(value, saved[read], read) }
         assertEquals(before, readTheLedger())
