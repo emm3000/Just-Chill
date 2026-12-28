@@ -12,6 +12,7 @@ import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.security.KeyStoreException
+import java.security.UnrecoverableKeyException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.crypto.AEADBadTagException
@@ -320,6 +321,18 @@ class KeystoreSessionManagerTest {
         repeat(2) { assertFailsWith<NoSessionFoundException> { manager.loadSession() } }
 
         assertEquals(1, diagnostics.reports.size)
+    }
+
+    @Test
+    fun `a session kept for another reason is reported again`() = runTest {
+        manager.saveSession(session)
+
+        listOf(KeyStoreException("provider unavailable"), UnrecoverableKeyException("corrupt")).forEach { reason ->
+            cipher.failure = reason
+            assertFailsWith<NoSessionFoundException> { manager.loadSession() }
+        }
+
+        assertEquals(2, diagnostics.reports.size)
     }
 
     @Test
