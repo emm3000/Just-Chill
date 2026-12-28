@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.os.Looper
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -30,11 +31,11 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.shortcuts.ShortcutRelayActivity
+import com.emm.justchill.shell.HeldAnswer
 import com.emm.justchill.shell.HeldTransactionRepository
 import com.emm.justchill.shell.tab
 import com.emm.justchill.shell.tapOnceDrawn
 import com.emm.justchill.shell.waitUntilDrawn
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -51,13 +52,13 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class ShortcutLaunchTest {
 
-    private var write: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+    private var writeAnswer: HeldAnswer = HeldAnswer().apply { release() }
 
     @get:Rule(order = 0)
     val graph = InstalledGraphRule(
         overrides = module {
             factory<TransactionRepository> {
-                HeldTransactionRepository(stored = DefaultTransactionRepository(get()), release = write)
+                HeldTransactionRepository(stored = DefaultTransactionRepository(get()), answer = writeAnswer)
             }
         },
     )
@@ -220,13 +221,14 @@ class ShortcutLaunchTest {
     @Test
     fun `Ingreso pressed while a spend is being written opens an empty pad once it is saved`() {
         createWhatThePadNeeds()
-        write = CompletableDeferred()
+        writeAnswer = HeldAnswer()
         launchFrom(installedShortcut("spend")) { app ->
             typeFive()
             composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
 
+            awaitTheWrite()
             app.tap(installedShortcut("income"))
-            write.complete(Unit)
+            writeAnswer.release()
             composeRule.waitUntil {
                 composeRule.onAllNodes(hasContentDescription(FIVE_SOLES)).fetchSemanticsNodes().isEmpty()
             }
@@ -235,6 +237,56 @@ class ShortcutLaunchTest {
             composeRule.onNodeWithContentDescription("Cerrar").performClick()
             composeRule.waitUntilDrawn(hasText(SAVED_FIVE))
             composeRule.onNodeWithText("Deshacer").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `Ingreso stays on the pad when the spend is saved before the pad reads the request`() {
+        createWhatThePadNeeds()
+        writeAnswer = HeldAnswer()
+        launchFrom(installedShortcut("spend")) { app ->
+            typeFive()
+            composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
+            awaitTheWrite()
+            composeRule.mainClock.autoAdvance = false
+
+            app.tap(installedShortcut("income"))
+            composeRule.mainClock.advanceTimeByFrame()
+            writeAnswer.release()
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.mainClock.autoAdvance = true
+            composeRule.waitForIdle()
+
+            typeOf("Ingreso").assertIsSelected()
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `a shortcut that opened no pad leaves the next one on Gasto`() {
+        launchFromTheIcon { app ->
+            app.pause()
+            app.newIntent(relayed(installedShortcut("income")))
+            composeRule.waitForIdle()
+            app.resume()
+
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+
+            typeOf("Gasto").assertIsSelected()
+        }
+    }
+
+    @Test
+    fun `a shortcut that opened no pad on a cold start leaves the next one on Gasto`() {
+        val income: Intent = relayed(installedShortcut("income"))
+        Robolectric.buildActivity(MainActivity::class.java, income).use { app ->
+            app.create().start().postCreate(null).visible()
+            composeRule.waitForIdle()
+            app.resume()
+
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+
+            typeOf("Gasto").assertIsSelected()
         }
     }
 
@@ -380,6 +432,13 @@ class ShortcutLaunchTest {
         graph.host.get<CategoryRepository>().create(
             CategoryUpsert(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend),
         )
+    }
+
+    private fun awaitTheWrite() {
+        composeRule.waitUntil {
+            shadowOf(Looper.getMainLooper()).idle()
+            writeAnswer.isAwaited
+        }
     }
 
     private fun typeFive() {

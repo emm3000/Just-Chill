@@ -40,6 +40,6 @@ private fun openPad(
     padType: ResultSlot<TransactionType>,
 ) {
     val openPad: AddTransactionRoute? = tabStacks.currentStack.filterIsInstance<AddTransactionRoute>().lastOrNull()
-    route.preselectedType?.let(padType::post)
     if (openPad == null) nav.push(route) else nav.pushToTop(openPad)
+    if (tabStacks.currentRoute is AddTransactionRoute) route.preselectedType?.let(padType::post)
 }
