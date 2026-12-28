@@ -21,9 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import com.emm.justchill.core.ui.atoms.ChevronTrailing
 import com.emm.justchill.core.ui.atoms.Hairline
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -36,26 +34,18 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 internal fun ProfileRow(
     icon: ImageVector,
     label: String,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
     meta: String = "",
-    isNavigable: Boolean = false,
     enabled: Boolean = true,
-    busy: Boolean = false,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val active: Boolean = enabled || busy
-    val target: Modifier = if (onClick != null) {
-        pressableRow(onClick = onClick, enabled = enabled)
-    } else {
-        Modifier.semantics(mergeDescendants = true) {}
-    }
 
     Hairline(insetStart = spacing.s4, insetEnd = spacing.s4)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(target)
+            .then(pressableRow(onClick = onClick, enabled = enabled))
             .heightIn(min = spacing.s12)
             .padding(horizontal = spacing.s4, vertical = spacing.s3),
         verticalAlignment = Alignment.CenterVertically,
@@ -67,13 +57,12 @@ internal fun ProfileRow(
             tint = colors.textSecondary,
             modifier = Modifier.size(spacing.s5),
         )
-        RowText(label = label, meta = meta, active = active, modifier = Modifier.weight(1f))
-        if (isNavigable) ChevronTrailing()
+        RowText(label = label, meta = meta, enabled = enabled, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun RowText(label: String, meta: String, active: Boolean, modifier: Modifier = Modifier) {
+private fun RowText(label: String, meta: String, enabled: Boolean, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
 
@@ -81,7 +70,7 @@ private fun RowText(label: String, meta: String, active: Boolean, modifier: Modi
         Text(
             text = label,
             style = type.bodyL,
-            color = if (active) colors.textPrimary else colors.textSecondary,
+            color = if (enabled) colors.textPrimary else colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

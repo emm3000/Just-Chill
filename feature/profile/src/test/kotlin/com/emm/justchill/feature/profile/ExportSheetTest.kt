@@ -124,7 +124,6 @@ class ExportSheetTest {
                     op = ProfileOp.None,
                     csvFailure = failure,
                     actions = ExportActions(
-                        onOpen = {},
                         onBackup = {},
                         onCsv = {},
                         onCsvFailureShow = { failure = failure?.copy(isShown = true) },

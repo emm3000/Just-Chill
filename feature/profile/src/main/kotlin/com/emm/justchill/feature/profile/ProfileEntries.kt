@@ -1,19 +1,16 @@
 package com.emm.justchill.feature.profile
 
-import android.content.ClipData
-import android.os.Build
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.Clipboard
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.ui.atoms.EmmDialog
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
@@ -25,37 +22,44 @@ import com.emm.justchill.core.ui.navigation.ResultSlot
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.profile.privacy.FULL_POLICY_URL
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyScreen
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import com.emm.justchill.feature.profile.privacy.opens
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val NO_BROWSER: String = "No encontramos un navegador en tu teléfono."
 
 fun EntryProviderScope<NavKey>.profileEntries(
     bindings: NavHostBindings,
     appVersion: String,
-    commitHash: String,
     onCategoriesClick: (AppNavigator) -> Unit,
+    onAccountsClick: (AppNavigator) -> Unit,
     onLoansClick: (AppNavigator) -> Unit,
-    onAboutClick: (AppNavigator) -> Unit,
     onSignInClick: (AppNavigator) -> Unit,
 ) {
     entry<ProfileRoute> {
         ProfileEntry(
             bindings = bindings,
             appVersion = appVersion,
-            commitHash = commitHash,
             onCategoriesClick = onCategoriesClick,
+            onAccountsClick = onAccountsClick,
             onLoansClick = onLoansClick,
-            onAboutClick = onAboutClick,
             onSignInClick = onSignInClick,
         )
     }
 
     entry<PrivacyPolicyRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
+        val backupAvailability: BackupAvailability = koinInject()
+        val uriHandler: UriHandler = LocalUriHandler.current
         PrivacyPolicyScreen(
+            isCloudBackupAvailable = backupAvailability.isAvailable,
             onBack = { nav.pop() },
+            onFullPolicyClick = {
+                if (!uriHandler.opens(FULL_POLICY_URL)) bindings.showMessage(NO_BROWSER, EmmSnackbarTone.Error)
+            },
         )
     }
 }
@@ -64,17 +68,14 @@ fun EntryProviderScope<NavKey>.profileEntries(
 private fun ProfileEntry(
     bindings: NavHostBindings,
     appVersion: String,
-    commitHash: String,
     onCategoriesClick: (AppNavigator) -> Unit,
+    onAccountsClick: (AppNavigator) -> Unit,
     onLoansClick: (AppNavigator) -> Unit,
-    onAboutClick: (AppNavigator) -> Unit,
     onSignInClick: (AppNavigator) -> Unit,
 ) {
     val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
     val vm: ProfileViewModel = koinViewModel()
     val profileState by vm.state.collectAsStateWithLifecycle()
-    val clipboard: Clipboard = LocalClipboard.current
-    val clipboardScope: CoroutineScope = rememberCoroutineScope()
 
     DisposableEffect(vm) {
         vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
@@ -119,10 +120,9 @@ private fun ProfileEntry(
     ProfileScreen(
         state = profileState,
         appVersion = appVersion,
-        commitHash = commitHash,
         onCategoriesClick = { onCategoriesClick(nav) },
+        onAccountsClick = { onAccountsClick(nav) },
         onLoansClick = { onLoansClick(nav) },
-        onAboutClick = { onAboutClick(nav) },
         onExportClick = { vm.onIntent(ProfileIntent.ExportClicked) },
         onBackupExportClick = {
             vm.onIntent(ProfileIntent.DialogDismissed)
@@ -140,16 +140,15 @@ private fun ProfileEntry(
             if (bindings.platform.supportsPrivacyPolicy) nav.push(PrivacyPolicyRoute)
         },
         onSignInClick = { onSignInClick(nav) },
+        onIdentityClick = { vm.onIntent(ProfileIntent.IdentityClicked) },
         onSignOutClick = { vm.onIntent(ProfileIntent.SignOut) },
         onDeleteAccountClick = { vm.onIntent(ProfileIntent.DeleteAccountClicked) },
         onDeleteAccountConfirm = { vm.onIntent(ProfileIntent.DeleteAccountConfirmed) },
+        onBackupClick = { vm.onIntent(ProfileIntent.BackupClicked) },
         onBackUpNowClick = { vm.onIntent(ProfileIntent.BackUpNow) },
         onVerifyBackupClick = { vm.onIntent(ProfileIntent.VerifyBackup) },
         onAcknowledgeBackupDestinationClick = {
             vm.onIntent(ProfileIntent.AcknowledgeBackupDestination)
-        },
-        onCopyCommitHashClick = {
-            clipboardScope.launch { copyCommitHash(clipboard, commitHash, bindings) }
         },
         reselections = bindings.tabStacks.reselections,
     )
@@ -182,15 +181,6 @@ private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
     ProfileMessage.BackupDone,
     is ProfileMessage.BackupVerified,
     -> EmmSnackbarTone.Success
-}
-
-private const val COMMIT_HASH_CLIP_LABEL = "Commit hash"
-
-private suspend fun copyCommitHash(clipboard: Clipboard, commitHash: String, bindings: NavHostBindings) {
-    clipboard.setClipEntry(ClipData.newPlainText(COMMIT_HASH_CLIP_LABEL, commitHash).toClipEntry())
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        bindings.showMessage("Copiamos el hash del commit", EmmSnackbarTone.Success) { false }
-    }
 }
 
 @Composable

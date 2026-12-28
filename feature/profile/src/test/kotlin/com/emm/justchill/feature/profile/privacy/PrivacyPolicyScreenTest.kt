@@ -1,9 +1,8 @@
 package com.emm.justchill.feature.profile.privacy
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -11,47 +10,82 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
-import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.profile.LARGE_FONT_SCALE
+import com.emm.justchill.feature.profile.SMALL_PHONE
+import com.emm.justchill.feature.profile.WithFontScale
+import com.emm.justchill.feature.profile.assertEveryTextIsWhole
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private const val LAST_NOTE: String = "Sin ella no podemos recuperar"
+private const val FULL_POLICY: String = "Leer la política completa"
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = SMALL_PHONE)
 class PrivacyPolicyScreenTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private var exits: Int = 0
+    private var pressed: List<String> = emptyList()
+    private var isDark: Boolean by mutableStateOf(true)
+    private var isCloudBackupAvailable: Boolean by mutableStateOf(true)
 
     @Test
-    fun `the last paragraph can be reached at the largest font`() {
+    fun `the last note can be reached at the largest font`() {
         render(fontScale = 2f)
 
-        composeRule.onNodeWithText("¿Quieres borrar tu cuenta", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(LAST_NOTE, substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun `the way back stays on screen while the text scrolls`() {
         render(fontScale = 2f)
-        composeRule.onNodeWithText("¿Quieres borrar tu cuenta", substring = true).performScrollTo()
+        composeRule.onNodeWithText(LAST_NOTE, substring = true).performScrollTo()
 
         composeRule.onNodeWithContentDescription("Volver").assertIsDisplayed().performClick()
 
-        assertEquals(1, exits)
+        assertEquals(listOf("back"), pressed)
+    }
+
+    @Test
+    fun `the full policy is offered without scrolling at the largest font`() {
+        render(fontScale = 2f)
+
+        composeRule.onNodeWithText(FULL_POLICY).assertIsDisplayed().performClick()
+
+        assertEquals(listOf("policy"), pressed)
+    }
+
+    @Test
+    fun `no text is cut or broken on a small phone with large letters`() {
+        render(LARGE_FONT_SCALE)
+
+        for (cloud: Boolean in listOf(true, false)) {
+            for (dark: Boolean in listOf(true, false)) {
+                isCloudBackupAvailable = cloud
+                isDark = dark
+                composeRule.waitForIdle()
+
+                composeRule.assertEveryTextIsWhole("cloud: $cloud, dark: $dark")
+            }
+        }
     }
 
     private fun render(fontScale: Float) {
         composeRule.setContent {
-            val density: Density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                EmmTheme { PrivacyPolicyScreen(onBack = { exits++ }, modifier = Modifier.size(360.dp, 480.dp)) }
+            WithFontScale(fontScale, isDark) {
+                PrivacyPolicyScreen(
+                    isCloudBackupAvailable = isCloudBackupAvailable,
+                    onBack = { pressed += "back" },
+                    onFullPolicyClick = { pressed += "policy" },
+                )
             }
         }
     }

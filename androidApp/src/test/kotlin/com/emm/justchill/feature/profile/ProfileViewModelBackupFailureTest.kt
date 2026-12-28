@@ -254,6 +254,7 @@ class ProfileViewModelBackupFailureTest {
         getBackupStaleness = mockk<GetBackupStalenessUseCase>(relaxed = true),
         logger = logger,
         categoryRepository = categoryRepository,
+        accountRepository = mockk { every { all() } returns flowOf(emptyList()) },
         localExportHistory = localExportHistory,
         todayFlow = todayFlow,
         getSessionStatus = getSessionStatus,

@@ -83,6 +83,7 @@ class ProfileViewModelImportTest {
         getBackupStaleness = getBackupStaleness,
         logger = logger,
         categoryRepository = categoryRepository,
+        accountRepository = ReadOnlyAccountRepository(),
         localExportHistory = localExportHistory,
         todayFlow = todayFlow,
         getSessionStatus = getSessionStatus,

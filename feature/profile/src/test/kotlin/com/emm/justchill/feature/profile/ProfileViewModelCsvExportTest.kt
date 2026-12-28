@@ -85,6 +85,7 @@ class ProfileViewModelCsvExportTest {
         getBackupStaleness = mockk(relaxed = true),
         logger = mockk(relaxed = true),
         categoryRepository = categoryRepository,
+        accountRepository = ReadOnlyAccountRepository(),
         localExportHistory = localExportHistory,
         todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, 9, 25))),
         getSessionStatus = getSessionStatus,

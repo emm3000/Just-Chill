@@ -17,7 +17,6 @@ import com.emm.justchill.core.ui.atoms.rememberExpandedSheetState
 import kotlinx.coroutines.flow.first
 
 internal class ExportActions(
-    val onOpen: () -> Unit,
     val onBackup: () -> Unit,
     val onCsv: (TransactionsCsvScope) -> Unit,
     val onCsvFailureShow: () -> Unit,

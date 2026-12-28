@@ -1,51 +1,49 @@
 package com.emm.justchill.feature.profile
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.runtime.Composable
+import com.emm.justchill.core.ui.atoms.LabeledAction
+import com.emm.justchill.core.ui.atoms.RowEnd
+import com.emm.justchill.core.ui.atoms.SectionTitle
 
 @Composable
 internal fun DataSection(
     state: ProfileUiState,
-    exportActions: ExportActions,
+    onBackupClick: () -> Unit,
+    onSignInClick: () -> Unit,
+    onExportClick: () -> Unit,
     onImportClick: () -> Unit,
-    onImportConfirm: () -> Unit,
-    onDialogDismiss: () -> Unit,
 ) {
-    if (state.dialog == ProfileDialog.Import) {
-        ImportBackupDialog(
-            warning = state.importWarning,
-            onConfirm = onImportConfirm,
-            onDismiss = onDialogDismiss,
+    Column {
+        SectionTitle(title = "Tus datos")
+        if (state.isCloudBackupAvailable) {
+            SettingsRow(
+                icon = Icons.Rounded.Cloud,
+                title = "Copia en la nube",
+                secondLine = state.backupLine,
+                action = if (state.shouldAskToSignIn) {
+                    LabeledAction(label = "Entrar con tu cuenta", onClick = onSignInClick)
+                } else {
+                    LabeledAction(label = "Ver tu copia en la nube", onClick = onBackupClick)
+                },
+            )
+        }
+        SettingsRow(
+            icon = Icons.Rounded.Download,
+            title = "Guardar en un archivo",
+            secondLine = state.exportLine,
+            action = LabeledAction(label = "Elegir qué guardar", onClick = onExportClick),
         )
-    }
-
-    if (state.dialog == ProfileDialog.Export) {
-        ExportSheet(
-            op = state.op,
-            csvFailure = state.csvFailure,
-            actions = exportActions,
-            onDismiss = onDialogDismiss,
-        )
-    }
-
-    ProfileSection(title = "Datos") {
-        ProfileRow(
-            icon = Icons.Outlined.FileDownload,
-            label = "Exportar mi data",
-            meta = if (state.op == ProfileOp.Exporting) "Preparando…" else state.lastExportLabel,
-            enabled = state.op == ProfileOp.None,
-            busy = state.op == ProfileOp.Exporting,
-            onClick = exportActions.onOpen,
-        )
-        ProfileRow(
-            icon = Icons.Outlined.FileUpload,
-            label = "Importar respaldo",
-            meta = if (state.op == ProfileOp.Importing) "Importando…" else "Reemplaza todo lo que hay",
-            enabled = state.op == ProfileOp.None,
-            busy = state.op == ProfileOp.Importing,
-            onClick = onImportClick,
+        SettingsRow(
+            icon = Icons.Rounded.Upload,
+            title = "Traer una copia",
+            secondLine = state.importLine,
+            action = LabeledAction(label = "Elegir el archivo", onClick = onImportClick),
+            end = RowEnd.Bare,
         )
     }
 }
