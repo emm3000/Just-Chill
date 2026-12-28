@@ -34,18 +34,21 @@ data class DayTransactionUi(
         get() = "${type.label} ${formatNeutral(amount.format())}"
 }
 
-internal fun TransactionWithCategory.toDayTransactionUi(): DayTransactionUi {
+internal fun TransactionWithCategory.toDayTransactionUi(): DayTransactionUi =
+    toDayTransactionUi(detail = listOf(toUi().categoryUnlessTitle, accountUnlessUnknown))
+
+internal val TransactionWithCategory.accountUnlessUnknown: String?
+    get() = accountName.takeUnless(String::isBlank)
+
+internal fun TransactionWithCategory.toDayTransactionUi(detail: List<String?>): DayTransactionUi {
     val row: TransactionUi = toUi()
-    val accountUnlessUnknown: String? = accountName.takeUnless(String::isBlank)
 
     return DayTransactionUi(
         transactionId = transactionId,
         type = type,
         amount = amount,
         title = row.title,
-        detail = listOfNotNull(row.categoryUnlessTitle, accountUnlessUnknown).joinToString(DETAIL_SEPARATOR).ifEmpty {
-            null
-        },
+        detail = detail.filterNotNull().joinToString(DETAIL_SEPARATOR).ifEmpty { null },
         icon = category?.let { known -> AppIconCatalog.findById(known.icon) } ?: CategoryIcon.Wallet,
         colorId = row.categoryColorId,
     )

@@ -14,8 +14,8 @@ import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.toOccurredAtText
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
 import com.emm.justchill.core.domain.transaction.Transaction
+import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionSearch
 import com.emm.justchill.core.domain.transaction.TransactionTotals
@@ -66,30 +66,25 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
         { transactionsQueries.countPerCategory() },
     ) { rows: Query<CountPerCategory> -> rows.executeAsList().map(CountPerCategory::asEntity).toDomain() }
 
-    fun searchTransactions(
-        query: String,
-        categoryIds: Set<String>,
-        minAmountCents: Long?,
-        maxAmountCents: Long?,
-    ): Flow<List<TransactionWithCategory>> {
-        val search = TransactionSearch(query)
+    fun newestMatches(filter: TransactionFilter, rowLimit: Int): Flow<List<TransactionWithCategory>> {
+        val search = TransactionSearch(filter.query)
+        val categoryIds: List<String> = filter.categoryIds.map(CategoryId::value)
         val categoryFilterEmpty: Long = if (categoryIds.isEmpty()) 1L else 0L
-        val safeCategoryIds: Collection<String> =
-            if (categoryIds.isEmpty()) listOf("") else categoryIds
+        val safeCategoryIds: List<String> = categoryIds.ifEmpty { listOf("") }
 
         return ledger.observe(
             {
                 transactionsQueries.searchCandidates(
                     categoryFilterEmpty = categoryFilterEmpty,
                     categoryIds = safeCategoryIds,
-                    minUnbounded = if (minAmountCents == null) 1L else 0L,
-                    minAmount = minAmountCents ?: 0L,
-                    maxUnbounded = if (maxAmountCents == null) 1L else 0L,
-                    maxAmount = maxAmountCents ?: 0L,
+                    minUnbounded = if (filter.minAmount == null) 1L else 0L,
+                    minAmount = filter.minAmount?.cents ?: 0L,
+                    maxUnbounded = if (filter.maxAmount == null) 1L else 0L,
+                    maxAmount = filter.maxAmount?.cents ?: 0L,
                 )
             },
         ) { candidates: Query<SearchCandidates> ->
-            candidates.readNewestMatches(search).map(SearchCandidates::asEntity).toDomain()
+            candidates.readNewestMatches(search, rowLimit).map(SearchCandidates::asEntity).toDomain()
         }
     }
 
@@ -120,12 +115,20 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
     }
 }
 
-private fun Query<SearchCandidates>.readNewestMatches(search: TransactionSearch): List<SearchCandidates> =
-    execute { cursor: SqlCursor ->
-        val matches: MutableList<SearchCandidates> = mutableListOf()
-        while (matches.size < SEARCH_RESULT_LIMIT && cursor.next().value) {
-            val candidate: SearchCandidates = mapper(cursor)
-            if (search.matches(candidate.description, Money(candidate.amount))) matches += candidate
-        }
-        QueryResult.Value(matches)
-    }.value
+private fun TransactionSearch.matches(candidate: SearchCandidates): Boolean = matches(
+    description = candidate.description,
+    amount = Money(candidate.amount),
+    categoryName = candidate.categoryName,
+)
+
+private fun Query<SearchCandidates>.readNewestMatches(
+    search: TransactionSearch,
+    rowLimit: Int,
+): List<SearchCandidates> = execute { cursor: SqlCursor ->
+    val matches: MutableList<SearchCandidates> = mutableListOf()
+    while (matches.size < rowLimit && cursor.next().value) {
+        val candidate: SearchCandidates = mapper(cursor)
+        if (search.matches(candidate)) matches += candidate
+    }
+    QueryResult.Value(matches)
+}.value

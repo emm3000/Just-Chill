@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.home
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,12 +38,7 @@ import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.FakeMonthLedgerRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.ui.navigation.AppRoute
-import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
-import com.emm.justchill.core.ui.navigation.PlatformHostActions
-import com.emm.justchill.core.ui.navigation.ResultSlot
-import com.emm.justchill.core.ui.navigation.ScreenResults
-import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
@@ -64,9 +58,6 @@ private const val HOME_SCREEN: String = "home"
 private const val FAILED: String = "No pudimos leer tus movimientos"
 
 @Serializable
-private data object TabRoute : BottomBarRoute
-
-@Serializable
 private data object SettingsRoute : AppRoute
 
 @Serializable
@@ -74,17 +65,6 @@ private data object CopyRoute : AppRoute
 
 @Serializable
 private data class TransactionRoute(val transactionId: String) : AppRoute
-
-private object SilentPlatformHostActions : PlatformHostActions {
-    override val showGoogleSignIn: Boolean = false
-    override val supportsPrivacyPolicy: Boolean = false
-    override val supportsBackup: Boolean = false
-    override val onShareText: (String, String) -> Unit = { _, _ -> }
-    override val onOpenEmailApp: () -> Unit = {}
-    override val requestExport: (String, String, (Boolean) -> Unit) -> Unit = { _, _, _ -> }
-    override val requestImport: () -> Unit = {}
-    override val shareCsv: (String, String, () -> Unit) -> Unit = { _, _, _ -> }
-}
 
 @RunWith(RobolectricTestRunner::class)
 class HomeEntriesTest {
@@ -119,6 +99,15 @@ class HomeEntriesTest {
         composeRule.onNodeWithContentDescription("Ajustes").performClick()
 
         assertEquals(listOf<NavKey>(TabRoute, HomeRoute, SettingsRoute), backStack.toList())
+    }
+
+    @Test
+    fun `the magnifier opens the search once`() {
+        render()
+
+        composeRule.onNodeWithContentDescription("Buscar").performTouchInput { doubleClick() }
+
+        assertEquals(listOf<NavKey>(TabRoute, HomeRoute, SearchRoute), backStack.toList())
     }
 
     @Test
@@ -292,22 +281,7 @@ class HomeEntriesTest {
         composeRule.onNodeWithContentDescription(spoken).getUnclippedBoundsInRoot().top
 
     private fun render(setContent: (@Composable () -> Unit) -> Unit = composeRule::setContent) {
-        val bindings = NavHostBindings(
-            tabStacks = TabBackStacks(
-                home = TabRoute,
-                stacks = mapOf(TabRoute to backStack),
-                selectedTab = mutableStateOf(TabRoute),
-            ),
-            snackbarHostState = SnackbarHostState(),
-            platform = SilentPlatformHostActions,
-            results = ScreenResults(
-                createdCategory = ResultSlot(mutableStateOf(null)),
-                savedMonth = ResultSlot(mutableStateOf(null)),
-                pickedBackup = ResultSlot(mutableStateOf(null)),
-            ),
-            onMessage = { _, _, _ -> },
-            onUndoable = { _, _, _ -> },
-        )
+        val bindings: NavHostBindings = bindingsOver(backStack)
         val resolveEntry: (NavKey) -> NavEntry<NavKey> =
             entryProvider {
                 homeEntries(

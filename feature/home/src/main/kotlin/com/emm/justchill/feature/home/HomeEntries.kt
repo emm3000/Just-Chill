@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.feature.home.search.searchEntries
 import org.koin.compose.viewmodel.koinViewModel
 
 fun EntryProviderScope<NavKey>.homeEntries(
@@ -27,9 +28,11 @@ fun EntryProviderScope<NavKey>.homeEntries(
         HomeScreen(
             state = state,
             onIntent = vm::onIntent,
+            onOpenSearch = { nav.push(SearchRoute) },
             onOpenSettings = { onOpenSettings(nav) },
             onOpenTransaction = { transactionId: TransactionId -> onOpenTransaction(nav, transactionId) },
             onBringCopy = { onBringCopy(nav) },
         )
     }
+    searchEntries(bindings = bindings, onOpenTransaction = onOpenTransaction)
 }

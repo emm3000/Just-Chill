@@ -1,7 +1,6 @@
 package com.emm.justchill.core.database.transaction
 
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -76,12 +75,7 @@ class SearchTransactionsCapTest {
         assertEquals(listOf("t-oldest"), results.map { it.transactionId.value })
     }
 
-    private suspend fun search(): List<TransactionWithCategory> = fixture.dataSource.searchTransactions(
-        query = "pollo",
-        categoryIds = emptySet(),
-        minAmountCents = null,
-        maxAmountCents = null,
-    ).first()
+    private suspend fun search(): List<TransactionWithCategory> = fixture.search(query = "pollo")
 
     private fun insert(id: String, description: String, minutesFromStart: Int) {
         val occurredAt: String =

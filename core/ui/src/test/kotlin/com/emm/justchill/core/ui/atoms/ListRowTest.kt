@@ -30,6 +30,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -308,6 +309,13 @@ class ListRowTest {
 
         row().assertIsSelected().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
         assertTrue(row().hasPixelOf(colors.textPrimary, from = 316.dp))
+    }
+
+    @Test
+    fun `a row chosen among several is a checked box`() {
+        render(title = "Yape", end = RowEnd.Check(isSelected = true, canChooseSeveral = true), action = opens())
+
+        row().assertIsOn().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
     }
 
     @Test

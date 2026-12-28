@@ -38,6 +38,7 @@ import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultMonthLedgerRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
+import com.emm.justchill.core.database.transaction.DefaultTransactionSearchRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
 import com.emm.justchill.core.database.transaction.MonthLedgerLocalDataSource
@@ -68,6 +69,7 @@ import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
 import com.emm.justchill.core.domain.split.SpendSplitRepository
 import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionSearchRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.ioDispatcher
@@ -102,6 +104,7 @@ val dataModule: Module = module {
     factoryOf(::MonthlyLimitLocalDataSource)
 
     factoryOf(::DefaultTransactionRepository) { bind<TransactionRepository>() }
+    factoryOf(::DefaultTransactionSearchRepository) { bind<TransactionSearchRepository>() }
     factoryOf(::DefaultMonthLedgerRepository) { bind<MonthLedgerRepository>() }
     factoryOf(::DefaultTransactionUndoRepository) { bind<TransactionUndoRepository>() }
     factoryOf(::DefaultTransactionStatsRepository) { bind<TransactionStatsRepository>() }

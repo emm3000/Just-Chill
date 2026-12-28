@@ -201,4 +201,20 @@ class TypedAmountTest {
     private fun assertRefused(typed: String, key: KeypadKey) {
         assertEquals(TypedAmount(typed, refusedKeyCount = 1), typing(typed).after(key))
     }
+
+    @Test
+    fun `text from a keyboard is taken as the keys would write it`() {
+        val taken: List<String?> =
+            listOf("", "18", "007", "0", "00", ".5", "0.5", "10,5", "10.", "9999999.99")
+                .map { text: String -> typedAmountOrNull(text)?.text }
+
+        assertEquals(listOf("", "18", "7", "0", "0", "0.5", "0.5", "10.5", "10.", "9999999.99"), taken)
+    }
+
+    @Test
+    fun `text that no keys could write is refused`() {
+        val refused: List<String> = listOf("abc", "-1", "1.234", "1.2.3", "10000000")
+
+        assertEquals(emptyList(), refused.mapNotNull(::typedAmountOrNull))
+    }
 }

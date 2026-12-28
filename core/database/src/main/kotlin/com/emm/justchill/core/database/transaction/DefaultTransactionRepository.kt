@@ -7,6 +7,7 @@ import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -58,10 +59,5 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
     }
 
     override fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>> =
-        localDataSource.searchTransactions(
-            query = filter.query,
-            categoryIds = filter.categoryIds.map { it.value }.toSet(),
-            minAmountCents = filter.minAmount?.cents,
-            maxAmountCents = filter.maxAmount?.cents,
-        ).catchAsDomainException()
+        localDataSource.newestMatches(filter, rowLimit = SEARCH_RESULT_LIMIT).catchAsDomainException()
 }

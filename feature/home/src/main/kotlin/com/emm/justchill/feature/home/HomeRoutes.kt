@@ -7,6 +7,10 @@ import kotlin.reflect.KClass
 @Serializable
 data object HomeRoute : AppRoute
 
+@Serializable
+data object SearchRoute : AppRoute
+
 val homeRoutes: List<KClass<out AppRoute>> = listOf(
     HomeRoute::class,
+    SearchRoute::class,
 )

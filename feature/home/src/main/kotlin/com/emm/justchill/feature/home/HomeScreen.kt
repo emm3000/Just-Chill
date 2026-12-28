@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -31,6 +32,7 @@ import kotlinx.datetime.LocalDate
 internal fun HomeScreen(
     state: HomeUiState,
     onIntent: (HomeIntent) -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTransaction: (TransactionId) -> Unit,
     onBringCopy: () -> Unit,
@@ -52,6 +54,7 @@ internal fun HomeScreen(
                 onClick = { onIntent(HomeIntent.MonthTitleClicked) },
             ).takeIf { state.canPickMonth },
             actions = {
+                HeaderButton(icon = Icons.Rounded.Search, contentDescription = "Buscar", onClick = onOpenSearch)
                 HeaderButton(icon = Icons.Rounded.Settings, contentDescription = "Ajustes", onClick = onOpenSettings)
             },
         )

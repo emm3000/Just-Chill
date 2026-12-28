@@ -14,7 +14,7 @@ sealed interface RowEnd {
     data object Chevron : RowEnd
 
     @Immutable
-    data class Check(val isSelected: Boolean) : RowEnd
+    data class Check(val isSelected: Boolean, val canChooseSeveral: Boolean = false) : RowEnd
 
     @Immutable
     class Controls(val edgeGiveback: Dp, val content: @Composable RowScope.() -> Unit) : RowEnd

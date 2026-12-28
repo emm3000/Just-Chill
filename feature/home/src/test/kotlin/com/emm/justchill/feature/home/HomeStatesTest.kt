@@ -305,7 +305,14 @@ class HomeStatesTest(private val theme: String) {
         composeRule.setContent {
             EmmTheme(isDark = theme == DARK) {
                 colors = LocalEmmColors.current
-                HomeScreen(state = state, onIntent = {}, onOpenSettings = {}, onOpenTransaction = {}, onBringCopy = {})
+                HomeScreen(
+                    state = state,
+                    onIntent = {},
+                    onOpenSearch = {},
+                    onOpenSettings = {},
+                    onOpenTransaction = {},
+                    onBringCopy = {},
+                )
             }
         }
         composeRule.waitForIdle()

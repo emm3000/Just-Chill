@@ -29,9 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.presentation.category.CategoryIcon
@@ -120,10 +123,20 @@ private fun Modifier.pressable(action: LabeledAction, end: RowEnd): Modifier {
             interactionSource = interactionSource,
             indication = null,
             onClickLabel = action.label,
-            role = if (end is RowEnd.Check) Role.RadioButton else Role.Button,
+            role = end.role(),
             onClick = action.onClick,
         )
-        .semantics { if (end is RowEnd.Check) selected = end.isSelected }
+        .semantics { if (end is RowEnd.Check) tellChoice(end) }
+}
+
+private fun RowEnd.role(): Role = when {
+    this !is RowEnd.Check -> Role.Button
+    canChooseSeveral -> Role.Checkbox
+    else -> Role.RadioButton
+}
+
+private fun SemanticsPropertyReceiver.tellChoice(check: RowEnd.Check) {
+    if (check.canChooseSeveral) toggleableState = ToggleableState(check.isSelected) else selected = check.isSelected
 }
 
 @Composable

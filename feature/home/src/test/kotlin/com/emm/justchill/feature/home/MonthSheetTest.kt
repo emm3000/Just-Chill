@@ -303,6 +303,7 @@ class MonthSheetTest(private val theme: String) {
                 HomeScreen(
                     state = state,
                     onIntent = { intents += it },
+                    onOpenSearch = {},
                     onOpenSettings = {},
                     onOpenTransaction = {},
                     onBringCopy = {},
