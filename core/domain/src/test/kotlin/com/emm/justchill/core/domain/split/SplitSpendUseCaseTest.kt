@@ -1,6 +1,7 @@
 package com.emm.justchill.core.domain.split
 
 import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
@@ -42,6 +43,14 @@ class SplitSpendUseCaseTest {
             loan(id = "loan-2", name = "Beto", key = "beto"),
         )
         assertEquals(expected, repository.written.single().loans)
+    }
+
+    @Test
+    fun `a split writes loans that were lent`() = runTest {
+        splitSpend(splitOf(8_000L, *peopleNamed("Ana", "Beto")))
+
+        val directions: List<LoanDirection> = repository.written.single().loans.map(Loan::direction)
+        assertEquals(listOf(LoanDirection.Lent, LoanDirection.Lent), directions)
     }
 
     @Test

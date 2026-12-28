@@ -200,6 +200,7 @@ class SpendSplitLocalDataSourceTest {
         userId = null,
         deletedAt = null,
         syncState = "Pending",
+        direction = "Lent",
     )
 
     private class MovableClock(var instant: Instant) : Clock {

@@ -231,21 +231,22 @@ class MigrationV6ToV7Test {
 
     @Test
     fun migration_v6_to_current_keeps_every_column_of_every_row() {
-        val rowsBefore: Map<String, List<List<String?>>> = storedRows()
+        val columnsBefore: Map<String, List<String>> = tablesV6.associateWith(::columnsOf)
+        val rowsBefore: Map<String, List<List<String?>>> = storedRows(columnsBefore)
 
         migrate()
 
-        assertEquals(rowsBefore, storedRows())
+        assertEquals(rowsBefore, storedRows(columnsBefore))
         assertEquals(tablesV6.associateWith { 1 }, rowsBefore.mapValues { (_, rows: List<List<String?>>) -> rows.size })
     }
 
     @Test
-    fun migration_v6_to_current_keeps_every_existing_table_as_it_was() {
-        val schemaBefore: List<List<String?>> = storedSchema()
+    fun migration_v6_to_current_leaves_every_table_but_loans_as_it_was() {
+        val schemaBefore: List<List<String?>> = storedSchemaWithoutLoans()
 
         migrate()
 
-        assertEquals(schemaBefore, storedSchema())
+        assertEquals(schemaBefore, storedSchemaWithoutLoans())
     }
 
     @Test
@@ -269,14 +270,20 @@ class MigrationV6ToV7Test {
         JustChillDatabase.Schema.migrate(driver, oldVersion = 6, newVersion = JustChillDatabase.Schema.version)
     }
 
-    private fun storedRows(): Map<String, List<List<String?>>> = tablesV6.associateWith { table: String ->
-        val columnCount: Int = query("PRAGMA table_info($table)", columnCount = 1).size
-        query("SELECT * FROM $table", columnCount)
-    }
+    private fun columnsOf(table: String): List<String> =
+        query("SELECT name FROM pragma_table_info('$table') ORDER BY cid", columnCount = 1).flatten().filterNotNull()
 
-    private fun storedSchema(): List<List<String?>> {
+    private fun storedRows(columns: Map<String, List<String>>): Map<String, List<List<String?>>> =
+        columns.mapValues { (table: String, names: List<String>) ->
+            query("SELECT ${names.joinToString()} FROM $table", names.size)
+        }
+
+    private fun storedSchemaWithoutLoans(): List<List<String?>> {
         val names: String = tablesV6.joinToString { table: String -> "'$table'" }
-        return query("SELECT name, sql FROM sqlite_master WHERE tbl_name IN ($names) ORDER BY name", columnCount = 2)
+        return query(
+            "SELECT name, sql FROM sqlite_master WHERE tbl_name IN ($names) AND name <> 'loans' ORDER BY name",
+            columnCount = 2,
+        )
     }
 
     private fun query(sql: String, columnCount: Int): List<List<String?>> = driver.executeQuery(

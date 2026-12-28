@@ -25,7 +25,7 @@ class UpdateLoanUseCase(
         ensurePositiveAmount(loanUpdate.principal)
         ensureInterestInRange(loanUpdate.interestBps)
         ensureNotFutureDated(loanUpdate.lentAt, clock, zone)
-        loanRepository.byId(loanId).first() ?: throw DomainException.NotFound("Loan")
+        val existing: Loan = loanRepository.byId(loanId).first() ?: throw DomainException.NotFound("Loan")
         val newTotalDue = totalDue(loanUpdate.principal, loanUpdate.interestBps)
         val paidSoFar = loanPaymentRepository.paidSoFar(loanId)
         if (newTotalDue.cents < paidSoFar.cents) {
@@ -44,6 +44,7 @@ class UpdateLoanUseCase(
             totalDue = newTotalDue,
             note = loanUpdate.note,
             lentAt = loanUpdate.lentAt,
+            direction = existing.direction,
         )
         loanRepository.update(loan)
     }

@@ -11,6 +11,7 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.recurring.Frequency
@@ -112,6 +113,27 @@ class SqlDelightSnapshotStoreTest {
         note = "",
     )
 
+    private val loanFromBeto = Loan(
+        id = LoanId("loan-2"),
+        personName = "Beto",
+        personKey = "beto",
+        principal = Money(400_00L),
+        interestBps = 0,
+        totalDue = Money(400_00L),
+        note = "",
+        lentAt = LocalDateTime(2026, 5, 25, 9, 33, 20),
+        direction = LoanDirection.Borrowed,
+    )
+
+    private val paymentToBeto = LoanPayment(
+        id = LoanPaymentId("pay-2"),
+        loanId = LoanId("loan-2"),
+        amount = Money(70_00L),
+        method = PaymentMethod.Transfer,
+        paidAt = LocalDateTime(2026, 5, 26, 9, 33, 20),
+        note = "",
+    )
+
     private val novemberLimit = MonthlyLimit(YearMonth(2026, Month.NOVEMBER), Money(1500_00L))
 
     private val decemberRemoval = MonthlyLimit(YearMonth(2026, Month.DECEMBER), amount = null)
@@ -140,8 +162,8 @@ class SqlDelightSnapshotStoreTest {
         assertEquals(listOf(spendCategory), exported.categories)
         assertEquals(listOf(lunch), exported.transactions)
         assertEquals(listOf(rent), exported.recurringMovements)
-        assertEquals(listOf(loanToRosa), exported.loans)
-        assertEquals(listOf(rosaPayment), exported.loanPayments)
+        assertEquals(listOf(loanToRosa, loanFromBeto), exported.loans)
+        assertEquals(listOf(rosaPayment, paymentToBeto), exported.loanPayments)
         assertEquals(listOf(novemberLimit, decemberRemoval), exported.monthlyLimits)
     }
 
@@ -155,8 +177,8 @@ class SqlDelightSnapshotStoreTest {
                 categories = 1,
                 transactions = 1,
                 recurring = 1,
-                loans = 1,
-                loanPayments = 1,
+                loans = 2,
+                loanPayments = 2,
                 monthlyLimits = 2,
             ),
             stats,
@@ -179,12 +201,19 @@ class SqlDelightSnapshotStoreTest {
     fun `a table the snapshot does not carry keeps its rows`() = runTest {
         store.restore(fullSnapshot())
 
-        store.restore(fullSnapshot().copy(recurringMovements = null, loans = null, loanPayments = null))
+        store.restore(
+            fullSnapshot().copy(
+                recurringMovements = null,
+                loanDirections = emptySet(),
+                loans = emptyList(),
+                loanPayments = emptyList(),
+            ),
+        )
 
         val exported: LocalSnapshot = store.export()
         assertEquals(listOf(rent), exported.recurringMovements)
-        assertEquals(listOf(loanToRosa), exported.loans)
-        assertEquals(listOf(rosaPayment), exported.loanPayments)
+        assertEquals(listOf(loanToRosa, loanFromBeto), exported.loans)
+        assertEquals(listOf(rosaPayment, paymentToBeto), exported.loanPayments)
     }
 
     @Test
@@ -194,7 +223,7 @@ class SqlDelightSnapshotStoreTest {
         val stats: ImportStats = store.restore(fullSnapshot().copy(loans = emptyList(), loanPayments = emptyList()))
 
         assertEquals(0, stats.loans)
-        assertTrue(store.export().loans.orEmpty().isEmpty())
+        assertTrue(store.export().loans.isEmpty())
     }
 
     @Test
@@ -236,6 +265,26 @@ class SqlDelightSnapshotStoreTest {
     }
 
     @Test
+    fun `a restore that fails on the loans leaves every table as it was`() = runTest {
+        store.restore(fullSnapshot())
+        driver.refuseInsertsInto("loans")
+
+        assertFailsWith<DomainException> { store.restore(snapshotWithOnlyTheLentLoan()) }
+
+        assertEquals(fullSnapshot(), store.export())
+    }
+
+    @Test
+    fun `a restore that fails on the payments leaves every table as it was`() = runTest {
+        store.restore(fullSnapshot())
+        driver.refuseInsertsInto("loan_payments")
+
+        assertFailsWith<DomainException> { store.restore(snapshotWithOnlyTheLentLoan()) }
+
+        assertEquals(fullSnapshot(), store.export())
+    }
+
+    @Test
     fun `a transaction whose category changed type restores without a category`() = runTest {
         val incomeCategory = spendCategory.copy(categoryType = CategoryType.Income)
 
@@ -249,7 +298,7 @@ class SqlDelightSnapshotStoreTest {
         val stats: ImportStats = store.restore(fullSnapshot().copy(loans = emptyList()))
 
         assertEquals(0, stats.loanPayments)
-        assertTrue(store.export().loanPayments.orEmpty().isEmpty())
+        assertTrue(store.export().loanPayments.isEmpty())
     }
 
     @Test
@@ -319,8 +368,9 @@ class SqlDelightSnapshotStoreTest {
         categories = listOf(spendCategory),
         transactions = listOf(lunch),
         recurringMovements = listOf(rent),
-        loans = listOf(loanToRosa),
-        loanPayments = listOf(rosaPayment),
+        loanDirections = LoanDirection.entries.toSet(),
+        loans = listOf(loanToRosa, loanFromBeto),
+        loanPayments = listOf(rosaPayment, paymentToBeto),
         monthlyLimits = listOf(novemberLimit, decemberRemoval),
     )
 
@@ -329,9 +379,21 @@ class SqlDelightSnapshotStoreTest {
         categories = emptyList(),
         transactions = emptyList(),
         recurringMovements = emptyList(),
+        loanDirections = LoanDirection.entries.toSet(),
         loans = emptyList(),
         loanPayments = emptyList(),
         monthlyLimits = listOf(novemberLimit),
+    )
+
+    private fun snapshotWithOnlyTheLentLoan(): LocalSnapshot = LocalSnapshot(
+        accounts = emptyList(),
+        categories = emptyList(),
+        transactions = emptyList(),
+        recurringMovements = emptyList(),
+        loanDirections = setOf(LoanDirection.Lent),
+        loans = listOf(loanToRosa),
+        loanPayments = listOf(rosaPayment),
+        monthlyLimits = emptyList(),
     )
 
     private fun recurringRowCount(id: RecurringMovementId): Long = driver.executeQuery(

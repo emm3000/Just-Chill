@@ -18,7 +18,9 @@ CREATE TABLE loans (
     updatedAt   INTEGER NOT NULL,
     userId      TEXT,
     deletedAt   INTEGER,
-    syncState   TEXT NOT NULL DEFAULT 'Pending'
+    syncState   TEXT NOT NULL DEFAULT 'Pending',
+    -- The name in `LoanDirection`, letter by letter: a value that matches none hides the row.
+    direction   TEXT NOT NULL DEFAULT 'Lent'
 );
 
 CREATE INDEX IF NOT EXISTS loans_person_idx ON loans(personKey);
@@ -42,13 +44,14 @@ LEFT JOIN (
     WHERE deletedAt IS NULL
     GROUP BY loanId
 ) paid ON paid.loanId = l.loanId
-WHERE l.personKey = ? AND l.deletedAt IS NULL
+WHERE l.personKey = :personKey AND l.direction = :direction AND l.deletedAt IS NULL
 ORDER BY l.lentAt DESC;
 
 insert:
-INSERT INTO loans(loanId, personName, personKey, principal, interestBps, totalDue, note, lentAt, createdAt, updatedAt, syncState)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
+INSERT INTO loans(loanId, personName, personKey, principal, interestBps, totalDue, note, lentAt, createdAt, updatedAt, direction, syncState)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
 
+-- Leaves `direction` out: it is chosen when the loan is noted and never edited (ADR 030).
 updateValues:
 UPDATE loans
 SET personName = ?, personKey = ?, principal = ?, interestBps = ?, totalDue = ?, note = ?, lentAt = ?, updatedAt = ?, syncState = 'Pending'
@@ -76,7 +79,7 @@ LEFT JOIN (
     WHERE deletedAt IS NULL
     GROUP BY loanId
 ) paid ON paid.loanId = l.loanId
-WHERE l.deletedAt IS NULL
+WHERE l.direction = :direction AND l.deletedAt IS NULL
 GROUP BY l.personKey
 ORDER BY (SUM(l.totalDue) - COALESCE(SUM(paid.paidSoFar), 0)) DESC, l.personName;
 
@@ -86,16 +89,16 @@ SELECT * FROM loans WHERE deletedAt IS NULL;
 -- Backup restore — see the equivalent block in accounts.sq for why this is a tombstone plus
 -- INSERT OR IGNORE + UPDATE rather than a DELETE plus INSERT OR REPLACE. Here a DELETE is refused
 -- outright while any payment still references the row: `loan_payments.loanId` is ON DELETE RESTRICT.
-softDeleteAllLive:
+softDeleteLiveInDirection:
 UPDATE loans
 SET deletedAt = :deletedAt, updatedAt = :updatedAt, syncState = 'Pending'
-WHERE deletedAt IS NULL;
+WHERE direction = :direction AND deletedAt IS NULL;
 
 insertOrIgnoreFromBackup:
-INSERT OR IGNORE INTO loans(loanId, personName, personKey, principal, interestBps, totalDue, note, lentAt, createdAt, updatedAt, syncState)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
+INSERT OR IGNORE INTO loans(loanId, personName, personKey, principal, interestBps, totalDue, note, lentAt, createdAt, updatedAt, direction, syncState)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
 
 restoreFromBackup:
 UPDATE loans
-SET personName = ?, personKey = ?, principal = ?, interestBps = ?, totalDue = ?, note = ?, lentAt = ?, updatedAt = ?, deletedAt = NULL, syncState = 'Pending'
+SET personName = ?, personKey = ?, principal = ?, interestBps = ?, totalDue = ?, note = ?, lentAt = ?, direction = ?, updatedAt = ?, deletedAt = NULL, syncState = 'Pending'
 WHERE loanId = ?;

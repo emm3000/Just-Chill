@@ -11,4 +11,5 @@ data class LoanEntity(
     val lentAt: String,
     val createdAt: Long,
     val updatedAt: Long,
+    val direction: String,
 )

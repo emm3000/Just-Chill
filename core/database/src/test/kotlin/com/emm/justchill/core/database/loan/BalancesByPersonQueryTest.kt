@@ -142,7 +142,7 @@ class BalancesByPersonQueryTest {
         assertEquals(300L, row.paidSoFar)
     }
 
-    private fun balances() = db.loansQueries.balancesByPerson().executeAsList()
+    private fun balances() = db.loansQueries.balancesByPerson("Lent").executeAsList()
 
     private fun exec(sql: String) {
         driver.execute(identifier = null, sql = sql, parameters = 0)

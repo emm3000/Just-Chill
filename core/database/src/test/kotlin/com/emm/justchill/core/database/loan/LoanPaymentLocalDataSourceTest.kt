@@ -46,6 +46,7 @@ class LoanPaymentLocalDataSourceTest {
             lentAt = "2026-08-01T09:00:00",
             createdAt = 0L,
             updatedAt = 0L,
+            direction = "Lent",
         )
     }
 

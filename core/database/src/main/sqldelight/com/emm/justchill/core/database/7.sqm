@@ -1,0 +1,6 @@
+-- Migration 7 → 8: a loan is lent or borrowed (ADR 030).
+--
+-- Additive only. The default is the enum's name as the app writes it, so every loan already saved
+-- is read back as money lent.
+
+ALTER TABLE loans ADD COLUMN direction TEXT NOT NULL DEFAULT 'Lent';

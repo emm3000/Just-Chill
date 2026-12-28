@@ -147,6 +147,17 @@ class UpdateLoanUseCaseTest {
     }
 
     @Test
+    fun `update keeps the direction of a borrowed loan`() = runTest {
+        every { loanRepository.byId(loanId) } returns flowOf(loan.copy(direction = LoanDirection.Borrowed))
+        coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money.Zero
+        coEvery { loanRepository.update(any()) } just Runs
+
+        useCase(loanId, anyUpdate)
+
+        coVerify { loanRepository.update(match { it.direction == LoanDirection.Borrowed }) }
+    }
+
+    @Test
     fun `update throws TotalBelowPaid when the edited total is below what has already been paid`() = runTest {
         every { loanRepository.byId(loanId) } returns flowOf(loan)
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money(40_000L)

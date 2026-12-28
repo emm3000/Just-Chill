@@ -20,6 +20,7 @@ data class LoanDto(
     val totalDueCents: Long,
     val note: String,
     val lentAt: String,
+    val direction: LoanDirectionDto,
 )
 
 fun Loan.toDto() = LoanDto(
@@ -31,6 +32,7 @@ fun Loan.toDto() = LoanDto(
     totalDueCents = totalDue.cents,
     note = note,
     lentAt = lentAt.toOccurredAtText(),
+    direction = direction.toDto(),
 )
 
 fun LoanDto.toEntityOrNull(): Loan? {
@@ -44,5 +46,6 @@ fun LoanDto.toEntityOrNull(): Loan? {
         totalDue = Money(totalDueCents),
         note = note,
         lentAt = parsedLentAt,
+        direction = direction.toEntity(),
     )
 }

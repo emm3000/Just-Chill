@@ -105,7 +105,16 @@ class BrokenDatabaseTest {
         TransactionUpdate(TransactionType.Spend, Money(100L), "", accountId, null, noon)
     private val spend: Transaction =
         Transaction(transactionId, TransactionType.Spend, Money(200L), "", noon, accountId, null)
-    private val snapshot: LocalSnapshot = LocalSnapshot(emptyList(), emptyList(), emptyList(), null, null, null, null)
+    private val snapshot: LocalSnapshot = LocalSnapshot(
+        accounts = emptyList(),
+        categories = emptyList(),
+        transactions = emptyList(),
+        recurringMovements = null,
+        loanDirections = emptySet(),
+        loans = emptyList(),
+        loanPayments = emptyList(),
+        monthlyLimits = null,
+    )
 
     private val reads: Map<String, suspend () -> Any?> = mapOf(
         "accounts.all" to { accounts.all().first() },

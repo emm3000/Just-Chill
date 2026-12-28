@@ -13,4 +13,5 @@ data class Loan(
     val totalDue: Money,
     val note: String,
     val lentAt: LocalDateTime,
+    val direction: LoanDirection = LoanDirection.Lent,
 )

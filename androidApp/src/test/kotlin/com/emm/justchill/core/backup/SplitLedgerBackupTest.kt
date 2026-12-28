@@ -103,7 +103,7 @@ class SplitLedgerBackupTest {
         val restored: LocalSnapshot = store.export()
         assertEquals(split, restored)
         assertEquals(listOf(Money(2_668L)), restored.transactions.map(Transaction::amount))
-        assertEquals(listOf(Money(2_666L), Money(2_666L)), restored.loans?.map(Loan::totalDue))
+        assertEquals(listOf(Money(2_666L), Money(2_666L)), restored.loans.map(Loan::totalDue))
     }
 
     @Test

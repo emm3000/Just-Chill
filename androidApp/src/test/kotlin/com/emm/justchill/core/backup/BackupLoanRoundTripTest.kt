@@ -279,6 +279,7 @@ class BackupLoanRoundTripTest {
             lentAt = lentAt,
             createdAt = SEEDED_AT,
             updatedAt = SEEDED_AT,
+            direction = "Lent",
         )
     }
 
