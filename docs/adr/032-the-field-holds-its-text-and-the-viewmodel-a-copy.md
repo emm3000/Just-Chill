@@ -38,7 +38,9 @@ never its copy. A field ends in one of two ways:
 - **Its sheet closes**, as with the note of the pads, which save when a category or a person
   is tapped. Every way of closing the sheet hands the note over. From then on the draft is
   the only one that has it: the pad shows the draft's note, and the tap stores that same
-  one. While the sheet is open nothing under it can be tapped.
+  one. While the sheet is open nothing under it can be tapped. A note that the ViewModel
+  refuses as its sheet closes does not reach the draft: the pad goes on showing the note it
+  had, and that is the one the tap stores.
 
 ### 3. The copy in `UiState` only draws the page
 
