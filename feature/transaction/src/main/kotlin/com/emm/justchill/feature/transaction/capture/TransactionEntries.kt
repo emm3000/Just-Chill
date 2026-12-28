@@ -13,10 +13,9 @@ import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
 import com.emm.justchill.feature.transaction.NewCategoryRequest
-import com.emm.justchill.feature.transaction.SplitSpendRoute
+import com.emm.justchill.feature.transaction.edit.EditTransactionEntry
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 fun EntryProviderScope<NavKey>.transactionEntries(
     bindings: NavHostBindings,
@@ -56,22 +55,13 @@ fun EntryProviderScope<NavKey>.transactionEntries(
 
     entry<EditTransactionRoute> { key ->
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        val vm: EditTransactionViewModel = koinViewModel(parameters = { parametersOf(key.transactionId) })
 
-        ResultEffect(bindings.results.createdCategory, isMine = { it.isFor(key) }) { created ->
-            vm.onIntent(EditTransactionIntent.OnNewValueFromOthers(created.category))
-        }
-
-        EditTransaction(
-            transactionId = key.transactionId,
-            onBack = { nav.pop() },
-            snackbarHostState = bindings.snackbarHostState,
-            onAddNewCategory = { type ->
-                onAddNewCategory(nav, NewCategoryRequest(type = type, name = "", amountToSave = null))
-            },
-            onSplit = { nav.push(SplitSpendRoute(key.transactionId)) },
+        EditTransactionEntry(
+            route = key,
+            nav = nav,
+            bindings = bindings,
+            onAddNewCategory = { request -> onAddNewCategory(nav, request) },
             onAddNewAccount = { onAddNewAccount(nav) },
-            vm = vm,
         )
     }
 }

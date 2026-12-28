@@ -3,8 +3,6 @@ package com.emm.justchill.wiring
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.split.SplitSpendUseCase
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
-import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
-import com.emm.justchill.core.domain.transaction.GetTopUsedCategoryIdsUseCase
 import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
 import com.emm.justchill.feature.transaction.list.GetLedgerGroups
 import com.emm.justchill.feature.transaction.transactionModule
@@ -18,9 +16,7 @@ val transactionWiring: Module = module {
 
     factoryOf(::CreateTransactionUseCase)
     factoryOf(::UpdateTransactionUseCase)
-    factoryOf(::DeleteTransactionUseCase)
     factoryOf(::SplitSpendUseCase)
-    factoryOf(::GetTopUsedCategoryIdsUseCase)
     factoryOf(::GetCategoryOrderUseCase)
     factory { GetLedgerGroups(grouping = Dispatchers.Default) }
 }

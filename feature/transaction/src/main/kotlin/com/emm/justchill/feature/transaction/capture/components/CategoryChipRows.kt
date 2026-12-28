@@ -33,7 +33,7 @@ internal val chipDrawingSize: Dp
 @Composable
 internal fun ColumnScope.CategoryChipRows(
     fit: ChipGridFit,
-    amount: Money,
+    press: CategoryChipPress,
     onPick: (SelectableCategory) -> Unit,
     lastChip: (@Composable (Modifier) -> Unit)?,
 ) {
@@ -47,7 +47,7 @@ internal fun ColumnScope.CategoryChipRows(
                 if (category == null) {
                     lastChip?.invoke(cell)
                 } else {
-                    CategoryChip(category, amount, fit.hasDrawings, onClick = { onPick(category) }, cell)
+                    CategoryChip(category, press, fit.hasDrawings, onClick = { onPick(category) }, cell)
                 }
             }
             if (row.size < CHIP_COLUMNS) Spacer(modifier = Modifier.weight(1f))
@@ -58,27 +58,37 @@ internal fun ColumnScope.CategoryChipRows(
 @Composable
 private fun CategoryChip(
     category: SelectableCategory,
-    amount: Money,
+    press: CategoryChipPress,
     hasDrawing: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasAmount: Boolean = amount != Money.Zero
+    val isMuted: Boolean = press == CategoryChipPress.Save(Money.Zero)
+    val isSelected: Boolean? = (press as? CategoryChipPress.Choose)?.let { it.chosen == category.categoryId }
+    val hasOwnInk: Boolean = !isMuted && isSelected != true
 
     EmmChip(
         label = category.name,
         onClick = onClick,
         modifier = modifier,
-        tone = if (hasAmount) ChipTone.Filled else ChipTone.Muted,
-        spokenLabel = if (hasAmount) "Guardar ${amount.balanceFormatted()} en ${category.name}" else null,
-        leading = if (hasDrawing) ({ CategoryDrawing(category, isColored = hasAmount) }) else null,
+        tone = if (isMuted) ChipTone.Muted else ChipTone.Filled,
+        isSelected = isSelected,
+        spokenLabel = press.spokenLabel(category),
+        leading = if (hasDrawing) ({ CategoryDrawing(category, hasOwnInk = hasOwnInk) }) else null,
     )
 }
 
+private fun CategoryChipPress.spokenLabel(category: SelectableCategory): String? = when (this) {
+    is CategoryChipPress.Choose -> null
+
+    is CategoryChipPress.Save ->
+        if (amount == Money.Zero) null else "Guardar ${amount.balanceFormatted()} en ${category.name}"
+}
+
 @Composable
-private fun CategoryDrawing(category: SelectableCategory, isColored: Boolean) {
+private fun CategoryDrawing(category: SelectableCategory, hasOwnInk: Boolean) {
     val ink: Color =
-        if (isColored) LocalEmmColors.current.resolvedHue(category.colorId).ink else LocalContentColor.current
+        if (hasOwnInk) LocalEmmColors.current.resolvedHue(category.colorId).ink else LocalContentColor.current
 
     Icon(
         imageVector = category.resolvedIcon,
@@ -95,7 +105,7 @@ private fun CategoryChipRowsPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2)) {
             CategoryChipRows(
                 fit = ChipGridFit(populatedCaptureState().categories, rowHeight = 0, hasDrawings = true),
-                amount = populatedCaptureState().typed.money,
+                press = CategoryChipPress.Save(populatedCaptureState().typed.money),
                 onPick = {},
                 lastChip = null,
             )

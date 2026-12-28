@@ -57,7 +57,7 @@ class SplitSpendJourneyTest {
         val lunch: SemanticsMatcher = hasContentDescription("Almuerzo,", substring = true)
         waitFor(lunch)
         composeRule.onNode(lunch).performClick()
-        val split: SemanticsMatcher = hasText("Pagué por todos") and hasClickAction()
+        val split: SemanticsMatcher = hasText("Repartir") and hasClickAction()
         waitFor(split)
         composeRule.onNode(split).performScrollTo().performClick()
         waitFor(hasSetTextAction() and hasContentDescription("Nombre de la persona"))
@@ -92,7 +92,7 @@ class SplitSpendJourneyTest {
 
         composeRule.onNode(hasContentDescription("Volver")).performClick()
 
-        waitFor(hasText("Editar gasto"))
+        waitFor(hasContentDescription("Borrar gasto"))
         val stored: Money? = runBlocking { host.get<TransactionRepository>().find(lunchId)?.amount }
         assertEquals(Money(8_000L), stored)
         assertEquals(emptyList(), runBlocking { host.get<LoanRepository>().balancesByPerson().first() })

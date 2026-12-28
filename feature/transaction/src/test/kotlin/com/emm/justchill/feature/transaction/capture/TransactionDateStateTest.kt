@@ -56,37 +56,7 @@ class TransactionDateStateTest {
     }
 
     @Test
-    fun edit_state_carries_the_loaded_day_itself() {
-        val state = EditTransactionUiState(date = LocalDate(2026, Month.MARCH, 4), today = today)
-
-        assertEquals(LocalDate(2026, Month.MARCH, 4), state.date)
-    }
-
-    @Test
-    fun edit_state_label_is_derived_from_the_loaded_day() {
-        val state = EditTransactionUiState(date = LocalDate(2026, Month.MARCH, 4), today = today)
-
-        assertEquals("4 mar", state.dateLabel)
-        assertEquals("Hoy", state.copy(date = today).dateLabel)
-    }
-
-    @Test
-    fun both_states_label_the_same_day_the_same_way() {
-        val day = LocalDate(2026, Month.SEPTEMBER, 1)
-
-        assertEquals(
-            AddTransactionUiState(today = today, date = day).dateLabel,
-            EditTransactionUiState(date = day, today = today).dateLabel,
-        )
-    }
-
-    @Test
     fun add_state_defaults_transactionType_to_Spend() {
         assertEquals(TransactionType.Spend, AddTransactionUiState(today = today).transactionType)
-    }
-
-    @Test
-    fun edit_state_defaults_transactionType_to_Spend() {
-        assertEquals(TransactionType.Spend, EditTransactionUiState(date = today, today = today).transactionType)
     }
 }

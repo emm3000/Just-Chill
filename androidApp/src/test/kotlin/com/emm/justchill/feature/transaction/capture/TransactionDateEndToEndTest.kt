@@ -16,19 +16,23 @@ import com.emm.justchill.core.domain.account.CreateAccountUseCase
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
-import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
-import com.emm.justchill.core.domain.transaction.GetTopUsedCategoryIdsUseCase
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
 import com.emm.justchill.core.inMemorySqliteDriver
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.feature.transaction.edit.EditTransactionEffect
+import com.emm.justchill.feature.transaction.edit.EditTransactionIntent
+import com.emm.justchill.feature.transaction.edit.EditTransactionPage
+import com.emm.justchill.feature.transaction.edit.EditTransactionViewModel
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -91,9 +95,6 @@ class TransactionDateEndToEndTest {
         coEvery { find(account.accountId) } returns account
     }
     private val categoryRepository = mockk<CategoryRepository> { every { all() } returns flowOf(emptyList()) }
-    private val getTopUsedCategoryIds = mockk<GetTopUsedCategoryIdsUseCase> {
-        coEvery { this@mockk.invoke(any(), any(), any()) } returns emptyList()
-    }
 
     @Before
     fun setUp() {
@@ -168,9 +169,9 @@ class TransactionDateEndToEndTest {
         val stored = seedTransaction("2026-03-04T09:15:33")
 
         val vm = editViewModel().awaitLoaded()
-        vm.onIntent(EditTransactionIntent.OnAmountChange("9999"))
-        vm.onIntent(EditTransactionIntent.OnSave)
-        assertEquals(EditTransactionEffect.TransactionUpdated, vm.effect.first())
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(9_999L)))
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+        assertEquals(EditTransactionEffect.MovementSaved, vm.effect.first())
 
         assertEquals(stored, storedOccurredAt("tx-edit"))
         assertEquals(9_999L, db.transactionsQueries.find("tx-edit").executeAsOne().amount)
@@ -181,9 +182,9 @@ class TransactionDateEndToEndTest {
         val stored = seedTransaction("2026-03-04T23:30:00")
 
         val vm = editViewModel().awaitLoaded()
-        vm.onIntent(EditTransactionIntent.OnAmountChange("9999"))
-        vm.onIntent(EditTransactionIntent.OnSave)
-        assertEquals(EditTransactionEffect.TransactionUpdated, vm.effect.first())
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(9_999L)))
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+        assertEquals(EditTransactionEffect.MovementSaved, vm.effect.first())
 
         assertEquals(stored, storedOccurredAt("tx-edit"))
     }
@@ -193,9 +194,9 @@ class TransactionDateEndToEndTest {
         seedTransaction("2026-03-04T09:15:33")
 
         val vm = editViewModel().awaitLoaded()
-        vm.onIntent(EditTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
-        vm.onIntent(EditTransactionIntent.OnSave)
-        assertEquals(EditTransactionEffect.TransactionUpdated, vm.effect.first())
+        vm.onIntent(EditTransactionIntent.DayPicked(LocalDate(2026, Month.JUNE, 13)))
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+        assertEquals(EditTransactionEffect.MovementSaved, vm.effect.first())
 
         assertEquals("2026-06-13T09:15:33", storedOccurredAt("tx-edit"))
     }
@@ -204,11 +205,11 @@ class TransactionDateEndToEndTest {
     fun `re-saving the same transaction never drifts`() = endToEndTest {
         seedTransaction("2026-03-04T23:30:00")
 
-        repeat(5) {
+        (1L..5L).forEach { cents: Long ->
             val vm = editViewModel().awaitLoaded()
-            vm.onIntent(EditTransactionIntent.OnAmountChange("9999"))
-            vm.onIntent(EditTransactionIntent.OnSave)
-            assertEquals(EditTransactionEffect.TransactionUpdated, vm.effect.first())
+            vm.onIntent(EditTransactionIntent.AmountTyped(Money(cents)))
+            vm.onIntent(EditTransactionIntent.SaveClicked)
+            assertEquals(EditTransactionEffect.MovementSaved, vm.effect.first())
         }
 
         assertEquals("2026-03-04T23:30:00", storedOccurredAt("tx-edit"))
@@ -221,7 +222,7 @@ class TransactionDateEndToEndTest {
         val karachi: EditTransactionViewModel =
             editViewModel(zone = TimeZoneContext.System.get("Asia/Karachi")).awaitLoaded()
 
-        assertEquals(LocalDate(2026, Month.MARCH, 4), karachi.state.value.date)
+        assertEquals(LocalDate(2026, Month.MARCH, 4), (karachi.state.value.page as EditTransactionPage.Editing).date)
     }
 
     private fun AddTransactionViewModel.save85Soles() {
@@ -266,8 +267,7 @@ class TransactionDateEndToEndTest {
         categoryRepository = categoryRepository,
         updateTransaction = UpdateTransactionUseCase(transactionRepository, clock, zone),
         transactionRepository = transactionRepository,
-        deleteTransaction = mockk<DeleteTransactionUseCase>(relaxed = true),
-        getTopUsedCategoryIds = getTopUsedCategoryIds,
+        transactionUndoRepository = mockk<TransactionUndoRepository>(),
         todayFlow = todayFlowOnTheTestClock(zone),
     ).also { viewModel -> liveViewModels += viewModel }
 
@@ -283,7 +283,7 @@ class TransactionDateEndToEndTest {
     }
 
     private suspend fun EditTransactionViewModel.awaitLoaded(): EditTransactionViewModel {
-        state.first { it.accountSelected != null }
+        state.first { it.page is EditTransactionPage.Editing }
         return this
     }
 

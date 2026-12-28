@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.transaction
 
 import com.emm.justchill.feature.transaction.capture.AddTransactionViewModel
-import com.emm.justchill.feature.transaction.capture.EditTransactionViewModel
+import com.emm.justchill.feature.transaction.edit.EditTransactionViewModel
 import com.emm.justchill.feature.transaction.list.SeeTransactionsViewModel
 import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
 import org.koin.core.module.Module
@@ -18,10 +18,9 @@ val transactionModule: Module = module {
             transactionId = parameters.get(),
             updateTransaction = get(),
             transactionRepository = get(),
-            deleteTransaction = get(),
+            transactionUndoRepository = get(),
             accountRepository = get(),
             categoryRepository = get(),
-            getTopUsedCategoryIds = get(),
             todayFlow = get(),
         )
     }

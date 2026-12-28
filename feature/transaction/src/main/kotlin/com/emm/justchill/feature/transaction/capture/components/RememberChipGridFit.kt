@@ -1,0 +1,19 @@
+package com.emm.justchill.feature.transaction.capture.components
+
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import com.emm.justchill.core.presentation.category.SelectableCategory
+import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+
+@Composable
+internal fun BoxWithConstraintsScope.rememberFitOf(categories: List<SelectableCategory>): ChipGridFit {
+    val text: ChipTextRoom = rememberChipTextRoom()
+    val drawingSize: Dp = chipDrawingSize
+    val gap: Int = with(LocalDensity.current) { LocalEmmSpacing.current.s2.roundToPx() }
+    val chipWidth: Int = (constraints.maxWidth - gap) / CHIP_COLUMNS
+
+    return remember(categories, text, chipWidth) { text.gridOf(categories, chipWidth, drawingSize) }
+}

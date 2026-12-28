@@ -23,7 +23,7 @@ import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
 import com.emm.justchill.feature.transaction.capture.AddTransactionViewModel
-import com.emm.justchill.feature.transaction.capture.EditTransactionViewModel
+import com.emm.justchill.feature.transaction.edit.EditTransactionViewModel
 import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
 import com.russhwolf.settings.SettingsInitializer
 import io.mockk.mockk
