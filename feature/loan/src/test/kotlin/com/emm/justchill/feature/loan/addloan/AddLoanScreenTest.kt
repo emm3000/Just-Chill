@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.loan.addloan
 
-import com.emm.justchill.feature.loan.TypedInterest
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -17,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.feature.loan.TypedInterest
 import com.emm.justchill.feature.loan.loans.lentToAna
 import kotlinx.datetime.LocalTime
 import org.junit.Rule

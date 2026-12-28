@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.personloans
 
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanWithPayments
 import com.emm.justchill.core.testing.FakePersonLoansRepository
@@ -326,10 +327,10 @@ class PersonLoansViewModelTest {
     }
 
     @Test
-    fun `pressing something that happened opens its debt`() = runTest {
+    fun `pressing something that happened opens its page`() = runTest {
         assertEquals(
-            listOf<PersonLoansEffect>(PersonLoansEffect.NavigateToLoanDetail("lunch")),
-            effectsOf(PersonLoansIntent.LoanClicked("lunch")) { unfinishedRead() },
+            listOf<PersonLoansEffect>(PersonLoansEffect.OpenRecord(LoanRecord.Debt(LoanId("lunch")))),
+            effectsOf(PersonLoansIntent.RecordClicked(LoanRecord.Debt(LoanId("lunch")))) { unfinishedRead() },
         )
     }
 

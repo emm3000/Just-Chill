@@ -17,3 +17,9 @@ internal fun ensureInterestInRange(interestBps: Int) {
         )
     }
 }
+
+internal fun <T> ensureUnchangedSince(shown: T, stored: T) {
+    if (stored != shown) {
+        throw DomainException.ValidationError("What was shown is old", ValidationCode.LoansChangedMeanwhile)
+    }
+}

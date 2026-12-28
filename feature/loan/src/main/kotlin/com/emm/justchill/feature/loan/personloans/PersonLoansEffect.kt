@@ -7,6 +7,6 @@ sealed interface PersonLoansEffect : UiEffect {
     data class SharePaymentRequest(val message: String) : PersonLoansEffect
     data class CopyPaymentRequest(val message: String) : PersonLoansEffect
     data class NavigateToPaymentPad(val personName: String) : PersonLoansEffect
-    data class NavigateToLoanDetail(val loanId: String) : PersonLoansEffect
+    data class OpenRecord(val record: LoanRecord) : PersonLoansEffect
     data class NavigateToOtherDirection(val personName: String, val direction: LoanDirection) : PersonLoansEffect
 }

@@ -15,6 +15,9 @@ internal fun List<Loan>.labels(today: LocalDate): Map<LoanId, String> {
     return associate { loan: Loan -> loan.id to loan.label(loansPerNote.getValue(loan.shortNote()), today) }
 }
 
+internal fun Loan.nameInSentence(today: LocalDate): String =
+    shortNote().ifEmpty { "la deuda del ${shortDay(lentAt.date, today)}" }
+
 private fun Loan.label(loansWithSameNote: Int, today: LocalDate): String {
     val day: String = shortDay(lentAt.date, today)
     val shortNote: String = shortNote()

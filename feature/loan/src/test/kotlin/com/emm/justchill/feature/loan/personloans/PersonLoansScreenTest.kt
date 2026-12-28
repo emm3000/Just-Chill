@@ -1,5 +1,7 @@
 package com.emm.justchill.feature.loan.personloans
 
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.LoanPaymentId
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -106,12 +108,17 @@ class PersonLoansScreenTest {
     }
 
     @Test
-    fun `pressing a payment opens its debt`() {
+    fun `each row opens what it tells`() {
         render(personState(concertTickets, birthdayLunch))
 
         composeRule.onNodeWithText("Te pagó").performClick()
+        composeRule.onNodeWithText("Almuerzo de cumpleaños").performClick()
 
-        assertEquals(listOf<PersonLoansIntent>(PersonLoansIntent.LoanClicked("concert")), intents)
+        assertEquals(
+            listOf<LoanRecord>(LoanRecord.Payment(LoanPaymentId("concert-0")), LoanRecord.Debt(LoanId("lunch")))
+                .map { PersonLoansIntent.RecordClicked(it) },
+            intents.toList(),
+        )
     }
 
     @Test

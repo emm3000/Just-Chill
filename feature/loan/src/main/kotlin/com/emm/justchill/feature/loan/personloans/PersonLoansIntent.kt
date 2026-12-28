@@ -14,5 +14,5 @@ sealed interface PersonLoansIntent : UiIntent {
     data object PaymentRequestCopyClicked : PersonLoansIntent
     data object PaymentClicked : PersonLoansIntent
     data object OtherDirectionClicked : PersonLoansIntent
-    data class LoanClicked(val loanId: String) : PersonLoansIntent
+    data class RecordClicked(val record: LoanRecord) : PersonLoansIntent
 }

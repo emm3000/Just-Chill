@@ -349,7 +349,8 @@ class PersonPaymentRepositoryTest {
     private suspend fun edit(payment: LoanPayment, amount: Money) {
         val update: UpdateLoanPaymentUseCase =
             UpdateLoanPaymentUseCase(ledger.loans, ledger.payments, clock, TimeZone.UTC)
-        update(LoanPaymentUpdate(payment.id, amount, payment.method, payment.paidAt, payment.note))
+        val shown: LoanPayment = checkNotNull(ledger.payments.byId(payment.id).first())
+        update(shown, LoanPaymentUpdate(amount, shown.method, shown.paidAt, shown.note))
     }
 
     private fun nextId(): LoanPaymentId = LoanPaymentId(numberedIds.id)

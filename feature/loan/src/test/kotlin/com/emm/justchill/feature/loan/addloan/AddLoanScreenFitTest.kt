@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.loan.addloan
 
-import com.emm.justchill.feature.loan.TypedInterest
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.hasClickAction
@@ -8,6 +7,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.feature.loan.TypedInterest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month

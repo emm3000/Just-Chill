@@ -1,8 +1,9 @@
 package com.emm.justchill.feature.loan
 
-import androidx.compose.ui.semantics.getOrNull
 import com.emm.justchill.feature.loan.addloan.AddLoanViewModel
 import com.emm.justchill.feature.loan.addpayment.AddPaymentViewModel
+import com.emm.justchill.feature.loan.editloan.EditLoanViewModel
+import com.emm.justchill.feature.loan.editpayment.EditPaymentViewModel
 import com.emm.justchill.feature.loan.loans.LoansViewModel
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import org.koin.core.module.Module
@@ -20,20 +21,6 @@ val loanModule: Module = module {
             direction = parameters[2],
             personLoansRepository = get(),
             todayFlow = get(),
-        )
-    }
-
-    viewModel { parameters ->
-        LoanDetailViewModel(
-            loanId = parameters.get(),
-            loanRepository = get(),
-            loanPaymentRepository = get(),
-            deleteLoan = get(),
-            registerLoanPayment = get(),
-            updateLoanPayment = get(),
-            todayFlow = get(),
-            clock = get(),
-            zone = get(),
         )
     }
 
@@ -68,10 +55,22 @@ val loanModule: Module = module {
         EditLoanViewModel(
             loanId = parameters.get(),
             loanRepository = get(),
+            loanPaymentRepository = get(),
+            personBalanceRepository = get(),
             updateLoan = get(),
+            loanUndoRepository = get(),
             todayFlow = get(),
-            clock = get(),
-            zone = get(),
+        )
+    }
+
+    viewModel { parameters ->
+        EditPaymentViewModel(
+            paymentId = parameters.get(),
+            loanRepository = get(),
+            loanPaymentRepository = get(),
+            updatePayment = get(),
+            loanPaymentUndoRepository = get(),
+            todayFlow = get(),
         )
     }
 }

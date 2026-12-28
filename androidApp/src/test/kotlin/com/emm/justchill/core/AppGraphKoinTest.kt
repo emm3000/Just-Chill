@@ -17,8 +17,8 @@ import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
 import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
 import com.emm.justchill.feature.loan.AddPaymentRoute
-import com.emm.justchill.feature.loan.EditLoanViewModel
-import com.emm.justchill.feature.loan.LoanDetailViewModel
+import com.emm.justchill.feature.loan.editloan.EditLoanViewModel
+import com.emm.justchill.feature.loan.editpayment.EditPaymentViewModel
 import com.emm.justchill.feature.loan.addloan.AddLoanViewModel
 import com.emm.justchill.feature.loan.addpayment.AddPaymentViewModel
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
@@ -285,11 +285,11 @@ class AppGraphKoinTest {
             "CloudCopyViewModel",
             "EditCategoryViewModel",
             "EditLoanViewModel",
+            "EditPaymentViewModel",
             "EditTransactionViewModel",
             "HomeViewModel",
             "IdentityViewModel",
             "LimitPadViewModel",
-            "LoanDetailViewModel",
             "LoansViewModel",
             "PersonLoansViewModel",
             "ProfileViewModel",
@@ -308,7 +308,7 @@ class AppGraphKoinTest {
             EditTransactionViewModel::class to { parametersOf("test-transaction-id") },
             SplitSpendViewModel::class to { parametersOf("test-transaction-id") },
             PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person", LoanDirection.Lent) },
-            LoanDetailViewModel::class to { parametersOf("test-loan-id") },
+            EditPaymentViewModel::class to { parametersOf("test-payment-id") },
             AddLoanViewModel::class to { parametersOf(SavedStateHandle()) },
             AddPaymentViewModel::class to {
                 parametersOf(AddPaymentRoute("test-person-key", "Test Person", LoanDirection.Lent), SavedStateHandle())

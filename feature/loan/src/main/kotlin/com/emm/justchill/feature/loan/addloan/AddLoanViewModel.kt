@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.loan.addloan
 
-import com.emm.justchill.feature.loan.typedInterestOf
 import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
@@ -19,8 +18,9 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackLoan
-import com.emm.justchill.feature.loan.personchooser.spellingOf
 import com.emm.justchill.feature.loan.addloan.AddLoanIntent.IgnoredWhileSaving
+import com.emm.justchill.feature.loan.personchooser.spellingOf
+import com.emm.justchill.feature.loan.typedInterestOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onEach
@@ -136,7 +136,8 @@ class AddLoanViewModel(
         launchSafe(onError = { null }) {
             delay(TIME_TO_READ_ALREADY_NOTED_MS)
             updateState {
-                if (attempt is AddLoanAttempt.AlreadyNoted) copy(attempt = attempt.copy(canNoteAnother = true)) else this
+                if (attempt !is AddLoanAttempt.AlreadyNoted) return@updateState this
+                copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true))
             }
         }
     }

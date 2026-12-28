@@ -1,6 +1,5 @@
 package com.emm.justchill.core.domain.loan
 
-import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.ensureNotFutureDated
 import com.emm.justchill.core.domain.shared.ensurePositiveAmount
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -17,17 +16,18 @@ class UpdateLoanUseCase(
     private val zone: TimeZone,
 ) {
 
-    suspend operator fun invoke(loanId: LoanId, loanUpdate: LoanUpdate): Unit =
-        asDatabaseWrite { updateLoan(loanId, loanUpdate) }
+    suspend operator fun invoke(shown: Loan, loanUpdate: LoanUpdate): Unit =
+        asDatabaseWrite { updateLoan(shown, loanUpdate) }
 
-    private suspend fun updateLoan(loanId: LoanId, loanUpdate: LoanUpdate) {
+    private suspend fun updateLoan(shown: Loan, loanUpdate: LoanUpdate) {
         ensurePersonProvided(loanUpdate.personName)
         ensurePositiveAmount(loanUpdate.principal)
         ensureInterestInRange(loanUpdate.interestBps)
         ensureNotFutureDated(loanUpdate.lentAt, clock, zone)
-        val existing: Loan = loanRepository.byId(loanId).first() ?: throw DomainException.NotFound("Loan")
+        val existing: Loan = loanRepository.byId(shown.id).first() ?: throw DomainException.NotFound("Loan")
+        ensureUnchangedSince(shown, existing)
         val newTotalDue = totalDue(loanUpdate.principal, loanUpdate.interestBps)
-        val paidSoFar = loanPaymentRepository.paidSoFar(loanId)
+        val paidSoFar = loanPaymentRepository.paidSoFar(shown.id)
         if (newTotalDue.cents < paidSoFar.cents) {
             throw DomainException.ValidationError(
                 "New total is below what has already been paid",
@@ -36,7 +36,7 @@ class UpdateLoanUseCase(
         }
         val personName = loanUpdate.personName.trim()
         val loan = Loan(
-            id = loanId,
+            id = existing.id,
             personName = personName,
             personKey = personKey(personName),
             principal = loanUpdate.principal,

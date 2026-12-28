@@ -151,7 +151,8 @@ class AddPaymentViewModel(
         launchSafe(onError = { null }) {
             delay(TIME_TO_READ_ALREADY_NOTED_MS)
             updateState {
-                if (attempt is AddPaymentAttempt.AlreadyNoted) copy(attempt = attempt.copy(canNoteAnother = true)) else this
+                if (attempt !is AddPaymentAttempt.AlreadyNoted) return@updateState this
+                copy(attempt = AddPaymentAttempt.AlreadyNoted(canNoteAnother = true))
             }
         }
     }

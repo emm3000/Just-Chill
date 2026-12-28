@@ -66,7 +66,7 @@ class UpdateLoanUseCaseTest {
     @Test
     fun `update should throw ValidationError when person name is blank`() = runTest {
         val ex = assertFailsWith<DomainException.ValidationError> {
-            useCase(loanId, anyUpdate.copy(personName = "   "))
+            useCase(loan, anyUpdate.copy(personName = "   "))
         }
 
         assertEquals(ValidationCode.PersonRequired, ex.code)
@@ -76,7 +76,7 @@ class UpdateLoanUseCaseTest {
     @Test
     fun `update should throw ValidationError when principal is zero`() = runTest {
         val ex = assertFailsWith<DomainException.ValidationError> {
-            useCase(loanId, anyUpdate.copy(principal = Money(0L)))
+            useCase(loan, anyUpdate.copy(principal = Money(0L)))
         }
 
         assertEquals(ValidationCode.AmountMustBePositive, ex.code)
@@ -86,7 +86,7 @@ class UpdateLoanUseCaseTest {
     @Test
     fun `update should throw ValidationError when interest is out of range`() = runTest {
         val ex = assertFailsWith<DomainException.ValidationError> {
-            useCase(loanId, anyUpdate.copy(interestBps = MAX_INTEREST_BPS + 1))
+            useCase(loan, anyUpdate.copy(interestBps = MAX_INTEREST_BPS + 1))
         }
 
         assertEquals(ValidationCode.InterestOutOfRange, ex.code)
@@ -96,7 +96,7 @@ class UpdateLoanUseCaseTest {
     @Test
     fun `update should reject a date in the future and persist nothing`() = runTest {
         val ex = assertFailsWith<DomainException.ValidationError> {
-            useCase(loanId, anyUpdate.copy(lentAt = LocalDateTime(2026, Month.AUGUST, 12, 0, 0)))
+            useCase(loan, anyUpdate.copy(lentAt = LocalDateTime(2026, Month.AUGUST, 12, 0, 0)))
         }
 
         assertEquals(ValidationCode.DateInTheFuture, ex.code)
@@ -107,7 +107,7 @@ class UpdateLoanUseCaseTest {
     fun `update should throw NotFound when the loan does not exist`() = runTest {
         every { loanRepository.byId(loanId) } returns flowOf(null)
 
-        assertFailsWith<DomainException.NotFound> { useCase(loanId, anyUpdate) }
+        assertFailsWith<DomainException.NotFound> { useCase(loan, anyUpdate) }
         coVerify(exactly = 0) { loanRepository.update(any()) }
     }
 
@@ -117,7 +117,7 @@ class UpdateLoanUseCaseTest {
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money.Zero
         coEvery { loanRepository.update(any()) } just Runs
 
-        useCase(loanId, anyUpdate.copy(principal = Money(20_000L), interestBps = 500))
+        useCase(loan, anyUpdate.copy(principal = Money(20_000L), interestBps = 500))
 
         coVerify {
             loanRepository.update(
@@ -137,7 +137,7 @@ class UpdateLoanUseCaseTest {
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money.Zero
         coEvery { loanRepository.update(any()) } just Runs
 
-        useCase(loanId, anyUpdate.copy(personName = "  Muñoz  "))
+        useCase(loan, anyUpdate.copy(personName = "  Muñoz  "))
 
         coVerify {
             loanRepository.update(
@@ -148,11 +148,12 @@ class UpdateLoanUseCaseTest {
 
     @Test
     fun `update keeps the direction of a borrowed loan`() = runTest {
-        every { loanRepository.byId(loanId) } returns flowOf(loan.copy(direction = LoanDirection.Borrowed))
+        val borrowed: Loan = loan.copy(direction = LoanDirection.Borrowed)
+        every { loanRepository.byId(loanId) } returns flowOf(borrowed)
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money.Zero
         coEvery { loanRepository.update(any()) } just Runs
 
-        useCase(loanId, anyUpdate)
+        useCase(borrowed, anyUpdate)
 
         coVerify { loanRepository.update(match { it.direction == LoanDirection.Borrowed }) }
     }
@@ -163,7 +164,7 @@ class UpdateLoanUseCaseTest {
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money(40_000L)
 
         val ex = assertFailsWith<DomainException.ValidationError> {
-            useCase(loanId, anyUpdate.copy(principal = Money(30_000L), interestBps = 0))
+            useCase(loan, anyUpdate.copy(principal = Money(30_000L), interestBps = 0))
         }
 
         assertEquals(ValidationCode.TotalBelowPaid, ex.code)
@@ -176,7 +177,7 @@ class UpdateLoanUseCaseTest {
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money(40_000L)
         coEvery { loanRepository.update(any()) } just Runs
 
-        useCase(loanId, anyUpdate.copy(principal = Money(40_000L), interestBps = 0))
+        useCase(loan, anyUpdate.copy(principal = Money(40_000L), interestBps = 0))
 
         coVerify(exactly = 1) { loanRepository.update(match { it.totalDue == Money(40_000L) }) }
     }
@@ -187,7 +188,7 @@ class UpdateLoanUseCaseTest {
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money.Zero
         coEvery { loanRepository.update(any()) } throws DomainException.DatabaseError(RuntimeException("nope"))
 
-        assertFailsWith<DomainException.DatabaseError> { useCase(loanId, anyUpdate) }
+        assertFailsWith<DomainException.DatabaseError> { useCase(loan, anyUpdate) }
     }
 
     @Test
@@ -195,6 +196,16 @@ class UpdateLoanUseCaseTest {
         every { loanRepository.byId(loanId) } returns
             flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
 
-        assertFailsWith<DomainException.DatabaseError> { useCase(loanId, anyUpdate) }
+        assertFailsWith<DomainException.DatabaseError> { useCase(loan, anyUpdate) }
+    }
+
+    @Test
+    fun `a loan that changed since it was shown is left as it is`() = runTest {
+        every { loanRepository.byId(loanId) } returns flowOf(loan.copy(personName = "Rosa", personKey = "rosa"))
+
+        val refusal = assertFailsWith<DomainException.ValidationError> { useCase(loan, anyUpdate) }
+
+        assertEquals(ValidationCode.LoansChangedMeanwhile, refusal.code)
+        coVerify(exactly = 0) { loanRepository.update(any()) }
     }
 }

@@ -1,0 +1,471 @@
+package com.emm.justchill.feature.loan.editloan
+
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanPayment
+import com.emm.justchill.core.domain.loan.LoanWithPayments
+import com.emm.justchill.core.domain.shared.LoanPaymentId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.feature.loan.EditedLedger
+import com.emm.justchill.feature.loan.editor.EditorWriteFailure
+import com.emm.justchill.feature.loan.personloans.birthdayLunch
+import com.emm.justchill.feature.loan.personloans.concertTickets
+import com.emm.justchill.feature.loan.today
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.Month
+import org.junit.Rule
+
+class EditLoanViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(UnconfinedTestDispatcher())
+
+    private val ledger: EditedLedger = EditedLedger()
+    private val effects: MutableList<EditLoanEffect> = mutableListOf()
+    private val locked: DomainException = DomainException.Busy("locked")
+    private val edited: Loan = concertTickets.balance.loan
+    private val saved: Loan get() = ledger.rows.loans.value.single { it.id == edited.id }
+
+    @Test
+    fun `the page opens on the debt as it was saved`() = runTest {
+        val page: EditLoanPage.Editing = open().editing
+
+        assertEquals(edited, page.stored)
+        assertEquals(Money(18_000L) to Money(5_500L), page.amount to page.paid)
+        assertEquals(listOf(false, false), listOf(page.hasChanges, page.isBelowPaid))
+    }
+
+    @Test
+    fun `a change writes that field alone`() = runTest {
+        val christmas = LocalDate(2026, Month.DECEMBER, 25)
+        val changes: Map<Loan, List<EditLoanIntent>> = mapOf(
+            edited.copy(principal = Money(9_000L), totalDue = Money(9_000L)) to
+                listOf(EditLoanIntent.AmountTyped(Money(9_000L))),
+            edited.copy(personName = "Luis", personKey = "luis") to listOf(EditLoanIntent.PersonPicked("Luis")),
+            edited.copy(lentAt = LocalDateTime(christmas, LocalTime(12, 0))) to
+                listOf(EditLoanIntent.DayPicked(christmas)),
+            edited.copy(note = "Otra") to listOf(EditLoanIntent.NoteChanged("Otra")),
+            edited.copy(interestBps = 1_050, totalDue = Money(19_890L)) to
+                listOf("1", "10", "10.", "10.5").map { EditLoanIntent.InterestChanged(it) },
+        )
+
+        changes.forEach { (expected: Loan, intents: List<EditLoanIntent>) ->
+            val fresh = EditedLedger()
+            val vm: EditLoanViewModel = fresh.openLoan()
+
+            (intents + EditLoanIntent.SaveClicked).forEach(vm::onIntent)
+
+            assertEquals(listOf(expected, birthdayLunch.balance.loan), fresh.rows.loans.value)
+        }
+    }
+
+    @Test
+    fun `a debt never goes under what was paid`() = runTest {
+        val refusals: Map<Long, Boolean> = mapOf(5_499L to true, 5_500L to false)
+
+        refusals.forEach { (cents: Long, isRefused: Boolean) ->
+            val fresh = EditedLedger()
+            val vm: EditLoanViewModel = fresh.openLoan()
+            vm.onIntent(EditLoanIntent.AmountTyped(Money(cents)))
+            val page: EditLoanPage.Editing = vm.editing
+
+            vm.onIntent(EditLoanIntent.SaveClicked)
+
+            assertEquals(isRefused to !isRefused, page.isBelowPaid to page.canSave, "$cents")
+            assertEquals(if (isRefused) 0 else 1, fresh.rows.writes, "$cents")
+        }
+    }
+
+    @Test
+    fun `the interest counts in what the debt adds up to`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(5_000L)))
+        val withoutInterest: Boolean = vm.editing.isBelowPaid
+
+        val belowAtEach: List<Boolean> = listOf("9.99", "10").map { percent: String ->
+            vm.onIntent(EditLoanIntent.InterestChanged(percent))
+            vm.editing.isBelowPaid
+        }
+
+        assertEquals(listOf(true, false, false), listOf(withoutInterest) + belowAtEach)
+    }
+
+    @Test
+    fun `taking the interest off can leave the debt under what was paid`() = runTest {
+        val lentWithInterest: LoanWithPayments = concertTickets.run {
+            val loan: Loan = edited.copy(principal = Money(5_000L), interestBps = 1_000, totalDue = Money(5_500L))
+            copy(balance = balance.copy(loan = loan))
+        }
+        val vm: EditLoanViewModel = EditedLedger(lentWithInterest).openLoan()
+        val asSaved: Boolean = vm.editing.isBelowPaid
+
+        vm.onIntent(EditLoanIntent.InterestChanged(""))
+
+        assertEquals(listOf(false, true), listOf(asSaved, vm.editing.isBelowPaid))
+    }
+
+    @Test
+    fun `an interest above one hundred percent is not taken`() = runTest {
+        val vm: EditLoanViewModel = open()
+
+        val taken: List<Int> = listOf("100", "100.01").map { percent: String ->
+            vm.onIntent(EditLoanIntent.InterestChanged(percent))
+            vm.editing.interest.bps
+        }
+
+        assertEquals(listOf(10_000, 10_000), taken)
+        assertEquals(true, vm.editing.interest.isLastEditRefused)
+    }
+
+    @Test
+    fun `the refused interest is forgotten once its sheet closes`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.Interest))
+        listOf("50", "500").forEach { vm.onIntent(EditLoanIntent.InterestChanged(it)) }
+
+        vm.onIntent(EditLoanIntent.SheetDismissed)
+
+        assertEquals(5_000 to false, vm.editing.interest.run { bps to isLastEditRefused })
+    }
+
+    @Test
+    fun `a payment noted elsewhere counts at once`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(6_000L)))
+        val before: Boolean = vm.editing.isBelowPaid
+
+        ledger.rows.payments.value += concertTickets.payments.single().run {
+            copy(id = LoanPaymentId("late"), amount = Money(501L))
+        }
+
+        assertEquals(listOf(false, true), listOf(before, vm.editing.isBelowPaid))
+    }
+
+    @Test
+    fun `changing the person moves the debt with its payments`() = runTest {
+        val paidBefore: List<LoanPayment> = ledger.rows.payments.value
+        val vm: EditLoanViewModel = open()
+
+        vm.onIntent(EditLoanIntent.PersonPicked("Luis"))
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals("luis" to "Luis", saved.personKey to saved.personName)
+        assertEquals(paidBefore, ledger.rows.payments.value)
+        assertEquals("ana torres", ledger.rows.loans.value.single { it.id.value == "lunch" }.personKey)
+    }
+
+    @Test
+    fun `another person is named in its own sheet`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("  "))
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        val leftBlank: EditLoanSheet? = vm.editing.sheet
+
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged(" Pedro "))
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+
+        assertEquals(EditLoanSheet.OtherPerson, leftBlank)
+        assertEquals("Pedro" to null, vm.editing.run { personName to sheet })
+        assertEquals(listOf("Ana Torres", "Pedro"), vm.editing.people)
+    }
+
+    @Test
+    fun `a known name typed again is that person`() = runTest {
+        val vm: EditLoanViewModel = open()
+
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("ANA TORRES"))
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+
+        assertEquals("Ana Torres", vm.editing.personName)
+        assertFalse(vm.editing.hasChanges)
+    }
+
+    @Test
+    fun `a pick closes its sheet`() = runTest {
+        val picks: Map<EditLoanSheet, EditLoanIntent> = mapOf(
+            EditLoanSheet.Amount to EditLoanIntent.AmountTyped(Money(9_000L)),
+            EditLoanSheet.Person to EditLoanIntent.PersonPicked("Luis"),
+        )
+        val vm: EditLoanViewModel = open()
+
+        picks.forEach { (sheet: EditLoanSheet, pick: EditLoanIntent) ->
+            vm.onIntent(EditLoanIntent.SheetRequested(sheet))
+            val opened: EditLoanSheet? = vm.editing.sheet
+            vm.onIntent(pick)
+
+            assertEquals(listOf(sheet, null), listOf(opened, vm.editing.sheet))
+        }
+    }
+
+    @Test
+    fun `deleting takes the debt with its payments alone`() = runTest {
+        val vm: EditLoanViewModel = open()
+
+        vm.onIntent(EditLoanIntent.DeleteClicked)
+
+        assertEquals(listOf(birthdayLunch.balance.loan), ledger.rows.loans.value)
+        assertEquals(emptyList(), ledger.rows.payments.value)
+        assertEquals(1, assertIs<EditLoanEffect.LoanDeleted>(effects.single()).deleted.paymentCount)
+        assertEquals(edited, vm.editing.stored)
+    }
+
+    @Test
+    fun `Deshacer brings back the debt with the same payments`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.DeleteClicked)
+
+        assertIs<EditLoanEffect.LoanDeleted>(effects.single()).deleted.undo()
+
+        assertEquals(setOf(edited, birthdayLunch.balance.loan), ledger.rows.loans.value.toSet())
+        assertEquals(concertTickets.payments, ledger.rows.payments.value)
+    }
+
+    @Test
+    fun `a save with no change writes nothing`() = runTest {
+        val vm: EditLoanViewModel = open()
+
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(0, ledger.rows.writes)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `two taps on save write once`() = runTest {
+        ledger.rows.gate = CompletableDeferred()
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+
+        repeat(2) { vm.onIntent(EditLoanIntent.SaveClicked) }
+        ledger.rows.gate.complete(Unit)
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(1, ledger.rows.writes)
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.LoanSaved), effects)
+    }
+
+    @Test
+    fun `nothing changes while a save runs`() = runTest {
+        ledger.rows.gate = CompletableDeferred()
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditLoanIntent.SaveClicked)
+        val saving: EditLoanPage.Editing = vm.editing
+
+        listOf(
+            EditLoanIntent.NoteChanged("Otra"),
+            EditLoanIntent.EditsDiscarded,
+            EditLoanIntent.SheetRequested(EditLoanSheet.Note),
+            EditLoanIntent.DeleteClicked,
+            EditLoanIntent.BackClicked,
+        ).forEach(vm::onIntent)
+
+        assertEquals(saving, vm.editing)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `a failed save keeps the changes for another try`() = runTest {
+        ledger.rows.refusal = locked
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+
+        repeat(2) { vm.onIntent(EditLoanIntent.SaveClicked) }
+        val failed: EditLoanPage.Editing = vm.editing
+        ledger.rows.refusal = null
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(EditorWriteFailure.NotSaved to 2, failed.writing.failure to failed.writing.failureCount)
+        assertEquals(edited.copy(principal = Money(9_000L), totalDue = Money(9_000L)), saved)
+    }
+
+    @Test
+    fun `a change takes the failure away`() = runTest {
+        ledger.rows.refusal = locked
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditLoanIntent.SaveClicked)
+        val failure: EditorWriteFailure? = vm.editing.writing.failure
+
+        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+
+        assertEquals(listOf(EditorWriteFailure.NotSaved, null), listOf(failure, vm.editing.writing.failure))
+    }
+
+    @Test
+    fun `only a day that has not come is refused`() = runTest {
+        val refused: Map<LocalDate, EditorWriteFailure?> =
+            mapOf(today to null, LocalDate(2026, Month.DECEMBER, 29) to EditorWriteFailure.DayAhead)
+
+        refused.forEach { (day: LocalDate, failure: EditorWriteFailure?) ->
+            val vm: EditLoanViewModel = EditedLedger().openLoan()
+            vm.onIntent(EditLoanIntent.DayPicked(day))
+
+            vm.onIntent(EditLoanIntent.SaveClicked)
+
+            assertEquals(failure, vm.editing.writing.failure, "$day")
+        }
+    }
+
+    @Test
+    fun `the changes can be put back as they were`() = runTest {
+        val vm: EditLoanViewModel = open()
+        val opened: EditLoanPage.Editing = vm.editing
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+
+        vm.onIntent(EditLoanIntent.EditsDiscarded)
+
+        assertEquals(opened, vm.editing)
+    }
+
+    @Test
+    fun `two taps on delete delete once`() = runTest {
+        ledger.rows.gate = CompletableDeferred()
+        val vm: EditLoanViewModel = open()
+
+        repeat(2) { vm.onIntent(EditLoanIntent.DeleteClicked) }
+        ledger.rows.gate.complete(Unit)
+        vm.onIntent(EditLoanIntent.DeleteClicked)
+
+        assertEquals(1, ledger.rows.writes)
+        assertEquals(1, effects.size)
+    }
+
+    @Test
+    fun `a failed delete says so`() = runTest {
+        ledger.rows.refusal = locked
+        val vm: EditLoanViewModel = open()
+
+        vm.onIntent(EditLoanIntent.DeleteClicked)
+
+        assertEquals(EditorWriteFailure.NotDeleted, vm.editing.writing.failure)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `what was deleted elsewhere is gone`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+
+        ledger.rows.loans.value = emptyList()
+
+        assertEquals(EditLoanPage.Gone, vm.state.value.page)
+    }
+
+    @Test
+    fun `a write that finds nothing says it is gone`() = runTest {
+        listOf(EditLoanIntent.SaveClicked, EditLoanIntent.DeleteClicked).forEach { write: EditLoanIntent ->
+            val fresh = EditedLedger()
+            fresh.rows.refusal = DomainException.NotFound("Loan")
+            val vm: EditLoanViewModel = fresh.openLoan()
+            vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+
+            vm.onIntent(write)
+
+            assertEquals(EditLoanPage.Gone, vm.state.value.page, "$write")
+        }
+    }
+
+    @Test
+    fun `a save writes only what was changed here`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+
+        ledger.rows.loans.value = ledger.rows.loans.value.map { if (it.id == edited.id) it.copy(principal = Money(20_000L), totalDue = Money(20_000L)) else it }
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(edited.let { it.copy(principal = Money(20_000L), totalDue = Money(20_000L)) }.copy(note = "Otra"), saved)
+    }
+
+    @Test
+    fun `a save over values that could not be read again is refused`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        ledger.rows.isReadable = false
+        ledger.rows.loans.value = ledger.rows.loans.value.map { if (it.id == edited.id) it.copy(principal = Money(20_000L), totalDue = Money(20_000L)) else it }
+        advanceUntilIdle()
+
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(EditorWriteFailure.NotReadAgain, vm.editing.writing.failure)
+        assertEquals(0, ledger.rows.writes)
+    }
+
+    @Test
+    fun `a refused save goes over the new values once they are read`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        ledger.rows.isReadable = false
+        ledger.rows.loans.value = ledger.rows.loans.value.map { if (it.id == edited.id) it.copy(principal = Money(20_000L), totalDue = Money(20_000L)) else it }
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        ledger.rows.isReadable = true
+        advanceUntilIdle()
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(edited.let { it.copy(principal = Money(20_000L), totalDue = Money(20_000L)) }.copy(note = "Otra"), saved)
+    }
+
+    @Test
+    fun `back with no change leaves`() = runTest {
+        val vm: EditLoanViewModel = open()
+
+        vm.onIntent(EditLoanIntent.BackClicked)
+
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `back with changes asks before it leaves`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+
+        vm.onIntent(EditLoanIntent.BackClicked)
+        val asked: EditLoanSheet? = vm.editing.sheet
+        val leftUnasked: List<EditLoanEffect> = effects.toList()
+        vm.onIntent(EditLoanIntent.LeaveConfirmed)
+
+        assertEquals(EditLoanSheet.LeaveUnsaved, asked)
+        assertEquals(emptyList(), leftUnasked)
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.NavigateBack), effects)
+        assertEquals(0, ledger.rows.writes)
+    }
+
+    @Test
+    fun `what could not be read is read on retry`() = runTest {
+        ledger.rows.isReadable = false
+        val vm: EditLoanViewModel = open()
+        advanceUntilIdle()
+        val unread: EditLoanPage = vm.state.value.page
+        ledger.rows.isReadable = true
+
+        vm.onIntent(EditLoanIntent.RetryClicked)
+
+        assertEquals(EditLoanPage.Unreadable(isRetrying = false), unread)
+        assertEquals(edited, vm.editing.stored)
+    }
+
+    private fun TestScope.open(): EditLoanViewModel {
+        val vm: EditLoanViewModel = ledger.openLoan()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect(effects::add) }
+        return vm
+    }
+
+    private val EditLoanViewModel.editing: EditLoanPage.Editing
+        get() = assertIs<EditLoanPage.Editing>(state.value.page)
+}

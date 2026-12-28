@@ -36,8 +36,7 @@ class TapWhileLeavingTest {
 
     private val rowOfAna: SemanticsMatcher = hasContentDescription("te debe", substring = true)
     private val paymentButton: SemanticsMatcher = hasText("Me pagó")
-    private val rowOfTheLoan: SemanticsMatcher = hasText(LOAN_NOTE) and hasClickAction()
-    private val editButton: SemanticsMatcher = hasContentDescription("Editar préstamo")
+    private val rowOfTheLoan: SemanticsMatcher = hasText(LOAN_NOTE) and hasClickAction() and !hasText("Nota")
 
     @Test
     fun `a payment button tapped twice leaves one page to go back from`() {
@@ -60,15 +59,6 @@ class TapWhileLeavingTest {
         openDeudasWithALoan()
 
         assertOneBackReturnsTo(rowOfAna)
-    }
-
-    @Test
-    fun `the edit button of a loan tapped twice leaves one page to go back from`() {
-        openDeudasWithALoan()
-        composeRule.tapOnceDrawn(rowOfAna)
-        composeRule.tapOnceDrawn(rowOfTheLoan)
-
-        assertOneBackReturnsTo(editButton)
     }
 
     private fun assertOneBackReturnsTo(target: SemanticsMatcher, wayBack: String = "Volver") {
