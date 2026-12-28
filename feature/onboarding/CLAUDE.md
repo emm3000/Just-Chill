@@ -1,6 +1,6 @@
 # :feature:onboarding — CLAUDE.md
 
-The manifesto: the first screen a fresh install opens on, and the same screen Profile's "Acerca de" revisits. One Compose screen in `com.emm.justchill.feature.onboarding`, no ViewModel and no state holder — the copy is static and the only decision is `isRevisit`.
+The manifesto: the first screen a fresh install opens on. Nothing opens it again today: no caller passes `isRevisit = true`. One Compose screen in `com.emm.justchill.feature.onboarding`, no ViewModel and no state holder — the copy is static and the only decision is `isRevisit`.
 
 `justchill.android.feature`, plus `androidx-material-icons-extended` for the `Icons.AutoMirrored.Outlined` back arrow.
 
@@ -9,7 +9,6 @@ The manifesto: the first screen a fresh install opens on, and the same screen Pr
 - No Koin module: nothing here is injected, so the feature has no `onboardingModule` and no wiring file in `:androidApp`. Add both the day a ViewModel arrives.
 - `OnboardingRoutes.kt` holds `ManifestoRoute` (`@Serializable`, carrying `isRevisit`) and `onboardingRoutes`, the registry `:androidApp`'s `RouteSerializationTest` unions.
 - `onboardingEntries(bindings, onFirstLaunchSeen)` takes the first-launch write as a callback: `AppPreferences` lives in `:androidApp`'s `core/preferences/`, which a feature module never depends on, so `:androidApp` supplies `{ appPrefs.firstLaunchSeen = true }` at the `entryProvider` call site.
-- The revisit from Profile is the mirror case: `profileEntries` takes `onAboutClick: (AppNavigator) -> Unit` and `:androidApp` pushes `ManifestoRoute(isRevisit = true)`, since one feature never imports another.
 
 ## Feature gotchas
 
