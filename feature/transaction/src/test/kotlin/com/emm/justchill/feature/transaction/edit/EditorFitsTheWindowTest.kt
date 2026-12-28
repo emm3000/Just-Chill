@@ -1,5 +1,8 @@
 package com.emm.justchill.feature.transaction.edit
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +25,7 @@ import kotlin.test.Test
 
 private const val SAVE: String = "Guardar cambios"
 private const val PUT_BACK: String = "Dejar como estaba"
+private const val LOADING_SHOWS_AFTER_MILLIS: Long = 1_000L
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -90,6 +94,18 @@ class EditorFitsTheWindowTest {
     }
 
     @Test
+    fun `the page says it is loading under a whole title`() {
+        composeRule.mainClock.autoAdvance = false
+        window.show(EditTransactionPage.Loading)
+        composeRule.mainClock.advanceTimeBy(LOADING_SHOWS_AFTER_MILLIS)
+
+        window.inBothThemes {
+            window.assertWhole("Movimiento")
+            composeRule.onNodeWithContentDescription("Cargando").assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun `nothing is cut on a page without a movement`() {
         window.show(EditTransactionPage.Gone)
         window.inBothThemes {
@@ -127,6 +143,22 @@ class EditorFitsTheWindowTest {
         window.inBothThemes {
             listOf("¿En qué fue?", "Dejar sin categoría").forEach(window::assertWhole)
             assertWholeInOrder("Gastos", *names.toTypedArray(), "Nueva", "Ingresos", "Sueldo")
+            window.assertIsATarget("Dejar sin categoría", composeRule.onNodeWithText("Dejar sin categoría"))
+        }
+    }
+
+    @Test
+    fun `every action of the categories keeps its target over the keyboard`() {
+        val spends: List<Category> = (1..30).map { number: Int ->
+            Category(CategoryId("$number"), "Gasto $number", "food", "orange", CategoryType.Spend)
+        }
+        window.show(lunchPage(categories = spends + food + salary).copy(sheet = EditTransactionSheet.Category))
+        window.openKeyboard()
+
+        window.inBothThemes {
+            val newCategory: SemanticsNodeInteraction = composeRule.onNodeWithContentDescription("Nueva categoría")
+            window.assertIsATarget("the search", composeRule.onNode(hasSetTextAction()))
+            window.assertIsATarget("Nueva", newCategory.performScrollTo())
             window.assertIsATarget("Dejar sin categoría", composeRule.onNodeWithText("Dejar sin categoría"))
         }
     }
