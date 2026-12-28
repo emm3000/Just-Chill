@@ -44,8 +44,9 @@ class EditCategoryViewModel(
 
             EditCategoryIntent.LeaveConfirmed -> leave()
 
-            EditCategoryIntent.DeleteClicked -> updateEditing {
-                if (form.saving.isRunning) this else copy(sheet = EditCategorySheet.Delete())
+            EditCategoryIntent.DeleteClicked -> {
+                categoryRead.restartIfStopped()
+                updateEditing { if (form.saving.isRunning) this else copy(sheet = EditCategorySheet.Delete()) }
             }
 
             EditCategoryIntent.DeleteConfirmed -> deleteForGood()

@@ -49,7 +49,7 @@ internal fun CategoryPreview(form: CategoryFormUi, modifier: Modifier = Modifier
             modifier = Modifier.size(spacing.s6),
         )
         Text(
-            text = if (form.isNamed) form.name.trim() else "Tu categoría",
+            text = form.previewName,
             style = LocalEmmType.current.titleM,
             color = if (form.isNamed) colors.textPrimary else colors.textSecondary,
         )

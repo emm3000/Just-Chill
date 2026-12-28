@@ -127,6 +127,19 @@ class CategoryEntriesTest {
     }
 
     @Test
+    fun `an income created for the pad is written and returned as an income`() {
+        backStack.add(PadRoute)
+        open(CategoryRoute(initialType = CategoryType.Income, propagateToTransaction = true))
+        composeRule.onNodeWithText("ej. Sueldo").performTextInput("Alquiler")
+
+        composeRule.onNodeWithText("Crear «Alquiler»").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(CategoryType.Income, repository.created.single().categoryType)
+        assertEquals(CategoryType.Income, createdForPad.value?.category?.categoryType)
+    }
+
+    @Test
     fun `a category created for the pad goes back to it in silence`() {
         backStack.add(PadRoute)
         open(CategoryRoute(propagateToTransaction = true))

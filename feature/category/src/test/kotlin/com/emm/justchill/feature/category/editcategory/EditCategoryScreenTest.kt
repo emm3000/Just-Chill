@@ -36,6 +36,16 @@ class EditCategoryScreenTest {
     private val intents: MutableList<EditCategoryIntent> = mutableListOf()
 
     @Test
+    fun `leaving is confirmed from its question`() {
+        render(editing(sheet = EditCategorySheet.LeaveUnsaved))
+
+        composeRule.onNodeWithText("Salir sin guardar").performClick()
+
+        composeRule.waitUntil { intents.isNotEmpty() }
+        assertEquals(listOf<EditCategoryIntent>(EditCategoryIntent.LeaveConfirmed), intents)
+    }
+
+    @Test
     fun `there is nothing to save until something changes`() {
         render(editing())
 

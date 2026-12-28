@@ -58,6 +58,12 @@ class CategoryFormUiTest {
     }
 
     @Test
+    fun `the preview stands in for a name until one is written`() {
+        assertEquals("Tu categoría", form.after(CategoryFormChange.NameTyped(" ")).previewName)
+        assertEquals("Almuerzos", form.after(CategoryFormChange.NameTyped(" Almuerzos ")).previewName)
+    }
+
+    @Test
     fun `the icons open on the one the category has`() {
         val last: CategoryIcon = AppIconCatalog.catalog.last()
         val saved: CategoryFormUi = form.copy(start = form.start.copy(icon = last.id))

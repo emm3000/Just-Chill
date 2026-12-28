@@ -1,5 +1,9 @@
 package com.emm.justchill.feature.category.categories
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,7 +18,6 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.MovementCounts
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.category.FailedRead
 import com.emm.justchill.feature.category.food
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -37,6 +40,17 @@ class CategoriesScreenTest {
         composeRule.onNode(hasText("Comida") and hasText("142 movimientos")).performClick()
 
         assertEquals(listOf<CategoriesIntent>(CategoriesIntent.CategoryClicked("food")), intents)
+    }
+
+    @Test
+    fun `a row says that a tap edits it`() {
+        render(CategoriesUiState(counted = counted(food)))
+
+        composeRule.onNode(hasText("Comida")).assert(
+            SemanticsMatcher("says Editar") { node: SemanticsNode ->
+                node.config[SemanticsActions.OnClick].label == "Editar"
+            },
+        )
     }
 
     @Test

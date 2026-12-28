@@ -2,7 +2,6 @@ package com.emm.justchill.feature.category.categories
 
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.testing.MainDispatcherRule
-import com.emm.justchill.feature.category.FailedRead
 import com.emm.justchill.feature.category.FakeCategoryRepository
 import com.emm.justchill.feature.category.FakeMovementCountsRepository
 import com.emm.justchill.feature.category.category

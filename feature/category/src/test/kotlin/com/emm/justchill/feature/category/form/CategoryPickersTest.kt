@@ -1,6 +1,9 @@
 package com.emm.justchill.feature.category.form
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
@@ -92,6 +96,23 @@ class CategoryPickersTest {
     }
 
     @Test
+    fun `only the icon of the category is chosen`() {
+        renderIcons(pets)
+
+        composeRule.onNodeWithContentDescription("Mascotas").assertIsSelected()
+        assertEquals(1, options().count { option: SemanticsNode -> option.config[SemanticsProperties.Selected] })
+    }
+
+    @Test
+    fun `a tap on an icon picks it`() {
+        renderIcons(pets)
+
+        composeRule.onNodeWithContentDescription("Bebé").assertIsNotSelected().performScrollTo().performClick()
+
+        assertEquals(listOf<CategoryFormChange>(CategoryFormChange.IconPicked("baby")), changes)
+    }
+
+    @Test
     fun `an icon that is not offered leaves none chosen`() {
         renderIcons(pets.copy(start = pets.start.copy(icon = "fax")))
 
@@ -137,6 +158,12 @@ class CategoryPickersTest {
     }
 
     private fun renderIcons(form: CategoryFormUi) {
-        composeRule.setContent { EmmTheme { CategoryIconPicker(form = form, onChange = { changes += it }) } }
+        composeRule.setContent {
+            EmmTheme {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    CategoryIconPicker(form = form, onChange = { changes += it })
+                }
+            }
+        }
     }
 }
