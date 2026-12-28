@@ -10,8 +10,12 @@ import kotlin.test.assertIs
 
 private val longAgo: LocalDate = LocalDate(2026, Month.MARCH, 1)
 
+internal val OCTOBER: YearMonth = YearMonth(2026, Month.OCTOBER)
+
 internal val NOVEMBER: YearMonth = YearMonth(2026, Month.NOVEMBER)
 internal val DECEMBER: YearMonth = YearMonth(2026, Month.DECEMBER)
+
+internal fun october(day: Int): LocalDate = LocalDate(2026, Month.OCTOBER, day)
 
 internal fun november(day: Int): LocalDate = LocalDate(2026, Month.NOVEMBER, day)
 

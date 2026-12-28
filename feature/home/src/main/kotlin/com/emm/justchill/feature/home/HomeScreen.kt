@@ -39,7 +39,7 @@ internal fun HomeScreen(
     val failure: ReadFailure? = state.failure
     val onRetry: () -> Unit = { onIntent(HomeIntent.RetryClicked) }
 
-    val listState: LazyListState = key(state.month) { rememberLazyListState() }
+    val listState: LazyListState = key(state.placeKey) { rememberLazyListState() }
     val scope: CoroutineScope = rememberCoroutineScope()
 
     BackHandler(enabled = state.isMonthClosed) { onIntent(HomeIntent.ClosedMonthLeft) }
