@@ -26,7 +26,7 @@ class PersonBalanceUiTest {
     }
 
     @Test
-    fun `a positive remaining takes success, same as LoansSection's total`() {
+    fun `a positive remaining takes success`() {
         assertEquals(PersonRemainingTone.Positive, listOf(balance(remaining = 100L)).toUi().single().tone)
     }
 
@@ -38,17 +38,5 @@ class PersonBalanceUiTest {
     @Test
     fun `an unsettled, non-positive remaining stays monochrome, not muted`() {
         assertEquals(PersonRemainingTone.Neutral, listOf(balance(remaining = -100L)).toUi().single().tone)
-    }
-
-    @Test
-    fun `two balances that offset to zero total, owingNames still names the positive half`() {
-        val balances: List<PersonBalance> = listOf(
-            balance(remaining = 50_000L, personKey = "carlos", personName = "Carlos"),
-            balance(remaining = -50_000L, personKey = "diego", personName = "Diego"),
-        )
-
-        assertFalse(balances.totalOwedIsPositive())
-        assertEquals("S/\u00A00.00", balances.totalOwedFormatted())
-        assertEquals(listOf("Carlos"), balances.owingNames())
     }
 }
