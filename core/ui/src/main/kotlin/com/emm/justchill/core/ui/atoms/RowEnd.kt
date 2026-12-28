@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 sealed interface RowEnd {
 
@@ -18,7 +17,7 @@ sealed interface RowEnd {
     data class Check(val isSelected: Boolean) : RowEnd
 
     @Immutable
-    class Controls(val edgeGiveback: Dp = 0.dp, val content: @Composable RowScope.() -> Unit) : RowEnd
+    class Controls(val edgeGiveback: Dp, val content: @Composable RowScope.() -> Unit) : RowEnd
 
     data object Bare : RowEnd
 }

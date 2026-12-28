@@ -16,8 +16,7 @@ fun OutdatedRowsNotice(text: String, isRetrying: Boolean, onRetry: () -> Unit, m
         title = "Puede que falte lo último",
         text = text,
         tone = NoticeBlockTone.Warning,
-        action = LabeledAction(label = RETRY_LABEL, onClick = onRetry),
-        isActionBusy = isRetrying,
+        action = NoticeBlockAction(label = RETRY_LABEL, isBusy = isRetrying, onClick = onRetry),
         modifier = modifier,
     )
 }

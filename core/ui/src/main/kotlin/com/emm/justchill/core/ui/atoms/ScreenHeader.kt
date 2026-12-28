@@ -44,22 +44,21 @@ import com.emm.justchill.core.ui.theme.edgeGiveback
 fun ScreenHeader(
     title: String?,
     modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
-    exit: HeaderExit = HeaderExit.Back,
+    exit: HeaderExit? = null,
     titleAction: LabeledAction? = null,
     actionsArtwork: Dp = LocalEmmSpacing.current.s6,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val start: Dp = when {
-        onBack != null -> spacing.s5 - spacing.edgeGiveback(spacing.s6)
+        exit != null -> spacing.s5 - spacing.edgeGiveback(spacing.s6)
         titleAction != null -> spacing.s5 - spacing.s2
         else -> spacing.s5
     }
     val end: Dp = if (actions == null) spacing.s5 else spacing.s5 - spacing.edgeGiveback(actionsArtwork)
 
     Row(modifier = modifier.fillMaxWidth().padding(start = start, top = spacing.s2, end = end)) {
-        if (onBack != null) ExitButton(exit = exit, onClick = onBack)
+        if (exit != null) ExitButton(exit)
         Box(modifier = Modifier.weight(1f)) {
             when {
                 title == null -> Unit
@@ -131,11 +130,11 @@ private fun ScreenHeaderPreview() {
             )
             ScreenHeader(
                 title = "Categorías",
-                onBack = {},
+                exit = HeaderExit.Back {},
                 actionsArtwork = LocalEmmSpacing.current.s12,
                 actions = { EmmChip(label = "Nueva", onClick = {}) },
             )
-            ScreenHeader(title = "Ana te pagó", onBack = {}, exit = HeaderExit.Close)
+            ScreenHeader(title = "Ana te pagó", exit = HeaderExit.Close {})
             ScreenHeader(title = "Deudas")
         }
     }

@@ -14,17 +14,17 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
-internal fun ExitButton(exit: HeaderExit, onClick: () -> Unit) {
+internal fun ExitButton(exit: HeaderExit) {
     HeaderButton(
         icon = when (exit) {
-            HeaderExit.Back -> Icons.AutoMirrored.Rounded.ArrowBack
-            HeaderExit.Close -> Icons.Rounded.Close
+            is HeaderExit.Back -> Icons.AutoMirrored.Rounded.ArrowBack
+            is HeaderExit.Close -> Icons.Rounded.Close
         },
         contentDescription = when (exit) {
-            HeaderExit.Back -> "Volver"
-            HeaderExit.Close -> "Cerrar"
+            is HeaderExit.Back -> "Volver"
+            is HeaderExit.Close -> "Cerrar"
         },
-        onClick = onClick,
+        onClick = exit.onClick,
         modifier = Modifier.padding(end = LocalEmmSpacing.current.s1),
     )
 }
@@ -34,7 +34,8 @@ internal fun ExitButton(exit: HeaderExit, onClick: () -> Unit) {
 private fun ExitButtonPreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
-            HeaderExit.entries.forEach { exit: HeaderExit -> ExitButton(exit = exit, onClick = {}) }
+            ExitButton(HeaderExit.Back {})
+            ExitButton(HeaderExit.Close {})
         }
     }
 }

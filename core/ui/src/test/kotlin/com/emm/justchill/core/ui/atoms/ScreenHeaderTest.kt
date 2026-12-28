@@ -84,7 +84,7 @@ class ScreenHeaderTest {
 
     @Test
     fun `the arrow back is a button of 48dp that goes back`() {
-        render { ScreenHeader(title = "Ajustes", onBack = { pressed += "back" }) }
+        render { ScreenHeader(title = "Ajustes", exit = HeaderExit.Back { pressed += "back" }) }
 
         back().assertHeightIsEqualTo(48.dp).assertWidthIsEqualTo(48.dp)
         back().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
@@ -95,14 +95,20 @@ class ScreenHeaderTest {
 
     @Test
     fun `the arrow back is drawn on the column`() {
-        render { ScreenHeader(title = "Ajustes", onBack = {}) }
+        render { ScreenHeader(title = "Ajustes", exit = HeaderExit.Back {}) }
 
         assertEquals(8.dp, back().getUnclippedBoundsInRoot().left)
     }
 
     @Test
     fun `a page without a title keeps its arrow back`() {
-        render { ScreenHeader(title = null, onBack = { pressed += "back" }, modifier = Modifier.testTag(HEADER)) }
+        render {
+            ScreenHeader(
+                title = null,
+                exit = HeaderExit.Back { pressed += "back" },
+                modifier = Modifier.testTag(HEADER),
+            )
+        }
 
         back().performClick()
 
@@ -113,7 +119,7 @@ class ScreenHeaderTest {
 
     @Test
     fun `a page that is closed has a cross that says so`() {
-        render { ScreenHeader(title = "Ana te pagó", onBack = { pressed += "close" }, exit = HeaderExit.Close) }
+        render { ScreenHeader(title = "Ana te pagó", exit = HeaderExit.Close { pressed += "close" }) }
 
         composeRule.onNodeWithContentDescription("Volver").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
@@ -200,7 +206,7 @@ class ScreenHeaderTest {
         render {
             ScreenHeader(
                 title = "Categorías",
-                onBack = {},
+                exit = HeaderExit.Back {},
                 actionsArtwork = LocalEmmSpacing.current.s12,
                 actions = { EmmChip(label = "Nueva", onClick = {}) },
             )
@@ -214,7 +220,7 @@ class ScreenHeaderTest {
     @Config(fontScale = 1.3f)
     fun `a long name wraps under itself`() {
         val name: String = "María Fernanda de los Ángeles Quispe"
-        render { ScreenHeader(title = name, onBack = {}) }
+        render { ScreenHeader(title = name, exit = HeaderExit.Back {}) }
 
         assertWhole(name)
         assertTrue(composeRule.onNodeWithText(name).textLayout().lineCount > 1)
@@ -242,8 +248,7 @@ class ScreenHeaderTest {
     @Composable
     private fun SpendOrIncome() {
         ControlHeader(
-            onBack = { pressed += "close" },
-            exit = HeaderExit.Close,
+            exit = HeaderExit.Close { pressed += "close" },
             modifier = Modifier.testTag(HEADER),
         ) {
             TwoWayControl(
