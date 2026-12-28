@@ -1,6 +1,8 @@
 package com.emm.justchill.feature.transaction.capture
 
 import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -35,6 +37,8 @@ class AddTransactionViewModelTest {
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(testDispatcher)
 
     private val ledger: PadLedger = PadLedger()
+
+    private val pets: Category = Category(CategoryId("pets"), "Mascotas", "pets", "teal", CategoryType.Spend)
 
     private val writtenCategories: List<CategoryId?>
         get() = ledger.transactions.written.map(TransactionInsert::categoryId)
@@ -101,6 +105,105 @@ class AddTransactionViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf<CategoryId?>(transport.categoryId), writtenCategories)
+    }
+
+    @Test
+    fun `a movement saved without a category carries none`() = padTest { pad ->
+        pad.press("18")
+        pad.onIntent(AddTransactionIntent.OnNoCategoryPicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf<CategoryId?>(null), writtenCategories)
+        assertEquals(Money(1_800L), ledger.transactions.written.single().amount)
+    }
+
+    @Test
+    fun `two quick taps without a category write one movement`() = padTest { pad ->
+        pad.press("18")
+        pad.onIntent(AddTransactionIntent.OnNoCategoryPicked)
+        pad.onIntent(AddTransactionIntent.OnNoCategoryPicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf<CategoryId?>(null), writtenCategories)
+    }
+
+    @Test
+    fun `without an amount nothing is saved without a category`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnNoCategoryPicked)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), ledger.transactions.written)
+        assertEquals(PadPrompt.AmountMissing, pad.state.value.prompt)
+    }
+
+    @Test
+    fun `a save from the sheet closes it`() = padTest { pad ->
+        pad.press("18")
+        pad.onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category))
+        assertEquals(AddTransactionSheet.Category, pad.state.value.openSheet)
+
+        pad.tap(food)
+
+        assertNull(pad.state.value.openSheet)
+    }
+
+    @Test
+    fun `a refusal closes the sheet that hides its prompt`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category))
+        assertEquals(AddTransactionSheet.Category, pad.state.value.openSheet)
+
+        pad.tap(food)
+
+        assertNull(pad.state.value.openSheet)
+        assertEquals(PadPrompt.AmountMissing, pad.state.value.prompt)
+    }
+
+    @Test
+    fun `a category created after the process died saves one movement`() = padTest { pad ->
+        pad.press("18")
+        pad.onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category))
+        advanceUntilIdle()
+        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
+
+        reopened.tap(pets)
+        reopened.tap(pets)
+        advanceUntilIdle()
+
+        assertEquals(listOf<CategoryId?>(pets.categoryId), writtenCategories)
+        assertNull(reopened.state.value.openSheet)
+    }
+
+    @Test
+    fun `a created category told again after dying during its write leaves one movement`() = padTest { pad ->
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.transactions.gate = gate
+        pad.press("18")
+        pad.tap(pets)
+        advanceUntilIdle()
+        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        reopened.tap(pets)
+        advanceUntilIdle()
+
+        assertEquals(2, ledger.transactions.written.size)
+        assertEquals(pets.categoryId, ledger.transactions.rows.values.single().categoryId)
+    }
+
+    @Test
+    fun `a pad that died after saving without a category leaves when it comes back`() = padTest { pad ->
+        pad.press("18")
+        pad.onIntent(AddTransactionIntent.OnNoCategoryPicked)
+        advanceUntilIdle()
+
+        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
+        val exits: List<AddTransactionEffect> = exitsOf(reopened)
+        reopened.onIntent(AddTransactionIntent.OnResumed)
+        advanceUntilIdle()
+
+        val saved = SavedMovement(YearMonth(2026, Month.AUGUST), Money(1_800L), categoryName = null, undoable = null)
+        assertEquals(listOf<AddTransactionEffect>(AddTransactionEffect.TransactionSaved(saved)), exits)
     }
 
     @Test

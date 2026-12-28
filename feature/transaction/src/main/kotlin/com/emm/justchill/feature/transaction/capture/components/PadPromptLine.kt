@@ -78,10 +78,7 @@ private fun PadPrompt.textFor(type: TransactionType): String = when (this) {
 
     PadPrompt.SaveFailed -> "No se guardó. Toca la categoría otra vez"
 
-    PadPrompt.AskCategory -> when (type) {
-        TransactionType.Spend -> "¿En qué? Toca y queda guardado"
-        TransactionType.Income -> "¿De dónde vino? Toca y queda guardado"
-    }
+    PadPrompt.AskCategory -> type.savingCategoryQuestion
 
     PadPrompt.AskCategoryAgain -> when (type) {
         TransactionType.Spend -> "Ya no está guardado. ¿En qué fue?"

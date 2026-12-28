@@ -27,6 +27,8 @@ sealed interface AddTransactionIntent : UiIntent {
 
     data class OnCategoryPicked(val value: SelectableCategory) : IgnoredWhileSaving
 
+    data object OnNoCategoryPicked : IgnoredWhileSaving
+
     data class OnSheetRequested(val sheet: AddTransactionSheet) : IgnoredWhileSaving
 
     data object OnSheetDismissed : AddTransactionIntent

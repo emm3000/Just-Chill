@@ -19,6 +19,7 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.MovementCounts
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.category.addcategory.AddCategoryScreen
 import com.emm.justchill.feature.category.addcategory.AddCategoryUiState
@@ -92,6 +93,18 @@ class CategoryScreensFitTest(private val theme: String, private val isDark: Bool
     fun `the new category being left`() = assertWholeForm(formOf(food), isLeaveAsked = true)
 
     @Test
+    fun `the new category that also saves the largest amount`() {
+        assertNoTextIsCut {
+            AddCategoryScreen(
+                state = AddCategoryUiState(CategoryType.Spend, formOf(food)),
+                onIntent = {},
+                amountToSave = Money(999_999_999L),
+            )
+        }
+        composeRule.onNodeWithText("Crear y guardar", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `the new category being saved`() = assertWholeForm(formOf(food).copy(saving = WriteAttempt().started()))
 
     @Test
@@ -148,6 +161,12 @@ class CategoryScreensFitTest(private val theme: String, private val isDark: Bool
     @Test
     fun `the question before a delete`() {
         assertWholeEditor(editing(movementCount = 1_204, sheet = EditCategorySheet.Delete()))
+        composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the question with no count`() {
+        assertWholeEditor(editing(movementCount = null, sheet = EditCategorySheet.Delete(failed)))
         composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
     }
 

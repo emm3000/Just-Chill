@@ -12,7 +12,7 @@ data object CategoriesListRoute : AppRoute
 data class CategoryRoute(
     val initialType: CategoryType = CategoryType.Spend,
     val initialName: String = "",
-    val propagateToTransaction: Boolean = false,
+    val forMovement: CategoryForMovement? = null,
 ) : AppRoute
 
 @Serializable

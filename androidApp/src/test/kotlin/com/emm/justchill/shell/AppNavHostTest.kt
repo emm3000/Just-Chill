@@ -6,17 +6,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
@@ -137,13 +141,15 @@ class AppNavHostTest {
         openTheCategoryForm()
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
-        composeRule.waitUntilDrawn(hasContentDescription("Guardar S/\u00A05.00 en Zapatos"))
-        composeRule.onNodeWithContentDescription("Guardar S/\u00A05.00 en Zapatos").assertIsDisplayed()
+        val chipInMore: SemanticsMatcher =
+            hasContentDescription("Guardar S/\u00A05.00 en Zapatos") and hasAnyAncestor(isDialog())
+        composeRule.waitUntilDrawn(chipInMore)
+        composeRule.onNode(chipInMore).assertIsDisplayed()
     }
 
     private fun openTheCategoryForm() {
         composeRule.tapOnceDrawn(hasContentDescription("Más categorías"))
-        composeRule.onNodeWithText("Nueva categoría").performClick()
+        composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
     }
 
     private fun openApp() {

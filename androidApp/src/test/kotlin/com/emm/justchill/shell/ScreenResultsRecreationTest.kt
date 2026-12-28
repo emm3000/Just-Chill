@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
@@ -19,14 +20,18 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.transaction.Transaction
+import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class ScreenResultsRecreationTest {
@@ -44,15 +49,16 @@ class ScreenResultsRecreationTest {
         openThePad()
         composeRule.onNodeWithContentDescription("5").performClick()
         composeRule.onNodeWithContentDescription("Más categorías").performClick()
-        composeRule.onNodeWithText("Nueva categoría").performClick()
+        composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
 
         activity.recreateBeforeDrawing(landing = AddTransactionRoute()) {
-            composeRule.onNodeWithText("Crear «Zapatos»").performClick()
+            composeRule.onNodeWithText("Crear y guardar S/\u00A05.00").performClick()
         }
 
         composeRule.waitUntilDrawn(hasText("Guardaste S/\u00A05.00 en Zapatos"))
         monthHeader("Agosto").assertIsDisplayed()
+        assertEquals(1, movements().size)
     }
 
     @Test
@@ -74,6 +80,10 @@ class ScreenResultsRecreationTest {
         composeRule.tab("Movimientos").performClick()
 
         monthHeader("Agosto").assertIsDisplayed()
+    }
+
+    private fun movements(): List<Transaction> = runBlocking {
+        host.get<TransactionRepository>().allInRange("2026-01-01", "2027-01-01").first()
     }
 
     private fun saveASpendOfJuly() {

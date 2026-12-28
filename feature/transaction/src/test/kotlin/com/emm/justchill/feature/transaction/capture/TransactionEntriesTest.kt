@@ -68,10 +68,23 @@ class TransactionEntriesTest {
         assertEquals(emptyList(), undoables)
     }
 
-    private fun saveIn(pad: AddTransactionViewModel) {
+    @Test
+    fun `a save without a category is told so`() {
+        val pad: AddTransactionViewModel = PadLedger().openPad()
+        show(pad)
+
+        saveIn(pad) { onIntent(AddTransactionIntent.OnNoCategoryPicked) }
+
+        assertEquals(listOf("Guardaste S/\u00A018.00 sin categoría"), undoables)
+    }
+
+    private fun saveIn(
+        pad: AddTransactionViewModel,
+        pick: AddTransactionViewModel.() -> Unit = { tap(food) },
+    ) {
         composeRule.runOnUiThread {
             pad.press("18")
-            pad.tap(food)
+            pad.pick()
         }
         composeRule.waitUntil { pad.state.value.attempt is SaveAttempt.Done }
         composeRule.waitForIdle()

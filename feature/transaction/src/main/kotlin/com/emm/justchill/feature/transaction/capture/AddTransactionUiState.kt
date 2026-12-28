@@ -14,6 +14,7 @@ import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.category.toSelectable
 import com.emm.justchill.core.presentation.format.relativeDayLabel
 import com.emm.justchill.core.presentation.mvi.UiState
+import com.emm.justchill.feature.transaction.NewCategoryRequest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -61,6 +62,12 @@ data class AddTransactionUiState(
         categoryOrder?.chips(chipCount).orEmpty().map(Category::toSelectable)
 
     fun categoriesMatching(query: String): List<SelectableCategory> = categories.matching(query)
+
+    fun newCategoryFor(query: String): NewCategoryRequest = NewCategoryRequest(
+        type = transactionType.categoryType,
+        name = if (categories.hasOneNamed(query)) "" else query.trim().replaceFirstChar(Char::uppercaseChar),
+        amountToSave = typed.money.takeIf { hasAmount },
+    )
 
     val hasAmount: Boolean get() = typed.money != Money.Zero
 

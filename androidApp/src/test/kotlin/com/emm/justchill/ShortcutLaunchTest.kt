@@ -195,7 +195,7 @@ class ShortcutLaunchTest {
             composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
             typeFive()
             composeRule.tapOnceDrawn(hasContentDescription("Más categorías"))
-            composeRule.onNodeWithText("Nueva categoría").performClick()
+            composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
             composeRule.onNodeWithText("ej. Comida").assertIsDisplayed()
 
             app.tap(installedShortcut("income"))

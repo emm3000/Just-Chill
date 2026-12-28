@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpdate
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.category.form.CategoryFormChange
 import com.emm.justchill.feature.category.form.CategoryFormUi
@@ -71,6 +72,22 @@ class AddCategoryScreenTest {
     }
 
     @Test
+    fun `the button says the amount it also saves`() {
+        render(name = "Mascotas", amountToSave = Money(1_800L))
+
+        composeRule.onNodeWithText("Crear y guardar S/\u00A018.00").performClick()
+
+        assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.SaveClicked), intents)
+    }
+
+    @Test
+    fun `without a name the button promises no save`() {
+        render(name = "", amountToSave = Money(1_800L))
+
+        composeRule.onNodeWithText("Escribe un nombre").assertIsNotEnabled()
+    }
+
+    @Test
     fun `the done key saves`() {
         render(name = "Mascotas")
 
@@ -118,12 +135,15 @@ class AddCategoryScreenTest {
         type: CategoryType = CategoryType.Spend,
         saving: WriteAttempt = WriteAttempt(),
         isLeaveAsked: Boolean = false,
+        amountToSave: Money? = null,
     ) {
         val state = AddCategoryUiState(
             categoryType = type,
             form = CategoryFormUi(start = CategoryUpdate(name, "food", "blue"), saving = saving),
             isLeaveAsked = isLeaveAsked,
         )
-        composeRule.setContent { EmmTheme { AddCategoryScreen(state = state, onIntent = { intents += it }) } }
+        composeRule.setContent {
+            EmmTheme { AddCategoryScreen(state = state, onIntent = { intents += it }, amountToSave = amountToSave) }
+        }
     }
 }

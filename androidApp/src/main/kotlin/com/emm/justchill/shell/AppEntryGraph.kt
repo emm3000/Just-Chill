@@ -9,6 +9,7 @@ import com.emm.justchill.feature.account.accountEntries
 import com.emm.justchill.feature.auth.AuthRoute
 import com.emm.justchill.feature.auth.authEntries
 import com.emm.justchill.feature.category.CategoriesListRoute
+import com.emm.justchill.feature.category.CategoryForMovement
 import com.emm.justchill.feature.category.CategoryRoute
 import com.emm.justchill.feature.category.categoryEntries
 import com.emm.justchill.feature.loan.LoansRoute
@@ -17,6 +18,7 @@ import com.emm.justchill.feature.onboarding.onboardingEntries
 import com.emm.justchill.feature.profile.profileEntries
 import com.emm.justchill.feature.report.reportEntries
 import com.emm.justchill.feature.transaction.EditTransactionRoute
+import com.emm.justchill.feature.transaction.NewCategoryRequest
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import com.emm.justchill.feature.transaction.capture.transactionEntries
 import com.emm.justchill.feature.transaction.list.seeTransactionsEntries
@@ -39,9 +41,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     transactionEntries(
         bindings = bindings,
         onAddNewAccount = { nav -> nav.push(AddAccountRoute) },
-        onAddNewCategory = { nav, categoryType ->
-            nav.push(CategoryRoute(initialType = categoryType, propagateToTransaction = true))
-        },
+        onAddNewCategory = { nav, request -> nav.push(request.toRoute()) },
     )
     reportEntries(
         bindings = bindings,
@@ -56,3 +56,9 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         onSignInClick = { nav -> nav.push(AuthRoute) },
     )
 }
+
+private fun NewCategoryRequest.toRoute(): CategoryRoute = CategoryRoute(
+    initialType = type,
+    initialName = name,
+    forMovement = CategoryForMovement(centsToSave = amountToSave?.cents),
+)

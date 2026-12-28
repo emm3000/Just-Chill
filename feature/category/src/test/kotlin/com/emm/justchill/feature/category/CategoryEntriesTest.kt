@@ -3,6 +3,7 @@ package com.emm.justchill.feature.category
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasAnyAncestor
@@ -130,7 +131,7 @@ class CategoryEntriesTest {
     @Test
     fun `an income created for the pad is written and returned as an income`() {
         backStack.add(PadRoute)
-        open(CategoryRoute(initialType = CategoryType.Income, propagateToTransaction = true))
+        open(CategoryRoute(initialType = CategoryType.Income, forMovement = CategoryForMovement(centsToSave = null)))
         composeRule.onNodeWithText("ej. Sueldo").performTextInput("Alquiler")
 
         composeRule.onNodeWithText("Crear «Alquiler»").performClick()
@@ -143,7 +144,7 @@ class CategoryEntriesTest {
     @Test
     fun `a category created for the pad goes back to it in silence`() {
         backStack.add(PadRoute)
-        open(CategoryRoute(propagateToTransaction = true))
+        open(CategoryRoute(forMovement = CategoryForMovement(centsToSave = null)))
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
 
         composeRule.onNodeWithText("Crear «Zapatos»").performClick()
@@ -152,6 +153,31 @@ class CategoryEntriesTest {
         assertEquals(emptyList(), messages)
         assertEquals(listOf(TabRoute, PadRoute), backStack.toList())
         assertEquals("Zapatos", createdForPad.value?.category?.name)
+    }
+
+    @Test
+    fun `a double tap on the button that also saves creates one category`() {
+        backStack.add(PadRoute)
+        open(CategoryRoute(initialName = "Mascotas", forMovement = CategoryForMovement(centsToSave = 1_800L)))
+
+        composeRule.onNodeWithText("Crear y guardar S/\u00A018.00").performTouchInput { doubleClick() }
+        composeRule.waitForIdle()
+
+        assertEquals("Mascotas", repository.created.single().name)
+        assertEquals("Mascotas", createdForPad.value?.category?.name)
+        assertEquals(listOf(TabRoute, PadRoute), backStack.toList())
+    }
+
+    @Test
+    fun `the name of what has no category is refused with its reason`() {
+        open(CategoryRoute(initialName = "Sin categoría"))
+
+        composeRule.onNodeWithText("Crear «Sin categoría»").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("es para lo que no tiene una", substring = true, useUnmergedTree = true)
+            .assertIsDisplayed()
+        assertEquals(emptyList(), repository.created)
     }
 
     @Test

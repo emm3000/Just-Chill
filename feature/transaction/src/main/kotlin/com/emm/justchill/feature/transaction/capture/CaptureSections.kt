@@ -21,4 +21,7 @@ internal fun List<SelectableCategory>.matching(query: String): List<SelectableCa
     return filter { category: SelectableCategory -> term.isFoundIn(category.name) }
 }
 
+internal fun List<SelectableCategory>.hasOneNamed(name: String): Boolean =
+    matching(name).any { category: SelectableCategory -> SearchTerm(category.name).isFoundIn(name) }
+
 private const val MIN_FREQUENT_SECTION_SIZE: Int = 2
