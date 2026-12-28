@@ -53,7 +53,7 @@ class WelcomeScreenFitTest {
 
     private val smallPhoneWithLargeLetters = Shown(height = 640.dp, fontScale = 1.3f)
     private val smallPhone = Shown(height = 640.dp, fontScale = 1f)
-    private val shortWindowWithLargeLetters = Shown(height = 420.dp, fontScale = 1.3f)
+    private val smallPhoneBetweenItsBars = Shown(height = 568.dp, fontScale = 1.3f)
 
     private var shown: Shown by mutableStateOf(smallPhoneWithLargeLetters)
     private lateinit var colors: EmmColors
@@ -73,9 +73,10 @@ class WelcomeScreenFitTest {
     }
 
     @Test
-    fun `everything is seen without scrolling on a small phone with large letters`() {
-        inEveryState(smallPhoneWithLargeLetters) {
+    fun `everything is seen without scrolling between the bars of a small phone`() {
+        inEveryState(smallPhoneBetweenItsBars) {
             composeRule.onNodeWithText("JustChill").assertIsDisplayed()
+            composeRule.onNodeWithText("Anota lo que gastas y relájate").assertIsDisplayed()
             composeRule.onNodeWithText("Escribe cuánto fue, toca en qué, y listo.").assertIsDisplayed()
             composeRule.onNodeWithText("Anotar mi primer gasto").assertIsDisplayed()
             composeRule.onNodeWithText("Sin cuenta ni anuncios. Funciona sin internet.").assertIsDisplayed()
@@ -102,7 +103,7 @@ class WelcomeScreenFitTest {
         render()
         assertNotEquals(0, markPixelsAtTheEdge(smallPhone))
 
-        assertEquals(0, markPixelsAtTheEdge(shortWindowWithLargeLetters))
+        assertEquals(0, markPixelsAtTheEdge(smallPhoneBetweenItsBars))
     }
 
     private fun markPixelsAtTheEdge(next: Shown): Int {
