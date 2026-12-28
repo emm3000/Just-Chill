@@ -83,6 +83,22 @@ WHERE l.direction = :direction AND l.deletedAt IS NULL
 GROUP BY l.personKey
 ORDER BY (SUM(l.totalDue) - COALESCE(SUM(paid.paidSoFar), 0)) DESC, l.personName;
 
+-- Both directions in one read, so the two lists of Deudas can never disagree. As in `loansWithBalance`,
+-- the subquery already collapses payments to one row per loan, so `paidSoFar` stays unaggregated here.
+loansWithLastPayment:
+SELECT
+    l.*,
+    COALESCE(paid.paidSoFar, 0) AS paidSoFar,
+    paid.lastPaidAt AS lastPaidAt
+FROM loans l
+LEFT JOIN (
+    SELECT loanId, SUM(amount) AS paidSoFar, MAX(paidAt) AS lastPaidAt
+    FROM loan_payments
+    WHERE deletedAt IS NULL
+    GROUP BY loanId
+) paid ON paid.loanId = l.loanId
+WHERE l.deletedAt IS NULL;
+
 all:
 SELECT * FROM loans WHERE deletedAt IS NULL;
 

@@ -276,6 +276,24 @@ class ListRowTest {
     }
 
     @Test
+    @Config(fontScale = 1.3f)
+    fun `a second line that has to be whole takes the lines it needs`() {
+        val date: String = "Desde el 22 de noviembre de 2025"
+        render(title = "Ana", secondLine = date, isSecondLineWhole = true, end = RowEnd.Amount(LARGEST))
+
+        assertTrue(text(date).textLayout().lineCount > 2)
+        assertFalse(text(date).isTextCut() || text(date).isWordBroken())
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `any other second line ends at two`() {
+        render(title = "Ana", secondLine = LONG_NAME, end = RowEnd.Amount(LARGEST))
+
+        assertEquals(2, text(LONG_NAME).textLayout().lineCount)
+    }
+
+    @Test
     fun `a row with nothing at its end gives the text all its width`() {
         render(title = LONG_NAME, end = RowEnd.Bare)
 
@@ -461,6 +479,7 @@ class ListRowTest {
         end: RowEnd = RowEnd.Amount("S/\u00A018.00"),
         action: LabeledAction? = null,
         under: (@Composable () -> Unit)? = null,
+        isSecondLineWhole: Boolean = false,
     ) {
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
@@ -473,6 +492,7 @@ class ListRowTest {
                             labelAbove = labelAbove,
                             isDanger = isDanger,
                             secondLine = secondLine,
+                            isSecondLineWhole = isSecondLineWhole,
                             end = end,
                             action = action,
                             under = under,

@@ -61,7 +61,7 @@ class HiddenTabTest {
         openApp()
         composeRule.tab("Cuentas").performClick()
         composeRule.tapOnceDrawn(hasText("Te deben") and hasClickAction())
-        composeRule.tapOnceDrawn(hasContentDescription("Ana, te debe", substring = true))
+        composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
         composeRule.tapOnceDrawn(hasText("Prestado", substring = true) and hasClickAction())
         composeRule.waitUntilDrawn(hasContentDescription("Editar préstamo"))
         composeRule.onNodeWithContentDescription("Editar préstamo").assertIsDisplayed()

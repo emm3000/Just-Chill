@@ -66,7 +66,7 @@ class ShareSheetTest {
         openApp()
         composeRule.tab("Cuentas").performClick()
         composeRule.tapOnceDrawn(hasText("Te deben") and hasClickAction())
-        composeRule.tapOnceDrawn(hasContentDescription("Ana, te debe", substring = true))
+        composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
         composeRule.tapOnceDrawn(hasContentDescription("Compartir mensaje para cobrar"))
     }
 

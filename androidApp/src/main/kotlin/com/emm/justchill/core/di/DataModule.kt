@@ -19,10 +19,12 @@ import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentUndoRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.DefaultLoanUndoRepository
+import com.emm.justchill.core.database.loan.DefaultPersonBalanceRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
 import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
+import com.emm.justchill.core.database.loan.PersonBalanceLocalDataSource
 import com.emm.justchill.core.database.provideTransactionQueries
 import com.emm.justchill.core.database.seed.shippedLedgerSeeds
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
@@ -41,6 +43,7 @@ import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUndoRepository
+import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
@@ -75,6 +78,7 @@ val dataModule: Module = module {
     factoryOf(::LoanUndoLocalDataSource)
     factoryOf(::LoanPaymentLocalDataSource)
     factoryOf(::LoanPaymentUndoLocalDataSource)
+    factoryOf(::PersonBalanceLocalDataSource)
     factoryOf(::SpendSplitLocalDataSource)
     factoryOf(::MonthlyLimitLocalDataSource)
 
@@ -88,6 +92,7 @@ val dataModule: Module = module {
     factoryOf(::DefaultLoanUndoRepository) { bind<LoanUndoRepository>() }
     factoryOf(::DefaultLoanPaymentRepository) { bind<LoanPaymentRepository>() }
     factoryOf(::DefaultLoanPaymentUndoRepository) { bind<LoanPaymentUndoRepository>() }
+    factoryOf(::DefaultPersonBalanceRepository) { bind<PersonBalanceRepository>() }
     factoryOf(::DefaultSpendSplitRepository) { bind<SpendSplitRepository>() }
     factoryOf(::DefaultMonthlyLimitRepository) { bind<MonthlyLimitRepository>() }
     factoryOf(::SqlDelightSnapshotStore) {
