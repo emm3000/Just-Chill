@@ -25,7 +25,7 @@ class LauncherIconTest {
     }
 
     @Test
-    fun `the round icon of the launcher and the shortcuts keeps the mark inside the circle every mask shows`() {
+    fun `the round icon keeps the mark inside the circle every mask shows`() {
         assertMarkInSafeZone(launcherIcon(R.mipmap.ic_launcher_round).foreground)
     }
 
@@ -35,13 +35,21 @@ class LauncherIconTest {
     }
 
     @Test
-    fun `the launcher icon and the round one have the ground of Noche`() {
-        val grounds: List<String> = listOf(R.mipmap.ic_launcher, R.mipmap.ic_launcher_round).map { icon: Int ->
-            "#%08X".format(assertIs<ColorDrawable>(launcherIcon(icon).background).color)
-        }
-
-        assertEquals(listOf("#FF0E0F12", "#FF0E0F12"), grounds)
+    fun `the round themed icon keeps the mark inside the circle every mask shows`() {
+        assertMarkInSafeZone(assertNotNull(launcherIcon(R.mipmap.ic_launcher_round).monochrome))
     }
+
+    @Test
+    fun `the launcher icon has the ground of Noche`() {
+        assertEquals(NOCHE_GROUND, ground(R.mipmap.ic_launcher))
+    }
+
+    @Test
+    fun `the round icon has the ground of Noche`() {
+        assertEquals(NOCHE_GROUND, ground(R.mipmap.ic_launcher_round))
+    }
+
+    private fun ground(icon: Int): String = "#%08X".format(assertIs<ColorDrawable>(launcherIcon(icon).background).color)
 
     private fun assertMarkInSafeZone(layer: Drawable) {
         val centre: Float = LAYER_SIZE / 2f
@@ -56,6 +64,7 @@ class LauncherIconTest {
         assertIs<AdaptiveIconDrawable>(RuntimeEnvironment.getApplication().getDrawable(icon))
 
     private companion object {
+        const val NOCHE_GROUND: String = "#FF0E0F12"
         const val LAYER_SIZE: Int = 432
         const val SAFE_ZONE_RADIUS: Float = 132f
     }
