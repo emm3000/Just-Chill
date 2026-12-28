@@ -91,10 +91,12 @@ SELECT COUNT(*) FROM categories WHERE isDefault = 1 AND deletedAt IS NULL;
 -- used in a window of months, and when a movement was last saved in it (ADR 028 Decision 3).
 --
 -- The order holds for the whole month, so a movement of an earlier month saved once this one began
--- does not count: `savedBefore` is the instant this month began. A restore stamps `createdAt` on all
--- the rows it writes with one instant, and those do count, or a restored ledger would lose its order
--- until the next month. Two movements saved by hand never share a millisecond, so a shared
--- `createdAt` is how a restore is told apart.
+-- does not count: `savedBefore` is the instant this month began. A restore stamps one `createdAt` on the
+-- movements it inserts, and those do count, or a ledger restored on a new phone would lose its order
+-- until the next month. A movement the device already had, deleted or not, keeps its own `createdAt`.
+-- Two movements saved by hand never share a millisecond, so a shared `createdAt` is how a restore is
+-- told apart. Its limit: when a restore inserts a single movement, nothing shares its `createdAt`, and it
+-- does not count until the next month.
 usagesOfType:
 SELECT
     c.categoryId,
