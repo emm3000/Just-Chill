@@ -487,6 +487,7 @@ class ProfileViewModelReplaceTest {
                 vm.saveFirst(FileSaveResult.Saved)
                 assertTrue(vm.question().hasSavedPhoneFirst, "$answer")
                 store.readFailure = unreadableDisk
+                store.restoreFailure = unreadableDisk
 
                 vm.onIntent(answer)
                 advanceUntilIdle()

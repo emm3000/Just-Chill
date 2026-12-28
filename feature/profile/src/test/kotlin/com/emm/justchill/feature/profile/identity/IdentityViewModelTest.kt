@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -209,7 +210,7 @@ class IdentityViewModelTest {
 
     private fun TestScope.effectsOf(vm: IdentityViewModel): List<IdentityEffect> {
         val effects: MutableList<IdentityEffect> = mutableListOf()
-        backgroundScope.launch { vm.effect.collect { effect: IdentityEffect -> effects += effect } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect(effects::add) }
         advanceUntilIdle()
         return effects
     }
