@@ -134,7 +134,7 @@ class SplitSpendScreenTest {
         show(amongThree)
 
         composeRule.onNodeWithText(
-            "Tu cuenta mostrará ${CURRENCY_PREFIX}35.00, no ${CURRENCY_PREFIX}80.00",
+            "Tu cuenta mostrará un gasto de ${CURRENCY_PREFIX}35.00, aunque salieron ${CURRENCY_PREFIX}80.00",
         ).assertIsDisplayed()
     }
 
