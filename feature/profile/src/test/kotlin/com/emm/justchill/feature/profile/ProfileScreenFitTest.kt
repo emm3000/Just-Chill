@@ -9,17 +9,20 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerFigures
 import com.emm.justchill.core.domain.shared.backup.preview.LeftAlone
 import com.emm.justchill.core.presentation.theme.ThemeChoice
+import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
+import com.emm.justchill.feature.profile.cloud.everyCloudCopyStatus
+import com.emm.justchill.feature.profile.cloud.momentOn
+import com.emm.justchill.feature.profile.identity.SessionUiState
+import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -35,6 +38,11 @@ class ProfileScreenFitTest {
         lastExport = LastExportUi.DaysAgo(12),
     )
     private val withCloudBackup: ProfileUiState = filled.copy(isCloudBackupAvailable = true)
+    private val asksConsent: ProfileUiState = withCloudBackup.copy(
+        cloudCopy = CloudCopyStatus.ConsentPending,
+        dialog = ProfileDialog.CloudConsent,
+    )
+    private val upToDate: CloudCopyStatus = CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = true)
 
     private val pages: List<ProfileUiState> = listOf(
         filled,
@@ -42,8 +50,8 @@ class ProfileScreenFitTest {
         withCloudBackup.copy(session = SessionUiState.SignedOut),
         withCloudBackup.copy(session = SessionUiState.Initializing),
         filled.copy(theme = ThemeChoice.Phone),
-    ) + everyBackupRow().map { row: BackupRowUi -> withCloudBackup.copy(backupRow = row) } +
-        ProfileOp.entries.map { op: ProfileOp -> withCloudBackup.copy(op = op, backupRow = BackupRowUi.UpToDate(0)) }
+    ) + everyCloudCopyStatus.map { status: CloudCopyStatus -> withCloudBackup.copy(cloudCopy = status) } +
+        ProfileOp.entries.map { op: ProfileOp -> withCloudBackup.copy(op = op, cloudCopy = upToDate) }
 
     private var drawn: Pair<ProfileUiState, Boolean> by mutableStateOf(filled to true)
 
@@ -55,12 +63,9 @@ class ProfileScreenFitTest {
     @Test
     fun `no text of the sheets is cut or broken on a small phone with large letters`() {
         val sheets: List<ProfileUiState> =
-            everyBackupRow().map { row: BackupRowUi ->
-                withCloudBackup.copy(backupRow = row, dialog = ProfileDialog.Backup)
-            } + withCloudBackup.copy(dialog = ProfileDialog.Identity) +
-                ThemeChoice.entries.map { theme: ThemeChoice ->
-                    filled.copy(theme = theme, dialog = ProfileDialog.Theme)
-                }
+            ThemeChoice.entries.map { theme: ThemeChoice ->
+                filled.copy(theme = theme, dialog = ProfileDialog.Theme)
+            } + asksConsent
 
         assertEveryStateIsWhole(sheets)
     }
@@ -92,13 +97,10 @@ class ProfileScreenFitTest {
     @Test
     fun `the permission can be given without scrolling on a small phone with large letters`() {
         render(LARGE_FONT_SCALE)
-        drawn = withCloudBackup.copy(
-            backupRow = BackupRowUi.DisclosurePending,
-            dialog = ProfileDialog.Backup,
-        ) to true
+        drawn = asksConsent to true
 
-        composeRule.onNodeWithText(BACKUP_DESTINATION_DISCLOSURE_ACTION).assertIsDisplayed()
-        composeRule.onNodeWithText("Verificar respaldo").assertIsDisplayed()
+        composeRule.onNodeWithText("Entendido, hacer la copia").assertIsDisplayed()
+        composeRule.onNodeWithText("Ahora no").assertIsDisplayed()
     }
 
     private fun assertEveryStateIsWhole(states: List<ProfileUiState>) {
@@ -138,16 +140,4 @@ class ProfileScreenFitTest {
             fullest.copy(step = ReplaceStep.Replacing),
         ) + ReplaceFailure.entries.map(fullest::askingAgain)
     }
-
-    private fun everyBackupRow(): List<BackupRowUi> = listOf(
-        BackupRowUi.DisclosurePending,
-        BackupRowUi.BackingUp,
-        BackupRowUi.Never,
-        BackupRowUi.Unreadable,
-        BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None),
-        BackupRowUi.Failed(BackupFailureReason.Unauthorized, LastSnapshot.AgeUnknown),
-        BackupRowUi.Failed(null, LastSnapshot.DaysAgo(days = 120, isStale = true)),
-        BackupRowUi.Stale(120),
-        BackupRowUi.UpToDate(120),
-    )
 }

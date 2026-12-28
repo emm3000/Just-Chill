@@ -1,8 +1,6 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
-import com.emm.justchill.core.domain.shared.backup.BackupRowCounts
-import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,118 +9,38 @@ import kotlin.test.assertTrue
 class BackupMessageTextTest {
 
     @Test
-    fun `a verified snapshot is named, and every count it reports is inflected`() {
-        val counts = BackupRowCounts(
-            accounts = 1,
-            categories = 23,
-            transactions = 412,
-            recurringMovements = 3,
-            loans = 1,
-            loanPayments = 8,
-        )
-
-        val shown = verifiedText(counts)
-
-        assertEquals(
-            "Verificado: backup-v3-2026-08-16T14-22-08Z.json — 1 cuenta, 23 categorías, 412 movimientos, " +
-                "3 recurrentes, 1 préstamo, 8 abonos",
-            shown,
-        )
-    }
-
-    @Test
-    fun `every count inflects on its own, not on whichever one happens to be singular`() {
-        val counts = BackupRowCounts(
-            accounts = 2,
-            categories = 1,
-            transactions = 1,
-            recurringMovements = 0,
-            loans = 1,
-            loanPayments = 2,
-        )
-
-        val shown = verifiedText(counts)
-
-        assertEquals(
-            "Verificado: backup-v3-2026-08-16T14-22-08Z.json — 2 cuentas, 1 categoría, 1 movimiento, " +
-                "0 recurrentes, 1 préstamo, 2 abonos",
-            shown,
-        )
-    }
-
-    @Test
-    fun `a snapshot the walk back landed on is not reported as the newest one`() {
-        val shown = verifiedText(NO_ROWS, isNewestPair = false)
-
-        assertEquals(
-            "Verificado un respaldo más antiguo: backup-v3-2026-08-16T14-22-08Z.json — " +
-                "0 cuentas, 0 categorías, 0 movimientos, 0 recurrentes, 0 préstamos, 0 abonos",
-            shown,
-        )
-    }
-
-    @Test
-    fun `nothing to inspect does not read as backups that failed to verify`() {
-        assertEquals(
-            "No encontré ningún respaldo completo para verificar.",
-            ProfileMessage.BackupNotVerified(pairsInspected = 0).toText(),
-        )
-    }
-
-    @Test
-    fun `one inspected pair does not read as a plural sweep`() {
-        assertEquals(
-            "Revisé el único respaldo que hay y no se puede restaurar.",
-            ProfileMessage.BackupNotVerified(pairsInspected = 1).toText(),
-        )
-    }
-
-    @Test
-    fun `several inspected pairs say how many were read`() {
-        assertEquals(
-            "Revisé los 5 respaldos más recientes y ninguno se puede restaurar.",
-            ProfileMessage.BackupNotVerified(pairsInspected = 5).toText(),
-        )
-    }
-
-    @Test
-    fun `a verification that could not run reads as its own failure, not as a failed backup`() {
-        assertEquals("No pude verificar tu respaldo — intenta de nuevo.", ProfileMessage.BackupVerifyFailed.toText())
-        assertEquals(
-            "El respaldo falló por algo inesperado — no es algo que hayas hecho mal.",
-            failedText(BackupFailureReason.Unknown),
-        )
-    }
-
-    @Test
     fun `each failure reason says what happened in its own words`() {
         assertEquals(
-            "No pude armar el archivo del respaldo — es una falla de la app, no tuya.",
+            "No pudimos armar tu copia. Es una falla de la app, no tuya.",
             failedText(BackupFailureReason.Serialization),
         )
         assertEquals(
-            "No llegué a la nube — revisa tu conexión e intenta de nuevo.",
+            "No llegamos a la nube. Revisa tu internet y vuelve a intentar.",
             failedText(BackupFailureReason.Network),
         )
         assertEquals(
-            "El servidor rechazó tu respaldo — no depende de ti, lo reintento más tarde.",
+            "La nube no aceptó tu copia. La app vuelve a intentar más tarde.",
             failedText(BackupFailureReason.RemoteRejected),
         )
         assertEquals(
-            "Tu sesión ya no vale para respaldar — vuelve a iniciar sesión.",
+            "Tu sesión venció. Cierra sesión y vuelve a entrar para hacer la copia.",
             failedText(BackupFailureReason.Unauthorized),
         )
         assertEquals(
-            "Hay otra operación en curso — espera, el respaldo se reintenta solo.",
+            "Hay otra operación en curso. Tu copia se hace sola después.",
             failedText(BackupFailureReason.Busy),
         )
         assertEquals(
-            "El respaldo no coincidió al verificarlo y lo descarté — lo reintento solo.",
+            "Tu copia no llegó completa y la descartamos. La app vuelve a intentar sola.",
             failedText(BackupFailureReason.Unverified),
         )
         assertEquals(
-            "No pude leer tus datos de este teléfono para armar el respaldo.",
+            "No pudimos leer lo que hay en este teléfono para copiarlo.",
             failedText(BackupFailureReason.LocalDatabase),
+        )
+        assertEquals(
+            "No se pudo hacer la copia. No es algo que hayas hecho mal.",
+            failedText(BackupFailureReason.Unknown),
         )
     }
 
@@ -148,20 +66,3 @@ class BackupMessageTextTest {
 }
 
 private fun failedText(reason: BackupFailureReason): String = ProfileMessage.BackupFailed(reason).toText()
-
-private val NO_ROWS = BackupRowCounts(
-    accounts = 0,
-    categories = 0,
-    transactions = 0,
-    recurringMovements = 0,
-    loans = 0,
-    loanPayments = 0,
-)
-
-private fun verifiedText(counts: BackupRowCounts, isNewestPair: Boolean = true): String = ProfileMessage.BackupVerified(
-    BackupVerification.Verified(
-        fileName = "backup-v3-2026-08-16T14-22-08Z.json",
-        rowCounts = counts,
-        isNewestPair = isNewestPair,
-    ),
-).toText()

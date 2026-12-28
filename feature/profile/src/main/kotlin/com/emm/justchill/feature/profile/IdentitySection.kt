@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.runtime.Composable
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.SectionTitle
+import com.emm.justchill.feature.profile.identity.identityLabel
 
 @Composable
 internal fun IdentitySection(state: ProfileUiState, onIdentityClick: () -> Unit) {
@@ -13,8 +14,8 @@ internal fun IdentitySection(state: ProfileUiState, onIdentityClick: () -> Unit)
         SectionTitle(title = "Tu cuenta")
         SettingsRow(
             icon = Icons.Rounded.Mail,
-            title = state.identityLabel,
-            secondLine = state.identityLine,
+            title = state.session.identityLabel,
+            secondLine = "Solo sirve para tu copia",
             action = LabeledAction(label = "Cerrar sesión o eliminar tu cuenta", onClick = onIdentityClick),
         )
     }

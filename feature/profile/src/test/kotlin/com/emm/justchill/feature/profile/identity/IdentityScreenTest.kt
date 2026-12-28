@@ -1,0 +1,110 @@
+package com.emm.justchill.feature.profile.identity
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.emm.justchill.feature.profile.LARGE_FONT_SCALE
+import com.emm.justchill.feature.profile.SMALL_PHONE
+import com.emm.justchill.feature.profile.WithFontScale
+import com.emm.justchill.feature.profile.assertEveryTextIsWhole
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = SMALL_PHONE)
+class IdentityScreenTest {
+
+    @get:Rule
+    val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private val signedIn = IdentityUiState(session = SessionUiState.SignedIn("ana@example.com"))
+    private val asking: IdentityUiState = signedIn.copy(operation = IdentityOperation.Deletion())
+    private val states: List<IdentityUiState> = listOf(
+        signedIn,
+        signedIn.copy(session = SessionUiState.SignedIn(email = null)),
+        signedIn.copy(operation = IdentityOperation.SigningOut),
+        asking,
+        signedIn.copy(operation = IdentityOperation.Deletion(isRunning = true)),
+        signedIn.copy(
+            operation = IdentityOperation.Deletion(
+                failure = "No pudimos borrar tus copias de la nube. Tu cuenta no fue eliminada",
+                failureCount = 1,
+            ),
+        ),
+    )
+
+    private var asked: List<IdentityIntent> = emptyList()
+    private var drawn: Pair<IdentityUiState, Boolean> by mutableStateOf(signedIn to true)
+
+    @Test
+    fun `no text is cut or broken on a small phone with large letters`() {
+        render()
+
+        for (state: IdentityUiState in states) {
+            for (isDark: Boolean in listOf(true, false)) {
+                draw(state, isDark)
+                composeRule.assertEveryTextIsWhole("$state, dark: $isDark")
+            }
+        }
+    }
+
+    @Test
+    fun `each row asks for its own thing`() {
+        render()
+
+        composeRule.onNode(hasText("Cerrar sesión") and hasClickAction()).performScrollTo().performClick()
+        composeRule.onNode(hasText("Eliminar mi cuenta") and hasClickAction()).performScrollTo().performClick()
+
+        assertEquals(listOf(IdentityIntent.SignOutClicked, IdentityIntent.DeleteClicked), asked)
+    }
+
+    @Test
+    fun `deleting says that what is on the phone stays`() {
+        render()
+        draw(asking)
+
+        composeRule.onNodeWithText(
+            "Se borran de la nube y no se pueden recuperar. Lo que tienes en este teléfono se queda aquí.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText("Cancelar").assertIsDisplayed().performClick()
+
+        assertEquals(listOf<IdentityIntent>(IdentityIntent.DeleteDismissed), asked)
+    }
+
+    private fun draw(state: IdentityUiState, isDark: Boolean = true) {
+        drawn = state to isDark
+        composeRule.waitForIdle()
+    }
+
+    private fun render() {
+        RuntimeEnvironment.setFontScale(LARGE_FONT_SCALE)
+        composeRule.setContent {
+            val (state: IdentityUiState, isDark: Boolean) = drawn
+            key(drawn) {
+                WithFontScale(LARGE_FONT_SCALE, isDark) {
+                    IdentityScreen(
+                        state = state,
+                        onBack = {},
+                        onIntent = { intent: IdentityIntent -> asked += intent },
+                    )
+                }
+            }
+        }
+    }
+}

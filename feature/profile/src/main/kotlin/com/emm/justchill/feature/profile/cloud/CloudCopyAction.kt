@@ -1,0 +1,60 @@
+package com.emm.justchill.feature.profile.cloud
+
+import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
+
+enum class CloudCopyAction(val label: String) {
+    SignIn("Entrar"),
+    ReviewConsent("Revisar"),
+    MakeTheFirst("Hacerla ahora"),
+    MakeAnother("Hacer una copia ahora"),
+    CatchUp("Hacer una copia"),
+    UploadAgain("Reintentar"),
+    ReadAgain("Reintentar"),
+    OpenIdentity("Ver tu cuenta"),
+}
+
+internal fun CloudCopyStatus.action(): CloudCopyAction? = when (this) {
+    CloudCopyStatus.Loading,
+    CloudCopyStatus.Uploading,
+    CloudCopyStatus.NothingToCopy,
+    -> null
+
+    CloudCopyStatus.NeedsAccount -> CloudCopyAction.SignIn
+
+    CloudCopyStatus.ConsentPending -> CloudCopyAction.ReviewConsent
+
+    CloudCopyStatus.NotMadeYet -> CloudCopyAction.MakeTheFirst
+
+    CloudCopyStatus.Unreadable -> CloudCopyAction.ReadAgain
+
+    is CloudCopyStatus.Failed ->
+        if (reason == BackupFailureReason.Unauthorized) CloudCopyAction.OpenIdentity else CloudCopyAction.UploadAgain
+
+    is CloudCopyStatus.Stale -> CloudCopyAction.CatchUp
+
+    is CloudCopyStatus.UpToDate -> CloudCopyAction.MakeAnother.takeIf { hasSomethingToCopy }
+
+    is CloudCopyStatus.BroughtBack -> CloudCopyAction.MakeAnother.takeIf { hasSomethingToCopy }
+}
+
+internal fun CloudCopyAction.run(
+    onSignIn: () -> Unit,
+    onReviewConsent: () -> Unit,
+    onCopy: () -> Unit,
+    onReadAgain: () -> Unit,
+    onOpenIdentity: () -> Unit,
+): Unit = when (this) {
+    CloudCopyAction.SignIn -> onSignIn()
+
+    CloudCopyAction.ReviewConsent -> onReviewConsent()
+
+    CloudCopyAction.MakeTheFirst,
+    CloudCopyAction.MakeAnother,
+    CloudCopyAction.CatchUp,
+    CloudCopyAction.UploadAgain,
+    -> onCopy()
+
+    CloudCopyAction.ReadAgain -> onReadAgain()
+
+    CloudCopyAction.OpenIdentity -> onOpenIdentity()
+}

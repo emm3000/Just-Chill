@@ -11,11 +11,17 @@ import com.emm.justchill.core.domain.transaction.TransactionsCsv
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -32,11 +38,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 class ProfileViewModelCsvExportTest {
 
@@ -79,12 +80,8 @@ class ProfileViewModelCsvExportTest {
         fileReader = mockk(),
         previewRestore = mockk(),
         restoreSnapshot = mockk(),
-        signOut = mockk(relaxed = true),
-        deleteUserAccount = mockk(relaxed = true),
         backupController = backupController,
-        backupVerifier = mockk(),
-        getBackupStaleness = mockk(relaxed = true),
-        logger = mockk(relaxed = true),
+        cloudCopyReader = cloudCopyReaderOver(),
         categoryRepository = categoryRepository,
         accountRepository = ReadOnlyAccountRepository(),
         localExportHistory = localExportHistory,

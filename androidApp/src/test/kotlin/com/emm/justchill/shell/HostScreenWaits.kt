@@ -7,7 +7,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.emm.justchill.feature.profile.BACKUP_LOADING_TITLE
+import com.emm.justchill.feature.profile.cloud.CLOUD_COPY_LOADING_TITLE
 
 internal fun ComposeTestRule.waitUntilDrawn(node: SemanticsMatcher) {
     waitUntil { isDrawn(node) }
@@ -24,7 +24,7 @@ internal fun ComposeTestRule.finishReading(document: HeldDocument, reads: Int = 
 }
 
 internal fun ComposeTestRule.waitUntilMoreStopsMoving() {
-    waitUntil { isDrawn(hasText("Traer una copia")) && !isDrawn(hasText(BACKUP_LOADING_TITLE)) }
+    waitUntil { isDrawn(hasText("Traer una copia")) && !isDrawn(hasText(CLOUD_COPY_LOADING_TITLE)) }
 }
 
 internal fun ComposeTestRule.waitUntilOpen(picker: DocumentPicker) {

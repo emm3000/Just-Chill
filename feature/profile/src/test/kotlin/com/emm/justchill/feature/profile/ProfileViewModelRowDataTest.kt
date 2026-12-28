@@ -1,10 +1,8 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.account.Account
-import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
-import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
@@ -14,20 +12,25 @@ import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
-import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
-import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.RecoveringRead
+import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,13 +48,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 private const val ATTEMPTS_PER_READ: Int = 4
 
@@ -99,12 +95,8 @@ class ProfileViewModelRowDataTest {
         fileReader = mockk(),
         previewRestore = mockk(),
         restoreSnapshot = mockk(),
-        signOut = mockk<SignOutUseCase>(relaxed = true),
-        deleteUserAccount = mockk<DeleteUserAccountUseCase>(relaxed = true),
         backupController = backupController,
-        backupVerifier = mockk<BackupVerifier>(relaxed = true),
-        getBackupStaleness = mockk<GetBackupStalenessUseCase>(relaxed = true),
-        logger = mockk<DiagnosticsLogger>(relaxed = true),
+        cloudCopyReader = cloudCopyReaderOver(),
         localExportHistory = localExportHistory,
         todayFlow = FakeTodayFlow(today),
         categoryRepository = categoryRepository,

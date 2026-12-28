@@ -18,9 +18,7 @@ internal class ProfileEffectOutbox(private val send: (ProfileEffect) -> Unit) {
     fun onVisibilityChanged(isShown: Boolean) {
         this.isShown = isShown
         if (!isShown) return
-        val readable: List<ProfileEffect> = held.filter { effect ->
-            effect !is ProfileEffect.Notify || effect.isStillTrue()
-        }
+        val readable: List<ProfileEffect> = held
         held = emptyList()
         readable.forEach(send)
     }
@@ -35,27 +33,19 @@ private fun ProfileEffect.whileHidden(): ProfileEffect? = when (this) {
     is ProfileEffect.Notify -> takeIf { message.isWorthReadingLater() }
 }
 
-internal fun ProfileEffect.Notify.isWorthReadingLater(): Boolean = message.isWorthReadingLater() && isStillTrue()
+internal fun ProfileEffect.Notify.isWorthReadingLater(): Boolean = message.isWorthReadingLater()
 
 private fun ProfileMessage.isWorthReadingLater(): Boolean = when (this) {
-    ProfileMessage.SessionClosed,
-    ProfileMessage.AccountDeleted,
     ProfileMessage.ExportDone,
     is ProfileMessage.ImportDone,
     ProfileMessage.OperationInProgress,
     ProfileMessage.BackupDone,
-    is ProfileMessage.BackupVerified,
     is ProfileMessage.BackupFailed,
-    ProfileMessage.BackupNeedsAccount,
-    ProfileMessage.BackupNeedsDisclosure,
     -> false
 
-    ProfileMessage.SessionClosedLocallyOnly,
     ProfileMessage.ExportFailed,
     ProfileMessage.ExportIncomplete,
     ProfileMessage.CsvExportFailed,
     ProfileMessage.ImportFailed,
-    is ProfileMessage.BackupNotVerified,
-    ProfileMessage.BackupVerifyFailed,
     -> true
 }
