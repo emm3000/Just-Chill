@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoansWithPerson
 import com.emm.justchill.core.domain.loan.PersonPaymentRepository
+import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
@@ -26,13 +27,24 @@ class FakePersonPaymentRepository(stored: List<LoanBalance> = emptyList()) : Per
         brokenRead ?: balances.map { stored: List<LoanBalance> -> stored.with(personKey, direction) }
 
     override suspend fun createTogether(loanPayments: List<LoanPayment>, shownLoans: LoansWithPerson) {
-        refusal?.let { throw it }
-        val stored: LoansWithPerson = balances.value.with(shownLoans.personKey, shownLoans.direction)
-        if (stored.balances.toSet() != shownLoans.balances.toSet()) {
-            throw DomainException.ValidationError("The loans shown are old", ValidationCode.LoansChangedMeanwhile)
-        }
+        val refused: DomainException? = refusal ?: refusalOf(loanPayments, shownLoans)
+        if (refused != null) throw refused
         balances.value = balances.value.map { balance: LoanBalance -> balance.paidWith(loanPayments) }
         savedTogether += listOf(loanPayments)
+    }
+
+    private fun refusalOf(loanPayments: List<LoanPayment>, shownLoans: LoansWithPerson): DomainException? {
+        val savedIds: Set<LoanPaymentId> = savedTogether.flatten().map(LoanPayment::id).toSet()
+        val stored: LoansWithPerson = balances.value.with(shownLoans.personKey, shownLoans.direction)
+        return when {
+            loanPayments.any { it.id in savedIds } ->
+                DomainException.ValidationError("The payment was saved before", ValidationCode.PaymentAlreadyNoted)
+
+            stored.balances.toSet() != shownLoans.balances.toSet() ->
+                DomainException.ValidationError("The loans shown are old", ValidationCode.LoansChangedMeanwhile)
+
+            else -> null
+        }
     }
 
     private fun List<LoanBalance>.with(personKey: String, direction: LoanDirection): LoansWithPerson = LoansWithPerson(

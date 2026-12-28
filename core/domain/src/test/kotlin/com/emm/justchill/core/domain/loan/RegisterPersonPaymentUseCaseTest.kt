@@ -42,33 +42,42 @@ class RegisterPersonPaymentUseCaseTest {
         note = "Yape de Ana",
     )
 
+    private val chosenId: LoanPaymentId = LoanPaymentId("chosen")
+
     private val expectedPayments: List<LoanPayment> = listOf(
         LoanPayment(
-            LoanPaymentId("payment-1"),
+            LoanPaymentId("chosen"),
             tickets.id,
             Money(10_000L),
             PaymentMethod.Transfer,
             today,
             "Yape de Ana",
         ),
-        LoanPayment(LoanPaymentId("payment-2"), fares.id, Money(2_000L), PaymentMethod.Transfer, today, "Yape de Ana"),
+        LoanPayment(LoanPaymentId("payment-1"), fares.id, Money(2_000L), PaymentMethod.Transfer, today, "Yape de Ana"),
     )
 
     @Test
     fun `each loan reached gets a payment of its own`() = runTest {
-        registerIn(repository)(insert)
+        registerIn(repository)(chosenId, insert)
 
         assertEquals(expectedPayments, repository.written.single().loanPayments)
     }
 
     @Test
+    fun `the first loan reached takes the id of the payment`() = runTest {
+        registerIn(repository)(chosenId, insert)
+
+        assertEquals(chosenId, repository.written.single().loanPayments.first().id)
+    }
+
+    @Test
     fun `the payments written are returned for the undo`() = runTest {
-        assertEquals(expectedPayments, registerIn(repository)(insert))
+        assertEquals(expectedPayments, registerIn(repository)(chosenId, insert))
     }
 
     @Test
     fun `the loans shown go with the payments to be checked`() = runTest {
-        registerIn(repository)(insert)
+        registerIn(repository)(chosenId, insert)
 
         assertEquals(loansWithAna, repository.written.single().shownLoans)
     }
@@ -77,7 +86,7 @@ class RegisterPersonPaymentUseCaseTest {
     fun `a payment dated before every loan is accepted`() = runTest {
         val beforeEveryLoan = LocalDateTime(2026, Month.JANUARY, 1, 0, 0)
 
-        val written: List<LoanPayment> = registerIn(repository)(insert.copy(paidAt = beforeEveryLoan))
+        val written: List<LoanPayment> = registerIn(repository)(chosenId, insert.copy(paidAt = beforeEveryLoan))
 
         assertEquals(listOf(beforeEveryLoan, beforeEveryLoan), written.map(LoanPayment::paidAt))
     }
@@ -101,12 +110,12 @@ class RegisterPersonPaymentUseCaseTest {
     fun `a failed write is not taken for a saved payment`() = runTest {
         val broken = RecordingPersonPaymentRepository(DomainException.DatabaseError(RuntimeException("disk full")))
 
-        assertFailsWith<DomainException.DatabaseError> { registerIn(broken)(insert) }
+        assertFailsWith<DomainException.DatabaseError> { registerIn(broken)(chosenId, insert) }
     }
 
     private suspend fun assertRefused(expected: ValidationCode, refused: PersonPaymentInsert) {
         val refusal: DomainException.ValidationError =
-            assertFailsWith<DomainException.ValidationError> { registerIn(repository)(refused) }
+            assertFailsWith<DomainException.ValidationError> { registerIn(repository)(chosenId, refused) }
 
         assertEquals(expected, refusal.code)
         assertEquals(emptyList(), repository.written)

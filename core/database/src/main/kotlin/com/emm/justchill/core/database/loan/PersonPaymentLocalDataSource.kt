@@ -25,8 +25,21 @@ class PersonPaymentLocalDataSource(private val ledger: LedgerDatabase, private v
     suspend fun createTogether(loanPayments: List<LoanPayment>, shownLoans: LoansWithPerson): Unit = ledger.onIo {
         val now: Long = clock.nowMillis()
         transaction {
+            ensureNotNotedYet(loanPayments)
             ensureAsShown(shownLoans)
             loanPayments.forEach { loanPayment: LoanPayment -> loan_paymentsQueries.insert(loanPayment, now) }
+        }
+    }
+
+    private fun JustChillDatabase.ensureNotNotedYet(loanPayments: List<LoanPayment>) {
+        val isAnyNoted: Boolean = loanPayments.any { loanPayment: LoanPayment ->
+            undoQueries.loanPaymentRow(loanPayment.id.value).executeAsOneOrNull() != null
+        }
+        if (isAnyNoted) {
+            throw DomainException.ValidationError(
+                "The payment was already noted",
+                ValidationCode.PaymentAlreadyNoted,
+            )
         }
     }
 

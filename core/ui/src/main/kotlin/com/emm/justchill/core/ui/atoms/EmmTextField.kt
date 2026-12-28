@@ -52,6 +52,7 @@ fun EmmTextField(
     placeholder: String = "",
     error: String? = null,
     failureCount: Int = 0,
+    isMultiline: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
@@ -68,7 +69,7 @@ fun EmmTextField(
         onValueChange = onValueChange,
         textStyle = type.bodyL.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.accentInk),
-        singleLine = true,
+        singleLine = !isMultiline,
         interactionSource = interactionSource,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
@@ -85,8 +86,10 @@ fun EmmTextField(
                 FieldBox(
                     placeholder = if (value.isEmpty()) placeholder else "",
                     outline = colors.fieldOutline(isFocused = isFocused, hasError = error != null),
+                    isMultiline = isMultiline,
                     trailing = trailing,
                     innerTextField = innerTextField,
+                    modifier = if (isMultiline) Modifier.weight(1f, fill = false) else Modifier,
                 )
                 if (error != null) WordsAroundTheBox(text = error, color = colors.danger)
             }
@@ -108,18 +111,21 @@ private fun WordsAroundTheBox(text: String, color: Color) {
 private fun FieldBox(
     placeholder: String,
     outline: Color,
+    isMultiline: Boolean,
     trailing: (@Composable () -> Unit)?,
     innerTextField: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = FieldBoxHeight)
             .border(width = FieldOutline, color = outline, shape = RoundedCornerShape(FieldBoxHeight / 2))
-            .padding(start = spacing.s5, end = if (trailing == null) spacing.s5 else spacing.s1),
+            .padding(start = spacing.s5, end = if (trailing == null) spacing.s5 else spacing.s1)
+            .padding(vertical = if (isMultiline) spacing.s4 else spacing.s0),
     ) {
         Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f)) {
             if (placeholder.isNotEmpty()) {
