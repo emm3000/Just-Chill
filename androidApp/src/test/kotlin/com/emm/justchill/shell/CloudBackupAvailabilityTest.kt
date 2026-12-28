@@ -3,16 +3,17 @@ package com.emm.justchill.shell
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.testing.FakeBackupAvailability
-import com.emm.justchill.feature.profile.LOCAL_ONLY_SENTENCE
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -20,11 +21,13 @@ import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
-private const val SIGNED_OUT_PRIVACY: String = "100 % local, sin cuenta"
+private const val PRIVACY_ROW: String = "Tu plata vive en tu teléfono"
 
 private val CLOUD_TEXTS: List<SemanticsMatcher> =
-    listOf("sesión", "Respaldar ahora", "Verificar respaldo", "nube")
+    listOf("nube", "tu cuenta", "ana@example.com")
         .map { text: String -> hasText(text, substring = true, ignoreCase = true) }
+
+private val ACCOUNT_NOTE: SemanticsMatcher = hasText("Si entras con tu cuenta")
 
 @RunWith(RobolectricTestRunner::class)
 class CloudBackupAvailabilityTest {
@@ -46,8 +49,9 @@ class CloudBackupAvailabilityTest {
     @Test
     fun `Más offers the cloud copy while it is available`() {
         availability = FakeBackupAvailability(isAvailable = true)
+        authRepository = SignedInAuthRepository()
 
-        openMoreSignedOut()
+        openMore()
 
         for (cloudText: SemanticsMatcher in CLOUD_TEXTS) {
             composeRule.onAllNodes(cloudText).onFirst().assertExists()
@@ -55,8 +59,10 @@ class CloudBackupAvailabilityTest {
     }
 
     @Test
-    fun `Más never mentions the cloud copy while it is off`() {
-        openMoreSignedOut()
+    fun `Más never mentions the cloud copy while it is off, even signed in`() {
+        authRepository = SignedInAuthRepository()
+
+        openMore()
 
         for (cloudText: SemanticsMatcher in CLOUD_TEXTS) {
             composeRule.onAllNodes(cloudText).assertCountEquals(0)
@@ -64,10 +70,19 @@ class CloudBackupAvailabilityTest {
     }
 
     @Test
-    fun `Más says that the data stays on the phone while the cloud copy is off`() {
-        openMoreSignedOut()
+    fun `Privacidad says what an account sends while the cloud copy is available`() {
+        availability = FakeBackupAvailability(isAvailable = true)
 
-        composeRule.onNodeWithText(LOCAL_ONLY_SENTENCE).assertIsDisplayed()
+        openPrivacy()
+
+        composeRule.onAllNodes(ACCOUNT_NOTE).assertCountEquals(1)
+    }
+
+    @Test
+    fun `Privacidad speaks of no account while the cloud copy is off`() {
+        openPrivacy()
+
+        composeRule.onAllNodes(hasText("cuenta", substring = true, ignoreCase = true)).assertCountEquals(0)
     }
 
     @Test
@@ -89,10 +104,16 @@ class CloudBackupAvailabilityTest {
         composeRule.tab("Más").assertIsDisplayed()
     }
 
-    private fun openMoreSignedOut() {
+    private fun openMore() {
         openApp()
-        composeRule.tab("Más").performClick()
-        composeRule.waitUntilDrawn(hasText(SIGNED_OUT_PRIVACY))
+        composeRule.onNode(hasContentDescription("Más", substring = true) and isSelectable()).performClick()
+        composeRule.waitUntilDrawn(hasText(PRIVACY_ROW))
+    }
+
+    private fun openPrivacy() {
+        openMore()
+        composeRule.onNode(hasText(PRIVACY_ROW)).performScrollTo().performClick()
+        composeRule.waitUntilDrawn(hasText("Leer la política completa"))
     }
 
     private fun openApp() {

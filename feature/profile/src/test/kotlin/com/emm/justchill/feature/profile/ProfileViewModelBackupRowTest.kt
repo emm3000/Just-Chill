@@ -114,6 +114,7 @@ class ProfileViewModelBackupRowTest {
             getBackupStaleness = getBackupStaleness,
             logger = logger,
             categoryRepository = categoryRepository,
+            accountRepository = ReadOnlyAccountRepository(),
             localExportHistory = localExportHistory,
             todayFlow = todayFlow,
             getSessionStatus = getSessionStatus,
@@ -146,19 +147,19 @@ class ProfileViewModelBackupRowTest {
     fun `a stored account is never asked to sign in while its backup row resolves`() = runTest(testDispatcher) {
         healthFlow.value = health(lastSuccessfulBackupAt = null, consecutiveFailures = 0, lastFailureReason = null)
         val vm: ProfileViewModel = buildViewModel(isCloudBackupAvailable = true)
-        val sentences: MutableList<String> = mutableListOf()
-        val recordedSentences: Flow<String> = vm.state.map { it.backupSentence }.distinctUntilChanged()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { recordedSentences.toList(sentences) }
+        val titles: MutableList<String> = mutableListOf()
+        val recordedTitles: Flow<String> = vm.state.map { it.backupText.title }.distinctUntilChanged()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { recordedTitles.toList(titles) }
 
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid", email = "a@b.com")))
         advanceUntilIdle()
 
         assertEquals(
             listOf(
-                "Cargando el estado de tu respaldo…",
-                "Aún no tengo registro de un respaldo de este teléfono en esta cuenta.",
+                "Viendo cómo está tu copia…",
+                "No tenemos registro de una copia",
             ),
-            sentences,
+            titles,
         )
     }
 
@@ -291,7 +292,7 @@ class ProfileViewModelBackupRowTest {
             row.lastSnapshot,
             "The row must still be able to say the backup is from today.",
         )
-        assertEquals("Tu último respaldo es de hoy y no pude actualizarlo: revisa tu conexión.", row.toSentence())
+        assertEquals("Tu última copia es de hoy. Revisa tu internet y vuelve a intentar.", row.toText().detail)
         assertEquals(BackupRowSeverity.Warning, row.severity())
     }
 
@@ -309,7 +310,10 @@ class ProfileViewModelBackupRowTest {
 
         val row: BackupRowUi = vm.state.value.backupRow
         assertEquals(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None), row)
-        assertEquals("No pude respaldar y no tengo registro de otro: revisa tu conexión.", row.toSentence())
+        assertEquals(
+            "No tenemos registro de otra copia. Revisa tu internet y vuelve a intentar.",
+            row.toText().detail,
+        )
         coVerify(exactly = 0) { getBackupStaleness(any()) }
     }
 
@@ -353,7 +357,7 @@ class ProfileViewModelBackupRowTest {
 
         val row: BackupRowUi = vm.state.value.backupRow
         assertEquals(BackupRowUi.Failed(BackupFailureReason.Unauthorized, LastSnapshot.AgeUnknown), row)
-        assertEquals("No pude respaldar: vuelve a iniciar sesión.", row.toSentence())
+        assertEquals("Cierra sesión y vuelve a entrar.", row.toText().detail)
         verify { logger.warn(any(), any()) }
     }
 
@@ -373,8 +377,8 @@ class ProfileViewModelBackupRowTest {
             row,
         )
         assertEquals(
-            "Tu último respaldo es de hace 30 días y no pude actualizarlo: vuelve a iniciar sesión.",
-            row.toSentence(),
+            "Tu última copia es de hace 30 días. Cierra sesión y vuelve a entrar.",
+            row.toText().detail,
         )
         assertEquals(BackupRowSeverity.Danger, row.severity())
     }

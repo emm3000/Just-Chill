@@ -1,15 +1,14 @@
 package com.emm.justchill.feature.profile
 
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -21,70 +20,141 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private val CLOUD_WORDS: List<String> = listOf("nube", "tu cuenta", "qa@example.com", "permiso")
+
 @RunWith(RobolectricTestRunner::class)
 class ProfileScreenTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private var acknowledgements: Int = 0
+    private var pressed: List<String> = emptyList()
 
     @Test
-    fun `the state of the backup is said once`() {
-        val state: ProfileUiState =
-            withCloudBackup(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None))
-        render(state)
+    fun `every row opens its own thing`() {
+        render(signedInProfile.copy(backupRow = BackupRowUi.UpToDate(0), isCloudBackupAvailable = true))
+        val rows: List<String> = listOf(
+            "Categorías",
+            "Con qué pagas",
+            "Deudas",
+            "Copia en la nube",
+            "Guardar en un archivo",
+            "Traer una copia",
+            "Privacidad",
+            "qa@example.com",
+        )
 
-        composeRule.onAllNodesWithText(state.backupSentence).assertCountEquals(1)
+        for (row: String in rows) press(row)
+
+        assertEquals(
+            listOf("categories", "accounts", "loans", "backup", "export", "import", "privacy", "identity"),
+            pressed,
+        )
     }
 
     @Test
-    fun `the callout carries no action`() {
-        val state: ProfileUiState = withCloudBackup(BackupRowUi.DisclosurePending)
-        render(state)
+    fun `signed out, the row of the cloud copy opens the sign-in`() {
+        render(ProfileUiState(session = SessionUiState.SignedOut, isCloudBackupAvailable = true))
 
-        composeRule.onNodeWithText(state.backupSentence).assertHasNoClickAction()
+        press("Copia en la nube")
+
+        assertEquals(listOf("sign-in"), pressed)
     }
 
     @Test
-    fun `the destination is accepted from its own row`() {
+    fun `the notice of a pending permission opens the sheet that asks for it`() {
         render(withCloudBackup(BackupRowUi.DisclosurePending))
 
-        composeRule.onNodeWithText(BACKUP_DESTINATION_DISCLOSURE_ACTION)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .performScrollTo()
-            .performClick()
+        press("Revisar")
 
-        assertEquals(1, acknowledgements)
+        assertEquals(listOf("backup"), pressed)
     }
 
     @Test
-    fun `touching the text of the disclosure accepts nothing`() {
+    fun `the notice of an old copy makes another`() {
+        render(withCloudBackup(BackupRowUi.Stale(12)))
+
+        press("Hacer una copia")
+
+        assertEquals(listOf("back up"), pressed)
+    }
+
+    @Test
+    fun `the notice of a failed copy tries again`() {
+        render(withCloudBackup(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None)))
+
+        press("Reintentar")
+
+        assertEquals(listOf("back up"), pressed)
+    }
+
+    @Test
+    fun `a healthy copy raises no notice`() {
+        render(withCloudBackup(BackupRowUi.UpToDate(0)))
+
+        composeRule.onNodeWithText("Tu última copia es de hoy").assertDoesNotExist()
+        composeRule.onNodeWithText("La última, hoy").assertExists()
+    }
+
+    @Test
+    fun `where the cloud copy is on the page speaks of it`() {
         render(withCloudBackup(BackupRowUi.DisclosurePending))
 
-        composeRule.onNodeWithText(BACKUP_DESTINATION_DISCLOSURE).assertHasNoClickAction()
+        for (word: String in CLOUD_WORDS) composeRule.onAllNodes(speaksOf(word)).onFirst().assertExists()
     }
 
     @Test
-    fun `backing up waits in sight, disabled, until the destination is accepted`() {
-        render(withCloudBackup(BackupRowUi.DisclosurePending))
+    fun `where the cloud copy is off nothing speaks of it, even signed in`() {
+        render(signedInProfile.copy(backupRow = BackupRowUi.DisclosurePending))
 
-        composeRule.onNodeWithText("Respaldar ahora").assertIsNotEnabled()
+        for (word: String in CLOUD_WORDS) composeRule.onAllNodes(speaksOf(word)).assertCountEquals(0)
     }
 
     @Test
-    fun `a phone where the cloud backup is off offers none of its actions`() {
-        render(ProfileUiState(session = SessionUiState.SignedOut))
+    fun `where the cloud copy is off both ways of a file are there`() {
+        render(signedInProfile)
 
-        for (label: String in listOf("Iniciar sesión", "Respaldar ahora", "Verificar respaldo")) {
-            composeRule.onNodeWithText(label).assertDoesNotExist()
+        press("Guardar en un archivo")
+        press("Traer una copia")
+
+        assertEquals(listOf("export", "import"), pressed)
+    }
+
+    @Test
+    fun `the version closes the page`() {
+        render(ProfileUiState())
+
+        composeRule.onNodeWithText("Versión 2.7.0").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun press(label: String) {
+        composeRule.onNode(hasText(label) and hasClickAction()).performScrollTo().performClick()
+    }
+
+    private fun speaksOf(word: String): SemanticsMatcher = hasText(word, substring = true, ignoreCase = true) or
+        SemanticsMatcher("its action speaks of $word") { node ->
+            val label: String? =
+                if (SemanticsActions.OnClick in node.config) node.config[SemanticsActions.OnClick].label else null
+            label.orEmpty().contains(word, ignoreCase = true)
         }
-    }
 
     private fun render(state: ProfileUiState) {
         composeRule.setContent {
             EmmTheme {
-                ProfileScreen(state = state, onAcknowledgeBackupDestinationClick = { acknowledgements++ })
+                ProfileScreen(
+                    state = state,
+                    appVersion = "2.7.0",
+                    onCategoriesClick = { pressed += "categories" },
+                    onAccountsClick = { pressed += "accounts" },
+                    onLoansClick = { pressed += "loans" },
+                    onBackupClick = { pressed += "backup" },
+                    onBackUpNowClick = { pressed += "back up" },
+                    onSignInClick = { pressed += "sign-in" },
+                    onExportClick = { pressed += "export" },
+                    onImportClick = { pressed += "import" },
+                    onPrivacyClick = { pressed += "privacy" },
+                    onIdentityClick = { pressed += "identity" },
+                )
             }
         }
     }

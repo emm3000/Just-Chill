@@ -24,7 +24,6 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import com.emm.justchill.core.CommitHash
 import com.emm.justchill.core.backup.BackupDisclosureSignal
 import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.preferences.AppPreferences
@@ -57,7 +56,6 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         val colors: EmmColors = LocalEmmColors.current
         val appPrefs: AppPreferences = koinInject()
         val appVersion: String = koinInject(named("appVersion"))
-        val commitHash: String = koinInject<CommitHash>().value
         val disclosureSignal: BackupDisclosureSignal = koinInject()
         val disclosurePending: Boolean by disclosureSignal.isPending.collectAsStateWithLifecycle(false)
 
@@ -127,7 +125,6 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
                 appEntryGraph(
                     bindings = bindings,
                     appVersion = appVersion,
-                    commitHash = commitHash,
                     onFirstLaunchSeen = { appPrefs.firstLaunchSeen = true },
                 )
             }

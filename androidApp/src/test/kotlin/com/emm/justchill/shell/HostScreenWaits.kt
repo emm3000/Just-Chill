@@ -6,7 +6,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.emm.justchill.feature.profile.BACKUP_LOADING_SENTENCE
+import com.emm.justchill.feature.profile.BACKUP_LOADING_TITLE
 
 internal fun ComposeTestRule.waitUntilDrawn(node: SemanticsMatcher) {
     waitUntil { isDrawn(node) }
@@ -23,11 +23,11 @@ internal fun ComposeTestRule.finishReading(document: HeldDocument, reads: Int = 
 }
 
 internal fun ComposeTestRule.waitUntilMoreStopsMoving() {
-    waitUntil { isDrawn(hasText("Importar respaldo")) && !isDrawn(hasText(BACKUP_LOADING_SENTENCE)) }
+    waitUntil { isDrawn(hasText("Traer una copia")) && !isDrawn(hasText(BACKUP_LOADING_TITLE)) }
 }
 
 internal fun ComposeTestRule.openTheImportWarning() {
-    onNodeWithText("Importar respaldo").performScrollTo().performClick()
+    onNodeWithText("Traer una copia").performScrollTo().performClick()
     waitUntilDrawn(hasText("Reemplazar"))
 }
 
@@ -38,7 +38,7 @@ internal fun ComposeTestRule.openTheImportPicker() {
 }
 
 internal fun ComposeTestRule.askForAFullBackup() {
-    onNodeWithText("Exportar mi data").performScrollTo().performClick()
+    onNodeWithText("Guardar en un archivo").performScrollTo().performClick()
     tapOnceDrawn(hasText("Respaldo completo"))
     waitForIdle()
 }

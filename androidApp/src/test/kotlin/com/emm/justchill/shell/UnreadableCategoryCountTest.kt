@@ -55,7 +55,7 @@ class UnreadableCategoryCountTest {
         categories.isReadable = true
         composeRule.tab("Más").performClick()
 
-        composeRule.onNodeWithText("1 en total · 1 de ingreso").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("1 categoría").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(UNREAD_CATEGORIES, substring = true).assertDoesNotExist()
     }
 
@@ -68,7 +68,7 @@ class UnreadableCategoryCountTest {
         categories.isReadable = true
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
-        composeRule.onNodeWithText("1 en total · 1 de ingreso").assertExists()
+        composeRule.onNodeWithText("1 categoría").assertExists()
         composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
     }
 

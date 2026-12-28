@@ -69,28 +69,34 @@ fun BackupRowUi.severity(): BackupRowSeverity = when (this) {
 
 enum class ProfileOp { None, Exporting, Importing, DeletingAccount, SigningOut, BackingUp, VerifyingBackup }
 
-enum class ProfileDialog { None, DeleteAccount, Import, Export }
-
-private const val UNREAD_CATEGORIES: String =
-    "No pudimos leer tus categorías: cambia de pestaña y vuelve para intentarlo de nuevo."
+enum class ProfileDialog { None, DeleteAccount, Import, Export, Backup, Identity }
 
 data class ProfileUiState(
     val op: ProfileOp = ProfileOp.None,
     val dialog: ProfileDialog = ProfileDialog.None,
     val csvFailure: CsvExportFailureUi? = null,
-    val categoryCounts: CategoryCountsUi? = null,
+    val categoryCount: Int? = null,
     val hasCategoryReadFailed: Boolean = false,
+    val accountNames: List<String>? = null,
+    val hasAccountReadFailed: Boolean = false,
     val lastExport: LastExportUi = LastExportUi.Never,
     val session: SessionUiState = SessionUiState.Initializing,
     val backupRow: BackupRowUi = BackupRowUi.NeedsAccount,
     val isCloudBackupAvailable: Boolean = false,
 ) : UiState {
 
-    val categoriesLabel: String
+    val categoriesLine: String?
         get() = when {
-            categoryCounts != null -> "${categoryCounts.total} en total · ${categoryCounts.income} de ingreso"
-            hasCategoryReadFailed -> UNREAD_CATEGORIES
-            else -> ""
+            categoryCount != null -> categoryCountLine(categoryCount)
+            hasCategoryReadFailed -> "No pudimos leer tus categorías"
+            else -> null
+        }
+
+    val accountsLine: String?
+        get() = when {
+            accountNames != null -> accountNamesLine(accountNames)
+            hasAccountReadFailed -> "No pudimos leer con qué pagas"
+            else -> null
         }
 
     val hasCsvFailureWithNoSheet: Boolean
@@ -105,30 +111,30 @@ data class ProfileUiState(
     val canBackUpNow: Boolean
         get() = cloudBackupActionsEnabled && !showsBackupDestinationDisclosure
 
-    val isBackingUp: Boolean
-        get() = op == ProfileOp.BackingUp
-
-    val backUpNowMeta: String
-        get() = if (isBackingUp) "Respaldando…" else "Sube una copia a la nube"
-
-    val isVerifyingBackup: Boolean
-        get() = op == ProfileOp.VerifyingBackup
-
-    val verifyBackupMeta: String
-        get() = if (isVerifyingBackup) "Verificando…" else "Revisa que el último se pueda restaurar"
-
-    val showsSignInRow: Boolean
+    val shouldAskToSignIn: Boolean
         get() = isCloudBackupAvailable && session == SessionUiState.SignedOut
 
-    val backupSentence: String
+    val hasIdentitySection: Boolean
+        get() = isCloudBackupAvailable && isSignedIn
+
+    val backupText: BackupText
+        get() = if (isBackupRowLoading) loadingBackupText else backupRow.toText()
+
+    val backupLine: String
         get() = when {
-            !isCloudBackupAvailable -> LOCAL_ONLY_SENTENCE
-            isBackupRowLoading -> BACKUP_LOADING_SENTENCE
-            else -> backupRow.toSentence()
+            op == ProfileOp.VerifyingBackup -> "Verificando…"
+            isBackupRowLoading -> loadingBackupText.title
+            else -> backupRow.toLine()
         }
 
     val backupSeverity: BackupRowSeverity
         get() = if (isCloudBackupAvailable) backupRow.severity() else BackupRowSeverity.Normal
+
+    val backupSheetParagraphs: List<String>
+        get() = listOfNotNull(
+            backupText.detail,
+            BACKUP_DESTINATION_DISCLOSURE.takeIf { showsBackupDestinationDisclosure },
+        )
 
     private val isBackupRowLoading: Boolean
         get() = when (session) {
@@ -140,38 +146,55 @@ data class ProfileUiState(
     val showsBackupDestinationDisclosure: Boolean
         get() = backupRow == BackupRowUi.DisclosurePending
 
-    val privacyMeta: String
-        get() = when {
-            session == SessionUiState.SignedOut -> "100 % local, sin cuenta"
-            !isSignedIn -> "100 % local"
-            isCloudBackupAvailable -> "En tu celular, con respaldo en tu cuenta"
-            else -> "100 % local"
-        }
-
-    val accountLabel: String
+    val identityLabel: String
         get() = (session as? SessionUiState.SignedIn)?.email ?: "Tu cuenta"
 
-    val signOutMeta: String
-        get() = if (op == ProfileOp.SigningOut) "Cerrando sesión…" else "Tus datos siguen en este teléfono"
+    val identityLine: String
+        get() = when (op) {
+            ProfileOp.SigningOut -> "Cerrando sesión…"
 
-    val deleteAccountMeta: String
-        get() = if (op == ProfileOp.DeletingAccount) "Eliminando…" else "Borra tu cuenta y tus datos en la nube"
+            ProfileOp.DeletingAccount -> "Eliminando…"
 
-    val importWarning: String
-        get() = if (session is SessionUiState.SignedIn) {
-            "Tus movimientos, categorías y cuentas quedan tal cual el archivo. " +
-                "Lo que no esté ahí se borra, y como tienes sesión iniciada también se " +
-                "borra en tus otros dispositivos. No se puede deshacer."
-        } else {
-            "Tus movimientos, categorías y cuentas quedan tal cual el archivo. " +
-                "Lo que no esté ahí se borra. No se puede deshacer."
+            ProfileOp.None,
+            ProfileOp.Exporting,
+            ProfileOp.Importing,
+            ProfileOp.BackingUp,
+            ProfileOp.VerifyingBackup,
+            -> "Solo sirve para tu copia"
         }
 
-    val lastExportLabel: String
-        get() = when (val export: LastExportUi = lastExport) {
-            LastExportUi.Never -> "Nunca"
-            is LastExportUi.DaysAgo -> "Último: ${daysAgoLabel(export.days)}"
+    val exportLine: String
+        get() = when {
+            op == ProfileOp.Exporting -> "Preparando…"
+            lastExport is LastExportUi.DaysAgo -> "La última vez, ${daysAgoLabel(lastExport.days)}"
+            else -> "Todavía no has guardado ninguno"
         }
+
+    val importLine: String
+        get() = if (op == ProfileOp.Importing) "Trayendo tu copia…" else "Desde un archivo que guardaste"
+}
+
+private fun categoryCountLine(count: Int): String = when (count) {
+    0 -> "Todavía no tienes ninguna"
+    1 -> "1 categoría"
+    else -> "$count categorías"
+}
+
+internal fun ProfileUiState.withSession(session: SessionUiState): ProfileUiState = copy(
+    session = session,
+    dialog = if (session == SessionUiState.SignedOut && dialog.needsSession()) ProfileDialog.None else dialog,
+)
+
+private fun ProfileDialog.needsSession(): Boolean = when (this) {
+    ProfileDialog.Backup,
+    ProfileDialog.Identity,
+    ProfileDialog.DeleteAccount,
+    -> true
+
+    ProfileDialog.None,
+    ProfileDialog.Import,
+    ProfileDialog.Export,
+    -> false
 }
 
 internal fun ProfileUiState.withDialog(dialog: ProfileDialog): ProfileUiState =

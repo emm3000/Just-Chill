@@ -1,0 +1,21 @@
+package com.emm.justchill.feature.profile
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.runtime.Composable
+import com.emm.justchill.core.ui.atoms.LabeledAction
+import com.emm.justchill.core.ui.atoms.SectionTitle
+
+@Composable
+internal fun IdentitySection(state: ProfileUiState, onIdentityClick: () -> Unit) {
+    Column {
+        SectionTitle(title = "Tu cuenta")
+        SettingsRow(
+            icon = Icons.Rounded.Mail,
+            title = state.identityLabel,
+            secondLine = state.identityLine,
+            action = LabeledAction(label = "Cerrar sesión o eliminar tu cuenta", onClick = onIdentityClick),
+        )
+    }
+}

@@ -1,0 +1,31 @@
+package com.emm.justchill.feature.profile.privacy
+
+internal data class PrivacyNote(val title: String, val text: String)
+
+private val withAnIdentity = PrivacyNote(
+    title = "Si entras con tu cuenta",
+    text = "Guardamos tu correo. Con tu permiso, también subimos una copia de todo lo que anotas. " +
+        "Si eliminas tu cuenta, borramos las dos cosas.",
+)
+
+internal fun privacyNotes(isCloudBackupAvailable: Boolean): List<PrivacyNote> = listOfNotNull(
+    PrivacyNote(
+        title = "Tu plata vive en tu teléfono",
+        text = "Lo que anotas se guarda aquí. ${if (isCloudBackupAvailable) "Sin cuenta, solo" else "Solo"} " +
+            "sale de este teléfono si tú lo guardas en un archivo o lo compartes.",
+    ),
+    withAnIdentity.takeIf { isCloudBackupAvailable },
+    PrivacyNote(
+        title = "No miramos ni vendemos",
+        text = "No hay anuncios ni seguimiento. Si algo falla, la versión de Play Store nos manda el error, " +
+            "nunca tus montos.",
+    ),
+    PrivacyNote(
+        title = "Los archivos son tuyos",
+        text = "Cuando guardas una copia en un archivo, tú decides dónde queda y a quién se la das.",
+    ),
+    PrivacyNote(
+        title = "Si cambias de teléfono",
+        text = "Guarda antes una copia en un archivo. Sin ella no podemos recuperar lo que anotaste.",
+    ),
+)

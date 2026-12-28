@@ -3,25 +3,26 @@ package com.emm.justchill.feature.profile
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
-import com.emm.justchill.core.ui.atoms.PageHeader
+import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
-import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.core.ui.theme.LocalEmmType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -30,10 +31,9 @@ fun ProfileScreen(
     state: ProfileUiState,
     modifier: Modifier = Modifier,
     appVersion: String = "",
-    commitHash: String = "",
     onCategoriesClick: () -> Unit = {},
+    onAccountsClick: () -> Unit = {},
     onLoansClick: () -> Unit = {},
-    onAboutClick: () -> Unit = {},
     onExportClick: () -> Unit = {},
     onBackupExportClick: () -> Unit = {},
     onCsvExportClick: (TransactionsCsvScope) -> Unit = {},
@@ -42,135 +42,134 @@ fun ProfileScreen(
     onImportConfirm: () -> Unit = {},
     onPrivacyClick: () -> Unit = {},
     onSignInClick: () -> Unit = {},
+    onIdentityClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     onDeleteAccountClick: () -> Unit = {},
     onDeleteAccountConfirm: () -> Unit = {},
     onDialogDismiss: () -> Unit = {},
-    onCopyCommitHashClick: () -> Unit = {},
+    onBackupClick: () -> Unit = {},
     onBackUpNowClick: () -> Unit = {},
     onVerifyBackupClick: () -> Unit = {},
     onAcknowledgeBackupDestinationClick: () -> Unit = {},
     reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
-    val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val scrollState: ScrollState = rememberScrollState()
 
     TabReselectedEffect(ProfileRoute, reselections) { scrollState.animateScrollTo(0) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.bg)
-            .verticalScroll(scrollState),
-    ) {
-        PageHeader(title = "Más", modifier = Modifier.padding(top = spacing.s3))
-        BackupCallout(
-            state = state,
-            modifier = Modifier.padding(start = spacing.s4, end = spacing.s4, top = spacing.s3),
-        )
+    when (state.dialog) {
+        ProfileDialog.None -> Unit
 
-        if (state.isCloudBackupAvailable) {
-            BackupSection(
-                state = state,
-                onSignInClick = onSignInClick,
-                snapshotActions = SnapshotBackupActions(
-                    onBackUpNow = onBackUpNowClick,
-                    onVerify = onVerifyBackupClick,
-                    onAcknowledgeDestination = onAcknowledgeBackupDestinationClick,
-                ),
-            )
-        }
-
-        if (state.isSignedIn) {
-            AccountSection(
-                state = state,
-                onSignOutClick = onSignOutClick,
-                onDeleteAccountClick = onDeleteAccountClick,
-                onDeleteAccountConfirm = onDeleteAccountConfirm,
-                onDialogDismiss = onDialogDismiss,
-            )
-        }
-
-        DestinationsSection(
-            categoriesLabel = state.categoriesLabel,
-            destinations = ProfileDestinationActions(
-                onCategoriesClick = onCategoriesClick,
-                onLoansClick = onLoansClick,
-            ),
-        )
-
-        DataSection(
-            state = state,
-            exportActions = ExportActions(
-                onOpen = onExportClick,
+        ProfileDialog.Export -> ExportSheet(
+            op = state.op,
+            csvFailure = state.csvFailure,
+            actions = ExportActions(
                 onBackup = onBackupExportClick,
                 onCsv = onCsvExportClick,
                 onCsvFailureShow = onCsvFailureShow,
             ),
-            onImportClick = onImportClick,
-            onImportConfirm = onImportConfirm,
-            onDialogDismiss = onDialogDismiss,
+            onDismiss = onDialogDismiss,
         )
 
-        AppSection(
-            appVersion = appVersion,
-            privacyMeta = state.privacyMeta,
-            onAboutClick = onAboutClick,
-            onPrivacyClick = onPrivacyClick,
+        ProfileDialog.Import -> ImportBackupDialog(onConfirm = onImportConfirm, onDismiss = onDialogDismiss)
+
+        ProfileDialog.Backup -> BackupSheet(
+            state = state,
+            onAcknowledgeDestinationClick = onAcknowledgeBackupDestinationClick,
+            onBackUpNowClick = onBackUpNowClick,
+            onVerifyClick = onVerifyBackupClick,
+            onDismiss = onDialogDismiss,
         )
 
-        Spacer(Modifier.height(spacing.s6))
-        CommitFooter(commitHash = commitHash, onCopyClick = onCopyCommitHashClick)
-        Spacer(Modifier.height(spacing.s4))
+        ProfileDialog.Identity -> IdentitySheet(
+            email = state.identityLabel,
+            onSignOutClick = onSignOutClick,
+            onDeleteAccountClick = onDeleteAccountClick,
+            onDismiss = onDialogDismiss,
+        )
+
+        ProfileDialog.DeleteAccount ->
+            DeleteAccountDialog(onConfirm = onDeleteAccountConfirm, onDismiss = onDialogDismiss)
     }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(LocalEmmColors.current.bg)
+            .verticalScroll(scrollState),
+    ) {
+        ScreenHeader(title = "Ajustes")
+        BackupNotice(
+            state = state,
+            onReviewClick = onBackupClick,
+            onBackUpNowClick = onBackUpNowClick,
+            modifier = Modifier.padding(start = spacing.s5, top = spacing.s3, end = spacing.s5),
+        )
+        MonthSection(
+            state = state,
+            onCategoriesClick = onCategoriesClick,
+            onAccountsClick = onAccountsClick,
+            onLoansClick = onLoansClick,
+        )
+        DataSection(
+            state = state,
+            onBackupClick = onBackupClick,
+            onSignInClick = onSignInClick,
+            onExportClick = onExportClick,
+            onImportClick = onImportClick,
+        )
+        AppSection(onPrivacyClick = onPrivacyClick)
+        if (state.hasIdentitySection) IdentitySection(state = state, onIdentityClick = onIdentityClick)
+        AppVersion(appVersion)
+    }
+}
+
+@Composable
+private fun AppVersion(appVersion: String) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    Text(
+        text = "Versión $appVersion",
+        style = LocalEmmType.current.bodyM,
+        color = LocalEmmColors.current.textSecondary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.s5, vertical = spacing.s6),
+    )
 }
 
 @Preview
 @Composable
 private fun ProfileScreenLocalOnlyPreview() {
-    ProfileScreenStatePreview(ProfileUiState(session = SessionUiState.SignedOut))
+    ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedOut))
 }
 
 @Preview
 @Composable
-private fun ProfileScreenLoadingPreview() {
-    ProfileScreenStatePreview(ProfileUiState(isCloudBackupAvailable = true))
+private fun ProfileScreenLocalOnlyLightPreview() {
+    ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedOut), isDark = false)
+}
+
+@Preview
+@Composable
+private fun ProfileScreenSignedOutPreview() {
+    ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedOut, isCloudBackupAvailable = true))
 }
 
 @Preview
 @Composable
 private fun ProfileScreenStalePreview() {
-    ProfileScreenSignedInPreview(BackupRowUi.Stale(daysSinceLastBackup = 4))
+    ProfileScreenSignedInPreview(BackupRowUi.Stale(daysSinceLastBackup = 12))
 }
 
 @Preview
 @Composable
-private fun ProfileScreenNeverPreview() {
-    ProfileScreenSignedInPreview(BackupRowUi.Never)
-}
-
-@Preview
-@Composable
-private fun ProfileScreenUnreadablePreview() {
-    ProfileScreenSignedInPreview(BackupRowUi.Unreadable)
-}
-
-@Preview
-@Composable
-private fun ProfileScreenFailedWithoutRecordPreview() {
-    ProfileScreenSignedInPreview(BackupRowUi.Failed(BackupFailureReason.Unauthorized, LastSnapshot.None))
-}
-
-@Preview
-@Composable
-private fun ProfileScreenFailedOfUnknownAgePreview() {
-    ProfileScreenSignedInPreview(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.AgeUnknown))
+private fun ProfileScreenFailedPreview() {
+    ProfileScreenSignedInPreview(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None))
 }
 
 @Composable
 private fun ProfileScreenSignedInPreview(backupRow: BackupRowUi) {
-    ProfileScreenStatePreview(
+    ProfileScreenPreview(
         ProfileUiState(
             session = SessionUiState.SignedIn("qa@example.com"),
             backupRow = backupRow,
@@ -180,12 +179,11 @@ private fun ProfileScreenSignedInPreview(backupRow: BackupRowUi) {
 }
 
 @Composable
-private fun ProfileScreenStatePreview(state: ProfileUiState) {
-    EmmTheme {
+private fun ProfileScreenPreview(state: ProfileUiState, isDark: Boolean = true) {
+    EmmTheme(isDark = isDark) {
         ProfileScreen(
-            state = state,
-            appVersion = "1.0.0",
-            commitHash = "4e47828d1f2a3b4c5d6e7f8091a2b3c4d5e6f708",
+            state = state.copy(categoryCount = 15, accountNames = listOf("Yape", "Efectivo", "BCP")),
+            appVersion = "2.7.0",
         )
     }
 }

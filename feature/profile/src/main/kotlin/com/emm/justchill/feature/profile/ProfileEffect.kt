@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.core.domain.auth.SignOutResult
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -40,4 +41,9 @@ sealed interface ProfileMessage {
     data class BackupVerified(val snapshot: BackupVerification.Verified) : Backup
     data class BackupNotVerified(val pairsInspected: Int) : Backup
     data object BackupVerifyFailed : Backup
+}
+
+internal fun SignOutResult.toProfileMessage(): ProfileMessage = when (this) {
+    SignOutResult.Revoked -> ProfileMessage.SessionClosed
+    SignOutResult.LocalOnly -> ProfileMessage.SessionClosedLocallyOnly
 }

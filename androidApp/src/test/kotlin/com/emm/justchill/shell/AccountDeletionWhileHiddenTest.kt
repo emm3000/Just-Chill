@@ -61,10 +61,10 @@ class AccountDeletionWhileHiddenTest {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.tab(MORE_WITH_A_PENDING_DISCLOSURE).performClick()
         composeRule.waitUntilMoreStopsMoving()
-        composeRule.onNodeWithText("Eliminar cuenta").performScrollTo().performClick()
-        composeRule.onNode(
-            hasText("Eliminar cuenta") and hasClickAction() and hasAnyAncestor(isDialog()),
-        ).performClick()
+        composeRule.onNodeWithText("ana@example.com").performScrollTo().performClick()
+        composeRule.tapOnceDrawn(hasText("Eliminar cuenta"))
+        composeRule.waitUntilDrawn(hasText("¿Eliminar tu cuenta?"))
+        composeRule.tapOnceDrawn(hasText("Eliminar cuenta"))
         composeRule.tab("Cuentas").performClick()
         composeRule.waitForIdle()
 

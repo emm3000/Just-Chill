@@ -6,140 +6,136 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class BackupSentenceTest {
-
-    @Test
-    fun `a phone where the cloud backup is off says its data stays in it, whatever the session`() {
-        val sessions: List<SessionUiState> =
-            listOf(SessionUiState.Initializing, SessionUiState.SignedOut, SessionUiState.SignedIn("qa@example.com"))
-
-        for (session: SessionUiState in sessions) {
-            val state = ProfileUiState(session = session, backupRow = BackupRowUi.DisclosurePending)
-
-            assertEquals(
-                "Tu data no sale de este teléfono: si lo pierdes o lo cambias sin exportar, se va con él.",
-                state.backupSentence,
-                "$session",
-            )
-        }
-    }
+class BackupTextTest {
 
     @Test
     fun `a session still loading claims no backup state`() {
         val state: ProfileUiState = withCloudBackup(BackupRowUi.NeedsAccount, SessionUiState.Initializing)
 
-        assertEquals("Cargando el estado de tu respaldo…", state.backupSentence)
+        assertEquals(BackupText("Viendo cómo está tu copia…", "Un momento."), state.backupText)
+        assertEquals("Viendo cómo está tu copia…", state.backupLine)
     }
 
     @Test
     fun `a signed-in account whose state has not arrived is not asked to sign in`() {
-        assertEquals("Cargando el estado de tu respaldo…", withCloudBackup(BackupRowUi.NeedsAccount).backupSentence)
+        assertEquals("Viendo cómo está tu copia…", withCloudBackup(BackupRowUi.NeedsAccount).backupLine)
     }
 
     @Test
     fun `a signed-out phone is told what is missing, not that a backup failed`() {
         val state: ProfileUiState = withCloudBackup(BackupRowUi.NeedsAccount, SessionUiState.SignedOut)
 
-        assertEquals(
-            "Tu data vive en este teléfono: inicia sesión para respaldarla en la nube.",
-            state.backupSentence,
+        assertEquals("Entra con tu cuenta para guardar una copia", state.backupLine)
+    }
+
+    @Test
+    fun `every state has its short line in the row`() {
+        val lineByRow: Map<BackupRowUi, String> = mapOf(
+            BackupRowUi.DisclosurePending to "Falta tu permiso",
+            BackupRowUi.BackingUp to "Subiendo tu copia…",
+            BackupRowUi.Never to "No tenemos registro de una copia",
+            BackupRowUi.Unreadable to "No sabemos cómo está",
+            BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None) to "No se pudo subir",
+            BackupRowUi.Stale(12) to "La última, hace 12 días",
+            BackupRowUi.UpToDate(0) to "La última, hoy",
+            BackupRowUi.UpToDate(1) to "La última, ayer",
+            BackupRowUi.UpToDate(2) to "La última, hace 2 días",
         )
+
+        for ((row: BackupRowUi, line: String) in lineByRow) {
+            assertEquals(line, withCloudBackup(row).backupLine)
+        }
     }
 
     @Test
-    fun `a pending disclosure asks for the confirmation it lacks`() {
+    fun `a pending disclosure says that nothing goes up before the permission`() {
         assertEquals(
-            "Falta tu confirmación para respaldar en esta cuenta.",
-            withCloudBackup(BackupRowUi.DisclosurePending).backupSentence,
-        )
-    }
-
-    @Test
-    fun `a running backup says so`() {
-        assertEquals("Estoy respaldando tu data en la nube…", withCloudBackup(BackupRowUi.BackingUp).backupSentence)
-    }
-
-    @Test
-    fun `an account with no backup on record says the record is what is missing`() {
-        assertEquals(
-            "Aún no tengo registro de un respaldo de este teléfono en esta cuenta.",
-            withCloudBackup(BackupRowUi.Never).backupSentence,
+            BackupText("Falta tu permiso", "Antes de subir nada te decimos dónde queda."),
+            withCloudBackup(BackupRowUi.DisclosurePending).backupText,
         )
     }
 
     @Test
     fun `an up to date backup says only its age`() {
-        val sentenceByAge: Map<Int, String> = mapOf(
-            0 to "Tu último respaldo es de hoy.",
-            1 to "Tu último respaldo es de ayer.",
-            2 to "Tu último respaldo es de hace 2 días.",
-            41 to "Tu último respaldo es de hace 41 días.",
+        val titleByAge: Map<Int, String> = mapOf(
+            0 to "Tu última copia es de hoy",
+            1 to "Tu última copia es de ayer",
+            2 to "Tu última copia es de hace 2 días",
+            41 to "Tu última copia es de hace 41 días",
         )
 
-        for ((days: Int, sentence: String) in sentenceByAge) {
-            assertEquals(sentence, withCloudBackup(BackupRowUi.UpToDate(days)).backupSentence)
+        for ((days: Int, title: String) in titleByAge) {
+            assertEquals(title, withCloudBackup(BackupRowUi.UpToDate(days)).backupText.title)
         }
     }
 
     @Test
-    fun `a stale backup says what it is missing`() {
+    fun `a stale backup says what would be lost`() {
         assertEquals(
-            "Tu último respaldo es de hace 4 días y hay cambios sin respaldar.",
-            withCloudBackup(BackupRowUi.Stale(4)).backupSentence,
+            BackupText("Tu copia tiene 12 días", "Si pierdes el teléfono, pierdes lo que anotaste después."),
+            withCloudBackup(BackupRowUi.Stale(12)).backupText,
         )
     }
 
     @Test
     fun `a state that could not be read claims neither a backup nor its absence`() {
-        assertEquals("No pude leer el estado de tu respaldo.", withCloudBackup(BackupRowUi.Unreadable).backupSentence)
+        assertEquals(
+            BackupText("No sabemos cómo está", "No pudimos leer el estado de tu copia."),
+            withCloudBackup(BackupRowUi.Unreadable).backupText,
+        )
     }
 
     @Test
-    fun `every failure with no backup on record names its remedy`() {
-        for (reason: BackupFailureReason? in everyReason) {
-            assertEquals(
-                "No pude respaldar y no tengo registro de otro: ${remedy(reason) ?: "intenta de nuevo"}.",
-                withCloudBackup(BackupRowUi.Failed(reason, LastSnapshot.None)).backupSentence,
-            )
-        }
-    }
+    fun `every failure names its remedy after what is known of the last backup`() {
+        val openingBySnapshot: Map<LastSnapshot, String> = mapOf(
+            LastSnapshot.None to "No tenemos registro de otra copia. ",
+            LastSnapshot.AgeUnknown to "",
+            LastSnapshot.DaysAgo(days = 5, isStale = true) to "Tu última copia es de hace 5 días. ",
+            LastSnapshot.DaysAgo(days = 5, isStale = false) to "Tu última copia es de hace 5 días. ",
+        )
 
-    @Test
-    fun `no sentence built from a missing record denies that a backup exists`() {
-        val rowsWithoutRecord: List<BackupRowUi> =
-            everyReason.map { reason -> BackupRowUi.Failed(reason, LastSnapshot.None) } + BackupRowUi.Never
-
-        for (row: BackupRowUi in rowsWithoutRecord) {
-            val sentence: String = withCloudBackup(row).backupSentence
-
-            assertTrue("no tengo registro" in sentence, sentence)
-            for (denial: String in listOf("no hay", "sin respaldo", "ningún", "nunca")) {
-                assertFalse(denial in sentence.lowercase(), sentence)
-            }
-        }
-    }
-
-    @Test
-    fun `every failure over a backup of unknown age says only that it failed`() {
-        for (reason: BackupFailureReason? in everyReason) {
-            assertEquals(
-                "No pude respaldar: ${remedy(reason) ?: "intenta de nuevo"}.",
-                withCloudBackup(BackupRowUi.Failed(reason, LastSnapshot.AgeUnknown)).backupSentence,
-            )
-        }
-    }
-
-    @Test
-    fun `every failure over a dated backup keeps its age in sight, stale or not`() {
-        for (reason: BackupFailureReason? in everyReason) {
-            val ending: String = remedy(reason)?.let { action -> ": $action" }.orEmpty()
-            for (isStale: Boolean in listOf(true, false)) {
+        for (reason: BackupFailureReason? in BackupFailureReason.entries + null) {
+            for ((snapshot: LastSnapshot, opening: String) in openingBySnapshot) {
                 assertEquals(
-                    "Tu último respaldo es de hace 5 días y no pude actualizarlo$ending.",
-                    withCloudBackup(failed(reason, days = 5, isStale = isStale)).backupSentence,
+                    BackupText("No se pudo subir", "$opening${remedy(reason)}"),
+                    withCloudBackup(BackupRowUi.Failed(reason, snapshot)).backupText,
                 )
             }
         }
+    }
+
+    @Test
+    fun `no text built from a missing record denies that a backup exists`() {
+        val rowsWithoutRecord: List<BackupRowUi> = listOf(
+            BackupRowUi.Never,
+            BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None),
+        )
+
+        for (row: BackupRowUi in rowsWithoutRecord) {
+            val text: BackupText = withCloudBackup(row).backupText
+            val said: String = "${text.title}. ${text.detail}"
+
+            assertTrue("No tenemos registro" in said, said)
+            for (denial: String in listOf("no hay", "sin copia", "ningun", "nunca")) {
+                assertFalse(denial in said.lowercase(), said)
+            }
+        }
+    }
+
+    @Test
+    fun `the sheet asks for the permission with the whole disclosure`() {
+        assertEquals(
+            listOf("Antes de subir nada te decimos dónde queda.", BACKUP_DESTINATION_DISCLOSURE),
+            withCloudBackup(BackupRowUi.DisclosurePending).backupSheetParagraphs,
+        )
+    }
+
+    @Test
+    fun `the sheet says nothing of the permission once it was given`() {
+        assertEquals(
+            listOf("Está guardada en tu cuenta."),
+            withCloudBackup(BackupRowUi.UpToDate(0)).backupSheetParagraphs,
+        )
     }
 
     @Test
@@ -153,7 +149,7 @@ class BackupSentenceTest {
     }
 
     @Test
-    fun `the callout warns as loud as the state it says`() {
+    fun `the notice warns as loud as the state it says`() {
         val severityByRow: Map<BackupRowUi, BackupRowSeverity> = mapOf(
             BackupRowUi.UpToDate(0) to BackupRowSeverity.Normal,
             BackupRowUi.Stale(4) to BackupRowSeverity.Warning,
@@ -231,12 +227,10 @@ class BackupSentenceTest {
         session: SessionUiState = SessionUiState.SignedIn("qa@example.com"),
     ): ProfileUiState = ProfileUiState(session = session, backupRow = row, isCloudBackupAvailable = true)
 
-    private val everyReason: List<BackupFailureReason?> = BackupFailureReason.entries + null
+    private fun remedy(reason: BackupFailureReason?): String = when (reason) {
+        BackupFailureReason.Network -> "Revisa tu internet y vuelve a intentar."
 
-    private fun remedy(reason: BackupFailureReason?): String? = when (reason) {
-        BackupFailureReason.Network -> "revisa tu conexión"
-
-        BackupFailureReason.Unauthorized -> "vuelve a iniciar sesión"
+        BackupFailureReason.Unauthorized -> "Cierra sesión y vuelve a entrar."
 
         BackupFailureReason.Busy,
         BackupFailureReason.Serialization,
@@ -245,6 +239,6 @@ class BackupSentenceTest {
         BackupFailureReason.Unknown,
         BackupFailureReason.LocalDatabase,
         null,
-        -> null
+        -> "Vuelve a intentar."
     }
 }

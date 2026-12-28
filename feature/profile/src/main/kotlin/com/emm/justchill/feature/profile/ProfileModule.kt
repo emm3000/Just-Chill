@@ -19,6 +19,7 @@ val profileModule: Module = module {
             localExportHistory = get(),
             todayFlow = get(),
             categoryRepository = get(),
+            accountRepository = get(),
             getSessionStatus = get(),
             backupAvailability = get(),
             exportTransactionsCsv = get(),

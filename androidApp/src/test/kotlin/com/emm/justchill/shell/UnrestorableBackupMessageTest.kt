@@ -1,6 +1,7 @@
 package com.emm.justchill.shell
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -94,7 +95,8 @@ class UnrestorableBackupMessageTest {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.tab("Más").performClick()
         composeRule.waitUntilMoreStopsMoving()
-        composeRule.onNodeWithText("Verificar respaldo").performScrollTo().performClick()
+        composeRule.onNodeWithText("Copia en la nube").performScrollTo().performClick()
+        composeRule.tapOnceDrawn(hasText("Verificar respaldo"))
         composeRule.waitForIdle()
     }
 

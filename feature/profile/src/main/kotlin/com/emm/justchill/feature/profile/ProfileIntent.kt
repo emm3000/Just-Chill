@@ -11,6 +11,8 @@ sealed interface ProfileIntent : UiIntent {
         val dialog: ProfileDialog
     }
 
+    sealed interface ActionOfADialog : ProfileIntent
+
     data class ScreenVisibilityChanged(val isShown: Boolean) : ProfileIntent
     data object ExportRequested : ProfileIntent
     data class CsvExportRequested(val scope: TransactionsCsvScope) : CsvExport
@@ -18,14 +20,14 @@ sealed interface ProfileIntent : UiIntent {
     data object CsvFailureShown : CsvExport
     data class ExportFinished(val saved: Boolean) : ProfileIntent
     data class ImportJson(val json: String) : ProfileIntent
-    data object SignOut : ProfileIntent
-    data object DeleteAccountConfirmed : ProfileIntent
+    data object SignOut : ActionOfADialog
+    data object DeleteAccountConfirmed : ActionOfADialog
 
-    data object BackUpNow : ProfileIntent
+    data object BackUpNow : ActionOfADialog
 
-    data object VerifyBackup : ProfileIntent
+    data object VerifyBackup : ActionOfADialog
 
-    data object AcknowledgeBackupDestination : ProfileIntent
+    data object AcknowledgeBackupDestination : ActionOfADialog
 
     data object ExportClicked : DialogChange {
         override val dialog: ProfileDialog = ProfileDialog.Export
@@ -33,6 +35,14 @@ sealed interface ProfileIntent : UiIntent {
 
     data object DeleteAccountClicked : DialogChange {
         override val dialog: ProfileDialog = ProfileDialog.DeleteAccount
+    }
+
+    data object BackupClicked : DialogChange {
+        override val dialog: ProfileDialog = ProfileDialog.Backup
+    }
+
+    data object IdentityClicked : DialogChange {
+        override val dialog: ProfileDialog = ProfileDialog.Identity
     }
 
     data object ImportClicked : DialogChange {

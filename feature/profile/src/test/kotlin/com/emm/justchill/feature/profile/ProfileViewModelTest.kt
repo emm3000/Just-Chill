@@ -114,6 +114,7 @@ class ProfileViewModelTest {
             getBackupStaleness = getBackupStaleness,
             logger = logger,
             categoryRepository = categoryRepository,
+            accountRepository = ReadOnlyAccountRepository(),
             localExportHistory = localExportHistory,
             todayFlow = todayFlow,
             getSessionStatus = getSessionStatus,
@@ -906,6 +907,83 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ProfileDialog.None, vm.state.value.dialog)
+    }
+
+    @Test
+    fun `an operation asked from a sheet closes it, so its message is not behind it`() = runTest(testDispatcher) {
+        val operations: List<ProfileIntent> = listOf(
+            ProfileIntent.BackUpNow,
+            ProfileIntent.VerifyBackup,
+            ProfileIntent.AcknowledgeBackupDestination,
+            ProfileIntent.SignOut,
+        )
+
+        for (operation: ProfileIntent in operations) {
+            val vm: ProfileViewModel = buildViewModel()
+            vm.onIntent(ProfileIntent.BackupClicked)
+            assertEquals(ProfileDialog.Backup, vm.state.value.dialog)
+
+            vm.onIntent(operation)
+
+            assertEquals(ProfileDialog.None, vm.state.value.dialog, "$operation")
+        }
+    }
+
+    @Test
+    fun `nothing opens over a running operation`() = runTest(testDispatcher) {
+        val openings: List<ProfileIntent> = listOf(
+            ProfileIntent.ExportClicked,
+            ProfileIntent.ImportClicked,
+            ProfileIntent.BackupClicked,
+            ProfileIntent.IdentityClicked,
+            ProfileIntent.DeleteAccountClicked,
+        )
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        val recording: Job = launch { vm.effect.collect { effect -> effects += effect } }
+        backingUpFlow.value = true
+        advanceUntilIdle()
+
+        for (opening: ProfileIntent in openings) {
+            vm.onIntent(opening)
+
+            assertEquals(ProfileDialog.None, vm.state.value.dialog, "$opening")
+        }
+
+        advanceUntilIdle()
+        val refusals: List<ProfileEffect> =
+            openings.map { ProfileEffect.Notify(ProfileMessage.OperationInProgress) }
+        assertEquals(refusals, effects)
+        recording.cancel()
+    }
+
+    @Test
+    fun `a session that ends closes what only a session can open`() = runTest(testDispatcher) {
+        val openings: List<ProfileIntent> =
+            listOf(ProfileIntent.BackupClicked, ProfileIntent.IdentityClicked, ProfileIntent.DeleteAccountClicked)
+
+        for (opening: ProfileIntent in openings) {
+            val vm: ProfileViewModel = buildViewModel()
+            sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "ana", email = "ana@example.com")))
+            advanceUntilIdle()
+            vm.onIntent(opening)
+
+            sessionFlow.emit(SessionStatus.NotAuthenticated)
+            advanceUntilIdle()
+
+            assertEquals(ProfileDialog.None, vm.state.value.dialog, "$opening")
+        }
+    }
+
+    @Test
+    fun `a session that ends leaves the export sheet open`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel()
+        vm.onIntent(ProfileIntent.ExportClicked)
+
+        sessionFlow.emit(SessionStatus.NotAuthenticated)
+        advanceUntilIdle()
+
+        assertEquals(ProfileDialog.Export, vm.state.value.dialog)
     }
 }
 

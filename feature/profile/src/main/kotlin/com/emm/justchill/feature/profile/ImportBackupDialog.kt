@@ -9,8 +9,12 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
+internal const val IMPORT_WARNING: String =
+    "Tus movimientos, categorías y cuentas quedan tal cual el archivo. " +
+        "Lo que no esté ahí se borra. No se puede deshacer."
+
 @Composable
-internal fun ImportBackupDialog(warning: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ImportBackupDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     EmmDialog(
         title = "¿Reemplazar todo con el respaldo?",
         confirmLabel = "Reemplazar",
@@ -20,7 +24,7 @@ internal fun ImportBackupDialog(warning: String, onConfirm: () -> Unit, onDismis
         confirmTone = IconBtnTone.Danger,
         content = {
             Text(
-                text = warning,
+                text = IMPORT_WARNING,
                 style = LocalEmmType.current.bodyM,
                 color = LocalEmmColors.current.textSecondary,
             )
@@ -30,24 +34,8 @@ internal fun ImportBackupDialog(warning: String, onConfirm: () -> Unit, onDismis
 
 @Preview
 @Composable
-private fun ImportBackupDialogSignedInPreview() {
+private fun ImportBackupDialogPreview() {
     EmmTheme {
-        ImportBackupDialog(
-            warning = ProfileUiState(session = SessionUiState.SignedIn(email = null)).importWarning,
-            onConfirm = {},
-            onDismiss = {},
-        )
-    }
-}
-
-@Preview
-@Composable
-private fun ImportBackupDialogSignedOutPreview() {
-    EmmTheme {
-        ImportBackupDialog(
-            warning = ProfileUiState(session = SessionUiState.SignedOut).importWarning,
-            onConfirm = {},
-            onDismiss = {},
-        )
+        ImportBackupDialog(onConfirm = {}, onDismiss = {})
     }
 }

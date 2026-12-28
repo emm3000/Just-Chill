@@ -1,14 +1,14 @@
 package com.emm.justchill.feature.profile
 
 import androidx.lifecycle.viewModelScope
+import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
-import com.emm.justchill.core.domain.auth.SignOutResult
 import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
-import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
@@ -56,6 +56,7 @@ class ProfileViewModel(
     private val localExportHistory: ExportHistory,
     private val todayFlow: TodayFlow,
     categoryRepository: CategoryRepository,
+    accountRepository: AccountRepository,
     getSessionStatus: GetSessionStatusUseCase,
     backupAvailability: BackupAvailability,
     private val exportTransactionsCsv: ExportTransactionsCsvUseCase,
@@ -77,20 +78,25 @@ class ProfileViewModel(
     private val categoriesRead = RestartableRead {
         categoryRepository.all()
             .onEach { categories: List<Category> ->
-                updateState {
-                    copy(
-                        categoryCounts = CategoryCountsUi(
-                            total = categories.size,
-                            income = categories.count { it.categoryType == CategoryType.Income },
-                        ),
-                        hasCategoryReadFailed = false,
-                    )
-                }
+                updateState { copy(categoryCount = categories.size, hasCategoryReadFailed = false) }
             }
             .launchSafeIn(
                 onError = { error: DomainException ->
                     updateState { copy(hasCategoryReadFailed = true) }
                     outbox.post(ProfileEffect.ShowReadError(error))
+                    null
+                },
+            )
+    }
+
+    private val accountsRead = RestartableRead {
+        accountRepository.all()
+            .onEach { accounts: List<Account> ->
+                updateState { copy(accountNames = accounts.map(Account::name), hasAccountReadFailed = false) }
+            }
+            .launchSafeIn(
+                onError = {
+                    updateState { copy(hasAccountReadFailed = true) }
                     null
                 },
             )
@@ -108,7 +114,7 @@ class ProfileViewModel(
                     SessionStatus.NotAuthenticated -> SessionUiState.SignedOut
                     SessionStatus.Initializing -> SessionUiState.Initializing
                 }
-                updateState { copy(session = sessionUiState) }
+                updateState { withSession(sessionUiState) }
             }
             .launchSafeIn(onError = onDomainError)
 
@@ -137,7 +143,10 @@ class ProfileViewModel(
         when (intent) {
             is ProfileIntent.ScreenVisibilityChanged -> {
                 outbox.onVisibilityChanged(intent.isShown)
-                if (intent.isShown) categoriesRead.restartIfStopped()
+                if (intent.isShown) {
+                    categoriesRead.restartIfStopped()
+                    accountsRead.restartIfStopped()
+                }
             }
 
             ProfileIntent.ExportRequested -> exportRequested()
@@ -148,19 +157,39 @@ class ProfileViewModel(
 
             is ProfileIntent.ImportJson -> importFromJson(intent.json)
 
-            ProfileIntent.SignOut -> performSignOut()
+            is ProfileIntent.DialogChange -> changeDialog(intent.dialog)
 
-            ProfileIntent.DeleteAccountConfirmed -> deleteAccount()
+            is ProfileIntent.ActionOfADialog -> closeDialogAndRun(intent)
+        }
+    }
 
-            is ProfileIntent.DialogChange -> updateStateThenTellCsvFailureWithNoSheet { withDialog(intent.dialog) }
-
+    private fun closeDialogAndRun(action: ProfileIntent.ActionOfADialog) {
+        updateState { copy(dialog = ProfileDialog.None) }
+        when (action) {
             ProfileIntent.BackUpNow -> backUpNow()
 
             ProfileIntent.VerifyBackup -> verifyBackup()
 
             ProfileIntent.AcknowledgeBackupDestination ->
                 backupController.acknowledgeDestination(requestCycle = currentState.op == ProfileOp.None)
+
+            ProfileIntent.SignOut -> launchOp(ProfileOp.SigningOut, onDomainError) {
+                outbox.post(ProfileEffect.Notify(signOut().toProfileMessage()))
+            }
+
+            ProfileIntent.DeleteAccountConfirmed -> launchOp(ProfileOp.DeletingAccount, onDomainError) {
+                deleteUserAccount()
+                outbox.post(ProfileEffect.Notify(ProfileMessage.AccountDeleted))
+            }
         }
+    }
+
+    private fun changeDialog(dialog: ProfileDialog) {
+        if (dialog != ProfileDialog.None && currentState.op != ProfileOp.None) {
+            outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
+            return
+        }
+        updateStateThenTellCsvFailureWithNoSheet { withDialog(dialog) }
     }
 
     private fun backUpNow() {
@@ -211,28 +240,6 @@ class ProfileViewModel(
             } finally {
                 updateState { copy(op = ProfileOp.None) }
             }
-        }
-    }
-
-    private fun performSignOut() = launchOp(
-        op = ProfileOp.SigningOut,
-        onError = onDomainError,
-    ) {
-        val message: ProfileMessage = when (signOut.invoke()) {
-            SignOutResult.Revoked -> ProfileMessage.SessionClosed
-            SignOutResult.LocalOnly -> ProfileMessage.SessionClosedLocallyOnly
-        }
-        outbox.post(ProfileEffect.Notify(message))
-    }
-
-    private fun deleteAccount() {
-        updateState { copy(dialog = ProfileDialog.None) }
-        launchOp(
-            op = ProfileOp.DeletingAccount,
-            onError = onDomainError,
-        ) {
-            deleteUserAccount.invoke()
-            outbox.post(ProfileEffect.Notify(ProfileMessage.AccountDeleted))
         }
     }
 

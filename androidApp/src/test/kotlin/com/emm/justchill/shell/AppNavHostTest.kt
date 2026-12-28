@@ -82,12 +82,22 @@ class AppNavHostTest {
         val restoration = StateRestorationTester(composeRule)
         restoration.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.tab("Más").performClick()
-        composeRule.onNodeWithText("Préstamos").performClick()
+        composeRule.onNodeWithText("Deudas").performClick()
 
         restoration.emulateSavedInstanceStateRestore()
 
         composeRule.onNodeWithContentDescription("Volver").performClick()
         composeRule.tab("Más").assertIsSelected()
+    }
+
+    @Test
+    fun `what you pay with opens in its own tab`() {
+        openApp()
+        composeRule.tab("Más").performClick()
+
+        composeRule.onNodeWithText("Con qué pagas").performClick()
+
+        composeRule.tab("Cuentas").assertIsSelected()
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
@@ -7,6 +8,7 @@ import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
@@ -26,6 +28,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -72,6 +75,7 @@ class ProfileViewModelRowDataTest {
     private val categoryRepository: CategoryRepository = mockk {
         every { all() } returns flowOf(emptyList())
     }
+    private var accounts: Flow<List<Account>> = flowOf(emptyList())
     private val localExportHistory: ExportHistory = mockk(relaxed = true) {
         every { daysSinceLastExport(any()) } returns null
     }
@@ -102,6 +106,7 @@ class ProfileViewModelRowDataTest {
         localExportHistory = localExportHistory,
         todayFlow = FakeTodayFlow(today),
         categoryRepository = categoryRepository,
+        accountRepository = ReadOnlyAccountRepository(accounts),
         getSessionStatus = getSessionStatus,
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = mockk(),
@@ -112,7 +117,7 @@ class ProfileViewModelRowDataTest {
     )
 
     @Test
-    fun `the categories row splits the ledger's own categories by type`() = runTest(testDispatcher) {
+    fun `the categories row counts the ledger's own categories, whatever their type`() = runTest(testDispatcher) {
         val categories: List<Category> = listOf(
             category("c1", CategoryType.Income),
             category("c2", CategoryType.Spend),
@@ -123,7 +128,7 @@ class ProfileViewModelRowDataTest {
         val vm: ProfileViewModel = buildViewModel()
         advanceUntilIdle()
 
-        assertEquals(CategoryCountsUi(total = 3, income = 1), vm.state.value.categoryCounts)
+        assertEquals(3, vm.state.value.categoryCount)
     }
 
     @Test
@@ -132,12 +137,12 @@ class ProfileViewModelRowDataTest {
         val vm: ProfileViewModel = buildViewModel()
         advanceUntilIdle()
         assertTrue(vm.state.value.hasCategoryReadFailed)
-        assertNull(vm.state.value.categoryCounts)
+        assertNull(vm.state.value.categoryCount)
 
         categories.isReadable = true
         leaveAndReturn(vm)
 
-        assertEquals(CategoryCountsUi(total = 1, income = 1), vm.state.value.categoryCounts)
+        assertEquals(1, vm.state.value.categoryCount)
         assertFalse(vm.state.value.hasCategoryReadFailed)
     }
 
@@ -162,7 +167,7 @@ class ProfileViewModelRowDataTest {
 
         leaveAndReturn(vm)
 
-        assertEquals(CategoryCountsUi(total = 1, income = 1), vm.state.value.categoryCounts)
+        assertEquals(1, vm.state.value.categoryCount)
         assertEquals(1, categories.attempts)
     }
 
@@ -211,6 +216,43 @@ class ProfileViewModelRowDataTest {
 
             assertEquals(emptyList(), effects)
         }
+
+    @Test
+    fun `the row of what you pay with names the accounts of the ledger`() = runTest(testDispatcher) {
+        accounts = flowOf(listOf(account("Yape"), account("Efectivo")))
+
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertEquals(listOf("Yape", "Efectivo"), vm.state.value.accountNames)
+    }
+
+    @Test
+    fun `accounts that could not be read are not an empty list`() = runTest(testDispatcher) {
+        accounts = RecoveringRead(listOf(account("Yape"))).read()
+
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.hasAccountReadFailed)
+        assertNull(vm.state.value.accountNames)
+    }
+
+    @Test
+    fun `returning after a failed read of the accounts names them`() = runTest(testDispatcher) {
+        val read: RecoveringRead<List<Account>> = RecoveringRead(listOf(account("Yape")))
+        accounts = read.read()
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        read.isReadable = true
+        leaveAndReturn(vm)
+
+        assertEquals(listOf("Yape"), vm.state.value.accountNames)
+        assertFalse(vm.state.value.hasAccountReadFailed)
+    }
+
+    private fun account(name: String): Account = Account(accountId = AccountId(name), name = name)
 
     private fun unreadableCategories(): RecoveringRead<List<Category>> {
         val categories: RecoveringRead<List<Category>> = RecoveringRead(listOf(category("c1", CategoryType.Income)))
