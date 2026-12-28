@@ -8,6 +8,7 @@ import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.exception.NoSessionFoundException
 import io.github.jan.supabase.auth.user.UserSession
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.AEADBadTagException
 
 internal const val ENCRYPTED_SESSION_KEY = "session_encrypted"
@@ -23,6 +24,8 @@ internal class KeystoreSessionManager(
 ) : SessionManager {
 
     private val storeLock = Any()
+
+    private val warnedOnce: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     override suspend fun saveSession(session: UserSession) {
         runCatching { synchronized(storeLock) { writeEncrypted(sessionJson.encodeToString(session)) } }
@@ -50,7 +53,7 @@ internal class KeystoreSessionManager(
     private fun decodeSession(plaintext: String): UserSession = try {
         sessionJson.decodeFromString(plaintext)
     } catch (_: IllegalArgumentException) {
-        diagnostics.warn("Stored session was decrypted but has a shape this version cannot read; signed out")
+        warnOnce("Stored session was decrypted but has a shape this version cannot read; signed out")
         throw NoSessionFoundException()
     }
 
@@ -63,11 +66,15 @@ internal class KeystoreSessionManager(
 
     private fun reportUnreadableSession(cause: Throwable) {
         if (!cause.willNeverReadBack()) {
-            diagnostics.warn("Stored session could not be decrypted; kept for the next launch", cause)
+            warnOnce("Stored session could not be decrypted; kept for the next launch", cause)
             return
         }
         prefs.edit { remove(ENCRYPTED_SESSION_KEY) }
         diagnostics.warn("Stored session could not be decrypted; discarded and signed out", cause)
+    }
+
+    private fun warnOnce(message: String, cause: Throwable? = null) {
+        if (warnedOnce.add(message)) diagnostics.warn(message, cause)
     }
 
     private fun adoptLegacySession(): String? {

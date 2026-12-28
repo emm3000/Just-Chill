@@ -2,7 +2,7 @@ package com.emm.justchill.core.session
 
 import android.content.SharedPreferences
 import android.security.keystore.KeyPermanentlyInvalidatedException
-import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.session.RecordingDiagnosticsLogger.Report
 import io.github.jan.supabase.auth.exception.NoSessionFoundException
 import io.github.jan.supabase.auth.user.UserSession
 import io.mockk.every
@@ -294,14 +294,32 @@ class KeystoreSessionManagerTest {
 
     @Test
     fun `a session that decrypts into a shape nobody can read is reported without any part of it`() = runTest {
-        val unreadable = """{"access_token":"access-token","user":{"email":"rosa@example.com"}}"""
-        prefs.values[ENCRYPTED_SESSION_KEY] = cipher.encrypt(unreadable)
+        prefs.values[ENCRYPTED_SESSION_KEY] = cipher.encrypt(CUT_SESSION)
 
         assertFailsWith<NoSessionFoundException> { manager.loadSession() }
 
         val report: Report = diagnostics.reports.single()
         val uploaded: String = report.message + report.cause?.stackTraceToString()
         assertFalse(listOf("access-token", "rosa@example.com").any { it in uploaded })
+    }
+
+    @Test
+    fun `a session with an unreadable shape is reported once, not on every load after it`() = runTest {
+        prefs.values[ENCRYPTED_SESSION_KEY] = cipher.encrypt(CUT_SESSION)
+
+        repeat(2) { assertFailsWith<NoSessionFoundException> { manager.loadSession() } }
+
+        assertEquals(1, diagnostics.reports.size)
+    }
+
+    @Test
+    fun `a session kept for the next launch is reported once, not on every load after it`() = runTest {
+        manager.saveSession(session)
+        cipher.failure = KeyStoreException("provider unavailable")
+
+        repeat(2) { assertFailsWith<NoSessionFoundException> { manager.loadSession() } }
+
+        assertEquals(1, diagnostics.reports.size)
     }
 
     @Test
@@ -339,6 +357,7 @@ class KeystoreSessionManagerTest {
     }
 }
 
+private const val CUT_SESSION: String = """{"access_token":"access-token","user":{"email":"rosa@example.com"""
 private const val RACE_WINDOW_MILLIS: Long = 300L
 private const val DEADLOCK_GUARD_SECONDS: Long = 5L
 
@@ -358,17 +377,6 @@ private class FakeSessionCipher : SessionCipher {
 
     override fun decrypt(payload: String): Result<String> =
         failure?.let { Result.failure(it) } ?: Result.success(payload.reversed())
-}
-
-private class Report(val message: String, val cause: Throwable?)
-
-private class RecordingDiagnosticsLogger : DiagnosticsLogger {
-
-    val reports: MutableList<Report> = mutableListOf()
-
-    override fun warn(message: String, throwable: Throwable?) {
-        reports += Report(message, throwable)
-    }
 }
 
 private class FakePreferences : SharedPreferences {

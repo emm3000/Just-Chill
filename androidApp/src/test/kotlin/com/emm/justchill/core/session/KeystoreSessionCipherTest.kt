@@ -32,7 +32,8 @@ import kotlin.test.assertTrue
 class KeystoreSessionCipherTest {
 
     private val keystore = FakeAndroidKeyStore()
-    private val cipher = KeystoreSessionCipher()
+    private val diagnostics = RecordingDiagnosticsLogger()
+    private val cipher = KeystoreSessionCipher(diagnostics)
 
     @Before
     fun setUp() {
@@ -94,6 +95,23 @@ class KeystoreSessionCipherTest {
         val payload: String = cipher.encrypt("the session")
 
         assertEquals("the session", cipher.decrypt(payload).getOrThrow())
+    }
+
+    @Test
+    fun `replacing a key that failed to load is reported with its reason`() {
+        keystore.stored[INSTALLED_ALIAS] = aesKey()
+        keystore.corruptAliases += INSTALLED_ALIAS
+
+        cipher.encrypt("the session")
+
+        assertIs<UnrecoverableKeyException>(diagnostics.reports.single().cause)
+    }
+
+    @Test
+    fun `the first key of an install is nothing to report`() {
+        cipher.encrypt("the session")
+
+        assertTrue(diagnostics.reports.isEmpty())
     }
 
     @Test
