@@ -51,6 +51,13 @@ class ShippedCallbackFreshInstallTest {
     }
 
     @Test
+    fun a_fresh_database_holds_one_account() {
+        val names: List<String> = database.accountsQueries.all().executeAsList().map(Accounts::name)
+
+        assertEquals(listOf("Efectivo"), names)
+    }
+
+    @Test
     fun a_fresh_database_refuses_a_movement_without_its_account() {
         assertFailsWith<SQLiteConstraintException> {
             database.transactionsQueries.insert(
@@ -69,31 +76,18 @@ class ShippedCallbackFreshInstallTest {
 
     private companion object {
         val SPEND_NAMES: Set<String> = setOf(
-            "Supermercado",
-            "Restaurantes",
-            "Comida rápida",
-            "Café",
-            "Bar",
+            "Comida",
             "Transporte",
-            "Taxi",
-            "Transporte público",
-            "Gasolina",
-            "Estacionamiento",
-            "Alquiler",
-            "Servicios básicos",
-            "Internet",
-            "Reparaciones del hogar",
-            "Limpieza",
-            "Tarjeta de crédito",
-        )
-        val INCOME_NAMES: Set<String> = setOf(
-            "Sueldo",
-            "Freelance",
-            "Inversiones",
-            "Ahorros",
-            "Ventas",
-            "Propinas",
+            "Mercado",
+            "Salidas",
+            "Casa",
+            "Salud",
+            "Servicios",
+            "Ropa",
+            "Estudios",
+            "Regalos",
             "Otros",
         )
+        val INCOME_NAMES: Set<String> = setOf("Sueldo", "Ventas", "Propinas", "Otros")
     }
 }

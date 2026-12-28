@@ -6,10 +6,10 @@ import com.emm.justchill.core.domain.shared.error.ValidationCode
 
 class UpdateCategoryUseCase(private val repository: CategoryRepository) {
 
-    suspend operator fun invoke(categoryId: CategoryId, categoryUpsert: CategoryUpsert) {
-        if (categoryUpsert.name.isBlank()) {
+    suspend operator fun invoke(categoryId: CategoryId, categoryUpdate: CategoryUpdate) {
+        if (categoryUpdate.name.isBlank()) {
             throw DomainException.ValidationError("Name cannot be empty", ValidationCode.NameRequired)
         }
-        repository.update(categoryId, categoryUpsert)
+        repository.update(categoryId, categoryUpdate)
     }
 }

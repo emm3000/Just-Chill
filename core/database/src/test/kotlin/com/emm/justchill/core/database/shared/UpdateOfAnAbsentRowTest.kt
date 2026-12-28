@@ -51,7 +51,7 @@ class UpdateOfAnAbsentRowTest {
     @Test
     fun `editing a category that is not stored fails`() = runTest {
         assertFailsWith<DomainException.NotFound> {
-            ledger.categories.update(ledger.category.categoryId, ledger.category)
+            ledger.categories.update(ledger.category.categoryId, ledger.categoryUpdate)
         }
     }
 
@@ -61,7 +61,7 @@ class UpdateOfAnAbsentRowTest {
         ledger.categories.delete(ledger.category.categoryId)
 
         assertFailsWith<DomainException.NotFound> {
-            ledger.categories.update(ledger.category.categoryId, ledger.category)
+            ledger.categories.update(ledger.category.categoryId, ledger.categoryUpdate)
         }
     }
 

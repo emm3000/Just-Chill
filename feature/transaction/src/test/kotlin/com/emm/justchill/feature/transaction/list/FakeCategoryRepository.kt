@@ -2,6 +2,7 @@ package com.emm.justchill.feature.transaction.list
 
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.CategoryId
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +20,7 @@ internal class FakeCategoryRepository(vararg categories: Category) : CategoryRep
 
     override suspend fun count(): Long = stored.first().size.toLong()
 
-    override suspend fun update(categoryId: CategoryId, categoryUpsert: CategoryUpsert): Unit =
+    override suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate): Unit =
         error("the list never edits a category")
 
     override suspend fun delete(categoryId: CategoryId): Unit =

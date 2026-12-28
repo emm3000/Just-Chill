@@ -42,7 +42,7 @@ class UpdateWithTheSameValuesTest {
 
     @Test
     fun `a category saved unchanged is a success`() = runTest {
-        ledger.categories.update(ledger.category.categoryId, ledger.category)
+        ledger.categories.update(ledger.category.categoryId, ledger.categoryUpdate)
 
         assertEquals(ledger.category.name, ledger.categories.all().first().single().name)
     }

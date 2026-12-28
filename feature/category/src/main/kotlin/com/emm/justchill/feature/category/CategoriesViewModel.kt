@@ -2,7 +2,7 @@ package com.emm.justchill.feature.category
 
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
-import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -84,12 +84,10 @@ class CategoriesViewModel(
         ) {
             updateCategory(
                 categoryId = edit.category.categoryId,
-                categoryUpsert = CategoryUpsert(
-                    categoryId = edit.category.categoryId,
+                categoryUpdate = CategoryUpdate(
                     name = edit.name,
                     icon = edit.category.icon,
                     color = edit.category.color,
-                    categoryType = edit.category.categoryType,
                 ),
             )
             closeEdit()

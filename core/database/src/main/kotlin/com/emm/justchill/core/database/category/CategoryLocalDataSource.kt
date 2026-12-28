@@ -7,6 +7,7 @@ import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.shared.ioDispatcher
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.CategoryUpsert
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -41,9 +42,11 @@ class CategoryLocalDataSource(private val emmDatabase: JustChillDatabase, privat
         )
     }
 
-    suspend fun update(categoryId: String, categoryUpsert: CategoryUpsert): Long = withContext(ioDispatcher) {
+    suspend fun update(categoryId: String, categoryUpdate: CategoryUpdate): Long = withContext(ioDispatcher) {
         cq.updateValues(
-            name = categoryUpsert.name,
+            name = categoryUpdate.name,
+            icon = categoryUpdate.icon,
+            color = categoryUpdate.color,
             categoryId = categoryId,
             updatedAt = clock.nowMillis(),
         ).value

@@ -87,9 +87,50 @@ SELECT categoryType FROM categories WHERE categoryId = ?;
 countDefaultCategories:
 SELECT COUNT(*) FROM categories WHERE isDefault = 1 AND deletedAt IS NULL;
 
+-- What the order of the capture pad's chips needs of each live category of one type: how often it was
+-- used in a window of months, and when a movement was last saved in it (ADR 028 Decision 3).
+--
+-- The order holds for the whole month, so a movement of an earlier month saved once this one began
+-- does not count: `savedBefore` is the instant this month began. A restore stamps `createdAt` on all
+-- the rows it writes with one instant, and those do count, or a restored ledger would lose its order
+-- until the next month. Two movements saved by hand never share a millisecond, so a shared
+-- `createdAt` is how a restore is told apart.
+usagesOfType:
+SELECT
+    c.categoryId,
+    c.name,
+    c.icon,
+    c.color,
+    c.categoryType,
+    c.createdAt,
+    used.timesUsed,
+    used.lastUsedAt,
+    saved.lastSavedAt,
+    saved.latestMovementAt
+FROM categories c
+LEFT JOIN (
+    SELECT categoryId, COUNT(*) AS timesUsed, MAX(occurredAt) AS lastUsedAt
+    FROM transactions
+    WHERE deletedAt IS NULL
+      AND occurredAt >= :startInclusive
+      AND occurredAt < :endExclusive
+      AND (
+          createdAt < :savedBefore
+          OR createdAt IN (SELECT createdAt FROM transactions GROUP BY createdAt HAVING COUNT(*) > 1)
+      )
+    GROUP BY categoryId
+) AS used ON used.categoryId = c.categoryId
+LEFT JOIN (
+    SELECT categoryId, MAX(createdAt) AS lastSavedAt, MAX(occurredAt) AS latestMovementAt
+    FROM transactions
+    WHERE deletedAt IS NULL
+    GROUP BY categoryId
+) AS saved ON saved.categoryId = c.categoryId
+WHERE c.deletedAt IS NULL AND c.categoryType = :type;
+
 updateValues:
 UPDATE categories
-SET name = ?, updatedAt = ?, syncState = 'Pending'
+SET name = ?, icon = ?, color = ?, updatedAt = ?, syncState = 'Pending'
 WHERE categoryId = ? AND deletedAt IS NULL;
 
 claimAll:

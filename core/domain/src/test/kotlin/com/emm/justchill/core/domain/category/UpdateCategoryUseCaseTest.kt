@@ -16,34 +16,28 @@ class UpdateCategoryUseCaseTest {
     private val repository = mockk<CategoryRepository>()
     private val useCase = UpdateCategoryUseCase(repository)
 
-    private val anyUpsert = CategoryUpsert(
-        categoryId = CategoryId("cat-1"),
-        name = "Food",
-        icon = "icon",
-        color = "blue",
-        categoryType = CategoryType.Spend,
-    )
+    private val anyUpdate = CategoryUpdate(name = "Food", icon = "icon", color = "blue")
 
     @Test
-    fun `update should call repository with given id and upsert`() = runTest {
+    fun `update should call repository with given id and update`() = runTest {
         coEvery { repository.update(any(), any()) } just Runs
 
-        useCase(CategoryId("cat-1"), anyUpsert)
+        useCase(CategoryId("cat-1"), anyUpdate)
 
-        coVerify(exactly = 1) { repository.update(CategoryId("cat-1"), anyUpsert) }
+        coVerify(exactly = 1) { repository.update(CategoryId("cat-1"), anyUpdate) }
     }
 
     @Test
     fun `update should propagate DomainException from repository`() = runTest {
         coEvery { repository.update(any(), any()) } throws DomainException.NotFound("category")
 
-        assertFailsWith<DomainException.NotFound> { useCase(CategoryId("cat-1"), anyUpsert) }
+        assertFailsWith<DomainException.NotFound> { useCase(CategoryId("cat-1"), anyUpdate) }
     }
 
     @Test
     fun `update should throw ValidationError when name is empty`() = runTest {
         assertFailsWith<DomainException.ValidationError> {
-            useCase(CategoryId("cat-1"), anyUpsert.copy(name = ""))
+            useCase(CategoryId("cat-1"), anyUpdate.copy(name = ""))
         }
         coVerify(exactly = 0) { repository.update(any(), any()) }
     }
@@ -51,7 +45,7 @@ class UpdateCategoryUseCaseTest {
     @Test
     fun `update should throw ValidationError when name is blank`() = runTest {
         assertFailsWith<DomainException.ValidationError> {
-            useCase(CategoryId("cat-1"), anyUpsert.copy(name = "   "))
+            useCase(CategoryId("cat-1"), anyUpdate.copy(name = "   "))
         }
         coVerify(exactly = 0) { repository.update(any(), any()) }
     }
