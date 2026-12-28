@@ -4,6 +4,9 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.runtime.serialization.NavKeySerializer
+import androidx.savedstate.SavedState
+import androidx.savedstate.serialization.decodeFromSavedState
+import androidx.savedstate.serialization.encodeToSavedState
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -42,10 +45,13 @@ import kotlinx.datetime.Month
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@RunWith(RobolectricTestRunner::class)
 class RouteSerializationTest {
 
     @Test
@@ -91,6 +97,21 @@ class RouteSerializationTest {
                     "rememberNavBackStack will fail on process-death restore. Encoded as $encoded.",
             )
         }
+    }
+
+    @Test
+    fun `a pad saved while the route carried an account still restores`() {
+        val serializer: KSerializer<NavBackStack<NavKey>> =
+            NavBackStackSerializer(elementSerializer = NavKeySerializer())
+        val pad = AddTransactionRoute(preselectedType = TransactionType.Income)
+        val savedByOlderVersion: SavedState = encodeToSavedState(serializer, NavBackStack<NavKey>(pad))
+        val savedFields: SavedState = checkNotNull(savedByOlderVersion.getBundle("0")?.getBundle("value"))
+        savedFields.putString("preselectedAccountId", "acc-1")
+        savedFields.putString("preselectedCategoryId", "cat-1")
+
+        val restored: NavBackStack<NavKey> = decodeFromSavedState(serializer, savedByOlderVersion)
+
+        assertEquals(listOf<NavKey>(pad), restored.toList())
     }
 
     @Test
