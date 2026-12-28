@@ -42,18 +42,10 @@ private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
     ProfileMessage.ImportFailed,
     ProfileMessage.OperationInProgress,
     is ProfileMessage.BackupFailed,
-    ProfileMessage.BackupNeedsAccount,
-    ProfileMessage.BackupNeedsDisclosure,
-    ProfileMessage.BackupVerifyFailed,
-    is ProfileMessage.BackupNotVerified,
     -> EmmSnackbarTone.Error
 
-    ProfileMessage.SessionClosed,
-    ProfileMessage.SessionClosedLocallyOnly,
-    ProfileMessage.AccountDeleted,
     ProfileMessage.ExportDone,
     is ProfileMessage.ImportDone,
     ProfileMessage.BackupDone,
-    is ProfileMessage.BackupVerified,
     -> EmmSnackbarTone.Success
 }

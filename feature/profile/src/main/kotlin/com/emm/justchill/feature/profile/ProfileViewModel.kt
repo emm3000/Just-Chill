@@ -1,32 +1,21 @@
 package com.emm.justchill.feature.profile
 
-import androidx.lifecycle.viewModelScope
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
-import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
-import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
-import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
-import com.emm.justchill.core.domain.shared.backup.BackupHealth
-import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
-import com.emm.justchill.core.domain.shared.backup.BackupStaleness
-import com.emm.justchill.core.domain.shared.backup.BackupVerification
-import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
-import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.domain.shared.backup.toBackupFailureReason
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
@@ -34,31 +23,24 @@ import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.core.presentation.theme.ThemeChoice
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import com.emm.justchill.feature.profile.cloud.CloudCopyReader
+import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
+import com.emm.justchill.feature.profile.cloud.isConsentMissingOnceSignedIn
+import com.emm.justchill.feature.profile.identity.toSessionUiState
+import kotlin.time.Clock
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
-import kotlin.time.Clock
 
 class ProfileViewModel(
     private val backupRepository: BackupRepository,
     fileReader: SnapshotFileReader,
     previewRestore: PreviewRestoreUseCase,
     restoreSnapshot: RestoreSnapshotUseCase,
-    private val signOut: SignOutUseCase,
-    private val deleteUserAccount: DeleteUserAccountUseCase,
     private val backupController: BackupController,
-    private val backupVerifier: BackupVerifier,
-    private val getBackupStaleness: GetBackupStalenessUseCase,
-    private val logger: DiagnosticsLogger,
+    private val cloudCopyReader: CloudCopyReader,
     private val localExportHistory: ExportHistory,
     private val todayFlow: TodayFlow,
     categoryRepository: CategoryRepository,
@@ -89,9 +71,6 @@ class ProfileViewModel(
 
     private val onDomainError: (DomainException) -> ProfileEffect = ProfileEffect::ShowError
 
-    private val todayDates: StateFlow<LocalDate> = todayFlow()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, todayFlow.today())
-
     private val categoriesRead = RestartableRead {
         categoryRepository.all()
             .onEach { categories: List<Category> ->
@@ -119,8 +98,21 @@ class ProfileViewModel(
             )
     }
 
+    private val cloudCopyRead = RestartableRead {
+        cloudCopyReader()
+            .onEach { status: CloudCopyStatus -> updateState { withCloudCopy(status) } }
+            .launchSafeIn(
+                onError = {
+                    updateState { withCloudCopy(CloudCopyStatus.Unreadable) }
+                    null
+                },
+            )
+    }
+
+    private var consentAfterSignIn: Job? = null
+
     init {
-        todayDates
+        todayFlow()
             .onEach { today -> updateState { copy(lastExport = localExportHistory.toLastExportUi(today)) } }
             .launchSafeIn(onError = onDomainError)
 
@@ -129,14 +121,7 @@ class ProfileViewModel(
             .launchSafeIn(onError = onDomainError)
 
         getSessionStatus()
-            .onEach { status ->
-                val sessionUiState: SessionUiState = when (status) {
-                    is SessionStatus.Authenticated -> SessionUiState.SignedIn(status.user.email)
-                    SessionStatus.NotAuthenticated -> SessionUiState.SignedOut
-                    SessionStatus.Initializing -> SessionUiState.Initializing
-                }
-                updateState { withSession(sessionUiState) }
-            }
+            .onEach { status: SessionStatus -> updateState { copy(session = status.toSessionUiState()) } }
             .launchSafeIn(onError = onDomainError)
 
         backupController.isBackingUp
@@ -145,18 +130,6 @@ class ProfileViewModel(
 
         backupController.events
             .onEach { event -> outbox.post(ProfileEffect.Notify(event.toProfileMessage())) }
-            .launchSafeIn(onError = onDomainError)
-
-        combine(
-            state.map { it.session }.distinctUntilChanged(),
-            backupController.health,
-            backupController.isBackingUp,
-            backupRepository.observeLatestLocalChangeAt().unobservedOnFailure(logger),
-            todayDates,
-        ) { sessionUiState, health, backingUp, _, _ ->
-            resolveBackupRow(sessionUiState, health, backingUp, getBackupStaleness, logger)
-        }
-            .onEach { row -> updateState { copy(backupRow = row) } }
             .launchSafeIn(onError = onDomainError)
     }
 
@@ -167,7 +140,10 @@ class ProfileViewModel(
                 if (intent.isShown) {
                     categoriesRead.restartIfStopped()
                     accountsRead.restartIfStopped()
+                    cloudCopyRead.restartIfStopped()
                     currentState.questionAt(ReplaceStep.Asking)?.let(::askAgainIfPhoneChanged)
+                } else {
+                    consentAfterSignIn?.cancel()
                 }
             }
 
@@ -184,47 +160,36 @@ class ProfileViewModel(
             is ProfileIntent.DialogChange -> changeDialog(intent.dialog)
 
             is ProfileIntent.ActionOfADialog -> closeDialogAndRun(intent)
+
+            ProfileIntent.BackUpNow -> if (currentState.op == ProfileOp.None) {
+                backupController.requestBackup(manual = true)
+            } else {
+                outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
+            }
+
+            ProfileIntent.CloudCopyReadAgain -> {
+                cloudCopyReader.readAgain()
+                cloudCopyRead.restartIfStopped()
+            }
+
+            ProfileIntent.BackFromSignIn -> askConsentOnceSignedIn()
         }
     }
 
     private fun closeDialogAndRun(action: ProfileIntent.ActionOfADialog) {
         updateState { copy(dialog = ProfileDialog.None) }
         when (action) {
-            ProfileIntent.BackUpNow -> when (val refusal: ProfileMessage? = currentState.backUpRefusal()) {
-                null -> backupController.requestBackup(manual = true)
-                else -> outbox.post(ProfileEffect.Notify(refusal))
-            }
-
-            ProfileIntent.VerifyBackup -> when (val refusal: ProfileMessage? = currentState.verifyRefusal()) {
-                null -> launchOp(
-                    op = ProfileOp.VerifyingBackup,
-                    onError = { ProfileEffect.Notify(ProfileMessage.BackupVerifyFailed) },
-                ) {
-                    val healthBefore: BackupHealth = backupController.health.value
-                    val message: ProfileMessage = backupVerifier.verifyLatest().toProfileMessage()
-                    outbox.post(
-                        ProfileEffect.Notify(message) {
-                            !backupController.health.value.hasSnapshotNewerThan(healthBefore)
-                        },
-                    )
-                }
-
-                else -> outbox.post(ProfileEffect.Notify(refusal))
-            }
-
             is ProfileIntent.ThemeChosen -> themeSetting.choose(action.choice)
 
-            ProfileIntent.AcknowledgeBackupDestination ->
+            ProfileIntent.ConsentGiven ->
                 backupController.acknowledgeDestination(requestCycle = currentState.op == ProfileOp.None)
+        }
+    }
 
-            ProfileIntent.SignOut -> launchOp(ProfileOp.SigningOut, onDomainError) {
-                outbox.post(ProfileEffect.Notify(signOut().toProfileMessage()))
-            }
-
-            ProfileIntent.DeleteAccountConfirmed -> launchOp(ProfileOp.DeletingAccount, onDomainError) {
-                deleteUserAccount()
-                outbox.post(ProfileEffect.Notify(ProfileMessage.AccountDeleted))
-            }
+    private fun askConsentOnceSignedIn() {
+        consentAfterSignIn?.cancel()
+        consentAfterSignIn = launchSafe(onError = onDomainError) {
+            if (state.map { it.cloudCopy }.isConsentMissingOnceSignedIn()) updateState { askingConsentOverThePage() }
         }
     }
 
@@ -389,16 +354,6 @@ class ProfileViewModel(
     }
 }
 
-private fun Flow<Long?>.unobservedOnFailure(logger: DiagnosticsLogger): Flow<Long?> = catch { e ->
-    if (e is CancellationException) throw e
-    logger.warn(
-        "could not observe local changes for the Perfil backup row; the row keeps following the session " +
-            "and the backup health, and stops recomputing on a saved movement",
-        e,
-    )
-    emit(null)
-}
-
 private fun ProfileUiState.withBackupProgress(backingUp: Boolean): ProfileUiState = when {
     backingUp && op == ProfileOp.None -> copy(op = ProfileOp.BackingUp)
     !backingUp && op == ProfileOp.BackingUp -> copy(op = ProfileOp.None)
@@ -411,64 +366,6 @@ private fun ExportHistory.toLastExportUi(today: LocalDate): LastExportUi =
 private fun BackupEvent.toProfileMessage(): ProfileMessage = when (this) {
     BackupEvent.Succeeded -> ProfileMessage.BackupDone
     is BackupEvent.Failed -> ProfileMessage.BackupFailed(cause.toBackupFailureReason())
-}
-
-private fun BackupVerification.toProfileMessage(): ProfileMessage = when (this) {
-    BackupVerification.NoSnapshots -> ProfileMessage.BackupNotVerified(pairsInspected = 0)
-    is BackupVerification.Verified -> ProfileMessage.BackupVerified(this)
-    is BackupVerification.NothingVerified -> ProfileMessage.BackupNotVerified(pairsInspected)
-}
-
-private suspend fun resolveBackupRow(
-    sessionUiState: SessionUiState,
-    health: BackupHealth,
-    backingUp: Boolean,
-    getBackupStaleness: GetBackupStalenessUseCase,
-    logger: DiagnosticsLogger,
-): BackupRowUi {
-    val failing: Boolean = health.consecutiveFailures > 0
-    val mark: BackupMark? = health.mark
-    return when {
-        sessionUiState !is SessionUiState.SignedIn -> BackupRowUi.NeedsAccount
-
-        !health.canUploadToDestination -> BackupRowUi.DisclosurePending
-
-        backingUp -> BackupRowUi.BackingUp
-
-        mark == null ->
-            if (failing) BackupRowUi.Failed(health.lastFailureReason, LastSnapshot.None) else BackupRowUi.Never
-
-        else -> snapshotRow(mark, failing, health.lastFailureReason, getBackupStaleness, logger)
-    }
-}
-
-@Suppress("TooGenericExceptionCaught")
-private suspend fun snapshotRow(
-    mark: BackupMark,
-    failing: Boolean,
-    reason: BackupFailureReason?,
-    getBackupStaleness: GetBackupStalenessUseCase,
-    logger: DiagnosticsLogger,
-): BackupRowUi {
-    val staleness: BackupStaleness = try {
-        getBackupStaleness(mark)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        logger.warn(
-            "could not read backup staleness for the Perfil row; the last backup mark is " +
-                "$mark and the row falls back to an undated snapshot rather than " +
-                "claiming a health it could not determine",
-            e,
-        )
-        return if (failing) BackupRowUi.Failed(reason, LastSnapshot.AgeUnknown) else BackupRowUi.Unreadable
-    }
-    val snapshot: LastSnapshot = LastSnapshot.DaysAgo(days = staleness.daysSinceLastBackup, isStale = staleness.isStale)
-    return when {
-        failing -> BackupRowUi.Failed(reason, snapshot)
-        staleness.isStale -> BackupRowUi.Stale(staleness.daysSinceLastBackup)
-        else -> BackupRowUi.UpToDate(staleness.daysSinceLastBackup)
-    }
 }
 
 private fun backupFileName(today: LocalDate): String = "justchill-backup-$today.json"

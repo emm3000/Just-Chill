@@ -1,9 +1,9 @@
 package com.emm.justchill.feature.profile
 
-import org.junit.Test
-import kotlin.test.assertEquals
+import com.emm.justchill.feature.profile.identity.SessionUiState
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class IdentityRowTest {
 
@@ -31,24 +31,5 @@ class IdentityRowTest {
     @Test
     fun `where the cloud backup is off a signed-in session has no section`() {
         assertFalse(signedInProfile.hasIdentitySection)
-    }
-
-    @Test
-    fun `the row names the email`() {
-        assertEquals("qa@example.com", signedInProfile.identityLabel)
-    }
-
-    @Test
-    fun `a session without an email is still named`() {
-        assertEquals("Tu cuenta", ProfileUiState(session = SessionUiState.SignedIn(email = null)).identityLabel)
-    }
-
-    @Test
-    fun `the row says what the session is for until an operation on it runs`() {
-        for (op: ProfileOp in ProfileOp.entries - setOf(ProfileOp.SigningOut, ProfileOp.DeletingAccount)) {
-            assertEquals("Solo sirve para tu copia", signedInProfile.copy(op = op).identityLine, "$op")
-        }
-        assertEquals("Cerrando sesión…", signedInProfile.copy(op = ProfileOp.SigningOut).identityLine)
-        assertEquals("Eliminando…", signedInProfile.copy(op = ProfileOp.DeletingAccount).identityLine)
     }
 }

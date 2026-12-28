@@ -4,7 +4,7 @@ internal data class PrivacyNote(val title: String, val text: String)
 
 private val withAnIdentity = PrivacyNote(
     title = "Si entras con tu cuenta",
-    text = "Guardamos tu correo. Con tu permiso, también subimos una copia de todo lo que anotas. " +
+    text = "Guardamos tu correo. Con tu permiso, también subimos una copia de todo lo que hay en este teléfono. " +
         "Si eliminas tu cuenta, borramos las dos cosas.",
 )
 
@@ -26,6 +26,11 @@ internal fun privacyNotes(isCloudBackupAvailable: Boolean): List<PrivacyNote> = 
     ),
     PrivacyNote(
         title = "Si cambias de teléfono",
-        text = "Guarda antes una copia en un archivo. Sin ella no podemos recuperar lo que anotaste.",
+        text = if (isCloudBackupAvailable) {
+            "Guarda antes una copia en un archivo. O hazla en la nube con tu cuenta y tráela entrando con la misma. " +
+                "Sin ninguna no podemos recuperar lo que anotaste."
+        } else {
+            "Guarda antes una copia en un archivo. Sin ella no podemos recuperar lo que anotaste."
+        },
     ),
 )

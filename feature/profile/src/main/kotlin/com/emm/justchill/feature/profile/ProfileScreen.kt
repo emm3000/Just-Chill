@@ -23,8 +23,18 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.profile.cloud.CloudCopyAction
+import com.emm.justchill.feature.profile.cloud.CloudCopyConsentSheet
+import com.emm.justchill.feature.profile.cloud.CloudCopyNotice
+import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
+import com.emm.justchill.feature.profile.cloud.CopyMoment
+import com.emm.justchill.feature.profile.cloud.EarlierCopy
+import com.emm.justchill.feature.profile.identity.SessionUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 
 @Composable
 fun ProfileScreen(
@@ -45,14 +55,10 @@ fun ProfileScreen(
     onPrivacyClick: () -> Unit = {},
     onSignInClick: () -> Unit = {},
     onIdentityClick: () -> Unit = {},
-    onSignOutClick: () -> Unit = {},
-    onDeleteAccountClick: () -> Unit = {},
-    onDeleteAccountConfirm: () -> Unit = {},
     onDialogDismiss: () -> Unit = {},
-    onBackupClick: () -> Unit = {},
-    onBackUpNowClick: () -> Unit = {},
-    onVerifyBackupClick: () -> Unit = {},
-    onAcknowledgeBackupDestinationClick: () -> Unit = {},
+    onCloudCopyClick: () -> Unit = {},
+    onCloudCopyAction: (CloudCopyAction) -> Unit = {},
+    onConsentGive: () -> Unit = {},
     onThemeClick: () -> Unit = {},
     onThemeChoose: (ThemeChoice) -> Unit = {},
     reselections: Flow<BottomBarRoute> = emptyFlow(),
@@ -90,25 +96,13 @@ fun ProfileScreen(
             onDismiss = onDialogDismiss,
         )
 
-        ProfileDialog.Backup -> BackupSheet(
-            state = state,
-            onAcknowledgeDestinationClick = onAcknowledgeBackupDestinationClick,
-            onBackUpNowClick = onBackUpNowClick,
-            onVerifyClick = onVerifyBackupClick,
-            onDismiss = onDialogDismiss,
-        )
-
-        ProfileDialog.Identity -> IdentitySheet(
-            email = state.identityLabel,
-            onSignOutClick = onSignOutClick,
-            onDeleteAccountClick = onDeleteAccountClick,
-            onDismiss = onDialogDismiss,
+        ProfileDialog.CloudConsent -> CloudCopyConsentSheet(
+            session = state.session,
+            onGive = onConsentGive,
+            onPostpone = onDialogDismiss,
         )
 
         ProfileDialog.Theme -> ThemeSheet(chosen = state.theme, onChoose = onThemeChoose, onDismiss = onDialogDismiss)
-
-        ProfileDialog.DeleteAccount ->
-            DeleteAccountDialog(onConfirm = onDeleteAccountConfirm, onDismiss = onDialogDismiss)
     }
 
     Column(
@@ -118,13 +112,13 @@ fun ProfileScreen(
             .verticalScroll(scrollState),
     ) {
         ScreenHeader(title = "Ajustes")
-        BackupNotice(
-            state = state,
-            onReviewClick = onBackupClick,
-            onBackUpNowClick = onBackUpNowClick,
-            onIdentityClick = onIdentityClick,
-            modifier = Modifier.padding(start = spacing.s5, top = spacing.s3, end = spacing.s5),
-        )
+        if (state.isCloudBackupAvailable) {
+            CloudCopyNotice(
+                status = state.cloudCopy,
+                onAction = onCloudCopyAction,
+                modifier = Modifier.padding(start = spacing.s5, top = spacing.s3, end = spacing.s5),
+            )
+        }
         MonthSection(
             state = state,
             onCategoriesClick = onCategoriesClick,
@@ -133,7 +127,7 @@ fun ProfileScreen(
         )
         DataSection(
             state = state,
-            onBackupClick = onBackupClick,
+            onCloudCopyClick = onCloudCopyClick,
             onSignInClick = onSignInClick,
             onExportClick = onExportClick,
             onImportClick = onImportClick,
@@ -177,21 +171,25 @@ private fun ProfileScreenSignedOutPreview() {
 @Preview
 @Composable
 private fun ProfileScreenStalePreview() {
-    ProfileScreenSignedInPreview(BackupRowUi.Stale(daysSinceLastBackup = 12))
+    val moment = CopyMoment(
+        takenAt = LocalDateTime(2026, Month.DECEMBER, 15, 9, 12),
+        today = LocalDate(2026, Month.DECEMBER, 27),
+    )
+    ProfileScreenSignedInPreview(CloudCopyStatus.Stale(moment))
 }
 
 @Preview
 @Composable
 private fun ProfileScreenFailedPreview() {
-    ProfileScreenSignedInPreview(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None))
+    ProfileScreenSignedInPreview(CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.NoRecord))
 }
 
 @Composable
-private fun ProfileScreenSignedInPreview(backupRow: BackupRowUi) {
+private fun ProfileScreenSignedInPreview(cloudCopy: CloudCopyStatus) {
     ProfileScreenPreview(
         ProfileUiState(
             session = SessionUiState.SignedIn("qa@example.com"),
-            backupRow = backupRow,
+            cloudCopy = cloudCopy,
             isCloudBackupAvailable = true,
         ),
     )

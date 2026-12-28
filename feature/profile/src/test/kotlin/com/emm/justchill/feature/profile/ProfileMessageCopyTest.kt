@@ -37,15 +37,4 @@ class ProfileMessageCopyTest {
     fun `a refused operation asks to wait for the running one`() {
         assertEquals("Espera a que termine la operación en curso.", ProfileMessage.OperationInProgress.toText())
     }
-
-    @Test
-    fun `each session notice says the data stays on the phone`() {
-        assertEquals("Sesión cerrada. Tus datos siguen en este teléfono.", ProfileMessage.SessionClosed.toText())
-        assertEquals(
-            "Sesión cerrada acá; no llegué al servidor, así que tu acceso remoto sigue activo hasta " +
-                "que expire. Cierra sesión con internet para cortarlo. Tus datos siguen en este teléfono.",
-            ProfileMessage.SessionClosedLocallyOnly.toText(),
-        )
-        assertEquals("Cuenta eliminada. Tus datos siguen en este teléfono.", ProfileMessage.AccountDeleted.toText())
-    }
 }

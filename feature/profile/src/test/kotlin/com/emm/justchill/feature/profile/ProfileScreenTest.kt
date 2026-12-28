@@ -14,11 +14,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.profile.cloud.CloudCopyAction
+import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
+import com.emm.justchill.feature.profile.cloud.EarlierCopy
+import com.emm.justchill.feature.profile.cloud.momentOn
+import com.emm.justchill.feature.profile.identity.SessionUiState
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 private val CLOUD_WORDS: List<String> = listOf("nube", "tu cuenta", "qa@example.com", "permiso")
 
@@ -28,11 +33,12 @@ class ProfileScreenTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private val upToDate: CloudCopyStatus = CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = true)
     private var pressed: List<String> = emptyList()
 
     @Test
     fun `every row opens its own thing`() {
-        render(signedInProfile.copy(backupRow = BackupRowUi.UpToDate(0), isCloudBackupAvailable = true))
+        render(signedInProfile.copy(cloudCopy = upToDate, isCloudBackupAvailable = true))
         val rows: List<String> = listOf(
             "Categorías",
             "Con qué pagas",
@@ -48,7 +54,7 @@ class ProfileScreenTest {
         for (row: String in rows) press(row)
 
         assertEquals(
-            listOf("categories", "accounts", "loans", "backup", "export", "import", "theme", "privacy", "identity"),
+            listOf("categories", "accounts", "loans", "cloud copy", "export", "import", "theme", "privacy", "identity"),
             pressed,
         )
     }
@@ -64,58 +70,58 @@ class ProfileScreenTest {
 
     @Test
     fun `the notice of a pending permission opens the sheet that asks for it`() {
-        render(withCloudBackup(BackupRowUi.DisclosurePending))
+        render(withCloudBackup(CloudCopyStatus.ConsentPending))
 
         press("Revisar")
 
-        assertEquals(listOf("backup"), pressed)
+        assertEquals(listOf("ReviewConsent"), pressed)
     }
 
     @Test
     fun `the notice of an old copy makes another`() {
-        render(withCloudBackup(BackupRowUi.Stale(12)))
+        render(withCloudBackup(CloudCopyStatus.Stale(momentOn(day = 15))))
 
         press("Hacer una copia")
 
-        assertEquals(listOf("back up"), pressed)
+        assertEquals(listOf("CatchUp"), pressed)
     }
 
     @Test
     fun `the notice of a failed copy tries again`() {
-        render(withCloudBackup(BackupRowUi.Failed(BackupFailureReason.Network, LastSnapshot.None)))
+        render(withCloudBackup(CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.NoRecord)))
 
         press("Reintentar")
 
-        assertEquals(listOf("back up"), pressed)
+        assertEquals(listOf("UploadAgain"), pressed)
     }
 
     @Test
     fun `the notice of an expired session opens the account that has to close it`() {
-        render(withCloudBackup(BackupRowUi.Failed(BackupFailureReason.Unauthorized, LastSnapshot.None)))
+        render(withCloudBackup(CloudCopyStatus.Failed(BackupFailureReason.Unauthorized, EarlierCopy.NoRecord)))
 
         press("Ver tu cuenta")
 
-        assertEquals(listOf("identity"), pressed)
+        assertEquals(listOf("OpenIdentity"), pressed)
     }
 
     @Test
     fun `a healthy copy raises no notice`() {
-        render(withCloudBackup(BackupRowUi.UpToDate(0)))
+        render(withCloudBackup(upToDate))
 
-        composeRule.onNodeWithText("Tu última copia es de hoy").assertDoesNotExist()
+        composeRule.onNodeWithText("Tu copia está al día").assertDoesNotExist()
         composeRule.onNodeWithText("La última, hoy").assertExists()
     }
 
     @Test
     fun `where the cloud copy is on the page speaks of it`() {
-        render(withCloudBackup(BackupRowUi.DisclosurePending))
+        render(withCloudBackup(CloudCopyStatus.ConsentPending))
 
         for (word: String in CLOUD_WORDS) composeRule.onAllNodes(speaksOf(word)).onFirst().assertExists()
     }
 
     @Test
     fun `where the cloud copy is off nothing speaks of it, even signed in`() {
-        render(signedInProfile.copy(backupRow = BackupRowUi.DisclosurePending))
+        render(signedInProfile.copy(cloudCopy = CloudCopyStatus.ConsentPending))
 
         for (word: String in CLOUD_WORDS + "sesión") composeRule.onAllNodes(speaksOf(word)).assertCountEquals(0)
     }
@@ -157,8 +163,8 @@ class ProfileScreenTest {
                     onCategoriesClick = { pressed += "categories" },
                     onAccountsClick = { pressed += "accounts" },
                     onLoansClick = { pressed += "loans" },
-                    onBackupClick = { pressed += "backup" },
-                    onBackUpNowClick = { pressed += "back up" },
+                    onCloudCopyClick = { pressed += "cloud copy" },
+                    onCloudCopyAction = { action: CloudCopyAction -> pressed += action.name },
                     onSignInClick = { pressed += "sign-in" },
                     onExportClick = { pressed += "export" },
                     onImportClick = { pressed += "import" },
@@ -170,6 +176,6 @@ class ProfileScreenTest {
         }
     }
 
-    private fun withCloudBackup(row: BackupRowUi): ProfileUiState =
-        signedInProfile.copy(backupRow = row, isCloudBackupAvailable = true)
+    private fun withCloudBackup(status: CloudCopyStatus): ProfileUiState =
+        signedInProfile.copy(cloudCopy = status, isCloudBackupAvailable = true)
 }

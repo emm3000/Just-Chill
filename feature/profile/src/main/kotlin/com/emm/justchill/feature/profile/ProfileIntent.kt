@@ -44,14 +44,11 @@ sealed interface ProfileIntent : UiIntent {
         override val failure: ReplaceFailure = ReplaceFailure.RestoreFailed
     }
 
-    data object SignOut : ActionOfADialog
-    data object DeleteAccountConfirmed : ActionOfADialog
+    data object BackUpNow : ProfileIntent
+    data object CloudCopyReadAgain : ProfileIntent
+    data object BackFromSignIn : ProfileIntent
 
-    data object BackUpNow : ActionOfADialog
-
-    data object VerifyBackup : ActionOfADialog
-
-    data object AcknowledgeBackupDestination : ActionOfADialog
+    data object ConsentGiven : ActionOfADialog
 
     data class ThemeChosen(val choice: ThemeChoice) : ActionOfADialog
 
@@ -63,16 +60,8 @@ sealed interface ProfileIntent : UiIntent {
         override val dialog: ProfileDialog = ProfileDialog.Export
     }
 
-    data object DeleteAccountClicked : DialogChange {
-        override val dialog: ProfileDialog = ProfileDialog.DeleteAccount
-    }
-
-    data object BackupClicked : DialogChange {
-        override val dialog: ProfileDialog = ProfileDialog.Backup
-    }
-
-    data object IdentityClicked : DialogChange {
-        override val dialog: ProfileDialog = ProfileDialog.Identity
+    data object ConsentReviewed : DialogChange {
+        override val dialog: ProfileDialog = ProfileDialog.CloudConsent
     }
 
     data object DialogDismissed : DialogChange {

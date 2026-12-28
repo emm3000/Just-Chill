@@ -22,10 +22,18 @@ import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeSnapshotStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,13 +51,6 @@ import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 class ProfileViewModelReplaceTest {
 
@@ -783,12 +784,8 @@ class ProfileViewModelReplaceTest {
             fileReader = { file },
             previewRestore = previewRestore,
             restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store),
-            signOut = mockk(relaxed = true),
-            deleteUserAccount = mockk(relaxed = true),
             backupController = backupController,
-            backupVerifier = mockk(),
-            getBackupStaleness = mockk(relaxed = true),
-            logger = mockk(relaxed = true),
+            cloudCopyReader = cloudCopyReaderOver(),
             localExportHistory = exportHistory,
             todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.DECEMBER, 28))),
             categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },

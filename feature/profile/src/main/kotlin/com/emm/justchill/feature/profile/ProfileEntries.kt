@@ -12,6 +12,13 @@ import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.feature.profile.cloud.CloudCopyAction
+import com.emm.justchill.feature.profile.cloud.CloudCopyRoute
+import com.emm.justchill.feature.profile.cloud.cloudCopyEntry
+import com.emm.justchill.feature.profile.cloud.rememberSignInDoor
+import com.emm.justchill.feature.profile.cloud.run
+import com.emm.justchill.feature.profile.identity.IdentityRoute
+import com.emm.justchill.feature.profile.identity.identityEntry
 import com.emm.justchill.feature.profile.privacy.FULL_POLICY_URL
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyScreen
@@ -36,6 +43,10 @@ fun EntryProviderScope<NavKey>.profileEntries(
             onSignInClick = onSignInClick,
         )
     }
+
+    cloudCopyEntry(bindings = bindings, onSignInClick = onSignInClick)
+
+    identityEntry(bindings)
 
     entry<PrivacyPolicyRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
@@ -62,6 +73,11 @@ private fun ProfileEntry(
     val vm: ProfileViewModel = koinViewModel()
     val uriHandler: UriHandler = LocalUriHandler.current
     val profileState by vm.state.collectAsStateWithLifecycle()
+
+    val openSignIn: () -> Unit = rememberSignInDoor(
+        onOpen = { onSignInClick(nav) },
+        onReturn = { vm.onIntent(ProfileIntent.BackFromSignIn) },
+    )
 
     ScreenVisibilityEffect(vm)
 
@@ -95,17 +111,19 @@ private fun ProfileEntry(
         onPrivacyClick = {
             if (bindings.platform.supportsPrivacyPolicy) nav.push(PrivacyPolicyRoute)
         },
-        onSignInClick = { onSignInClick(nav) },
-        onIdentityClick = { vm.onIntent(ProfileIntent.IdentityClicked) },
-        onSignOutClick = { vm.onIntent(ProfileIntent.SignOut) },
-        onDeleteAccountClick = { vm.onIntent(ProfileIntent.DeleteAccountClicked) },
-        onDeleteAccountConfirm = { vm.onIntent(ProfileIntent.DeleteAccountConfirmed) },
-        onBackupClick = { vm.onIntent(ProfileIntent.BackupClicked) },
-        onBackUpNowClick = { vm.onIntent(ProfileIntent.BackUpNow) },
-        onVerifyBackupClick = { vm.onIntent(ProfileIntent.VerifyBackup) },
-        onAcknowledgeBackupDestinationClick = {
-            vm.onIntent(ProfileIntent.AcknowledgeBackupDestination)
+        onSignInClick = openSignIn,
+        onIdentityClick = { nav.push(IdentityRoute) },
+        onCloudCopyClick = { nav.push(CloudCopyRoute) },
+        onCloudCopyAction = { action: CloudCopyAction ->
+            action.run(
+                onSignIn = openSignIn,
+                onReviewConsent = { vm.onIntent(ProfileIntent.ConsentReviewed) },
+                onCopy = { vm.onIntent(ProfileIntent.BackUpNow) },
+                onReadAgain = { vm.onIntent(ProfileIntent.CloudCopyReadAgain) },
+                onOpenIdentity = { nav.push(IdentityRoute) },
+            )
         },
+        onConsentGive = { vm.onIntent(ProfileIntent.ConsentGiven) },
         onThemeClick = { vm.onIntent(ProfileIntent.ThemeClicked) },
         onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },
         reselections = bindings.tabStacks.reselections,

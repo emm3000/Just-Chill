@@ -1,0 +1,232 @@
+package com.emm.justchill.feature.profile.identity
+
+import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
+import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
+import com.emm.justchill.core.domain.auth.SessionStatus
+import com.emm.justchill.core.domain.auth.SignOutResult
+import com.emm.justchill.core.domain.auth.SignOutUseCase
+import com.emm.justchill.core.domain.shared.RemoteWriteMutex
+import com.emm.justchill.core.domain.shared.backup.BackupEraser
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import java.io.IOException
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class IdentityViewModelTest {
+
+    private val testDispatcher: TestDispatcher = StandardTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(testDispatcher)
+
+    private val auth = FakeAuthRepository()
+    private val offline: DomainException = DomainException.NetworkUnavailable(IOException("offline"))
+    private var erasedFor: List<String> = emptyList()
+
+    @Test
+    fun `signing out leaves the page once, with its notice`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        val effects: List<IdentityEffect> = effectsOf(vm)
+
+        vm.onIntent(IdentityIntent.SignOutClicked)
+        auth.signOutAnswer.complete(SignOutResult.Revoked)
+        advanceUntilIdle()
+
+        assertEquals(listOf<IdentityEffect>(IdentityEffect.Leave(IdentityNotice.SessionClosed)), effects)
+    }
+
+    @Test
+    fun `a sign-out that did not reach the server says so`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        val effects: List<IdentityEffect> = effectsOf(vm)
+
+        vm.onIntent(IdentityIntent.SignOutClicked)
+        auth.signOutAnswer.complete(SignOutResult.LocalOnly)
+        advanceUntilIdle()
+
+        assertEquals(listOf<IdentityEffect>(IdentityEffect.Leave(IdentityNotice.SessionClosedLocallyOnly)), effects)
+    }
+
+    @Test
+    fun `a sign-out that failed stays on the page`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        val effects: List<IdentityEffect> = effectsOf(vm)
+
+        vm.onIntent(IdentityIntent.SignOutClicked)
+        auth.signOutAnswer.completeExceptionally(offline)
+        advanceUntilIdle()
+
+        assertEquals(listOf<IdentityEffect>(IdentityEffect.Tell(IdentityNotice.NotDone(offline))), effects)
+        assertEquals(IdentityOperation.None, vm.state.value.operation)
+    }
+
+    @Test
+    fun `while it signs out nothing else starts`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(IdentityIntent.SignOutClicked)
+        vm.onIntent(IdentityIntent.SignOutClicked)
+        vm.onIntent(IdentityIntent.DeleteClicked)
+        advanceUntilIdle()
+
+        assertEquals(IdentityOperation.SigningOut, vm.state.value.operation)
+        assertEquals(1, auth.signOutsAsked)
+    }
+
+    @Test
+    fun `deleting asks first`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(IdentityIntent.DeleteClicked)
+        advanceUntilIdle()
+
+        assertEquals(IdentityOperation.Deletion(), vm.state.value.operation)
+        assertEquals(0, auth.deletionsAsked)
+    }
+
+    @Test
+    fun `changing one's mind deletes nothing`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        advanceUntilIdle()
+        vm.onIntent(IdentityIntent.DeleteClicked)
+
+        vm.onIntent(IdentityIntent.DeleteDismissed)
+        advanceUntilIdle()
+
+        assertEquals(IdentityOperation.None, vm.state.value.operation)
+        assertEquals(0, auth.deletionsAsked)
+    }
+
+    @Test
+    fun `a confirmation with no question open deletes nothing`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(0, auth.deletionsAsked)
+    }
+
+    @Test
+    fun `a deletion under way is neither repeated nor closed`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        advanceUntilIdle()
+        vm.onIntent(IdentityIntent.DeleteClicked)
+
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        advanceUntilIdle()
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        vm.onIntent(IdentityIntent.DeleteDismissed)
+        advanceUntilIdle()
+
+        assertEquals(IdentityOperation.Deletion(isRunning = true), vm.state.value.operation)
+        assertEquals(1, auth.deletionsAsked)
+    }
+
+    @Test
+    fun `a deleted account leaves the page once, with its notice`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        val effects: List<IdentityEffect> = effectsOf(vm)
+        vm.onIntent(IdentityIntent.DeleteClicked)
+
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        auth.deletionAnswer.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf<IdentityEffect>(IdentityEffect.Leave(IdentityNotice.IdentityDeleted)), effects)
+        assertEquals(listOf("ana"), erasedFor)
+    }
+
+    @Test
+    fun `a deletion that failed says why in its sheet`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        val effects: List<IdentityEffect> = effectsOf(vm)
+        vm.onIntent(IdentityIntent.DeleteClicked)
+
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        auth.deletionAnswer.completeExceptionally(offline)
+        advanceUntilIdle()
+
+        val deletion: IdentityOperation.Deletion = assertIs(vm.state.value.operation)
+        assertTrue(deletion.failure.orEmpty().isNotBlank())
+        assertEquals(1, deletion.failureCount)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `a deletion that failed can be tried again`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        val effects: List<IdentityEffect> = effectsOf(vm)
+        vm.onIntent(IdentityIntent.DeleteClicked)
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        auth.deletionAnswer.completeExceptionally(offline)
+        advanceUntilIdle()
+
+        auth.deletionAnswer = CompletableDeferred(Unit)
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(2, auth.deletionsAsked)
+        assertEquals(listOf<IdentityEffect>(IdentityEffect.Leave(IdentityNotice.IdentityDeleted)), effects)
+    }
+
+    @Test
+    fun `a session that ends by itself leaves without a word`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        val effects: List<IdentityEffect> = effectsOf(vm)
+
+        auth.sessionStatus.value = SessionStatus.NotAuthenticated
+        advanceUntilIdle()
+
+        assertEquals(listOf<IdentityEffect>(IdentityEffect.Leave(notice = null)), effects)
+    }
+
+    @Test
+    fun `each notice says that the data stays on the phone`() {
+        assertEquals("Sesión cerrada. Tus datos siguen en este teléfono.", IdentityNotice.SessionClosed.toText())
+        assertEquals(
+            "Sesión cerrada en este teléfono. No llegamos al servidor, así que tu acceso sigue activo hasta que " +
+                "venza. Tus datos siguen aquí.",
+            IdentityNotice.SessionClosedLocallyOnly.toText(),
+        )
+        assertEquals("Cuenta eliminada. Tus datos siguen en este teléfono.", IdentityNotice.IdentityDeleted.toText())
+    }
+
+    private fun TestScope.effectsOf(vm: IdentityViewModel): List<IdentityEffect> {
+        val effects: MutableList<IdentityEffect> = mutableListOf()
+        backgroundScope.launch { vm.effect.collect { effect: IdentityEffect -> effects += effect } }
+        advanceUntilIdle()
+        return effects
+    }
+
+    private fun buildViewModel(): IdentityViewModel = IdentityViewModel(
+        getSessionStatus = GetSessionStatusUseCase(auth),
+        signOut = SignOutUseCase(auth),
+        deleteUserAccount = DeleteUserAccountUseCase(
+            authRepository = auth,
+            backupEraser = object : BackupEraser {
+                override suspend fun eraseOwnedBackups(userId: String) {
+                    erasedFor += userId
+                }
+            },
+            backupMetadataStore = FakeBackupMetadataStore(),
+            remoteWriteMutex = RemoteWriteMutex(),
+            logger = NoOpDiagnosticsLogger(),
+        ),
+    )
+}

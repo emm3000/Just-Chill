@@ -53,10 +53,8 @@ private fun SheetOfACopy(dialog: ProfileDialog, onIntent: (ProfileIntent) -> Uni
 
         ProfileDialog.None,
         ProfileDialog.Export,
-        ProfileDialog.Backup,
-        ProfileDialog.Identity,
         ProfileDialog.Theme,
-        ProfileDialog.DeleteAccount,
+        ProfileDialog.CloudConsent,
         -> Unit
     }
 }

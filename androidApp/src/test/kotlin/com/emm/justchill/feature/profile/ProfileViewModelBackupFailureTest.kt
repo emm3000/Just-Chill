@@ -4,10 +4,8 @@ import androidx.lifecycle.ViewModelStore
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.AuthUser
-import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
-import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
@@ -17,7 +15,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
-import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -28,11 +25,15 @@ import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.touchedLedgerCheck
+import com.emm.justchill.feature.profile.cloud.CloudCopyReader
 import com.emm.justchill.feature.profile.toText
 import com.russhwolf.settings.MapSettings
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,9 +52,6 @@ import kotlinx.datetime.TimeZone
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelBackupFailureTest {
@@ -102,7 +100,7 @@ class ProfileViewModelBackupFailureTest {
             DomainException.SerializationError(RuntimeException("bad json"))
 
         assertEquals(
-            "No pude armar el archivo del respaldo — es una falla de la app, no tuya.",
+            "No pudimos armar tu copia. Es una falla de la app, no tuya.",
             backUpNow(),
             "a SerializationError must reach the user as ${BackupFailureReason.Serialization}",
         )
@@ -114,7 +112,7 @@ class ProfileViewModelBackupFailureTest {
             DomainException.NetworkUnavailable(RuntimeException("connect timed out"))
 
         assertEquals(
-            "No llegué a la nube — revisa tu conexión e intenta de nuevo.",
+            "No llegamos a la nube. Revisa tu internet y vuelve a intentar.",
             backUpNow(),
             "a NetworkUnavailable must reach the user as ${BackupFailureReason.Network}",
         )
@@ -129,7 +127,7 @@ class ProfileViewModelBackupFailureTest {
         )
 
         assertEquals(
-            "El servidor rechazó tu respaldo — no depende de ti, lo reintento más tarde.",
+            "La nube no aceptó tu copia. La app vuelve a intentar más tarde.",
             backUpNow(),
             "a RemoteRejected must reach the user as ${BackupFailureReason.RemoteRejected}",
         )
@@ -142,7 +140,7 @@ class ProfileViewModelBackupFailureTest {
         )
 
         assertEquals(
-            "Tu sesión ya no vale para respaldar — vuelve a iniciar sesión.",
+            "Tu sesión venció. Cierra sesión y vuelve a entrar para hacer la copia.",
             backUpNow(),
             "an Unauthorized must reach the user as ${BackupFailureReason.Unauthorized}",
         )
@@ -157,7 +155,7 @@ class ProfileViewModelBackupFailureTest {
         holder.complete(Unit)
 
         assertEquals(
-            "Hay otra operación en curso — espera, el respaldo se reintenta solo.",
+            "Hay otra operación en curso. Tu copia se hace sola después.",
             shown,
             "the RemoteWriteMutex acquire timeout must reach the user as ${BackupFailureReason.Busy}",
         )
@@ -171,7 +169,7 @@ class ProfileViewModelBackupFailureTest {
         )
 
         assertEquals(
-            "El respaldo no coincidió al verificarlo y lo descarté — lo reintento solo.",
+            "Tu copia no llegó completa y la descartamos. La app vuelve a intentar sola.",
             backUpNow(),
             "a BackupUploadUnverified must reach the user as ${BackupFailureReason.Unverified}",
         )
@@ -183,7 +181,7 @@ class ProfileViewModelBackupFailureTest {
             DomainException.DatabaseError(RuntimeException("disk I O error"))
 
         assertEquals(
-            "No pude leer tus datos de este teléfono para armar el respaldo.",
+            "No pudimos leer lo que hay en este teléfono para copiarlo.",
             backUpNow(),
             "a DatabaseError must reach the user as ${BackupFailureReason.LocalDatabase}",
         )
@@ -194,7 +192,7 @@ class ProfileViewModelBackupFailureTest {
         coEvery { uploader.upload(any(), any(), any()) } throws IllegalStateException("nobody saw this coming")
 
         assertEquals(
-            "El respaldo falló por algo inesperado — no es algo que hayas hecho mal.",
+            "No se pudo hacer la copia. No es algo que hayas hecho mal.",
             backUpNow(),
             "an exception the orchestrator had to wrap must reach the user as ${BackupFailureReason.Unknown}",
         )
@@ -252,12 +250,17 @@ class ProfileViewModelBackupFailureTest {
         fileReader = mockk(),
         previewRestore = mockk(),
         restoreSnapshot = mockk(),
-        signOut = mockk<SignOutUseCase>(relaxed = true),
-        deleteUserAccount = mockk<DeleteUserAccountUseCase>(relaxed = true),
         backupController = orchestrator,
-        backupVerifier = mockk<BackupVerifier>(relaxed = true),
-        getBackupStaleness = mockk<GetBackupStalenessUseCase>(relaxed = true),
-        logger = logger,
+        cloudCopyReader = CloudCopyReader(
+            getSessionStatus = getSessionStatus,
+            backupController = orchestrator,
+            backupRepository = backupRepository,
+            getBackupStaleness = mockk<GetBackupStalenessUseCase>(relaxed = true),
+            isLedgerUntouched = touchedLedgerCheck(),
+            todayFlow = todayFlow,
+            timeZone = TimeZone.UTC,
+            logger = logger,
+        ),
         categoryRepository = categoryRepository,
         accountRepository = mockk { every { all() } returns flowOf(emptyList()) },
         localExportHistory = localExportHistory,

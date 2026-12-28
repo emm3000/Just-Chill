@@ -9,11 +9,12 @@ import androidx.compose.runtime.Composable
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.RowEnd
 import com.emm.justchill.core.ui.atoms.SectionTitle
+import com.emm.justchill.feature.profile.cloud.toLine
 
 @Composable
 internal fun DataSection(
     state: ProfileUiState,
-    onBackupClick: () -> Unit,
+    onCloudCopyClick: () -> Unit,
     onSignInClick: () -> Unit,
     onExportClick: () -> Unit,
     onImportClick: () -> Unit,
@@ -24,11 +25,11 @@ internal fun DataSection(
             SettingsRow(
                 icon = Icons.Rounded.Cloud,
                 title = "Copia en la nube",
-                secondLine = state.backupLine,
+                secondLine = state.cloudCopy.toLine(),
                 action = if (state.shouldAskToSignIn) {
                     LabeledAction(label = "Entrar con tu cuenta", onClick = onSignInClick)
                 } else {
-                    LabeledAction(label = "Ver tu copia en la nube", onClick = onBackupClick)
+                    LabeledAction(label = "Ver tu copia en la nube", onClick = onCloudCopyClick)
                 },
             )
         }

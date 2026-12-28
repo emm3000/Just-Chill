@@ -1,14 +1,12 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.shared.backup.BackupRowCounts
-import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import com.emm.justchill.core.domain.shared.error.DomainException
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 
 class ProfileEffectOutboxTest {
 
@@ -53,8 +51,7 @@ class ProfileEffectOutboxTest {
         val failures: List<ProfileEffect> = listOf(
             ProfileEffect.Notify(ProfileMessage.ExportFailed),
             ProfileEffect.Notify(ProfileMessage.CsvExportFailed),
-            ProfileEffect.Notify(ProfileMessage.SessionClosedLocallyOnly),
-            ProfileEffect.Notify(ProfileMessage.BackupNotVerified(pairsInspected = 2)),
+            ProfileEffect.Notify(ProfileMessage.ExportIncomplete),
         )
 
         assertEquals(failures, readAfterHiding(*failures.toTypedArray()))
@@ -62,21 +59,10 @@ class ProfileEffectOutboxTest {
 
     @Test
     fun `a success that finished while hidden is never read`() {
-        val rowCounts = BackupRowCounts(
-            accounts = 1,
-            categories = 1,
-            transactions = 1,
-            recurringMovements = 0,
-            loans = 0,
-            loanPayments = 0,
-        )
         val successes: List<ProfileEffect> = listOf(
-            ProfileMessage.SessionClosed,
-            ProfileMessage.AccountDeleted,
             ProfileMessage.ExportDone,
             ProfileMessage.ImportDone(aDay, aDay, movements = 1, debts = 0),
             ProfileMessage.BackupDone,
-            ProfileMessage.BackupVerified(BackupVerification.Verified("backup.json", rowCounts, isNewestPair = true)),
         ).map { message -> ProfileEffect.Notify(message) }
 
         assertEquals(emptyList(), readAfterHiding(*successes.toTypedArray()))
@@ -90,9 +76,8 @@ class ProfileEffectOutboxTest {
     }
 
     @Test
-    fun `a notice is worth reading later only when it reports a failure that is still true`() {
+    fun `a notice is worth reading later only when it reports a failure`() {
         assertTrue(ProfileEffect.Notify(ProfileMessage.ExportFailed).isWorthReadingLater())
-        assertFalse(ProfileEffect.Notify(ProfileMessage.ExportFailed) { false }.isWorthReadingLater())
         assertFalse(ProfileEffect.Notify(ProfileMessage.ExportDone).isWorthReadingLater())
     }
 

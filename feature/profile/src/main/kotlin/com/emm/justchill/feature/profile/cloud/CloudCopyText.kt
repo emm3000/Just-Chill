@@ -1,0 +1,98 @@
+package com.emm.justchill.feature.profile.cloud
+
+import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
+
+const val CLOUD_COPY_LOADING_TITLE: String = "Viendo cómo está tu copia…"
+
+private const val MADE_BY_ITSELF: String = "Se hace sola cuando hay internet."
+private const val RETRY_REMEDY: String = "Vuelve a intentar."
+
+data class CloudCopyText(val title: String, val detail: String)
+
+internal fun CloudCopyStatus.toText(): CloudCopyText = when (this) {
+    CloudCopyStatus.Loading -> CloudCopyText(CLOUD_COPY_LOADING_TITLE, "Un momento.")
+
+    CloudCopyStatus.NeedsAccount -> CloudCopyText("Sin cuenta", "Entra con tu cuenta para guardar una copia.")
+
+    CloudCopyStatus.ConsentPending ->
+        CloudCopyText("Falta tu permiso", "Antes de subir nada te decimos dónde queda.")
+
+    CloudCopyStatus.Uploading -> CloudCopyText("Subiendo tu copia…", "Puedes seguir usando la app.")
+
+    CloudCopyStatus.NothingToCopy ->
+        CloudCopyText("Todavía no hay nada que copiar", "Tu copia se hace sola cuando anotes algo.")
+
+    CloudCopyStatus.NotMadeYet -> CloudCopyText("Este teléfono todavía no hizo una copia", MADE_BY_ITSELF)
+
+    CloudCopyStatus.Unreadable -> CloudCopyText("No sabemos cómo está", "No pudimos leer el estado de tu copia.")
+
+    is CloudCopyStatus.Failed ->
+        CloudCopyText("No se pudo subir", "${earlier.toFailureOpening()}${reason.toRemedy()}")
+
+    is CloudCopyStatus.Stale -> CloudCopyText(
+        "Tu copia tiene ${moment.daysAgo} días",
+        "Lo que anotaste después no está guardado en la nube.",
+    )
+
+    is CloudCopyStatus.UpToDate -> CloudCopyText(
+        "Tu copia está al día",
+        "La última es ${moment.ofWhen()}. $MADE_BY_ITSELF En otro teléfono, entra con la misma cuenta y tráela.",
+    )
+
+    is CloudCopyStatus.BroughtBack ->
+        CloudCopyText("Tu copia está al día", "Es la copia ${moment.ofWhen()}, la que trajiste a este teléfono.")
+}
+
+internal fun CloudCopyStatus.toNoticeText(): CloudCopyText = when (this) {
+    is CloudCopyStatus.Stale -> toText().copy(
+        detail = "Si pierdes el teléfono, pierdes lo que anotaste desde el ${moment.dayText()}.",
+    )
+
+    else -> toText()
+}
+
+internal fun CloudCopyStatus.toLine(): String = when (this) {
+    CloudCopyStatus.NeedsAccount -> "Entra con tu cuenta para guardar una copia"
+
+    is CloudCopyStatus.Stale -> "La última, ${daysAgoLabel(moment.daysAgo)}"
+
+    is CloudCopyStatus.UpToDate -> "La última, ${daysAgoLabel(moment.daysAgo)}"
+
+    is CloudCopyStatus.BroughtBack -> "La que trajiste, de ${daysAgoLabel(moment.daysAgo)}"
+
+    CloudCopyStatus.Loading,
+    CloudCopyStatus.ConsentPending,
+    CloudCopyStatus.Uploading,
+    CloudCopyStatus.NothingToCopy,
+    CloudCopyStatus.NotMadeYet,
+    CloudCopyStatus.Unreadable,
+    is CloudCopyStatus.Failed,
+    -> toText().title
+}
+
+internal fun daysAgoLabel(days: Int): String = when (days) {
+    0 -> "hoy"
+    1 -> "ayer"
+    else -> "hace $days días"
+}
+
+private fun EarlierCopy.toFailureOpening(): String = when (this) {
+    EarlierCopy.NoRecord -> "Este teléfono todavía no tiene otra. "
+    EarlierCopy.Unread -> ""
+    is EarlierCopy.Kept -> "Tu copia anterior sigue ahí, es ${moment.ofWhen()}. "
+}
+
+private fun BackupFailureReason?.toRemedy(): String = when (this) {
+    BackupFailureReason.Network -> "Revisa tu internet y vuelve a intentar."
+
+    BackupFailureReason.Unauthorized -> "Cierra sesión y vuelve a entrar."
+
+    BackupFailureReason.Busy,
+    BackupFailureReason.Serialization,
+    BackupFailureReason.Unverified,
+    BackupFailureReason.RemoteRejected,
+    BackupFailureReason.Unknown,
+    BackupFailureReason.LocalDatabase,
+    null,
+    -> RETRY_REMEDY
+}

@@ -29,6 +29,12 @@ class PrivacyNoteTest {
         }
     }
 
+    @Test
+    fun `the cloud is a way to another phone only where the cloud copy is on`() {
+        assertTrue("hazla en la nube con tu cuenta" in everythingSaid(isCloudBackupAvailable = true))
+        assertFalse("nube" in everythingSaid(isCloudBackupAvailable = false))
+    }
+
     private fun everythingSaid(isCloudBackupAvailable: Boolean): String =
         privacyNotes(isCloudBackupAvailable).joinToString(" ") { note: PrivacyNote -> "${note.title} ${note.text}" }
 }
