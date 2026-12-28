@@ -29,7 +29,7 @@ class LoanLocalDataSource(private val ledger: LedgerDatabase, private val clock:
     ) { rows: Query<BalancesByPerson> -> rows.executeAsList().map(BalancesByPerson::asExternalModel) }
 
     suspend fun create(loan: Loan): Unit = ledger.onIo {
-        loansQueries.insert(loan, clock.nowMillis())
+        loansQueries.insertOrReplace(loan, clock.nowMillis())
     }
 
     suspend fun update(loan: Loan): Long = ledger.onIo {

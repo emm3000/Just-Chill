@@ -60,6 +60,30 @@ class LoanUndoTest {
     }
 
     @Test
+    fun `a debt written again under its id leaves one debt that can be taken back`() = runTest {
+        val writtenAgain: Loan = anasLoan.copy(personName = "Beto", personKey = "beto")
+        ledger.advance(1.seconds)
+        ledger.loans.create(writtenAgain)
+
+        assertEquals(listOf(anasLoan.id.value), ledger.liveIds("loans", "loanId"))
+        assertEquals(writtenAgain, ledger.loans.byId(anasLoan.id).first())
+
+        ledger.loanUndo.undoSave(writtenAgain)
+
+        assertNull(ledger.loans.byId(anasLoan.id).first())
+    }
+
+    @Test
+    fun `a debt with a payment is not written again`() = runTest {
+        ledger.payments.create(firstPayment)
+        val before: Map<String, List<String>> = ledger.rows()
+
+        assertFailsWith<DomainException> { ledger.loans.create(anasLoan.copy(principal = Money(1L))) }
+
+        assertEquals(before, ledger.rows())
+    }
+
+    @Test
     fun `an edit of any field in the same millisecond keeps the debt`() = runTest {
         val edits: List<Loan> = listOf(
             anasLoan.copy(personName = "ANA"),
