@@ -2,6 +2,7 @@ package com.emm.justchill.core.database.loan
 
 import com.emm.justchill.core.database.shared.UndoableLedger
 import com.emm.justchill.core.database.shared.UndoableLedger.Companion.anasLoan
+import com.emm.justchill.core.database.shared.UndoableLedger.Companion.firstPayment
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
@@ -15,8 +16,10 @@ import com.emm.justchill.core.domain.loan.RegisterPersonPaymentUseCase
 import com.emm.justchill.core.domain.loan.UpdateLoanPaymentUseCase
 import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import kotlinx.coroutines.flow.first
@@ -196,29 +199,55 @@ class PersonPaymentRepositoryTest {
     }
 
     @Test
-    fun `nothing is written when the loans are not the ones shown`() = runTest {
-        val changes: Map<String, suspend () -> Unit> = mapOf(
-            "another payment" to { ledger.payments.create(UndoableLedger.firstPayment.copy(loanId = tickets.id)) },
-            "a lower total" to { ledger.loans.update(fares.copy(principal = Money(9_999L), totalDue = Money(9_999L))) },
-            "another date" to { ledger.loans.update(fares.copy(lentAt = LocalDateTime(2026, Month.MAY, 1, 12, 0))) },
-            "a new loan" to { ledger.loans.create(tickets.copy(id = LoanId("new"))) },
-            "another person" to { ledger.loans.update(fares.copy(personName = "Luis", personKey = "luis")) },
-            "a loan deleted" to { ledger.loans.delete(tickets.id) },
-        )
+    fun `another payment meanwhile refuses the payment`() = runTest {
+        val elsewhere: LoanPayment = firstPayment.copy(id = LoanPaymentId("elsewhere"), loanId = tickets.id)
 
-        changes.forEach { (name: String, change: suspend () -> Unit) ->
-            val shown: LoansWithPerson = shownLoans()
-            change()
-            assertRefusedAsChanged(name, shown)
-        }
+        assertRefusedAfter { ledger.payments.create(elsewhere) }
+    }
+
+    @Test
+    fun `a lower total meanwhile refuses the payment`() = runTest {
+        assertRefusedAfter { ledger.loans.update(fares.copy(totalDue = Money(9_999L))) }
+    }
+
+    @Test
+    fun `another date meanwhile refuses the payment`() = runTest {
+        assertRefusedAfter { ledger.loans.update(fares.copy(lentAt = LocalDateTime(2026, Month.MAY, 1, 12, 0))) }
+    }
+
+    @Test
+    fun `another note meanwhile refuses the payment`() = runTest {
+        assertRefusedAfter { ledger.loans.update(fares.copy(note = "Taxi")) }
+    }
+
+    @Test
+    fun `a loan moved to another person meanwhile refuses the payment`() = runTest {
+        assertRefusedAfter { ledger.loans.update(fares.copy(personName = "Luis", personKey = "luis")) }
+    }
+
+    @Test
+    fun `a new loan meanwhile refuses the payment`() = runTest {
+        assertRefusedAfter { ledger.loans.create(tickets.copy(id = LoanId("new"))) }
+    }
+
+    @Test
+    fun `a loan deleted meanwhile refuses the payment`() = runTest {
+        assertRefusedAfter { ledger.loans.delete(fares.id) }
+    }
+
+    @Test
+    fun `a restore with other content meanwhile refuses the payment`() = runTest {
+        val copy: LocalSnapshot = ledger.snapshots.export()
+        pay(1_000L)
+
+        assertRefusedAfter { ledger.snapshots.restore(copy) }
     }
 
     @Test
     fun `the same payment saved twice is written once`() = runTest {
         val shown: LoansWithPerson = shownLoans()
-        register(insertOf(shown, 1_000L))
 
-        assertRefusedAsChanged("twice", shown)
+        assertRefusedAfter { register(insertOf(shown, 1_000L)) }
     }
 
     @Test
@@ -259,14 +288,16 @@ class PersonPaymentRepositoryTest {
         assertNotEquals(before, ledger.snapshots.latestLocalChangeAt())
     }
 
-    private suspend fun assertRefusedAsChanged(name: String, shown: LoansWithPerson) {
+    private suspend fun assertRefusedAfter(change: suspend () -> Unit) {
+        val shown: LoansWithPerson = shownLoans()
+        change()
         val before: Map<String, List<String>> = ledger.rows()
 
         val refusal: DomainException.ValidationError =
-            assertFailsWith<DomainException.ValidationError>(name) { register(insertOf(shown, 1_000L)) }
+            assertFailsWith<DomainException.ValidationError> { register(insertOf(shown, 1_000L)) }
 
-        assertEquals(ValidationCode.LoansChangedMeanwhile, refusal.code, name)
-        assertEquals(before, ledger.rows(), name)
+        assertEquals(ValidationCode.LoansChangedMeanwhile, refusal.code)
+        assertEquals(before, ledger.rows())
     }
 
     private suspend fun pay(cents: Long, direction: LoanDirection = LoanDirection.Lent): List<LoanPayment> =
