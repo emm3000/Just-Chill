@@ -66,19 +66,21 @@ class DeleteUserAccountUseCaseTest {
     fun `a refused backup sweep leaves the account alive with its backups still switched on`() = runTest {
         val userId = "uid-erase"
         every { authRepository.sessionStatus } returns flowOf(authenticated(userId))
-        coEvery { backupEraser.eraseOwnedBackups(userId) } throws DomainException.BackupsNotErased(failedCount = 2)
+        coEvery { backupEraser.eraseOwnedBackups(userId) } throws
+            DomainException.BackupsNotErased(failedCount = 2, hasErasedSome = false)
 
         val thrown = assertFailsWith<DomainException.BackupsNotErased> { useCase() }
 
         assertTrue(thrown.failedCount == 2, "the survivor count must reach the caller: ${thrown.failedCount}")
         coVerify(exactly = 0) { authRepository.deleteAccount() }
         verify(exactly = 0) { backupRecordEraser.forget(any()) }
+        verify(exactly = 0) { backupRecordEraser.forgetMark(any()) }
     }
 
     @Test
     fun `a refused backup sweep logs the backup erase step and rethrows the original exception unchanged`() = runTest {
         every { authRepository.sessionStatus } returns flowOf(authenticated("uid-erase-log"))
-        val original = DomainException.BackupsNotErased(failedCount = 1)
+        val original = DomainException.BackupsNotErased(failedCount = 1, hasErasedSome = false)
         coEvery { backupEraser.eraseOwnedBackups(any()) } throws original
 
         val thrown = assertFailsWith<DomainException.BackupsNotErased> { useCase() }

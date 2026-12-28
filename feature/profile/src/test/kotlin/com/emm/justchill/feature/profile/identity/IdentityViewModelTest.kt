@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.auth.SignOutResult
 import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
+import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
@@ -177,7 +178,7 @@ class IdentityViewModelTest {
 
     @Test
     fun `a deletion that stopped at the copies says that the account is still there`() = runTest(testDispatcher) {
-        eraseFailure = DomainException.BackupsNotErased(failedCount = 1)
+        eraseFailure = DomainException.BackupsNotErased(failedCount = 1, hasErasedSome = false)
         val vm: IdentityViewModel = buildViewModel()
         advanceUntilIdle()
         vm.onIntent(IdentityIntent.DeleteClicked)
@@ -187,12 +188,32 @@ class IdentityViewModelTest {
 
         assertEquals(
             IdentityOperation.Deletion(
-                failure = "No pudimos borrar todas tus copias de la nube. Tu cuenta no fue eliminada",
+                failure = "No pudimos borrar tus copias de la nube. Tu cuenta no fue eliminada",
                 failureCount = 1,
             ),
             vm.state.value.operation,
         )
         assertEquals(emptyList(), forgotten)
+        assertEquals(0, auth.deletionsAsked)
+    }
+
+    @Test
+    fun `a deletion that stopped among the copies says that it had begun`() = runTest(testDispatcher) {
+        eraseFailure = DomainException.BackupsNotErased(failedCount = 1, hasErasedSome = true)
+        val vm: IdentityViewModel = buildViewModel()
+        advanceUntilIdle()
+        vm.onIntent(IdentityIntent.DeleteClicked)
+
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(
+            IdentityOperation.Deletion(
+                failure = "Empezamos a borrar tus copias de la nube y no terminamos. Tu cuenta no fue eliminada",
+                failureCount = 1,
+            ),
+            vm.state.value.operation,
+        )
         assertEquals(0, auth.deletionsAsked)
     }
 
@@ -268,7 +289,13 @@ class IdentityViewModelTest {
                     erasedFor += userId
                 }
             },
-            backupRecordEraser = { userId: String -> forgotten += userId },
+            backupRecordEraser = object : BackupRecordEraser {
+                override fun forget(userId: String) {
+                    forgotten += userId
+                }
+
+                override fun forgetMark(userId: String) = Unit
+            },
             remoteWriteMutex = RemoteWriteMutex(),
             logger = NoOpDiagnosticsLogger(),
         ),

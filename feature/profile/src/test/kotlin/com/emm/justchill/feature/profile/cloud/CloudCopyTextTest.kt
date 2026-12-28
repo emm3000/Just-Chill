@@ -51,9 +51,9 @@ class CloudCopyTextTest {
 
     @Test
     fun `a missing record never says that the cloud holds no copy`() {
-        assertEquals("Este teléfono todavía no hizo una copia", CloudCopyStatus.NotMadeYet.toText().title)
+        assertEquals("Falta una copia de este teléfono", CloudCopyStatus.NotMadeYet.toText().title)
         assertEquals(
-            "Este teléfono todavía no tiene otra. Revisa tu internet y vuelve a intentar.",
+            "No hay registro de otra copia. Revisa tu internet y vuelve a intentar.",
             CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.NoRecord).toText().detail,
         )
     }
@@ -94,7 +94,7 @@ class CloudCopyTextTest {
                 "Falta tu permiso",
                 "Subiendo tu copia…",
                 "Todavía no hay nada que copiar",
-                "Este teléfono todavía no hizo una copia",
+                "Falta una copia de este teléfono",
                 "No sabemos cómo está",
                 "No se pudo subir",
                 "No se pudo subir",

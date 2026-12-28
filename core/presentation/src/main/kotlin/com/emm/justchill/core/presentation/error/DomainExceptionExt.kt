@@ -29,7 +29,7 @@ fun DomainException.toUserMessage(): String = when (this) {
 
     is DomainException.RemoteRejected -> "El servidor rechazó la operación — vuelve a intentar más tarde"
 
-    is DomainException.BackupsNotErased -> "No pudimos borrar todas tus copias de la nube. Tu cuenta no fue eliminada"
+    is DomainException.BackupsNotErased -> toEraseMessage()
 
     is DomainException.IdentityNotDeleted ->
         "Tus copias ya no están en la nube, pero no pudimos eliminar tu cuenta. ${reason.toUserMessage()}"
@@ -79,4 +79,10 @@ fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.SpendChangedMeanwhile -> "El gasto cambió mientras lo repartías. Revisa las partes"
     ValidationCode.MonthlyLimitOutOfRange -> "El límite va de S/ 1 a S/ 9,999,999, en soles enteros"
     ValidationCode.Unspecified -> "Algo no cuadra con los datos"
+}
+
+private fun DomainException.BackupsNotErased.toEraseMessage(): String = if (hasErasedSome) {
+    "Empezamos a borrar tus copias de la nube y no terminamos. Tu cuenta no fue eliminada"
+} else {
+    "No pudimos borrar tus copias de la nube. Tu cuenta no fue eliminada"
 }

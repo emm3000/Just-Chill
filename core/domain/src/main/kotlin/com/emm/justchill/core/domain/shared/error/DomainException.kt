@@ -27,6 +27,7 @@ sealed class DomainException(message: String, cause: Throwable? = null) : Except
 
     class BackupsNotErased(
         val failedCount: Int,
+        val hasErasedSome: Boolean,
         message: String = "$failedCount cloud backup objects survived the erase sweep",
         cause: Throwable? = null,
     ) : DomainException(message, cause)

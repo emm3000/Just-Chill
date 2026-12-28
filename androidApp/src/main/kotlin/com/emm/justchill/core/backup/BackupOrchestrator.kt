@@ -25,7 +25,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -39,15 +38,12 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class BackupOrchestrator(
@@ -119,7 +115,7 @@ class BackupOrchestrator(
             }
         }
 
-        launchResilientTrigger("lifecycle") {
+        externalScope.launchResilientTrigger("lifecycle", logger) {
             getSessionStatus().settledUserId().flatMapLatest { userId ->
                 currentUserId = userId
                 if (userId == null) {
@@ -130,24 +126,6 @@ class BackupOrchestrator(
                     merge(backgroundEvents, resumeEvents)
                 }
             }.collect { requestBackup() }
-        }
-    }
-
-    @Suppress("TooGenericExceptionCaught")
-    private fun launchResilientTrigger(name: String, block: suspend () -> Unit) {
-        externalScope.launch {
-            while (isActive) {
-                try {
-                    block()
-                    logger.warn("backup trigger '$name' completed unexpectedly; not restarting")
-                    return@launch
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.warn("backup trigger '$name' failed; restarting in $TRIGGER_RETRY_DELAY", e)
-                    delay(TRIGGER_RETRY_DELAY)
-                }
-            }
         }
     }
 
@@ -256,8 +234,12 @@ class BackupOrchestrator(
         publishHealth(userId, metadata.failureState(userId))
     }
 
+    override fun forgetMark(userId: String) {
+        metadata.clearMark(userId)
+        publishHealth(userId, metadata.failureState(userId))
+    }
+
     private companion object {
-        val TRIGGER_RETRY_DELAY: Duration = 5.seconds
         const val NO_SESSION: String = "Snapshot backup requested with no session; the request was discarded"
     }
 }
