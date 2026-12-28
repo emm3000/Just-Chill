@@ -1,0 +1,72 @@
+package com.emm.justchill.feature.loan.addloan
+
+import androidx.lifecycle.SavedStateHandle
+import com.emm.justchill.core.domain.loan.CreateLoanUseCase
+import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.presentation.amount.KeypadKey
+import com.emm.justchill.core.testing.FakePersonBalanceRepository
+import com.emm.justchill.core.testing.FakeTodayFlow
+import com.emm.justchill.feature.loan.TakenBackLoan
+import com.emm.justchill.feature.loan.lima
+import com.emm.justchill.feature.loan.loans.borrowedFromRosa
+import com.emm.justchill.feature.loan.loans.lentToAna
+import com.emm.justchill.feature.loan.loans.lentToLuis
+import com.emm.justchill.feature.loan.today
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toInstant
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+internal class AddLoanLedger {
+
+    val loans: HeldLoanRepository = HeldLoanRepository()
+    val people: FakePersonBalanceRepository =
+        FakePersonBalanceRepository { MutableStateFlow(listOf(lentToAna, lentToLuis, borrowedFromRosa)) }
+
+    private val savedState: SavedStateHandle = SavedStateHandle()
+    private val days: MutableStateFlow<LocalDate> = MutableStateFlow(today)
+    private var now: LocalDateTime = LocalDateTime(today, LocalTime(14, 30))
+    private val clock: Clock = object : Clock {
+        override fun now(): Instant = this@AddLoanLedger.now.toInstant(lima)
+    }
+    private val ids: UniqueIdProvider = object : UniqueIdProvider {
+        private var handedOut: Int = 0
+        override val id: String get() = "loan-${++handedOut}"
+    }
+
+    fun moveTo(moment: LocalDateTime) {
+        now = moment
+        days.value = moment.date
+    }
+
+    fun openPad(takenBack: TakenBackLoan? = null, savedState: SavedStateHandle = this.savedState): AddLoanViewModel =
+        AddLoanViewModel(
+            takenBack = takenBack,
+            createLoan = CreateLoanUseCase(loans, clock, lima),
+            uniqueIdProvider = ids,
+            personBalanceRepository = people,
+            todayFlow = FakeTodayFlow(days),
+            clock = clock,
+            zone = lima,
+            savedState = savedState,
+        )
+
+    fun openPadAfterProcessDeath(takenBack: TakenBackLoan? = null): AddLoanViewModel = openPad(
+        takenBack = takenBack,
+        savedState = SavedStateHandle(savedState.keys().associateWith { key: String -> savedState.get<Any?>(key) }),
+    )
+}
+
+internal fun AddLoanViewModel.press(keys: String) {
+    keys.forEach { key: Char ->
+        val pressed: KeypadKey = if (key == '.') KeypadKey.Point else KeypadKey.Digit(key.digitToInt())
+        onIntent(AddLoanIntent.OnKeyPressed(pressed))
+    }
+}
+
+internal fun AddLoanViewModel.tap(personName: String) {
+    onIntent(AddLoanIntent.OnPersonPicked(personName))
+}
