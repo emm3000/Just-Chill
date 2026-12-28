@@ -273,6 +273,25 @@ class ProfileViewModelCsvExportTest {
     }
 
     @Test
+    fun `a CSV that fails with its sheet closed while Más is hidden is told on return`() = runTest(testDispatcher) {
+        coEvery { exportTransactionsCsv(TransactionsCsvScope.Everything) } throws unreadableLedger
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        val recording: Job = recordEffects(vm, effects)
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.Everything))
+        advanceUntilIdle()
+        val toldWhileHidden: List<ProfileEffect> = effects.toList()
+
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), toldWhileHidden)
+        assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.CsvExportFailed)), effects)
+        recording.cancel()
+    }
+
+    @Test
     fun `a new try takes the last failure out of the sheet`() = runTest(testDispatcher) {
         coEvery { exportTransactionsCsv(TransactionsCsvScope.Everything) } throws unreadableLedger
         coEvery { exportTransactionsCsv(TransactionsCsvScope.CurrentMonth) } coAnswers { awaitCancellation() }

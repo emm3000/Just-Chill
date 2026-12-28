@@ -25,7 +25,7 @@ internal class ExportActions(
     val onOpen: () -> Unit,
     val onBackup: () -> Unit,
     val onCsv: (TransactionsCsvScope) -> Unit,
-    val onCsvFailureShown: () -> Unit,
+    val onCsvFailureShow: () -> Unit,
 )
 
 @Composable
@@ -44,7 +44,7 @@ internal fun ExportSheet(
     LaunchedEffect(isFailureWaiting) {
         if (isFailureWaiting) {
             sheetState.awaitStaying()
-            actions.onCsvFailureShown()
+            actions.onCsvFailureShow()
         }
     }
 
