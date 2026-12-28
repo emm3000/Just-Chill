@@ -59,7 +59,7 @@ private fun SavedStateHandle.savedMovement(): SavedMovement? = get<String>(SAVED
     SavedMovement(
         month = YearMonth.of(LocalDate.parse(dayOne)),
         amount = Money(checkNotNull(get<Long>(SAVED_CENTS))),
-        categoryName = checkNotNull(get<String>(SAVED_CATEGORY)),
+        categoryName = get<String>(SAVED_CATEGORY),
         undoable = null,
     )
 }

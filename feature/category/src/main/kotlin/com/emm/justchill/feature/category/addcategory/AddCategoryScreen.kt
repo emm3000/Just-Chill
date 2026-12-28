@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpdate
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.presentation.format.balanceFormatted
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.category.form.CategoryFormChange
@@ -13,14 +15,19 @@ import com.emm.justchill.feature.category.form.CategoryFormUi
 import com.emm.justchill.feature.category.form.LeaveUnsavedSheet
 
 @Composable
-fun AddCategoryScreen(state: AddCategoryUiState, onIntent: (AddCategoryIntent) -> Unit, modifier: Modifier = Modifier) {
+fun AddCategoryScreen(
+    state: AddCategoryUiState,
+    onIntent: (AddCategoryIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    amountToSave: Money? = null,
+) {
     val form: CategoryFormUi = state.form
 
     CategoryFormPage(
         title = "Categoría nueva",
         form = form,
         save = CategoryFormSave(
-            label = if (form.isNamed) "Crear «${form.name.trim()}»" else "Escribe un nombre",
+            label = form.createLabel(amountToSave),
             canSave = form.isNamed,
             onSave = { onIntent(AddCategoryIntent.SaveClicked) },
         ),
@@ -38,6 +45,12 @@ fun AddCategoryScreen(state: AddCategoryUiState, onIntent: (AddCategoryIntent) -
             onStay = { onIntent(AddCategoryIntent.LeaveDismissed) },
         )
     }
+}
+
+private fun CategoryFormUi.createLabel(amountToSave: Money?): String = when {
+    !isNamed -> "Escribe un nombre"
+    amountToSave == null -> "Crear «${name.trim()}»"
+    else -> "Crear y guardar ${amountToSave.balanceFormatted()}"
 }
 
 private fun CategoryType.exampleName(): String = when (this) {

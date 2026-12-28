@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.atoms.ControlHeader
 import com.emm.justchill.core.ui.atoms.FailedState
@@ -19,12 +18,13 @@ import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.TwoWayControl
 import com.emm.justchill.core.ui.preview.PreviewRedmi15C
 import com.emm.justchill.core.ui.preview.PreviewWindowEdges
-import com.emm.justchill.core.ui.sheets.CategoryPickerSheet
 import com.emm.justchill.core.ui.sheets.DaySheet
 import com.emm.justchill.core.ui.sheets.NoteSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.feature.transaction.NewCategoryRequest
 import com.emm.justchill.feature.transaction.capture.components.AccountSheet
+import com.emm.justchill.feature.transaction.capture.components.CategorySheet
 import com.emm.justchill.feature.transaction.capture.components.PadBody
 
 @Composable
@@ -32,7 +32,7 @@ fun AddTransactionScreen(
     vm: AddTransactionViewModel,
     onClose: () -> Unit,
     onSave: (SavedMovement) -> Unit,
-    onAddNewCategory: (CategoryType) -> Unit = {},
+    onAddNewCategory: (NewCategoryRequest) -> Unit = {},
     onAddNewAccount: () -> Unit = {},
 ) {
     val state: AddTransactionUiState by vm.state.collectAsStateWithLifecycle()
@@ -63,7 +63,7 @@ fun AddTransactionScreenContent(
     onIntent: (AddTransactionIntent) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    onAddNewCategory: (CategoryType) -> Unit = {},
+    onAddNewCategory: (NewCategoryRequest) -> Unit = {},
     onAddNewAccount: () -> Unit = {},
 ) {
     val catalog: PadCatalog = state.catalog
@@ -111,7 +111,7 @@ private fun TransactionType.padLabel(): String = when (this) {
 private fun OpenSheet(
     state: AddTransactionUiState,
     onIntent: (AddTransactionIntent) -> Unit,
-    onAddNewCategory: (CategoryType) -> Unit,
+    onAddNewCategory: (NewCategoryRequest) -> Unit,
     onAddNewAccount: () -> Unit,
 ) {
     val onDismiss: () -> Unit = { onIntent(AddTransactionIntent.OnSheetDismissed) }
@@ -123,14 +123,10 @@ private fun OpenSheet(
             onAddNewAccount = onAddNewAccount,
         )
 
-        AddTransactionSheet.Category -> CategoryPickerSheet(
-            frequent = emptyList(),
-            other = state.categories,
-            search = state::categoriesMatching,
-            selectedCategoryId = null,
-            onSelect = { category -> onIntent(AddTransactionIntent.OnCategoryPicked(category)) },
-            onAddNew = { onAddNewCategory(state.transactionType.categoryType) },
-            onDismiss = onDismiss,
+        AddTransactionSheet.Category -> CategorySheet(
+            state = state,
+            onIntent = onIntent,
+            onAddNewCategory = onAddNewCategory,
         )
 
         AddTransactionSheet.Day -> DaySheet(

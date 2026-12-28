@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.category.toSelectable
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
@@ -42,7 +43,7 @@ fun EntryProviderScope<NavKey>.categoryEntries(bindings: NavHostBindings) {
         AddCategoryEntry(
             route = key,
             onCreate = { created: Category ->
-                if (key.propagateToTransaction) {
+                if (key.forMovement != null) {
                     nav.popToCapture()?.let { capture ->
                         bindings.results.createdCategory.post(CreatedCategory(created.toSelectable(), capture))
                     }
@@ -92,7 +93,11 @@ private fun AddCategoryEntry(route: CategoryRoute, onCreate: (Category) -> Unit,
         }
     }
 
-    AddCategoryScreen(state = state, onIntent = vm::onIntent)
+    AddCategoryScreen(
+        state = state,
+        onIntent = vm::onIntent,
+        amountToSave = route.forMovement?.centsToSave?.let(::Money),
+    )
 }
 
 @Composable

@@ -85,7 +85,8 @@ class AddTransactionViewModel(
             is AddTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
             is AddTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.value.accountId) }
             is AddTransactionIntent.OnAccountSuggested -> addAccount(intent.value)
-            is AddTransactionIntent.OnCategoryPicked -> save(intent.value)
+            is AddTransactionIntent.OnCategoryPicked -> saveIn(intent.value)
+            AddTransactionIntent.OnNoCategoryPicked -> save(category = null)
             is AddTransactionIntent.OnSheetRequested -> updateState { opening(intent.sheet) }
         }
     }
@@ -142,8 +143,11 @@ class AddTransactionViewModel(
         readCatalog()
     }
 
-    private fun save(category: SelectableCategory) {
-        if (category.categoryType != currentState.transactionType.categoryType) return
+    private fun saveIn(category: SelectableCategory) {
+        if (category.categoryType == currentState.transactionType.categoryType) save(category)
+    }
+
+    private fun save(category: SelectableCategory?) {
         val hasAmount: Boolean = currentState.hasAmount
         val movementId: TransactionId = currentState.movementId ?: TransactionId(uniqueIdProvider.id)
         updateState {
@@ -151,6 +155,7 @@ class AddTransactionViewModel(
                 movementId = movementId,
                 attempt = if (hasAmount) SaveAttempt.Running else SaveAttempt.Refused(MissingField.Amount),
                 attemptCount = attemptCount + 1,
+                openSheet = null,
             )
         }
         if (hasAmount) write(movementId, category, occurredAt = chosenMoment())
@@ -161,7 +166,7 @@ class AddTransactionViewModel(
         return LocalDateTime(currentState.date ?: todayFlow.today(), timeOfDay)
     }
 
-    private fun write(movementId: TransactionId, category: SelectableCategory, occurredAt: LocalDateTime) {
+    private fun write(movementId: TransactionId, category: SelectableCategory?, occurredAt: LocalDateTime) {
         launchSafe(
             onError = {
                 updateState { unsaved(SaveAttempt.Failed) }
@@ -178,7 +183,7 @@ class AddTransactionViewModel(
                 val movement = SavedMovement(
                     month = YearMonth.of(occurredAt.date),
                     amount = written.amount,
-                    categoryName = category.name,
+                    categoryName = category?.name,
                     undoable = UndoableSave(movementId, written),
                 )
                 updateState { requestedType?.let(::emptiedOn) ?: copy(attempt = SaveAttempt.Done(movement)) }
@@ -232,7 +237,7 @@ private fun AddTransactionUiState.attemptWithoutAccount(): SaveAttempt =
     if (hasNoAccounts) SaveAttempt.Refused(MissingField.Account) else SaveAttempt.Failed
 
 private fun AddTransactionUiState.toInsert(
-    category: SelectableCategory,
+    category: SelectableCategory?,
     account: Account,
     occurredAt: LocalDateTime,
 ): TransactionInsert = TransactionInsert(
@@ -240,6 +245,6 @@ private fun AddTransactionUiState.toInsert(
     description = note,
     occurredAt = occurredAt,
     amount = typed.money,
-    categoryId = category.categoryId,
+    categoryId = category?.categoryId,
     accountId = account.accountId,
 )

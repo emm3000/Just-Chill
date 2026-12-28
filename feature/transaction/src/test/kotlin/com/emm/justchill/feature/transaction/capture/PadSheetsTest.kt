@@ -1,7 +1,10 @@
 package com.emm.justchill.feature.transaction.capture
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,6 +40,36 @@ class PadSheetsTest {
     @Test
     fun `back closes the sheet of the note and leaves the pad open`() {
         backClosesOnlyTheSheet(chip = "Agregar una nota", title = "Nota", titlesOfThePad = 1)
+    }
+
+    @Test
+    fun `back closes the sheet of the categories and leaves the pad open`() {
+        backClosesOnlyTheSheet(chip = "Más categorías", title = "¿En qué?")
+    }
+
+    @Test
+    fun `without an amount the sheet leaves to show what is missing`() {
+        openPad()
+        composeRule.onNodeWithContentDescription("Más categorías").performClick()
+
+        composeRule.onNodeWithText("Guardar sin categoría").performClick()
+
+        composeRule.onNodeWithText("Guardar sin categoría").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("¿Cuánto fue?").assertIsDisplayed()
+        assertEquals(emptyList(), exits)
+    }
+
+    @Test
+    fun `a category picked in the sheet saves`() {
+        openPad()
+        composeRule.onNodeWithContentDescription("5").performClick()
+        composeRule.onNodeWithContentDescription("Más categorías").performClick()
+
+        composeRule.onNode(hasContentDescription("Guardar S/\u00A05.00 en Transporte") and hasAnyAncestor(isDialog()))
+            .performClick()
+
+        composeRule.waitUntil { exits.isNotEmpty() }
+        assertEquals(listOf("save"), exits)
     }
 
     @Test

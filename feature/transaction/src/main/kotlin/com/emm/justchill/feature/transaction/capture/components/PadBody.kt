@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.atoms.Keypad
 import com.emm.justchill.core.ui.atoms.ShortestKeypadHeight
 import com.emm.justchill.core.ui.atoms.TypedAmountLine
@@ -114,18 +113,6 @@ private fun BoxWithConstraintsScope.padFit(state: AddTransactionUiState): PadFit
             )
         }
     }
-}
-
-private fun ChipTextRoom.gridOf(categories: List<SelectableCategory>, chipWidth: Int, drawingSize: Dp): ChipGridFit {
-    val names: List<String> = categories.map(SelectableCategory::name)
-    val hasDrawings: Boolean = names.all { name: String -> hasRoomForEveryWord(name, chipWidth, drawingSize) }
-    return ChipGridFit(
-        categories = categories,
-        rowHeight = (names + MORE_LABEL).maxOf { name: String ->
-            heightOf(name, chipWidth, drawingSize.takeIf { hasDrawings })
-        },
-        hasDrawings = hasDrawings,
-    )
 }
 
 @PreviewAtom

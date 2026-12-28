@@ -6,6 +6,6 @@ import com.emm.justchill.core.domain.shared.YearMonth
 data class SavedMovement(
     val month: YearMonth,
     val amount: Money,
-    val categoryName: String,
+    val categoryName: String?,
     val undoable: UndoableSave?,
 )
