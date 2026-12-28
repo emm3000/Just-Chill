@@ -72,11 +72,13 @@ fun AccountsScreen(
         }
 
         if (state.isLoaded || state.hasReadFailed) {
-            item { LoansSection(loans = state.loans, onClick = navigateToLoans) }
-        }
-
-        if (state.isLoaded && state.loans.isUnreadable) {
-            item { UnreadAccountsCallout(unread = "tus préstamos") }
+            item {
+                LoansSection(
+                    loans = state.loans,
+                    saysReadFailed = state.isLoaded && state.loans.isUnreadable,
+                    onClick = navigateToLoans,
+                )
+            }
         }
     }
 
