@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.feature.home.limit.limitPadEntries
 import com.emm.justchill.feature.home.search.searchEntries
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -35,4 +36,5 @@ fun EntryProviderScope<NavKey>.homeEntries(
         )
     }
     searchEntries(bindings = bindings, onOpenTransaction = onOpenTransaction)
+    limitPadEntries(bindings)
 }
