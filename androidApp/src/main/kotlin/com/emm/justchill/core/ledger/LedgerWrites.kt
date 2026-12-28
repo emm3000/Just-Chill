@@ -14,6 +14,7 @@ private val LEDGER_TABLES: Array<String> = arrayOf(
     "recurring_movements",
     "loans",
     "loan_payments",
+    "monthly_limits",
 )
 
 internal class LedgerWrites(driver: SqlDriver) {

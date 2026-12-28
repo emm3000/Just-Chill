@@ -83,12 +83,15 @@ where a board and this text differ, the text wins.
    - Its time is 10 seconds, longer when the phone's accessibility setting asks for
      more, and it runs while the app is in the background. It outlives a change of tab
      or of page, and signing out or deleting the Identity, which do not touch the
-     ledger. There is one at a time: the last thing done takes the place of the one
-     before.
+     ledger. There is one with Deshacer at a time: the last thing done takes the place
+     of the one before. A message with nothing to press never takes its place: it is
+     drawn above it, so Deshacer stays where it was.
    - With TalkBack on it has no time, because Android stretches the 10 seconds only
      for someone who changed that setting. It is read without taking the focus, and it
      ends with Deshacer, with its own action "Descartar", or as in the table.
-   - A Deshacer that fails changes nothing: the notice says so and keeps the button.
+   - A Deshacer that fails changes nothing: the notice says so, keeps the button and has
+     its whole time again. When the notice has already ended, a message with nothing to
+     press says it.
    - An edit, a split and the limit have no Deshacer. Each has a button of its own and
      can be put back by hand, and the split says how.
 
