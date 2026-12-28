@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
+private const val AFTER_ANY_MOVEMENT: String = "9999-12-31"
+
 class HomeViewModel(private val transactionRepository: TransactionRepository, private val todayFlow: TodayFlow) :
     MviViewModel<HomeUiState, HomeIntent, Nothing>(HomeUiState(openedOn = todayFlow.today())) {
 
@@ -27,27 +29,27 @@ class HomeViewModel(private val transactionRepository: TransactionRepository, pr
     }
 
     private fun readAnswer(): Job {
-        updateState { copy(openedOn = todayFlow.today(), isRetrying = hasReadFailed) }
+        updateState { copy(openedOn = todayFlow.today(), failure = failure?.copy(isRetrying = true)) }
         return todayFlow()
             .flatMapLatest(::answersOn)
             .onEach { answer: MonthAnswer ->
-                updateState { copy(answer = answer, hasReadFailed = false, isRetrying = false) }
+                updateState { copy(answer = answer, failure = null) }
             }
             .launchSafeIn(
                 onError = { _: DomainException ->
-                    updateState { copy(hasReadFailed = true, isRetrying = false) }
+                    updateState { copy(failure = ReadFailure()) }
                     null
                 },
             )
     }
 
     private fun answersOn(today: LocalDate): Flow<MonthAnswer> {
-        val month: YearMonth = YearMonth.of(today)
+        val monthBefore: YearMonth = YearMonth.of(today).previous()
         return combine(
-            transactionRepository.allInRange(month.previous().startInclusiveDay(), month.endExclusiveDay()),
+            transactionRepository.allInRange(monthBefore.startInclusiveDay(), AFTER_ANY_MOVEMENT),
             transactionRepository.observeTotals(),
-        ) { transactions: List<Transaction>, totals: TransactionTotals ->
-            buildMonthAnswer(today = today, transactions = transactions, ledgerSize = totals.movementCount)
+        ) { sinceMonthBefore: List<Transaction>, totals: TransactionTotals ->
+            buildMonthAnswer(today = today, sinceMonthBefore = sinceMonthBefore, ledgerSize = totals.movementCount)
         }
     }
 }

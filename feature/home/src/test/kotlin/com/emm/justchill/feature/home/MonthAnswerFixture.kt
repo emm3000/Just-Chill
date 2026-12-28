@@ -33,4 +33,4 @@ internal fun firstMovementAnswer(today: LocalDate = december(27)): MonthAnswer =
     answerOn(today, spend(today, 1_200L), ledgerSize = 1L)
 
 internal fun answerWithNothingToCompare(): MonthAnswer =
-    answerOn(december(27), spend(december(3), 5_000L), spend(december(27), 1_200L))
+    answerOn(december(27), spend(december(3), 5_000L), spend(december(27), 1_200L), ledgerSize = 2L)

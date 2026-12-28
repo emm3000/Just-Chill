@@ -16,7 +16,7 @@ internal fun monthLineShape(answer: MonthAnswer, frame: ChartFrame): MonthLineSh
     val thisMonth: List<Float> = answer.runningSpend.fromZero()
     val scale = ChartScale(days = answer.month.dates().size, peak = answer.peak(), frame = frame)
     val dot: ChartPoint = scale.pointOf(day = thisMonth.lastIndex.toFloat(), amount = thisMonth.last())
-    if (answer.reference is LineReference.FirstDayOfLedger) {
+    if (answer.reference == LineReference.FirstDayOfLedger) {
         return MonthLineShape(line = emptyList(), ground = emptyList(), monthBefore = emptyList(), today = dot)
     }
 
@@ -32,13 +32,13 @@ internal fun monthLineShape(answer: MonthAnswer, frame: ChartFrame): MonthLineSh
 
 private fun MonthAnswer.peak(): Float = when (reference) {
     is LineReference.MonthBefore -> maxOf(spendUntilToday.cents, reference.runningSpend.last().cents).toFloat()
-    is LineReference.FirstDayOfLedger -> spendUntilToday.cents * FIRST_MOVEMENT_HEADROOM
+    LineReference.FirstDayOfLedger -> spendUntilToday.cents * FIRST_MOVEMENT_HEADROOM
     LineReference.NothingToCompare -> spendUntilToday.cents.toFloat()
 }
 
 private fun MonthAnswer.monthBeforeFromZero(): List<Float> = when (reference) {
-    is LineReference.MonthBefore -> reference.runningSpend.fromZero()
-    is LineReference.FirstDayOfLedger, LineReference.NothingToCompare -> emptyList()
+    is LineReference.MonthBefore -> if (reference.hasLine) reference.runningSpend.fromZero() else emptyList()
+    LineReference.FirstDayOfLedger, LineReference.NothingToCompare -> emptyList()
 }
 
 private fun List<Money>.fromZero(): List<Float> = listOf(0f) + map { total: Money -> total.cents.toFloat() }

@@ -142,6 +142,17 @@ class MonthLineShapeTest {
     }
 
     @Test
+    fun `a month before that spent nothing in the days drawn has no line`() {
+        val answer: MonthAnswer = answerOn(
+            LocalDate(2027, Month.FEBRUARY, 27),
+            spend(LocalDate(2027, Month.JANUARY, 31), 9_000L),
+            spend(LocalDate(2027, Month.FEBRUARY, 3), 1_000L),
+        )
+
+        assertEquals(emptyList(), shapeOf(answer).monthBefore)
+    }
+
+    @Test
     fun `the first movement ever is a dot alone`() {
         val shape: MonthLineShape = shapeOf(firstMovementAnswer())
 

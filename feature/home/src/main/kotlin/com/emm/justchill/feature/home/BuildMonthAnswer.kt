@@ -1,16 +1,15 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.report.MonthByDay
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.DatedAmount
 import kotlinx.datetime.LocalDate
 
-internal fun buildMonthAnswer(today: LocalDate, transactions: List<DatedAmount>, ledgerSize: Long): MonthAnswer {
-    val month = MonthByDay(YearMonth.of(today), transactions)
-    val monthBefore = MonthByDay(month.month.previous(), transactions)
-    val firstDay: LocalDate? = transactions.onlyDate().takeIf { transactions.size.toLong() == ledgerSize }
-    val monthUntilToday: ClosedRange<LocalDate> = month.month.dates().first()..today
+internal fun buildMonthAnswer(today: LocalDate, sinceMonthBefore: List<DatedAmount>, ledgerSize: Long): MonthAnswer {
+    val month = MonthByDay(YearMonth.of(today), sinceMonthBefore)
+    val monthBefore = MonthByDay(month.month.previous(), sinceMonthBefore)
+    val hasOlderMovements: Boolean = ledgerSize > sinceMonthBefore.size
+    val dates: List<LocalDate> = sinceMonthBefore.map { movement: DatedAmount -> movement.occurredAt.date }
 
     return MonthAnswer(
         today = today,
@@ -19,19 +18,20 @@ internal fun buildMonthAnswer(today: LocalDate, transactions: List<DatedAmount>,
         net = month.net,
         runningSpend = month.runningSpendUntil(today),
         reference = when {
-            monthBefore.spend != Money.Zero -> monthBefore.asReferenceOf(month, today)
+            hasOlderMovements || dates.reachBackTo(today.sameDayIn(monthBefore.month)) ->
+                monthBefore.asReferenceOf(month, today)
 
-            firstDay != null && firstDay in monthUntilToday -> LineReference.FirstDayOfLedger(
-                firstDay,
-            )
+            dates.isNotEmpty() && dates.all(today::equals) -> LineReference.FirstDayOfLedger
 
             else -> LineReference.NothingToCompare
         },
     )
 }
 
-private fun List<DatedAmount>.onlyDate(): LocalDate? =
-    map { transaction: DatedAmount -> transaction.occurredAt.date }.distinct().singleOrNull()
+private fun List<LocalDate>.reachBackTo(date: LocalDate): Boolean = any { day: LocalDate -> day <= date }
+
+private fun LocalDate.sameDayIn(month: YearMonth): LocalDate =
+    month.dates().let { dates: List<LocalDate> -> dates.getOrElse(day - 1) { dates.last() } }
 
 private fun MonthByDay.asReferenceOf(month: MonthByDay, today: LocalDate): LineReference.MonthBefore =
     LineReference.MonthBefore(

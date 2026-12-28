@@ -25,7 +25,7 @@ class MonthAnswerCopyTest {
     fun `the same as the month before says that it is the same`() {
         val answer: MonthAnswer = answerOn(december(27), spend(november(1), 1_000L), spend(december(27), 1_000L))
 
-        assertEquals("Igual que hace un mes", answer.supportSentence())
+        assertEquals("Lo mismo que hace un mes", answer.supportSentence())
     }
 
     @Test
@@ -64,7 +64,12 @@ class MonthAnswerCopyTest {
 
     @Test
     fun `the line is read with what it draws when a movement is dated after today`() {
-        val answer: MonthAnswer = answerOn(december(27), spend(december(27), 1_000L), spend(december(28), 500L))
+        val answer: MonthAnswer = answerOn(
+            december(27),
+            spend(december(27), 1_000L),
+            spend(december(28), 500L),
+            ledgerSize = 2L,
+        )
 
         assertEquals("Llevas S/${NBSP}10.00 gastados al 27 de diciembre", answer.spokenLine())
     }
@@ -74,5 +79,12 @@ class MonthAnswerCopyTest {
         val answer: MonthAnswer = answerOn(LocalDate(2027, Month.JANUARY, 1), spend(december(1), 2_400L))
 
         assertEquals("S/${NBSP}24.00 menos que hace un mes", answer.supportSentence())
+    }
+
+    @Test
+    fun `a line that spent the same as the month before is read with it`() {
+        val answer: MonthAnswer = answerOn(december(27), spend(november(1), 1_000L), spend(december(27), 1_000L))
+
+        assertEquals("Llevas S/\u00A010.00 gastados al 27 de diciembre, lo mismo que hace un mes", answer.spokenLine())
     }
 }

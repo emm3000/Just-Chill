@@ -38,7 +38,7 @@ private fun HomeLightPreview() {
 @Preview
 @Composable
 private fun HomeFailedPreview() {
-    HomePreview(isDark = true, state = HomeUiState(openedOn = previewDay, hasReadFailed = true))
+    HomePreview(isDark = true, state = HomeUiState(openedOn = previewDay, failure = ReadFailure()))
 }
 
 @Composable

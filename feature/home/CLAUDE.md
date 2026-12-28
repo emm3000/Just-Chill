@@ -9,8 +9,9 @@ One package, `com.emm.justchill.feature.home`. The Compose-free half sits at its
 ## The answer
 
 - The figure is `MonthByDay.spend` and the line is `runningSpendUntil(today)`, so a movement dated after today is in the first and not in the second. TalkBack's sentence names the line's amount and its day.
-- `LineReference` holds the one reference the line has. A month before with nothing spent is not compared and draws no line, whether it is missing, empty or holds only income.
-- The first movement ever is a dot. It stays one while every movement of the ledger falls on one day of this month: until there is a second day, a line would only say zero. The ledger's size comes from `observeTotals()`.
+- `LineReference` holds the one reference the line has. The month before is compared only when the ledger already existed a month ago: its first movement, spend or income, is dated on or before the same day of that month, or its last day when it is shorter. Resumen follows the same rule. A month before with nothing spent in the days drawn is still compared, and neither its line nor its name is drawn.
+- On the first day of the ledger the line is a dot: the state holds while every movement is dated today, and from the next day on there is a line. The read has no end date, so a ledger with more movements than the read holds one older than the month before; its size comes from `observeTotals()`.
+- The pair of amounts appears in a month where something came in. Without income, "Diferencia" would be the figure again with a minus.
 - A longer month before is drawn up to the day this month has, the same days `spendDifferenceUntil` counts.
 - Today comes from `TodayFlow` inside the read, so at midnight the month, the line and the comparison change together.
 - A failed read over a month on screen keeps it, under `OutdatedRowsNotice`. Reintentar and coming back to the page read again. While they do, the failure stays on the page with its button busy.

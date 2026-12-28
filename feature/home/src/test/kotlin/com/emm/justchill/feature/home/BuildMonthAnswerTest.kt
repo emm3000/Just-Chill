@@ -73,15 +73,36 @@ class BuildMonthAnswerTest {
     }
 
     @Test
-    fun `a month before with nothing spent is not compared`() {
-        val answer: MonthAnswer = answerOf(income(november(15), 320_000L), spend(december(27), 100L))
+    fun `a month before with nothing spent is compared when the ledger is older`() {
+        val answer: MonthAnswer = answerOf(spend(december(27), 100L))
+
+        assertEquals(Money(100L), assertIs<LineReference.MonthBefore>(answer.reference).difference)
+    }
+
+    @Test
+    fun `a ledger begun on the same day of the month before is compared`() {
+        val answer: MonthAnswer = answerOf(spend(november(27), 1_200L), ledgerSize = 1L)
+
+        assertIs<LineReference.MonthBefore>(answer.reference)
+    }
+
+    @Test
+    fun `a ledger begun after the same day of the month before is not compared`() {
+        val answer: MonthAnswer = answerOf(spend(november(28), 1_200L), spend(december(27), 100L), ledgerSize = 2L)
 
         assertEquals(LineReference.NothingToCompare, answer.reference)
     }
 
     @Test
-    fun `one cent spent in the month before is compared`() {
-        val answer: MonthAnswer = answerOf(spend(november(30), 1L), spend(december(27), 100L))
+    fun `a ledger begun with an income is compared from its day`() {
+        val answer: MonthAnswer = answerOf(income(november(27), 320_000L), spend(december(27), 100L), ledgerSize = 2L)
+
+        assertIs<LineReference.MonthBefore>(answer.reference)
+    }
+
+    @Test
+    fun `a ledger begun on the last day of a shorter month before is compared`() {
+        val answer: MonthAnswer = answerOf(spend(november(30), 1_200L), ledgerSize = 1L, today = december(31))
 
         assertIs<LineReference.MonthBefore>(answer.reference)
     }
@@ -90,7 +111,7 @@ class BuildMonthAnswerTest {
     fun `the first movement ever starts the line`() {
         val answer: MonthAnswer = answerOf(spend(december(27), 1_200L), ledgerSize = 1L)
 
-        assertEquals(LineReference.FirstDayOfLedger(december(27)), answer.reference)
+        assertEquals(LineReference.FirstDayOfLedger, answer.reference)
     }
 
     @Test
@@ -98,7 +119,14 @@ class BuildMonthAnswerTest {
         val answer: MonthAnswer =
             answerOf(spend(december(27), 1_200L), spend(december(27), 300L), ledgerSize = 2L)
 
-        assertEquals(LineReference.FirstDayOfLedger(december(27)), answer.reference)
+        assertEquals(LineReference.FirstDayOfLedger, answer.reference)
+    }
+
+    @Test
+    fun `the day after the first movement there is a line`() {
+        val answer: MonthAnswer = answerOf(spend(december(26), 1_200L), ledgerSize = 1L)
+
+        assertEquals(LineReference.NothingToCompare, answer.reference)
     }
 
     @Test
@@ -112,13 +140,6 @@ class BuildMonthAnswerTest {
     @Test
     fun `the first movement of a month is not the first ever when the ledger holds an older one`() {
         val answer: MonthAnswer = answerOf(spend(december(27), 1_200L), ledgerSize = 2L)
-
-        assertEquals(LineReference.NothingToCompare, answer.reference)
-    }
-
-    @Test
-    fun `a ledger that has only the month before is compared with it`() {
-        val answer: MonthAnswer = answerOf(spend(november(27), 1_200L), ledgerSize = 1L)
 
         assertIs<LineReference.MonthBefore>(answer.reference)
     }

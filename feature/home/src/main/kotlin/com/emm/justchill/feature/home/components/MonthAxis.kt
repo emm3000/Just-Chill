@@ -33,7 +33,9 @@ internal fun MonthAxis(month: YearMonth, reference: LineReference, modifier: Mod
         modifier = modifier.fillMaxWidth().padding(horizontal = LocalEmmSpacing.current.s5),
     ) {
         AxisText(text = SpanishDateFormat.dayShortMonth(dates.first()))
-        if (reference is LineReference.MonthBefore) MonthBeforeKey(name = reference.month.monthLabel())
+        if (reference is LineReference.MonthBefore && reference.hasLine) {
+            MonthBeforeKey(name = reference.month.monthLabel())
+        }
         AxisText(text = SpanishDateFormat.dayShortMonth(dates.last()))
     }
 }

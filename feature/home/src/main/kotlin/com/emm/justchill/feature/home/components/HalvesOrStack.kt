@@ -13,21 +13,21 @@ internal fun HalvesOrStack(columnGap: Dp, rowGap: Dp, modifier: Modifier = Modif
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val width: Int = constraints.maxWidth
         val half: Int = (width - columnGap.roundToPx()) / 2
-        val doHalvesFit: Boolean =
+        val canShareRow: Boolean =
             measurables.all { item: Measurable -> item.maxIntrinsicWidth(Constraints.Infinity) <= half }
-        val itemWidth: Int = if (doHalvesFit) half else width
+        val itemWidth: Int = if (canShareRow) half else width
         val items: List<Placeable> = measurables.map { item: Measurable ->
             item.measure(Constraints(minWidth = itemWidth, maxWidth = itemWidth))
         }
         val height: Int =
-            if (doHalvesFit) items.maxOf(Placeable::height) else items.stackedHeight(rowGap.roundToPx())
+            if (canShareRow) items.maxOf(Placeable::height) else items.stackedHeight(rowGap.roundToPx())
 
         layout(width, height) {
-            var x = 0
-            var y = 0
+            var x: Int = 0
+            var y: Int = 0
             items.forEach { item: Placeable ->
                 item.placeRelative(x, y)
-                if (doHalvesFit) x = width - half else y += item.height + rowGap.roundToPx()
+                if (canShareRow) x = width - half else y += item.height + rowGap.roundToPx()
             }
         }
     }
