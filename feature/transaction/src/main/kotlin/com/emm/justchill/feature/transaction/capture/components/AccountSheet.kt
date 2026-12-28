@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.SheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -18,7 +16,6 @@ import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.ListRow
 import com.emm.justchill.core.ui.atoms.RowEnd
 import com.emm.justchill.core.ui.atoms.SectionTitle
-import com.emm.justchill.core.ui.atoms.rememberExpandedSheetState
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -28,8 +25,6 @@ import com.emm.justchill.feature.transaction.capture.AccountAddProgress
 import com.emm.justchill.feature.transaction.capture.AddTransactionIntent
 import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 private const val ADD_FAILED: String = "No se agregó. Prueba otra vez"
 
@@ -40,11 +35,10 @@ internal fun AccountSheet(
     onAddNewAccount: () -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val sheetState: SheetState = rememberExpandedSheetState()
-    val scope: CoroutineScope = rememberCoroutineScope()
+    val exit: SheetExit = rememberSheetExit()
     val onDismiss: () -> Unit = { onIntent(AddTransactionIntent.OnSheetDismissed) }
 
-    EmmSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    EmmSheet(onDismissRequest = onDismiss, sheetState = exit.sheetState) {
         SheetTitle(text = state.transactionType.accountQuestion())
         Column(
             modifier = Modifier
@@ -56,8 +50,10 @@ internal fun AccountSheet(
                 accounts = state.accounts,
                 selected = state.accountSelected,
                 onPick = { account: Account ->
-                    onIntent(AddTransactionIntent.OnAccountSelected(account))
-                    onDismiss()
+                    exit.unlessLeaving {
+                        onIntent(AddTransactionIntent.OnAccountSelected(account))
+                        onDismiss()
+                    }
                 },
             )
             SectionTitle(title = "Agregar con un toque")
@@ -65,13 +61,10 @@ internal fun AccountSheet(
                 suggestions = state.accountSuggestions,
                 failure = ADD_FAILED.takeIf { state.accountAdd.progress == AccountAddProgress.Failed },
                 failureCount = state.accountAdd.failureCount,
-                onAdd = { suggestion -> onIntent(AddTransactionIntent.OnAccountSuggested(suggestion)) },
-                onOther = {
-                    scope.launch {
-                        sheetState.hide()
-                        onAddNewAccount()
-                    }
+                onAdd = { suggestion ->
+                    exit.unlessLeaving { onIntent(AddTransactionIntent.OnAccountSuggested(suggestion)) }
                 },
+                onOther = { exit.leaveTo(onAddNewAccount) },
                 modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s1),
             )
         }
@@ -80,7 +73,7 @@ internal fun AccountSheet(
 
 private fun TransactionType.accountQuestion(): String = when (this) {
     TransactionType.Spend -> "¿Con qué pagaste?"
-    TransactionType.Income -> "¿Con qué te pagaron?"
+    TransactionType.Income -> "¿Dónde entró?"
 }
 
 @Composable

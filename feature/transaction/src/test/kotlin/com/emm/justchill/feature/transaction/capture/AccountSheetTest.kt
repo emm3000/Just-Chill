@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -118,11 +120,36 @@ class AccountSheetTest {
     }
 
     @Test
-    fun `an income asks what it was paid with`() {
+    fun `a double tap on another account opens its page once`() {
+        show()
+
+        composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performTouchInput { doubleClick() }
+        composeRule.waitForIdle()
+
+        assertEquals(1, newAccountsAsked)
+    }
+
+    @Test
+    fun `an account pressed while the sheet leaves is not picked`() {
+        show()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onNodeWithText("BCP").performClick()
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+
+        assertEquals(emptyList(), intents)
+        assertEquals(1, newAccountsAsked)
+    }
+
+    @Test
+    fun `an income asks where it came in`() {
         state = state.copy(transactionType = TransactionType.Income)
         show()
 
-        composeRule.onNodeWithText("¿Con qué te pagaron?").assertIsDisplayed()
+        composeRule.onNodeWithText("¿Dónde entró?").assertIsDisplayed()
     }
 
     @Test
