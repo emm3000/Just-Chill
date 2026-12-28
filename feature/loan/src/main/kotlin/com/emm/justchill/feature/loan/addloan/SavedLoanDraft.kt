@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.addloan
 
+import com.emm.justchill.feature.loan.TypedInterest
 import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.LoanId

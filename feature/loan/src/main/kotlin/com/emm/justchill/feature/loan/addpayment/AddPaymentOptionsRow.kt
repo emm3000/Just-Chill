@@ -8,6 +8,7 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.PadOption
 import com.emm.justchill.feature.loan.PadOptionsRow
 import com.emm.justchill.feature.loan.dayOption
+import com.emm.justchill.feature.loan.icon
 import com.emm.justchill.feature.loan.label
 import com.emm.justchill.feature.loan.noteOption
 

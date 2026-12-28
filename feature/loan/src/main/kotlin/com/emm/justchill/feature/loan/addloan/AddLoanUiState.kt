@@ -8,6 +8,9 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.format.relativeDayLabel
 import com.emm.justchill.core.presentation.mvi.UiState
+import com.emm.justchill.feature.loan.TypedInterest
+import com.emm.justchill.feature.loan.personchooser.namedLike
+import com.emm.justchill.feature.loan.personchooser.namesWithTheirsFirst
 import kotlinx.datetime.LocalDate
 
 data class AddLoanUiState(
@@ -39,13 +42,11 @@ data class AddLoanUiState(
     val people: List<String>
         get() {
             val balances: List<DirectedPersonBalance> = (knownPeople as? KnownPeople.Loaded)?.balances.orEmpty()
-            val sameDirectionFirst: List<String> =
-                balances.sortedBy { it.direction != direction }.map(DirectedPersonBalance::personName)
-            return (listOfNotNull(takenBack?.personName) + sameDirectionFirst).distinctBy(::personKey)
+            val known: List<String> = balances.namesWithTheirsFirst(direction)
+            return (listOfNotNull(takenBack?.personName) + known).distinctBy(::personKey)
         }
 
-    val peopleNamedLikeTheOther: List<String>
-        get() = people.filter { name: String -> personKey(otherPersonName) in personKey(name) }
+    val peopleNamedLikeTheOther: List<String> get() = people.namedLike(otherPersonName)
 
     val prompt: AddLoanPrompt
         get() = when {

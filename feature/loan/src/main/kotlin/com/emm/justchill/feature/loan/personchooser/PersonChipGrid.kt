@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.addloan
+package com.emm.justchill.feature.loan.personchooser
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.atoms.ChipTone
 import com.emm.justchill.core.ui.atoms.EmmChip
@@ -24,6 +25,7 @@ import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.feature.loan.saveWords
 import com.emm.justchill.feature.loan.scrollThumb
 
 private val PreviewAmount: Money = Money(5_000L)
@@ -32,8 +34,7 @@ private val PreviewAmount: Money = Money(5_000L)
 internal fun PersonChipGrid(
     fit: PersonGridFit,
     rowGap: Dp,
-    direction: LoanDirection,
-    amount: Money,
+    press: PersonChipPress,
     onPick: (String) -> Unit,
     onOther: () -> Unit,
     modifier: Modifier = Modifier,
@@ -55,7 +56,7 @@ internal fun PersonChipGrid(
                     } else {
                         PersonChip(
                             name = name,
-                            spokenSave = if (amount == Money.Zero) null else direction.saveWords(amount, name),
+                            press = press,
                             hasInitial = fit.hasInitials,
                             onClick = { onPick(name) },
                             modifier = cell,
@@ -71,7 +72,7 @@ internal fun PersonChipGrid(
 @Composable
 private fun PersonChip(
     name: String,
-    spokenSave: String?,
+    press: PersonChipPress,
     hasInitial: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -80,10 +81,19 @@ private fun PersonChip(
         label = name,
         onClick = onClick,
         modifier = modifier,
-        tone = if (spokenSave == null) ChipTone.Muted else ChipTone.Filled,
-        spokenLabel = spokenSave,
+        tone = if (press.hasNoAmount) ChipTone.Muted else ChipTone.Filled,
+        isSelected = (press as? PersonChipPress.Choose)?.let { personKey(it.chosen) == personKey(name) },
+        spokenLabel = press.spokenLabel(name),
         leading = if (hasInitial) ({ PersonInitial(name) }) else null,
     )
+}
+
+private val PersonChipPress.hasNoAmount: Boolean
+    get() = this is PersonChipPress.Save && amount == Money.Zero
+
+private fun PersonChipPress.spokenLabel(name: String): String? = when (this) {
+    is PersonChipPress.Choose -> null
+    is PersonChipPress.Save -> if (hasNoAmount) null else direction.saveWords(amount, name)
 }
 
 @Composable
@@ -111,8 +121,7 @@ private fun PersonChipGridPreview() {
         PersonChipGrid(
             fit = PersonGridFit(listOf("Ana Torres", "Luis", "Juan", "Rosa"), rowHeight = 0, hasInitials = true),
             rowGap = LocalEmmSpacing.current.s2,
-            direction = LoanDirection.Lent,
-            amount = PreviewAmount,
+            press = PersonChipPress.Save(LoanDirection.Lent, PreviewAmount),
             onPick = {},
             onOther = {},
         )

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.addloan
+package com.emm.justchill.feature.loan
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

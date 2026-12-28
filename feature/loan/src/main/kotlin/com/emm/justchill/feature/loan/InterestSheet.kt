@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.addloan
+package com.emm.justchill.feature.loan
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions

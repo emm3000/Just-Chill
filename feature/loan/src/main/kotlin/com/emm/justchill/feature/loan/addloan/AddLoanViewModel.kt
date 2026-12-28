@@ -1,11 +1,11 @@
 package com.emm.justchill.feature.loan.addloan
 
+import com.emm.justchill.feature.loan.typedInterestOf
 import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
-import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
@@ -19,6 +19,7 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackLoan
+import com.emm.justchill.feature.loan.personchooser.spellingOf
 import com.emm.justchill.feature.loan.addloan.AddLoanIntent.IgnoredWhileSaving
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -94,10 +95,8 @@ class AddLoanViewModel(
     }
 
     private fun saveWithTheOtherPerson() {
-        val typedName: String = currentState.otherPersonName.trim()
-        if (typedName.isEmpty()) return
-        val knownName: String? = currentState.people.find { name: String -> personKey(name) == personKey(typedName) }
-        save(knownName ?: typedName)
+        if (currentState.otherPersonName.isBlank()) return
+        save(currentState.people.spellingOf(currentState.otherPersonName))
     }
 
     private fun save(personName: String) {

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.addpayment
+package com.emm.justchill.feature.loan
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -15,7 +15,6 @@ import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.loan.label
 
 @Composable
 internal fun PaymentMethodSheet(
