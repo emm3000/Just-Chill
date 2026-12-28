@@ -51,7 +51,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     splitSpendEntries(bindings)
     transactionEntries(
         bindings = bindings,
-        onAddNewAccount = { nav -> nav.push(AddAccountRoute) },
+        onAddNewAccount = { nav -> nav.pushToTopKeepingCaptures(AddAccountRoute) },
         onAddNewCategory = { nav, request -> nav.push(request.toRoute()) },
     )
     reportEntries(

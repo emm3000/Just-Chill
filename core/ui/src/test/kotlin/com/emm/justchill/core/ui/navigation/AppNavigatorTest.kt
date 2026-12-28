@@ -251,8 +251,9 @@ class AppNavigatorTest {
         navigator.push(typedForm)
         navigator.push(PickerRoute())
 
-        navigator.pushToTopKeepingCaptures(DeepRoute)
+        val hasMoved: Boolean = navigator.pushToTopKeepingCaptures(DeepRoute)
 
+        assertTrue(hasMoved)
         assertEquals(listOf<NavKey>(root, typedForm, DeepRoute), backStack.toList())
     }
 
@@ -295,8 +296,9 @@ class AppNavigatorTest {
         navigator.push(CaptureFormRoute())
         ready = false
 
-        navigator.pushToTopKeepingCaptures(DeepRoute)
+        val hasMoved: Boolean = navigator.pushToTopKeepingCaptures(DeepRoute)
 
+        assertFalse(hasMoved)
         assertEquals(listOf<NavKey>(root, DeepRoute, CaptureFormRoute()), backStack.toList())
     }
 
