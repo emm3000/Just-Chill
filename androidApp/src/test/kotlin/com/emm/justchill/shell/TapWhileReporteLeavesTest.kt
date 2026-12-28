@@ -5,7 +5,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -29,7 +28,7 @@ class TapWhileReporteLeavesTest {
 
     private val phone: PausableHost = PausableHost()
     private val categoryRow: SemanticsMatcher = hasClickAction() and isRowOf("Sin categoría")
-    private val movementRow: SemanticsMatcher = hasClickAction() and isRowOf("Menú") and !hasSetTextAction()
+    private val movementRow: SemanticsMatcher = hasClickAction() and isRowOf("Menú") and !hasText("Nota")
     private val shareButton: SemanticsMatcher = hasContentDescription("Compartir el resumen")
 
     @Before
