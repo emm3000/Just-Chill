@@ -16,6 +16,7 @@ import com.emm.justchill.feature.auth.AuthRoute
 import com.emm.justchill.feature.auth.authRoutes
 import com.emm.justchill.feature.category.CategoriesListRoute
 import com.emm.justchill.feature.category.CategoryRoute
+import com.emm.justchill.feature.category.EditCategoryRoute
 import com.emm.justchill.feature.category.categoryRoutes
 import com.emm.justchill.feature.loan.AddEditLoanRoute
 import com.emm.justchill.feature.loan.LoanDetailRoute
@@ -158,6 +159,7 @@ class RouteSerializationTest {
             initialName = "Sueldo",
             propagateToTransaction = true,
         ),
+        EditCategoryRoute(categoryId = "cat-1"),
         ReportRoute,
         CategoryReportRoute(categoryId = "cat-1", categoryName = "Comida", year = 2026, monthNumber = 12),
         LoansRoute,

@@ -15,7 +15,11 @@ data class CategoryRoute(
     val propagateToTransaction: Boolean = false,
 ) : AppRoute
 
+@Serializable
+data class EditCategoryRoute(val categoryId: String) : AppRoute
+
 val categoryRoutes: List<KClass<out AppRoute>> = listOf(
     CategoriesListRoute::class,
     CategoryRoute::class,
+    EditCategoryRoute::class,
 )
