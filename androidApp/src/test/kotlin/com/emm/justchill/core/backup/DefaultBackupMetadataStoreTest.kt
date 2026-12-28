@@ -2,6 +2,7 @@ package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.russhwolf.settings.MapSettings
 import org.junit.Before
 import org.junit.Test
@@ -20,43 +21,52 @@ class DefaultBackupMetadataStoreTest {
     }
 
     @Test
-    fun `never backed up returns null`() {
-        assertNull(store.lastSuccessfulBackupAt("user-a"))
+    fun `a mark of a restored snapshot keeps its two moments apart`() {
+        val mark = BackupMark(snapshotTakenAt = 100L, recordedAt = 200L, holdsWholeLedger = false)
+
+        store.setMark("user-a", mark)
+
+        assertEquals(mark, store.mark("user-a"))
     }
 
     @Test
-    fun `setLastSuccessfulBackupAt then lastSuccessfulBackupAt round-trips the same value`() {
+    fun `never backed up returns null`() {
+        assertNull(store.mark("user-a"))
+    }
+
+    @Test
+    fun `a mark round-trips`() {
         val userId = "user-a"
 
-        store.setLastSuccessfulBackupAt(userId, 1_755_000_000_000L)
+        store.setMark(userId, BackupMark.uploadedAt(1_755_000_000_000L))
 
-        assertEquals(1_755_000_000_000L, store.lastSuccessfulBackupAt(userId))
+        assertEquals(BackupMark.uploadedAt(1_755_000_000_000L), store.mark(userId))
     }
 
     @Test
     fun `each user's watermark is isolated from every other user's`() {
-        store.setLastSuccessfulBackupAt("user-a", 1_755_000_000_000L)
-        store.setLastSuccessfulBackupAt("user-b", 1_800_000_000_000L)
+        store.setMark("user-a", BackupMark.uploadedAt(1_755_000_000_000L))
+        store.setMark("user-b", BackupMark.uploadedAt(1_800_000_000_000L))
 
-        assertEquals(1_755_000_000_000L, store.lastSuccessfulBackupAt("user-a"))
-        assertEquals(1_800_000_000_000L, store.lastSuccessfulBackupAt("user-b"))
+        assertEquals(BackupMark.uploadedAt(1_755_000_000_000L), store.mark("user-a"))
+        assertEquals(BackupMark.uploadedAt(1_800_000_000_000L), store.mark("user-b"))
     }
 
     @Test
     fun `clear removes only the cleared user's watermark`() {
-        store.setLastSuccessfulBackupAt("user-a", 1_755_000_000_000L)
-        store.setLastSuccessfulBackupAt("user-b", 1_800_000_000_000L)
+        store.setMark("user-a", BackupMark.uploadedAt(1_755_000_000_000L))
+        store.setMark("user-b", BackupMark.uploadedAt(1_800_000_000_000L))
 
         store.clear("user-a")
 
-        assertNull(store.lastSuccessfulBackupAt("user-a"))
-        assertEquals(1_800_000_000_000L, store.lastSuccessfulBackupAt("user-b"))
+        assertNull(store.mark("user-a"))
+        assertEquals(BackupMark.uploadedAt(1_800_000_000_000L), store.mark("user-b"))
     }
 
     @Test
     fun `clear leaves keys this store does not own alone`() {
         settings.putLong("last_synced_at_user-a", 300L)
-        store.setLastSuccessfulBackupAt("user-a", 100L)
+        store.setMark("user-a", BackupMark.uploadedAt(100L))
 
         store.clear("user-a")
 
@@ -146,7 +156,7 @@ class DefaultBackupMetadataStoreTest {
     @Test
     fun `the streak survives a fresh store built over the same settings`() {
         DefaultBackupMetadataStore(settings).apply {
-            setLastSuccessfulBackupAt("user-a", 1_755_000_000_000L)
+            setMark("user-a", BackupMark.uploadedAt(1_755_000_000_000L))
             recordFailure("user-a", BackupFailureReason.Unauthorized)
             recordFailure("user-a", BackupFailureReason.Network)
         }
@@ -154,18 +164,18 @@ class DefaultBackupMetadataStoreTest {
         val afterRestart = DefaultBackupMetadataStore(settings)
 
         assertEquals(BackupFailureState(2, BackupFailureReason.Network), afterRestart.failureState("user-a"))
-        assertEquals(1_755_000_000_000L, afterRestart.lastSuccessfulBackupAt("user-a"))
+        assertEquals(BackupMark.uploadedAt(1_755_000_000_000L), afterRestart.mark("user-a"))
     }
 
     @Test
     fun `clear removes the streak as well as the watermark, and only for that user`() {
-        store.setLastSuccessfulBackupAt("user-a", 1_755_000_000_000L)
+        store.setMark("user-a", BackupMark.uploadedAt(1_755_000_000_000L))
         store.recordFailure("user-a", BackupFailureReason.Serialization)
         store.recordFailure("user-b", BackupFailureReason.Network)
 
         store.clear("user-a")
 
-        assertNull(store.lastSuccessfulBackupAt("user-a"))
+        assertNull(store.mark("user-a"))
         assertEquals(BackupFailureState.None, store.failureState("user-a"))
         assertEquals(BackupFailureState(1, BackupFailureReason.Network), store.failureState("user-b"))
     }
@@ -202,23 +212,23 @@ class DefaultBackupMetadataStoreTest {
 
     @Test
     fun `the disclosure is its own key, so writing it cannot lose the watermark`() {
-        store.setLastSuccessfulBackupAt("user-a", 1_755_000_000_000L)
+        store.setMark("user-a", BackupMark.uploadedAt(1_755_000_000_000L))
 
         store.setDestinationDisclosed("user-a", 1_800_000_000_000L)
 
-        assertEquals(1_755_000_000_000L, store.lastSuccessfulBackupAt("user-a"))
+        assertEquals(BackupMark.uploadedAt(1_755_000_000_000L), store.mark("user-a"))
         assertEquals(2, settings.keys.size, "Two independent facts, two keys: ${settings.keys}")
     }
 
     @Test
     fun `the three preference keys carry their exact prefixes`() {
-        store.setLastSuccessfulBackupAt("user-a", 1_755_000_000_000L)
+        store.setMark("user-a", BackupMark.uploadedAt(1_755_000_000_000L))
         store.recordFailure("user-a", BackupFailureReason.Network)
         store.setDestinationDisclosed("user-a", 1_800_000_000_000L)
 
         assertEquals(
             setOf(
-                "last_successful_backup_at_user-a",
+                "backup_mark_user-a",
                 "backup_failure_user-a",
                 "backup_destination_disclosed_at_user-a",
             ),
@@ -228,14 +238,14 @@ class DefaultBackupMetadataStoreTest {
 
     @Test
     fun `keys built for one user never collide with another whose id extends it`() {
-        store.setLastSuccessfulBackupAt("user", 100L)
-        store.setLastSuccessfulBackupAt("user-a", 200L)
+        store.setMark("user", BackupMark.uploadedAt(100L))
+        store.setMark("user-a", BackupMark.uploadedAt(200L))
         store.recordFailure("user", BackupFailureReason.Network)
         store.recordFailure("user-a", BackupFailureReason.Unverified)
         store.recordFailure("user-a", BackupFailureReason.Unverified)
 
-        assertEquals(100L, store.lastSuccessfulBackupAt("user"))
-        assertEquals(200L, store.lastSuccessfulBackupAt("user-a"))
+        assertEquals(BackupMark.uploadedAt(100L), store.mark("user"))
+        assertEquals(BackupMark.uploadedAt(200L), store.mark("user-a"))
         assertEquals(BackupFailureState(1, BackupFailureReason.Network), store.failureState("user"))
         assertEquals(BackupFailureState(2, BackupFailureReason.Unverified), store.failureState("user-a"))
     }

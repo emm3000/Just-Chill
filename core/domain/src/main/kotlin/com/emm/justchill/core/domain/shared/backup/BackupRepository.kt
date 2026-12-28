@@ -13,5 +13,7 @@ interface BackupRepository {
     fun observeLatestLocalChangeAt(): Flow<Long?>
 }
 
-fun hasLocalChangesSince(latestLocalChangeAt: Long?, lastSuccessfulBackupAt: Long?): Boolean =
-    latestLocalChangeAt != null && (lastSuccessfulBackupAt == null || latestLocalChangeAt > lastSuccessfulBackupAt)
+fun hasLocalChangesSince(latestLocalChangeAt: Long?, mark: BackupMark?): Boolean {
+    if (latestLocalChangeAt == null) return false
+    return mark == null || !mark.holdsWholeLedger || latestLocalChangeAt > mark.recordedAt
+}

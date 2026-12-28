@@ -14,6 +14,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupStaleness
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
@@ -358,7 +359,7 @@ private suspend fun resolveBackupRow(
     logger: DiagnosticsLogger,
 ): BackupRowUi {
     val failing: Boolean = health.consecutiveFailures > 0
-    val lastSuccessfulBackupAt: Long? = health.lastSuccessfulBackupAt
+    val mark: BackupMark? = health.mark
     return when {
         sessionUiState !is SessionUiState.SignedIn -> BackupRowUi.NeedsAccount
 
@@ -366,29 +367,29 @@ private suspend fun resolveBackupRow(
 
         backingUp -> BackupRowUi.BackingUp
 
-        lastSuccessfulBackupAt == null ->
+        mark == null ->
             if (failing) BackupRowUi.Failed(health.lastFailureReason, LastSnapshot.None) else BackupRowUi.Never
 
-        else -> snapshotRow(lastSuccessfulBackupAt, failing, health.lastFailureReason, getBackupStaleness, logger)
+        else -> snapshotRow(mark, failing, health.lastFailureReason, getBackupStaleness, logger)
     }
 }
 
 @Suppress("TooGenericExceptionCaught")
 private suspend fun snapshotRow(
-    lastSuccessfulBackupAt: Long,
+    mark: BackupMark,
     failing: Boolean,
     reason: BackupFailureReason?,
     getBackupStaleness: GetBackupStalenessUseCase,
     logger: DiagnosticsLogger,
 ): BackupRowUi {
     val staleness: BackupStaleness = try {
-        getBackupStaleness(lastSuccessfulBackupAt)
+        getBackupStaleness(mark)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         logger.warn(
-            "could not read backup staleness for the Perfil row; the last-backup watermark is " +
-                "$lastSuccessfulBackupAt and the row falls back to an undated snapshot rather than " +
+            "could not read backup staleness for the Perfil row; the last backup mark is " +
+                "$mark and the row falls back to an undated snapshot rather than " +
                 "claiming a health it could not determine",
             e,
         )

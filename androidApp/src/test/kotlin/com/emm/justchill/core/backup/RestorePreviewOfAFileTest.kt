@@ -1,7 +1,5 @@
 package com.emm.justchill.core.backup
 
-import app.cash.sqldelight.db.QueryResult
-import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
@@ -160,11 +158,11 @@ class RestorePreviewOfAFileTest {
 
     @Test
     fun `a preview leaves every column of every row as it was`() = runTest {
-        val before: Map<String, List<List<String?>>> = everyRow()
+        val before: Map<String, List<List<String?>>> = driver.everyLedgerRow()
 
         preview(goldenFile("snapshot-v6.json"))
 
-        assertEquals(before, everyRow())
+        assertEquals(before, driver.everyLedgerRow())
     }
 
     private suspend fun preview(file: String): RestorePreview = previewRestore(DefaultSnapshotReader().read(file))
@@ -213,36 +211,11 @@ class RestorePreviewOfAFileTest {
 
     private fun goldenFile(name: String): String = checkNotNull(javaClass.getResource("/backup/$name")).readText()
 
-    private fun everyRow(): Map<String, List<List<String?>>> = TABLES.associateWith { table: String ->
-        val columns: Int = rowsOf("PRAGMA table_info($table)", columns = 1).size
-        rowsOf("SELECT * FROM $table", columns)
-    }
-
-    private fun rowsOf(sql: String, columns: Int): List<List<String?>> = driver.executeQuery(
-        identifier = null,
-        sql = sql,
-        mapper = { cursor: SqlCursor ->
-            val rows: MutableList<List<String?>> = mutableListOf()
-            while (cursor.next().value) rows += List(columns) { column: Int -> cursor.getString(column) }
-            QueryResult.Value(rows.toList())
-        },
-        parameters = 0,
-    ).value
-
     private companion object {
         const val V1_FILE: String = BackupV1CompatibilityTest.V1_BACKUP
         const val V2_FILE: String = BackupV2CompatibilityTest.V2_BACKUP
         const val V3_FILE: String = BackupV3CompatibilityTest.V3_BACKUP
 
-        val TABLES: List<String> = listOf(
-            "accounts",
-            "categories",
-            "transactions",
-            "recurring_movements",
-            "loans",
-            "loan_payments",
-            "monthly_limits",
-        )
         val NOON: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 20, 12, 0)
         val WALLET: Account = Account(AccountId("wallet"), "Billetera")
         val PETS: Category = Category(CategoryId("pets"), "Mascotas", "pets", "teal", CategoryType.Spend)

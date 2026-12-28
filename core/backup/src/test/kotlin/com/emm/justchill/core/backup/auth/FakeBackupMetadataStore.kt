@@ -2,18 +2,19 @@ package com.emm.justchill.core.backup.auth
 
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 
 internal class FakeBackupMetadataStore : BackupMetadataStore {
 
-    private val lastSuccesses: MutableMap<String, Long> = mutableMapOf()
+    private val marks: MutableMap<String, BackupMark> = mutableMapOf()
     private val failures: MutableMap<String, BackupFailureState> = mutableMapOf()
     private val disclosures: MutableMap<String, Long> = mutableMapOf()
 
-    override fun lastSuccessfulBackupAt(userId: String): Long? = lastSuccesses[userId]
+    override fun mark(userId: String): BackupMark? = marks[userId]
 
-    override fun setLastSuccessfulBackupAt(userId: String, epochMillis: Long) {
-        lastSuccesses[userId] = epochMillis
+    override fun setMark(userId: String, mark: BackupMark) {
+        marks[userId] = mark
     }
 
     override fun failureState(userId: String): BackupFailureState = failures[userId] ?: BackupFailureState.None
@@ -35,7 +36,7 @@ internal class FakeBackupMetadataStore : BackupMetadataStore {
     }
 
     override fun clear(userId: String) {
-        lastSuccesses -= userId
+        marks -= userId
         failures -= userId
         disclosures -= userId
     }

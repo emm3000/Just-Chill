@@ -26,7 +26,7 @@ class DefaultBackupRepository(private val store: SnapshotStore) : BackupReposito
 
     override suspend fun importFromJson(json: String): ImportStats {
         val snapshot: LocalSnapshot = withContext(ioDispatcher) { decodeBackupPayload(json).toLocalSnapshot() }
-        return store.restore(snapshot)
+        return store.restore(snapshot).stats
     }
 
     override suspend fun latestLocalChangeAt(): Long? = store.latestLocalChangeAt()

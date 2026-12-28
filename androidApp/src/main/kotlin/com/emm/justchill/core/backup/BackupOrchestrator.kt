@@ -9,11 +9,14 @@ import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
+import com.emm.justchill.core.domain.shared.backup.BackupMark
+import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
+import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.backup.toBackupFailureReason
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
@@ -49,6 +52,7 @@ import kotlin.time.Instant
 @Suppress("LongParameterList")
 class BackupOrchestrator(
     private val backupRepository: BackupRepository,
+    private val isLedgerUntouched: CheckUntouchedLedgerUseCase,
     private val uploader: BackupUploader,
     private val pruner: BackupPruner,
     private val metadata: BackupMetadataStore,
@@ -62,7 +66,8 @@ class BackupOrchestrator(
     private val backgroundEvents: Flow<Unit>,
     private val resumeEvents: Flow<Unit>,
     private val logger: DiagnosticsLogger,
-) : BackupController {
+) : BackupController,
+    BackupMarkRecorder {
 
     private val _isBackingUp: MutableStateFlow<Boolean> = MutableStateFlow(false)
     override val isBackingUp: StateFlow<Boolean> = _isBackingUp.asStateFlow()
@@ -156,7 +161,8 @@ class BackupOrchestrator(
                 if (manual) _events.tryEmit(BackupEvent.Failed(DomainException.Unauthorized(NO_SESSION)))
                 return
             }
-            report(manual, takeSnapshot(userId, manual))
+            val event: BackupEvent? = takeSnapshot(userId, manual).toEventOrNull()
+            if (manual && event != null) _events.tryEmit(event)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -177,20 +183,6 @@ class BackupOrchestrator(
         }
     }
 
-    private fun report(manual: Boolean, outcome: SnapshotOutcome) {
-        if (!manual) return
-        val event: BackupEvent? = when (outcome) {
-            SnapshotOutcome.Recorded -> BackupEvent.Succeeded
-
-            SnapshotOutcome.OwnerChanged -> BackupEvent.Failed(DomainException.Unauthorized(OWNER_CHANGED))
-
-            SnapshotOutcome.NotDue,
-            SnapshotOutcome.DestinationUndisclosed,
-            -> null
-        }
-        if (event != null) _events.tryEmit(event)
-    }
-
     private fun recordFailure(userId: String, reason: BackupFailureReason): Int {
         val state: BackupFailureState = metadata.recordFailure(userId, reason)
         publishHealth(userId, state)
@@ -200,7 +192,7 @@ class BackupOrchestrator(
     private fun publishHealth(userId: String, state: BackupFailureState) {
         if (currentUserId != userId) return
         val published = BackupHealth(
-            lastSuccessfulBackupAt = metadata.lastSuccessfulBackupAt(userId),
+            mark = metadata.mark(userId),
             consecutiveFailures = state.consecutiveFailures,
             lastFailureReason = state.lastReason,
             canUploadToDestination = metadata.destinationDisclosedAt(userId) != null,
@@ -210,7 +202,6 @@ class BackupOrchestrator(
     }
 
     private suspend fun takeSnapshot(userId: String, manual: Boolean): SnapshotOutcome {
-        val takenAt: Instant = clock.now()
         val refusal: SnapshotOutcome? = when {
             metadata.destinationDisclosedAt(userId) == null -> {
                 logger.warn(
@@ -221,29 +212,34 @@ class BackupOrchestrator(
                 SnapshotOutcome.DestinationUndisclosed
             }
 
-            !manual && !isBackupDue(userId, takenAt) -> SnapshotOutcome.NotDue
+            !manual && !backupRepository.isDue(metadata.mark(userId), clock.now(), timeZone) -> SnapshotOutcome.NotDue
 
             else -> null
         }
         if (refusal != null) return refusal
 
+        val outcome: SnapshotOutcome = remoteWriteMutex.withLock {
+            when {
+                !manual && !backupRepository.isDue(metadata.mark(userId), clock.now(), timeZone) ->
+                    SnapshotOutcome.NotDue
+
+                isLedgerUntouched() -> SnapshotOutcome.LedgerUntouched
+
+                else -> uploadLedger(userId)
+            }
+        }
+        if (outcome == SnapshotOutcome.Recorded) prune()
+        return outcome
+    }
+
+    private suspend fun uploadLedger(userId: String): SnapshotOutcome {
+        val takenAt: Instant = clock.now()
         val payload: String = backupRepository.exportToJson(
             exportedAt = takenAt.toEpochMilliseconds(),
             appVersion = appVersion,
         )
-        val stillTheSameAccount: Boolean = remoteWriteMutex.withLock {
-            uploader.upload(userId, backupSnapshotName(takenAt), payload)
-            val sameAccount: Boolean = currentUserId == userId
-            if (sameAccount) {
-                metadata.setLastSuccessfulBackupAt(userId, takenAt.toEpochMilliseconds())
-                metadata.clearFailures(userId)
-                publishHealth(userId, BackupFailureState.None)
-            }
-            sameAccount
-        }
-        if (stillTheSameAccount) {
-            prune()
-        } else {
+        uploader.upload(userId, backupSnapshotName(takenAt), payload)
+        if (currentUserId != userId) {
             logger.warn(
                 "backup upload finished for an account that is no longer signed in; the watermark " +
                     "is NOT recorded, the failure streak is left exactly as it was, and retention " +
@@ -251,14 +247,16 @@ class BackupOrchestrator(
                     "on the strength of a snapshot this device can no longer see, and suppress the " +
                     "real one.",
             )
+            return SnapshotOutcome.OwnerChanged
         }
-        return if (stillTheSameAccount) SnapshotOutcome.Recorded else SnapshotOutcome.OwnerChanged
+        metadata.clearFailures(userId)
+        record(userId, BackupMark.uploadedAt(takenAt.toEpochMilliseconds()))
+        return SnapshotOutcome.Recorded
     }
 
-    private suspend fun isBackupDue(userId: String, now: Instant): Boolean {
-        val lastSuccessAt: Long? = metadata.lastSuccessfulBackupAt(userId)
-        return hasLocalChangesSince(backupRepository.latestLocalChangeAt(), lastSuccessAt) &&
-            !alreadyBackedUpOn(lastSuccessAt, now, timeZone)
+    override fun record(userId: String, mark: BackupMark) {
+        metadata.setMark(userId, mark)
+        publishHealth(userId, metadata.failureState(userId))
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -281,12 +279,24 @@ class BackupOrchestrator(
 
     private companion object {
         val TRIGGER_RETRY_DELAY: Duration = 5.seconds
-        const val OWNER_CHANGED: String = "Snapshot backup finished for an account that is no longer signed in"
         const val NO_SESSION: String = "Snapshot backup requested with no session; the request was discarded"
     }
 }
 
-private enum class SnapshotOutcome { Recorded, NotDue, OwnerChanged, DestinationUndisclosed }
+private enum class SnapshotOutcome { Recorded, NotDue, OwnerChanged, DestinationUndisclosed, LedgerUntouched }
+
+private const val OWNER_CHANGED: String = "Snapshot backup finished for an account that is no longer signed in"
+
+private fun SnapshotOutcome.toEventOrNull(): BackupEvent? = when (this) {
+    SnapshotOutcome.Recorded -> BackupEvent.Succeeded
+
+    SnapshotOutcome.OwnerChanged -> BackupEvent.Failed(DomainException.Unauthorized(OWNER_CHANGED))
+
+    SnapshotOutcome.NotDue,
+    SnapshotOutcome.DestinationUndisclosed,
+    SnapshotOutcome.LedgerUntouched,
+    -> null
+}
 
 private fun Flow<SessionStatus>.settledUserId(): Flow<String?> = this
     .filter { status -> status !is SessionStatus.Initializing }
@@ -299,7 +309,11 @@ private fun MutableStateFlow<BackupHealth>.withdrawUnlessReplaced(published: Bac
 
 private fun Exception.asDomainException(): DomainException = this as? DomainException ?: DomainException.Unknown(this)
 
-private fun alreadyBackedUpOn(lastSuccessAt: Long?, now: Instant, timeZone: TimeZone): Boolean =
-    lastSuccessAt != null && timeZone.dayOf(Instant.fromEpochMilliseconds(lastSuccessAt)) == timeZone.dayOf(now)
+private suspend fun BackupRepository.isDue(mark: BackupMark?, now: Instant, timeZone: TimeZone): Boolean =
+    hasLocalChangesSince(latestLocalChangeAt(), mark) &&
+        !alreadyBackedUpOn(mark?.recordedAt, now, timeZone)
+
+private fun alreadyBackedUpOn(recordedAt: Long?, now: Instant, timeZone: TimeZone): Boolean =
+    recordedAt != null && timeZone.dayOf(Instant.fromEpochMilliseconds(recordedAt)) == timeZone.dayOf(now)
 
 private fun TimeZone.dayOf(instant: Instant): LocalDate = instant.toLocalDateTime(this).date

@@ -8,15 +8,19 @@ import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
+import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.touchedLedgerCheck
+import com.emm.justchill.core.testing.untouchedLedgerCheck
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -47,6 +51,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -76,7 +81,7 @@ class BackupOrchestratorTest {
         every { getSessionStatus.invoke() } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
         coEvery { pruner.prune() } returns BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
-        every { metadata.lastSuccessfulBackupAt(any()) } returns null
+        every { metadata.mark(any()) } returns null
         every { metadata.failureState(any()) } returns BackupFailureState.None
         every { metadata.recordFailure(any(), any()) } returns BackupFailureState(1, BackupFailureReason.Unknown)
         every { metadata.destinationDisclosedAt(any()) } answers { disclosed[firstArg<String>()] }
@@ -89,10 +94,12 @@ class BackupOrchestratorTest {
         now: Instant = NOW,
         zone: TimeZone = TimeZone.UTC,
         resumeEvents: Flow<Unit> = resumeFlow,
+        isLedgerUntouched: CheckUntouchedLedgerUseCase = touchedLedgerCheck(),
     ): BackupOrchestrator {
         val sharedDispatcher = StandardTestDispatcher(testScheduler)
         return BackupOrchestrator(
             backupRepository = backupRepository,
+            isLedgerUntouched = isLedgerUntouched,
             uploader = uploader,
             pruner = pruner,
             metadata = metadata,
@@ -118,7 +125,7 @@ class BackupOrchestratorTest {
     fun `a dirty ledger not yet backed up today uploads, records, then prunes - in that order`() =
         runTest(testDispatcher) {
             coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-            every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+            every { metadata.mark(USER_ID) } returns null
 
             val orchestrator = buildOrchestrator()
             orchestrator.start()
@@ -130,7 +137,7 @@ class BackupOrchestratorTest {
             coVerifyOrder {
                 backupRepository.exportToJson(NOW.toEpochMilliseconds(), APP_VERSION)
                 uploader.upload(USER_ID, backupSnapshotName(NOW), PAYLOAD)
-                metadata.setLastSuccessfulBackupAt(USER_ID, NOW.toEpochMilliseconds())
+                metadata.setMark(USER_ID, BackupMark.uploadedAt(NOW.toEpochMilliseconds()))
                 pruner.prune()
             }
         }
@@ -138,7 +145,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a ledger unchanged since the last backup uploads nothing`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns CHANGED_AT
+        every { metadata.mark(USER_ID) } returns BackupMark.uploadedAt(CHANGED_AT)
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -154,7 +161,7 @@ class BackupOrchestratorTest {
     fun `a backup already recorded today uploads nothing even when the ledger is dirty`() = runTest(testDispatcher) {
         val backedUpAt = Instant.parse("2026-08-14T09:00:00Z").toEpochMilliseconds()
         coEvery { backupRepository.latestLocalChangeAt() } returns backedUpAt + 1
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns backedUpAt
+        every { metadata.mark(USER_ID) } returns BackupMark.uploadedAt(backedUpAt)
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -169,7 +176,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a failed upload records no watermark and the next trigger retries`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
         coEvery { uploader.upload(any(), any(), any()) } throws
             DomainException.NetworkUnavailable(RuntimeException("no net"))
 
@@ -180,7 +187,7 @@ class BackupOrchestratorTest {
         backgroundFlow.emit(Unit)
         advanceUntilIdle()
 
-        verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
         coVerify(exactly = 0) { pruner.prune() }
         verify(atLeast = 1) { logger.warn(any(), any()) }
 
@@ -189,13 +196,13 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
 
         coVerify(exactly = 2) { uploader.upload(any(), any(), any()) }
-        verify(exactly = 1) { metadata.setLastSuccessfulBackupAt(USER_ID, NOW.toEpochMilliseconds()) }
+        verify(exactly = 1) { metadata.setMark(USER_ID, BackupMark.uploadedAt(NOW.toEpochMilliseconds())) }
     }
 
     @Test
     fun `an unverified upload records no watermark, prunes nothing, and books Unverified`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
         coEvery { uploader.upload(any(), any(), any()) } throws
             DomainException.ValidationError("read back does not match", ValidationCode.BackupUploadUnverified)
 
@@ -206,7 +213,7 @@ class BackupOrchestratorTest {
         backgroundFlow.emit(Unit)
         advanceUntilIdle()
 
-        verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
         coVerify(exactly = 0) { pruner.prune() }
         verify(exactly = 1) { metadata.recordFailure(USER_ID, BackupFailureReason.Unverified) }
     }
@@ -214,7 +221,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a failed prune leaves the watermark recorded and throws nothing`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
         coEvery { pruner.prune() } throws DomainException.Unknown(RuntimeException("bucket unreachable"))
 
         val orchestrator = buildOrchestrator()
@@ -224,7 +231,7 @@ class BackupOrchestratorTest {
         backgroundFlow.emit(Unit)
         advanceUntilIdle()
 
-        verify(exactly = 1) { metadata.setLastSuccessfulBackupAt(USER_ID, NOW.toEpochMilliseconds()) }
+        verify(exactly = 1) { metadata.setMark(USER_ID, BackupMark.uploadedAt(NOW.toEpochMilliseconds())) }
 
         verify(exactly = 1) { logger.warn(match { it.startsWith(PRUNE_FAILED) }, any()) }
         verify(exactly = 0) { logger.warn(match { it.startsWith(CYCLE_FAILED) }, any()) }
@@ -252,7 +259,7 @@ class BackupOrchestratorTest {
     @Test
     fun `nothing happens on any trigger while not authenticated`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(any()) } returns null
+        every { metadata.mark(any()) } returns null
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -272,7 +279,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a trigger after signing out uploads nothing`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(any()) } returns null
+        every { metadata.mark(any()) } returns null
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -288,13 +295,13 @@ class BackupOrchestratorTest {
 
         coVerify(exactly = 0) { backupRepository.exportToJson(any(), any()) }
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
-        verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
     }
 
     @Test
     fun `an account switch mid-cycle records no watermark for either account`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(any()) } returns null
+        every { metadata.mark(any()) } returns null
         coEvery { backupRepository.exportToJson(any(), any()) } coAnswers {
             sessionFlow.value = SessionStatus.Authenticated(AuthUser(userId = OTHER_USER_ID, email = "b@b.com"))
             delay(1)
@@ -310,14 +317,14 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { uploader.upload(USER_ID, backupSnapshotName(NOW), PAYLOAD) }
-        verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
         coVerify(exactly = 0) { pruner.prune() }
     }
 
     @Test
     fun `a sign-out landing after the upload records no watermark`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(any()) } returns null
+        every { metadata.mark(any()) } returns null
         coEvery { uploader.upload(USER_ID, any(), any()) } coAnswers {
             sessionFlow.value = SessionStatus.NotAuthenticated
             delay(1)
@@ -331,7 +338,7 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { uploader.upload(USER_ID, backupSnapshotName(NOW), PAYLOAD) }
-        verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
         coVerify(exactly = 0) { pruner.prune() }
         verify(exactly = 1) { logger.warn(match { it.startsWith(OWNER_GONE) }, any()) }
     }
@@ -339,8 +346,8 @@ class BackupOrchestratorTest {
     @Test
     fun `a manual request uploads with a clean ledger already backed up today`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns null
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns
-            Instant.parse("2026-08-14T11:00:00Z").toEpochMilliseconds()
+        every { metadata.mark(USER_ID) } returns
+            BackupMark.uploadedAt(Instant.parse("2026-08-14T11:00:00Z").toEpochMilliseconds())
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -350,15 +357,15 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { uploader.upload(USER_ID, backupSnapshotName(NOW), PAYLOAD) }
-        verify(exactly = 1) { metadata.setLastSuccessfulBackupAt(USER_ID, NOW.toEpochMilliseconds()) }
+        verify(exactly = 1) { metadata.setMark(USER_ID, BackupMark.uploadedAt(NOW.toEpochMilliseconds())) }
     }
 
     @Test
     fun `two triggers arriving together produce one upload, not two`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        val recorded = mutableListOf<Long>()
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } answers { recorded.lastOrNull() }
-        every { metadata.setLastSuccessfulBackupAt(USER_ID, any()) } answers { recorded += secondArg<Long>() }
+        val recorded: MutableList<BackupMark> = mutableListOf()
+        every { metadata.mark(USER_ID) } answers { recorded.lastOrNull() }
+        every { metadata.setMark(USER_ID, any()) } answers { recorded += secondArg<BackupMark>() }
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -374,7 +381,7 @@ class BackupOrchestratorTest {
     @Test
     fun `two manual requests never have two uploads in flight at once`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
 
         var inFlight = 0
         var peakInFlight = 0
@@ -410,7 +417,7 @@ class BackupOrchestratorTest {
             }
         }
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -437,7 +444,7 @@ class BackupOrchestratorTest {
         val lastSuccessAt = Instant.parse("2026-08-14T02:00:00Z").toEpochMilliseconds()
         val now = Instant.parse("2026-08-14T06:00:00Z")
         coEvery { backupRepository.latestLocalChangeAt() } returns lastSuccessAt + 1
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns lastSuccessAt
+        every { metadata.mark(USER_ID) } returns BackupMark.uploadedAt(lastSuccessAt)
 
         val utc = buildOrchestrator(now = now, zone = TimeZone.UTC)
         utc.start()
@@ -457,7 +464,7 @@ class BackupOrchestratorTest {
     @Test
     fun `an empty ledger touches neither the export, the upload nor the prune`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns null
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -475,7 +482,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a manual cycle that records a snapshot publishes Succeeded`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
 
         val orchestrator = buildOrchestrator()
         val events = mutableListOf<BackupEvent>()
@@ -495,7 +502,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a failed manual cycle publishes Failed and never a success`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
         coEvery { uploader.upload(any(), any(), any()) } throws
             DomainException.NetworkUnavailable(RuntimeException("no net"))
 
@@ -522,7 +529,7 @@ class BackupOrchestratorTest {
     fun `an account switch mid-cycle answers a manual request with a failure, not a success`() =
         runTest(testDispatcher) {
             coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-            every { metadata.lastSuccessfulBackupAt(any()) } returns null
+            every { metadata.mark(any()) } returns null
             coEvery { uploader.upload(USER_ID, any(), any()) } coAnswers {
                 sessionFlow.value = SessionStatus.Authenticated(AuthUser(userId = OTHER_USER_ID, email = "b@b.com"))
                 delay(1)
@@ -538,7 +545,7 @@ class BackupOrchestratorTest {
             orchestrator.requestBackup(manual = true)
             advanceUntilIdle()
 
-            verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+            verify(exactly = 0) { metadata.setMark(any(), any()) }
             assertTrue(
                 events.singleOrNull() is BackupEvent.Failed,
                 "A cycle that recorded nothing must not be reported as a success: $events",
@@ -550,7 +557,7 @@ class BackupOrchestratorTest {
     @Test
     fun `an automatic cycle publishes no event, whether it succeeds or fails`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
 
         val orchestrator = buildOrchestrator()
         val events = mutableListOf<BackupEvent>()
@@ -565,7 +572,7 @@ class BackupOrchestratorTest {
 
         coEvery { uploader.upload(any(), any(), any()) } throws
             DomainException.NetworkUnavailable(RuntimeException("no net"))
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
         resumeFlow.emit(Unit)
         advanceUntilIdle()
 
@@ -613,7 +620,7 @@ class BackupOrchestratorTest {
             advanceUntilIdle()
 
             coVerify(exactly = 0) { backupRepository.exportToJson(any(), any()) }
-            verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+            verify(exactly = 0) { metadata.setMark(any(), any()) }
             val failure = events.singleOrNull()
             assertTrue(failure is BackupEvent.Failed, "Expected exactly one Failed, got: $events")
 
@@ -637,7 +644,7 @@ class BackupOrchestratorTest {
     @Test
     fun `isBackingUp is true while a cycle runs and false once it ends`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
         coEvery { uploader.upload(any(), any(), any()) } coAnswers { delay(UPLOAD_DURATION_MILLIS) }
 
         val orchestrator = buildOrchestrator()
@@ -672,7 +679,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a resume backs up a ledger left dirty by a process that died mid-upload`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.lastSuccessfulBackupAt(USER_ID) } returns null
+        every { metadata.mark(USER_ID) } returns null
 
         val orchestrator = buildOrchestrator()
         orchestrator.start()
@@ -698,7 +705,7 @@ class BackupOrchestratorTest {
 
         coVerify(exactly = 0) { backupRepository.exportToJson(any(), any()) }
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
-        verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
         verify(exactly = 0) { metadata.recordFailure(any(), any()) }
     }
 
@@ -787,7 +794,7 @@ class BackupOrchestratorTest {
         backgroundFlow.emit(Unit)
         advanceTimeBy(SHORTER_THAN_THE_LOCK_TIMEOUT_MILLIS)
 
-        coVerify(exactly = 1) { backupRepository.exportToJson(any(), any()) }
+        coVerify(exactly = 0) { backupRepository.exportToJson(any(), any()) }
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
 
         holderGate.complete(Unit)
@@ -795,7 +802,7 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { uploader.upload(USER_ID, backupSnapshotName(NOW), PAYLOAD) }
-        verify(exactly = 1) { metadata.setLastSuccessfulBackupAt(USER_ID, NOW.toEpochMilliseconds()) }
+        verify(exactly = 1) { metadata.setMark(USER_ID, BackupMark.uploadedAt(NOW.toEpochMilliseconds())) }
     }
 
     @Test
@@ -835,7 +842,7 @@ class BackupOrchestratorTest {
 
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
         verify(exactly = 1) { metadata.recordFailure(USER_ID, BackupFailureReason.Busy) }
-        verify(exactly = 0) { metadata.setLastSuccessfulBackupAt(any(), any()) }
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
 
         stuck.complete(Unit)
         holder.join()
@@ -843,6 +850,115 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { uploader.upload(USER_ID, backupSnapshotName(NOW), PAYLOAD) }
+    }
+
+    @Test
+    fun `accepting the consent with nothing on the phone uploads nothing`() = runTest(testDispatcher) {
+        disclosed.clear()
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        val orchestrator: BackupOrchestrator = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
+        orchestrator.start()
+        authenticate()
+
+        orchestrator.acknowledgeDestination()
+        advanceUntilIdle()
+
+        verify(exactly = 1) { metadata.setDestinationDisclosed(USER_ID, NOW.toEpochMilliseconds()) }
+        coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
+    }
+
+    @Test
+    fun `an automatic cycle uploads no untouched ledger`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        val orchestrator: BackupOrchestrator = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
+        orchestrator.start()
+        authenticate()
+
+        backgroundFlow.emit(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
+        verify(exactly = 0) { metadata.recordFailure(any(), any()) }
+    }
+
+    @Test
+    fun `what a snapshot left alone waits on the day it came back`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        every { metadata.mark(USER_ID) } returns BackupMark(LAST_WEEK, CHANGED_AT, holdsWholeLedger = false)
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+
+        backgroundFlow.emit(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
+    }
+
+    @Test
+    fun `what a snapshot left alone goes up the next day`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        every { metadata.mark(USER_ID) } returns BackupMark(LAST_WEEK, CHANGED_AT, holdsWholeLedger = false)
+        val nextDay: Instant = NOW + 1.days
+        val orchestrator: BackupOrchestrator = buildOrchestrator(now = nextDay)
+        orchestrator.start()
+        authenticate()
+
+        backgroundFlow.emit(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { uploader.upload(USER_ID, backupSnapshotName(nextDay), PAYLOAD) }
+    }
+
+    @Test
+    fun `a cycle that waited for a restore uploads nothing in its place that day`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        val restoring: CompletableDeferred<Unit> = CompletableDeferred()
+        val restore: Job = launch {
+            remoteWriteMutex.withLock {
+                restoring.await()
+                every { metadata.mark(USER_ID) } returns BackupMark(LAST_WEEK, CHANGED_AT, holdsWholeLedger = false)
+            }
+        }
+        advanceUntilIdle()
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+        backgroundFlow.emit(Unit)
+        advanceTimeBy(SHORTER_THAN_THE_LOCK_TIMEOUT_MILLIS)
+
+        restoring.complete(Unit)
+        restore.join()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { backupRepository.exportToJson(any(), any()) }
+        coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a manual request that waited for a restore uploads the ledger the restore left`() = runTest(testDispatcher) {
+        var payload: String = "ledger before the restore"
+        coEvery { backupRepository.exportToJson(any(), any()) } answers { payload }
+        val restoring: CompletableDeferred<Unit> = CompletableDeferred()
+        val restore: Job = launch {
+            remoteWriteMutex.withLock {
+                restoring.await()
+                payload = "ledger after the restore"
+            }
+        }
+        advanceUntilIdle()
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+        orchestrator.requestBackup(manual = true)
+        advanceTimeBy(SHORTER_THAN_THE_LOCK_TIMEOUT_MILLIS)
+
+        restoring.complete(Unit)
+        restore.join()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { uploader.upload(USER_ID, any(), "ledger after the restore") }
     }
 
     private fun fixedClock(instant: Instant): Clock = object : Clock {
@@ -853,6 +969,7 @@ class BackupOrchestratorTest {
         val NOW: Instant = Instant.parse("2026-08-14T12:00:00Z")
         val CHANGED_AT: Long = Instant.parse("2026-08-14T10:00:00Z").toEpochMilliseconds()
         val DISCLOSED_AT: Long = Instant.parse("2026-08-01T00:00:00Z").toEpochMilliseconds()
+        val LAST_WEEK: Long = Instant.parse("2026-08-07T10:00:00Z").toEpochMilliseconds()
         const val USER_ID = "uid-1"
         const val OTHER_USER_ID = "uid-2"
         const val APP_VERSION = "2.4.0"

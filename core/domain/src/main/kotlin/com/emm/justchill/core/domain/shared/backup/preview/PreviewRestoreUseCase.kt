@@ -22,18 +22,17 @@ class PreviewRestoreUseCase(
     private val comparing: CoroutineDispatcher,
 ) {
 
-    suspend operator fun invoke(copy: DatedSnapshot): RestorePreview {
-        val phone: LocalSnapshot = liveLedger.export()
-        return withContext(comparing) {
-            RestorePreview(
-                copyDay = copy.exportedAt.toLocalDateTime(timeZone).date,
-                phone = phone.figures(),
-                copy = copy.content.figures(),
-                onlyOnPhone = onlyOnPhone(phone, copy.content),
-                leftAlone = leftAlone(phone, copy.content),
-                isPhoneUntouched = seeds.isUntouched(phone),
-            )
-        }
+    suspend operator fun invoke(copy: DatedSnapshot): RestorePreview = invoke(copy, phone = liveLedger.export())
+
+    suspend operator fun invoke(copy: DatedSnapshot, phone: LocalSnapshot): RestorePreview = withContext(comparing) {
+        RestorePreview(
+            copyDay = copy.exportedAt.toLocalDateTime(timeZone).date,
+            phone = phone.figures(),
+            copy = copy.content.figures(),
+            onlyOnPhone = onlyOnPhone(phone, copy.content),
+            leftAlone = leftAlone(phone, copy.content),
+            isPhoneUntouched = seeds.isUntouched(phone),
+        )
     }
 
     private fun onlyOnPhone(phone: LocalSnapshot, copy: LocalSnapshot): OnlyOnPhone {

@@ -18,6 +18,7 @@ import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
@@ -26,6 +27,7 @@ import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.lifecycle.backgroundEvents
 import com.emm.justchill.core.lifecycle.resumeEvents
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
+import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.SettingsInitializer
 import io.github.jan.supabase.SupabaseClient
@@ -356,7 +358,7 @@ class BackgroundBackupTest {
         server.uploadGate.complete(Unit)
         orchestrator.awaitIdle()
 
-        assertEquals(null, metadata.lastSuccessfulBackupAt(USER_ID))
+        assertEquals(null, metadata.mark(USER_ID))
         assertEquals(setOf(SNAPSHOT_KEY), server.objects.keys.toSet())
     }
 
@@ -596,6 +598,7 @@ class BackgroundBackupTest {
     ): BackupOrchestrator {
         val orchestrator = BackupOrchestrator(
             backupRepository = ledger,
+            isLedgerUntouched = touchedLedgerCheck(),
             uploader = DefaultBackupUploader(client),
             pruner = NothingToPrune,
             metadata = metadata,
@@ -827,8 +830,8 @@ private class RecordingBackupMetadataStore(private val store: BackupMetadataStor
 
     suspend fun awaitCycleEnd(): CycleEnd = withTimeout(DEADLOCK_GUARD) { cycleEnd.await() }
 
-    override fun setLastSuccessfulBackupAt(userId: String, epochMillis: Long) {
-        store.setLastSuccessfulBackupAt(userId, epochMillis)
+    override fun setMark(userId: String, mark: BackupMark) {
+        store.setMark(userId, mark)
         cycleEnd.complete(CycleEnd.Uploaded)
     }
 

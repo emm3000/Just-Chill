@@ -28,6 +28,7 @@ import com.emm.justchill.core.preferences.ThemePreference
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.emm.justchill.feature.profile.toText
 import com.russhwolf.settings.MapSettings
 import io.mockk.coEvery
@@ -90,7 +91,7 @@ class ProfileViewModelBackupFailureTest {
         every { getSessionStatus.invoke() } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
         coEvery { pruner.prune() } returns BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
-        every { metadata.lastSuccessfulBackupAt(any()) } returns null
+        every { metadata.mark(any()) } returns null
         every { metadata.destinationDisclosedAt(any()) } returns DISCLOSED_AT
         every { metadata.failureState(any()) } returns BackupFailureState.None
         every { metadata.recordFailure(any(), any()) } answers { BackupFailureState(1, secondArg()) }
@@ -229,6 +230,7 @@ class ProfileViewModelBackupFailureTest {
 
     private fun TestScope.buildOrchestrator(): BackupOrchestrator = BackupOrchestrator(
         backupRepository = backupRepository,
+        isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
         pruner = pruner,
         metadata = metadata,

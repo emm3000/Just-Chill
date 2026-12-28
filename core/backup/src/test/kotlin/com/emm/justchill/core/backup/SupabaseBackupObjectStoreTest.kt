@@ -23,6 +23,10 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.cancel
+import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
@@ -37,6 +41,7 @@ import kotlin.test.assertTrue
 class SupabaseBackupObjectStoreTest {
 
     private val listPages: ArrayDeque<String> = ArrayDeque()
+    private var downloadBody: ByteReadChannel? = null
 
     @Test
     fun `the prefix is the signed-in user's id and one separator`() = runTest {
@@ -194,6 +199,20 @@ class SupabaseBackupObjectStoreTest {
         assertEquals(1, listing.serverReturned)
     }
 
+    @Test
+    fun `a download cut half way is a failure of the connection`() = runTest {
+        val cutBody = ByteChannel()
+        cutBody.writeStringUtf8("half of the snapshot")
+        cutBody.flush()
+        cutBody.cancel(IOException("connection reset"))
+        downloadBody = cutBody
+        val store = SupabaseBackupObjectStore(clientWithSession())
+
+        assertFailsWith<DomainException.NetworkUnavailable> {
+            storageCall("the snapshot could not be downloaded") { store.download("$USER_ID/snapshot.json") }
+        }
+    }
+
     private suspend fun clientWithSession(recordingInto: MutableList<HttpRequestData>? = null): SupabaseClient =
         settled(client(recordingInto)).also { it.auth.importSession(session(), autoRefresh = false) }
 
@@ -222,6 +241,7 @@ class SupabaseBackupObjectStoreTest {
     ) {
         httpEngine = MockEngine { request ->
             recordingInto?.add(request)
+            downloadBody?.let { body: ByteReadChannel -> return@MockEngine respond(body) }
             val body = if (request.url.encodedPath.startsWith(LIST_PATH)) listPages.removeFirst() else UPLOAD_RESPONSE
             respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }

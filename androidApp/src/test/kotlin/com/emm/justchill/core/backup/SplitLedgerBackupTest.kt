@@ -14,6 +14,7 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
 import com.emm.justchill.core.domain.split.SpendSplit
@@ -115,11 +116,11 @@ class SplitLedgerBackupTest {
 
     @Test
     fun `a split is a local change the next backup owes`() = runTest {
-        assertFalse(hasLocalChangesSince(store.latestLocalChangeAt(), lastBackupAt))
+        assertFalse(hasLocalChangesSince(store.latestLocalChangeAt(), BackupMark.uploadedAt(lastBackupAt)))
 
         splitTheLunch()
 
-        assertTrue(hasLocalChangesSince(store.latestLocalChangeAt(), lastBackupAt))
+        assertTrue(hasLocalChangesSince(store.latestLocalChangeAt(), BackupMark.uploadedAt(lastBackupAt)))
     }
 
     private suspend fun splitTheLunch() {

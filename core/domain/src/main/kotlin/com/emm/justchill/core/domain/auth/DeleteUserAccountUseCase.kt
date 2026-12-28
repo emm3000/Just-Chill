@@ -3,13 +3,8 @@ package com.emm.justchill.core.domain.auth
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
-import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeout
-import kotlin.time.Duration.Companion.seconds
 
 class DeleteUserAccountUseCase(
     private val authRepository: AuthRepository,
@@ -19,7 +14,7 @@ class DeleteUserAccountUseCase(
     private val logger: DiagnosticsLogger,
 ) {
     suspend operator fun invoke() = remoteWriteMutex.withLock {
-        val userId = withStepLogging("session resolve") { resolveAuthenticatedUserId() }
+        val userId: String = withStepLogging("session resolve") { authRepository.settledUserId() }
 
         withStepLogging("backup erase") { backupEraser.eraseOwnedBackups(userId) }
 
@@ -36,21 +31,5 @@ class DeleteUserAccountUseCase(
     } catch (e: Throwable) {
         logger.warn("Account deletion failed at step: $step", e)
         throw e
-    }
-
-    private suspend fun resolveAuthenticatedUserId(): String {
-        val status = try {
-            withTimeout(SESSION_RESOLVE_TIMEOUT) {
-                authRepository.sessionStatus.first { it !is SessionStatus.Initializing }
-            }
-        } catch (e: TimeoutCancellationException) {
-            throw DomainException.NetworkUnavailable(e)
-        }
-        return (status as? SessionStatus.Authenticated)?.user?.userId
-            ?: throw DomainException.Unauthorized("No authenticated session")
-    }
-
-    private companion object {
-        val SESSION_RESOLVE_TIMEOUT = 10.seconds
     }
 }

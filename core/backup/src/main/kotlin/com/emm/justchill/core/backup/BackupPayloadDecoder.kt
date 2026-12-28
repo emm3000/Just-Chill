@@ -13,32 +13,32 @@ import kotlinx.serialization.json.jsonPrimitive
 const val SCHEMA_VERSION_KEY = "schemaVersion"
 
 fun decodeBackupPayload(json: String): DecodedBackup {
-    val root = parse { importJson.parseToJsonElement(json).jsonObject }
+    val root = parseSnapshotJson { snapshotJson.parseToJsonElement(json).jsonObject }
     val declaredVersion = schemaVersionOf(root)
 
     val payload = when (declaredVersion) {
-        BACKUP_SCHEMA_VERSION -> parse {
-            importJson.decodeFromJsonElement<ExportPayloadDto>(root)
+        BACKUP_SCHEMA_VERSION -> parseSnapshotJson {
+            snapshotJson.decodeFromJsonElement<ExportPayloadDto>(root)
         }
 
-        BACKUP_SCHEMA_VERSION_V5 -> parse {
-            importJson.decodeFromJsonElement<ExportPayloadV5Dto>(root).toCurrent()
+        BACKUP_SCHEMA_VERSION_V5 -> parseSnapshotJson {
+            snapshotJson.decodeFromJsonElement<ExportPayloadV5Dto>(root).toCurrent()
         }
 
-        BACKUP_SCHEMA_VERSION_V4 -> parse {
-            importJson.decodeFromJsonElement<ExportPayloadV4Dto>(root).toCurrent()
+        BACKUP_SCHEMA_VERSION_V4 -> parseSnapshotJson {
+            snapshotJson.decodeFromJsonElement<ExportPayloadV4Dto>(root).toCurrent()
         }
 
-        BACKUP_SCHEMA_VERSION_V3 -> parse {
-            importJson.decodeFromJsonElement<ExportPayloadV3Dto>(root).toCurrent()
+        BACKUP_SCHEMA_VERSION_V3 -> parseSnapshotJson {
+            snapshotJson.decodeFromJsonElement<ExportPayloadV3Dto>(root).toCurrent()
         }
 
-        BACKUP_SCHEMA_VERSION_V2 -> parse {
-            importJson.decodeFromJsonElement<ExportPayloadV2Dto>(root).toCurrent()
+        BACKUP_SCHEMA_VERSION_V2 -> parseSnapshotJson {
+            snapshotJson.decodeFromJsonElement<ExportPayloadV2Dto>(root).toCurrent()
         }
 
-        BACKUP_SCHEMA_VERSION_V1 -> parse {
-            importJson.decodeFromJsonElement<ExportPayloadV1Dto>(root).toCurrent()
+        BACKUP_SCHEMA_VERSION_V1 -> parseSnapshotJson {
+            snapshotJson.decodeFromJsonElement<ExportPayloadV1Dto>(root).toCurrent()
         }
 
         else -> throw unknownVersion(declaredVersion)
@@ -55,15 +55,18 @@ fun decodeBackupPayloadOrNull(json: String): DecodedBackup? = try {
 
 private fun schemaVersionOf(root: JsonObject): Int {
     val declared = root[SCHEMA_VERSION_KEY] ?: return BACKUP_SCHEMA_VERSION_V1
-    return parse { declared.jsonPrimitive.intOrNull } ?: throw invalidFile(cause = null)
+    return parseSnapshotJson { declared.jsonPrimitive.intOrNull } ?: throw invalidFile(cause = null)
 }
 
 private fun unknownVersion(declaredVersion: Int): DomainException {
     if (declaredVersion < BACKUP_SCHEMA_VERSION) return invalidFile(cause = null)
-    return DomainException.ValidationError("Unsupported file version.", ValidationCode.BackupVersionUnsupported)
+    return unsupportedVersion()
 }
 
-private inline fun <T> parse(block: () -> T): T = try {
+internal fun unsupportedVersion(): DomainException =
+    DomainException.ValidationError("Unsupported file version.", ValidationCode.BackupVersionUnsupported)
+
+internal inline fun <T> parseSnapshotJson(block: () -> T): T = try {
     block()
 } catch (e: SerializationException) {
     throw invalidFile(e)
@@ -71,12 +74,12 @@ private inline fun <T> parse(block: () -> T): T = try {
     throw invalidFile(e)
 }
 
-private fun invalidFile(cause: Throwable?) = DomainException.ValidationError(
+internal fun invalidFile(cause: Throwable?): DomainException = DomainException.ValidationError(
     "Invalid or corrupted file",
     ValidationCode.BackupFileInvalid,
     cause = cause,
 )
 
-private val importJson = Json {
+internal val snapshotJson: Json = Json {
     ignoreUnknownKeys = true
 }

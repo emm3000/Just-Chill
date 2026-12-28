@@ -11,6 +11,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupRowCounts
 import com.emm.justchill.core.domain.shared.backup.BackupStaleness
@@ -680,7 +681,7 @@ class ProfileViewModelTest {
 
             backupEvents.emit(BackupEvent.Failed(DomainException.NetworkUnavailable(IllegalStateException("offline"))))
             advanceUntilIdle()
-            disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = 2_000L)
+            disclosedHealthFlow.value = disclosedHealthFlow.value.copy(mark = BackupMark.uploadedAt(2_000L))
             vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
             advanceUntilIdle()
 
@@ -706,7 +707,7 @@ class ProfileViewModelTest {
         val verification: CompletableDeferred<BackupVerification> = CompletableDeferred()
         coEvery { backupVerifier.verifyLatest() } coAnswers { verification.await() }
         coEvery { getBackupStaleness(any()) } returns BackupStaleness(daysSinceLastBackup = 0, isStale = false)
-        disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = 1_000L)
+        disclosedHealthFlow.value = disclosedHealthFlow.value.copy(mark = BackupMark.uploadedAt(1_000L))
         sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "u1", email = "ana@example.com")))
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
@@ -718,7 +719,7 @@ class ProfileViewModelTest {
         verification.complete(BackupVerification.NothingVerified(pairsInspected = 2))
         advanceUntilIdle()
         if (laterBackupAt != null) {
-            disclosedHealthFlow.value = disclosedHealthFlow.value.copy(lastSuccessfulBackupAt = laterBackupAt)
+            disclosedHealthFlow.value = disclosedHealthFlow.value.copy(mark = BackupMark.uploadedAt(laterBackupAt))
         }
         vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
         advanceUntilIdle()
