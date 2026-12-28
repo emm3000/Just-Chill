@@ -151,7 +151,7 @@ class BackupV1CompatibilityTest {
         parameters = 0,
     ).value ?: 0L
 
-    private companion object {
+    internal companion object {
 
         const val V1_BACKUP = """
 {
