@@ -136,7 +136,7 @@ class ProfileViewModel(
 
             ProfileIntent.DeleteAccountConfirmed -> deleteAccount()
 
-            is ProfileIntent.DialogChange -> updateCsvFailure { withDialog(intent.dialog) }
+            is ProfileIntent.DialogChange -> updateStateThenTellCsvFailureWithNoSheet { withDialog(intent.dialog) }
 
             ProfileIntent.BackUpNow -> backUpNow()
 
@@ -244,23 +244,23 @@ class ProfileViewModel(
             is ProfileIntent.CsvExportRequested -> launchOp(
                 op = ProfileOp.Exporting,
                 onError = {
-                    updateCsvFailure { withCsvFailure(intent.scope) }
+                    updateStateThenTellCsvFailureWithNoSheet { withCsvFailure(intent.scope) }
                     null
                 },
             ) {
                 updateState { copy(csvFailure = null) }
                 val csv: TransactionsCsv = exportTransactionsCsv(intent.scope)
-                updateCsvFailure { withDialog(ProfileDialog.None) }
+                updateStateThenTellCsvFailureWithNoSheet { withDialog(ProfileDialog.None) }
                 outbox.post(ProfileEffect.CsvReady(intent.scope, csv.fileName, csv.content))
             }
 
-            is ProfileIntent.CsvShareFailed -> updateCsvFailure { withCsvFailure(intent.scope) }
+            is ProfileIntent.CsvShareFailed -> updateStateThenTellCsvFailureWithNoSheet { withCsvFailure(intent.scope) }
 
             ProfileIntent.CsvFailureShown -> updateState { copy(csvFailure = csvFailure?.copy(isShown = true)) }
         }
     }
 
-    private fun updateCsvFailure(change: ProfileUiState.() -> ProfileUiState) {
+    private fun updateStateThenTellCsvFailureWithNoSheet(change: ProfileUiState.() -> ProfileUiState) {
         updateState(change)
         if (!currentState.hasCsvFailureWithNoSheet) return
         updateState { copy(csvFailure = null) }
