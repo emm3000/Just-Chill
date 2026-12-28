@@ -11,6 +11,6 @@ interface PlatformHostActions {
     val onShareText: (title: String, text: String) -> Unit
     val onOpenEmailApp: () -> Unit
     val requestExport: (fileName: String, json: String, onResult: (FileSaveResult) -> Unit) -> Unit
-    val requestImport: () -> Unit
+    val requestImport: (onClosed: () -> Unit) -> Unit
     val shareCsv: (fileName: String, content: String, onFailed: () -> Unit) -> Unit
 }

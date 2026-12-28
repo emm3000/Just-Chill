@@ -157,7 +157,7 @@ class ImportPickOrderTest {
 
     private fun openThePicker() {
         if (!::platform.isInitialized) showTheHost()
-        composeRule.runOnUiThread { platform.requestImport() }
+        composeRule.runOnUiThread { platform.requestImport {} }
     }
 
     private fun showTheHost() {

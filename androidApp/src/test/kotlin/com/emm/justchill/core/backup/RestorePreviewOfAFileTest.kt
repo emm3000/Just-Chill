@@ -66,8 +66,8 @@ class RestorePreviewOfAFileTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         runBlocking {
-            store.restore(PHONE.copy(transactions = PHONE.transactions + movement("deleted-on-phone")))
-            store.restore(PHONE)
+            store.replaceAllWith(PHONE.copy(transactions = PHONE.transactions + movement("deleted-on-phone")))
+            store.replaceAllWith(PHONE)
         }
         now = Instant.parse("2026-12-28T15:00:00Z")
     }
@@ -185,7 +185,8 @@ class RestorePreviewOfAFileTest {
         assertEquals(before, driver.everyLedgerRow())
     }
 
-    private suspend fun preview(file: String): RestorePreview = previewRestore(DefaultSnapshotReader().read(file))
+    private suspend fun preview(file: String): RestorePreview =
+        previewRestore(DefaultSnapshotReader().read(file)).preview
 
     private suspend fun assertRestoreLosesWhatWasTold(file: String) {
         val told: OnlyOnPhone = preview(file).onlyOnPhone

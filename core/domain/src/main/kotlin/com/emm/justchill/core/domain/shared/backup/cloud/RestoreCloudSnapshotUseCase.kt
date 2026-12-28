@@ -5,12 +5,11 @@ import com.emm.justchill.core.domain.auth.settledUserId
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
-import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.RestoreOutcome
 import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
-import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
+import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -23,12 +22,10 @@ class RestoreCloudSnapshotUseCase(
     private val backupMarkRecorder: BackupMarkRecorder,
 ) {
 
-    suspend operator fun invoke(snapshot: VerifiedCloudSnapshot, confirmed: RestorePreview): RestoreOutcome =
+    suspend operator fun invoke(snapshot: VerifiedCloudSnapshot, confirmed: PreviewedLedger): RestoreOutcome =
         remoteWriteMutex.withLock {
             refuseUnlessOwned(snapshot.source)
-            val phone: LocalSnapshot = snapshotStore.export()
-            val current: RestorePreview = previewRestore(snapshot.datedSnapshot, phone)
-            val restored: RestoredLedger? = if (current == confirmed) replaceLedger(snapshot, phone, current) else null
+            val restored: RestoredLedger? = replaceLedger(snapshot, confirmed)
             if (restored != null) return@withLock RestoreOutcome.Restored(restored.stats)
             RestoreOutcome.PhoneChanged(previewRestore(snapshot.datedSnapshot))
         }
@@ -39,19 +36,17 @@ class RestoreCloudSnapshotUseCase(
         }
     }
 
-    private suspend fun replaceLedger(
-        snapshot: VerifiedCloudSnapshot,
-        phone: LocalSnapshot,
-        preview: RestorePreview,
-    ): RestoredLedger? = withContext(NonCancellable) {
-        val restored: RestoredLedger =
-            snapshotStore.restore(snapshot.datedSnapshot.content, replacing = phone) ?: return@withContext null
-        val mark = BackupMark(
-            snapshotTakenAt = snapshot.source.takenAt.toEpochMilliseconds(),
-            recordedAt = restored.stampedAt,
-            holdsWholeLedger = preview.leftAlone.isNothing,
-        )
-        backupMarkRecorder.record(snapshot.source.userId, mark)
-        restored
-    }
+    private suspend fun replaceLedger(snapshot: VerifiedCloudSnapshot, confirmed: PreviewedLedger): RestoredLedger? =
+        withContext(NonCancellable) {
+            val restored: RestoredLedger =
+                snapshotStore.restore(snapshot.datedSnapshot.content, replacing = confirmed.ledger)
+                    ?: return@withContext null
+            val mark = BackupMark(
+                snapshotTakenAt = snapshot.source.takenAt.toEpochMilliseconds(),
+                recordedAt = restored.stampedAt,
+                holdsWholeLedger = confirmed.preview.leftAlone.isNothing,
+            )
+            backupMarkRecorder.record(snapshot.source.userId, mark)
+            restored
+        }
 }

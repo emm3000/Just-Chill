@@ -4,7 +4,7 @@ import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.preview.OnlyOnPhone
-import com.emm.justchill.core.presentation.format.balanceFormatted
+import com.emm.justchill.core.presentation.format.wholeSolesFormatted
 
 private val PAYMENTS: CountedThing = CountedThing("abono", "abonos")
 private val PAYMENTS_OF_OTHER_DEBTS: CountedThing = CountedThing("abono de otra deuda", "abonos de otras deudas")
@@ -26,8 +26,8 @@ internal fun OnlyOnPhone.countedClauses(): List<String> = countClauses(
 private fun OnlyOnPhone.limitLine(): String? {
     val inForce: Money? = limitInForce
     return when {
-        inForce != null && monthsThatSetLimit > 1 -> "Límite del mes: ${inForce.balanceFormatted()}, y los de antes"
-        inForce != null -> "Límite del mes: ${inForce.balanceFormatted()}"
+        inForce != null && monthsThatSetLimit > 1 -> "Límite del mes: ${inForce.wholeSolesFormatted()}, y los de antes"
+        inForce != null -> "Límite del mes: ${inForce.wholeSolesFormatted()}"
         monthsThatSetLimit > 0 -> "Límite del mes: el que pusiste antes"
         else -> null
     }

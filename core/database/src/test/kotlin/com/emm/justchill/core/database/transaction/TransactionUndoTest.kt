@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.transaction
 
+import com.emm.justchill.core.database.backup.replaceAllWith
 import com.emm.justchill.core.database.shared.UndoableLedger
 import com.emm.justchill.core.database.shared.UndoableLedger.Companion.cash
 import com.emm.justchill.core.database.shared.UndoableLedger.Companion.food
@@ -134,7 +135,7 @@ class TransactionUndoTest {
     fun `a save written again by a restore is kept`() = runTest {
         val copy: LocalSnapshot = ledger.snapshots.export()
         ledger.advance(1.seconds)
-        ledger.snapshots.restore(copy)
+        ledger.snapshots.replaceAllWith(copy)
 
         ledger.assertRefusedWithoutAWrite("restore") { ledger.transactionUndo.undoSave(lunchId, lunch) }
     }
@@ -216,7 +217,7 @@ class TransactionUndoTest {
         val undo: Undo = ledger.transactionUndo.deleteWithUndo(lunchId)
         val copyWithoutTheLunch: LocalSnapshot = ledger.snapshots.export()
         ledger.advance(1.seconds)
-        ledger.snapshots.restore(copyWithoutTheLunch)
+        ledger.snapshots.replaceAllWith(copyWithoutTheLunch)
 
         ledger.assertRefusedWithoutAWrite("restore") { undo() }
     }

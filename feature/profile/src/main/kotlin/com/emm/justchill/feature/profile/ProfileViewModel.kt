@@ -168,10 +168,13 @@ class ProfileViewModel(
                 if (intent.isShown) {
                     categoriesRead.restartIfStopped()
                     accountsRead.restartIfStopped()
+                    currentState.questionAt(ReplaceStep.Asking)?.let(::askAgainIfPhoneChanged)
                 }
             }
 
-            ProfileIntent.ExportRequested -> launchOp(ProfileOp.Exporting, onDomainError) { prepareExport() }
+            ProfileIntent.ExportRequested -> if (!currentState.isChoosingFile) {
+                launchOp(ProfileOp.Exporting, onDomainError) { prepareExport() }
+            }
 
             is ProfileIntent.CsvExport -> onCsvExportIntent(intent)
 
@@ -188,16 +191,27 @@ class ProfileViewModel(
     private fun closeDialogAndRun(action: ProfileIntent.ActionOfADialog) {
         updateState { copy(dialog = ProfileDialog.None) }
         when (action) {
-            ProfileIntent.BackUpNow -> {
-                val refusal: ProfileMessage? = currentState.backUpRefusal()
-                if (refusal == null) {
-                    backupController.requestBackup(manual = true)
-                } else {
-                    outbox.post(ProfileEffect.Notify(refusal))
-                }
+            ProfileIntent.BackUpNow -> when (val refusal: ProfileMessage? = currentState.backUpRefusal()) {
+                null -> backupController.requestBackup(manual = true)
+                else -> outbox.post(ProfileEffect.Notify(refusal))
             }
 
-            ProfileIntent.VerifyBackup -> verifyBackup()
+            ProfileIntent.VerifyBackup -> when (val refusal: ProfileMessage? = currentState.verifyRefusal()) {
+                null -> launchOp(
+                    op = ProfileOp.VerifyingBackup,
+                    onError = { ProfileEffect.Notify(ProfileMessage.BackupVerifyFailed) },
+                ) {
+                    val healthBefore: BackupHealth = backupController.health.value
+                    val message: ProfileMessage = backupVerifier.verifyLatest().toProfileMessage()
+                    outbox.post(
+                        ProfileEffect.Notify(message) {
+                            !backupController.health.value.hasSnapshotNewerThan(healthBefore)
+                        },
+                    )
+                }
+
+                else -> outbox.post(ProfileEffect.Notify(refusal))
+            }
 
             is ProfileIntent.ThemeChosen -> themeSetting.choose(action.choice)
 
@@ -220,28 +234,6 @@ class ProfileViewModel(
         copyReplacement.letGo()
         updateStateThenTellCsvFailureWithNoSheet { withDialog(if (isRefused) ProfileDialog.None else dialog) }
         if (isRefused) outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
-    }
-
-    private fun verifyBackup() {
-        val refusal: ProfileMessage? = when {
-            currentState.op != ProfileOp.None -> ProfileMessage.OperationInProgress
-            currentState.session !is SessionUiState.SignedIn -> ProfileMessage.BackupNeedsAccount
-            else -> null
-        }
-        if (refusal != null) {
-            outbox.post(ProfileEffect.Notify(refusal))
-            return
-        }
-        launchOp(
-            op = ProfileOp.VerifyingBackup,
-            onError = { ProfileEffect.Notify(ProfileMessage.BackupVerifyFailed) },
-        ) {
-            val healthBefore: BackupHealth = backupController.health.value
-            val message: ProfileMessage = backupVerifier.verifyLatest().toProfileMessage()
-            outbox.post(
-                ProfileEffect.Notify(message) { !backupController.health.value.hasSnapshotNewerThan(healthBefore) },
-            )
-        }
     }
 
     private fun launchOp(
@@ -277,11 +269,13 @@ class ProfileViewModel(
         if (!outbox.isShown && currentState.questionAt(ReplaceStep.SavingFirst) != null) {
             updateState { askingAgain(ReplaceFailure.SaveFailed) }
         } else {
+            updateState { copy(isChoosingFile = outbox.isShown) }
             outbox.post(ProfileEffect.ExportReady(fileName = backupFileName(todayFlow.today()), json = json))
         }
     }
 
     private fun exportFinished(result: FileSaveResult) {
+        updateState { copy(isChoosingFile = false) }
         if (result == FileSaveResult.Saved) {
             localExportHistory.recordExport()
             updateState { copy(lastExport = localExportHistory.toLastExportUi(todayFlow.today())) }
@@ -333,13 +327,16 @@ class ProfileViewModel(
 
     private fun onReplacementIntent(intent: ProfileIntent.Replacement) {
         when (intent) {
-            ProfileIntent.BringCopyClicked -> {
+            ProfileIntent.BringCopyClicked -> if (!currentState.isChoosingFile) {
                 changeDialog(ProfileDialog.None)
                 val isBusy: Boolean = currentState.op != ProfileOp.None
+                updateState { copy(isChoosingFile = !isBusy && outbox.isShown) }
                 outbox.post(
                     if (isBusy) ProfileEffect.Notify(ProfileMessage.OperationInProgress) else ProfileEffect.PickCopy,
                 )
             }
+
+            ProfileIntent.PickerClosed -> updateState { copy(isChoosingFile = false) }
 
             is ProfileIntent.CopyPicked -> launchOp(
                 op = ProfileOp.Importing,
@@ -355,6 +352,20 @@ class ProfileViewModel(
         }
     }
 
+    private fun askAgainIfPhoneChanged(question: ReplaceQuestion) {
+        val isUnanswered: () -> Boolean = { currentState.questionAt(ReplaceStep.Asking) == question }
+        launchOp(
+            op = ProfileOp.Importing,
+            onError = {
+                if (isUnanswered()) updateState { askingAgain(ReplaceFailure.PhoneNotRead) }
+                null
+            },
+            canWaitItsTurn = true,
+        ) {
+            copyReplacement.askAgainIfPhoneChanged(question, isUnanswered)
+        }
+    }
+
     private fun onAnswer(intent: ProfileIntent.AnswerToTheQuestion) {
         val question: ReplaceQuestion = currentState.questionAt(ReplaceStep.Asking) ?: return
         updateState { withDialog(ProfileDialog.Replace(question.leavingFor(intent.step))) }
@@ -367,7 +378,11 @@ class ProfileViewModel(
             canWaitItsTurn = true,
         ) {
             when (intent) {
-                ProfileIntent.SavePhoneFirstClicked -> prepareExport()
+                ProfileIntent.SavePhoneFirstClicked -> {
+                    copyReplacement.holdPhoneBeingSaved()
+                    prepareExport()
+                }
+
                 ProfileIntent.ReplaceConfirmed -> copyReplacement.confirm(question)
             }
         }

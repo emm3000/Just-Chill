@@ -2,11 +2,8 @@ package com.emm.justchill.feature.report
 
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.presentation.format.NumberFormatEs
-import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.monthLabel
-
-private const val CENTS_PER_SOL: Long = 100L
+import com.emm.justchill.core.presentation.format.wholeSolesFormatted
 
 private val countWords: List<String> = listOf("cero", "un", "dos", "tres", "cuatro", "cinco", "seis")
 
@@ -40,5 +37,3 @@ internal val MonthSpendUi.sharedText: String
         val spendText: String = "${month.monthLabel()}: ${spend.unsignedFormatted()}"
         return if (limit == null) spendText else "$spendText (límite ${limit.wholeSolesFormatted()})"
     }
-
-private fun Money.wholeSolesFormatted(): String = formatNeutral(NumberFormatEs.integer(cents / CENTS_PER_SOL))

@@ -232,7 +232,7 @@ class CloudRestoreTest {
     private fun fillThePhone(ledger: LocalSnapshot): Unit = runBlocking {
         val restoring: Instant = now
         now = Instant.parse("2026-12-24T15:00:00Z")
-        store.restore(ledger)
+        store.replaceAllWith(ledger)
         now = restoring
     }
 

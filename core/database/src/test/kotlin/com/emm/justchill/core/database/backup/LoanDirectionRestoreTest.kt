@@ -62,14 +62,14 @@ class LoanDirectionRestoreTest {
 
     @Test
     fun `a snapshot of lent loans replaces the lent ones`() = runTest {
-        store.restore(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
+        store.replaceAllWith(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
 
         assertEquals(setOf(borrowedOnDevice, lentInFile), store.export().loans.toSet())
     }
 
     @Test
     fun `a snapshot of lent loans replaces the payments of the lent ones`() = runTest {
-        store.restore(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
+        store.replaceAllWith(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
 
         val expected: Set<LoanPayment> = setOf(paymentOf(borrowedOnDevice), paymentOf(lentInFile))
         assertEquals(expected, store.export().loanPayments.toSet())
@@ -79,7 +79,7 @@ class LoanDirectionRestoreTest {
     fun `a snapshot of lent loans leaves the row of a borrowed one as it was`() = runTest {
         val before: Loans = database.loansQueries.byId(borrowedOnDevice.id.value).executeAsOne()
 
-        store.restore(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
+        store.replaceAllWith(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
 
         assertEquals(before, database.loansQueries.byId(borrowedOnDevice.id.value).executeAsOne())
     }
@@ -88,28 +88,28 @@ class LoanDirectionRestoreTest {
     fun `a snapshot of lent loans leaves the payment row of a borrowed one as it was`() = runTest {
         val before: Loan_payments = database.loan_paymentsQueries.byLoan(borrowedOnDevice.id.value).executeAsOne()
 
-        store.restore(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
+        store.replaceAllWith(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
 
         assertEquals(before, database.loan_paymentsQueries.byLoan(borrowedOnDevice.id.value).executeAsOne())
     }
 
     @Test
     fun `an empty snapshot of lent loans empties only the lent ones`() = runTest {
-        store.restore(snapshotOf(setOf(LoanDirection.Lent)))
+        store.replaceAllWith(snapshotOf(setOf(LoanDirection.Lent)))
 
         assertEquals(listOf(borrowedOnDevice), store.export().loans)
     }
 
     @Test
     fun `a snapshot of both directions replaces both`() = runTest {
-        store.restore(snapshotOf(LoanDirection.entries.toSet(), lentInFile, borrowedInFile))
+        store.replaceAllWith(snapshotOf(LoanDirection.entries.toSet(), lentInFile, borrowedInFile))
 
         assertEquals(setOf(lentInFile, borrowedInFile), store.export().loans.toSet())
     }
 
     @Test
     fun `a snapshot of both directions replaces the payments of both`() = runTest {
-        store.restore(snapshotOf(LoanDirection.entries.toSet(), lentInFile, borrowedInFile))
+        store.replaceAllWith(snapshotOf(LoanDirection.entries.toSet(), lentInFile, borrowedInFile))
 
         val expected: Set<LoanPayment> = setOf(paymentOf(lentInFile), paymentOf(borrowedInFile))
         assertEquals(expected, store.export().loanPayments.toSet())
@@ -117,14 +117,14 @@ class LoanDirectionRestoreTest {
 
     @Test
     fun `an empty snapshot of both directions empties both`() = runTest {
-        store.restore(snapshotOf(LoanDirection.entries.toSet()))
+        store.replaceAllWith(snapshotOf(LoanDirection.entries.toSet()))
 
         assertEquals(emptyList(), store.export().loans)
     }
 
     @Test
     fun `a snapshot older than the loans leaves both directions alone`() = runTest {
-        store.restore(snapshotOf(emptySet()))
+        store.replaceAllWith(snapshotOf(emptySet()))
 
         assertEquals(setOf(lentOnDevice, borrowedOnDevice), store.export().loans.toSet())
     }
@@ -133,7 +133,7 @@ class LoanDirectionRestoreTest {
     fun `a borrowed loan deleted on the device comes back borrowed`() = runTest {
         delete(borrowedOnDevice)
 
-        store.restore(snapshotOf(LoanDirection.entries.toSet(), borrowedOnDevice))
+        store.replaceAllWith(snapshotOf(LoanDirection.entries.toSet(), borrowedOnDevice))
 
         assertEquals(listOf(borrowedOnDevice), store.export().loans)
     }
@@ -143,14 +143,14 @@ class LoanDirectionRestoreTest {
         delete(lentOnDevice)
         val sameIdBorrowed: Loan = lentOnDevice.copy(direction = LoanDirection.Borrowed)
 
-        store.restore(snapshotOf(LoanDirection.entries.toSet(), sameIdBorrowed))
+        store.replaceAllWith(snapshotOf(LoanDirection.entries.toSet(), sameIdBorrowed))
 
         assertEquals(listOf(sameIdBorrowed), store.export().loans)
     }
 
     @Test
     fun `the count of a restore leaves out the borrowed loans it did not touch`() = runTest {
-        val stats: ImportStats = store.restore(snapshotOf(setOf(LoanDirection.Lent), lentInFile)).stats
+        val stats: ImportStats = store.replaceAllWith(snapshotOf(setOf(LoanDirection.Lent), lentInFile)).stats
 
         assertEquals(listOf(1, 1), listOf(stats.loans, stats.loanPayments))
     }

@@ -244,7 +244,7 @@ class BrokenDatabaseTest {
         },
         "splits.split" to { splits.split(spend, Money(100L), listOf(loan)) },
         "limits.replaceFromMonthOn" to { limits.replaceFromMonthOn(MonthlyLimit(december, Money(100L))) },
-        "snapshots.restore" to { snapshots.restore(snapshot) },
+        "snapshots.restore" to { snapshots.restore(snapshot, replacing = snapshot) },
     )
 
     @Test

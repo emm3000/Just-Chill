@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.loan
 
+import com.emm.justchill.core.database.backup.replaceAllWith
 import com.emm.justchill.core.database.shared.UndoableLedger
 import com.emm.justchill.core.database.shared.UndoableLedger.Companion.anasLoan
 import com.emm.justchill.core.database.shared.UndoableLedger.Companion.firstPayment
@@ -240,7 +241,7 @@ class PersonPaymentRepositoryTest {
         val copy: LocalSnapshot = ledger.snapshots.export()
         pay(1_000L)
 
-        assertRefusedAfter { ledger.snapshots.restore(copy) }
+        assertRefusedAfter { ledger.snapshots.replaceAllWith(copy) }
     }
 
     @Test

@@ -19,7 +19,9 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -317,11 +319,36 @@ class PreviewRestoreUseCaseTest {
         var phone: LocalSnapshot = newInstall
         val previewRestore = PreviewRestoreUseCase({ phone }, twoSeeds, lima, Dispatchers.Unconfined)
         val copy = DatedSnapshot(exportedAt, emptyLedger)
-        val shown: RestorePreview = previewRestore(copy)
+        val shown: RestorePreview = previewRestore(copy).preview
 
         phone = phone.copy(transactions = listOf(movement("saved-meanwhile")))
 
-        assertNotEquals(shown, previewRestore(copy))
+        assertNotEquals(shown, previewRestore(copy).preview)
+    }
+
+    @Test
+    fun `a phone that did not change is the one already shown`() = runTest {
+        val phone: LocalSnapshot = newInstall.copy(transactions = listOf(movement("lunch")))
+        val previewRestore = PreviewRestoreUseCase({ phone.copy() }, twoSeeds, lima, Dispatchers.Unconfined)
+        val copy = DatedSnapshot(exportedAt, emptyLedger)
+        val shown: PreviewedLedger = previewRestore(copy)
+
+        assertSame(shown, previewRestore(copy, shown))
+    }
+
+    @Test
+    fun `an amount edited with the same figures is another phone`() = runTest {
+        var phone: LocalSnapshot = newInstall.copy(transactions = listOf(movement("lunch")))
+        val previewRestore = PreviewRestoreUseCase({ phone }, twoSeeds, lima, Dispatchers.Unconfined)
+        val copy = DatedSnapshot(exportedAt, emptyLedger)
+        val shown: PreviewedLedger = previewRestore(copy)
+
+        phone = phone.copy(transactions = phone.transactions.map { it.copy(amount = Money(990L)) })
+        val now: PreviewedLedger = previewRestore(copy, shown)
+
+        assertEquals(shown.preview, now.preview)
+        assertEquals(phone, now.ledger)
+        assertNotSame(shown, now)
     }
 
     @Test
@@ -338,8 +365,9 @@ class PreviewRestoreUseCaseTest {
         phone: LocalSnapshot,
         copy: LocalSnapshot,
         exportedAt: Instant = this.exportedAt,
-    ): RestorePreview =
-        PreviewRestoreUseCase({ phone }, twoSeeds, lima, Dispatchers.Unconfined)(DatedSnapshot(exportedAt, copy))
+    ): RestorePreview = PreviewRestoreUseCase({ phone }, twoSeeds, lima, Dispatchers.Unconfined)
+        .invoke(DatedSnapshot(exportedAt, copy))
+        .preview
 
     private companion object {
         val debtsBothWays: LocalSnapshot = emptyLedger.copy(

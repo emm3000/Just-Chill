@@ -49,7 +49,7 @@ class RestoreOverTheSeedTest {
 
     @Test
     fun `a file from before the new names leaves only the categories it carries`() = runTest {
-        store.restore(snapshot(listOf(bankAccount), categoriesOfTheOldSeed))
+        store.replaceAllWith(snapshot(listOf(bankAccount), categoriesOfTheOldSeed))
 
         assertEquals(categoriesOfTheOldSeed.toSet(), liveCategories().toSet())
         assertEquals(categoriesOfTheOldSeed.size, liveCategories().size)
@@ -57,7 +57,7 @@ class RestoreOverTheSeedTest {
 
     @Test
     fun `a file leaves only the accounts it carries`() = runTest {
-        store.restore(snapshot(listOf(bankAccount), categoriesOfTheOldSeed))
+        store.replaceAllWith(snapshot(listOf(bankAccount), categoriesOfTheOldSeed))
 
         assertEquals(listOf(bankAccount), liveAccounts())
     }
@@ -66,7 +66,7 @@ class RestoreOverTheSeedTest {
     fun `the ledger of a new install restores over another one with no doubles`() = runTest {
         val seeded: LocalSnapshot = store.export()
 
-        store.restore(seeded)
+        store.replaceAllWith(seeded)
 
         assertEquals(seeded, store.export())
     }

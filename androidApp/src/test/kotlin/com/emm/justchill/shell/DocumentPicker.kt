@@ -21,6 +21,9 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
 
     private var openRequest: Int? = null
 
+    var openings: Int = 0
+        private set
+
     val isOpen: Boolean
         get() = openRequest != null
 
@@ -32,6 +35,7 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
             options: ActivityOptionsCompat?,
         ) {
             openRequest = requestCode
+            openings++
         }
     }
 

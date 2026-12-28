@@ -95,6 +95,8 @@ fun rememberPlatformHostActions(
 
     var pendingExport by retain { mutableStateOf<PendingExport?>(null) }
 
+    var onImportClosed by retain { mutableStateOf<() -> Unit>({}) }
+
     var unreadPick by retain { mutableStateOf<ImportPick?>(null) }
 
     val exportLauncher: ManagedActivityResultLauncher<String, Uri?> = rememberLauncherForActivityResult(
@@ -117,6 +119,7 @@ fun rememberPlatformHostActions(
     val importLauncher: ManagedActivityResultLauncher<Array<String>, Uri?> = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
+        onImportClosed()
         if (uri != null) {
             pickedFile.clear()
             unreadPick = ImportPick(uri)
@@ -170,7 +173,8 @@ fun rememberPlatformHostActions(
                 exportLauncher.launch(fileName)
             }
 
-            override val requestImport: () -> Unit = {
+            override val requestImport: (() -> Unit) -> Unit = { onClosed ->
+                onImportClosed = onClosed
                 importLauncher.launch(arrayOf(ANY_FILE))
             }
 

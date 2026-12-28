@@ -2,7 +2,7 @@ package com.emm.justchill.core.domain.shared.backup
 
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
-import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
+import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 
 class RestoreSnapshotUseCase(
     private val remoteWriteMutex: RemoteWriteMutex,
@@ -10,12 +10,9 @@ class RestoreSnapshotUseCase(
     private val snapshotStore: SnapshotStore,
 ) {
 
-    suspend operator fun invoke(copy: DatedSnapshot, shown: RestorePreview): RestoreOutcome =
+    suspend operator fun invoke(copy: DatedSnapshot, shown: PreviewedLedger): RestoreOutcome =
         remoteWriteMutex.withLock {
-            val phone: LocalSnapshot = snapshotStore.export()
-            val current: RestorePreview = previewRestore(copy, phone)
-            val restored: RestoredLedger? =
-                if (current == shown) snapshotStore.restore(copy.content, replacing = phone) else null
+            val restored: RestoredLedger? = snapshotStore.restore(copy.content, replacing = shown.ledger)
             if (restored != null) return@withLock RestoreOutcome.Restored(restored.stats)
             RestoreOutcome.PhoneChanged(previewRestore(copy))
         }

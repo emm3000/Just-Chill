@@ -92,7 +92,11 @@ private fun ProfileEntry(
                         vm.onIntent(ProfileIntent.ExportFinished(result))
                     }
 
-                ProfileEffect.PickCopy -> if (bindings.platform.supportsBackup) bindings.platform.requestImport()
+                ProfileEffect.PickCopy -> if (bindings.platform.supportsBackup) {
+                    bindings.platform.requestImport { vm.onIntent(ProfileIntent.PickerClosed) }
+                } else {
+                    vm.onIntent(ProfileIntent.PickerClosed)
+                }
 
                 is ProfileEffect.CsvReady -> bindings.platform.shareCsv(effect.fileName, effect.content) {
                     vm.onIntent(ProfileIntent.CsvShareFailed)
