@@ -91,61 +91,61 @@ class TransactionFilterTest {
 
     @Test
     fun `plain digits parse as an amount query`() {
-        assertEquals(Money(320_000L), TransactionFilter(query = "3200").amountQuery)
+        assertEquals(Money(320_000L), parseAmountQuery("3200"))
     }
 
     @Test
     fun `comma group separators are dropped`() {
-        assertEquals(Money(320_000L), TransactionFilter(query = "3,200").amountQuery)
+        assertEquals(Money(320_000L), parseAmountQuery("3,200"))
     }
 
     @Test
     fun `a two-decimal amount parses exactly`() {
-        assertEquals(Money(320_000L), TransactionFilter(query = "3200.00").amountQuery)
+        assertEquals(Money(320_000L), parseAmountQuery("3200.00"))
     }
 
     @Test
     fun `a leading S over and its space are dropped`() {
-        assertEquals(Money(320_000L), TransactionFilter(query = "S/ 3,200.00").amountQuery)
+        assertEquals(Money(320_000L), parseAmountQuery("S/ 3,200.00"))
     }
 
     @Test
     fun `a one-decimal amount pads to cents`() {
-        assertEquals(Money(320_050L), TransactionFilter(query = "3200.5").amountQuery)
+        assertEquals(Money(320_050L), parseAmountQuery("3200.5"))
     }
 
     @Test
     fun `a dot as the group separator is not an amount`() {
-        assertEquals(null, TransactionFilter(query = "3.200,00").amountQuery)
+        assertEquals(null, parseAmountQuery("3.200,00"))
     }
 
     @Test
     fun `three decimals is not an amount`() {
-        assertEquals(null, TransactionFilter(query = "3200.001").amountQuery)
+        assertEquals(null, parseAmountQuery("3200.001"))
     }
 
     @Test
     fun `text is not an amount`() {
-        assertEquals(null, TransactionFilter(query = "sueldo").amountQuery)
+        assertEquals(null, parseAmountQuery("sueldo"))
     }
 
     @Test
     fun `an empty query is not an amount`() {
-        assertEquals(null, TransactionFilter(query = "").amountQuery)
+        assertEquals(null, parseAmountQuery(""))
     }
 
     @Test
     fun `a number of twenty digits is not an amount`() {
-        assertEquals(null, TransactionFilter(query = "99999999999999999999").amountQuery)
+        assertEquals(null, parseAmountQuery("99999999999999999999"))
     }
 
     @Test
     fun `a number whose cents do not fit is not an amount`() {
-        assertEquals(null, TransactionFilter(query = "92233720368547759").amountQuery)
+        assertEquals(null, parseAmountQuery("92233720368547759"))
     }
 
     @Test
     fun `the largest amount whose cents fit is an amount`() {
-        assertEquals(Money(9_223_372_036_854_775_807L), TransactionFilter(query = "92233720368547758.07").amountQuery)
+        assertEquals(Money(9_223_372_036_854_775_807L), parseAmountQuery("92233720368547758.07"))
     }
 }
