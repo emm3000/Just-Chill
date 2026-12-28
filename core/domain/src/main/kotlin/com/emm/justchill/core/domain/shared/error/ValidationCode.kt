@@ -29,6 +29,7 @@ enum class ValidationCode {
     PaymentExceedsBalance,
     TotalBelowPaid,
     LoansChangedMeanwhile,
+    LoanAlreadyNoted,
     OnlySpendsAreSplit,
     SplitWithoutPeople,
     SplitPersonRepeated,

@@ -379,14 +379,7 @@ class AddLoanViewModelTest {
 
     @Test
     fun `a tap repeated after dying during the write leaves one debt`() = padTest { pad ->
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
-        ledger.loans.gate = gate
-        pad.press("50")
-        pad.tap(LUIS)
-        advanceUntilIdle()
-        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
-        gate.complete(Unit)
-        advanceUntilIdle()
+        val reopened: AddLoanViewModel = reopenedAfterDyingInTheWrite(pad)
 
         reopened.tap(ANA)
         advanceUntilIdle()
@@ -397,20 +390,51 @@ class AddLoanViewModelTest {
 
     @Test
     fun `an amount typed after dying during the write is another debt`() = padTest { pad ->
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
-        ledger.loans.gate = gate
-        pad.press("50")
-        pad.tap(LUIS)
-        advanceUntilIdle()
-        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
-        gate.complete(Unit)
-        advanceUntilIdle()
+        val reopened: AddLoanViewModel = reopenedAfterDyingInTheWrite(pad)
 
         reopened.press("5")
         reopened.tap(LUIS)
         advanceUntilIdle()
 
         assertEquals(listOf(Money(5_000L), Money(50_500L)), ledger.loans.rows.values.map(Loan::principal))
+    }
+
+    @Test
+    fun `a tap repeated over a debt that changed meanwhile leaves it as it is`() = padTest { pad ->
+        val reopened: AddLoanViewModel = reopenedAfterDyingInTheWrite(pad)
+        val edited: Loan = ledger.loans.rows.values.single().copy(note = "Editada")
+        ledger.loans.rows[edited.id] = edited
+
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(listOf(edited), ledger.loans.rows.values.toList())
+        assertEquals(AddLoanPrompt.AlreadyNoted, reopened.state.value.prompt)
+    }
+
+    @Test
+    fun `the tap after being told notes another debt on purpose`() = padTest { pad ->
+        val reopened: AddLoanViewModel = reopenedAfterDyingInTheWrite(pad)
+        ledger.loans.rows.clear()
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(listOf(LoanId("loan-2")), ledger.loans.rows.keys.toList())
+    }
+
+    @Test
+    fun `another amount answers that the debt was already noted`() = padTest { pad ->
+        val reopened: AddLoanViewModel = reopenedAfterDyingInTheWrite(pad)
+        ledger.loans.rows.clear()
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+
+        reopened.press("5")
+
+        assertEquals(AddLoanPrompt.AskPerson, reopened.state.value.prompt)
     }
 
     @Test
@@ -497,6 +521,18 @@ class AddLoanViewModelTest {
         personName = LUIS,
         undoable = ledger.loans.written.single(),
     )
+
+    private fun TestScope.reopenedAfterDyingInTheWrite(pad: AddLoanViewModel): AddLoanViewModel {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.loans.gate = gate
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        return reopened
+    }
 
     private fun AddLoanViewModel.nameAnother(name: String) {
         onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson))

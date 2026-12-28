@@ -22,11 +22,13 @@ import com.emm.justchill.core.ui.atoms.PersonTile
 import com.emm.justchill.core.ui.atoms.RowEnd
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
+import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheWindowHasIt
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 private const val SAVE_FAILED: String = "No se guardó. Prueba otra vez"
+private const val ALREADY_NOTED: String = "Ya la habías anotado. Guarda otra vez para anotar otra"
 
 @Composable
 internal fun OtherPersonSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Unit) {
@@ -39,7 +41,7 @@ internal fun OtherPersonSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -
             value = state.otherPersonName,
             onValueChange = { name -> onIntent(AddLoanIntent.OnOtherPersonNameChange(name)) },
             placeholder = "ej. Ana",
-            error = SAVE_FAILED.takeIf { state.attempt is AddLoanAttempt.Failed },
+            error = state.attempt.refusal,
             failureCount = state.attemptCount,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
@@ -63,6 +65,13 @@ internal fun OtherPersonSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -
         )
     }
 }
+
+private val AddLoanAttempt.refusal: String?
+    get() = when (this) {
+        AddLoanAttempt.Failed -> SAVE_FAILED
+        AddLoanAttempt.AlreadyNoted -> ALREADY_NOTED
+        AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> null
+    }
 
 private val AddLoanUiState.otherPersonButton: ButtonState
     get() = when {

@@ -11,6 +11,8 @@ import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.PersonBalance
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
 
@@ -29,7 +31,18 @@ class LoanLocalDataSource(private val ledger: LedgerDatabase, private val clock:
     ) { rows: Query<BalancesByPerson> -> rows.executeAsList().map(BalancesByPerson::asExternalModel) }
 
     suspend fun create(loan: Loan): Unit = ledger.onIo {
-        loansQueries.insertOrReplace(loan, clock.nowMillis())
+        val now: Long = clock.nowMillis()
+        transaction {
+            val isNew: Boolean = undoQueries.loanRow(loan.id.value).executeAsOneOrNull() == null
+            if (isNew) {
+                loansQueries.insert(loan, now)
+            } else if (loansQueries.rewriteUntouched(loan, now) == 0L) {
+                throw DomainException.ValidationError(
+                    "The loan was already noted and has changed since",
+                    ValidationCode.LoanAlreadyNoted,
+                )
+            }
+        }
     }
 
     suspend fun update(loan: Loan): Long = ledger.onIo {

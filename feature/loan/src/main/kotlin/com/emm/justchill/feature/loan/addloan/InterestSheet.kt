@@ -14,6 +14,7 @@ import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.MainButtonGround
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
+import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheWindowHasIt
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing

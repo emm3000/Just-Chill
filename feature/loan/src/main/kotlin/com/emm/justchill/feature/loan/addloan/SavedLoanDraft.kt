@@ -58,9 +58,12 @@ internal fun AddLoanUiState.withDraftIn(savedState: SavedStateHandle): AddLoanUi
     )
 }
 
-private fun SavedStateHandle.takenBackDebt(): TakenBackDebt? =
+private fun SavedStateHandle.takenBackDebt(): TakenBackPersonAndHour? =
     get<String>(TAKEN_BACK_PERSON)?.let { personName: String ->
-        TakenBackDebt(personName = personName, time = LocalTime.parse(checkNotNull(get<String>(TAKEN_BACK_TIME))))
+        TakenBackPersonAndHour(
+            personName = personName,
+            time = LocalTime.parse(checkNotNull(get<String>(TAKEN_BACK_TIME))),
+        )
     }
 
 private fun SavedStateHandle.savedLoan(): SavedLoan? = get<String>(SAVED_DIRECTION)?.let { direction: String ->

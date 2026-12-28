@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.addloan
+package com.emm.justchill.core.ui.sheets
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.WindowInfo
 import kotlinx.coroutines.flow.first
 
 @Composable
-internal fun rememberFocusOnceTheWindowHasIt(): FocusRequester {
+fun rememberFocusOnceTheWindowHasIt(): FocusRequester {
     val focusRequester: FocusRequester = remember { FocusRequester() }
     val windowInfo: WindowInfo = LocalWindowInfo.current
 

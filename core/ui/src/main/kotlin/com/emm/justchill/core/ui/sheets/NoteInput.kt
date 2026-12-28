@@ -16,19 +16,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -48,7 +43,6 @@ import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import kotlinx.coroutines.flow.first
 
 private const val MAX_NOTE_CHARS: Int = 120
 
@@ -101,18 +95,6 @@ internal fun NoteInput(
 }
 
 private fun String.fitsAfter(current: String): Boolean = length <= MAX_NOTE_CHARS || length <= current.length
-
-@Composable
-private fun rememberFocusOnceTheWindowHasIt(): FocusRequester {
-    val focusRequester: FocusRequester = remember { FocusRequester() }
-    val windowInfo: WindowInfo = LocalWindowInfo.current
-
-    LaunchedEffect(windowInfo) {
-        snapshotFlow { windowInfo.isWindowFocused }.first { hasFocus: Boolean -> hasFocus }
-        focusRequester.requestFocus()
-    }
-    return focusRequester
-}
 
 @Composable
 private fun NoteBox(isEmpty: Boolean, isFocused: Boolean, innerTextField: @Composable () -> Unit) {

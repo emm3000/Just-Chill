@@ -19,7 +19,7 @@ data class AddLoanUiState(
     val interest: TypedInterest = TypedInterest(),
     val otherPersonName: String = "",
     val knownPeople: KnownPeople = KnownPeople.Loading,
-    val takenBack: TakenBackDebt? = null,
+    val takenBack: TakenBackPersonAndHour? = null,
     val attempt: AddLoanAttempt = AddLoanAttempt.None,
     val attemptCount: Int = 0,
     val loanId: LoanId? = null,
@@ -50,6 +50,7 @@ data class AddLoanUiState(
             !hasAmount && attempt is AddLoanAttempt.AmountMissing -> AddLoanPrompt.AmountMissing
             !hasAmount -> AddLoanPrompt.AskAmount
             attempt is AddLoanAttempt.Failed -> AddLoanPrompt.SaveFailed
+            attempt is AddLoanAttempt.AlreadyNoted -> AddLoanPrompt.AlreadyNoted
             takenBack != null -> AddLoanPrompt.AskPersonAgain
             else -> AddLoanPrompt.AskPerson
         }
