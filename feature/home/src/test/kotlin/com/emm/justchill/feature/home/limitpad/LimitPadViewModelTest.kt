@@ -286,6 +286,23 @@ class LimitPadViewModelTest {
     }
 
     @Test
+    fun `midnight during a write that fails moves the pad to the new month`() = runTest(dispatcher) {
+        val write: CompletableDeferred<Unit> = CompletableDeferred()
+        limits.heldWrite = write
+        limits.refusal = brokenDatabase()
+        val vm: LimitPadViewModel = openPad()
+        use(vm, soles = "2500")
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+        write.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(LimitAttempt.Failed(LimitChange.Set), vm.state.value.attempt)
+        assertEquals(YearMonth(2027, Month.JANUARY), readOf(vm).month)
+    }
+
+    @Test
     fun `midnight keeps what was typed`() = runTest(dispatcher) {
         limits.changes = listOf(MonthlyLimit(NOVEMBER, Money(180_000L)))
         val vm: LimitPadViewModel = openPad()
