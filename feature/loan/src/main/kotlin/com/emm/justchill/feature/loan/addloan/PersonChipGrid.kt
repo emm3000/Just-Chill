@@ -1,0 +1,120 @@
+package com.emm.justchill.feature.loan.addloan
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.ui.atoms.ChipTone
+import com.emm.justchill.core.ui.atoms.EmmChip
+import com.emm.justchill.core.ui.preview.PreviewAtom
+import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.feature.loan.scrollThumb
+
+private val PreviewAmount: Money = Money(5_000L)
+
+@Composable
+internal fun PersonChipGrid(
+    fit: PersonGridFit,
+    rowGap: Dp,
+    direction: LoanDirection,
+    amount: Money,
+    onPick: (String) -> Unit,
+    onOther: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scroll: ScrollState = rememberScrollState()
+    val rowHeight: Dp = with(LocalDensity.current) { fit.rowHeight.toDp() }
+    val cells: List<String?> = fit.people + null
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(rowGap),
+        modifier = modifier.scrollThumb(scroll).verticalScroll(scroll),
+    ) {
+        cells.chunked(CHIP_COLUMNS).forEach { row: List<String?> ->
+            Row(horizontalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2)) {
+                row.forEach { name: String? ->
+                    val cell: Modifier = Modifier.weight(1f).heightIn(min = rowHeight)
+                    if (name == null) {
+                        OtherPersonChip(onClick = onOther, modifier = cell)
+                    } else {
+                        PersonChip(
+                            name = name,
+                            spokenSave = if (amount == Money.Zero) null else direction.saveWords(amount, name),
+                            hasInitial = fit.hasInitials,
+                            onClick = { onPick(name) },
+                            modifier = cell,
+                        )
+                    }
+                }
+                if (row.size < CHIP_COLUMNS) Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonChip(
+    name: String,
+    spokenSave: String?,
+    hasInitial: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EmmChip(
+        label = name,
+        onClick = onClick,
+        modifier = modifier,
+        tone = if (spokenSave == null) ChipTone.Muted else ChipTone.Filled,
+        spokenLabel = spokenSave,
+        leading = if (hasInitial) ({ PersonInitial(name) }) else null,
+    )
+}
+
+@Composable
+private fun OtherPersonChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    EmmChip(
+        label = OTHER_PERSON_LABEL,
+        onClick = onClick,
+        modifier = modifier,
+        tone = ChipTone.Outlined,
+        leading = {
+            Icon(
+                imageVector = Icons.Rounded.PersonAdd,
+                contentDescription = null,
+                tint = LocalEmmColors.current.textSecondary,
+                modifier = Modifier.size(LocalEmmSpacing.current.s6),
+            )
+        },
+    )
+}
+
+@PreviewAtom
+@Composable
+private fun PersonChipGridPreview() {
+    EmmTheme {
+        PersonChipGrid(
+            fit = PersonGridFit(listOf("Ana Torres", "Luis", "Juan", "Rosa"), rowHeight = 0, hasInitials = true),
+            rowGap = LocalEmmSpacing.current.s2,
+            direction = LoanDirection.Lent,
+            amount = PreviewAmount,
+            onPick = {},
+            onOther = {},
+        )
+    }
+}
