@@ -31,11 +31,15 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import com.emm.justchill.core.domain.limit.MonthlyLimit
+import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.FakeMonthLedgerRepository
+import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.AppRoute
@@ -75,6 +79,7 @@ class HomeEntriesTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val ledger: FakeMonthLedgerRepository = FakeMonthLedgerRepository(spend(december(27), 1_200L))
+    private val limits: FakeMonthlyLimits = FakeMonthlyLimits()
     private val backStack: NavBackStack<NavKey> = NavBackStack(HomeRoute)
     private val bindings: NavHostBindings = bindingsOver(backStack)
     private lateinit var navigator: AppNavigator
@@ -84,6 +89,8 @@ class HomeEntriesTest {
             homeModule,
             module {
                 single<MonthLedgerRepository> { ledger }
+                single<MonthlyLimitRepository> { limits }
+                single<LimitOffer> { HeldLimitOffer() }
                 single<TodayFlow> { FakeTodayFlow(MutableStateFlow(december(27))) }
             },
         )
@@ -125,6 +132,41 @@ class HomeEntriesTest {
             listOf<NavKey>(HomeRoute, TransactionRoute("Spend-2026-12-27-1200")),
             backStack.toList(),
         )
+    }
+
+    @Test
+    fun `the offer opens the limit pad once`() {
+        render()
+
+        composeRule.onNodeWithText("Poner un límite").performScrollTo().performTouchInput { doubleClick() }
+
+        assertEquals(listOf<NavKey>(HomeRoute, LimitPadRoute), backStack.toList())
+    }
+
+    @Test
+    fun `the offer declined does not come back with the page`() {
+        render()
+        composeRule.onNodeWithText("Ahora no").performScrollTo().performClick()
+
+        isPageShown = false
+        composeRule.waitForIdle()
+        isPageShown = true
+
+        composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
+        composeRule.onNodeWithText("Ahora no").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a limit set on the pad is on the page that comes back`() {
+        render()
+        composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
+
+        isPageShown = false
+        composeRule.waitForIdle()
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        isPageShown = true
+
+        composeRule.onNodeWithText("Te quedan", substring = true).assert(hasText("S/\u00A01,788.00"))
     }
 
     @Test

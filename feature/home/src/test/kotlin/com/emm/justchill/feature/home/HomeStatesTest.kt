@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.ui.category.resolvedHue
@@ -88,6 +89,148 @@ class HomeStatesTest(private val theme: String) {
         render(HomeUiState(today = december(27), lastRead = firstMovementPage()))
 
         assertWhole("S/\u00A012.00", "Contando desde el 27 de diciembre", "Tu línea empieza aquí", "1 dic", "31 dic")
+    }
+
+    @Test
+    fun `a month with a limit is whole`() {
+        render(stateOf(comparedPage(limit = Money(180_000L))))
+
+        assertWhole(
+            "Te quedan",
+            "S/\u00A0642.50",
+            "S/\u00A0128.50 por día hasta el 31",
+            "Límite S/\u00A01,800",
+            "1 dic",
+            "31 dic",
+            "Gastaste",
+            "S/\u00A01,157.50",
+            "Entró",
+            "+S/\u00A03,200.00",
+        )
+    }
+
+    @Test
+    fun `a month over its limit is whole`() {
+        render(stateOf(comparedPage(limit = Money(110_000L))))
+
+        assertWhole(
+            "Te pasaste",
+            "S/\u00A057.50",
+            "Gastaste S/\u00A01,157.50 de S/\u00A01,100",
+            "Límite S/\u00A01,100",
+        )
+    }
+
+    @Test
+    fun `the first day of a month with a limit is whole`() {
+        val newYear = LocalDate(2027, Month.JANUARY, 1)
+        render(stateOf(pageOn(newYear, limit = Money(180_000L))))
+
+        assertWhole(
+            "Te quedan",
+            "S/\u00A01,800.00",
+            "S/\u00A058.06 por día hasta el 31",
+            "Límite S/\u00A01,800",
+            "Gastaste",
+            "S/\u00A00.00",
+            "Aún no hay nada en enero",
+        )
+    }
+
+    @Test
+    fun `the last day of a month with a limit is whole`() {
+        render(stateOf(pageOn(december(31), spend(december(3), 5_000L), limit = Money(180_000L))))
+
+        assertWhole("S/\u00A01,750.00", "Para hoy, el último día del mes")
+    }
+
+    @Test
+    fun `the first movement with a limit is whole`() {
+        render(stateOf(pageOfNewLedger(december(27), spend(december(27), 1_200L), limit = Money(180_000L))))
+
+        assertWhole(
+            "S/\u00A01,788.00",
+            "Contando desde el 27 de diciembre",
+            "Tu línea empieza aquí",
+            "Límite S/\u00A01,800",
+        )
+    }
+
+    @Test
+    fun `a closed month with the limit it had is whole`() {
+        render(stateOf(closedNovember(limit = Money(180_000L))))
+
+        assertWhole(
+            "Gastaste en noviembre",
+            "S/\u00A01,590.00",
+            "S/\u00A0210.00 menos que tu límite de S/\u00A01,800",
+            "Límite S/\u00A01,800",
+            "Entró",
+            "Diferencia",
+        )
+    }
+
+    @Test
+    fun `the largest limit is whole`() {
+        val page: HomePage = pageOn(
+            december(27),
+            income(december(3), 999_999_999L),
+            spend(december(4), 1_999_999_899L),
+            limit = Money(999_999_900L),
+        )
+        render(stateOf(page))
+
+        assertWhole(
+            "S/\u00A09,999,999.99",
+            "Gastaste S/\u00A019,999,998.99 de S/\u00A09,999,999",
+            "Límite S/\u00A09,999,999",
+            "S/\u00A019,999,998.99",
+            "+S/\u00A09,999,999.99",
+        )
+    }
+
+    @Test
+    fun `the offer of a limit is whole`() {
+        render(stateOf(firstMovementPage().copy(isLimitOffered = true)))
+
+        assertWhole(
+            "¿Quieres saber cuánto te queda?",
+            "Ponle un límite al mes. No bloquea nada ni te manda avisos.",
+            "Poner un límite",
+            "Ahora no",
+        )
+    }
+
+    @Test
+    fun `the line over the limit ends in the ink of a warning`() {
+        val page: HomePage.Answered = comparedPage(limit = Money(40_000L))
+        render(stateOf(page))
+
+        val drawn: Set<Color> = colorsOverTheAxis(page.answer, firstDay = "1 dic")
+        assertTrue(colors.warning in drawn, "the end of the line")
+        assertTrue(colors.accentInk in drawn, "the line up to the limit")
+        assertTrue(colors.textSecondary in drawn, "the limit")
+    }
+
+    @Test
+    fun `the line under the limit has no warning`() {
+        val page: HomePage.Answered = comparedPage(limit = Money(180_000L))
+        render(stateOf(page))
+
+        val drawn: Set<Color> = colorsOverTheAxis(page.answer, firstDay = "1 dic")
+        assertTrue(colors.textSecondary in drawn, "the limit")
+        assertFalse(colors.warning in drawn, "the ink of a warning")
+        assertFalse(colors.borderFocus in drawn, "the line of the month before")
+    }
+
+    @Test
+    fun `the line of a closed month over its limit has no warning`() {
+        val page: HomePage.Answered = closedNovember(limit = Money(100_000L))
+        render(stateOf(page))
+
+        val drawn: Set<Color> = colorsOverTheAxis(page.answer, firstDay = "1 nov")
+        assertTrue(colors.textPrimary in drawn, "the line of the month")
+        assertFalse(colors.warning in drawn, "the ink of a warning")
     }
 
     @Test
@@ -311,6 +454,7 @@ class HomeStatesTest(private val theme: String) {
                     onOpenSearch = {},
                     onOpenSettings = {},
                     onOpenTransaction = {},
+                    onOpenLimitPad = {},
                     onBringCopy = {},
                 )
             }

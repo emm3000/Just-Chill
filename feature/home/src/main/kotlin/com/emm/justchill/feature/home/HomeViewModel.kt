@@ -1,5 +1,7 @@
 package com.emm.justchill.feature.home
 
+import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
@@ -13,12 +15,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
-class HomeViewModel(private val monthLedgerRepository: MonthLedgerRepository, private val todayFlow: TodayFlow) :
-    MviViewModel<HomeUiState, HomeIntent, Nothing>(HomeUiState(today = todayFlow.today())) {
+class HomeViewModel(
+    private val monthLedgerRepository: MonthLedgerRepository,
+    private val monthlyLimitRepository: MonthlyLimitRepository,
+    private val limitOffer: LimitOffer,
+    private val todayFlow: TodayFlow,
+) : MviViewModel<HomeUiState, HomeIntent, Nothing>(HomeUiState(today = todayFlow.today())) {
 
     private val chosenClosedMonth: MutableStateFlow<YearMonth?> = MutableStateFlow(null)
     private val pageRead = RestartableRead(::readPage)
@@ -29,6 +34,7 @@ class HomeViewModel(private val monthLedgerRepository: MonthLedgerRepository, pr
             HomeIntent.MonthTitleClicked -> updateState { copy(isMonthSheetOpen = true) }
             HomeIntent.MonthSheetDismissed -> updateState { copy(isMonthSheetOpen = false) }
             HomeIntent.ClosedMonthLeft -> showMonth(YearMonth.of(todayFlow.today()))
+            HomeIntent.LimitOfferDeclined -> limitOffer.declineLimitOffer()
             is HomeIntent.MovementSaved -> showMonth(intent.month)
             is HomeIntent.MonthPicked -> showMonth(intent.month)
             is HomeIntent.DayPicked -> leaveSheetFor(intent.day)
@@ -64,8 +70,20 @@ class HomeViewModel(private val monthLedgerRepository: MonthLedgerRepository, pr
 
     private fun observePage(today: LocalDate, closedMonth: YearMonth?): Flow<HomePage> {
         val month: YearMonth = monthShownOn(today, closedMonth)
-        return monthLedgerRepository.observe(month)
-            .map { ledger: MonthLedger -> buildHomePage(today, month, ledger) }
+        return combine(monthLedgerRepository.observe(month), observeLimitOf(month)) {
+                ledger: MonthLedger,
+                limit: LimitOfMonth,
+            ->
+            buildHomePage(today, month, ledger, limit)
+        }
+    }
+
+    private fun observeLimitOf(month: YearMonth): Flow<LimitOfMonth> = combine(
+        monthlyLimitRepository.inForceIn(month),
+        monthlyLimitRepository.hasEverBeenSet(),
+        limitOffer.isLimitOfferDeclined,
+    ) { amount: Money?, hasEverBeenSet: Boolean, isDeclined: Boolean ->
+        LimitOfMonth(amount = amount, canBeOffered = !hasEverBeenSet && !isDeclined)
     }
 
     private fun showPage(page: HomePage) {

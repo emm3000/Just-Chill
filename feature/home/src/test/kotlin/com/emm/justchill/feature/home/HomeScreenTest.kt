@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
@@ -63,6 +64,7 @@ class HomeScreenTest {
     private lateinit var backPresses: OnBackPressedDispatcher
     private var settingsOpened: Int = 0
     private var copiesAsked: Int = 0
+    private var limitPadsOpened: Int = 0
 
     @Test
     fun `a month that could not be read shows no figure`() {
@@ -172,6 +174,102 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Gastaste", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithText("Entró", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithText("Diferencia", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `under the line of a month with a limit is what was spent beside what came in`() {
+        state = answered.copy(lastRead = comparedPage(limit = Money(180_000L)))
+        render()
+
+        composeRule.onNode(textsAre(listOf("Gastaste", FIGURE))).assertExists()
+        composeRule.onNode(textsAre(listOf("Entró", "+S/\u00A03,200.00"))).assertExists()
+        composeRule.onNodeWithText("Diferencia").assertDoesNotExist()
+    }
+
+    @Test
+    fun `under the line of a month with a limit is what was spent when nothing came in`() {
+        state = answered.copy(lastRead = pageOn(december(27), limit = Money(180_000L)))
+        render()
+
+        composeRule.onNode(textsAre(listOf("Gastaste", "S/\u00A00.00"))).assertExists()
+        composeRule.onNodeWithText("Entró").assertDoesNotExist()
+    }
+
+    @Test
+    fun `under the line of a closed month with a limit is the difference`() {
+        state = stateOf(closedNovember(limit = Money(180_000L)))
+        render()
+
+        composeRule.onNodeWithText("Entró").assertExists()
+        composeRule.onNodeWithText("Diferencia").assertExists()
+        composeRule.onNodeWithText("Gastaste").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the limit is named over its line where the month leaves it room`() {
+        state = answered.copy(lastRead = comparedPage(limit = Money(180_000L)))
+        render()
+
+        assertTrue(boundsOf("Límite S/\u00A01,800").bottom < boundsOf("1 dic").top - 80.dp)
+    }
+
+    @Test
+    fun `the limit is named on the axis where the line crosses its place`() {
+        val page: HomePage = pageOn(december(27), spend(december(2), 188_640L), limit = Money(180_000L))
+        state = answered.copy(lastRead = page)
+        render()
+
+        val name: DpRect = boundsOf("Límite S/\u00A01,800")
+        assertTrue(name.top >= boundsOf("1 dic").top - 1.dp, "$name")
+    }
+
+    @Test
+    fun `the words of the first movement keep clear of the limit on any day`() {
+        val limits: List<Long> = listOf(100L, 1_000L, 1_200L, 1_300L, 1_600L, 2_000L, 2_500L, 3_200L, 180_000L)
+        state = answered.copy(lastRead = firstDayWithLimit(day = 1, limitCents = 1_200L))
+        render()
+
+        for (day: Int in listOf(1, 15, 16, 31)) {
+            for (limitCents: Long in limits) {
+                val page: HomePage.Answered = firstDayWithLimit(day, limitCents)
+                state = HomeUiState(today = page.today, lastRead = page)
+
+                val words: DpRect = boundsOf("Tu línea empieza aquí")
+                val name: DpRect = boundsOf(checkNotNull(page.answer.limit).nameOnTheLine())
+                assertTrue(name.bottom <= words.top || name.top >= words.bottom, "$day, $limitCents: $words $name")
+            }
+        }
+    }
+
+    @Test
+    fun `the offer opens the limit pad`() {
+        state = answered.copy(lastRead = comparedPage().copy(isLimitOffered = true))
+        render()
+
+        composeRule.onNodeWithText("Poner un límite").performScrollTo().performClick()
+
+        assertEquals(1, limitPadsOpened)
+    }
+
+    @Test
+    fun `the offer can be declined`() {
+        state = answered.copy(lastRead = comparedPage().copy(isLimitOffered = true))
+        render()
+
+        composeRule.onNodeWithText("Ahora no").performScrollTo().performClick()
+
+        assertEquals(listOf<HomeIntent>(HomeIntent.LimitOfferDeclined), intents)
+    }
+
+    @Test
+    fun `a page that offers nothing has no card`() {
+        state = answered.copy(lastRead = comparedPage().copy(isLimitOffered = true))
+        render()
+        composeRule.onNodeWithText("Ahora no").assertExists()
+
+        state = answered
+
+        composeRule.onNodeWithText("Ahora no").assertDoesNotExist()
     }
 
     @Test
@@ -415,6 +513,9 @@ class HomeScreenTest {
         assertFalse(backPresses.hasEnabledCallbacks())
     }
 
+    private fun firstDayWithLimit(day: Int, limitCents: Long): HomePage.Answered =
+        pageOfNewLedger(december(day), spend(december(day), 1_200L), limit = Money(limitCents))
+
     private fun scrollTo(matcher: SemanticsMatcher) {
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
     }
@@ -443,6 +544,7 @@ class HomeScreenTest {
                     onOpenSearch = {},
                     onOpenSettings = { settingsOpened++ },
                     onOpenTransaction = { openedTransactions += it },
+                    onOpenLimitPad = { limitPadsOpened++ },
                     onBringCopy = { copiesAsked++ },
                 )
             }

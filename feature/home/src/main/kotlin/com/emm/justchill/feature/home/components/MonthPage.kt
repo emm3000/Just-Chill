@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.ui.navigation.BottomBarSpace
+import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.home.HomePage
 import com.emm.justchill.feature.home.LineReference
@@ -30,8 +32,11 @@ internal fun MonthPage(
     failure: ReadFailure?,
     onRetry: () -> Unit,
     onOpenTransaction: (TransactionId) -> Unit,
+    onSetLimit: () -> Unit,
+    onDeclineLimit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
     val isFirstDay: Boolean = page.answer.reference == LineReference.FirstDayOfLedger
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -40,13 +45,20 @@ internal fun MonthPage(
 
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = BottomBarSpace + LocalEmmSpacing.current.s6),
+            contentPadding = PaddingValues(bottom = BottomBarSpace + spacing.s6),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "answer", contentType = "answer") {
                 Column {
                     if (failure != null) OutdatedPageNotice(failure = failure, onRetry = onRetry)
                     MonthAnswerSection(answer = page.answer, lineHeight = lineHeight)
+                    if (page.isLimitOffered) {
+                        LimitOfferCard(
+                            onSetLimit = onSetLimit,
+                            onDecline = onDeclineLimit,
+                            modifier = Modifier.padding(start = spacing.s5, top = spacing.s5, end = spacing.s5),
+                        )
+                    }
                 }
             }
             if (page.days.isEmpty()) {

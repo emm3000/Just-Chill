@@ -16,4 +16,13 @@ data class MonthAnswer(
     val isClosed: Boolean = month < YearMonth.of(today)
 
     val spendUntilToday: Money = runningSpend.last()
+
+    val isFirstDayOfLedger: Boolean
+        get() = reference == LineReference.FirstDayOfLedger || limit?.isFirstDayOfLedger == true
+
+    val limit: LineReference.Limit?
+        get() = reference as? LineReference.Limit
+
+    val limitStillRunning: LineReference.Limit?
+        get() = limit.takeUnless { isClosed }
 }

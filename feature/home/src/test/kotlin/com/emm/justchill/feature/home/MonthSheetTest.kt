@@ -306,6 +306,7 @@ class MonthSheetTest(private val theme: String) {
                     onOpenSearch = {},
                     onOpenSettings = {},
                     onOpenTransaction = {},
+                    onOpenLimitPad = {},
                     onBringCopy = {},
                 )
             }

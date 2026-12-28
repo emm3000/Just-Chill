@@ -1,8 +1,10 @@
 package com.emm.justchill.feature.home
 
+import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.testing.FakeMonthLedgerRepository
+import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +43,8 @@ class HomeViewModelTest {
         spend(november(27), 5_000L),
         spend(december(27), 1_200L),
     )
+    private val limits: FakeMonthlyLimits = FakeMonthlyLimits()
+    private val limitOffer: HeldLimitOffer = HeldLimitOffer()
 
     @Test
     fun `the answer is the month of today against the month before`() = runTest(dispatcher) {
@@ -205,7 +209,7 @@ class HomeViewModelTest {
 
     @Test
     fun `the first read is not a retry`() = runTest(dispatcher) {
-        val vm = HomeViewModel(ledger, FakeTodayFlow(today))
+        val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today))
         val retries: List<Boolean> = recordChanges(vm) { state: HomeUiState -> state.failure?.isRetrying == true }
 
         advanceUntilIdle()
@@ -272,7 +276,7 @@ class HomeViewModelTest {
     @Test
     fun `a page still being read passes for neither empty state`() = runTest(dispatcher) {
         ledger.isHeld.value = true
-        val vm = HomeViewModel(ledger, FakeTodayFlow(today))
+        val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today))
         val pages: MutableList<HomePage?> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             vm.state.map { state: HomeUiState -> state.page }.distinctUntilChanged().collect(pages::add)
@@ -513,6 +517,8 @@ class HomeViewModelTest {
                 ledger = ledger,
                 delays = mapOf(NOVEMBER to 1.seconds, OCTOBER to 100.milliseconds),
             ),
+            monthlyLimitRepository = limits,
+            limitOffer = limitOffer,
             todayFlow = FakeTodayFlow(today),
         )
         advanceUntilIdle()
@@ -525,6 +531,169 @@ class HomeViewModelTest {
         assertEquals(Money(700L), vm.state.value.answer()?.spend)
     }
 
+    @Test
+    fun `the limit of the month leads the answer`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+
+        val vm: HomeViewModel = openHome()
+
+        assertEquals(Money(178_800L), vm.state.value.answer()?.limit?.left)
+    }
+
+    @Test
+    fun `a limit set in the middle of the month counts what was already spent`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        assertNull(vm.state.value.answer()?.limit)
+
+        limits.replaceFromMonthOn(MonthlyLimit(DECEMBER, Money(1_000L)))
+        advanceUntilIdle()
+
+        assertEquals(Money(-200L), vm.state.value.answer()?.limit?.left)
+    }
+
+    @Test
+    fun `a limit removed brings back the month before`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        val vm: HomeViewModel = openHome()
+        assertNotNull(vm.state.value.answer()?.limit)
+
+        limits.replaceFromMonthOn(MonthlyLimit(DECEMBER, amount = null))
+        advanceUntilIdle()
+
+        assertIs<LineReference.MonthBefore>(vm.state.value.answer()?.reference)
+    }
+
+    @Test
+    fun `a closed month keeps the limit it had when it changes`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(NOVEMBER, Money(180_000L)))
+        val vm: HomeViewModel = openHome()
+        pick(vm, NOVEMBER)
+
+        limits.replaceFromMonthOn(MonthlyLimit(DECEMBER, Money(90_000L)))
+        advanceUntilIdle()
+
+        assertEquals(Money(180_000L), vm.state.value.answer()?.limit?.amount)
+    }
+
+    @Test
+    fun `a closed month keeps the limit it had when it is removed`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(NOVEMBER, Money(180_000L)))
+        val vm: HomeViewModel = openHome()
+        pick(vm, NOVEMBER)
+
+        limits.replaceFromMonthOn(MonthlyLimit(DECEMBER, amount = null))
+        advanceUntilIdle()
+
+        assertEquals(Money(180_000L), vm.state.value.answer()?.limit?.amount)
+    }
+
+    @Test
+    fun `a month before the first limit has none`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        val vm: HomeViewModel = openHome()
+        assertNotNull(vm.state.value.answer()?.limit)
+
+        pick(vm, NOVEMBER)
+
+        assertNotNull(vm.state.value.answer())
+        assertNull(vm.state.value.answer()?.limit)
+    }
+
+    @Test
+    fun `midnight ends the month with its limit whole again`() = runTest(dispatcher) {
+        today.value = december(31)
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        val vm: HomeViewModel = openHome()
+        assertEquals(Money(178_800L), vm.state.value.answer()?.limit?.left)
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+
+        assertEquals(Money(180_000L), vm.state.value.answer()?.limit?.left)
+    }
+
+    @Test
+    fun `a limit that could not be read is a month that could not be read`() = runTest(dispatcher) {
+        limits.isReadable = false
+
+        val vm: HomeViewModel = openHome()
+
+        assertNotNull(vm.state.value.failure)
+        assertNull(vm.state.value.page)
+    }
+
+    @Test
+    fun `trying again reads the limit that failed`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        limits.isReadable = false
+        val vm: HomeViewModel = openHome()
+        assertNotNull(vm.state.value.failure)
+
+        limits.isReadable = true
+        vm.onIntent(HomeIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(Money(178_800L), vm.state.value.answer()?.limit?.left)
+    }
+
+    @Test
+    fun `the limit is offered to whoever never had one`() = runTest(dispatcher) {
+        assertTrue(openHome().state.value.isLimitOffered())
+    }
+
+    @Test
+    fun `the limit is not offered before the first movement`() = runTest(dispatcher) {
+        ledger.transactions.value = emptyList()
+        val vm: HomeViewModel = openHome()
+        assertIs<HomePage.EmptyLedger>(vm.state.value.page)
+
+        ledger.transactions.value = listOf(spend(december(27), 1_200L))
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.isLimitOffered())
+    }
+
+    @Test
+    fun `the offer declined leaves the page`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        assertTrue(vm.state.value.isLimitOffered())
+
+        vm.onIntent(HomeIntent.LimitOfferDeclined)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.isLimitOffered())
+    }
+
+    @Test
+    fun `the offer declined does not come back when the page is opened again`() = runTest(dispatcher) {
+        openHome().onIntent(HomeIntent.LimitOfferDeclined)
+
+        assertFalse(openHome().state.value.isLimitOffered())
+    }
+
+    @Test
+    fun `the offer does not come back once a limit was set then removed`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        assertTrue(vm.state.value.isLimitOffered())
+
+        limits.replaceFromMonthOn(MonthlyLimit(DECEMBER, Money(180_000L)))
+        limits.replaceFromMonthOn(MonthlyLimit(DECEMBER, amount = null))
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.answer()?.limit)
+        assertFalse(vm.state.value.isLimitOffered())
+    }
+
+    @Test
+    fun `a closed month does not offer the limit`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        assertTrue(vm.state.value.isLimitOffered())
+
+        pick(vm, NOVEMBER)
+
+        assertFalse(vm.state.value.isLimitOffered())
+    }
+
     private fun TestScope.pick(vm: HomeViewModel, month: YearMonth) {
         vm.onIntent(HomeIntent.MonthPicked(month))
         advanceUntilIdle()
@@ -535,10 +704,12 @@ class HomeViewModelTest {
 
     private fun HomeUiState.answer(): MonthAnswer? = (page as? HomePage.Answered)?.answer
 
+    private fun HomeUiState.isLimitOffered(): Boolean = assertIs<HomePage.Answered>(page).isLimitOffered
+
     private fun HomeUiState.dayTitles(): List<String> = assertIs<HomePage.Answered>(page).days.map(MonthDayUi::title)
 
     private fun TestScope.openHome(): HomeViewModel {
-        val vm = HomeViewModel(ledger, FakeTodayFlow(today))
+        val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today))
         advanceUntilIdle()
         return vm
     }
