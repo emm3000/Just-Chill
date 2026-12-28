@@ -53,6 +53,12 @@ fun LoanDetailScreen(
             left = { BackBtn(onClick = onBack) },
             right = {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.s2)) {
+                    if (state.hasPaymentRequest) {
+                        PaymentRequestBtn(
+                            isEnabled = state.canSharePaymentRequest,
+                            onClick = { onIntent(LoanDetailIntent.OnPaymentRequestClick) },
+                        )
+                    }
                     IconBtn(
                         icon = Icons.Outlined.Edit,
                         onClick = { onIntent(LoanDetailIntent.OnEditLoanClick) },

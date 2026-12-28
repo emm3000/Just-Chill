@@ -91,6 +91,38 @@ class LoanDetailScreenTest {
             .assertIsNotEnabled()
     }
 
+    @Test
+    fun `clicking the message action records the payment request intent`() {
+        renderLoanDetail(summary = openLoan)
+
+        composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick()
+
+        assertEquals(LoanDetailIntent.OnPaymentRequestClick, recordedIntents.single())
+    }
+
+    @Test
+    fun `a settled loan draws no message action`() {
+        renderLoanDetail(summary = settledLoan)
+
+        composeRule.onNodeWithContentDescription("Editar préstamo").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(REQUEST_ACTION).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an unread loan draws no message action`() {
+        renderLoanDetail(summary = null)
+
+        composeRule.onNodeWithContentDescription("Editar préstamo").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(REQUEST_ACTION).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an outdated loan announces its message action as a disabled button`() {
+        renderLoanDetail(summary = openLoan, hasReadFailed = true)
+
+        composeRule.onNodeWithContentDescription(REQUEST_ACTION).assertHasClickAction().assertIsNotEnabled()
+    }
+
     private fun renderLoanDetail(summary: LoanSummaryUi?, hasReadFailed: Boolean = false) {
         composeRule.setContent {
             EmmTheme {

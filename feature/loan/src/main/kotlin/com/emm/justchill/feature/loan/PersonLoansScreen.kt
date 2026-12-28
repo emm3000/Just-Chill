@@ -52,7 +52,18 @@ fun PersonLoansScreen(
             .fillMaxSize()
             .background(colors.bg),
     ) {
-        JcTopBar(title = "", left = { BackBtn(onClick = onBack) })
+        JcTopBar(
+            title = "",
+            left = { BackBtn(onClick = onBack) },
+            right = {
+                if (state.hasPaymentRequest) {
+                    PaymentRequestBtn(
+                        isEnabled = state.canSharePaymentRequest,
+                        onClick = { onIntent(PersonLoansIntent.OnPaymentRequestClick) },
+                    )
+                }
+            },
+        )
 
         LazyColumn(contentPadding = PaddingValues(bottom = spacing.s6)) {
             item { PageHeader(title = state.personName, icon = Icons.Outlined.Person, iconHue = colors.slate) }
@@ -143,6 +154,7 @@ private fun PersonLoansScreenPreview() {
                     principal = "S/ 300.00",
                     totalDueWithInterest = "S/ 310.00",
                     paidSoFar = "S/ 150.00",
+                    amountToRequest = "S/ 160.00",
                 ),
                 loans = listOf(
                     LoanRowUi(

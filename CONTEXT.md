@@ -132,6 +132,13 @@ The sum of Remaining across every Loan to one Person.
 _Avoid_: debt, total owed, exposure
 _UI term_: "Te debe"
 
+**Payment request**:
+A ready message that asks a Person, as tú, for the Remaining of one Loan or for their Person balance.
+The user sends it from another app through the phone's share sheet; the app sends nothing and keeps
+nothing. A Loan or a Person with nothing left to pay has none.
+_Avoid_: reminder, invoice, charge, notification, share (a Share is a part of a Split)
+_UI term_: "Mensaje para cobrar"
+
 ### Report
 
 **Monthly totals**:

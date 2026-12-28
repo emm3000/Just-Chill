@@ -19,7 +19,7 @@ fun EntryProviderScope<NavKey>.reportEntries(bindings: NavHostBindings, onAddTra
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         ReportEntry(
             onAddTransaction = { onAddTransaction(nav) },
-            onShareText = bindings.platform.onShareText,
+            onShareText = { text -> bindings.platform.onShareText(ReportCopy.SHARE, text) },
             onShowError = { message -> bindings.showMessage(message, EmmSnackbarTone.Error) { false } },
             reselections = bindings.tabStacks.reselections,
         )

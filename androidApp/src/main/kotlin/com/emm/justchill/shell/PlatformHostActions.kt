@@ -142,12 +142,12 @@ fun rememberPlatformHostActions(
             override val supportsPrivacyPolicy: Boolean = true
             override val supportsBackup: Boolean = true
 
-            override val onShareText: (String) -> Unit = { text ->
+            override val onShareText: (String, String) -> Unit = { title, text ->
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, text)
                 }
-                context.startActivity(Intent.createChooser(intent, "Compartir reporte"))
+                context.startActivity(Intent.createChooser(intent, title))
             }
 
             override val onOpenEmailApp: () -> Unit = {

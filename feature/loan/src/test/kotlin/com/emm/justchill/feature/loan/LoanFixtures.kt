@@ -17,6 +17,8 @@ val noonInLima: Clock = object : Clock {
 
 const val OUTDATED_NOTICE: String = "Tus últimos cambios pueden no verse aquí: regresa y entra otra vez."
 
+const val REQUEST_ACTION: String = "Compartir mensaje para cobrar"
+
 val unpaidLoan: Loan = Loan(
     id = LoanId("loan-1"),
     personName = "Ana",

@@ -25,6 +25,10 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
         bindings.showMessage(message, EmmSnackbarTone.Error) { false }
     }
 
+    val sharePaymentRequest: (String) -> Unit = { message ->
+        bindings.platform.onShareText("Compartir mensaje", message)
+    }
+
     entry<LoansRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         LoansEntry(
@@ -41,6 +45,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
             personKey = key.personKey,
             personName = key.personName,
             onNavigateToLoanDetail = { loanId -> nav.push(LoanDetailRoute(loanId)) },
+            onSharePaymentRequest = sharePaymentRequest,
             onShowReadError = showReadError,
             onBack = { nav.pop() },
         )
@@ -51,6 +56,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
         LoanDetailEntry(
             loanId = key.loanId,
             onNavigateToEditLoan = { nav.push(AddEditLoanRoute(key.loanId)) },
+            onSharePaymentRequest = sharePaymentRequest,
             onShowError = showError,
             onShowReadError = showReadError,
             onLoanDelete = { nav.pop() },
@@ -101,18 +107,21 @@ private fun PersonLoansEntry(
     personKey: String,
     personName: String,
     onNavigateToLoanDetail: (String) -> Unit,
+    onSharePaymentRequest: (String) -> Unit,
     onShowReadError: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val vm: PersonLoansViewModel = koinViewModel { parametersOf(personKey, personName) }
     val state by vm.state.collectAsStateWithLifecycle()
     val currentNavigateToLoanDetail by rememberUpdatedState(onNavigateToLoanDetail)
+    val currentSharePaymentRequest: (String) -> Unit by rememberUpdatedState(onSharePaymentRequest)
     val currentShowReadError: (String) -> Unit by rememberUpdatedState(onShowReadError)
 
     LaunchedEffect(vm) {
         vm.effect.collect { effect ->
             when (effect) {
                 is PersonLoansEffect.NavigateToLoanDetail -> currentNavigateToLoanDetail(effect.loanId)
+                is PersonLoansEffect.SharePaymentRequest -> currentSharePaymentRequest(effect.message)
                 is PersonLoansEffect.ShowError -> currentShowReadError(effect.message)
             }
         }
@@ -127,6 +136,7 @@ private fun PersonLoansEntry(
 private fun LoanDetailEntry(
     loanId: String,
     onNavigateToEditLoan: () -> Unit,
+    onSharePaymentRequest: (String) -> Unit,
     onShowError: (String) -> Unit,
     onShowReadError: (String) -> Unit,
     onLoanDelete: () -> Unit,
@@ -135,6 +145,7 @@ private fun LoanDetailEntry(
     val vm: LoanDetailViewModel = koinViewModel { parametersOf(loanId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val currentNavigateToEditLoan by rememberUpdatedState(onNavigateToEditLoan)
+    val currentSharePaymentRequest: (String) -> Unit by rememberUpdatedState(onSharePaymentRequest)
     val currentShowError by rememberUpdatedState(onShowError)
     val currentShowReadError: (String) -> Unit by rememberUpdatedState(onShowReadError)
     val currentLoanDelete by rememberUpdatedState(onLoanDelete)
@@ -143,6 +154,7 @@ private fun LoanDetailEntry(
         when (effect) {
             is LoanDetailEffect.ShowError -> currentShowError(effect.message)
             is LoanDetailEffect.ShowReadError -> currentShowReadError(effect.message)
+            is LoanDetailEffect.SharePaymentRequest -> currentSharePaymentRequest(effect.message)
             LoanDetailEffect.NavigateToEditLoan -> currentNavigateToEditLoan()
             LoanDetailEffect.LoanDeleted -> currentLoanDelete()
         }

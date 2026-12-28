@@ -14,16 +14,18 @@ data class PersonTotalsUi(
     val principal: String,
     val totalDueWithInterest: String?,
     val paidSoFar: String,
+    val amountToRequest: String?,
 )
 
 fun List<LoanBalance>.personTotals(): PersonTotalsUi? {
     val loan: Loan = firstOrNull()?.loan ?: return null
     val principal: Money = sumOfMoney { it.loan.principal }
     val totalDue: Money = sumOfMoney { it.loan.totalDue }
+    val remaining: Money = sumOfMoney { it.remaining }
     val balance = PersonBalance(
         personKey = loan.personKey,
         personName = loan.personName,
-        remaining = sumOfMoney { it.remaining },
+        remaining = remaining,
     )
 
     return PersonTotalsUi(
@@ -31,6 +33,7 @@ fun List<LoanBalance>.personTotals(): PersonTotalsUi? {
         principal = formatNeutral(principal.format()),
         totalDueWithInterest = if (totalDue == principal) null else formatNeutral(totalDue.format()),
         paidSoFar = formatNeutral(sumOfMoney { it.paidSoFar }.format()),
+        amountToRequest = if (remaining.cents > 0L) formatNeutral(remaining.format()) else null,
     )
 }
 
