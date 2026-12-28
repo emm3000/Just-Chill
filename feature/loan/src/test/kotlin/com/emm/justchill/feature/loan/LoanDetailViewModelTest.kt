@@ -18,6 +18,7 @@ import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.failedRead
+import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -25,13 +26,16 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -341,17 +345,15 @@ class LoanDetailViewModelTest {
         }
 
     @Test
-    fun `OnPaymentConfirm with PaymentExceedsBalance emits ShowError and keeps the sheet open`() = runTest {
+    fun `a payment that fails to save says why in its open sheet`() = runTest {
         every { loanRepository.byId(loanIdValue) } returns flowOf(loan)
         every { loanPaymentRepository.byLoan(loanIdValue) } returns flowOf(emptyList())
-        val error = DomainException.ValidationError(
+        val error: DomainException = DomainException.ValidationError(
             "Payment of 999900 exceeds remaining balance of 100000",
             ValidationCode.PaymentExceedsBalance,
         )
         coEvery { registerLoanPayment(any()) } throws error
-        val vm = viewModel()
-        val effects = mutableListOf<LoanDetailEffect>()
-        val job = launch { vm.effect.collect { effects.add(it) } }
+        val vm: LoanDetailViewModel = viewModel()
         advanceUntilIdle()
 
         vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick)
@@ -359,12 +361,9 @@ class LoanDetailViewModelTest {
         vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentConfirm)
         advanceUntilIdle()
 
-        val showError = effects.filterIsInstance<LoanDetailEffect.ShowError>().firstOrNull()
-        checkNotNull(showError) { "Expected ShowError effect but got: $effects" }
-        assertEquals("El abono es mayor que lo que falta pagar", showError.message)
+        assertEquals("El abono es mayor que lo que falta pagar", vm.state.value.payment?.failureMessage)
         assertEquals("999900", vm.state.value.payment?.amountDigits)
         coVerify(exactly = 1) { registerLoanPayment(any()) }
-        job.cancel()
     }
 
     @Test
@@ -532,32 +531,26 @@ class LoanDetailViewModelTest {
     }
 
     @Test
-    fun `OnPaymentConfirm while editing with PaymentExceedsBalance emits ShowError and keeps the sheet open`() =
-        runTest {
-            every { loanRepository.byId(loanIdValue) } returns flowOf(loan)
-            every { loanPaymentRepository.byLoan(loanIdValue) } returns flowOf(listOf(payment("pay-1", 30_000L)))
-            val error = DomainException.ValidationError(
-                "Payment of 999900 exceeds remaining balance of 100000",
-                ValidationCode.PaymentExceedsBalance,
-            )
-            coEvery { updateLoanPayment(any()) } throws error
-            val vm = viewModel()
-            val effects = mutableListOf<LoanDetailEffect>()
-            val job = launch { vm.effect.collect { effects.add(it) } }
-            advanceUntilIdle()
+    fun `an edited payment that fails to save says why in its open sheet`() = runTest {
+        every { loanRepository.byId(loanIdValue) } returns flowOf(loan)
+        every { loanPaymentRepository.byLoan(loanIdValue) } returns flowOf(listOf(payment("pay-1", 30_000L)))
+        val error: DomainException = DomainException.ValidationError(
+            "Payment of 999900 exceeds remaining balance of 100000",
+            ValidationCode.PaymentExceedsBalance,
+        )
+        coEvery { updateLoanPayment(any()) } throws error
+        val vm: LoanDetailViewModel = viewModel()
+        advanceUntilIdle()
 
-            vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnEditPaymentClick("pay-1"))
-            vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange("999900"))
-            vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentConfirm)
-            advanceUntilIdle()
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnEditPaymentClick("pay-1"))
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange("999900"))
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentConfirm)
+        advanceUntilIdle()
 
-            val showError = effects.filterIsInstance<LoanDetailEffect.ShowError>().firstOrNull()
-            checkNotNull(showError) { "Expected ShowError effect but got: $effects" }
-            assertEquals("El abono es mayor que lo que falta pagar", showError.message)
-            assertEquals("999900", vm.state.value.payment?.amountDigits)
-            assertEquals("pay-1", vm.state.value.payment?.editingPaymentId)
-            job.cancel()
-        }
+        assertEquals("El abono es mayor que lo que falta pagar", vm.state.value.payment?.failureMessage)
+        assertEquals("999900", vm.state.value.payment?.amountDigits)
+        assertEquals("pay-1", vm.state.value.payment?.editingPaymentId)
+    }
 
     @Test
     fun `every payment sheet opens and closes through intents`() = runTest {
@@ -646,5 +639,146 @@ class LoanDetailViewModelTest {
 
         assertNull(vm.state.value.summary)
         assertFalse(vm.state.value.isUnreadable)
+    }
+
+    private fun TestScope.openPaymentSheet(): LoanDetailViewModel {
+        every { loanRepository.byId(loanIdValue) } returns flowOf(loan)
+        every { loanPaymentRepository.byLoan(loanIdValue) } returns flowOf(emptyList())
+        val vm: LoanDetailViewModel = viewModel()
+        advanceUntilIdle()
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick)
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange("5000"))
+        return vm
+    }
+
+    private fun TestScope.confirmPayment(vm: LoanDetailViewModel) {
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentConfirm)
+        advanceUntilIdle()
+    }
+
+    private fun failedWrite(): DomainException = DomainException.DatabaseError(IllegalStateException("disk full"))
+
+    @Test
+    fun `a failure told in the payment sheet is not told again on the page behind it`() = runTest {
+        coEvery { registerLoanPayment(any()) } throws failedWrite()
+        val vm: LoanDetailViewModel = openPaymentSheet()
+        val effects: MutableList<LoanDetailEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effect -> effects.add(effect) } }
+
+        confirmPayment(vm)
+
+        assertEquals("Hubo un problema guardando tu data", vm.state.value.payment?.failureMessage)
+        assertEquals(emptyList(), effects)
+        job.cancel()
+    }
+
+    @Test
+    fun `a new try takes the last failure out of the payment sheet`() = runTest {
+        coEvery { registerLoanPayment(any()) } throws failedWrite()
+        val vm: LoanDetailViewModel = openPaymentSheet()
+        confirmPayment(vm)
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        coEvery { registerLoanPayment(any()) } coAnswers { gate.await() }
+
+        confirmPayment(vm)
+
+        val formInFlight: LoanPaymentFormUi = checkNotNull(vm.state.value.payment)
+        assertTrue(formInFlight.isSaving)
+        assertEquals(1, formInFlight.failureCount)
+        assertNull(formInFlight.failureMessage)
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun `any edit takes the last failure out of the payment sheet`() = runTest {
+        coEvery { registerLoanPayment(any()) } throws failedWrite()
+        val edits: List<LoanDetailIntent> = listOf(
+            LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange("4000"),
+            LoanDetailIntent.PaymentFormIntent.OnPaymentMethodChange(PaymentMethod.Transfer),
+            LoanDetailIntent.PaymentFormIntent.OnPaymentDateSelected(LocalDate(2026, Month.AUGUST, 9)),
+            LoanDetailIntent.PaymentFormIntent.OnPaymentNoteChange("Yape"),
+        )
+
+        edits.forEach { edit ->
+            val vm: LoanDetailViewModel = openPaymentSheet()
+            confirmPayment(vm)
+            assertEquals(1, vm.state.value.payment?.failureCount)
+
+            vm.onIntent(edit)
+
+            assertNull(checkNotNull(vm.state.value.payment).failureMessage, "$edit")
+        }
+    }
+
+    @Test
+    fun `looking at the amount pad leaves the last failure in the payment sheet`() = runTest {
+        coEvery { registerLoanPayment(any()) } throws failedWrite()
+        val vm: LoanDetailViewModel = openPaymentSheet()
+        confirmPayment(vm)
+
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentSheetRequested(PaymentSheet.Amount))
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentSheetDismissed)
+
+        assertEquals("Hubo un problema guardando tu data", vm.state.value.payment?.failureMessage)
+    }
+
+    @Test
+    fun `a payment that failed can be saved on the next try`() = runTest {
+        coEvery { registerLoanPayment(any()) } throws failedWrite()
+        val vm: LoanDetailViewModel = openPaymentSheet()
+        confirmPayment(vm)
+        assertEquals("5000", vm.state.value.payment?.amountDigits)
+        coEvery { registerLoanPayment(any()) } returns Unit
+
+        confirmPayment(vm)
+
+        coVerify(exactly = 2) { registerLoanPayment(any()) }
+        assertNull(vm.state.value.payment)
+    }
+
+    @Test
+    fun `failing twice in the same words is two failures`() = runTest {
+        coEvery { registerLoanPayment(any()) } throws failedWrite()
+        val vm: LoanDetailViewModel = openPaymentSheet()
+
+        confirmPayment(vm)
+        confirmPayment(vm)
+
+        assertEquals("Hubo un problema guardando tu data", vm.state.value.payment?.failureMessage)
+        assertEquals(2, vm.state.value.payment?.failureCount)
+    }
+
+    @Test
+    fun `a save that fails once its sheet is gone says so on the page`() = runTest {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        coEvery { registerLoanPayment(any()) } coAnswers { gate.await() }
+        val vm: LoanDetailViewModel = openPaymentSheet()
+        val effects: MutableList<LoanDetailEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effect -> effects.add(effect) } }
+        confirmPayment(vm)
+
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentDismiss)
+        gate.completeExceptionally(failedWrite())
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf<LoanDetailEffect>(LoanDetailEffect.ShowError("Hubo un problema guardando tu data")),
+            effects,
+        )
+        job.cancel()
+    }
+
+    @Test
+    fun `a read that fails under the payment sheet says so in the sheet`() = runTest {
+        every { loanRepository.byId(loanIdValue) } returns flowOf(loan)
+        every { loanPaymentRepository.byLoan(loanIdValue) } returns readThatFailsAfter(emptyList())
+        val vm: LoanDetailViewModel = viewModel()
+        runCurrent()
+
+        vm.onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.hasReadFailed)
+        assertEquals("No pudimos leer tu data", vm.state.value.payment?.failureMessage)
     }
 }

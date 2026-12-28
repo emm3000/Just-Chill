@@ -70,7 +70,7 @@ class LoanDetailViewModel(
             .launchSafeIn(
                 onError = { e ->
                     updateState { copy(hasReadFailed = true) }
-                    LoanDetailEffect.ShowError(e.toUserMessage())
+                    tellWhereItIsSeen(e.toUserMessage())
                 },
             )
     }
@@ -115,19 +115,19 @@ class LoanDetailViewModel(
             is LoanDetailIntent.PaymentFormIntent.OnEditPaymentClick -> onEditPaymentClick(intent.paymentId)
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange -> {
-                updatePayment { copy(amountDigits = intent.digits) }
+                updatePayment { copy(amountDigits = intent.digits, failureMessage = null) }
             }
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentMethodChange -> {
-                updatePayment { copy(method = intent.method) }
+                updatePayment { copy(method = intent.method, failureMessage = null) }
             }
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentDateSelected -> {
-                updatePayment { copy(date = intent.value) }
+                updatePayment { copy(date = intent.value, failureMessage = null) }
             }
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentNoteChange -> {
-                updatePayment { copy(note = intent.value) }
+                updatePayment { copy(note = intent.value, failureMessage = null) }
             }
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentSheetRequested -> {
@@ -144,6 +144,12 @@ class LoanDetailViewModel(
 
     private fun updatePayment(reducer: LoanPaymentFormUi.() -> LoanPaymentFormUi) {
         updateState { copy(payment = payment?.reducer()) }
+    }
+
+    private fun tellWhereItIsSeen(message: String): LoanDetailEffect? {
+        if (currentState.payment == null) return LoanDetailEffect.ShowError(message)
+        updatePayment { withFailure(message) }
+        return null
     }
 
     private fun onEditPaymentClick(paymentId: String) {
@@ -198,13 +204,13 @@ class LoanDetailViewModel(
 
     private fun confirmPayment() = launchSafe(
         onError = { e ->
-            updateState { copy(payment = payment?.copy(isSaving = false)) }
-            LoanDetailEffect.ShowError(e.toUserMessage())
+            updatePayment { copy(isSaving = false) }
+            tellWhereItIsSeen(e.toUserMessage())
         },
     ) {
         val form = currentState.payment ?: return@launchSafe
         if (form.isSaving) return@launchSafe
-        updateState { copy(payment = payment?.copy(isSaving = true)) }
+        updateState { copy(payment = payment?.copy(isSaving = true, failureMessage = null)) }
         val editingId = form.editingPaymentId
         if (editingId == null) {
             val timeOfDay = clock.now().toLocalDateTime(zone).time

@@ -16,13 +16,18 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.CtaInteraction
+import com.emm.justchill.core.ui.atoms.FieldError
 import com.emm.justchill.core.ui.atoms.PropertySwitchRow
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.SegmentOption
@@ -128,6 +133,8 @@ private fun LoanPaymentSheetContent(
             LoanDateRow(label = form.dateLabel, onClick = onDateClick)
         }
 
+        PaymentFailure(message = form.failureMessage, count = form.failureCount)
+
         StickyCTA(
             label = sheetLabel,
             interaction = when {
@@ -137,6 +144,24 @@ private fun LoanPaymentSheetContent(
             },
             onClick = { onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentConfirm) },
         )
+    }
+}
+
+@Composable
+private fun PaymentFailure(message: String?, count: Int) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        key(count) {
+            FieldError(
+                message = message,
+                modifier = Modifier.padding(horizontal = spacing.s4).padding(top = spacing.s2, bottom = spacing.s3),
+            )
+        }
     }
 }
 
@@ -163,6 +188,21 @@ private fun LoanPaymentSheetContentOverRemainingPreview() {
             today = LocalDate(2026, 8, 21),
             remainingCents = 16_000L,
             amountDigits = "50000",
+        ),
+    )
+}
+
+@Preview
+@Composable
+private fun LoanPaymentSheetContentFailedPreview() {
+    LoanPaymentSheetContentPreviewFrame(
+        form = LoanPaymentFormUi(
+            loanId = "loan-1",
+            today = LocalDate(2026, 8, 21),
+            remainingCents = 16_000L,
+            amountDigits = "5000",
+            failureMessage = "Hubo un problema guardando tu data",
+            failureCount = 1,
         ),
     )
 }
