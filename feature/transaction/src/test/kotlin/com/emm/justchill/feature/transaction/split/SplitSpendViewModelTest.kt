@@ -71,7 +71,7 @@ class SplitSpendViewModelTest {
     fun `the page opens on the whole spend with nobody else`() = runTest(dispatcher) {
         val vm: SplitSpendViewModel = openedPage()
 
-        assertEquals(Money(8_000L), vm.state.value.ownShare)
+        assertEquals(Money(8_000L), vm.state.value.split?.ownShare)
         assertEquals("Ayer", vm.state.value.dateLabel)
         assertNull(vm.state.value.error)
         assertFalse(vm.state.value.canConfirm)
@@ -175,7 +175,7 @@ class SplitSpendViewModelTest {
         vm.changeShare("Ana", digits = "1000")
 
         assertEquals(listOf(1_000L, 3_500L), vm.shareCents())
-        assertEquals(Money(3_500L), vm.state.value.ownShare)
+        assertEquals(Money(3_500L), vm.state.value.split?.ownShare)
         assertNull(vm.state.value.openShare)
     }
 
@@ -278,7 +278,7 @@ class SplitSpendViewModelTest {
         runCurrent()
 
         assertEquals("El gasto cambió mientras lo repartías. Revisa las partes", vm.state.value.error)
-        assertEquals(Money(9_000L), vm.state.value.spendAmount)
+        assertEquals(Money(9_000L), vm.state.value.spend?.amount)
         assertEquals(listOf(4_500L), vm.shareCents())
     }
 

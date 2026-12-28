@@ -10,17 +10,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.emm.justchill.core.domain.account.Account
-import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.TransactionId
-import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
-import com.emm.justchill.core.presentation.transaction.Catalog
 import com.emm.justchill.core.ui.theme.EmmTheme
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,7 +26,6 @@ class EditTransactionSplitTest {
 
     private var splits: Int = 0
     private val splitRow: SemanticsMatcher = hasText("Reparto")
-    private val account: Account = Account(AccountId("yape"), "Yape")
 
     @Test
     fun `a saved spend opens the split with one tap`() {
@@ -55,6 +45,7 @@ class EditTransactionSplitTest {
         composeRule.onNode(splitRow and hasText("Guarda primero"))
             .performScrollTo()
             .assertIsDisplayed()
+            .assertHasClickAction()
             .assertIsNotEnabled()
     }
 
@@ -78,27 +69,5 @@ class EditTransactionSplitTest {
         composeRule.setContent {
             EmmTheme { EditTransactionContent(state = state, onIntent = {}, onBack = {}, onSplit = { splits++ }) }
         }
-    }
-
-    private fun savedMovement(type: TransactionType): EditTransactionUiState {
-        val stored: Transaction = Transaction(
-            transactionId = TransactionId("tx-1"),
-            type = type,
-            amount = Money(8_000L),
-            description = "Almuerzo",
-            occurredAt = LocalDateTime(2026, Month.DECEMBER, 26, 13, 45),
-            accountId = account.accountId,
-            categoryId = null,
-        )
-        return EditTransactionUiState(
-            date = stored.occurredAt.date,
-            today = LocalDate(2026, Month.DECEMBER, 27),
-            original = stored,
-            amount = "8000",
-            description = stored.description,
-            transactionType = type,
-            catalog = Catalog.Loaded(accounts = listOf(account), categories = emptyMap()),
-            accountId = account.accountId,
-        )
     }
 }

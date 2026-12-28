@@ -2,7 +2,6 @@ package com.emm.justchill.feature.transaction.split
 
 import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.loan.personKey
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.split.PersonShare
 import com.emm.justchill.core.domain.split.SpendSplit
@@ -52,10 +51,6 @@ data class SplitSpendUiState(
     val canConfirm: Boolean get() = isReady && !isNamePending && !isSaving
 
     val error: String? get() = failure ?: refusalWorthSaying?.toUserMessage()
-
-    val spendAmount: Money get() = spend?.amount ?: Money.Zero
-
-    val ownShare: Money get() = split?.ownShare ?: Money.Zero
 
     private val refusalWorthSaying: ValidationCode?
         get() = split?.refusal?.takeUnless { it == ValidationCode.SplitWithoutPeople }

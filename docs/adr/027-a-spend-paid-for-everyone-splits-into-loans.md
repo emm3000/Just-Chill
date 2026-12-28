@@ -36,11 +36,14 @@ they spent is S/ 20.00; the rest is lent. The app now does both from the Spend.
 5. **No link is stored.** There is no column and no table for a split. Editing or
    deleting the Spend leaves its Loans alone, and the reverse.
 6. **There is no undo.** To go back, the reader puts the original Amount on the
-   Spend and deletes the Loans. The page says so before the split, next to the
+   Spend and deletes the Loans. The page says so before the split, with the
    original Amount, because afterwards nothing remembers it.
-7. **The page is the confirmation.** Every Share, the original Amount and the
-   sentence about the Account stand on it, and the button repeats what the Spend
-   goes down from and to. No dialog follows.
+7. **The page is the confirmation.** Every Share and the original Amount stand on
+   it. The sentence about the Account, with the Amount that stays and the one that
+   was paid, is fixed above the button and never scrolls away: whenever the split
+   can be confirmed, it is on screen. It is plain text and not a callout, because
+   a callout's padding leaves no room for the page over a keyboard at the largest
+   font. No dialog follows.
 8. **A Spend dated after today is refused**, like any Loan dated after today.
 
 ## Alternatives considered
@@ -57,7 +60,7 @@ they spent is S/ 20.00; the rest is lent. The app now does both from the Spend.
 
 - **An Account's Net for the month shows S/ 20.00 although S/ 80.00 left it.**
   The report stays true about spending and stops being true about cash. The page
-  says it in those words before the split.
+  says it before the split.
 - When the others pay back, the money that arrives moves no Account either, as
   ADR 010 already decided.
 - A Person is suggested while they have a Loan that was not deleted, paid or not.

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.feature.transaction
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
