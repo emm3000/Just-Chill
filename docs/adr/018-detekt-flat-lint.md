@@ -52,8 +52,8 @@ they used to catch. The complexity limits in `.claude/rules/kotlin-style.md` are
 the config's now, and that file points to it. Running `./gradlew qualityGate`
 locally can rewrite formatting in place, and the rewrite is part of the commit.
 detekt analyses inside the Gradle daemon again, so the 6144m heap in
-`gradle.properties` is back to hosting it; lowering it is still its own
-measurement.
+`gradle.properties` is back to hosting it. #975 measured 4096m: the gate fits,
+and release lint with R8 leaves too little of it free, so 6144m stays.
 
 This supersedes ADR 016. Its other removals stand: `QualityGateExtension`,
 the thirteen baselines and the per-variant allowlist stay deleted.
