@@ -1,6 +1,8 @@
 package com.emm.justchill.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,8 +29,10 @@ import com.emm.justchill.core.backup.BackupDisclosureSignal
 import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.ui.atoms.EmmSnackbarHost
+import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ScreenResults
@@ -39,10 +43,13 @@ import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.onboarding.ManifestoRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
+
+private const val UNDO_FAILED_WITHOUT_NOTICE: String = "No se pudo deshacer"
 
 @Composable
 fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = ShortcutIntent(), shortcutRequestId: Int = 0) {
@@ -65,7 +72,14 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
         }
         val results: ScreenResults = rememberScreenResults()
         val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
-        val messages: HostMessages = rememberHostMessages(snackbarHostState, tabStacks)
+        val undoNotice: UndoNoticeLife = koinInject()
+        val messages: HostMessages = rememberHostMessages(snackbarHostState, tabStacks, undoNotice)
+        EffectsWhenResumed(undoNotice.effect) { effect ->
+            when (effect) {
+                is UndoNoticeEffect.OpenPage -> hostNav.pushToTop(effect.route)
+                UndoNoticeEffect.SayUndoFailed -> messages.show(UNDO_FAILED_WITHOUT_NOTICE, EmmSnackbarTone.Error)
+            }
+        }
         val platform: PlatformHostActions = rememberPlatformHostActions(
             showMessage = messages::show,
             showReadError = messages::showReadError,
@@ -90,7 +104,12 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
 
         Scaffold(
             modifier = modifier.background(colors.bg),
-            snackbarHost = { EmmSnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = {
+                Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2)) {
+                    EmmSnackbarHost(hostState = snackbarHostState)
+                    UndoNoticeHost(undoNotice)
+                }
+            },
             bottomBar = {
                 if (currentTab != null && !imeVisible) {
                     AppBottomBar(

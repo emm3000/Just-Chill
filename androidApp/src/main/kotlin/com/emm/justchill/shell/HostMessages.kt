@@ -14,6 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
+import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.CaptureRoute
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import kotlinx.coroutines.coroutineScope
@@ -37,6 +38,7 @@ internal class HostMessages(
     private val snackbarHostState: SnackbarHostState,
     private val tabStacks: TabBackStacks,
     private val unread: SnapshotStateList<UnreadMessage>,
+    private val undoNotice: UndoNoticeLife,
 ) {
 
     private val currentDepth: Int
@@ -58,12 +60,17 @@ internal class HostMessages(
         )
     }
 
+    fun showUndoable(text: String, pageAfterUndo: AppRoute?, undo: suspend () -> Unit) {
+        undoNotice.show(UndoNotice(text, pageAfterUndo, undo), sentFrom = tabStacks.currentRoute)
+    }
+
     fun withdrawReadError() {
         unread.removeAll { message -> message.isReadError }
     }
 
     suspend fun showInTurn(): Unit = coroutineScope {
         launch { snapshotFlow { tabStacks.currentStack.toList() }.collect { holdWhatIsCovered() } }
+        launch { snapshotFlow { tabStacks.currentRoute }.collect(undoNotice::followTopRoute) }
         snapshotFlow { unread.firstOrNull { message -> !message.isCovered() } }.collectLatest { message ->
             if (message != null) showUntilRead(message)
         }
@@ -93,10 +100,14 @@ internal class HostMessages(
 }
 
 @Composable
-internal fun rememberHostMessages(snackbarHostState: SnackbarHostState, tabStacks: TabBackStacks): HostMessages {
+internal fun rememberHostMessages(
+    snackbarHostState: SnackbarHostState,
+    tabStacks: TabBackStacks,
+    undoNotice: UndoNoticeLife,
+): HostMessages {
     val unread: SnapshotStateList<UnreadMessage> = retain { mutableStateListOf() }
-    val messages: HostMessages = remember(snackbarHostState, tabStacks, unread) {
-        HostMessages(snackbarHostState, tabStacks, unread)
+    val messages: HostMessages = remember(snackbarHostState, tabStacks, unread, undoNotice) {
+        HostMessages(snackbarHostState, tabStacks, unread, undoNotice)
     }
     LaunchedEffect(messages) { messages.showInTurn() }
     return messages
