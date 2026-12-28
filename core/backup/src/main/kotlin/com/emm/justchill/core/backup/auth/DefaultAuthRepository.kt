@@ -79,7 +79,7 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
         }
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun revoke(): Boolean {
         val isRefreshFailing: Boolean = client.auth.sessionStatus.value is SupabaseSessionStatus.RefreshFailure
         return try {
@@ -87,7 +87,7 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
             !isRefreshFailing
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }

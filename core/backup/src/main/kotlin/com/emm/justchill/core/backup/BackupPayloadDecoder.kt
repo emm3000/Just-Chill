@@ -46,10 +46,9 @@ fun decodeBackupPayload(json: String): DecodedBackup {
     return DecodedBackup(declaredVersion = declaredVersion, payload = payload)
 }
 
-@Suppress("SwallowedException")
 fun decodeBackupPayloadOrNull(json: String): DecodedBackup? = try {
     decodeBackupPayload(json)
-} catch (e: DomainException.ValidationError) {
+} catch (_: DomainException.ValidationError) {
     null
 }
 

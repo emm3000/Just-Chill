@@ -7,12 +7,11 @@ fun backupSnapshotName(takenAt: Instant): String {
     return "$CURRENT_GENERATION_PREFIX${stamp.replace(':', TIME_SEPARATOR)}$JSON_EXTENSION"
 }
 
-@Suppress("SwallowedException")
 internal fun parseBackupSnapshotTakenAt(fileName: String): Instant? {
     val groups: List<String> = SNAPSHOT_NAME.matchEntire(fileName)?.groupValues ?: return null
     return try {
         Instant.parse("${groups[DATE]}T${groups[HOURS]}:${groups[MINUTES]}:${groups[SECONDS]}Z")
-    } catch (ignored: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         null
     }
 }

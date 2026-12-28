@@ -6,6 +6,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.intOrNull
@@ -70,21 +71,20 @@ internal fun decodeBackupManifestOrNull(bytes: ByteArray): BackupManifestDto? {
     return manifest?.takeIf { it.manifestVersion == BACKUP_MANIFEST_VERSION }
 }
 
-@Suppress("SwallowedException")
 private inline fun <T> readingManifest(block: () -> T): T? = try {
     block()
-} catch (e: CharacterCodingException) {
+} catch (_: CharacterCodingException) {
     null
-} catch (e: SerializationException) {
+} catch (_: SerializationException) {
     null
-} catch (e: IllegalArgumentException) {
+} catch (_: IllegalArgumentException) {
     null
 }
 
 private fun declaredVersionOf(root: JsonObject): Int {
-    val declared = root[SCHEMA_VERSION_KEY] ?: throw payloadUnreadable(NO_VERSION_KEY, cause = null)
+    val declared: JsonElement = root[SCHEMA_VERSION_KEY] ?: throw payloadUnreadable(NO_VERSION_KEY)
     return readingPayload(VERSION_NOT_A_NUMBER) { declared.jsonPrimitive.intOrNull }
-        ?: throw payloadUnreadable(VERSION_NOT_A_NUMBER, cause = null)
+        ?: throw payloadUnreadable(VERSION_NOT_A_NUMBER)
 }
 
 private val manifestJson = Json { prettyPrint = true }
@@ -100,15 +100,15 @@ private const val WRONG_SHAPE = "it does not decode as the current snapshot shap
 
 private inline fun <T> readingPayload(reason: String, block: () -> T): T = try {
     block()
-} catch (e: CharacterCodingException) {
-    throw payloadUnreadable(reason, e)
-} catch (e: SerializationException) {
-    throw payloadUnreadable(reason, e)
-} catch (e: IllegalArgumentException) {
-    throw payloadUnreadable(reason, e)
+} catch (_: CharacterCodingException) {
+    throw payloadUnreadable(reason)
+} catch (_: SerializationException) {
+    throw payloadUnreadable(reason)
+} catch (_: IllegalArgumentException) {
+    throw payloadUnreadable(reason)
 }
 
-private fun payloadUnreadable(reason: String, cause: Throwable?): DomainException = DomainException.SerializationError(
-    cause = cause,
+private fun payloadUnreadable(reason: String): DomainException = DomainException.SerializationError(
+    cause = null,
     message = "Backup payload cannot be described by a manifest: $reason.",
 )

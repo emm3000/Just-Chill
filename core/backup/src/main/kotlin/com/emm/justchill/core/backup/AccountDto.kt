@@ -1,5 +1,6 @@
 package com.emm.justchill.core.backup
 
+import com.emm.justchill.core.backup.shared.enumValueOrNull
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
@@ -18,5 +19,5 @@ fun Account.toDto() = AccountDto(
 fun AccountDto.toEntity() = Account(
     accountId = AccountId(accountId),
     name = name,
-    type = runCatching { AccountType.valueOf(type) }.getOrDefault(AccountType.Bank),
+    type = enumValueOrNull<AccountType>(type) ?: AccountType.Bank,
 )
