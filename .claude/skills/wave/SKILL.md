@@ -15,7 +15,7 @@ Run when the owner invokes `/wave` with one or more issue numbers, or when the o
 
 ## Hard Rules
 
-- Read `docs/agents/multi-session.md` first. Its dispatch checklist, model table and isolation rules bind every dispatch.
+- Read `docs/agents/multi-session.md` first. Its dispatch checklist, model rules and isolation rules bind every dispatch; the model table is the one below.
 - Never queue two tickets on one peer. Never dispatch a ticket while a PR from the same wave is unmerged.
 - One explicit model and one explicit effort per ticket, stated to the owner before booting.
 - Never touch the owner's main checkout. Peers get their own worktree from `scripts/justchill-wave`.
@@ -30,8 +30,6 @@ Rows are ordered by blast radius: how much a mistake breaks and whether a gate c
 | 1 | `.md` edits, strings, renames, applying a diff already designed; every criterion is a command with empty output | sonnet:low |
 | 2 | Everything else, the owner's data included: screens, ViewModels, use cases, routes, Koin, the schema and its migrations, backup, auth, module and Gradle structure, `.github/`, `scripts/` | opus:medium |
 
-Rows 3 and 4 of the old table were folded into row 2; the log keeps their older counts.
-
 The writer's model does not rise with the risk; the evidence does. What a dispatch adds, by the kind of work:
 
 - Every ticket: the PR body quotes output, never a claim. A fix scoped to one path never moves into a helper another caller shares unless the ticket names that caller. A precondition the change introduces gets a guard in code and one line in the doc that drives it.
@@ -44,12 +42,10 @@ The writer's model does not rise with the risk; the evidence does. What a dispat
 
 Review tiers, `ticket-writer` and design roles are in `docs/agents/multi-session.md` `## Model and effort` and `## Review cycle`.
 
-Every row is a bet; the thresholds that move a row up or down live in `docs/agents/dispatch-log.md`, and each move gets a note here.
+The thresholds that move a row, and a dated note for each move, live in `docs/agents/dispatch-log.md`.
 
-- A module-wide sweep that needs judgment per line (where a warning goes, which rationale is a duplicate) takes row 2. Wave #129-#133 ran it on sonnet:medium: all 5 PRs came back FIX FIRST, 3 for judgment (partial sweeps, kept history, repeated rationale).
-- A dispatch that names a reference file to model the work on inherits that file's debt, so name its known gaps in the same breath. Wave #208-#220 pointed three tickets at `DeleteCategoryDialog`, whose `val type` carries no explicit type: #223 and #224 both came back FIX FIRST on exactly that line. Raising the row would have been the wrong lesson, because the model was not the cause.
-- Row 4, the owner's data, joined row 2 at opus:medium on 2026-12-24, after wave 12.12, by the owner's decision: with Opus 5.6 their myGame repo writes migrations and auth at medium. Only the review of those PRs stays at opus:high, as the last check before a real database.
-- Row 2 runs opus:medium since 2026-12-24, rows 2 and 3 of the old table together. The owner approved a pilot on #726, #727 and #728, and all three got MERGE on the first review; the owner's myGame repo runs the same tier. Those three were pure moves, so the first tickets that change behavior are the real test. Two earlier tries at opus:medium ended in FIX FIRST judgment (#645 and #648, then #694). #645 and #694 claimed something their own screenshots did not show.
+- A module-wide sweep that needs judgment per line (where a warning goes, which rationale is a duplicate) takes row 2: on sonnet, all five PRs of one came back FIX FIRST.
+- A dispatch that names a reference file to model the work on inherits that file's debt, so name its known gaps in the same breath. Raising the row does not fix that.
 
 ## Execution Steps
 
