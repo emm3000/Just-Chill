@@ -193,6 +193,7 @@ class CategoryEntriesTest {
                 createdCategory = ResultSlot(createdForPad),
                 savedMonth = ResultSlot(mutableStateOf(null)),
                 pickedFile = ResultSlot(mutableStateOf(null)),
+                padType = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { message, _, _ -> messages += message },
             onUndoable = { _, _, _ -> },

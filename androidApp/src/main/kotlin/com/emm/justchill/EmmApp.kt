@@ -8,7 +8,7 @@ import com.emm.justchill.core.bootstrapAppGraph
 import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.platform.CurrentActivityHolder
 import com.emm.justchill.core.session.KeystoreSessionManager
-import com.emm.justchill.core.shortcuts.ShortcutPublisher
+import com.emm.justchill.core.shortcuts.ComboShortcutRetirement
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -43,7 +43,7 @@ class EmmApp : Application() {
 
         bootstrapAppGraph(koinApp.koin)
 
-        publishShortcuts(koinApp.koin)
+        retireComboShortcuts(koinApp.koin)
     }
 
     private fun sweepLegacySession(koin: Koin) {
@@ -54,10 +54,10 @@ class EmmApp : Application() {
         }
     }
 
-    private fun publishShortcuts(koin: Koin) {
+    private fun retireComboShortcuts(koin: Koin) {
         startupScope.launch {
             withContext(ioDispatcher) {
-                koin.get<ShortcutPublisher>().publish()
+                koin.get<ComboShortcutRetirement>().retire()
             }
         }
     }

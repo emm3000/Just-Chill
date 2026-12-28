@@ -35,6 +35,10 @@ fun EntryProviderScope<NavKey>.transactionEntries(
             vm.onIntent(AddTransactionIntent.OnCategoryPicked(created.category))
         }
 
+        ResultEffect(bindings.results.padType) { type ->
+            vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(type))
+        }
+
         AddTransactionScreen(
             vm = vm,
             onClose = { nav.pop() },

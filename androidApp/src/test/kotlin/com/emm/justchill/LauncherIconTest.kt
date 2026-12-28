@@ -49,6 +49,35 @@ class LauncherIconTest {
         assertEquals(NOCHE_GROUND, ground(R.mipmap.ic_launcher_round))
     }
 
+    @Test
+    fun `every shortcut keeps its drawing inside the circle every mask shows`() {
+        for (icon: Int in shortcutIcons()) assertMarkInSafeZone(launcherIcon(icon).foreground)
+    }
+
+    @Test
+    fun `every themed shortcut keeps its drawing inside the circle every mask shows`() {
+        for (icon: Int in shortcutIcons()) assertMarkInSafeZone(assertNotNull(launcherIcon(icon).monochrome))
+    }
+
+    @Test
+    fun `every shortcut has the ground of Noche`() {
+        for (icon: Int in shortcutIcons()) assertEquals(NOCHE_GROUND, ground(icon))
+    }
+
+    @Test
+    fun `the labels of a shortcut fit in the launcher`() {
+        for (shortcut: LauncherShortcut in installedShortcuts()) {
+            assertTrue(shortcut.shortLabel.length <= SHORT_LABEL_LIMIT, shortcut.shortLabel)
+            assertTrue(shortcut.longLabel.length <= LONG_LABEL_LIMIT, shortcut.longLabel)
+        }
+    }
+
+    private fun shortcutIcons(): List<Int> {
+        val icons: List<Int> = installedShortcuts().map(LauncherShortcut::icon)
+        assertEquals(3, icons.distinct().size)
+        return icons
+    }
+
     private fun ground(icon: Int): String = "#%08X".format(assertIs<ColorDrawable>(launcherIcon(icon).background).color)
 
     private fun assertMarkInSafeZone(layer: Drawable) {
@@ -67,5 +96,7 @@ class LauncherIconTest {
         const val NOCHE_GROUND: String = "#FF0E0F12"
         const val LAYER_SIZE: Int = 432
         const val SAFE_ZONE_RADIUS: Float = 132f
+        const val SHORT_LABEL_LIMIT: Int = 10
+        const val LONG_LABEL_LIMIT: Int = 25
     }
 }

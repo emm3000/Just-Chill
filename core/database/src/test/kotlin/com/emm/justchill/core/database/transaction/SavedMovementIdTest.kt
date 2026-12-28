@@ -97,7 +97,6 @@ class SavedMovementIdTest {
         "category counts" to ledger.transactions.observeCategoryUsageCounts().first(),
         "month by category" to ledger.transactions.fetchAllWithCategoryInRange(START, END).first(),
         "category ranking" to ledger.stats.topUsedCategoryIds(TransactionType.Spend, START, 5),
-        "combo ranking" to ledger.stats.topUsedCombos(TransactionType.Spend, START, 5),
         "last-used account" to ledger.stats.lastUsedAccountId(),
     )
 }

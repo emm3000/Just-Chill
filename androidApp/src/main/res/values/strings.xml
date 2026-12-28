@@ -1,3 +1,9 @@
 <resources>
-    <string name="loans_shortcut_label">Préstamos</string>
+    <string name="spend_shortcut_short_label">Gasto</string>
+    <string name="spend_shortcut_long_label">Anotar un gasto</string>
+    <string name="income_shortcut_short_label">Ingreso</string>
+    <string name="income_shortcut_long_label">Anotar un ingreso</string>
+    <string name="loans_shortcut_short_label">Deudas</string>
+    <string name="loans_shortcut_long_label">Ver las deudas</string>
+    <string name="combo_shortcut_disabled">Este acceso ya no existe. Mantén presionado el ícono de la app y elige Gasto o Ingreso.</string>
 </resources>

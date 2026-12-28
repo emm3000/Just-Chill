@@ -35,6 +35,16 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Android clears the task before it opens a shortcut declared in XML. With no affinity,
+             the task it clears is this activity's own, never the one with the open pad. -->
+        <activity
+            android:name=".core.shortcuts.ShortcutRelayActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

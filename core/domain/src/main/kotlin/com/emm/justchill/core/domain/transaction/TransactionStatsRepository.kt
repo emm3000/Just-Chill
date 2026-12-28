@@ -7,7 +7,5 @@ interface TransactionStatsRepository {
 
     suspend fun topUsedCategoryIds(type: TransactionType, startInclusive: String, limit: Int): List<CategoryId>
 
-    suspend fun topUsedCombos(type: TransactionType, startInclusive: String, limit: Int): List<FrequentCombo>
-
     suspend fun lastUsedAccountId(): AccountId?
 }

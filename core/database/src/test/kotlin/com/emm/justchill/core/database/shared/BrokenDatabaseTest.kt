@@ -208,7 +208,6 @@ class BrokenDatabaseTest {
         "searches.observe" to { searches.observe(TransactionFilter()).first() },
         "monthLedgers.observe" to { monthLedgers.observe(december).first() },
         "stats.topUsedCategoryIds" to { stats.topUsedCategoryIds(TransactionType.Spend, START, 1) },
-        "stats.topUsedCombos" to { stats.topUsedCombos(TransactionType.Spend, START, 1) },
         "stats.lastUsedAccountId" to { stats.lastUsedAccountId() },
         "limits.inForceIn" to { limits.inForceIn(december).first() },
         "limits.hasEverBeenSet" to { limits.hasEverBeenSet().first() },

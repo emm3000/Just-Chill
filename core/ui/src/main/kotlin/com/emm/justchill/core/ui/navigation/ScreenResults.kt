@@ -8,12 +8,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.TransactionType
 
 @Stable
 class ScreenResults(
     val createdCategory: ResultSlot<CreatedCategory>,
     val savedMonth: ResultSlot<YearMonth>,
     val pickedFile: ResultSlot<PickedFile>,
+    val padType: ResultSlot<TransactionType>,
 )
 
 @Composable
@@ -23,11 +25,13 @@ fun rememberScreenResults(): ScreenResults {
     val savedMonth: MutableState<YearMonth?> =
         rememberSaveable(stateSaver = savedMonthSaver) { mutableStateOf(null) }
     val pickedFile: MutableState<PickedFile?> = retain { mutableStateOf(null) }
+    val padType: MutableState<TransactionType?> = rememberSaveable { mutableStateOf(null) }
     return remember {
         ScreenResults(
             createdCategory = ResultSlot(createdCategory),
             savedMonth = ResultSlot(savedMonth),
             pickedFile = ResultSlot(pickedFile),
+            padType = ResultSlot(padType),
         )
     }
 }

@@ -70,10 +70,10 @@ fun AppNavHost(
         val tabStacks: TabBackStacks =
             rememberTabBackStacks(home = HOME_ROUTE, tabs = TAB_ROUTES, firstRoute = firstRoute)
         val hostNav: AppNavigator = rememberAppNavigator(tabStacks)
-        LaunchedEffect(shortcutRequestId) {
-            shortcutRouteToPush(shortcut, appPrefs.firstLaunchSeen, tabStacks.currentRoute)?.let(hostNav::pushToTop)
-        }
         val results: ScreenResults = rememberScreenResults()
+        LaunchedEffect(shortcutRequestId) {
+            if (appPrefs.firstLaunchSeen) openShortcut(shortcut, hostNav, tabStacks, results.padType)
+        }
         val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
         val undoNotice: UndoNoticeLife = koinInject()
         val messages: HostMessages = rememberHostMessages(snackbarHostState, tabStacks, undoNotice)
