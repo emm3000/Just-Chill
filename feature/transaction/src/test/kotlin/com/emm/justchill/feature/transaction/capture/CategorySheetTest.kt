@@ -57,6 +57,7 @@ class CategorySheetTest {
     private var state: AddTransactionUiState by mutableStateOf(padWith("Comida", "Transporte"))
     private var isDark: Boolean by mutableStateOf(true)
     private val intents: MutableList<AddTransactionIntent> = mutableListOf()
+    private var canOpenPages: Boolean = true
     private val requests: MutableList<NewCategoryRequest> = mutableListOf()
 
     private val thirtyNames: List<String> =
@@ -142,6 +143,17 @@ class CategorySheetTest {
 
         assertEquals(emptyList(), intents)
         assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `a sheet whose page did not open comes back ready`() {
+        canOpenPages = false
+        show()
+        composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(NO_CATEGORY).assertIsDisplayed().performClick()
+        assertEquals(listOf<AddTransactionIntent>(AddTransactionIntent.OnNoCategoryPicked), intents)
     }
 
     @Test
@@ -261,10 +273,15 @@ class CategorySheetTest {
         composeRule.waitForIdle()
     }
 
+    private fun openPageFor(request: NewCategoryRequest): Boolean {
+        requests += request
+        return canOpenPages
+    }
+
     private fun show() {
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
-                CategorySheet(state = state, onIntent = { intents += it }, onAddNewCategory = { requests += it })
+                CategorySheet(state = state, onIntent = { intents += it }, onAddNewCategory = ::openPageFor)
             }
         }
         composeRule.waitForIdle()

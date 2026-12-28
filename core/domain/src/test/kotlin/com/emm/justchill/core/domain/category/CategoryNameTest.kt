@@ -8,7 +8,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class CategoryNameTest {
 
@@ -75,6 +77,16 @@ class CategoryNameTest {
         create("Ventas")
 
         assertEquals("Ventas", repository.lastCreated?.name)
+    }
+
+    @Test
+    fun `a name can be offered when creating it would be accepted`() {
+        val taken: List<String> = listOf("Caña", "Café")
+
+        assertTrue(canNameNewCategory("Cana", taken))
+        assertFalse(canNameNewCategory(" cafe ", taken))
+        assertFalse(canNameNewCategory("sin categoria", taken))
+        assertFalse(canNameNewCategory("  ", taken))
     }
 
     @Test

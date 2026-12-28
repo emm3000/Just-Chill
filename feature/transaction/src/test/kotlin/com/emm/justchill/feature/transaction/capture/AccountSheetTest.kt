@@ -55,6 +55,7 @@ class AccountSheetTest {
     private var isDark: Boolean by mutableStateOf(true)
     private val intents: MutableList<AddTransactionIntent> = mutableListOf()
     private var newAccountsAsked: Int = 0
+    private var canOpenPages: Boolean = true
 
     @Test
     fun `an account is picked before the sheet leaves`() {
@@ -146,6 +147,20 @@ class AccountSheetTest {
     }
 
     @Test
+    fun `a sheet whose page did not open comes back ready`() {
+        canOpenPages = false
+        show()
+        composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("BCP").assertIsDisplayed().performClick()
+        assertEquals(
+            listOf(AddTransactionIntent.OnAccountSelected(bcp), AddTransactionIntent.OnSheetDismissed),
+            intents,
+        )
+    }
+
+    @Test
     fun `an income asks where it came in`() {
         state = state.copy(transactionType = TransactionType.Income)
         show()
@@ -205,10 +220,15 @@ class AccountSheetTest {
         assertFalse(node.isTextCut(), "$text is cut")
     }
 
+    private fun openAccountPage(): Boolean {
+        newAccountsAsked++
+        return canOpenPages
+    }
+
     private fun show() {
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
-                AccountSheet(state = state, onIntent = { intents += it }, onAddNewAccount = { newAccountsAsked++ })
+                AccountSheet(state = state, onIntent = { intents += it }, onAddNewAccount = ::openAccountPage)
             }
         }
         composeRule.waitForIdle()

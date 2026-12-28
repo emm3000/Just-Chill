@@ -18,9 +18,9 @@ import com.emm.justchill.feature.account.accountRoutes
 import com.emm.justchill.feature.auth.AuthRoute
 import com.emm.justchill.feature.auth.authRoutes
 import com.emm.justchill.feature.category.CategoriesListRoute
-import com.emm.justchill.feature.category.CategoryForMovement
 import com.emm.justchill.feature.category.CategoryRoute
 import com.emm.justchill.feature.category.EditCategoryRoute
+import com.emm.justchill.feature.category.MovementToSave
 import com.emm.justchill.feature.category.categoryRoutes
 import com.emm.justchill.feature.loan.AddEditLoanRoute
 import com.emm.justchill.feature.loan.LoanDetailRoute
@@ -177,7 +177,7 @@ class RouteSerializationTest {
         CategoryRoute(
             initialType = CategoryType.Income,
             initialName = "Sueldo",
-            forMovement = CategoryForMovement(centsToSave = 1_800L),
+            forMovement = MovementToSave(cents = 1_800L),
         ),
         EditCategoryRoute(categoryId = "cat-1"),
         ReportRoute,

@@ -26,7 +26,7 @@ import com.emm.justchill.feature.transaction.capture.populatedCaptureState
 internal fun CategorySheet(
     state: AddTransactionUiState,
     onIntent: (AddTransactionIntent) -> Unit,
-    onAddNewCategory: (NewCategoryRequest) -> Unit,
+    onAddNewCategory: (NewCategoryRequest) -> Boolean,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val exit: SheetExit = rememberSheetExit()
@@ -68,6 +68,6 @@ internal fun CategorySheet(
 @Composable
 private fun CategorySheetPreview() {
     EmmTheme {
-        CategorySheet(state = populatedCaptureState(), onIntent = {}, onAddNewCategory = {})
+        CategorySheet(state = populatedCaptureState(), onIntent = {}, onAddNewCategory = { true })
     }
 }
