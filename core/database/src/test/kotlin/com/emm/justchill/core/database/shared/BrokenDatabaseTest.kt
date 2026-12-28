@@ -92,7 +92,7 @@ class BrokenDatabaseTest {
     private val loan: Loan = Loan(loanId, "Ana", "ana", Money(100L), 0, Money(100L), "", noon)
     private val payment: LoanPayment = LoanPayment(paymentId, loanId, Money(50L), PaymentMethod.Cash, noon, "")
     private val insert: TransactionInsert =
-        TransactionInsert(transactionId, TransactionType.Spend, Money(100L), "", null, noon, accountId)
+        TransactionInsert(TransactionType.Spend, Money(100L), "", null, noon, accountId)
     private val update: TransactionUpdate =
         TransactionUpdate(TransactionType.Spend, Money(100L), "", accountId, null, noon)
     private val spend: Transaction =
@@ -146,7 +146,7 @@ class BrokenDatabaseTest {
         "payments.create" to { payments.create(payment) },
         "payments.update" to { payments.update(payment) },
         "payments.delete" to { payments.delete(paymentId) },
-        "transactions.create" to { transactions.create(insert) },
+        "transactions.create" to { transactions.create(transactionId, insert) },
         "transactions.update" to { transactions.update(transactionId, update) },
         "transactions.delete" to { transactions.delete(transactionId) },
         "splits.split" to { splits.split(spend, Money(100L), listOf(loan)) },

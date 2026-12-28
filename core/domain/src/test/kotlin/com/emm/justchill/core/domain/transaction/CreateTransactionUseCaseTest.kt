@@ -55,41 +55,40 @@ class CreateTransactionUseCaseTest {
     @Test
     fun `create stores occurredAt exactly as given`() = runTest {
         every { idProvider.id } returns "fixed-id"
-        coEvery { repository.create(any()) } just Runs
+        coEvery { repository.create(any(), any()) } just Runs
 
         useCase(anyInsert)
 
         coVerify(exactly = 1) {
-            repository.create(anyInsert.copy(id = TransactionId("fixed-id")))
+            repository.create(TransactionId("fixed-id"), anyInsert)
         }
     }
 
     @Test
     fun `create does not touch the time of day it was handed`() = runTest {
         every { idProvider.id } returns "id"
-        coEvery { repository.create(any()) } just Runs
+        coEvery { repository.create(any(), any()) } just Runs
 
         useCase(anyInsert)
 
-        coVerify { repository.create(match { it.occurredAt == occurredAt }) }
+        coVerify { repository.create(any(), match { it.occurredAt == occurredAt }) }
     }
 
     @Test
-    fun `create should overwrite caller-provided id with idProvider`() = runTest {
+    fun `create returns the id the movement was stored under`() = runTest {
         every { idProvider.id } returns "generated"
-        coEvery { repository.create(any()) } just Runs
+        coEvery { repository.create(any(), any()) } just Runs
 
-        useCase(anyInsert.copy(id = TransactionId("caller-tried-this")))
+        val savedId: TransactionId = useCase(anyInsert)
 
-        coVerify {
-            repository.create(match { it.id == TransactionId("generated") })
-        }
+        assertEquals(TransactionId("generated"), savedId)
+        coVerify(exactly = 1) { repository.create(savedId, any()) }
     }
 
     @Test
     fun `create should propagate DomainException from repository`() = runTest {
         every { idProvider.id } returns "id"
-        coEvery { repository.create(any()) } throws DomainException.DatabaseError(RuntimeException("boom"))
+        coEvery { repository.create(any(), any()) } throws DomainException.DatabaseError(RuntimeException("boom"))
 
         val ex = assertFailsWith<DomainException.DatabaseError> { useCase(anyInsert) }
         assertEquals("boom", ex.message)
@@ -100,7 +99,7 @@ class CreateTransactionUseCaseTest {
         assertFailsWith<DomainException.ValidationError> {
             useCase(anyInsert.copy(amount = Money(0L)))
         }
-        coVerify(exactly = 0) { repository.create(any()) }
+        coVerify(exactly = 0) { repository.create(any(), any()) }
     }
 
     @Test
@@ -108,7 +107,7 @@ class CreateTransactionUseCaseTest {
         assertFailsWith<DomainException.ValidationError> {
             useCase(anyInsert.copy(amount = Money(-100L)))
         }
-        coVerify(exactly = 0) { repository.create(any()) }
+        coVerify(exactly = 0) { repository.create(any(), any()) }
     }
 
     @Test
@@ -120,16 +119,16 @@ class CreateTransactionUseCaseTest {
         }
 
         assertEquals(ValidationCode.DateInTheFuture, ex.code)
-        coVerify(exactly = 0) { repository.create(any()) }
+        coVerify(exactly = 0) { repository.create(any(), any()) }
     }
 
     @Test
     fun `create accepts a movement stamped later today than the clock reads`() = runTest {
         every { idProvider.id } returns "id"
-        coEvery { repository.create(any()) } just Runs
+        coEvery { repository.create(any(), any()) } just Runs
 
         useCase(anyInsert.copy(occurredAt = LocalDateTime(today, LocalTime(23, 0))))
 
-        coVerify(exactly = 1) { repository.create(any()) }
+        coVerify(exactly = 1) { repository.create(any(), any()) }
     }
 }

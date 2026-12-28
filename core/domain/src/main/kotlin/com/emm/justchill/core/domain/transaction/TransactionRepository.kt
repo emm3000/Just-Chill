@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface TransactionRepository {
 
-    suspend fun create(transactionInsert: TransactionInsert)
+    suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert)
 
     suspend fun find(transactionId: TransactionId): Transaction?
 

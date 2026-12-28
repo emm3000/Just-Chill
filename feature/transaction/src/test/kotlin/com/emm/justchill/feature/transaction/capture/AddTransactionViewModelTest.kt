@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
@@ -414,7 +415,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `a resume while the write is still running sends nothing`() = runTest(testDispatcher) {
-        val gate = CompletableDeferred<Unit>()
+        val gate: CompletableDeferred<TransactionId> = CompletableDeferred()
         coEvery { createTransaction.invoke(any()) } coAnswers { gate.await() }
         val vm: AddTransactionViewModel = buildViewModel()
         advanceUntilIdle()
@@ -427,7 +428,7 @@ class AddTransactionViewModelTest {
         vm.onIntent(AddTransactionIntent.OnResumed)
         advanceUntilIdle()
         val beforeTheWriteReturns: List<AddTransactionEffect> = effects.toList()
-        gate.complete(Unit)
+        gate.complete(TransactionId("tx-1"))
         advanceUntilIdle()
         collector.cancel()
 
@@ -458,7 +459,7 @@ class AddTransactionViewModelTest {
     @Test
     fun `a second OnSave sent before the write resolves does not call createTransaction again`() =
         runTest(testDispatcher) {
-            val gate = CompletableDeferred<Unit>()
+            val gate: CompletableDeferred<TransactionId> = CompletableDeferred()
             coEvery { createTransaction.invoke(any()) } coAnswers { gate.await() }
 
             val vm: AddTransactionViewModel = buildViewModel()
@@ -468,7 +469,7 @@ class AddTransactionViewModelTest {
             vm.onIntent(AddTransactionIntent.OnSave)
             advanceUntilIdle()
 
-            gate.complete(Unit)
+            gate.complete(TransactionId("tx-1"))
             advanceUntilIdle()
 
             coVerify(exactly = 1) { createTransaction.invoke(any()) }

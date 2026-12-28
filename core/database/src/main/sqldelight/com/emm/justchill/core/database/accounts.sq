@@ -55,7 +55,7 @@ WHERE accountId = ?;
 update:
 UPDATE accounts
 SET name = ?, type = ?, updatedAt = ?, syncState = 'Pending'
-WHERE accountId = ?;
+WHERE accountId = ? AND deletedAt IS NULL;
 
 claimAll:
 UPDATE accounts SET userId = :userId, syncState = 'Pending' WHERE userId IS NULL;

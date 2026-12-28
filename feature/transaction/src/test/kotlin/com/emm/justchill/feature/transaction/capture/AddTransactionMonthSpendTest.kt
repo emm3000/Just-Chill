@@ -103,7 +103,10 @@ class AddTransactionMonthSpendTest {
 
     @Test
     fun `the month total re-emits once the saved movement lands`() = runTest(testDispatcher) {
-        coEvery { createTransaction.invoke(any()) } answers { augustRows.value = listOf(spendOf(85_40L)) }
+        coEvery { createTransaction.invoke(any()) } answers {
+            augustRows.value = listOf(spendOf(85_40L))
+            TransactionId("tx-1")
+        }
 
         val vm: AddTransactionViewModel = buildViewModel()
         val recorded: MutableList<MonthSpend> = mutableListOf()

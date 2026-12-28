@@ -108,8 +108,8 @@ class DeleteUseCasesE2ETest {
     private suspend fun insertTransaction(id: String, accountId: AccountId, categoryId: CategoryId?): TransactionId {
         val txId = TransactionId(id)
         transactionRepo.create(
+            txId,
             TransactionInsert(
-                id = txId,
                 type = TransactionType.Spend,
                 amount = Money(1_000L),
                 description = "",

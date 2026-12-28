@@ -14,10 +14,11 @@ class CreateTransactionUseCase(
     private val zone: TimeZone,
 ) {
 
-    suspend operator fun invoke(transactionInsert: TransactionInsert) {
+    suspend operator fun invoke(transactionInsert: TransactionInsert): TransactionId {
         ensurePositiveAmount(transactionInsert.amount)
         ensureNotFutureDated(transactionInsert.occurredAt, clock, zone)
-        val transaction: TransactionInsert = transactionInsert.copy(id = TransactionId(uniqueIdProvider.id))
-        transactionRepository.create(transaction)
+        val transactionId: TransactionId = TransactionId(uniqueIdProvider.id)
+        transactionRepository.create(transactionId, transactionInsert)
+        return transactionId
     }
 }

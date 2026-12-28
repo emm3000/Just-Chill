@@ -70,8 +70,8 @@ class SplitLedgerBackupTest {
         runBlocking {
             AccountLocalDataSource(database, clock).create(AccountUpsert(lunch.accountId, "Yape"))
             TransactionLocalDataSource(database.transactionsQueries, clock).create(
-                TransactionInsert(
-                    id = lunch.transactionId,
+                transactionId = lunch.transactionId.value,
+                transactionInsert = TransactionInsert(
                     type = lunch.type,
                     amount = lunch.amount,
                     description = lunch.description,

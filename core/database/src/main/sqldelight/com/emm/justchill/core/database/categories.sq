@@ -90,7 +90,7 @@ SELECT COUNT(*) FROM categories WHERE isDefault = 1 AND deletedAt IS NULL;
 updateValues:
 UPDATE categories
 SET name = ?, updatedAt = ?, syncState = 'Pending'
-WHERE categoryId = ?;
+WHERE categoryId = ? AND deletedAt IS NULL;
 
 claimAll:
 UPDATE categories SET userId = :userId, syncState = 'Pending' WHERE userId IS NULL;

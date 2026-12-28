@@ -52,7 +52,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
 updateValues:
 UPDATE loans
 SET personName = ?, personKey = ?, principal = ?, interestBps = ?, totalDue = ?, note = ?, lentAt = ?, updatedAt = ?, syncState = 'Pending'
-WHERE loanId = ?;
+WHERE loanId = ? AND deletedAt IS NULL;
 
 softDelete:
 UPDATE loans SET deletedAt = ?, updatedAt = ?, syncState = 'Pending' WHERE loanId = ?;
