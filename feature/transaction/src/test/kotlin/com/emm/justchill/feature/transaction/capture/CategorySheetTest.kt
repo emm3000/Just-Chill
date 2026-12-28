@@ -128,7 +128,7 @@ class CategorySheetTest {
     }
 
     @Test
-    fun `nothing is saved by a press while the sheet leaves`() {
+    fun `presses while the sheet leaves do nothing`() {
         show()
         composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
@@ -136,6 +136,7 @@ class CategorySheetTest {
 
         composeRule.onNodeWithText(NO_CATEGORY).performClick()
         composeRule.onNodeWithContentDescription("Guardar S/\u00A018.00 en Comida").performClick()
+        composeRule.onNodeWithContentDescription("Nueva categoría").performClick()
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
 

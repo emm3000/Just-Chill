@@ -130,13 +130,14 @@ class AccountSheetTest {
     }
 
     @Test
-    fun `an account pressed while the sheet leaves is not picked`() {
+    fun `presses while the sheet leaves do nothing`() {
         show()
         composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performClick()
         composeRule.mainClock.advanceTimeByFrame()
 
-        composeRule.onNodeWithText("BCP").performClick()
+        repeat(2) { composeRule.onNodeWithText("BCP").performClick() }
+        composeRule.onNodeWithContentDescription("Agregar otra").performClick()
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
 
