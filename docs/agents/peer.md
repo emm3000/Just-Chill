@@ -35,7 +35,7 @@ The one playbook a dispatched peer session reads, beside its issue and the docs 
 - While iterating, run one class: `./gradlew <host-test task> --tests '<Class>'`, with the task the module's `CLAUDE.md` names.
 - What each changed area owes is `.claude/rules/verification.md`.
 - `./gradlew qualityGate assembleDevDebug` is green before every commit that touches Kotlin, a resource or a build file. `scripts/justchill-ci` runs after every push, before `gh pr create`: it posts `local-gate` on that one SHA, so a push without a rerun leaves the head without it.
-- A full gate takes a turn on this Mac: `scripts/justchill-turn ./gradlew qualityGate assembleDevDebug`. `scripts/justchill-ci` takes its own. Two run at a time, the second only while there is memory to spare. Yours can wait up to an hour, so run it in the background; exit code 75 means that no turn came: report it as a named blocker. Module tasks take no turn.
+- A full gate takes a turn on this Mac: `scripts/justchill-turn ./gradlew qualityGate assembleDevDebug`. `scripts/justchill-ci` takes its own. Two run at a time, the second only while there is memory to spare. Yours can wait up to an hour, so run it in the background; exit code 75 means that no turn came: report it as a named blocker. A gate has 30 minutes once it starts. Exit code 124, or 137, means that it was killed there, and then `justchill-ci` posts nothing. Module tasks take no turn.
 - Conventional commits, no AI attribution in a commit, a PR, an issue or a comment: `scripts/justchill-trailer-check` blocks it. English code and docs, Spanish only in UI strings.
 - A reference file you copy from passes on its debt. Check it against `.claude/rules/` first.
 
