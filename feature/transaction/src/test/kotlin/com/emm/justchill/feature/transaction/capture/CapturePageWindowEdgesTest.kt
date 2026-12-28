@@ -25,17 +25,17 @@ import kotlin.test.assertTrue
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(qualifiers = "w1000dp-h1000dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class CapturePadWindowEdgesTest(private val width: Int, private val height: Int, private val fontScale: Float) {
+class CapturePageWindowEdgesTest(private val width: Int, private val height: Int, private val fontScale: Float) {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
     fun `the save button sits whole inside the window`() {
-        composeRule.showPad(width, height, fontScale)
+        composeRule.showEditor(width, height, fontScale)
 
-        val frame: DpRect = composeRule.onNodeWithTag(PAD_FRAME_TAG).getBoundsInRoot()
-        val cta: DpRect = composeRule.onNodeWithText("Anotar gasto").assertIsDisplayed().getBoundsInRoot()
+        val frame: DpRect = composeRule.onNodeWithTag(EDITOR_FRAME_TAG).getBoundsInRoot()
+        val cta: DpRect = composeRule.onNodeWithText("Guardar cambios").assertIsDisplayed().getBoundsInRoot()
 
         assertTrue(cta.bottom <= frame.bottom, "CTA bottom ${cta.bottom} past frame bottom ${frame.bottom}")
     }
@@ -43,18 +43,18 @@ class CapturePadWindowEdgesTest(private val width: Int, private val height: Int,
     @Test
     fun `the amount keeps the height of a 32sp line`() {
         var shortest: Dp = 0.dp
-        composeRule.showPad(width, height, fontScale) { _, density ->
+        composeRule.showEditor(width, height, fontScale) { _, density ->
             shortest = with(density) { 32.sp.toDp() } * LINE_BOX_EM
         }
 
-        val amount: DpRect = composeRule.onNodeWithContentDescription("Gasto de S/\u00A00.00").getBoundsInRoot()
+        val amount: DpRect = composeRule.onNodeWithContentDescription("Gasto de S/\u00A080.00").getBoundsInRoot()
 
         assertTrue(amount.bottom - amount.top >= shortest, "the amount holds ${amount.bottom - amount.top}")
     }
 
     @Test
     fun `every key keeps a full touch target`() {
-        composeRule.showPad(width, height, fontScale)
+        composeRule.showEditor(width, height, fontScale)
 
         KEY_LABELS.forEach { label: String ->
             val key: DpRect = composeRule.onNode(hasText(label) or hasContentDescription(label)).getBoundsInRoot()
@@ -65,7 +65,7 @@ class CapturePadWindowEdgesTest(private val width: Int, private val height: Int,
 
     @Test
     fun `both type segments keep a full touch target`() {
-        composeRule.showPad(width, height, fontScale)
+        composeRule.showEditor(width, height, fontScale)
 
         TYPE_SEGMENTS.forEach { label: String ->
             val segment: DpRect = composeRule.onNodeWithContentDescription("Tipo: $label").getUnclippedBoundsInRoot()
@@ -85,7 +85,7 @@ class CapturePadWindowEdgesTest(private val width: Int, private val height: Int,
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}x{1} at font scale {2}")
-        fun cells(): List<Array<Any>> = PAD_WINDOWS.flatMap { (width, height) ->
+        fun cells(): List<Array<Any>> = EDITOR_WINDOWS.flatMap { (width, height) ->
             listOf(1f, 1.3f, 2f).map { scale -> arrayOf<Any>(width, height, scale) }
         }
     }

@@ -57,14 +57,6 @@ class EditTransactionSplitTest {
         composeRule.onNode(splitRow).assertDoesNotExist()
     }
 
-    @Test
-    fun `the capture pad has no split`() {
-        composeRule.showPad(width = 360, height = 728, fontScale = 1f)
-
-        composeRule.onNodeWithText("Fecha").assertIsDisplayed()
-        composeRule.onNode(splitRow).assertDoesNotExist()
-    }
-
     private fun show(state: EditTransactionUiState) {
         composeRule.setContent {
             EmmTheme { EditTransactionContent(state = state, onIntent = {}, onBack = {}, onSplit = { splits++ }) }

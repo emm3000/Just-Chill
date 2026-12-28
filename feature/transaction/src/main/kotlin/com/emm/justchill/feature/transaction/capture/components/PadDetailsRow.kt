@@ -31,7 +31,7 @@ private const val NEW_ACCOUNT: String = "Crear cuenta"
 @Composable
 internal fun PadDetailsRow(
     state: AddTransactionUiState,
-    onSheetRequested: (AddTransactionSheet) -> Unit,
+    onRequestSheet: (AddTransactionSheet) -> Unit,
     onAddNewAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -49,7 +49,7 @@ internal fun PadDetailsRow(
                 width = fit.account,
                 hasDrawing = fit.hasDrawings,
                 maxLines = 1,
-                onClick = { if (account == null) onAddNewAccount() else onSheetRequested(AddTransactionSheet.Account) },
+                onClick = { if (account == null) onAddNewAccount() else onRequestSheet(AddTransactionSheet.Account) },
             )
             DetailChip(
                 label = state.dateLabel,
@@ -57,7 +57,7 @@ internal fun PadDetailsRow(
                 icon = Icons.Rounded.CalendarToday,
                 width = fit.day,
                 hasDrawing = fit.hasDrawings,
-                onClick = { onSheetRequested(AddTransactionSheet.Day) },
+                onClick = { onRequestSheet(AddTransactionSheet.Day) },
             )
             DetailChip(
                 label = noteLabel,
@@ -66,7 +66,7 @@ internal fun PadDetailsRow(
                 width = fit.note,
                 hasDrawing = fit.hasDrawings,
                 maxLines = 1,
-                onClick = { onSheetRequested(AddTransactionSheet.Note) },
+                onClick = { onRequestSheet(AddTransactionSheet.Note) },
             )
         }
     }
@@ -121,6 +121,6 @@ private fun DetailIcon(icon: ImageVector) {
 @Composable
 private fun PadDetailsRowPreview() {
     EmmTheme {
-        PadDetailsRow(state = populatedCaptureState(), onSheetRequested = {}, onAddNewAccount = {})
+        PadDetailsRow(state = populatedCaptureState(), onRequestSheet = {}, onAddNewAccount = {})
     }
 }

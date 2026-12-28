@@ -47,12 +47,10 @@ internal fun AddTransactionUiState.withDraftIn(savedState: SavedStateHandle): Ad
     attempt = savedState.savedMovement()?.let(SaveAttempt::Done) ?: SaveAttempt.None,
 )
 
-private fun SavedStateHandle.savedMovement(): SavedMovement? {
-    val dayOne: String = get<String>(SAVED_DAY_ONE) ?: return null
-    val cents: Long = get<Long>(SAVED_CENTS) ?: return null
-    return SavedMovement(
+private fun SavedStateHandle.savedMovement(): SavedMovement? = get<String>(SAVED_DAY_ONE)?.let { dayOne: String ->
+    SavedMovement(
         month = YearMonth.of(LocalDate.parse(dayOne)),
-        amount = Money(cents),
-        categoryName = get<String>(SAVED_CATEGORY).orEmpty(),
+        amount = Money(checkNotNull(get<Long>(SAVED_CENTS))),
+        categoryName = checkNotNull(get<String>(SAVED_CATEGORY)),
     )
 }

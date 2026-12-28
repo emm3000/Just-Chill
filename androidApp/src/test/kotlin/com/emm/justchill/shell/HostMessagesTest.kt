@@ -153,8 +153,8 @@ class HostMessagesTest {
 
     private fun openThePad() {
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-        composeRule.waitUntilDrawn(hasText("Crea una cuenta primero"))
-        composeRule.onNodeWithText("Crea una cuenta primero").assertIsDisplayed()
+        composeRule.waitUntilDrawn(hasText("Crear cuenta"))
+        composeRule.onNodeWithText("Crear cuenta").assertIsDisplayed()
     }
 
     private fun openApp() {

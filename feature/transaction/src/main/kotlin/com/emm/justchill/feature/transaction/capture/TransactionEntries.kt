@@ -41,7 +41,7 @@ fun EntryProviderScope<NavKey>.transactionEntries(
         AddTransactionScreen(
             vm = vm,
             onClose = { nav.pop() },
-            onSaved = { movement -> if (nav.popToHome()) bindings.tell(movement) },
+            onSave = { movement -> if (nav.popToHome()) bindings.tell(movement) },
             onAddNewCategory = { categoryType -> onAddNewCategory(nav, categoryType) },
             onAddNewAccount = { onAddNewAccount(nav) },
         )

@@ -1,0 +1,68 @@
+package com.emm.justchill.feature.transaction.capture
+
+import androidx.lifecycle.SavedStateHandle
+import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
+import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
+import com.emm.justchill.core.testing.FakeTodayFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+internal val yape: Account = Account(AccountId("yape"), "Yape")
+internal val bcp: Account = Account(AccountId("bcp"), "BCP")
+internal val food: Category = Category(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend)
+internal val transport: Category = Category(CategoryId("bus"), "Transporte", "bus", "blue", CategoryType.Spend)
+internal val salary: Category = Category(CategoryId("salary"), "Sueldo", "salary", "green", CategoryType.Income)
+
+internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
+
+    val accounts: MutableStateFlow<List<Account>> = MutableStateFlow(accounts)
+    val categories: PadCategoryUsages = PadCategoryUsages(food, transport, salary)
+    val transactions: PadTransactions = PadTransactions()
+    var lastUsedAccountId: AccountId? = null
+    val savedState: SavedStateHandle = SavedStateHandle()
+
+    private val zone: TimeZone = TimeZone.UTC
+    private val days: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))
+    private var now: LocalDateTime = LocalDateTime(2026, Month.AUGUST, 31, 14, 30)
+    private val clock: Clock = object : Clock {
+        override fun now(): Instant = this@PadLedger.now.toInstant(zone)
+    }
+
+    fun moveTo(moment: LocalDateTime) {
+        now = moment
+        days.value = moment.date
+    }
+
+    fun openPad(savedState: SavedStateHandle = this.savedState): AddTransactionViewModel = AddTransactionViewModel(
+        createTransaction = CreateTransactionUseCase(
+            transactionRepository = transactions,
+            uniqueIdProvider = object : UniqueIdProvider {
+                override val id: String = "tx-1"
+            },
+            clock = clock,
+            zone = zone,
+        ),
+        getCategoryOrder = GetCategoryOrderUseCase(categories, zone),
+        transactionStatsRepository = PadStats(lastUsedAccountId),
+        accountRepository = PadAccounts(accounts),
+        todayFlow = FakeTodayFlow(days),
+        clock = clock,
+        zone = zone,
+        savedState = savedState,
+    )
+
+    fun openPadAfterProcessDeath(): AddTransactionViewModel =
+        openPad(SavedStateHandle(savedState.keys().associateWith { key: String -> savedState.get<Any?>(key) }))
+}

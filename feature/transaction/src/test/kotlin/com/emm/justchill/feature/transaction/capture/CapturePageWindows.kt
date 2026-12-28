@@ -18,13 +18,14 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
+import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import kotlin.math.roundToInt
 
-internal const val PAD_FRAME_TAG: String = "frame"
+internal const val EDITOR_FRAME_TAG: String = "frame"
 
-internal val PAD_WINDOWS: List<Pair<Int, Int>> = listOf(
+internal val EDITOR_WINDOWS: List<Pair<Int, Int>> = listOf(
     360 to 728,
     360 to 720,
     360 to 640,
@@ -32,13 +33,13 @@ internal val PAD_WINDOWS: List<Pair<Int, Int>> = listOf(
     320 to 640,
 )
 
-internal fun ComposeContentTestRule.showPad(
+internal fun ComposeContentTestRule.showEditor(
     width: Int,
     height: Int,
     fontScale: Float,
-    state: () -> AddTransactionUiState = { populatedCaptureState() },
+    state: () -> EditTransactionUiState = { savedMovement(TransactionType.Spend) },
     keyboardHeight: () -> Dp = { 0.dp },
-    onIntent: (AddTransactionIntent) -> Unit = {},
+    onIntent: (EditTransactionIntent) -> Unit = {},
     onAmountHero: (TextStyle, Density) -> Unit = { _, _ -> },
 ) {
     setContent {
@@ -49,13 +50,11 @@ internal fun ComposeContentTestRule.showPad(
         ) {
             EmmTheme {
                 onAmountHero(LocalEmmType.current.amountHero, LocalDensity.current)
-                Box(modifier = Modifier.fillMaxSize().testTag(PAD_FRAME_TAG)) {
-                    AddTransactionScreenContent(
+                Box(modifier = Modifier.fillMaxSize().testTag(EDITOR_FRAME_TAG)) {
+                    EditTransactionContent(
                         state = state(),
                         onIntent = onIntent,
-                        onClose = {},
-                        onOpenTransactions = {},
-                        onSave = {},
+                        onBack = {},
                     )
                 }
             }

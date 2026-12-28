@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.domain.transaction.TransactionType
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -16,7 +17,7 @@ import kotlin.test.assertTrue
 
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(qualifiers = "w1000dp-h1000dp")
-class CapturePadHeroTest(private val width: Int, private val height: Int) {
+class CapturePageHeroTest(private val width: Int, private val height: Int) {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -24,11 +25,17 @@ class CapturePadHeroTest(private val width: Int, private val height: Int) {
     @Test
     fun `the hero has room for a full-size line at the default font scale`() {
         var heroFontSize: Dp = 0.dp
-        composeRule.showPad(width, height, fontScale = 1f) { amountHero, density ->
-            heroFontSize = with(density) { amountHero.fontSize.toDp() }
-        }
+        composeRule.showEditor(
+            width = width,
+            height = height,
+            fontScale = 1f,
+            state = { savedMovement(TransactionType.Income) },
+            onAmountHero = { amountHero, density ->
+                heroFontSize = with(density) { amountHero.fontSize.toDp() }
+            },
+        )
 
-        val hero: DpRect = composeRule.onNodeWithContentDescription("Gasto de S/\u00A00.00").getBoundsInRoot()
+        val hero: DpRect = composeRule.onNodeWithContentDescription("Ingreso de +S/\u00A080.00").getBoundsInRoot()
         val room: Dp = hero.bottom - hero.top
         val minHeight: Dp = heroFontSize * LINE_BOX_EM
 
@@ -38,7 +45,7 @@ class CapturePadHeroTest(private val width: Int, private val height: Int) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}x{1}")
-        fun cells(): List<Array<Any>> = (PAD_WINDOWS - SHORT_WINDOWS.toSet())
+        fun cells(): List<Array<Any>> = (EDITOR_WINDOWS - SHORT_WINDOWS.toSet())
             .map { (width, height) -> arrayOf<Any>(width, height) }
 
         private val SHORT_WINDOWS: List<Pair<Int, Int>> = listOf(360 to 640, 360 to 568, 320 to 640)

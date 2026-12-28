@@ -16,11 +16,18 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.emm.justchill.core.domain.account.AccountRepository
+import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -58,6 +65,7 @@ class HiddenTabTest {
     @Test
     fun `a loan deleted while its tab is hidden is closed when the tab comes back`() {
         val loan: Loan = lendToAna()
+        createWhatThePadNeeds()
         openApp()
         composeRule.openDeudas()
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
@@ -141,8 +149,17 @@ class HiddenTabTest {
 
     private fun leaveThroughThePad() {
         addShortcutTaps += 1
-        composeRule.onNodeWithContentDescription("Gastado en", substring = true).performClick()
+        composeRule.tapOnceDrawn(hasContentDescription("5"))
+        composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
+        composeRule.waitForIdle()
         composeRule.tab("Movimientos").assertIsSelected()
+    }
+
+    private fun createWhatThePadNeeds(): Unit = runBlocking {
+        host.get<AccountRepository>().create(AccountUpsert(AccountId("yape"), "Yape"))
+        host.get<CategoryRepository>().create(
+            CategoryUpsert(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend),
+        )
     }
 
     private fun lendToAna(): Loan = runBlocking {

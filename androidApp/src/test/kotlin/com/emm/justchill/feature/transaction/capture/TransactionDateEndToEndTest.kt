@@ -1,28 +1,33 @@
 package com.emm.justchill.feature.transaction.capture
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
+import com.emm.justchill.core.database.category.CategoryUsageLocalDataSource
+import com.emm.justchill.core.database.category.DefaultCategoryUsageRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
-import com.emm.justchill.core.domain.transaction.GetMonthSpendUseCase
 import com.emm.justchill.core.domain.transaction.GetTopUsedCategoryIdsUseCase
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
 import com.emm.justchill.core.inMemorySqliteDriver
+import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.every
@@ -102,6 +107,12 @@ class TransactionDateEndToEndTest {
                 "VALUES ('acc-1', 'BCP', 'Bank', 'PEN', 1, 1)",
             0,
         )
+        driver.execute(
+            null,
+            "INSERT INTO categories(categoryId, name, icon, color, categoryType, updatedAt, createdAt) " +
+                "VALUES ('food', 'Comida', 'food', 'orange', 'Spend', 1, 1)",
+            0,
+        )
         transactionRepository = DefaultTransactionRepository(
             TransactionLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clock),
         )
@@ -135,9 +146,8 @@ class TransactionDateEndToEndTest {
         val vm = addViewModel().awaitReady()
 
         vm.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
-        assertEquals(AddTransactionEffect.TransactionSaved(YearMonth(2026, Month.JUNE)), vm.effect.first())
+        vm.save85Soles()
+        assertEquals(savedIn(YearMonth(2026, Month.JUNE)), vm.effect.first())
 
         assertEquals("2026-06-13T14:30:00", storedOccurredAt("tx-1"))
     }
@@ -147,9 +157,8 @@ class TransactionDateEndToEndTest {
         val vm = addViewModel().awaitReady()
 
         clock.instant = instantAt(LocalDate(2026, Month.AUGUST, 11), hour = 0, minute = 5)
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
-        assertEquals(AddTransactionEffect.TransactionSaved(YearMonth(2026, Month.AUGUST)), vm.effect.first())
+        vm.save85Soles()
+        assertEquals(savedIn(YearMonth(2026, Month.AUGUST)), vm.effect.first())
 
         assertEquals("2026-08-11T00:05:00", storedOccurredAt("tx-1"))
     }
@@ -215,6 +224,14 @@ class TransactionDateEndToEndTest {
         assertEquals(LocalDate(2026, Month.MARCH, 4), karachi.state.value.date)
     }
 
+    private fun AddTransactionViewModel.save85Soles() {
+        listOf(8, 5).forEach { digit: Int -> onIntent(AddTransactionIntent.OnKeyPressed(KeypadKey.Digit(digit))) }
+        onIntent(AddTransactionIntent.OnCategoryPicked(state.value.categories.single()))
+    }
+
+    private fun savedIn(month: YearMonth): AddTransactionEffect =
+        AddTransactionEffect.TransactionSaved(SavedMovement(month, Money(8_500L), "Comida"))
+
     private fun addViewModel(): AddTransactionViewModel = AddTransactionViewModel(
         createTransaction = CreateTransactionUseCase(
             transactionRepository = transactionRepository,
@@ -224,17 +241,18 @@ class TransactionDateEndToEndTest {
             clock = clock,
             zone = lima,
         ),
-        getTopUsedCategoryIds = getTopUsedCategoryIds,
-        getFrequentCombos = mockk { coEvery { this@mockk.invoke(any(), any(), any()) } returns emptyList() },
-        getMonthSpend = GetMonthSpendUseCase(transactionRepository),
+        getCategoryOrder = GetCategoryOrderUseCase(
+            DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined))),
+            lima,
+        ),
         transactionStatsRepository = mockk<TransactionStatsRepository> {
             coEvery { lastUsedAccountId() } returns null
         },
         accountRepository = accountRepository,
-        categoryRepository = categoryRepository,
         todayFlow = todayFlowOnTheTestClock(lima),
         clock = clock,
         zone = lima,
+        savedState = SavedStateHandle(),
     ).also { viewModel -> liveViewModels += viewModel }
 
     private fun editViewModel(zone: TimeZone = lima): EditTransactionViewModel = EditTransactionViewModel(
