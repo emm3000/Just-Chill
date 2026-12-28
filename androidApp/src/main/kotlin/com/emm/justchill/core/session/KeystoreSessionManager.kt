@@ -25,12 +25,14 @@ internal class KeystoreSessionManager(
     private val storeLock = Any()
 
     override suspend fun saveSession(session: UserSession) {
-        synchronized(storeLock) { writeEncrypted(sessionJson.encodeToString(session)) }
+        runCatching { synchronized(storeLock) { writeEncrypted(sessionJson.encodeToString(session)) } }
+            .onFailure { diagnostics.warn("The session could not be saved; a restart may ask to sign in again", it) }
+            .getOrThrow()
     }
 
     override suspend fun loadSession(): UserSession {
-        val plaintext = synchronized(storeLock) { adoptLegacySession() ?: readEncryptedSession() }
-        return sessionJson.decodeFromString(plaintext ?: throw NoSessionFoundException())
+        val plaintext: String? = synchronized(storeLock) { adoptLegacySession() ?: readEncryptedSession() }
+        return decodeSession(plaintext ?: throw NoSessionFoundException())
     }
 
     override suspend fun deleteSession() {
@@ -43,6 +45,13 @@ internal class KeystoreSessionManager(
     fun sweepLegacySession() {
         runCatching { synchronized(storeLock) { adoptLegacySession() } }
             .onFailure { diagnostics.warn("Legacy session sweep failed; the cleartext key survives", it) }
+    }
+
+    private fun decodeSession(plaintext: String): UserSession = try {
+        sessionJson.decodeFromString(plaintext)
+    } catch (_: IllegalArgumentException) {
+        diagnostics.warn("Stored session was decrypted but has a shape this version cannot read; signed out")
+        throw NoSessionFoundException()
     }
 
     private fun readEncryptedSession(): String? {
@@ -68,10 +77,10 @@ internal class KeystoreSessionManager(
     }
 
     private fun writeEncrypted(plaintext: String) {
-        prefs.edit {
-            putString(ENCRYPTED_SESSION_KEY, cipher.encrypt(plaintext))
-            remove(LEGACY_SESSION_KEY)
-        }
+        val encrypted: String = cipher.encrypt(plaintext)
+        val isOnDisk: Boolean =
+            prefs.edit().putString(ENCRYPTED_SESSION_KEY, encrypted).remove(LEGACY_SESSION_KEY).commit()
+        if (!isOnDisk) diagnostics.warn("The session did not reach the disk; a restart may ask to sign in again")
     }
 }
 

@@ -293,6 +293,45 @@ class KeystoreSessionManagerTest {
     }
 
     @Test
+    fun `a session that decrypts into a shape nobody can read is reported without any part of it`() = runTest {
+        val unreadable = """{"access_token":"access-token","user":{"email":"rosa@example.com"}}"""
+        prefs.values[ENCRYPTED_SESSION_KEY] = cipher.encrypt(unreadable)
+
+        assertFailsWith<NoSessionFoundException> { manager.loadSession() }
+
+        val report: Report = diagnostics.reports.single()
+        val uploaded: String = report.message + report.cause?.stackTraceToString()
+        assertFalse(listOf("access-token", "rosa@example.com").any { it in uploaded })
+    }
+
+    @Test
+    fun `a session that cannot be encrypted is reported besides being thrown`() = runTest {
+        cipher.writable = false
+
+        assertFailsWith<IllegalStateException> { manager.saveSession(session) }
+
+        assertEquals(1, diagnostics.reports.size)
+    }
+
+    @Test
+    fun `a saved session has reached the disk by the time it returns`() = runTest {
+        manager.saveSession(session)
+
+        assertEquals(setOf(ENCRYPTED_SESSION_KEY), prefs.onDisk.keys)
+    }
+
+    @Test
+    fun `a saved session the disk refused is reported without any part of it`() = runTest {
+        prefs.isDiskWritable = false
+
+        manager.saveSession(session)
+
+        val stored: String = prefs.values.getValue(ENCRYPTED_SESSION_KEY).orEmpty()
+        val report: Report = diagnostics.reports.single()
+        assertFalse(listOf(session.accessToken, session.refreshToken, stored).any { it in report.message })
+    }
+
+    @Test
     fun `an empty store is not worth reporting`() = runTest {
         assertFailsWith<NoSessionFoundException> { manager.loadSession() }
 
