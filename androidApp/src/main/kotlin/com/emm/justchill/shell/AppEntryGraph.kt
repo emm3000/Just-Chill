@@ -20,6 +20,7 @@ import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import com.emm.justchill.feature.transaction.capture.transactionEntries
 import com.emm.justchill.feature.transaction.list.seeTransactionsEntries
+import com.emm.justchill.feature.transaction.split.splitSpendEntries
 
 internal val HOME_ROUTE: SeeTransactionRoute = SeeTransactionRoute
 
@@ -38,6 +39,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     )
     loanEntries(bindings)
     categoryEntries(bindings)
+    splitSpendEntries(bindings)
     transactionEntries(
         bindings = bindings,
         onAddNewAccount = { nav -> nav.push(AddAccountRoute) },

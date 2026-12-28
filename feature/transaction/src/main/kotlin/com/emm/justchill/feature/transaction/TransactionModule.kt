@@ -3,6 +3,7 @@ package com.emm.justchill.feature.transaction
 import com.emm.justchill.feature.transaction.capture.AddTransactionViewModel
 import com.emm.justchill.feature.transaction.capture.EditTransactionViewModel
 import com.emm.justchill.feature.transaction.list.SeeTransactionsViewModel
+import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -21,6 +22,17 @@ val transactionModule: Module = module {
             accountRepository = get(),
             categoryRepository = get(),
             getTopUsedCategoryIds = get(),
+            todayFlow = get(),
+        )
+    }
+
+    viewModel { parameters ->
+        SplitSpendViewModel(
+            transactionId = parameters.get(),
+            transactionRepository = get(),
+            categoryRepository = get(),
+            loanRepository = get(),
+            splitSpend = get(),
             todayFlow = get(),
         )
     }

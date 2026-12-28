@@ -28,6 +28,7 @@ import com.emm.justchill.feature.transaction.capture.components.CaptureActions
 import com.emm.justchill.feature.transaction.capture.components.CapturePage
 import com.emm.justchill.feature.transaction.capture.components.CaptureValues
 import com.emm.justchill.feature.transaction.capture.components.SaveButtonState
+import com.emm.justchill.feature.transaction.split.SplitOfferRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import org.koin.compose.viewmodel.koinViewModel
@@ -39,6 +40,7 @@ fun EditTransaction(
     onBack: () -> Unit,
     snackbarHostState: SnackbarHostState,
     onAddNewCategory: (CategoryType) -> Unit,
+    onSplit: () -> Unit,
     onAddNewAccount: () -> Unit = {},
     vm: EditTransactionViewModel = koinViewModel(parameters = { parametersOf(transactionId) }),
 ) {
@@ -64,16 +66,18 @@ fun EditTransaction(
         onBack = onBack,
         onAddNewCategory = onAddNewCategory,
         onAddNewAccount = onAddNewAccount,
+        onSplit = onSplit,
     )
 }
 
 @Composable
-private fun EditTransactionContent(
+internal fun EditTransactionContent(
     state: EditTransactionUiState,
     onIntent: (EditTransactionIntent) -> Unit,
     onBack: () -> Unit,
     onAddNewCategory: (CategoryType) -> Unit = {},
     onAddNewAccount: () -> Unit = {},
+    onSplit: () -> Unit = {},
 ) {
     CapturePage(
         values = CaptureValues(
@@ -99,6 +103,7 @@ private fun EditTransactionContent(
             label = "Guardar cambios",
             interaction = if (state.isEnabled) CtaInteraction.Enabled else CtaInteraction.Disabled,
         ),
+        moreProperties = { SplitOfferRow(offer = state.splitOffer, onSplit = onSplit) },
     ) {
         EditHeader(
             isSpend = state.transactionType == TransactionType.Spend,

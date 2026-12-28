@@ -20,8 +20,12 @@ data class AddTransactionRoute(
 @Serializable
 data class EditTransactionRoute(val transactionId: String) : CaptureRoute
 
+@Serializable
+data class SplitSpendRoute(val transactionId: String) : AppRoute
+
 val transactionRoutes: List<KClass<out AppRoute>> = listOf(
     SeeTransactionRoute::class,
     AddTransactionRoute::class,
     EditTransactionRoute::class,
+    SplitSpendRoute::class,
 )

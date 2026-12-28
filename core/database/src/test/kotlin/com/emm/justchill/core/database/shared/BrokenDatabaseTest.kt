@@ -11,6 +11,8 @@ import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
+import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
+import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
@@ -35,6 +37,8 @@ import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.split.SpendSplitRepository
+import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
@@ -72,6 +76,8 @@ class BrokenDatabaseTest {
         DefaultTransactionRepository(TransactionLocalDataSource(database.transactionsQueries, Clock.System))
     private val stats: TransactionStatsRepository =
         DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(database.transactionsQueries))
+    private val splits: SpendSplitRepository =
+        DefaultSpendSplitRepository(SpendSplitLocalDataSource(database, Clock.System))
     private val snapshots: SnapshotStore = SqlDelightSnapshotStore(database, Clock.System)
 
     private val accountId: AccountId = AccountId("acc-1")
@@ -89,6 +95,8 @@ class BrokenDatabaseTest {
         TransactionInsert(transactionId, TransactionType.Spend, Money(100L), "", null, noon, accountId)
     private val update: TransactionUpdate =
         TransactionUpdate(TransactionType.Spend, Money(100L), "", accountId, null, noon)
+    private val spend: Transaction =
+        Transaction(transactionId, TransactionType.Spend, Money(200L), "", noon, accountId, null)
     private val snapshot: LocalSnapshot = LocalSnapshot(emptyList(), emptyList(), emptyList(), null, null, null)
 
     private val reads: Map<String, suspend () -> Any?> = mapOf(
@@ -141,6 +149,7 @@ class BrokenDatabaseTest {
         "transactions.create" to { transactions.create(insert) },
         "transactions.update" to { transactions.update(transactionId, update) },
         "transactions.delete" to { transactions.delete(transactionId) },
+        "splits.split" to { splits.split(spend, Money(100L), listOf(loan)) },
         "snapshots.restore" to { snapshots.restore(snapshot) },
     )
 

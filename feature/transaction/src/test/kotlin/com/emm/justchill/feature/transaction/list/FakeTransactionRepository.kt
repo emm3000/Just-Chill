@@ -11,6 +11,7 @@ import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private const val OUTSIDE_THE_LIST: String = "the list never asks for this"
@@ -37,7 +38,8 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
 
     override suspend fun create(transactionInsert: TransactionInsert): Unit = error(OUTSIDE_THE_LIST)
 
-    override suspend fun find(transactionId: TransactionId): Transaction = error(OUTSIDE_THE_LIST)
+    override suspend fun find(transactionId: TransactionId): Transaction? =
+        ledger.first().find { row -> row.transactionId == transactionId }?.withoutCategory()
 
     override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> =
         error(OUTSIDE_THE_LIST)
@@ -52,6 +54,16 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
     private fun rowsWhere(isShown: (TransactionWithCategory) -> Boolean): Flow<List<TransactionWithCategory>> =
         ledger.map { rows -> rows.filter(isShown) }
 }
+
+private fun TransactionWithCategory.withoutCategory(): Transaction = Transaction(
+    transactionId = transactionId,
+    type = type,
+    amount = amount,
+    description = description,
+    occurredAt = occurredAt,
+    accountId = accountId,
+    categoryId = category?.categoryId,
+)
 
 private fun TransactionFilter.keeps(row: TransactionWithCategory): Boolean {
     val hasCategory: Boolean = categoryIds.isEmpty() || row.category?.categoryId in categoryIds

@@ -15,6 +15,8 @@ import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.provideTransactionQueries
+import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
+import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
@@ -29,6 +31,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
+import com.emm.justchill.core.domain.split.SpendSplitRepository
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.preferences.AppPreferences
@@ -47,6 +50,7 @@ val dataModule: Module = module {
     factoryOf(::AccountLocalDataSource)
     factoryOf(::LoanLocalDataSource)
     factoryOf(::LoanPaymentLocalDataSource)
+    factoryOf(::SpendSplitLocalDataSource)
 
     factoryOf(::DefaultTransactionRepository) { bind<TransactionRepository>() }
     factoryOf(::DefaultTransactionStatsRepository) { bind<TransactionStatsRepository>() }
@@ -54,6 +58,7 @@ val dataModule: Module = module {
     factoryOf(::DefaultAccountRepository) { bind<AccountRepository>() }
     factoryOf(::DefaultLoanRepository) { bind<LoanRepository>() }
     factoryOf(::DefaultLoanPaymentRepository) { bind<LoanPaymentRepository>() }
+    factoryOf(::DefaultSpendSplitRepository) { bind<SpendSplitRepository>() }
     factoryOf(::SqlDelightSnapshotStore) { bind<SnapshotStore>() }
     factoryOf(::DefaultBackupRepository) { bind<BackupRepository>() }
 

@@ -13,6 +13,7 @@ import com.emm.justchill.feature.loan.AddEditLoanViewModel
 import com.emm.justchill.feature.loan.LoanDetailViewModel
 import com.emm.justchill.feature.loan.PersonLoansViewModel
 import com.emm.justchill.feature.transaction.capture.EditTransactionViewModel
+import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
 import com.russhwolf.settings.SettingsInitializer
 import io.mockk.mockk
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -237,11 +238,13 @@ class AppGraphKoinTest {
             "ProfileViewModel",
             "ReportViewModel",
             "SeeTransactionsViewModel",
+            "SplitSpendViewModel",
         )
 
         val RUNTIME_PARAMETERS: Map<KClass<*>, ParametersDefinition> = mapOf(
             AddCategoryViewModel::class to { parametersOf(CategoryType.Spend, "Test Category") },
             EditTransactionViewModel::class to { parametersOf("test-transaction-id") },
+            SplitSpendViewModel::class to { parametersOf("test-transaction-id") },
             PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person") },
             LoanDetailViewModel::class to { parametersOf("test-loan-id") },
             AddEditLoanViewModel::class to { parametersOf("test-loan-id") },

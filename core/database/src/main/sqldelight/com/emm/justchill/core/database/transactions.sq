@@ -152,6 +152,9 @@ UPDATE transactions
 SET type = ?, amount = ?, description = ?, occurredAt = ?, accountId = ?, categoryId = ?, updatedAt = ?, syncState = 'Pending'
 WHERE transactionId = ?;
 
+updateAmount:
+UPDATE transactions SET amount = ?, updatedAt = ?, syncState = 'Pending' WHERE transactionId = ?;
+
 countLiveByAccount:
 SELECT COUNT(*) FROM transactions WHERE accountId = :accountId AND deletedAt IS NULL;
 
