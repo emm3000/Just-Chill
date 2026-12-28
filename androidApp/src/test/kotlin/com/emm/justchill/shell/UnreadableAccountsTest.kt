@@ -1,6 +1,7 @@
 package com.emm.justchill.shell
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -52,6 +53,7 @@ class UnreadableAccountsTest {
         letTheReadsSucceed()
         composeRule.tab("Cuentas").performClick()
 
+        composeRule.waitUntilDrawn(hasContentDescription("BCP, Sin movimientos", substring = true))
         composeRule.onNodeWithContentDescription("BCP, Sin movimientos", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("1 persona · Ana").assertIsDisplayed()
         composeRule.onNodeWithText("No pudimos leer tus", substring = true).assertDoesNotExist()
@@ -66,6 +68,7 @@ class UnreadableAccountsTest {
         letTheReadsSucceed()
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
+        composeRule.waitUntilDrawn(hasContentDescription("BCP, Sin movimientos", substring = true))
         composeRule.onNodeWithContentDescription("BCP, Sin movimientos", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
     }

@@ -16,9 +16,11 @@ import java.util.concurrent.ConcurrentHashMap
 internal class CloudFiles : ContentProvider() {
 
     private val names: MutableMap<Uri, String> = ConcurrentHashMap()
+    private val nameReadListeners: MutableMap<Uri, () -> Unit> = ConcurrentHashMap()
     private val files: MutableMap<Uri, File> = ConcurrentHashMap()
 
-    fun name(document: Uri, name: String?) {
+    fun name(document: Uri, name: String?, onRead: () -> Unit) {
+        nameReadListeners[document] = onRead
         if (name != null) names[document] = name
     }
 
@@ -41,7 +43,7 @@ internal class CloudFiles : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?,
         sortOrder: String?,
-    ): Cursor = MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply { addRow(arrayOf(names[uri])) }
+    ): Cursor = NameCursor(onClose = { nameReadListeners[uri]?.invoke() }).apply { addRow(arrayOf(names[uri])) }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val truncation: Int = if ('t' in mode) ParcelFileDescriptor.MODE_TRUNCATE else 0
@@ -63,6 +65,14 @@ internal class CloudFiles : ContentProvider() {
 
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?): Int =
         error("The picker never updates")
+
+    private class NameCursor(private val onClose: () -> Unit) : MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)) {
+
+        override fun close() {
+            super.close()
+            onClose()
+        }
+    }
 
     companion object {
         private const val DELETE_DOCUMENT: String = "android:deleteDocument"

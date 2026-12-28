@@ -57,6 +57,7 @@ class AccountDeletionWhileHiddenTest {
     fun `an account that could not be deleted while its tab was hidden is reported once, on return`() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.tab(MORE_WITH_A_PENDING_DISCLOSURE).performClick()
+        composeRule.waitUntilMoreStopsMoving()
         composeRule.onNodeWithText("Eliminar cuenta").performScrollTo().performClick()
         composeRule.onNode(
             hasText("Eliminar cuenta") and hasClickAction() and hasAnyAncestor(isDialog()),

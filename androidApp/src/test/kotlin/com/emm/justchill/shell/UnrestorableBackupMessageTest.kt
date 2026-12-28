@@ -90,6 +90,7 @@ class UnrestorableBackupMessageTest {
     private fun startAVerification() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.tab("Más").performClick()
+        composeRule.waitUntilMoreStopsMoving()
         composeRule.onNodeWithText("Verificar respaldo").performScrollTo().performClick()
         composeRule.waitForIdle()
     }

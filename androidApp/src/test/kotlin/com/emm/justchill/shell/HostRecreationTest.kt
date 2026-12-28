@@ -4,13 +4,12 @@ import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import org.junit.Rule
@@ -40,9 +39,11 @@ class HostRecreationTest {
 
     @Test
     fun `the dialog of the file picked to import stays open when the activity is recreated`() {
+        val document = HeldDocument(id = "msf:1", json = "{}")
         openTheImportPicker()
-        documentPicker.pickReadable("{}")
-        composeRule.waitUntil { composeRule.onAllNodesWithText(CONFIRM_IMPORT).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.runOnUiThread { documentPicker.pick(document) }
+        composeRule.finishReading(document)
+        composeRule.waitUntilDrawn(hasText(CONFIRM_IMPORT))
 
         recreate()
 
@@ -71,9 +72,9 @@ class HostRecreationTest {
         document.awaitReadStart()
 
         recreate()
-        document.release()
+        composeRule.finishReading(document, reads = 2)
 
-        composeRule.waitUntil { composeRule.onAllNodesWithText(CONFIRM_IMPORT).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntilDrawn(hasText(CONFIRM_IMPORT))
         composeRule.onNodeWithText("«backup.json»", substring = true).assertIsDisplayed()
     }
 
@@ -83,25 +84,21 @@ class HostRecreationTest {
         documentPicker.files.hold(file, text = "")
         showTheApp()
         composeRule.tab("Más").performClick()
-        composeRule.onNodeWithText("Exportar mi data").performScrollTo().performClick()
-        composeRule.onNodeWithText("Respaldo completo").performClick()
-        composeRule.waitForIdle()
+        composeRule.askForAFullBackup()
         backupRepository.finishExport("{\"from\":\"phone\"}")
         composeRule.waitForIdle()
 
         recreate()
         composeRule.runOnUiThread { documentPicker.saveOver(file) }
 
-        composeRule.waitUntil { composeRule.onAllNodesWithText(EXPORT_DONE).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntilDrawn(hasText(EXPORT_DONE))
         assertEquals("{\"from\":\"phone\"}", documentPicker.files.textOf(file))
     }
 
     private fun openTheImportPicker() {
         showTheApp()
         composeRule.tab("Más").performClick()
-        composeRule.onNodeWithText("Importar respaldo").performScrollTo().performClick()
-        composeRule.onNodeWithText("Reemplazar").performClick()
-        composeRule.waitForIdle()
+        composeRule.openTheImportPicker()
     }
 
     private fun recreate() {

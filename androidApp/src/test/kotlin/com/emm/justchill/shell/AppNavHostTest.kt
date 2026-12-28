@@ -8,11 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -54,7 +54,7 @@ class AppNavHostTest {
         openApp()
         composeRule.tab("Reporte").performClick()
         composeRule.onNodeWithContentDescription("Mes anterior").performClick()
-        composeRule.waitUntil { composeRule.onAllNodesWithText("Julio 2026").fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntilDrawn(hasText("Julio 2026"))
 
         composeRule.tab("Cuentas").performClick()
         composeRule.tab("Reporte").performClick()
@@ -71,12 +71,7 @@ class AppNavHostTest {
 
         composeRule.tab("Reporte").performClick()
 
-        composeRule.waitUntil {
-            composeRule
-                .onAllNodesWithContentDescription("Sin categoría", substring = true)
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
+        composeRule.waitUntilDrawn(hasContentDescription("Sin categoría", substring = true))
     }
 
     @Test
@@ -132,7 +127,8 @@ class AppNavHostTest {
         openTheCategoryForm(from = "Comida")
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
         composeRule.onNodeWithText("Crear «Zapatos»").performClick()
-        waitForText("Zapatos")
+        composeRule.waitUntilDrawn(hasContentDescription("Cerrar"))
+        composeRule.waitUntilDrawn(hasText("Zapatos"))
         composeRule.onNodeWithText("Zapatos").performClick()
         composeRule.onNodeWithText("Comida").performClick()
 
@@ -144,13 +140,9 @@ class AppNavHostTest {
     }
 
     private fun openTheCategoryForm(from: String) {
-        waitForText(from)
+        composeRule.waitUntilDrawn(hasText(from))
         composeRule.onNodeWithText(from).performClick()
         composeRule.onNodeWithText("Nueva categoría").performClick()
-    }
-
-    private fun waitForText(text: String) {
-        composeRule.waitUntil { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun openApp() {
