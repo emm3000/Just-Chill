@@ -56,6 +56,14 @@ class DomainExceptionExtTest {
     }
 
     @Test
+    fun `loans that changed while the payment was typed send back to where it goes`() {
+        assertEquals(
+            "Las deudas cambiaron mientras anotabas. Revisa a dónde va el pago",
+            ValidationCode.LoansChangedMeanwhile.toUserMessage(),
+        )
+    }
+
+    @Test
     fun `a refused undo says that things changed`() {
         assertEquals(
             "Esto cambió después. Ya no se puede deshacer",

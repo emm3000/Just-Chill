@@ -21,11 +21,13 @@ import com.emm.justchill.core.database.loan.DefaultLoanPaymentUndoRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.DefaultLoanUndoRepository
 import com.emm.justchill.core.database.loan.DefaultPersonBalanceRepository
+import com.emm.justchill.core.database.loan.DefaultPersonPaymentRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
 import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
 import com.emm.justchill.core.database.loan.PersonBalanceLocalDataSource
+import com.emm.justchill.core.database.loan.PersonPaymentLocalDataSource
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
@@ -46,13 +48,16 @@ import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUndoRepository
+import com.emm.justchill.core.domain.loan.LoansWithPerson
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
+import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.LoanId
@@ -121,6 +126,8 @@ class BrokenDatabaseTest {
         DefaultLoanUndoRepository(LoanUndoLocalDataSource(ledger, Clock.System))
     private val paymentUndo: LoanPaymentUndoRepository =
         DefaultLoanPaymentUndoRepository(LoanPaymentUndoLocalDataSource(ledger, Clock.System))
+    private val personPayments: PersonPaymentRepository =
+        DefaultPersonPaymentRepository(PersonPaymentLocalDataSource(ledger, Clock.System))
     private val splits: SpendSplitRepository =
         DefaultSpendSplitRepository(SpendSplitLocalDataSource(ledger, Clock.System))
     private val limits: MonthlyLimitRepository =
@@ -172,6 +179,7 @@ class BrokenDatabaseTest {
         "loans.loansWithBalance" to { loans.loansWithBalance("ana").first() },
         "loans.byId" to { loans.byId(loanId).first() },
         "personBalances.balancesInBothDirections" to { personBalances.balancesInBothDirections().first() },
+        "personPayments.loansWithPerson" to { personPayments.loansWithPerson("ana", LoanDirection.Lent).first() },
         "payments.byLoan" to { payments.byLoan(loanId).first() },
         "payments.byId" to { payments.byId(paymentId).first() },
         "payments.paidSoFar" to { payments.paidSoFar(loanId) },
@@ -215,6 +223,9 @@ class BrokenDatabaseTest {
         "loanUndo.deleteWithUndo" to { loanUndo.deleteWithUndo(loanId) },
         "paymentUndo.undoSave" to { paymentUndo.undoSave(listOf(payment)) },
         "paymentUndo.deleteWithUndo" to { paymentUndo.deleteWithUndo(paymentId) },
+        "personPayments.createTogether" to {
+            personPayments.createTogether(listOf(payment), LoansWithPerson("ana", LoanDirection.Lent, emptyList()))
+        },
         "splits.split" to { splits.split(spend, Money(100L), listOf(loan)) },
         "limits.replaceFromMonthOn" to { limits.replaceFromMonthOn(MonthlyLimit(december, Money(100L))) },
         "snapshots.restore" to { snapshots.restore(snapshot) },

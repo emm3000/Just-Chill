@@ -24,6 +24,7 @@ enum class ValidationCode {
     InterestOutOfRange,
     PaymentExceedsBalance,
     TotalBelowPaid,
+    LoansChangedMeanwhile,
     OnlySpendsAreSplit,
     SplitWithoutPeople,
     SplitPersonRepeated,

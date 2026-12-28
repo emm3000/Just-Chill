@@ -49,6 +49,7 @@ fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.InterestOutOfRange -> "El interés debe estar entre $MIN_INTEREST_PERCENT% y $MAX_INTEREST_PERCENT%"
     ValidationCode.PaymentExceedsBalance -> "El abono es mayor que lo que falta pagar"
     ValidationCode.TotalBelowPaid -> "El nuevo total es menor de lo que ya te pagaron"
+    ValidationCode.LoansChangedMeanwhile -> "Las deudas cambiaron mientras anotabas. Revisa a dónde va el pago"
     ValidationCode.OnlySpendsAreSplit -> "Solo puedes repartir un gasto"
     ValidationCode.SplitWithoutPeople -> "Agrega a quienes te deben su parte"
     ValidationCode.SplitPersonRepeated -> "Esa persona ya está en el reparto"
