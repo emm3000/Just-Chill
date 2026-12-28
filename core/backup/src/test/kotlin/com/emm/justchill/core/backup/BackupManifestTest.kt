@@ -144,10 +144,10 @@ class BackupManifestTest {
 
     @Test
     fun a_refusal_quotes_no_amount_and_no_name_of_the_payload() {
-        val accountWithNoId = """{"schemaVersion":$BACKUP_SCHEMA_VERSION,"accounts":[{"name":"Rosa 98765"}]}"""
-        val cutHalfway = """{"schemaVersion":$BACKUP_SCHEMA_VERSION,"accounts":[{"name":"Rosa 98765"},"""
+        val textForANumber: String = """{"schemaVersion":$BACKUP_SCHEMA_VERSION,"exportedAt":"Rosa 98765"}"""
+        val cutHalfway: String = """{"schemaVersion":$BACKUP_SCHEMA_VERSION,"accounts":[{"name":"Rosa 98765"},"""
 
-        listOf(accountWithNoId, cutHalfway).forEach { payload: String ->
+        listOf(textForANumber, cutHalfway).forEach { payload: String ->
             val failure: DomainException.SerializationError = assertFailsWith<DomainException.SerializationError> {
                 buildBackupManifest(FILE_NAME, payload.encodeToByteArray())
             }
