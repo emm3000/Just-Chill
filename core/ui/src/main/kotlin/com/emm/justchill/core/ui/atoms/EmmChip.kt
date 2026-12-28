@@ -67,6 +67,7 @@ fun EmmChip(
     spokenLabel: String? = null,
     spokenAction: String? = null,
     maxLines: Int = 2,
+    labelStyle: TextStyle = LocalEmmType.current.labelL,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
@@ -108,6 +109,7 @@ fun EmmChip(
         if (leading != null) CompositionLocalProvider(LocalContentColor provides ink, content = leading)
         ChipLabel(
             text = label,
+            style = labelStyle,
             ink = ink,
             maxLines = maxLines,
             modifier = Modifier
@@ -126,9 +128,7 @@ fun EmmChip(
 }
 
 @Composable
-private fun ChipLabel(text: String, ink: Color, maxLines: Int, modifier: Modifier = Modifier) {
-    val style: TextStyle = LocalEmmType.current.labelL
-
+private fun ChipLabel(text: String, style: TextStyle, ink: Color, maxLines: Int, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = style,

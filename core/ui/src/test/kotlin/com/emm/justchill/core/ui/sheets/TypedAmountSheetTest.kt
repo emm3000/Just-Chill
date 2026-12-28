@@ -103,7 +103,7 @@ class TypedAmountSheetTest {
 
     @Test
     @Config(fontScale = 1.3f)
-    fun `every key keeps its target in a short window`() {
+    fun `every key keeps its target under a text in a short window`() {
         show(Money(999_999_999L))
 
         listOf(true, false).forEach { dark: Boolean ->
@@ -114,6 +114,7 @@ class TypedAmountSheetTest {
             }
             assertIsATarget("Listo", composeRule.onNodeWithText("Listo").fetchSemanticsNode())
             composeRule.onNodeWithText("¿Cuánto fue?").assertIsDisplayed()
+            composeRule.onNodeWithText("El gasto fue de S/\u00A045.00.").assertIsDisplayed()
         }
     }
 
@@ -142,7 +143,12 @@ class TypedAmountSheetTest {
     @Composable
     private fun Sheet(amount: Money) {
         EmmTheme(isDark = isDark) {
-            TypedAmountSheet(title = "¿Cuánto fue?", amount = amount, onDone = { done += it })
+            TypedAmountSheet(
+                title = "¿Cuánto fue?",
+                text = "El gasto fue de S/\u00A045.00.",
+                amount = amount,
+                onDone = { done += it },
+            )
         }
     }
 }

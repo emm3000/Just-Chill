@@ -1,6 +1,7 @@
 package com.emm.justchill.core.ui.sheets
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -22,7 +23,9 @@ import com.emm.justchill.core.ui.atoms.TypedAmountLine
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private val typedAmountSaver: Saver<TypedAmount, String> = Saver(
     save = { typed: TypedAmount -> typed.text },
@@ -30,7 +33,13 @@ private val typedAmountSaver: Saver<TypedAmount, String> = Saver(
 )
 
 @Composable
-fun TypedAmountSheet(title: String, amount: Money, onDone: (Money) -> Unit, modifier: Modifier = Modifier) {
+fun TypedAmountSheet(
+    title: String,
+    amount: Money,
+    onDone: (Money) -> Unit,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val inTheColumn: Modifier = Modifier.padding(horizontal = spacing.s5)
     var typed: TypedAmount by key(amount) {
@@ -41,6 +50,14 @@ fun TypedAmountSheet(title: String, amount: Money, onDone: (Money) -> Unit, modi
 
     EmmSheet(onDismissRequest = close, modifier = modifier) {
         SheetTitle(text = title)
+        if (text != null) {
+            Text(
+                text = text,
+                style = LocalEmmType.current.bodyL,
+                color = LocalEmmColors.current.textSecondary,
+                modifier = inTheColumn,
+            )
+        }
         TypedAmountLine(typed = typed, modifier = inTheColumn)
         Keypad(
             onKey = { key: KeypadKey -> typed = typed.after(key) },
