@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -50,11 +52,13 @@ private const val LONGER_THAN_THE_RETRIES_MILLIS: Long = 10_000L
 @Serializable
 private data object HomeRoute : BottomBarRoute
 
-private object SilentPlatformHostActions : PlatformHostActions {
+private class RecordingPlatformHostActions : PlatformHostActions {
+    val shares: MutableList<Pair<String, String>> = mutableListOf()
+
     override val showGoogleSignIn: Boolean = false
     override val supportsPrivacyPolicy: Boolean = false
     override val supportsBackup: Boolean = false
-    override val onShareText: (String) -> Unit = {}
+    override val onShareText: (String, String) -> Unit = { title, text -> shares += title to text }
     override val onOpenEmailApp: () -> Unit = {}
     override val requestExport: (String, String, (Boolean) -> Unit) -> Unit = { _, _, _ -> }
     override val requestImport: () -> Unit = {}
@@ -69,6 +73,7 @@ class LoanEntriesTest {
 
     private val loans: FakeLoanRepository = FakeLoanRepository(unpaidLoan)
     private val payments: FakeLoanPaymentRepository = FakeLoanPaymentRepository()
+    private val platform: RecordingPlatformHostActions = RecordingPlatformHostActions()
     private var isPageShown: Boolean by mutableStateOf(true)
     private val messagesTrueOnceHeld: MutableList<Boolean> = mutableListOf()
 
@@ -112,6 +117,25 @@ class LoanEntriesTest {
         comesBackToARepairedPage(LoanDetailRoute("loan-1"), unread = "este préstamo", read = hasText("Abonos"))
     }
 
+    @Test
+    fun `the message of a loan goes to the phone's share sheet`() {
+        sharesTheMessageOf(LoanDetailRoute("loan-1"))
+    }
+
+    @Test
+    fun `the message for a person goes to the phone's share sheet`() {
+        sharesTheMessageOf(PersonLoansRoute(personKey = "ana", personName = "Ana"))
+    }
+
+    private fun sharesTheMessageOf(route: NavKey) {
+        render(route)
+
+        composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Compartir mensaje" to "Me debes S/\u00A01,000.00, ¿me yapeas?"), platform.shares)
+    }
+
     private fun comesBackToARepairedPage(route: NavKey, unread: String, read: SemanticsMatcher) {
         loans.isListReadable = false
         payments.breakListReads()
@@ -139,7 +163,7 @@ class LoanEntriesTest {
                 selectedTab = mutableStateOf(HomeRoute),
             ),
             snackbarHostState = SnackbarHostState(),
-            platform = SilentPlatformHostActions,
+            platform = platform,
             results = ScreenResults(
                 createdCategory = ResultSlot(mutableStateOf(null)),
                 savedMonth = ResultSlot(mutableStateOf(null)),

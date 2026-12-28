@@ -317,6 +317,87 @@ class PersonLoansViewModelTest {
         assertEquals(emptyList(), effects)
     }
 
+    @Test
+    fun `the message asks for what is left of all the person's loans`() = runTest {
+        val vm: PersonLoansViewModel = openPerson(
+            loanBalance(loanId = "loan-1", totalDue = 110_000L, paidSoFar = 10_000L),
+            loanBalance(loanId = "loan-2", totalDue = 50_000L, paidSoFar = 25_000L),
+        )
+
+        assertEquals(listOf("Me debes S/\u00A01,250.00, ¿me yapeas?"), messagesSharedOnClick(vm))
+    }
+
+    @Test
+    fun `a settled loan adds nothing to the message`() = runTest {
+        val vm: PersonLoansViewModel = openPerson(
+            loanBalance(loanId = "open", totalDue = 110_000L, paidSoFar = 10_000L),
+            loanBalance(loanId = "settled", totalDue = 50_000L, paidSoFar = 50_000L),
+        )
+
+        assertEquals(listOf("Me debes S/\u00A01,000.00, ¿me yapeas?"), messagesSharedOnClick(vm))
+    }
+
+    @Test
+    fun `a person who owes has a message`() = runTest {
+        val vm: PersonLoansViewModel = openPerson(loanBalance(totalDue = 110_000L, paidSoFar = 109_999L))
+
+        assertTrue(vm.state.value.hasPaymentRequest)
+        assertTrue(vm.state.value.canSharePaymentRequest)
+    }
+
+    @Test
+    fun `a person with every loan settled has no message`() = runTest {
+        val vm: PersonLoansViewModel = openPerson(loanBalance(totalDue = 110_000L, paidSoFar = 110_000L))
+
+        assertEquals(true, vm.state.value.totals?.balance?.isSettled)
+        assertFalse(vm.state.value.hasPaymentRequest)
+    }
+
+    @Test
+    fun `a person who paid too much has no message`() = runTest {
+        val vm: PersonLoansViewModel = openPerson(loanBalance(totalDue = 110_000L, paidSoFar = 110_001L))
+
+        assertEquals("−S/\u00A00.01", vm.state.value.totals?.balance?.remaining)
+        assertFalse(vm.state.value.hasPaymentRequest)
+    }
+
+    @Test
+    fun `an outdated person keeps the message offered`() = runTest {
+        assertTrue(openOutdatedPerson().state.value.hasPaymentRequest)
+    }
+
+    @Test
+    fun `an outdated person cannot be asked`() = runTest {
+        assertFalse(openOutdatedPerson().state.value.canSharePaymentRequest)
+    }
+
+    @Test
+    fun `asking from an outdated person shares nothing`() = runTest {
+        assertEquals(emptyList(), messagesSharedOnClick(openOutdatedPerson()))
+    }
+
+    private fun TestScope.openPerson(vararg loans: LoanBalance): PersonLoansViewModel {
+        every { loanRepository.loansWithBalance("ana") } returns flowOf(loans.toList())
+        val vm: PersonLoansViewModel = viewModel()
+        advanceUntilIdle()
+        return vm
+    }
+
+    private fun TestScope.openOutdatedPerson(): PersonLoansViewModel {
+        every { loanRepository.loansWithBalance("ana") } returns readThatFailsAfter(listOf(loanBalance()))
+        val vm: PersonLoansViewModel = viewModel()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.isOutdated)
+        return vm
+    }
+
+    private fun TestScope.messagesSharedOnClick(vm: PersonLoansViewModel): List<String> {
+        val effects: List<PersonLoansEffect> = recordEffects(vm)
+        vm.onIntent(PersonLoansIntent.OnPaymentRequestClick)
+        advanceUntilIdle()
+        return effects.filterIsInstance<PersonLoansEffect.SharePaymentRequest>().map { it.message }
+    }
+
     private fun TestScope.leaveAndReturn(vm: PersonLoansViewModel) {
         vm.onIntent(PersonLoansIntent.ScreenVisibilityChanged(isShown = false))
         advanceUntilIdle()

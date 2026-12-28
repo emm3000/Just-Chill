@@ -34,7 +34,7 @@ private object SilentPlatformHostActions : PlatformHostActions {
     override val showGoogleSignIn: Boolean = false
     override val supportsPrivacyPolicy: Boolean = false
     override val supportsBackup: Boolean = false
-    override val onShareText: (String) -> Unit = {}
+    override val onShareText: (String, String) -> Unit = { _, _ -> }
     override val onOpenEmailApp: () -> Unit = {}
     override val requestExport: (String, String, (Boolean) -> Unit) -> Unit = { _, _, _ -> }
     override val requestImport: () -> Unit = {}

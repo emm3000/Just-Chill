@@ -13,4 +13,8 @@ data class PersonLoansUiState(
     val isUnreadable: Boolean get() = hasReadFailed && !isLoaded
 
     val isOutdated: Boolean get() = hasReadFailed && isLoaded
+
+    val hasPaymentRequest: Boolean get() = totals?.amountToRequest != null
+
+    val canSharePaymentRequest: Boolean get() = hasPaymentRequest && !isOutdated
 }
