@@ -14,7 +14,7 @@ Pick the evidence from the whole change: staged, unstaged and new files, or the 
 | A ViewModel or a `UiState` | The row above; the purity check in `architecture.md` prints nothing |
 | A repository, a data source, a Koin module | The leak check in `architecture.md` returns nothing; `./gradlew :androidApp:testDevDebugUnitTest`, which runs `AppGraphKoinTest`. A binding that suite cannot see (`androidApp/CLAUDE.md`, Testing) is opened in the emulator pass |
 | A route or the back stack | `./gradlew :androidApp:testDevDebugUnitTest`, which runs `RouteSerializationTest`; a new destination opened in the emulator pass |
-| A screen | In the emulator pass, a screenshot of each changed screen and state, in light and in dark once the screen has moved to ADR 026 (`docs/agents/peer.md`, Screenshots) |
+| A screen | In the emulator pass, a screenshot of each changed screen and state, in Oscuro and in Claro once the screen has moved to ADR 028 (`docs/agents/peer.md`, Screenshots) |
 | An atom default or a theme token | The row above for every screen it changes, found with `rg`, not remembered |
 | The capture pad | `./gradlew :androidApp:validateDevDebugScreenshotTest`; a re-rendered reference is named in the PR with the reason |
 | `.sq`, `.sqm`, `databases/` | The three artifacts, the instrumented suite and the restore drill, all in `sqldelight.md` |
