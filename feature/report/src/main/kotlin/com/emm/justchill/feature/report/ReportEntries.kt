@@ -3,6 +3,7 @@ package com.emm.justchill.feature.report
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -59,7 +60,10 @@ private fun ReportEntry(
 ) {
     val vm: ReportViewModel = koinViewModel()
 
-    LaunchedEffect(vm) { vm.onIntent(ReportIntent.ScreenShown) }
+    LifecycleStartEffect(vm) {
+        vm.onIntent(ReportIntent.ScreenShown)
+        onStopOrDispose { vm.onIntent(ReportIntent.ScreenHidden) }
+    }
 
     EffectsWhenResumed(vm.effect) { effect: ReportEffect ->
         when (effect) {

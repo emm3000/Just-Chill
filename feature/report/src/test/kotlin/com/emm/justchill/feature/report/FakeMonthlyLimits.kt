@@ -6,17 +6,21 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.testing.failedRead
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 internal class FakeMonthlyLimits : MonthlyLimitRepository {
 
-    var changes: List<MonthlyLimit> = emptyList()
+    private val stored: MutableStateFlow<List<MonthlyLimit>> = MutableStateFlow(emptyList())
+
+    var changes: List<MonthlyLimit> by stored::value
     var isReadable: Boolean = true
 
     override fun inForceIn(month: YearMonth): Flow<Money?> {
         if (!isReadable) return failedRead()
-        val latest: MonthlyLimit? = changes.filter { it.month <= month }.maxByOrNull(MonthlyLimit::month)
-        return flowOf(latest?.amount)
+        return stored.map { limits: List<MonthlyLimit> ->
+            limits.filter { it.month <= month }.maxByOrNull(MonthlyLimit::month)?.amount
+        }
     }
 
     override fun hasEverBeenSet(): Flow<Boolean> = notNeeded()

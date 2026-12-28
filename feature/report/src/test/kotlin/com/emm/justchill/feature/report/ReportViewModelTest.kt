@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -272,7 +272,7 @@ class ReportViewModelTest {
         assertEquals(ReportPage.Failed(isRetrying = true), vm.state.value.page)
 
         answer.complete(Unit)
-        runCurrent()
+        advanceUntilIdle()
         assertEquals(ReportPage.Failed(), vm.state.value.page)
     }
 
@@ -323,7 +323,7 @@ class ReportViewModelTest {
 
         ledger.isReadable = false
         dates.value = LocalDate(2027, Month.JANUARY, 1)
-        runCurrent()
+        advanceUntilIdle()
 
         assertEquals(MonthTiming.Closed, vm.report().timing)
         assertEquals(Money(-8_200L), vm.report().differenceWithMonthBefore)
@@ -369,7 +369,7 @@ class ReportViewModelTest {
         val before: MonthReportUi = vm.report()
 
         ledger.isReadable = false
-        send(vm, ReportIntent.ScreenShown)
+        comeBackTo(vm)
 
         assertEquals(ReportPage.Loaded(before, ReportFreshness.Outdated), vm.state.value.page)
     }
@@ -380,7 +380,7 @@ class ReportViewModelTest {
         val vm: ReportViewModel = viewModel()
         send(vm, ReportIntent.ScreenShown)
         ledger.isReadable = false
-        send(vm, ReportIntent.ScreenShown)
+        comeBackTo(vm)
         ledger.isReadable = true
         send(vm, ReportIntent.RetryClicked)
 
@@ -406,7 +406,7 @@ class ReportViewModelTest {
         send(vm, ReportIntent.ScreenShown)
 
         ledger.isReadable = false
-        send(vm, ReportIntent.ScreenShown)
+        comeBackTo(vm)
 
         assertEquals(ReportPage.Failed(), vm.state.value.page)
     }
@@ -422,7 +422,7 @@ class ReportViewModelTest {
         send(vm, ReportIntent.MonthSelected(october))
 
         slow.complete(Unit)
-        runCurrent()
+        advanceUntilIdle()
 
         assertEquals(october, vm.report().month)
     }
@@ -434,7 +434,7 @@ class ReportViewModelTest {
         send(vm, ReportIntent.ScreenShown)
 
         ledger.movements += spend(december, 200L)
-        send(vm, ReportIntent.ScreenShown)
+        comeBackTo(vm)
 
         assertEquals(Money(2_000L), vm.report().spend)
     }
@@ -446,7 +446,7 @@ class ReportViewModelTest {
         send(vm, ReportIntent.ScreenShown)
 
         dates.value = LocalDate(2027, Month.JANUARY, 1)
-        runCurrent()
+        advanceUntilIdle()
 
         assertEquals(december, vm.report().month)
         assertEquals(MonthTiming.Closed, vm.report().timing)
@@ -483,23 +483,28 @@ class ReportViewModelTest {
         val vm: ReportViewModel = viewModel()
         send(vm, ReportIntent.ScreenShown)
         ledger.isReadable = false
-        send(vm, ReportIntent.ScreenShown)
+        comeBackTo(vm)
         return vm
     }
 
     private fun TestScope.shownPage(month: YearMonth = december): ReportPage {
         val vm: ReportViewModel = viewModel()
         vm.onIntent(ReportIntent.MonthSelected(month))
-        runCurrent()
+        advanceUntilIdle()
         return vm.state.value.page
     }
 
     private fun TestScope.shownReport(month: YearMonth = december): MonthReportUi =
         (shownPage(month) as ReportPage.Loaded).report
 
+    private fun TestScope.comeBackTo(vm: ReportViewModel) {
+        send(vm, ReportIntent.ScreenHidden)
+        send(vm, ReportIntent.ScreenShown)
+    }
+
     private fun TestScope.send(vm: ReportViewModel, intent: ReportIntent) {
         vm.onIntent(intent)
-        runCurrent()
+        advanceUntilIdle()
     }
 
     private fun ReportViewModel.report(): MonthReportUi = (state.value.page as ReportPage.Loaded).report
