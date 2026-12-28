@@ -2,7 +2,6 @@ package com.emm.justchill.shell
 
 import android.content.Context
 import android.os.Looper
-import com.emm.justchill.core.CommitHash
 import com.emm.justchill.core.appModules
 import com.emm.justchill.core.closeGraph
 import com.emm.justchill.core.domain.auth.AuthRepository
@@ -31,7 +30,6 @@ class AppHostRule(private val overrides: Module = module { }) : ExternalResource
     }
 
     private val hostModule: Module = module {
-        single { CommitHash("test") }
         factory<Clock> { midAugust }
         factory { TimeZoneContext.System.get("America/Lima") }
         factory<AuthRepository> { HeldSignInRepository() }

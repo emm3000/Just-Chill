@@ -2,7 +2,6 @@ package com.emm.justchill.core
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.emm.justchill.BuildInfo
 import com.emm.justchill.core.platform.DeviceTimeSource
 import com.emm.justchill.core.session.KeystoreSessionManager
 import com.emm.justchill.core.shortcuts.ShortcutPublisher
@@ -17,28 +16,12 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
-import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
 class AndroidPlatformModuleTest {
-
-    @Test
-    fun `androidPlatformModule binds the commit hash the nav host resolves at launch`() {
-        val koin = koinApplication { modules(androidPlatformModule) }.koin
-
-        try {
-            assertEquals(
-                CommitHash(BuildInfo.commitHash),
-                koin.get<CommitHash>(),
-                "androidPlatformModule no longer produces the generated commit hash as a CommitHash.",
-            )
-        } finally {
-            koin.close()
-        }
-    }
 
     @Test
     fun `androidPlatformModule keeps the supabase session behind the Keystore`() {

@@ -4,7 +4,6 @@ import java.util.Properties
 plugins {
     id("justchill.android.application")
     id("justchill.android.release")
-    id("justchill.build.info")
     id("justchill.screenshot")
     id("org.jetbrains.kotlin.plugin.serialization")
     alias(libs.plugins.google.services)
