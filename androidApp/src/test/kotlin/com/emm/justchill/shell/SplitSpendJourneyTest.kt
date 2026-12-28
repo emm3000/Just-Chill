@@ -86,9 +86,7 @@ class SplitSpendJourneyTest {
             composeRule.mainClock.autoAdvance = false
             composeRule.onNode(saveSplitButton).performClick()
             composeRule.mainClock.advanceTimeBy(gapMillis)
-            composeRule.onAllNodes(saveSplitButton).fetchSemanticsNodes().firstOrNull()?.let {
-                composeRule.onNode(saveSplitButton).performClick()
-            }
+            composeRule.onNode(saveSplitButton).performClick()
             composeRule.mainClock.autoAdvance = true
             composeRule.waitForIdle()
 
