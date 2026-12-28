@@ -11,7 +11,7 @@ sealed interface PersonLoansPageUi {
     data object Empty : PersonLoansPageUi
 
     data class Loans(
-        val answer: PersonAnswerUi,
+        val summary: PersonBalanceSummaryUi,
         val otherDirection: OtherDirectionUi?,
         val events: List<LoanEventUi>,
         val failedRead: FailedRead?,

@@ -11,30 +11,30 @@ import com.emm.justchill.core.presentation.format.titlecaseFirstChar
 import com.emm.justchill.feature.loan.dayInSentence
 import kotlinx.datetime.LocalDate
 
-sealed interface PersonAnswerUi {
+sealed interface PersonBalanceSummaryUi {
 
-    data class Open(val remaining: String, val progress: String) : PersonAnswerUi
+    data class Open(val remaining: String, val progress: String) : PersonBalanceSummaryUi
 
-    data class Settled(val summary: String?) : PersonAnswerUi
+    data class Settled(val settledLine: String?) : PersonBalanceSummaryUi
 
-    data object NothingNoted : PersonAnswerUi
+    data object NothingNoted : PersonBalanceSummaryUi
 }
 
-internal fun personAnswer(
+internal fun personBalanceSummary(
     status: PersonBalanceStatus?,
     loans: List<LoanWithPayments>,
     direction: LoanDirection,
     today: LocalDate,
-): PersonAnswerUi = when (status) {
-    null -> PersonAnswerUi.NothingNoted
+): PersonBalanceSummaryUi = when (status) {
+    null -> PersonBalanceSummaryUi.NothingNoted
 
-    is PersonBalanceStatus.Open -> PersonAnswerUi.Open(
+    is PersonBalanceStatus.Open -> PersonBalanceSummaryUi.Open(
         remaining = formatNeutral(status.remaining.format()),
         progress = loans.progress(status, direction, today),
     )
 
-    is PersonBalanceStatus.Settled -> PersonAnswerUi.Settled(
-        summary = status.lastPaidOn?.let { date: LocalDate ->
+    is PersonBalanceStatus.Settled -> PersonBalanceSummaryUi.Settled(
+        settledLine = status.lastPaidOn?.let { date: LocalDate ->
             val total: String = formatNeutral(loans.totalDue().format())
             "${dayInSentence(date, today).titlecaseFirstChar()}. Fueron $total en total."
         },

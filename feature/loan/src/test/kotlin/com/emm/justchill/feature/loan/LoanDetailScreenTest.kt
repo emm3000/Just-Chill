@@ -1,21 +1,32 @@
 package com.emm.justchill.feature.loan
 
+import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+
+private const val ICON_COLUMN_WIDTH: Int = 34
 
 @RunWith(RobolectricTestRunner::class)
 class LoanDetailScreenTest {
@@ -39,6 +50,30 @@ class LoanDetailScreenTest {
 
         composeRule.onNodeWithContentDescription("Editar préstamo").assertHasClickAction()
         composeRule.onNodeWithContentDescription("Eliminar préstamo").assertHasClickAction()
+    }
+
+    @Test
+    fun `a borrowed loan says what the reader owes`() {
+        renderLoanDetail(summary = loanSummary(direction = LoanDirection.Borrowed))
+
+        composeRule.onNodeWithText("Le debes").assertIsDisplayed()
+        composeRule.onNodeWithText("Te debe").assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the arrows of a borrowed loan go the other way`() {
+        var direction: LoanDirection by mutableStateOf(LoanDirection.Lent)
+        composeRule.setContent { EmmTheme { LoanProperties(summary = loanSummary(direction = direction)) } }
+        val lentOut: List<Int> = iconOf("Prestado")
+        val paidIn: List<Int> = iconOf("Pagado")
+
+        direction = LoanDirection.Borrowed
+        composeRule.waitForIdle()
+
+        assertNotEquals(lentOut, paidIn)
+        assertEquals(paidIn, iconOf("Prestado"))
+        assertEquals(lentOut, iconOf("Pagado"))
     }
 
     @Test
@@ -121,6 +156,13 @@ class LoanDetailScreenTest {
         renderLoanDetail(summary = openLoan, hasReadFailed = true)
 
         composeRule.onNodeWithContentDescription(REQUEST_ACTION).assertHasClickAction().assertIsNotEnabled()
+    }
+
+    private fun iconOf(label: String): List<Int> {
+        val row: Bitmap = composeRule.onNodeWithText(label).captureToImage().asAndroidBitmap()
+        val pixels = IntArray(ICON_COLUMN_WIDTH * row.height)
+        row.getPixels(pixels, 0, ICON_COLUMN_WIDTH, 0, 0, ICON_COLUMN_WIDTH, row.height)
+        return pixels.toList()
     }
 
     private fun renderLoanDetail(summary: LoanSummaryUi?, hasReadFailed: Boolean = false) {

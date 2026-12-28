@@ -19,34 +19,38 @@ import com.emm.justchill.feature.loan.LeadingTotal
 import com.emm.justchill.feature.loan.settledWords
 
 @Composable
-internal fun PersonAnswer(answer: PersonAnswerUi, direction: LoanDirection, modifier: Modifier = Modifier) {
+internal fun PersonBalanceSummary(
+    summary: PersonBalanceSummaryUi,
+    direction: LoanDirection,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = LocalEmmSpacing.current.s5)
             .semantics(mergeDescendants = true) {},
     ) {
-        when (answer) {
-            is PersonAnswerUi.Open -> {
-                LeadingTotal(label = direction.owingLabel(), total = answer.remaining)
-                AnswerDetail(answer.progress)
+        when (summary) {
+            is PersonBalanceSummaryUi.Open -> {
+                LeadingTotal(label = direction.owingLabel(), total = summary.remaining)
+                SummaryDetail(summary.progress)
             }
 
-            is PersonAnswerUi.Settled -> {
-                AnswerHeadline(direction.settledWords())
-                if (answer.summary != null) AnswerDetail(answer.summary)
+            is PersonBalanceSummaryUi.Settled -> {
+                SummaryHeadline(direction.settledWords())
+                if (summary.settledLine != null) SummaryDetail(summary.settledLine)
             }
 
-            PersonAnswerUi.NothingNoted -> {
-                AnswerHeadline(direction.nothingOwedWords())
-                AnswerDetail(NOTHING_NOTED)
+            PersonBalanceSummaryUi.NothingNoted -> {
+                SummaryHeadline(direction.nothingOwedWords())
+                SummaryDetail(NOTHING_NOTED)
             }
         }
     }
 }
 
 @Composable
-private fun AnswerHeadline(text: String) {
+private fun SummaryHeadline(text: String) {
     Text(
         text = text,
         style = LocalEmmType.current.headlineL,
@@ -56,7 +60,7 @@ private fun AnswerHeadline(text: String) {
 }
 
 @Composable
-private fun AnswerDetail(text: String) {
+private fun SummaryDetail(text: String) {
     Text(text = text, style = LocalEmmType.current.bodyL, color = LocalEmmColors.current.textSecondary)
 }
 
@@ -67,18 +71,18 @@ private fun LoanDirection.owingLabel(): String = when (this) {
 
 @PreviewAtom
 @Composable
-private fun PersonAnswerPreview() {
+private fun PersonBalanceSummaryPreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
-            PersonAnswer(
-                answer = PersonAnswerUi.Open("S/\u00A0245.00", "Ya te dio S/\u00A055.00 de S/\u00A0300.00"),
+            PersonBalanceSummary(
+                summary = PersonBalanceSummaryUi.Open("S/\u00A0245.00", "Ya te dio S/\u00A055.00 de S/\u00A0300.00"),
                 direction = LoanDirection.Lent,
             )
-            PersonAnswer(
-                answer = PersonAnswerUi.Settled("El 20 de diciembre. Fueron S/\u00A0150.00 en total."),
+            PersonBalanceSummary(
+                summary = PersonBalanceSummaryUi.Settled("El 20 de diciembre. Fueron S/\u00A0150.00 en total."),
                 direction = LoanDirection.Borrowed,
             )
-            PersonAnswer(answer = PersonAnswerUi.NothingNoted, direction = LoanDirection.Lent)
+            PersonBalanceSummary(summary = PersonBalanceSummaryUi.NothingNoted, direction = LoanDirection.Lent)
         }
     }
 }
