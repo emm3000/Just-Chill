@@ -22,7 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -31,7 +33,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -54,6 +58,8 @@ fun EmmSearchField(query: String, onQueryChange: (String) -> Unit, hint: String,
     val focusManager: FocusManager = LocalFocusManager.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
+    var lastEdit: TextFieldValue by remember { mutableStateOf(query.withCursorAtEnd()) }
+    val shown: TextFieldValue = if (lastEdit.text == query) lastEdit else query.withCursorAtEnd()
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -64,8 +70,11 @@ fun EmmSearchField(query: String, onQueryChange: (String) -> Unit, hint: String,
             .background(color = colors.surface1, shape = RoundedCornerShape(SearchFieldCorner)),
     ) {
         BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
+            value = shown,
+            onValueChange = { edit: TextFieldValue ->
+                lastEdit = edit
+                if (edit.text != query) onQueryChange(edit.text)
+            },
             textStyle = type.bodyL.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.accentInk),
             singleLine = true,
@@ -86,6 +95,8 @@ fun EmmSearchField(query: String, onQueryChange: (String) -> Unit, hint: String,
         }
     }
 }
+
+private fun String.withCursorAtEnd(): TextFieldValue = TextFieldValue(text = this, selection = TextRange(length))
 
 @Composable
 private fun SearchBox(hint: String, innerTextField: @Composable () -> Unit) {
