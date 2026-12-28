@@ -2,6 +2,7 @@ package com.emm.justchill.core.session
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -15,7 +16,7 @@ private const val KEY_SIZE_BITS = 256
 
 private const val TAG_SIZE_BITS = 128
 
-internal class KeystoreSessionCipher : SessionCipher {
+internal class KeystoreSessionCipher(private val diagnostics: DiagnosticsLogger) : SessionCipher {
 
     private val keyLock = Any()
 
@@ -39,7 +40,9 @@ internal class KeystoreSessionCipher : SessionCipher {
 
     private fun writingKey(): SecretKey = synchronized(keyLock) {
         val keyStore: KeyStore = loadedKeyStore()
-        runCatching { keyStore.storedKeyOrNull() }.getOrNull() ?: generateSessionKey(keyStore)
+        runCatching { keyStore.storedKeyOrNull() }
+            .onFailure { diagnostics.warn("The session key could not be loaded; replaced with a new one", it) }
+            .getOrNull() ?: generateSessionKey(keyStore)
     }
 
     private fun readingKey(): SecretKey = synchronized(keyLock) {

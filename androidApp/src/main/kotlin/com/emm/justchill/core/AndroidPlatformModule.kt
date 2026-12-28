@@ -43,7 +43,7 @@ val androidPlatformModule = module {
     single {
         KeystoreSessionManager(
             prefs = androidContext().getSharedPreferences(AUTH_PREFS_NAME, Context.MODE_PRIVATE),
-            cipher = KeystoreSessionCipher(),
+            cipher = KeystoreSessionCipher(diagnostics = get()),
             diagnostics = get(),
         )
     }
