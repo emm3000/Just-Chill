@@ -25,13 +25,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Test
 import java.io.IOException
@@ -150,13 +147,13 @@ class ExpiredDuringRefreshTest {
     }
 
     @Test
-    fun `signing out leaves no refresh to bring the account back`() = runTest {
+    fun `signing out leaves no refresh to bring the account back`() = runTest(timeout = HANG_BOUND) {
         expireDuringTheRefreshOf(refreshedOnColdStart())
         val tokensSignedIn: List<String> = backgroundScope.recordTokensSignedIn()
 
         DefaultAuthRepository(client).signOut()
         firstAnswer.complete(Unit)
-        awaitSessionJobs()
+        client.auth.joinSessionJobs()
 
         assertEquals(listOf(OLD_TOKEN), tokensSignedIn)
     }
@@ -175,12 +172,6 @@ class ExpiredDuringRefreshTest {
     }
 
     private suspend fun awaitAnyOtherRefresh(): Unit = withContext(Dispatchers.Default) { delay(REACTION_TIME) }
-
-    private suspend fun awaitSessionJobs() {
-        withContext(Dispatchers.Default) {
-            withTimeoutOrNull(1.seconds) { client.auth.authScope.coroutineContext.job.children.toList().joinAll() }
-        }
-    }
 
     private fun CoroutineScope.recordTokensSignedIn(): List<String> {
         val tokens: MutableList<String> = CopyOnWriteArrayList()
