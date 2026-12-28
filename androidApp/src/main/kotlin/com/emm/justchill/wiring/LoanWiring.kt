@@ -1,7 +1,6 @@
 package com.emm.justchill.wiring
 
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
-import com.emm.justchill.core.domain.loan.CreateUndoableLoanUseCase
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
 import com.emm.justchill.core.domain.loan.RegisterLoanPaymentUseCase
 import com.emm.justchill.core.domain.loan.RegisterPersonPaymentUseCase
@@ -17,7 +16,6 @@ val loanWiring: Module = module {
 
     factoryOf(::DeleteLoanUseCase)
     factoryOf(::CreateLoanUseCase)
-    factoryOf(::CreateUndoableLoanUseCase)
     factoryOf(::UpdateLoanUseCase)
     factoryOf(::RegisterLoanPaymentUseCase)
     factoryOf(::RegisterPersonPaymentUseCase)

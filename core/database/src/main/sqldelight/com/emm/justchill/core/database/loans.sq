@@ -51,6 +51,12 @@ insert:
 INSERT INTO loans(loanId, personName, personKey, principal, interestBps, totalDue, note, lentAt, createdAt, updatedAt, direction, syncState)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
 
+-- A tap repeated after the process died during the write carries the same id and must leave one loan.
+-- The split keeps `insert`: there a repeated id is a mistake that has to undo the whole write.
+insertOrReplace:
+INSERT OR REPLACE INTO loans(loanId, personName, personKey, principal, interestBps, totalDue, note, lentAt, createdAt, updatedAt, direction, syncState)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
+
 -- Leaves `direction` out: it is chosen when the loan is noted and never edited (ADR 030).
 updateValues:
 UPDATE loans

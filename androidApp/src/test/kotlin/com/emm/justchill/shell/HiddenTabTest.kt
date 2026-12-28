@@ -22,10 +22,12 @@ import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -155,7 +157,9 @@ class HiddenTabTest {
 
     private fun lendToAna(): Loan = runBlocking {
         host.get<CreateLoanUseCase>()(
+            LoanId("loan-ana"),
             LoanInsert(
+                direction = LoanDirection.Lent,
                 personName = "Ana",
                 principal = Money(20_000L),
                 interestBps = 0,

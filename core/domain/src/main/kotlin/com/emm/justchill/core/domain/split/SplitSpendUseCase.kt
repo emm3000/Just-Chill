@@ -1,8 +1,10 @@
 package com.emm.justchill.core.domain.split
 
 import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.loan.newLoan
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
@@ -23,12 +25,13 @@ class SplitSpendUseCase(
         if (refusal != null) throw DomainException.ValidationError("The spend cannot be split: $refusal", refusal)
 
         val loans: List<Loan> = split.shares.map { share: PersonShare ->
-            newLoan(split.loanOf(share), uniqueIdProvider, clock, zone)
+            newLoan(LoanId(uniqueIdProvider.id), split.loanOf(share), clock, zone)
         }
         spendSplitRepository.split(split.spend, split.ownShare, loans)
     }
 
     private fun SpendSplit.loanOf(share: PersonShare): LoanInsert = LoanInsert(
+        direction = LoanDirection.Lent,
         personName = share.personName,
         principal = share.amount,
         interestBps = NO_INTEREST_BPS,

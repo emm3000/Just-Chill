@@ -9,7 +9,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanInsert
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
@@ -83,7 +85,9 @@ class ShareSheetTest {
 
     private fun lendToAna(): Unit = runBlocking {
         host.get<CreateLoanUseCase>()(
+            LoanId("loan-ana"),
             LoanInsert(
+                direction = LoanDirection.Lent,
                 personName = "Ana",
                 principal = Money(20_000L),
                 interestBps = 0,
