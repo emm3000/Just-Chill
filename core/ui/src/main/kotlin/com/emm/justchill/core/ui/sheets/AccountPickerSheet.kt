@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,7 +24,7 @@ import androidx.compose.material.icons.outlined.AttachMoney
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,9 +36,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
+import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.IconTile
 import com.emm.justchill.core.ui.atoms.IconTileSize
-import com.emm.justchill.core.ui.atoms.SheetDragHandle
+import com.emm.justchill.core.ui.atoms.rememberExpandedSheetState
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -57,21 +56,20 @@ fun AccountPickerSheet(
     selectedAccountId: String?,
     onSelect: (Account) -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     onAddNew: (() -> Unit)? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val radii: EmmRadii = LocalEmmRadii.current
     val type: EmmType = LocalEmmType.current
-    val sheetState = rememberExpandedSheetState()
+    val sheetState: SheetState = rememberExpandedSheetState()
     val scope = rememberCoroutineScope()
 
-    ModalBottomSheet(
+    EmmSheet(
         onDismissRequest = onDismiss,
+        modifier = modifier,
         sheetState = sheetState,
-        containerColor = colors.bg,
-        contentWindowInsets = { WindowInsets.navigationBars },
-        dragHandle = { SheetDragHandle() },
     ) {
         Row(
             modifier = Modifier

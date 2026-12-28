@@ -1,4 +1,4 @@
-package com.emm.justchill.core.ui.sheets
+package com.emm.justchill.core.ui.atoms
 
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue

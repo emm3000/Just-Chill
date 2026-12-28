@@ -21,9 +21,9 @@ import kotlin.time.Instant
 
 class GetBackupStalenessUseCaseTest {
 
-    private val lima = TimeZoneContext.System.get("America/Lima")
+    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
 
-    private val madrid = TimeZoneContext.System.get("Europe/Madrid")
+    private val madrid: TimeZone = TimeZoneContext.System.get("Europe/Madrid")
 
     private val backupRepository = mockk<BackupRepository>()
 

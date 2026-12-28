@@ -446,7 +446,7 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
 
-        val lima = buildOrchestrator(now = now, zone = TimeZoneContext.System.get("America/Lima"))
+        val lima: BackupOrchestrator = buildOrchestrator(now = now, zone = TimeZoneContext.System.get("America/Lima"))
         lima.start()
         advanceUntilIdle()
         backgroundFlow.emit(Unit)

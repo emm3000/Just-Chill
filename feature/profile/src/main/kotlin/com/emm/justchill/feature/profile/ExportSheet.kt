@@ -1,24 +1,19 @@
 package com.emm.justchill.feature.profile
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
+import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.SectionLevel
-import com.emm.justchill.core.ui.atoms.SheetDragHandle
-import com.emm.justchill.core.ui.sheets.rememberExpandedSheetState
-import com.emm.justchill.core.ui.theme.EmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.core.ui.atoms.rememberExpandedSheetState
 import kotlinx.coroutines.flow.first
 
 internal class ExportActions(
@@ -35,7 +30,6 @@ internal fun ExportSheet(
     actions: ExportActions,
     onDismiss: () -> Unit,
 ) {
-    val colors: EmmColors = LocalEmmColors.current
     val sheetState: SheetState = rememberExpandedSheetState()
     val idle: Boolean = op == ProfileOp.None
     val isFailureWaiting: Boolean = csvFailure?.isShown == false
@@ -48,12 +42,9 @@ internal fun ExportSheet(
         }
     }
 
-    ModalBottomSheet(
+    EmmSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.bg,
-        contentWindowInsets = { WindowInsets.navigationBars },
-        dragHandle = { SheetDragHandle() },
     ) {
         SectionHeader(title = "Exportar", level = SectionLevel.Group)
         ProfileRow(

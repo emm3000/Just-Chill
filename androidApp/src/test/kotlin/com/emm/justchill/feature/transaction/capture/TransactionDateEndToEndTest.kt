@@ -66,7 +66,7 @@ class TransactionDateEndToEndTest {
 
     private val liveViewModels: MutableList<ViewModel> = mutableListOf()
 
-    private val lima = TimeZoneContext.System.get("America/Lima")
+    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
 
     private class MovableClock(var instant: Instant) : Clock {
         override fun now(): Instant = instant
@@ -207,7 +207,8 @@ class TransactionDateEndToEndTest {
     fun `the stored date reaches the edit screen unchanged, wherever the device is`() = endToEndTest {
         seedTransaction("2026-03-04T23:30:00")
 
-        val karachi = editViewModel(zone = TimeZoneContext.System.get("Asia/Karachi")).awaitLoaded()
+        val karachi: EditTransactionViewModel =
+            editViewModel(zone = TimeZoneContext.System.get("Asia/Karachi")).awaitLoaded()
 
         assertEquals(LocalDate(2026, Month.MARCH, 4), karachi.state.value.date)
     }

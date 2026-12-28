@@ -17,9 +17,9 @@ import kotlin.time.Instant
 
 class DateWindowTest {
 
-    private val lima = TimeZoneContext.System.get("America/Lima")
+    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
 
-    private val madrid = TimeZoneContext.System.get("Europe/Madrid")
+    private val madrid: TimeZone = TimeZoneContext.System.get("Europe/Madrid")
 
     private fun clockAt(date: LocalDate, hour: Int, minute: Int, zone: TimeZone): Clock = object : Clock {
         override fun now(): Instant =
@@ -74,7 +74,7 @@ class DateWindowTest {
 
     @Test
     fun `today is read in the given zone`() {
-        val instant =
+        val instant: Instant =
             LocalDateTime(LocalDate(2026, Month.AUGUST, 11), LocalTime(22, 0)).toInstant(
                 lima,
                 TransitionHandler.USE_OFFSET_BEFORE,

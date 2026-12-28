@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan
 
+import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,16 +17,21 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 private const val FAILURE: String = "Hubo un problema guardando tu data"
+private const val KEYBOARD_HEIGHT: Int = 300
 
 @RunWith(RobolectricTestRunner::class)
 class LoanPaymentSheetTest {
@@ -86,10 +92,34 @@ class LoanPaymentSheetTest {
         assertNotEquals(firstId, secondId)
     }
 
+    @Test
+    fun `the button stays above the keyboard`() {
+        renderPaymentSheet()
+
+        val keyboardTop: Float = composeRule.openKeyboardOverTheSheet()
+
+        val button: Rect = composeRule.onNode(hasText("Registrar abono") and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            button.bottom <= keyboardTop,
+            "the button ends at ${button.bottom}, under the keyboard at $keyboardTop",
+        )
+    }
+
     private fun renderPaymentSheet() {
         composeRule.setContent {
             EmmTheme { LoanPaymentSheet(form = form, onIntent = {}) }
         }
         composeRule.waitForIdle()
     }
+}
+
+private fun ComposeContentTestRule.openKeyboardOverTheSheet(): Float {
+    val sheetWindow: View = checkNotNull(ShadowDialog.getLatestDialog().window).decorView
+    val keyboard: WindowInsetsCompat = WindowInsetsCompat.Builder()
+        .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, KEYBOARD_HEIGHT))
+        .build()
+    runOnUiThread { ViewCompat.dispatchApplyWindowInsets(sheetWindow, keyboard) }
+    waitForIdle()
+    return (sheetWindow.height - KEYBOARD_HEIGHT).toFloat()
 }
