@@ -10,7 +10,7 @@ One source set under `com.emm.justchill.feature.report`: `ReportViewModel`, its 
 
 - The screen owns income, spend and savings rate for a month; the transaction list is another feature's number. Before adding a section, find the owner.
 - The page (ADR 026) opens with the month as its title; on Tendencias the title is the window, "Últimos 6 meses", because those figures do not follow the browsed month. The month's page has one callout, and `monthSentence` writes it: the total first, then the exact difference with the month before. Tendencias has none.
-- `accent` marks the calendar's current month, in both charts, and never the browsed one: `MonthlyBarItem.isCurrentMonth` comes from `TodayFlow`. The monthly bars reuse the trends window, so they always end today.
+- `accentInk` marks the calendar's current month, in both charts, and never the browsed one: `MonthlyBarItem.isCurrentMonth` comes from `TodayFlow`. The monthly bars reuse the trends window, so they always end today.
 - `BarRows` draws the categories, and the months too when an amount is wider than its column. Its rows share one arrangement, picked from the widest name and amount, so the bars start and end together: the bar goes below before a name is cut, then the figures do.
 - On "Entró vs salió" the income bar is hollow and the spend bar is filled, so the pair reads without colour.
 - A period with no income has no savings rate: `savingsRatePercent` is null and every text says so. The rate rounds down, so a deficit never reads 0%.

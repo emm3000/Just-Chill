@@ -49,7 +49,7 @@ jobs:
       #     order is not liveness, so once a component carries more than KEEP_PER_PREFIX
       #     generations the first guard stops covering the entry the runs actually read. It also
       #     covers an `uploadRelease` or `trunk` run that began restoring a generation moments
-      #     before `workflow_run` fired this one. The evidence is in `.claude/rules/github-workflows.md`; do not drop it
+      #     before `workflow_run` fired this one. The rule is in `.claude/rules/github-workflows.md`; do not drop it
       #     because a snapshot shows it deleting nothing.
       - name: Prune stale generations
         env:
