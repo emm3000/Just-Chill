@@ -64,7 +64,7 @@ private fun BarText(text: String, color: Color, modifier: Modifier = Modifier) {
 private fun Modifier.announced(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
 
 private fun SpendSplit.accountSentence(): String =
-    "Tu cuenta mostrará ${ownShare.balanceFormatted()}, aunque pagaste ${spend.amount.balanceFormatted()}"
+    "Tu cuenta mostrará ${ownShare.balanceFormatted()}, no ${spend.amount.balanceFormatted()}"
 
 @PreviewAtom
 @Composable

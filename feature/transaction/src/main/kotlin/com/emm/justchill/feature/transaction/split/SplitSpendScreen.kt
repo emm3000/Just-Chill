@@ -58,7 +58,7 @@ internal fun SplitSpendScreen(state: SplitSpendUiState, onIntent: (SplitSpendInt
         ) {
             if (split != null) {
                 SpendProperties(split = split, dateLabel = state.dateLabel)
-                PeopleSection(state = state, onIntent = onIntent)
+                PeopleSection(state = state, onIntent = onIntent, pageHeight = scroll.viewportSize)
                 SharesSection(state = state, split = split, onIntent = onIntent)
                 if (state.isReady) WayBack(original = split.spend.amount)
             }
@@ -95,7 +95,7 @@ private fun SpendProperties(split: SpendSplit, dateLabel: String) {
 }
 
 @Composable
-private fun PeopleSection(state: SplitSpendUiState, onIntent: (SplitSpendIntent) -> Unit) {
+private fun PeopleSection(state: SplitSpendUiState, onIntent: (SplitSpendIntent) -> Unit, pageHeight: Int) {
     Column {
         SectionHeader(title = "¿Quién más participó?")
         PersonNameField(
@@ -103,6 +103,7 @@ private fun PeopleSection(state: SplitSpendUiState, onIntent: (SplitSpendIntent)
             error = state.nameError,
             onNameChange = { onIntent(SplitSpendIntent.OnNameChange(it)) },
             onAdd = { onIntent(SplitSpendIntent.OnPersonAdd) },
+            pageHeight = pageHeight,
             modifier = Modifier.padding(horizontal = LocalEmmSpacing.current.s4),
         )
         state.offeredPeople.forEach { name: String ->
