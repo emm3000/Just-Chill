@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -128,6 +129,10 @@ private fun PersonLoansEntry(
     }
 
     ScreenVisibilityEffect(vm) { isShown -> vm.onIntent(PersonLoansIntent.ScreenVisibilityChanged(isShown)) }
+    LifecycleResumeEffect(vm) {
+        vm.onIntent(PersonLoansIntent.ScreenResumed)
+        onPauseOrDispose { }
+    }
 
     PersonLoansScreen(state = state, onIntent = vm::onIntent, onBack = onBack, modifier = Modifier.fillMaxSize())
 }
@@ -161,6 +166,10 @@ private fun LoanDetailEntry(
     }
 
     ScreenVisibilityEffect(vm) { isShown -> vm.onIntent(LoanDetailIntent.ScreenVisibilityChanged(isShown)) }
+    LifecycleResumeEffect(vm) {
+        vm.onIntent(LoanDetailIntent.ScreenResumed)
+        onPauseOrDispose { }
+    }
 
     LoanDetailScreen(state = state, onIntent = vm::onIntent, onBack = onBack, modifier = Modifier.fillMaxSize())
 }

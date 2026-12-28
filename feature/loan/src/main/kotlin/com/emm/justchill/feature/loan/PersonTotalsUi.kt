@@ -38,7 +38,7 @@ fun List<LoanBalance>.personTotals(): PersonTotalsUi? {
 }
 
 private fun Money.paymentRequest(): String? =
-    if (cents > 0L) paymentRequestMessage(formatNeutral(format()), loanName = null) else null
+    if (cents > 0L) paymentRequestMessage(formatNeutral(format()), note = null) else null
 
 private fun List<LoanBalance>.sumOfMoney(amountOf: (LoanBalance) -> Money): Money =
     fold(Money.Zero) { total: Money, balance: LoanBalance -> total + amountOf(balance) }

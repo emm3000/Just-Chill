@@ -25,7 +25,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class LoanPaymentRequestTest {
+class LoanDetailPaymentRequestTest {
 
     @get:Rule
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
