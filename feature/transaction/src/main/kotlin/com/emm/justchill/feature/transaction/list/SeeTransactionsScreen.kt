@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.format.formatExpense
 import com.emm.justchill.core.presentation.format.formatIncome
@@ -239,6 +240,10 @@ private fun TransactionListColumn(
         when (state.listDisplayState) {
             ListDisplayState.Loading -> Unit
 
+            ListDisplayState.Unreadable -> item(key = "unread", contentType = "unread") {
+                UnreadCallout(sentence = if (state.isMonthPage) UNREAD_MONTH else UNREAD_RESULTS)
+            }
+
             ListDisplayState.EmptyLedger -> item {
                 EmptyNoTransactionsAtAll(modifier = emptyStateModifier())
             }
@@ -266,6 +271,8 @@ private fun FilterSheets(state: SeeTransactionsUiState, onIntent: (SeeTransactio
     if (state.showFilterSheet) {
         CategoryFilterSheet(
             items = state.sheetItems,
+            hasReadCategories = state.hasReadCategories,
+            hasUnreadableCategories = state.hasUnreadableCategories,
             incomeCount = state.incomeCount,
             spendCount = state.spendCount,
             hasActiveFilter = state.isCategoryOrAmountFilterActive,
@@ -406,7 +413,8 @@ private fun SeeTransactionsNoResultsPreview() {
         SeeTransactionsContent(
             state = SeeTransactionsUiState(
                 month = PREVIEW_MONTH,
-                days = emptyList(),
+                askedSubject = PREVIEW_SEARCH,
+                rowsSubject = PREVIEW_SEARCH,
                 movementCount = 5,
                 query = "café",
                 activeCategory = ActiveCategoryInfo("1", "Comida"),
@@ -424,6 +432,7 @@ private fun SeeTransactionsLongMonthPreview() {
         SeeTransactionsContent(
             state = SeeTransactionsUiState(
                 month = YearMonth(2026, Month.SEPTEMBER),
+                rowsSubject = RowsSubject.of(YearMonth(2026, Month.SEPTEMBER), TransactionFilter.None),
                 movementCount = 12,
             ),
             onIntent = {},
@@ -440,3 +449,5 @@ private fun previewDayGroup(transactions: List<TransactionUi>): DayGroup {
 private val PREVIEW_OCCURRED_AT = LocalDateTime(2026, 8, 10, 14, 30)
 
 private val PREVIEW_MONTH = YearMonth(2026, Month.AUGUST)
+
+private val PREVIEW_SEARCH: RowsSubject = RowsSubject.of(PREVIEW_MONTH, TransactionFilter(query = "café"))

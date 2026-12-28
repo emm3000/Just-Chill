@@ -71,12 +71,15 @@ enum class ProfileOp { None, Exporting, Importing, DeletingAccount, SigningOut, 
 
 enum class ProfileDialog { None, DeleteAccount, Import, Export }
 
+private const val UNREAD_CATEGORIES: String =
+    "No pudimos leer tus categorías: cambia de pestaña y vuelve para intentarlo de nuevo."
+
 data class ProfileUiState(
     val op: ProfileOp = ProfileOp.None,
     val dialog: ProfileDialog = ProfileDialog.None,
     val csvFailure: CsvExportFailureUi? = null,
-    val categoryCount: Int = 0,
-    val incomeCategoryCount: Int = 0,
+    val categoryCounts: CategoryCountsUi? = null,
+    val hasCategoryReadFailed: Boolean = false,
     val lastExport: LastExportUi = LastExportUi.Never,
     val session: SessionUiState = SessionUiState.Initializing,
     val backupRow: BackupRowUi = BackupRowUi.NeedsAccount,
@@ -84,7 +87,11 @@ data class ProfileUiState(
 ) : UiState {
 
     val categoriesLabel: String
-        get() = "$categoryCount en total · $incomeCategoryCount de ingreso"
+        get() = when {
+            categoryCounts != null -> "${categoryCounts.total} en total · ${categoryCounts.income} de ingreso"
+            hasCategoryReadFailed -> UNREAD_CATEGORIES
+            else -> ""
+        }
 
     val hasCsvFailureWithNoSheet: Boolean
         get() = csvFailure != null && dialog != ProfileDialog.Export

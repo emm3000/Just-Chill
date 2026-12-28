@@ -2,6 +2,7 @@ package com.emm.justchill.feature.transaction.list
 
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.transaction.TransactionUi
 import kotlinx.datetime.LocalDate
@@ -13,6 +14,7 @@ internal val FIXTURE_MONTH: YearMonth = YearMonth(2026, Month.MAY)
 
 internal fun monthOf(movements: Int): SeeTransactionsUiState = SeeTransactionsUiState(
     month = FIXTURE_MONTH,
+    rowsSubject = RowsSubject.of(FIXTURE_MONTH, TransactionFilter.None),
     days = (movements downTo 1).map(::dayWithOneMovement),
     summary = MonthSummaryUi(income = Money(10_000L), spend = Money(2_500L)),
     movementCount = movements.toLong(),

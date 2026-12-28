@@ -16,10 +16,12 @@ import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.RecoveringRead
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -27,9 +29,13 @@ import io.mockk.verify
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -37,8 +43,14 @@ import kotlinx.datetime.plus
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+private const val ATTEMPTS_PER_READ: Int = 4
 
 class ProfileViewModelRowDataTest {
 
@@ -111,8 +123,112 @@ class ProfileViewModelRowDataTest {
         val vm: ProfileViewModel = buildViewModel()
         advanceUntilIdle()
 
-        assertEquals(3, vm.state.value.categoryCount)
-        assertEquals(1, vm.state.value.incomeCategoryCount)
+        assertEquals(CategoryCountsUi(total = 3, income = 1), vm.state.value.categoryCounts)
+    }
+
+    @Test
+    fun `returning after a failed read of the categories counts them`() = runTest(testDispatcher) {
+        val categories: RecoveringRead<List<Category>> = unreadableCategories()
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.hasCategoryReadFailed)
+        assertNull(vm.state.value.categoryCounts)
+
+        categories.isReadable = true
+        leaveAndReturn(vm)
+
+        assertEquals(CategoryCountsUi(total = 1, income = 1), vm.state.value.categoryCounts)
+        assertFalse(vm.state.value.hasCategoryReadFailed)
+    }
+
+    @Test
+    fun `leaving the tab does not read the categories again`() = runTest(testDispatcher) {
+        val categories: RecoveringRead<List<Category>> = unreadableCategories()
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+        advanceUntilIdle()
+
+        assertEquals(ATTEMPTS_PER_READ, categories.attempts)
+    }
+
+    @Test
+    fun `returning after the categories were read reads nothing`() = runTest(testDispatcher) {
+        val categories: RecoveringRead<List<Category>> = unreadableCategories()
+        categories.isReadable = true
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        leaveAndReturn(vm)
+
+        assertEquals(CategoryCountsUi(total = 1, income = 1), vm.state.value.categoryCounts)
+        assertEquals(1, categories.attempts)
+    }
+
+    @Test
+    fun `returning twice while the categories are being retried starts no second read`() = runTest(testDispatcher) {
+        val categories: RecoveringRead<List<Category>> = unreadableCategories()
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        repeat(2) {
+            vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+            vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+            runCurrent()
+        }
+        advanceUntilIdle()
+
+        assertEquals(2 * ATTEMPTS_PER_READ, categories.attempts)
+    }
+
+    @Test
+    fun `a failed read of the categories is announced once`() = runTest(testDispatcher) {
+        unreadableCategories()
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: List<ProfileEffect> = recordEffects(vm)
+
+        advanceUntilIdle()
+
+        val readError: ProfileEffect = effects.single()
+        assertIs<ProfileEffect.ShowReadError>(readError)
+        assertIs<DomainException.DatabaseReadError>(readError.error)
+    }
+
+    @Test
+    fun `a read of the categories that fails while hidden leaves no message for the return`() =
+        runTest(testDispatcher) {
+            val categories: RecoveringRead<List<Category>> = unreadableCategories()
+            val vm: ProfileViewModel = buildViewModel()
+            val effects: List<ProfileEffect> = recordEffects(vm)
+            vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+            advanceUntilIdle()
+            assertTrue(vm.state.value.hasCategoryReadFailed)
+
+            categories.isReadable = true
+            vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), effects)
+        }
+
+    private fun unreadableCategories(): RecoveringRead<List<Category>> {
+        val categories: RecoveringRead<List<Category>> = RecoveringRead(listOf(category("c1", CategoryType.Income)))
+        every { categoryRepository.all() } returns categories.read()
+        return categories
+    }
+
+    private fun TestScope.leaveAndReturn(vm: ProfileViewModel) {
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+        advanceUntilIdle()
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+        advanceUntilIdle()
+    }
+
+    private fun TestScope.recordEffects(vm: ProfileViewModel): List<ProfileEffect> {
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect { effects += it } }
+        return effects
     }
 
     @Test

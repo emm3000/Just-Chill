@@ -6,9 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.DpRect
-import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.ui.theme.EmmTheme
-import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,7 +24,7 @@ class SeeTransactionsEmptyMonthPlacementTest {
         composeRule.setContent {
             EmmTheme {
                 SeeTransactionsContent(
-                    state = SeeTransactionsUiState(month = YearMonth(2026, Month.MAY), movementCount = 1L),
+                    state = monthOf(movements = 1).copy(days = emptyList()),
                     onIntent = {},
                     navigateToEdit = {},
                 )

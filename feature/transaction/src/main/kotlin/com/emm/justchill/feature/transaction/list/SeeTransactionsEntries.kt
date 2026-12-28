@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.transaction.list
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -16,10 +17,16 @@ fun EntryProviderScope<NavKey>.seeTransactionsEntries(bindings: NavHostBindings)
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: SeeTransactionsViewModel = koinViewModel()
 
+        DisposableEffect(vm) {
+            vm.onIntent(SeeTransactionsIntent.ScreenVisibilityChanged(isShown = true))
+            onDispose { vm.onIntent(SeeTransactionsIntent.ScreenVisibilityChanged(isShown = false)) }
+        }
+
         LaunchedEffect(vm) {
             vm.effect.collect { effect ->
                 when (effect) {
-                    is SeeTransactionsEffect.ShowError -> bindings.showMessage(effect.message, EmmSnackbarTone.Error)
+                    is SeeTransactionsEffect.ShowReadError ->
+                        bindings.showMessage(effect.message, EmmSnackbarTone.Error) { false }
                 }
             }
         }

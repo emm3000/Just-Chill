@@ -17,7 +17,30 @@ class ProfileRowTextTest {
     fun `the state splits the categories row by type for a screen that cannot phrase it`() {
         assertEquals(
             "24 en total · 7 de ingreso",
-            ProfileUiState(categoryCount = 24, incomeCategoryCount = 7).categoriesLabel,
+            ProfileUiState(categoryCounts = CategoryCountsUi(total = 24, income = 7)).categoriesLabel,
+        )
+    }
+
+    @Test
+    fun `categories still being read are not counted`() {
+        assertEquals("", ProfileUiState().categoriesLabel)
+    }
+
+    @Test
+    fun `categories that could not be read say so in their row`() {
+        assertEquals(
+            "No pudimos leer tus categorías: cambia de pestaña y vuelve para intentarlo de nuevo.",
+            ProfileUiState(hasCategoryReadFailed = true).categoriesLabel,
+        )
+    }
+
+    @Test
+    fun `categories read once keep their count when a later read fails`() {
+        val counts = CategoryCountsUi(total = 24, income = 7)
+
+        assertEquals(
+            "24 en total · 7 de ingreso",
+            ProfileUiState(categoryCounts = counts, hasCategoryReadFailed = true).categoriesLabel,
         )
     }
 

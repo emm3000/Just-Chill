@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -81,6 +83,8 @@ private const val SHEET_HEIGHT_FRACTION: Float = 0.8f
 @Composable
 internal fun CategoryFilterSheet(
     items: List<CategorySheetItem>,
+    hasReadCategories: Boolean,
+    hasUnreadableCategories: Boolean,
     incomeCount: Int,
     spendCount: Int,
     hasActiveFilter: Boolean,
@@ -160,14 +164,16 @@ internal fun CategoryFilterSheet(
                 }
             }
 
-            SearchField(
-                query = query,
-                onQueryChange = { query = it },
-                placeholder = "Buscar entre $totalCount categorías",
-                modifier = Modifier
-                    .padding(horizontal = spacing.s6)
-                    .padding(bottom = spacing.s3),
-            )
+            if (hasReadCategories) {
+                SearchField(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = "Buscar entre $totalCount categorías",
+                    modifier = Modifier
+                        .padding(horizontal = spacing.s6)
+                        .padding(bottom = spacing.s3),
+                )
+            }
 
             AmountRangeSection(
                 minAmount = minAmount,
@@ -176,31 +182,37 @@ internal fun CategoryFilterSheet(
                 onBoundClear = onAmountBoundClear,
             )
 
-            Segmented(
-                options = listOf(
-                    SegmentOption(value = CategoryType.Income, label = "Ingresos · $incomeCount"),
-                    SegmentOption(value = CategoryType.Spend, label = "Gastos · $spendCount"),
-                ),
-                selected = segment,
-                onSelect = { segment = it },
-                modifier = Modifier.padding(horizontal = spacing.s6, vertical = spacing.s1),
-            )
+            if (hasReadCategories) {
+                Segmented(
+                    options = listOf(
+                        SegmentOption(value = CategoryType.Income, label = "Ingresos · $incomeCount"),
+                        SegmentOption(value = CategoryType.Spend, label = "Gastos · $spendCount"),
+                    ),
+                    selected = segment,
+                    onSelect = { segment = it },
+                    modifier = Modifier.padding(horizontal = spacing.s6, vertical = spacing.s1),
+                )
 
-            Spacer(Modifier.height(spacing.s2))
+                Spacer(Modifier.height(spacing.s2))
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                items(filtered, key = { it.id }) { item ->
-                    SheetCategoryRow(
-                        item = item,
-                        onClick = {
-                            onSelect(item.id)
-                            onDismiss()
-                        },
-                    )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) {
+                    items(filtered, key = { it.id }) { item ->
+                        SheetCategoryRow(
+                            item = item,
+                            onClick = {
+                                onSelect(item.id)
+                                onDismiss()
+                            },
+                        )
+                    }
+                }
+            } else {
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    if (hasUnreadableCategories) UnreadCallout(sentence = UNREAD_CATEGORIES)
                 }
             }
 

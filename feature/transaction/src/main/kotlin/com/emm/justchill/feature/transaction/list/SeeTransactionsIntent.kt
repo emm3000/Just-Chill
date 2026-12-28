@@ -4,6 +4,7 @@ import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.presentation.mvi.UiIntent
 
 sealed interface SeeTransactionsIntent : UiIntent {
+    data class ScreenVisibilityChanged(val isShown: Boolean) : SeeTransactionsIntent
     data class OnMonthSelected(val month: YearMonth) : SeeTransactionsIntent
     data class OnQueryChanged(val query: String) : SeeTransactionsIntent
     data class OnCategoryToggled(val categoryId: String) : SeeTransactionsIntent

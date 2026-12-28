@@ -6,6 +6,7 @@ import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.auth.SignOutResult
 import com.emm.justchill.core.domain.auth.SignOutUseCase
+import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
@@ -28,6 +29,7 @@ import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import com.emm.justchill.core.presentation.mvi.RestartableRead
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -72,20 +74,31 @@ class ProfileViewModel(
     private val todayDates: StateFlow<LocalDate> = todayFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, todayFlow.today())
 
-    init {
-        todayDates
-            .onEach { today -> updateState { copy(lastExport = localExportHistory.toLastExportUi(today)) } }
-            .launchSafeIn(onError = onDomainError)
-
+    private val categoriesRead = RestartableRead {
         categoryRepository.all()
-            .onEach { categories ->
+            .onEach { categories: List<Category> ->
                 updateState {
                     copy(
-                        categoryCount = categories.size,
-                        incomeCategoryCount = categories.count { it.categoryType == CategoryType.Income },
+                        categoryCounts = CategoryCountsUi(
+                            total = categories.size,
+                            income = categories.count { it.categoryType == CategoryType.Income },
+                        ),
+                        hasCategoryReadFailed = false,
                     )
                 }
             }
+            .launchSafeIn(
+                onError = { error: DomainException ->
+                    updateState { copy(hasCategoryReadFailed = true) }
+                    outbox.post(ProfileEffect.ShowReadError(error))
+                    null
+                },
+            )
+    }
+
+    init {
+        todayDates
+            .onEach { today -> updateState { copy(lastExport = localExportHistory.toLastExportUi(today)) } }
             .launchSafeIn(onError = onDomainError)
 
         getSessionStatus()
@@ -122,7 +135,10 @@ class ProfileViewModel(
 
     override fun onIntent(intent: ProfileIntent) {
         when (intent) {
-            is ProfileIntent.ScreenVisibilityChanged -> outbox.onVisibilityChanged(intent.isShown)
+            is ProfileIntent.ScreenVisibilityChanged -> {
+                outbox.onVisibilityChanged(intent.isShown)
+                if (intent.isShown) categoriesRead.restartIfStopped()
+            }
 
             ProfileIntent.ExportRequested -> exportRequested()
 
