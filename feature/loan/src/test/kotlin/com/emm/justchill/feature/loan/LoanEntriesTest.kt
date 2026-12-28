@@ -4,11 +4,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -65,7 +67,7 @@ class LoanEntriesTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val loans: FakeLoanRepository = FakeLoanRepository(openLoan)
+    private val loans: FakeLoanRepository = FakeLoanRepository(unpaidLoan)
     private val payments: FakeLoanPaymentRepository = FakeLoanPaymentRepository()
     private var isPageShown: Boolean by mutableStateOf(true)
     private val messagesTrueOnceHeld: MutableList<Boolean> = mutableListOf()
@@ -89,7 +91,11 @@ class LoanEntriesTest {
 
     @Test
     fun `coming back to Préstamos reads what could not be read`() {
-        comesBackToARepairedPage(LoansRoute, unread = "tus préstamos", read = "Aún sin préstamos")
+        comesBackToARepairedPage(
+            LoansRoute,
+            unread = "tus préstamos",
+            read = hasContentDescription("Ana, te debe", substring = true),
+        )
     }
 
     @Test
@@ -97,17 +103,17 @@ class LoanEntriesTest {
         comesBackToARepairedPage(
             route = PersonLoansRoute(personKey = "ana", personName = "Ana"),
             unread = "los préstamos de esta persona",
-            read = "Sin préstamos con Ana",
+            read = hasText("Te debe"),
         )
     }
 
     @Test
     fun `coming back to a loan reads what could not be read`() {
-        comesBackToARepairedPage(LoanDetailRoute("loan-1"), unread = "este préstamo", read = "Abonos")
+        comesBackToARepairedPage(LoanDetailRoute("loan-1"), unread = "este préstamo", read = hasText("Abonos"))
     }
 
-    private fun comesBackToARepairedPage(route: NavKey, unread: String, read: String) {
-        loans.areReadable = false
+    private fun comesBackToARepairedPage(route: NavKey, unread: String, read: SemanticsMatcher) {
+        loans.isListReadable = false
         payments.breakListReads()
         render(route)
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
@@ -117,11 +123,11 @@ class LoanEntriesTest {
 
         isPageShown = false
         composeRule.waitForIdle()
-        loans.areReadable = true
+        loans.isListReadable = true
         payments.repairListReads()
         isPageShown = true
 
-        composeRule.onNodeWithText(read).assertIsDisplayed()
+        composeRule.onNode(read).assertIsDisplayed()
         assertEquals(listOf(false), messagesTrueOnceHeld)
     }
 

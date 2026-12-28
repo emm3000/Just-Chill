@@ -15,7 +15,9 @@ val noonInLima: Clock = object : Clock {
     override fun now(): Instant = Instant.parse("2026-08-10T17:00:00Z")
 }
 
-val openLoan: Loan = Loan(
+const val OUTDATED_NOTICE: String = "Tus últimos cambios pueden no verse aquí: regresa y entra otra vez."
+
+val unpaidLoan: Loan = Loan(
     id = LoanId("loan-1"),
     personName = "Ana",
     personKey = "ana",
