@@ -9,6 +9,10 @@ properties, and the look it kept from ADR 017 (black ground, monochrome, Plex
 Mono, a white add key) goes. The list as home, the five-slot bar and the pushed
 pad stand.
 
+Amended by ADR 028: Movimientos becomes Inicio, and the bar goes from five slots to
+three places, Inicio, Resumen and Deudas, plus the Anotar action. The list as home
+and the pushed pad stand.
+
 Amends ADR 017. Five days on the pad as home, behind a hamburger and with no
 bottom bar, the owner stopped finding things: "me estoy perdiendo, prefiero como
 estaba antes". The look holds; the wayfinding does not, for three reasons that

@@ -37,7 +37,8 @@ _Avoid_: timestamp, created at, date, instant
 A named place money sits: bank, cash, credit card, investment or wallet. It has no opening balance,
 so it has no lifetime balance; every per-Account figure is a Net for one Month.
 _Avoid_: wallet (as the generic), balance, user account (see Identity)
-_UI term_: "Cuenta"
+_UI term_: "Con qué pagas" for the list, "Con qué" on a Spend, "Dónde entró" on an Income. "Cuenta" is
+the Identity on screen
 
 **Category**:
 A named label with an icon and a colour name, typed Income or Spend. A Transaction carries one
@@ -50,9 +51,10 @@ _Avoid_: other, misc, unfiled
 _UI term_: "Sin categoría"
 
 **Amount pad**:
-Where a Transaction is typed: the Amount first, with the type, Account,
-Category and date taking defaults the user can override before saving.
+Where a Transaction is typed: the Amount first, then the Category, whose tap saves it. The type,
+Account and date take defaults the user can change before that tap.
 _Avoid_: calculator, add screen, entry form, capture form
+_UI term_: "Anotar"
 
 **Frequent combo**:
 An Account, a Category and a Transaction type the user records together often, used to preselect
@@ -73,21 +75,36 @@ a subtotal, or as a calendar with each day's Spend and Income. Changing the View
 _Avoid_: tab, mode, layout, grouping
 _UI term_: "Lista", "Categorías", "Días"
 
+**Monthly limit**:
+The Amount of Spends the user wants a Month to stay under. It is optional, and it informs: it blocks
+nothing and sends nothing. A Month keeps the limit it had, whatever is chosen later.
+_Avoid_: budget, cap, goal, allowance
+_UI term_: "Límite del mes"
+
+**Left to spend**:
+The Monthly limit minus the Month's Spends so far. Below zero, the Month is over its limit.
+_Avoid_: remaining (reserved for Loans), available, balance
+_UI term_: "Te quedan", "Te pasaste"
+
+**Month line**:
+The running total of a Month's Spends, day by day, up to today or to the last day of a closed Month.
+_Avoid_: trend, projection, forecast
+
 ### Loans
 
 **Loan**:
-Money lent to a Person, kept in a parallel ledger: it never posts a Transaction, moves no Account and
-never appears in the Month report. The user records the cash movement separately if they choose; a Split
-is the one step that writes both, and it links nothing afterwards.
+Money lent to a Person or borrowed from one, kept in a parallel ledger: it never posts a Transaction,
+moves no Account and never appears in the Month report. The user records the cash movement separately if
+they choose; a Split is the one step that writes both, and it links nothing afterwards.
 _Avoid_: debt, credit, transaction, advance
-_UI term_: "Préstamo"
+_UI term_: "Deuda", under "Te deben" or "Debes"
 
 **Split**:
 Turning one saved Spend, paid for everyone, into the user's own Share and one Loan for each other
 Person who took part. The Spend's Amount goes down to that Share. It is a step, not a thing kept:
 afterwards the Spend and the Loans know nothing of each other.
 _Avoid_: divide, shared expense, group, bill
-_UI term_: "Pagué por todos", "Repartir"
+_UI term_: "¿Pagaste por todos?", "Repartir"
 
 **Share**:
 The part of a split Spend that one participant bears, the user included. Shares start equal, any
@@ -96,7 +113,8 @@ _Avoid_: portion, quota, percentage
 _UI term_: "Parte"
 
 **Person**:
-Whoever owes a Loan, identified by the name the user typed. There is no contact record.
+The other side of a Loan, who owes it or is owed it, identified by the name the user typed. There is no
+contact record.
 _Avoid_: contact, borrower, debtor, client, counterparty
 
 **Person key**:
@@ -105,7 +123,7 @@ the same Person. Two people whose names fold alike share one row; that cost is a
 _Avoid_: id, slug, handle
 
 **Principal**:
-The Amount lent.
+The Amount lent or borrowed.
 _Avoid_: amount (ambiguous here), capital, base
 
 **Interest**:
@@ -119,25 +137,27 @@ _Avoid_: total, balance, amount owed
 
 **Payment**:
 A partial or full repayment of one Loan, in cash or by transfer. It is a return of capital, never an
-Income.
+Income or a Spend. What the user types for a Person covers the oldest Loan first, and is kept as one
+Payment for each Loan it reaches.
 _Avoid_: transaction, income, instalment, refund, abono (in code)
-_UI term_: "Abono"
+_UI term_: "Pago"
 
 **Remaining**:
 Total due minus the Payments so far, for one Loan.
 _Avoid_: balance, outstanding, debt, left
 
 **Person balance**:
-The sum of Remaining across every Loan to one Person.
+The sum of Remaining across every Loan with one Person in one direction. What they owe and what they are
+owed are two balances, never netted.
 _Avoid_: debt, total owed, exposure
-_UI term_: "Te debe"
+_UI term_: "Te debe", "Le debes"
 
 **Payment request**:
 A ready message that asks a Person, as tú, for the Remaining of one Loan or for their Person balance.
 The user sends it from another app through the phone's share sheet; the app sends nothing and keeps
-nothing. A Loan or a Person with nothing left to pay has none.
+nothing. A Loan or a Person with nothing left to pay has none, and neither does money the user borrowed.
 _Avoid_: reminder, invoice, charge, notification, share (a Share is a part of a Split)
-_UI term_: "Mensaje para cobrar"
+_UI term_: "Pedirle la plata"
 
 ### Report
 
@@ -165,19 +185,22 @@ _Avoid_: trend, delta, variation
 The opt-in copy of all local data to the signed-in Identity's cloud storage, taken as Snapshots. It
 is one device at a time: no row replication, no merge between devices.
 _Avoid_: sync, replication, cloud save
-_UI term_: "Respaldo"
+_UI term_: "Copia en la nube"
 
 **Snapshot**:
 One complete, versioned export of every table at a point in time, uploaded as a single file.
 _Avoid_: backup (the feature), dump, diff, delta
+_UI term_: "Copia"
 
 **Export**:
 Producing a Snapshot's content from the local database.
 _Avoid_: sync, upload (the transport), dump
+_UI term_: "Guardar en un archivo"
 
 **Restore**:
 Loading a Snapshot into the local database and reporting how many rows of each kind landed.
 _Avoid_: sync, import (in prose), merge, download
+_UI term_: "Traer una copia"
 
 **Local change**:
 Any write to the local database after the last successful Backup. It is the single predicate for
@@ -212,6 +235,7 @@ _Avoid_: purge, clear, wipe (local data is never wiped)
 The optional email-and-password or Google login that enables Backup. The app is complete without
 one, and the state "no Identity" is permanent and supported.
 _Avoid_: account (reserved for the money container), user, user account, profile
+_UI term_: "Cuenta"
 
 **Session**:
 The signed-in state of an Identity on this device. Signing out ends it; local data survives.
