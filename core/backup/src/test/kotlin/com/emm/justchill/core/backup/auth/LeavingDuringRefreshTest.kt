@@ -234,7 +234,8 @@ class LeavingDuringRefreshTest {
     @Test
     fun `no order of leaves and returns goes on refreshing in the background`() = runTest(timeout = HANG_BOUND) {
         leaveAndReturnManyTimes()
-        react()
+        clients.single().awaitAway()
+        clients.single().auth.joinSessionJobs()
         val attemptsOnLeaving: Int = refreshes.attempts.value
 
         outlastSeveralRetries()
