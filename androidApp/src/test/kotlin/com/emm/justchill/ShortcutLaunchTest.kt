@@ -318,7 +318,7 @@ class ShortcutLaunchTest {
         graph.host.get<AppPreferences>().firstLaunchSeen = false
 
         launchFrom(installedShortcut("income")) {
-            composeRule.onNodeWithText("Empezar").assertIsDisplayed()
+            composeRule.onNodeWithText("Anotar mi primer gasto").assertIsDisplayed()
             composeRule.onNodeWithContentDescription("Cerrar").assertDoesNotExist()
         }
     }

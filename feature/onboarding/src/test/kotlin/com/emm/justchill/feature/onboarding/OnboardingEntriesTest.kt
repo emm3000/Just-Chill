@@ -1,7 +1,11 @@
 package com.emm.justchill.feature.onboarding
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +15,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.presentation.file.FileSaveResult
+import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
@@ -29,7 +34,7 @@ import kotlin.test.assertEquals
 private data object HomeRoute : BottomBarRoute
 
 @Serializable
-private data object ProfileRoute : NavKey
+private data object PadRoute : AppRoute
 
 private object SilentPlatformHostActions : PlatformHostActions {
     override val showGoogleSignIn: Boolean = false
@@ -49,30 +54,43 @@ class OnboardingEntriesTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private var firstLaunchSeenWrites: Int = 0
+    private var landCopy: () -> Unit = {}
 
     @Test
-    fun `starting from the first launch marks the manifesto seen and roots the stack at the home list`() {
-        val backStack: NavBackStack<NavKey> = NavBackStack(ManifestoRoute())
-        renderManifestoEntry(backStack)
+    fun `the first spend opens its pad over the home list`() {
+        val backStack: NavBackStack<NavKey> = NavBackStack(WelcomeRoute)
+        renderWelcomeEntry(backStack)
 
-        composeRule.onNodeWithText("Empezar").performClick()
+        composeRule.onNodeWithText("Anotar mi primer gasto").performClick()
+
+        assertEquals(1, firstLaunchSeenWrites)
+        assertEquals(listOf<NavKey>(HomeRoute, PadRoute), backStack.toList())
+    }
+
+    @Test
+    fun `a copy that landed roots the stack at the home list`() {
+        val backStack: NavBackStack<NavKey> = NavBackStack(WelcomeRoute)
+        renderWelcomeEntry(backStack)
+
+        composeRule.runOnIdle { landCopy() }
 
         assertEquals(1, firstLaunchSeenWrites)
         assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
     }
 
     @Test
-    fun `returning from a revisit pops the manifesto and never marks it seen`() {
-        val backStack: NavBackStack<NavKey> = NavBackStack(HomeRoute, ProfileRoute, ManifestoRoute(isRevisit = true))
-        renderManifestoEntry(backStack)
+    fun `asking for a copy stays on the page until it lands`() {
+        val backStack: NavBackStack<NavKey> = NavBackStack(WelcomeRoute)
+        renderWelcomeEntry(backStack)
 
-        composeRule.onNodeWithText("Volver").performClick()
+        composeRule.onNodeWithText("Ya tengo una copia").performClick()
 
+        composeRule.onNodeWithText("Trayendo tu copia…").assertIsDisplayed()
         assertEquals(0, firstLaunchSeenWrites)
-        assertEquals(listOf<NavKey>(HomeRoute, ProfileRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(WelcomeRoute), backStack.toList())
     }
 
-    private fun renderManifestoEntry(backStack: NavBackStack<NavKey>) {
+    private fun renderWelcomeEntry(backStack: NavBackStack<NavKey>) {
         val bindings: NavHostBindings = NavHostBindings(
             tabStacks = TabBackStacks(
                 home = HomeRoute,
@@ -91,13 +109,23 @@ class OnboardingEntriesTest {
             onUndoable = { _, _, _ -> },
         )
         val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider {
-            onboardingEntries(bindings, home = HomeRoute, onFirstLaunchSeen = { firstLaunchSeenWrites += 1 })
+            onboardingEntries(
+                bindings = bindings,
+                home = HomeRoute,
+                onFirstLaunchSeen = { firstLaunchSeenWrites += 1 },
+                onFirstSpend = { nav -> nav.push(PadRoute) },
+                bringCopyHost = { onCopyLand, page ->
+                    var isBringing: Boolean by remember { mutableStateOf(false) }
+                    landCopy = onCopyLand
+                    page(isBringing) { isBringing = true }
+                },
+            )
         }
-        val manifestoEntry: NavEntry<NavKey> = resolveEntry(backStack.last())
+        val welcomeEntry: NavEntry<NavKey> = resolveEntry(backStack.last())
 
         composeRule.setContent {
             EmmTheme {
-                manifestoEntry.Content()
+                welcomeEntry.Content()
             }
         }
     }
