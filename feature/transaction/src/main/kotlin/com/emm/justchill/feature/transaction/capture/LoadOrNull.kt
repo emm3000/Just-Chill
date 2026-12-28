@@ -1,12 +1,9 @@
 package com.emm.justchill.feature.transaction.capture
 
-import kotlinx.coroutines.CancellationException
+import com.emm.justchill.core.domain.shared.error.DomainException
 
-@Suppress("TooGenericExceptionCaught")
 internal suspend fun <T> loadOrNull(block: suspend () -> T): T? = try {
     block()
-} catch (e: CancellationException) {
-    throw e
-} catch (_: Exception) {
+} catch (_: DomainException) {
     null
 }
