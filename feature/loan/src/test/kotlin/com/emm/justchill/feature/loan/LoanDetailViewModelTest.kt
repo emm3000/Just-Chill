@@ -41,6 +41,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
@@ -66,7 +67,7 @@ class LoanDetailViewModelTest {
     private val registerLoanPayment = mockk<RegisterLoanPaymentUseCase>()
     private val updateLoanPayment = mockk<UpdateLoanPaymentUseCase>()
 
-    private val lima = TimeZoneContext.System.get("America/Lima")
+    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
     private val today = LocalDate(2026, Month.AUGUST, 10)
 
     private class MovableClock(var instant: Instant) : Clock {

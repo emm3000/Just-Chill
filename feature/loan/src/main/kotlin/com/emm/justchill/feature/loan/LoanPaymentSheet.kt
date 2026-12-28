@@ -3,17 +3,13 @@ package com.emm.justchill.feature.loan
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -26,15 +22,14 @@ import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.CtaInteraction
+import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.FieldError
 import com.emm.justchill.core.ui.atoms.PropertySwitchRow
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.SegmentOption
-import com.emm.justchill.core.ui.atoms.SheetDragHandle
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.sheets.AmountInputSheet
 import com.emm.justchill.core.ui.sheets.DatePickerSheet
-import com.emm.justchill.core.ui.sheets.rememberExpandedSheetState
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -45,21 +40,9 @@ private val PREVIEW_HEIGHT_FOR_WEIGHTED_BODY: Dp = 560.dp
 
 @Composable
 fun LoanPaymentSheet(form: LoanPaymentFormUi, onIntent: (LoanDetailIntent) -> Unit) {
-    val colors = LocalEmmColors.current
-    val sheetState = rememberExpandedSheetState()
-    val dismissible = !form.isSaving
-
-    ModalBottomSheet(
+    EmmSheet(
         onDismissRequest = { onIntent(LoanDetailIntent.PaymentFormIntent.OnPaymentDismiss) },
-        sheetState = sheetState,
-        sheetGesturesEnabled = dismissible,
-        containerColor = colors.bg,
-        contentWindowInsets = { WindowInsets.navigationBars },
-        dragHandle = { SheetDragHandle() },
-        properties = ModalBottomSheetProperties(
-            shouldDismissOnBackPress = dismissible,
-            shouldDismissOnClickOutside = dismissible,
-        ),
+        isDismissible = !form.isSaving,
     ) {
         LoanPaymentSheetContent(
             form = form,

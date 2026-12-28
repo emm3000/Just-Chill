@@ -18,9 +18,9 @@ import kotlin.time.Instant
 
 class FutureDateRulesTest {
 
-    private val lima = TimeZoneContext.System.get("America/Lima")
+    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
 
-    private val karachi = TimeZoneContext.System.get("Asia/Karachi")
+    private val karachi: TimeZone = TimeZoneContext.System.get("Asia/Karachi")
 
     private fun clockAt(date: LocalDate, hour: Int, minute: Int, zone: TimeZone): Clock = object : Clock {
         override fun now(): Instant =
@@ -64,7 +64,11 @@ class FutureDateRulesTest {
 
     @Test
     fun `today is whatever the user's zone says it is`() {
-        val instant = LocalDateTime(today, LocalTime(22, 0)).toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
+        val instant: Instant =
+            LocalDateTime(today, LocalTime(22, 0)).toInstant(
+                lima,
+                TransitionHandler.USE_OFFSET_BEFORE,
+            )
         val clock = object : Clock {
             override fun now(): Instant = instant
         }
