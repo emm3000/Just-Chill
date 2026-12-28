@@ -98,20 +98,17 @@ fun EmmTextField(
 @Composable
 fun EmmTextField(
     label: String,
-    startingText: String,
-    onTextChange: (String) -> Unit,
+    typed: TypedText,
     modifier: Modifier = Modifier,
     placeholder: String = "",
     error: String? = null,
     failureCount: Int = 0,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    canChange: (from: String, to: String) -> Boolean = { _, _ -> true },
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
     val toldError: String? = rememberFailureToldOncePerCount(error, failureCount)
-    val typed: TypedText = rememberTypedText(startingText, canChange, onTextChange)
 
     BasicTextField(
         state = typed.state,
@@ -121,10 +118,6 @@ fun EmmTextField(
         lineLimits = TextFieldLineLimits.SingleLine,
         interactionSource = interactionSource,
         keyboardOptions = keyboardOptions,
-        onKeyboardAction = { performDefaultAction: () -> Unit ->
-            typed.tell()
-            performDefaultAction()
-        },
         modifier = modifier
             .fillMaxWidth()
             .semantics {
@@ -134,7 +127,7 @@ fun EmmTextField(
         decorator = { innerTextField: @Composable () -> Unit ->
             LabeledBox(
                 label = label,
-                placeholder = if (typed.state.text.isEmpty()) placeholder else "",
+                placeholder = if (typed.text.isEmpty()) placeholder else "",
                 error = error,
                 isFocused = isFocused,
                 isMultiline = false,
@@ -229,9 +222,13 @@ private fun EmmTextFieldPreview() {
             verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4),
             modifier = Modifier.background(LocalEmmColors.current.bg).padding(LocalEmmSpacing.current.s5),
         ) {
-            EmmTextField(label = "Nombre", startingText = "", onTextChange = {}, placeholder = "Caja Arequipa")
-            EmmTextField(label = "Nombre", startingText = "Mascotas", onTextChange = {})
-            EmmTextField(label = "Nombre", startingText = "", onTextChange = {}, error = "Escribe un nombre")
+            EmmTextField(label = "Nombre", typed = previewText(""), placeholder = "Caja Arequipa")
+            EmmTextField(label = "Nombre", typed = previewText("Mascotas"))
+            EmmTextField(label = "Nombre", typed = previewText(""), error = "Escribe un nombre")
         }
     }
 }
+
+@Composable
+private fun previewText(text: String): TypedText =
+    rememberTypedText(recordId = "", startingText = text, onTextChange = {})

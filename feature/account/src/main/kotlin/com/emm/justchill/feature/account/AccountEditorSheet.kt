@@ -25,6 +25,8 @@ import com.emm.justchill.core.ui.atoms.FailureLine
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.atoms.QuietButtonTone
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -41,12 +43,24 @@ internal fun AccountEditorSheet(
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val inTheColumn: Modifier = Modifier.padding(horizontal = spacing.s5)
     val writeFailure: String? = editor.problem?.writeLine()
+    val name: TypedText = rememberTypedText(
+        recordId = editor.stored?.accountId?.value.orEmpty(),
+        startingText = editor.name,
+        onTextChange = { typed: String -> onIntent(AccountsIntent.NameChanged(typed)) },
+        canChange = editor::canChangeName,
+        onRefuse = { typed: String -> onIntent(AccountsIntent.NameRefused(typed)) },
+    )
 
     EmmSheet(
         onDismissRequest = { onIntent(AccountsIntent.EditorDismissed) },
         isDismissible = !editor.isBusy,
     ) {
-        EditorFields(editor = editor, onIntent = onIntent, modifier = inTheColumn.weight(1f, fill = false))
+        EditorFields(
+            editor = editor,
+            name = name,
+            onIntent = onIntent,
+            modifier = inTheColumn.weight(1f, fill = false),
+        )
         FailureLine(
             message = writeFailure,
             failureCount = editor.failureCount,
@@ -54,7 +68,7 @@ internal fun AccountEditorSheet(
         )
         MainButton(
             label = if (editor.stored == null) "Agregar" else "Guardar cambios",
-            onClick = { onIntent(AccountsIntent.SaveClicked) },
+            onClick = { onIntent(AccountsIntent.SaveClicked(name.text)) },
             state = editor.saveButtonState(),
             modifier = inTheColumn.fillMaxWidth().padding(top = spacing.s5, bottom = spacing.s3),
         )
@@ -71,7 +85,12 @@ internal fun AccountEditorSheet(
 }
 
 @Composable
-private fun EditorFields(editor: AccountEditorUi, onIntent: (AccountsIntent) -> Unit, modifier: Modifier = Modifier) {
+private fun EditorFields(
+    editor: AccountEditorUi,
+    name: TypedText,
+    onIntent: (AccountsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(
@@ -86,12 +105,10 @@ private fun EditorFields(editor: AccountEditorUi, onIntent: (AccountsIntent) -> 
         )
         EmmTextField(
             label = "Nombre",
-            startingText = editor.name,
-            onTextChange = { typed: String -> onIntent(AccountsIntent.NameChanged(typed)) },
+            typed = name,
             placeholder = "Caja Arequipa",
             error = editor.problem?.nameLine(),
             failureCount = editor.failureCount,
-            canChange = editor::canChangeName,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,

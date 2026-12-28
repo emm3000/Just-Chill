@@ -19,12 +19,15 @@ data class AccountEditorUi(
     val hasSomethingToSave: Boolean
         get() = stored == null || name.trim() != stored.name.trim() || type != stored.type
 
-    fun withTypedName(typed: String): AccountEditorUi {
-        val fits: Boolean = isShortEnoughAfter(name, typed)
-        return if (fits) copy(name = typed, problem = null) else withProblem(AccountEditorProblem.NameTooLong)
-    }
+    val hasNameThatFits: Boolean
+        get() = isShortEnoughAfter(stored?.name.orEmpty(), name)
+
+    fun withTypedName(typed: String): AccountEditorUi = if (typed == name) this else copy(name = typed, problem = null)
 
     fun canChangeName(from: String, to: String): Boolean = !isBusy && isShortEnoughAfter(from, to)
+
+    fun afterRefusing(typed: String): AccountEditorUi =
+        if (isShortEnoughAfter(name, typed)) this else withProblem(AccountEditorProblem.NameTooLong)
 
     fun withProblem(problem: AccountEditorProblem): AccountEditorUi =
         copy(task = AccountEditorTask.None, problem = problem, failureCount = failureCount + 1)

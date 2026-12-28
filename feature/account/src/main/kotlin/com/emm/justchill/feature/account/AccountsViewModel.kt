@@ -31,6 +31,7 @@ class AccountsViewModel(
             is AccountsIntent.SuggestionClicked -> addSuggested(intent.suggestion)
             AccountsIntent.OtherClicked -> updateState { opening(AccountEditorUi()) }
             is AccountsIntent.AccountClicked -> updateState { opening(AccountEditorUi(intent.account)) }
+            is AccountsIntent.NameChanged -> updateEditor { withTypedName(intent.value) }
             is AccountsIntent.OfTheEditor -> onEditorIntent(intent)
         }
     }
@@ -39,9 +40,9 @@ class AccountsViewModel(
         val editor: AccountEditorUi = currentState.editor ?: return
         if (editor.isBusy) return
         when (intent) {
-            is AccountsIntent.NameChanged -> updateEditor { withTypedName(intent.value) }
+            is AccountsIntent.NameRefused -> updateEditor { afterRefusing(intent.value) }
             is AccountsIntent.TypeSelected -> updateEditor { copy(type = intent.type) }
-            AccountsIntent.SaveClicked -> save(editor)
+            is AccountsIntent.SaveClicked -> save(editor.withTypedName(intent.name))
             AccountsIntent.DeleteClicked -> editor.stored?.let(::delete)
             AccountsIntent.EditorDismissed -> updateState { copy(editor = null) }
         }
@@ -84,6 +85,8 @@ class AccountsViewModel(
 
     private fun save(editor: AccountEditorUi) {
         if (!editor.hasSomethingToSave) return
+        updateState { copy(editor = editor) }
+        if (!editor.hasNameThatFits) return updateEditor { withProblem(AccountEditorProblem.NameTooLong) }
         val stored: Account? = editor.stored
         if (stored == null) {
             writeThenClose(AccountEditorTask.Saving, AccountsEffect.AccountAdded) {

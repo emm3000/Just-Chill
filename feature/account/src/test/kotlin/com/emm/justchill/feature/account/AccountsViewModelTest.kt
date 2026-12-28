@@ -221,9 +221,8 @@ class AccountsViewModelTest {
         send(
             viewModel,
             AccountsIntent.OtherClicked,
-            AccountsIntent.NameChanged(" Caja Arequipa "),
             AccountsIntent.TypeSelected(AccountType.Investment),
-            AccountsIntent.SaveClicked,
+            AccountsIntent.SaveClicked(" Caja Arequipa "),
         )
 
         assertEquals(Account(AccountId("new-2"), "Caja Arequipa", AccountType.Investment), accounts.stored.value.last())
@@ -235,7 +234,7 @@ class AccountsViewModelTest {
     fun `a name with nothing but spaces is missing`() = runTest(dispatcher) {
         val viewModel: AccountsViewModel = openPage()
 
-        send(viewModel, AccountsIntent.OtherClicked, AccountsIntent.NameChanged("  "), AccountsIntent.SaveClicked)
+        send(viewModel, AccountsIntent.OtherClicked, AccountsIntent.SaveClicked("  "))
 
         assertEquals(AccountEditorProblem.NameMissing, viewModel.state.value.editor?.problem)
         assertEquals(listOf("Yape", "Efectivo"), namesStored())
@@ -245,7 +244,7 @@ class AccountsViewModelTest {
     fun `a repeated name is refused in the editor`() = runTest(dispatcher) {
         val viewModel: AccountsViewModel = openPage()
 
-        send(viewModel, AccountsIntent.OtherClicked, AccountsIntent.NameChanged("yape"), AccountsIntent.SaveClicked)
+        send(viewModel, AccountsIntent.OtherClicked, AccountsIntent.SaveClicked("yape"))
 
         assertEquals(AccountEditorProblem.NameTaken, viewModel.state.value.editor?.problem)
         assertEquals(listOf("Yape", "Efectivo"), namesStored())
@@ -254,7 +253,7 @@ class AccountsViewModelTest {
     @Test
     fun `typing takes the problem away`() = runTest(dispatcher) {
         val viewModel: AccountsViewModel = openPage()
-        send(viewModel, AccountsIntent.OtherClicked, AccountsIntent.SaveClicked)
+        send(viewModel, AccountsIntent.OtherClicked, AccountsIntent.SaveClicked(""))
         assertNotNull(viewModel.state.value.editor?.problem)
 
         send(viewModel, AccountsIntent.NameChanged("C"))
@@ -269,9 +268,8 @@ class AccountsViewModelTest {
         send(
             viewModel,
             AccountsIntent.AccountClicked(yape),
-            AccountsIntent.NameChanged("BCP débito"),
             AccountsIntent.TypeSelected(AccountType.CreditCard),
-            AccountsIntent.SaveClicked,
+            AccountsIntent.SaveClicked("BCP débito"),
         )
 
         val edited: Account = Account(yape.accountId, "BCP débito", AccountType.CreditCard)
@@ -287,8 +285,7 @@ class AccountsViewModelTest {
         send(
             viewModel,
             AccountsIntent.AccountClicked(yape),
-            AccountsIntent.NameChanged("Yape personal"),
-            AccountsIntent.SaveClicked,
+            AccountsIntent.SaveClicked("Yape personal"),
         )
 
         val kept: AccountEditorUi = AccountEditorUi(
@@ -316,28 +313,74 @@ class AccountsViewModelTest {
     }
 
     @Test
-    fun `the editor stays as it was sent while it saves`() = runTest(dispatcher) {
+    fun `the editor stays open until its save ends`() = runTest(dispatcher) {
         accounts.heldWrite = CompletableDeferred()
         val viewModel: AccountsViewModel = openPage()
-        send(
-            viewModel,
-            AccountsIntent.AccountClicked(yape),
-            AccountsIntent.NameChanged("Yape personal"),
-            AccountsIntent.SaveClicked,
-        )
+        send(viewModel, AccountsIntent.AccountClicked(yape), AccountsIntent.SaveClicked("Yape personal"))
 
-        send(
-            viewModel,
-            AccountsIntent.NameChanged("Otro"),
-            AccountsIntent.EditorDismissed,
-            AccountsIntent.DeleteClicked,
-        )
+        send(viewModel, AccountsIntent.EditorDismissed, AccountsIntent.DeleteClicked)
 
-        assertEquals("Yape personal", viewModel.state.value.editor?.name)
         assertEquals(AccountEditorTask.Saving, viewModel.state.value.editor?.task)
         accounts.heldWrite?.complete(Unit)
         advanceUntilIdle()
         assertEquals(listOf("Yape personal", "Efectivo"), namesStored())
+    }
+
+    @Test
+    fun `what is stored is the name that came with the save`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+
+        send(
+            viewModel,
+            AccountsIntent.AccountClicked(yape),
+            AccountsIntent.NameChanged("Yape An"),
+            AccountsIntent.SaveClicked("Yape Ana"),
+        )
+
+        assertEquals(listOf("Yape Ana", "Efectivo"), namesStored())
+    }
+
+    @Test
+    fun `a name changed while another is saved is not the one stored`() = runTest(dispatcher) {
+        accounts.heldWrite = CompletableDeferred()
+        val viewModel: AccountsViewModel = openPage()
+        send(viewModel, AccountsIntent.AccountClicked(yape), AccountsIntent.SaveClicked("Yape personal"))
+
+        send(viewModel, AccountsIntent.NameChanged("Yape"))
+
+        assertEquals("Yape", viewModel.state.value.editor?.name)
+        accounts.heldWrite?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("Yape personal", "Efectivo"), namesStored())
+    }
+
+    @Test
+    fun `a name too long to have been accepted is not stored`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+
+        send(viewModel, AccountsIntent.AccountClicked(yape), AccountsIntent.SaveClicked("a".repeat(31)))
+
+        assertEquals(AccountEditorProblem.NameTooLong, viewModel.state.value.editor?.problem)
+        assertEquals(listOf("Yape", "Efectivo"), namesStored())
+    }
+
+    @Test
+    fun `a refused name says why without becoming the name`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+
+        send(viewModel, AccountsIntent.AccountClicked(yape), AccountsIntent.NameRefused("a".repeat(31)))
+
+        assertEquals(AccountEditorProblem.NameTooLong, viewModel.state.value.editor?.problem)
+        assertEquals("Yape", viewModel.state.value.editor?.name)
+    }
+
+    @Test
+    fun `a name refused only because of a save that has ended has no problem`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+
+        send(viewModel, AccountsIntent.AccountClicked(yape), AccountsIntent.NameRefused("Yape A"))
+
+        assertNull(viewModel.state.value.editor?.problem)
     }
 
     @Test

@@ -17,13 +17,15 @@ sealed interface AccountsIntent : UiIntent {
 
     data class AccountClicked(val account: Account) : AccountsIntent
 
+    data class NameChanged(val value: String) : AccountsIntent
+
     sealed interface OfTheEditor : AccountsIntent
 
-    data class NameChanged(val value: String) : OfTheEditor
+    data class NameRefused(val value: String) : OfTheEditor
 
     data class TypeSelected(val type: AccountType) : OfTheEditor
 
-    data object SaveClicked : OfTheEditor
+    data class SaveClicked(val name: String) : OfTheEditor
 
     data object DeleteClicked : OfTheEditor
 
