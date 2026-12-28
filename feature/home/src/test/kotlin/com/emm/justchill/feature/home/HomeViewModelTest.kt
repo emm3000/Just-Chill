@@ -40,7 +40,7 @@ class HomeViewModelTest {
     fun `the answer is the month of today against the month before`() = runTest(dispatcher) {
         val vm: HomeViewModel = openHome()
 
-        val answer: MonthAnswer = assertNotNull(vm.state.value.answer)
+        val answer: MonthAnswer = assertNotNull(vm.state.value.answer())
         assertEquals(Money(1_200L), answer.spend)
         assertEquals(Money(-3_800L), assertIs<LineReference.MonthBefore>(answer.reference).difference)
     }
@@ -51,7 +51,7 @@ class HomeViewModelTest {
 
         val vm: HomeViewModel = openHome()
 
-        assertEquals(LineReference.FirstDayOfLedger, vm.state.value.answer?.reference)
+        assertEquals(LineReference.FirstDayOfLedger, vm.state.value.answer()?.reference)
     }
 
     @Test
@@ -62,7 +62,7 @@ class HomeViewModelTest {
 
             val vm: HomeViewModel = openHome()
 
-            assertIs<LineReference.MonthBefore>(vm.state.value.answer?.reference)
+            assertIs<LineReference.MonthBefore>(vm.state.value.answer()?.reference)
         }
 
     @Test
@@ -72,7 +72,7 @@ class HomeViewModelTest {
 
         val vm: HomeViewModel = openHome()
 
-        assertEquals(LineReference.NothingToCompare, vm.state.value.answer?.reference)
+        assertEquals(LineReference.NothingToCompare, vm.state.value.answer()?.reference)
     }
 
     @Test
@@ -82,18 +82,36 @@ class HomeViewModelTest {
         transactions.ledger.value += spend(december(27), 300L)
         advanceUntilIdle()
 
-        assertEquals(Money(1_500L), vm.state.value.answer?.spend)
+        assertEquals(Money(1_500L), vm.state.value.answer()?.spend)
+    }
+
+    @Test
+    fun `a ledger that grows is not compared before its rows arrive`() = runTest(dispatcher) {
+        transactions.ledger.value = listOf(spend(december(27), 1_200L))
+        val vm: HomeViewModel = openHome()
+        val comparisons: List<Boolean> = recordChanges(vm) { state: HomeUiState ->
+            state.answer()?.reference is LineReference.MonthBefore
+        }
+
+        transactions.areRowsHeld.value = true
+        transactions.ledger.value += spend(december(27), 300L)
+        advanceUntilIdle()
+        transactions.areRowsHeld.value = false
+        advanceUntilIdle()
+
+        assertEquals(Money(1_500L), vm.state.value.answer()?.spend)
+        assertEquals(listOf(false), comparisons)
     }
 
     @Test
     fun `the line grows by a day when midnight passes`() = runTest(dispatcher) {
         val vm: HomeViewModel = openHome()
-        assertEquals(27, vm.state.value.answer?.runningSpend?.size)
+        assertEquals(27, vm.state.value.answer()?.runningSpend?.size)
 
         today.value = december(28)
         advanceUntilIdle()
 
-        assertEquals(28, vm.state.value.answer?.runningSpend?.size)
+        assertEquals(28, vm.state.value.answer()?.runningSpend?.size)
     }
 
     @Test
@@ -105,7 +123,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.month)
-        assertEquals(Money.Zero, vm.state.value.answer?.spend)
+        assertEquals(Money.Zero, vm.state.value.answer()?.spend)
     }
 
     @Test
@@ -115,7 +133,7 @@ class HomeViewModelTest {
         val vm: HomeViewModel = openHome()
 
         assertNotNull(vm.state.value.failure)
-        assertNull(vm.state.value.answer)
+        assertNull(vm.state.value.answer())
     }
 
     @Test
@@ -135,7 +153,7 @@ class HomeViewModelTest {
         vm.onIntent(HomeIntent.RetryClicked)
         advanceUntilIdle()
 
-        assertEquals(Money(1_200L), vm.state.value.answer?.spend)
+        assertEquals(Money(1_200L), vm.state.value.answer()?.spend)
         assertNull(vm.state.value.failure)
     }
 
@@ -170,13 +188,13 @@ class HomeViewModelTest {
         transactions.isReadable.value = false
         val vm: HomeViewModel = openHome()
         transactions.isReadable.value = true
-        val readsBefore: Int = transactions.monthReads
+        val readsBefore: Int = transactions.ledgerReads
 
         vm.onIntent(HomeIntent.RetryClicked)
         vm.onIntent(HomeIntent.RetryClicked)
         advanceUntilIdle()
 
-        assertEquals(1, transactions.monthReads - readsBefore)
+        assertEquals(1, transactions.ledgerReads - readsBefore)
     }
 
     @Test
@@ -193,13 +211,13 @@ class HomeViewModelTest {
     fun `a page shown again reads what had failed`() = runTest(dispatcher) {
         transactions.isReadable.value = false
         val vm: HomeViewModel = openHome()
-        assertNull(vm.state.value.answer)
+        assertNull(vm.state.value.answer())
 
         transactions.isReadable.value = true
         vm.onIntent(HomeIntent.ScreenShown)
         advanceUntilIdle()
 
-        assertEquals(Money(1_200L), vm.state.value.answer?.spend)
+        assertEquals(Money(1_200L), vm.state.value.answer()?.spend)
     }
 
     @Test
@@ -223,8 +241,71 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertNotNull(vm.state.value.failure)
-        assertEquals(Money(1_200L), vm.state.value.answer?.spend)
+        assertEquals(Money(1_200L), vm.state.value.answer()?.spend)
     }
+
+    @Test
+    fun `an empty ledger is not an empty month`() = runTest(dispatcher) {
+        transactions.ledger.value = emptyList()
+
+        assertEquals(HomePage.EmptyLedger(december(27)), openHome().state.value.page)
+    }
+
+    @Test
+    fun `the first movement ends the empty ledger`() = runTest(dispatcher) {
+        transactions.ledger.value = emptyList()
+        val vm: HomeViewModel = openHome()
+        assertIs<HomePage.EmptyLedger>(vm.state.value.page)
+
+        transactions.ledger.value = listOf(spend(december(27), 1_200L))
+        advanceUntilIdle()
+
+        assertIs<HomePage.Answered>(vm.state.value.page)
+    }
+
+    @Test
+    fun `a page still being read passes for neither empty state`() = runTest(dispatcher) {
+        transactions.areRowsHeld.value = true
+        val vm = HomeViewModel(transactions, FakeTodayFlow(today))
+        val pages: MutableList<HomePage?> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.map { state: HomeUiState -> state.page }.distinctUntilChanged().collect(pages::add)
+        }
+        advanceUntilIdle()
+        transactions.areRowsHeld.value = false
+        advanceUntilIdle()
+
+        assertEquals(2, pages.size)
+        assertNull(pages.first())
+        assertEquals(1, assertIs<HomePage.Answered>(pages.last()).days.size)
+    }
+
+    @Test
+    fun `today becomes yesterday when midnight passes`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        assertEquals(listOf("Hoy"), vm.state.value.dayTitles())
+
+        today.value = december(28)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Ayer, domingo 27"), vm.state.value.dayTitles())
+    }
+
+    @Test
+    fun `the days leave with their month at midnight`() = runTest(dispatcher) {
+        today.value = december(31)
+        val vm: HomeViewModel = openHome()
+        assertEquals(1, vm.state.value.dayTitles().size)
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), vm.state.value.dayTitles())
+    }
+
+    private fun HomeUiState.answer(): MonthAnswer? = (page as? HomePage.Answered)?.answer
+
+    private fun HomeUiState.dayTitles(): List<String> = assertIs<HomePage.Answered>(page).days.map(MonthDayUi::title)
 
     private fun TestScope.openHome(): HomeViewModel {
         val vm = HomeViewModel(transactions, FakeTodayFlow(today))

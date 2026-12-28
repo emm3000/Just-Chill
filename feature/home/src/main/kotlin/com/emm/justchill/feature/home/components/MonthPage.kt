@@ -1,0 +1,53 @@
+package com.emm.justchill.feature.home.components
+
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.feature.home.HomePage
+import com.emm.justchill.feature.home.LineReference
+import com.emm.justchill.feature.home.ReadFailure
+
+private val RoomForTheTallLine: Dp = 600.dp
+
+private val TallLineHeight: Dp = 168.dp
+
+private val ShortLineHeight: Dp = 112.dp
+
+@Composable
+internal fun MonthPage(
+    page: HomePage.Answered,
+    failure: ReadFailure?,
+    onRetry: () -> Unit,
+    onOpenTransaction: (TransactionId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isFirstDay: Boolean = page.answer.reference == LineReference.FirstDayOfLedger
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val lineHeight: Dp = if (isFirstDay || maxHeight < RoomForTheTallLine) ShortLineHeight else TallLineHeight
+
+        LazyColumn(
+            contentPadding = PaddingValues(bottom = LocalEmmSpacing.current.s6),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(key = "answer", contentType = "answer") {
+                Column {
+                    if (failure != null) OutdatedPageNotice(failure = failure, onRetry = onRetry)
+                    MonthAnswerSection(answer = page.answer, lineHeight = lineHeight)
+                }
+            }
+            if (page.days.isEmpty()) {
+                item(key = "empty-month", contentType = "empty-month") { EmptyMonth(month = page.answer.month) }
+            }
+            dayItems(days = page.days, onOpenTransaction = onOpenTransaction)
+        }
+    }
+}

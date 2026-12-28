@@ -1,15 +1,29 @@
 package com.emm.justchill.feature.home
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -38,6 +52,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 private const val LONGER_THAN_THE_RETRIES_MILLIS: Long = 10_000L
+private const val HOME_SCREEN: String = "home"
 private const val FAILED: String = "No pudimos leer tus movimientos"
 
 @Serializable
@@ -45,6 +60,12 @@ private data object TabRoute : BottomBarRoute
 
 @Serializable
 private data object SettingsRoute : AppRoute
+
+@Serializable
+private data object CopyRoute : AppRoute
+
+@Serializable
+private data class TransactionRoute(val transactionId: String) : AppRoute
 
 private object SilentPlatformHostActions : PlatformHostActions {
     override val showGoogleSignIn: Boolean = false
@@ -80,7 +101,7 @@ class HomeEntriesTest {
     fun `the page draws the month of the ledger`() {
         render()
 
-        composeRule.onNodeWithText("S/\u00A012.00", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Gastaste", substring = true).assert(hasText("S/\u00A012.00"))
     }
 
     @Test
@@ -90,6 +111,57 @@ class HomeEntriesTest {
         composeRule.onNodeWithContentDescription("Ajustes").performClick()
 
         assertEquals(listOf<NavKey>(TabRoute, HomeRoute, SettingsRoute), backStack.toList())
+    }
+
+    @Test
+    fun `a double tap on a row opens its movement once`() {
+        render()
+        scrollToRow("Gasto S/\u00A012.00")
+
+        composeRule.onNode(hasContentDescription("Gasto S/\u00A012.00")).performTouchInput { doubleClick() }
+
+        assertEquals(
+            listOf<NavKey>(TabRoute, HomeRoute, TransactionRoute("Spend-2026-12-27-1200")),
+            backStack.toList(),
+        )
+    }
+
+    @Test
+    fun `an empty ledger leaves for a copy through the navigator of the page`() {
+        transactions.ledger.value = emptyList()
+        render()
+
+        composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
+
+        assertEquals(listOf<NavKey>(TabRoute, HomeRoute, CopyRoute), backStack.toList())
+    }
+
+    @Test
+    fun `the page is where it was after opening a movement`() {
+        transactions.ledger.value = (1..40).map { cents: Int -> spend(december(27), cents.toLong()) }
+        render()
+        scrollToRow("Gasto S/\u00A00.30")
+        val top: Dp = topOfRow("Gasto S/\u00A00.30")
+
+        isPageShown = false
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Gasto S/\u00A00.30").assertDoesNotExist()
+        isPageShown = true
+
+        assertEquals(top, topOfRow("Gasto S/\u00A00.30"))
+    }
+
+    @Test
+    fun `the page is where it was after the activity is recreated`() {
+        transactions.ledger.value = (1..40).map { cents: Int -> spend(december(27), cents.toLong()) }
+        val restoration = StateRestorationTester(composeRule)
+        render(restoration::setContent)
+        scrollToRow("Gasto S/\u00A00.30")
+        val top: Dp = topOfRow("Gasto S/\u00A00.30")
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        assertEquals(top, topOfRow("Gasto S/\u00A00.30"))
     }
 
     @Test
@@ -105,10 +177,17 @@ class HomeEntriesTest {
         transactions.isReadable.value = true
         isPageShown = true
 
-        composeRule.onNodeWithText("S/\u00A012.00", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Gastaste", substring = true).assert(hasText("S/\u00A012.00"))
     }
 
-    private fun render() {
+    private fun scrollToRow(spoken: String) {
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(spoken))
+    }
+
+    private fun topOfRow(spoken: String): Dp =
+        composeRule.onNodeWithContentDescription(spoken).getUnclippedBoundsInRoot().top
+
+    private fun render(setContent: (@Composable () -> Unit) -> Unit = composeRule::setContent) {
         val bindings = NavHostBindings(
             tabStacks = TabBackStacks(
                 home = TabRoute,
@@ -126,12 +205,20 @@ class HomeEntriesTest {
             onUndoable = { _, _, _ -> },
         )
         val resolveEntry: (NavKey) -> NavEntry<NavKey> =
-            entryProvider { homeEntries(bindings, onOpenSettings = { nav -> nav.push(SettingsRoute) }) }
+            entryProvider {
+                homeEntries(
+                    bindings = bindings,
+                    onOpenSettings = { nav -> nav.push(SettingsRoute) },
+                    onOpenTransaction = { nav, transactionId -> nav.push(TransactionRoute(transactionId.value)) },
+                    onBringCopy = { nav -> nav.push(CopyRoute) },
+                )
+            }
         val entry: NavEntry<NavKey> = resolveEntry(HomeRoute)
 
-        composeRule.setContent {
+        setContent {
+            val screens: SaveableStateHolder = rememberSaveableStateHolder()
             KoinIsolatedContext(graph) {
-                EmmTheme { if (isPageShown) entry.Content() }
+                EmmTheme { if (isPageShown) screens.SaveableStateProvider(HOME_SCREEN) { entry.Content() } }
             }
         }
         composeRule.waitForIdle()
