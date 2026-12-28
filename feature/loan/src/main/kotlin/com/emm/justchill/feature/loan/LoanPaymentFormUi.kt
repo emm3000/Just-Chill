@@ -23,6 +23,8 @@ data class LoanPaymentFormUi(
     val originalPaidAt: LocalDateTime? = null,
     val maxAmountLabel: String? = null,
     val openSheet: PaymentSheet? = null,
+    val failureMessage: String? = null,
+    val failureCount: Int = 0,
 ) {
     val pickerDate: LocalDate get() = date ?: today
 
@@ -37,6 +39,9 @@ data class LoanPaymentFormUi(
 
     val amountError: String?
         get() = if (exceedsRemaining) ValidationCode.PaymentExceedsBalance.toUserMessage() else null
+
+    fun withFailure(message: String): LoanPaymentFormUi =
+        copy(failureMessage = message, failureCount = failureCount + 1)
 
     private val exceedsRemaining: Boolean get() = amountDigits.isSavableAmount() && amountCents > remainingCents
 
