@@ -57,6 +57,17 @@ class AddTransactionUiStateTest {
     }
 
     @Test
+    fun `a name with n is not the one stored with ñ`() {
+        assertEquals("Cana", loadedWith("Caña").newCategoryFor("cana").name)
+        assertEquals("", loadedWith("Caña").newCategoryFor("caña").name)
+    }
+
+    @Test
+    fun `the name of what has no category is not offered`() {
+        assertEquals("", loaded.newCategoryFor("sin categoria").name)
+    }
+
+    @Test
     fun `a new category for an income is an income`() {
         val income: AddTransactionUiState = loaded.copy(transactionType = TransactionType.Income)
 
@@ -99,4 +110,14 @@ class AddTransactionUiStateTest {
         assertEquals(PadPrompt.SaveFailed, failed.prompt)
         assertEquals(PadPrompt.AskAmount, failed.copy(typed = TypedAmount()).prompt)
     }
+
+    private fun loadedWith(name: String): AddTransactionUiState = loaded.copy(
+        catalog = PadCatalog.Loaded(
+            accounts = listOf(yape),
+            lastUsedAccountId = null,
+            categoryOrders = mapOf(
+                CategoryType.Spend to CategoryOrder(listOf(food.copy(name = name)), lastSavedFirst = emptyList()),
+            ),
+        ),
+    )
 }

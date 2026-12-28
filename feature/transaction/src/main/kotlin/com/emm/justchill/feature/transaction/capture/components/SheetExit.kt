@@ -19,13 +19,18 @@ internal class SheetExit(val sheetState: SheetState, private val scope: Coroutin
         if (!isLeaving) onPress()
     }
 
-    fun leaveTo(openPage: () -> Unit) {
+    fun leaveTo(openPage: () -> Boolean) {
         if (isLeaving) return
         isLeaving = true
         scope.launch {
             hideUntilTouched()
-            openPage()
+            if (!openPage()) comeBack()
         }
+    }
+
+    private suspend fun comeBack() {
+        isLeaving = false
+        sheetState.show()
     }
 
     private suspend fun hideUntilTouched() {

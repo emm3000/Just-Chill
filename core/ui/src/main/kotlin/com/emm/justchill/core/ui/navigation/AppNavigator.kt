@@ -15,11 +15,8 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
     private val backStack: NavBackStack<NavKey>
         get() = tabStacks.currentStack
 
-    fun push(route: AppRoute) {
-        if (!isReady()) return
-        if (backStack.contains(route)) return
-        backStack.add(route)
-    }
+    @IgnorableReturnValue
+    fun push(route: AppRoute): Boolean = isReady() && !backStack.contains(route) && backStack.add(route)
 
     fun pop() {
         if (!isReady()) return

@@ -90,7 +90,7 @@ class TransactionEntriesTest {
     private fun show(pad: AddTransactionViewModel) {
         val route = AddTransactionRoute()
         val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider {
-            transactionEntries(bindingsOver(route), onAddNewAccount = {}, onAddNewCategory = { _, _ -> })
+            transactionEntries(bindingsOver(route), onAddNewAccount = { true }, onAddNewCategory = { _, _ -> true })
         }
         val entry: NavEntry<NavKey> = resolveEntry(route)
         val page = ShownPage()

@@ -7,8 +7,11 @@ import com.emm.justchill.core.domain.shared.foldCaseAndAccents
 private const val NAME_OF_NO_CATEGORY: String = "Sin categoría"
 private const val ENYE: String = "ñ"
 
+fun canNameNewCategory(name: String, namesOfItsType: List<String>): Boolean =
+    name.isNotBlank() && !name.isReserved() && namesOfItsType.none { taken: String -> taken.isSameNameAs(name) }
+
 internal fun ensureNameIsUsable(name: String, type: CategoryType, categories: List<Category>) {
-    if (name.isSameNameAs(NAME_OF_NO_CATEGORY)) {
+    if (name.isReserved()) {
         throw DomainException.ValidationError("The name stands for no category", ValidationCode.CategoryNameReserved)
     }
     if (categories.any { category: Category -> category.categoryType == type && category.isNamed(name) }) {
@@ -20,6 +23,8 @@ internal fun ensureNameIsUsable(name: String, type: CategoryType, categories: Li
 }
 
 internal fun Category.isNamed(other: String): Boolean = name.isSameNameAs(other)
+
+private fun String.isReserved(): Boolean = isSameNameAs(NAME_OF_NO_CATEGORY)
 
 private fun String.isSameNameAs(other: String): Boolean = foldedKeepingEnye() == other.foldedKeepingEnye()
 

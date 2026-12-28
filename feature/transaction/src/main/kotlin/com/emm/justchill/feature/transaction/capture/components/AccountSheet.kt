@@ -32,7 +32,7 @@ private const val ADD_FAILED: String = "No se agregó. Prueba otra vez"
 internal fun AccountSheet(
     state: AddTransactionUiState,
     onIntent: (AddTransactionIntent) -> Unit,
-    onAddNewAccount: () -> Unit,
+    onAddNewAccount: () -> Boolean,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val exit: SheetExit = rememberSheetExit()
@@ -94,6 +94,6 @@ private fun AccountOptions(accounts: List<Account>, selected: Account?, onPick: 
 @Composable
 private fun AccountSheetPreview() {
     EmmTheme {
-        AccountSheet(state = populatedCaptureState(), onIntent = {}, onAddNewAccount = {})
+        AccountSheet(state = populatedCaptureState(), onIntent = {}, onAddNewAccount = { true })
     }
 }

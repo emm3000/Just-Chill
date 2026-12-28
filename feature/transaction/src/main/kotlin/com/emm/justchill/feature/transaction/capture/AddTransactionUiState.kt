@@ -3,6 +3,7 @@ package com.emm.justchill.feature.transaction.capture
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryOrder
+import com.emm.justchill.core.domain.category.canNameNewCategory
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -63,11 +64,15 @@ data class AddTransactionUiState(
 
     fun categoriesMatching(query: String): List<SelectableCategory> = categories.matching(query)
 
-    fun newCategoryFor(query: String): NewCategoryRequest = NewCategoryRequest(
-        type = transactionType.categoryType,
-        name = if (categories.hasOneNamed(query)) "" else query.trim().replaceFirstChar(Char::uppercaseChar),
-        amountToSave = typed.money.takeIf { hasAmount },
-    )
+    fun newCategoryFor(query: String): NewCategoryRequest {
+        val canCreateIt: Boolean = canNameNewCategory(query, categories.map(SelectableCategory::name))
+
+        return NewCategoryRequest(
+            type = transactionType.categoryType,
+            name = if (canCreateIt) query.trim().replaceFirstChar(Char::uppercaseChar) else "",
+            amountToSave = typed.money.takeIf { hasAmount },
+        )
+    }
 
     val hasAmount: Boolean get() = typed.money != Money.Zero
 

@@ -131,7 +131,7 @@ class CategoryEntriesTest {
     @Test
     fun `an income created for the pad is written and returned as an income`() {
         backStack.add(PadRoute)
-        open(CategoryRoute(initialType = CategoryType.Income, forMovement = CategoryForMovement(centsToSave = null)))
+        open(CategoryRoute(initialType = CategoryType.Income, forMovement = MovementToSave(cents = null)))
         composeRule.onNodeWithText("ej. Sueldo").performTextInput("Alquiler")
 
         composeRule.onNodeWithText("Crear «Alquiler»").performClick()
@@ -144,7 +144,7 @@ class CategoryEntriesTest {
     @Test
     fun `a category created for the pad goes back to it in silence`() {
         backStack.add(PadRoute)
-        open(CategoryRoute(forMovement = CategoryForMovement(centsToSave = null)))
+        open(CategoryRoute(forMovement = MovementToSave(cents = null)))
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
 
         composeRule.onNodeWithText("Crear «Zapatos»").performClick()
@@ -158,7 +158,7 @@ class CategoryEntriesTest {
     @Test
     fun `a double tap on the button that also saves creates one category`() {
         backStack.add(PadRoute)
-        open(CategoryRoute(initialName = "Mascotas", forMovement = CategoryForMovement(centsToSave = 1_800L)))
+        open(CategoryRoute(initialName = "Mascotas", forMovement = MovementToSave(cents = 1_800L)))
 
         composeRule.onNodeWithText("Crear y guardar S/\u00A018.00").performTouchInput { doubleClick() }
         composeRule.waitForIdle()

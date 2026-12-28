@@ -20,8 +20,8 @@ import org.koin.core.parameter.parametersOf
 
 fun EntryProviderScope<NavKey>.transactionEntries(
     bindings: NavHostBindings,
-    onAddNewAccount: (AppNavigator) -> Unit,
-    onAddNewCategory: (AppNavigator, NewCategoryRequest) -> Unit,
+    onAddNewAccount: (AppNavigator) -> Boolean,
+    onAddNewCategory: (AppNavigator, NewCategoryRequest) -> Boolean,
 ) {
     entry<AddTransactionRoute> { key ->
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)

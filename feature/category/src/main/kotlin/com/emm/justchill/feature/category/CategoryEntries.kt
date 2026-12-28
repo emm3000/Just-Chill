@@ -96,7 +96,7 @@ private fun AddCategoryEntry(route: CategoryRoute, onCreate: (Category) -> Unit,
     AddCategoryScreen(
         state = state,
         onIntent = vm::onIntent,
-        amountToSave = route.forMovement?.centsToSave?.let(::Money),
+        amountToSave = route.forMovement?.cents?.let(::Money),
     )
 }
 

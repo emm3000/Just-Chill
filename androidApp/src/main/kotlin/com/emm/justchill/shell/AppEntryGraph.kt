@@ -9,8 +9,8 @@ import com.emm.justchill.feature.account.accountEntries
 import com.emm.justchill.feature.auth.AuthRoute
 import com.emm.justchill.feature.auth.authEntries
 import com.emm.justchill.feature.category.CategoriesListRoute
-import com.emm.justchill.feature.category.CategoryForMovement
 import com.emm.justchill.feature.category.CategoryRoute
+import com.emm.justchill.feature.category.MovementToSave
 import com.emm.justchill.feature.category.categoryEntries
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.loan.loanEntries
@@ -60,5 +60,5 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
 private fun NewCategoryRequest.toRoute(): CategoryRoute = CategoryRoute(
     initialType = type,
     initialName = name,
-    forMovement = CategoryForMovement(centsToSave = amountToSave?.cents),
+    forMovement = MovementToSave(cents = amountToSave?.cents),
 )
