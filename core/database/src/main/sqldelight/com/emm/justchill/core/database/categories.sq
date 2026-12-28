@@ -134,37 +134,3 @@ updateValues:
 UPDATE categories
 SET name = ?, icon = ?, color = ?, updatedAt = ?, syncState = 'Pending'
 WHERE categoryId = ? AND deletedAt IS NULL;
-
-claimAll:
-UPDATE categories SET userId = :userId, syncState = 'Pending' WHERE userId IS NULL;
-
-unclaimAll:
-UPDATE categories SET userId = NULL, syncState = 'Pending' WHERE userId = :userId;
-
-selectPending:
-SELECT * FROM categories WHERE syncState = 'Pending' AND userId IS NOT NULL;
-
-markSynced:
-UPDATE categories SET syncState = 'Synced' WHERE categoryId = ? AND updatedAt = ?;
-
-markPendingForResync:
-UPDATE categories SET syncState = 'Pending' WHERE categoryId = ?;
-
--- See accounts.sq:accountSyncRevision for why syncState is selected and why the name is per-table.
-categorySyncRevision:
-SELECT updatedAt, syncState FROM categories WHERE categoryId = ?;
-
-insertOrIgnoreFromRemote:
-INSERT OR IGNORE INTO categories(categoryId, name, icon, color, categoryType, isDefault, updatedAt, createdAt, userId, deletedAt, syncState)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Synced');
-
-updateFromRemote:
-UPDATE categories
-SET name = ?, icon = ?, color = ?, categoryType = ?, isDefault = ?, updatedAt = ?, createdAt = ?, userId = ?, deletedAt = ?, syncState = 'Synced'
-WHERE categoryId = ?;
-
-countPending:
-SELECT COUNT(*) FROM categories WHERE syncState = 'Pending' AND userId IS NOT NULL;
-
-countUnclaimed:
-SELECT COUNT(*) FROM categories WHERE userId IS NULL;

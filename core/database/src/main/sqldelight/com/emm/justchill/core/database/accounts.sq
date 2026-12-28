@@ -62,39 +62,3 @@ update:
 UPDATE accounts
 SET name = ?, type = ?, updatedAt = ?, syncState = 'Pending'
 WHERE accountId = ? AND deletedAt IS NULL;
-
-claimAll:
-UPDATE accounts SET userId = :userId, syncState = 'Pending' WHERE userId IS NULL;
-
-unclaimAll:
-UPDATE accounts SET userId = NULL, syncState = 'Pending' WHERE userId = :userId;
-
-selectPending:
-SELECT * FROM accounts WHERE syncState = 'Pending' AND userId IS NOT NULL;
-
-markSynced:
-UPDATE accounts SET syncState = 'Synced' WHERE accountId = ? AND updatedAt = ?;
-
-markPendingForResync:
-UPDATE accounts SET syncState = 'Pending' WHERE accountId = ?;
-
--- Conflict input for one row. syncState is what separates "the user changed this and the server
--- has not seen it yet" from "this is just the server's copy", and only the first is a conflict.
--- Named per table: four queries called findForSync would generate four colliding result classes.
-accountSyncRevision:
-SELECT updatedAt, syncState FROM accounts WHERE accountId = ?;
-
-insertOrIgnoreFromRemote:
-INSERT OR IGNORE INTO accounts(accountId, name, type, currency, updatedAt, createdAt, userId, deletedAt, syncState)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Synced');
-
-updateFromRemote:
-UPDATE accounts
-SET name = ?, type = ?, currency = ?, updatedAt = ?, createdAt = ?, userId = ?, deletedAt = ?, syncState = 'Synced'
-WHERE accountId = ?;
-
-countPending:
-SELECT COUNT(*) FROM accounts WHERE syncState = 'Pending' AND userId IS NOT NULL;
-
-countUnclaimed:
-SELECT COUNT(*) FROM accounts WHERE userId IS NULL;
