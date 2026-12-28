@@ -15,14 +15,14 @@ class RegisterPersonPaymentUseCase(
     private val zone: TimeZone,
 ) {
 
-    suspend operator fun invoke(insert: PersonPaymentInsert): List<LoanPayment> {
+    suspend operator fun invoke(paymentId: LoanPaymentId, insert: PersonPaymentInsert): List<LoanPayment> {
         val refusal: ValidationCode? = insert.payment.refusal
         if (refusal != null) throw DomainException.ValidationError("The payment cannot be saved: $refusal", refusal)
         ensureNotFutureDated(insert.paidAt, clock, zone)
 
-        val loanPayments: List<LoanPayment> = insert.payment.parts.map { part: PaymentPart ->
+        val loanPayments: List<LoanPayment> = insert.payment.parts.mapIndexed { index: Int, part: PaymentPart ->
             LoanPayment(
-                id = LoanPaymentId(uniqueIdProvider.id),
+                id = if (index == 0) paymentId else LoanPaymentId(uniqueIdProvider.id),
                 loanId = part.loan.id,
                 amount = part.amount,
                 method = insert.method,

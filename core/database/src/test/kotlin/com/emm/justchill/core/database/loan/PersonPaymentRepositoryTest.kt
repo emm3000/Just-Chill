@@ -248,7 +248,38 @@ class PersonPaymentRepositoryTest {
     fun `the same payment saved twice is written once`() = runTest {
         val shown: LoansWithPerson = shownLoans()
 
-        assertRefusedAfter { register(insertOf(shown, 1_000L)) }
+        assertRefusedAfter { register(nextId(), insertOf(shown, 1_000L)) }
+    }
+
+    @Test
+    fun `a payment repeated under its id is written once`() = runTest {
+        val first: LoanPayment = pay(1_000L).single()
+
+        assertAlreadyNoted(first.id)
+    }
+
+    @Test
+    fun `a payment repeated under its id leaves the edit made meanwhile`() = runTest {
+        val first: LoanPayment = pay(1_000L).single()
+        edit(first, Money(2_000L))
+
+        assertAlreadyNoted(first.id)
+    }
+
+    @Test
+    fun `a deleted payment does not come back when it is repeated`() = runTest {
+        val first: LoanPayment = pay(1_000L).single()
+        ledger.payments.delete(first.id)
+
+        assertAlreadyNoted(first.id)
+    }
+
+    @Test
+    fun `a payment repeated under its id writes nothing in the next loan either`() = runTest {
+        val first: LoanPayment = pay(10_000L).single()
+
+        assertAlreadyNoted(first.id)
+        assertEquals(mapOf("tickets" to 0L, "fares" to 10_000L), remainingByLoan())
     }
 
     @Test
@@ -256,7 +287,7 @@ class PersonPaymentRepositoryTest {
         val shown: LoansWithPerson = shownLoans()
         ledger.loans.delete(borrowedFromAna.id)
 
-        register(insertOf(shown, 1_000L))
+        register(nextId(), insertOf(shown, 1_000L))
 
         assertEquals(mapOf("tickets" to 9_000L, "fares" to 10_000L), remainingByLoan())
     }
@@ -295,20 +326,33 @@ class PersonPaymentRepositoryTest {
         val before: Map<String, List<String>> = ledger.rows()
 
         val refusal: DomainException.ValidationError =
-            assertFailsWith<DomainException.ValidationError> { register(insertOf(shown, 1_000L)) }
+            assertFailsWith<DomainException.ValidationError> { register(nextId(), insertOf(shown, 1_000L)) }
 
         assertEquals(ValidationCode.LoansChangedMeanwhile, refusal.code)
         assertEquals(before, ledger.rows())
     }
 
+    private suspend fun assertAlreadyNoted(paymentId: LoanPaymentId) {
+        val before: Map<String, List<String>> = ledger.rows()
+
+        val refusal: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
+            register(paymentId, insertOf(shownLoans(), 1_000L))
+        }
+
+        assertEquals(ValidationCode.PaymentAlreadyNoted, refusal.code)
+        assertEquals(before, ledger.rows())
+    }
+
     private suspend fun pay(cents: Long, direction: LoanDirection = LoanDirection.Lent): List<LoanPayment> =
-        register(insertOf(shownLoans(direction), cents))
+        register(nextId(), insertOf(shownLoans(direction), cents))
 
     private suspend fun edit(payment: LoanPayment, amount: Money) {
         val update: UpdateLoanPaymentUseCase =
             UpdateLoanPaymentUseCase(ledger.loans, ledger.payments, clock, TimeZone.UTC)
         update(LoanPaymentUpdate(payment.id, amount, payment.method, payment.paidAt, payment.note))
     }
+
+    private fun nextId(): LoanPaymentId = LoanPaymentId(numberedIds.id)
 
     private fun insertOf(shown: LoansWithPerson, cents: Long): PersonPaymentInsert =
         PersonPaymentInsert(PersonPayment(shown, Money(cents)), PaymentMethod.Cash, paidAt, "Yape de Ana")
