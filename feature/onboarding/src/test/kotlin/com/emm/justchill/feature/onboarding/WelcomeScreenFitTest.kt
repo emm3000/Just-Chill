@@ -54,6 +54,7 @@ class WelcomeScreenFitTest {
     private val smallPhoneWithLargeLetters = Shown(height = 640.dp, fontScale = 1.3f)
     private val smallPhone = Shown(height = 640.dp, fontScale = 1f)
     private val smallPhoneBetweenItsBars = Shown(height = 568.dp, fontScale = 1.3f)
+    private val shortWindowWithLargeLetters = Shown(height = 540.dp, fontScale = 1.3f)
 
     private var shown: Shown by mutableStateOf(smallPhoneWithLargeLetters)
     private lateinit var colors: EmmColors
@@ -103,7 +104,7 @@ class WelcomeScreenFitTest {
         render()
         assertNotEquals(0, markPixelsAtTheEdge(smallPhone))
 
-        assertEquals(0, markPixelsAtTheEdge(smallPhoneBetweenItsBars))
+        assertEquals(0, markPixelsAtTheEdge(shortWindowWithLargeLetters))
     }
 
     private fun markPixelsAtTheEdge(next: Shown): Int {
