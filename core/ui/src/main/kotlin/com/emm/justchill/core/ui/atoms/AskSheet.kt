@@ -1,5 +1,6 @@
 package com.emm.justchill.core.ui.atoms
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,7 +24,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 @Composable
 fun AskSheet(
     title: String,
-    text: String,
     confirmLabel: String,
     onConfirm: () -> Unit,
     dismissLabel: String,
@@ -33,12 +33,14 @@ fun AskSheet(
     isInFlight: Boolean = false,
     failure: String? = null,
     failureCount: Int = 0,
+    text: String? = null,
+    content: (@Composable () -> Unit)? = null,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val inTheColumn: Modifier = Modifier.padding(horizontal = spacing.s5)
 
     EmmSheet(onDismissRequest = onDismiss, modifier = modifier, isDismissible = !isInFlight) {
-        Question(title = title, text = text, modifier = inTheColumn.weight(1f, fill = false))
+        Question(title = title, text = text, content = content, modifier = Modifier.weight(1f, fill = false))
         FailureLine(
             message = failure,
             failureCount = failureCount,
@@ -61,23 +63,27 @@ fun AskSheet(
 }
 
 @Composable
-private fun Question(title: String, text: String, modifier: Modifier = Modifier) {
+private fun Question(title: String, text: String?, content: (@Composable () -> Unit)?, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
 
-    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
+    Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Text(
             text = title,
             style = type.headlineM.copy(lineBreak = LineBreak.Heading),
             color = colors.textPrimary,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.padding(horizontal = spacing.s5).semantics { heading() },
         )
-        Text(
-            text = text,
-            style = type.bodyL,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(top = LocalEmmSpacing.current.s2),
-        )
+        if (text != null) {
+            Text(
+                text = text,
+                style = type.bodyL,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s2),
+            )
+        }
+        if (content != null) Box(modifier = Modifier.padding(top = spacing.s4)) { content() }
     }
 }
 

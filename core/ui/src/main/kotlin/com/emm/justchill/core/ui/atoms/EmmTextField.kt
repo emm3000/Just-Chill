@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,7 +36,6 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
@@ -118,7 +118,7 @@ private fun FieldBox(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = FieldBoxHeight)
-            .border(width = FieldOutline, color = outline, shape = LocalEmmRadii.current.rFull)
+            .border(width = FieldOutline, color = outline, shape = RoundedCornerShape(FieldBoxHeight / 2))
             .padding(start = spacing.s5, end = if (trailing == null) spacing.s5 else spacing.s1),
     ) {
         Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f)) {

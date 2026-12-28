@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -28,7 +27,6 @@ import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
@@ -42,7 +40,6 @@ fun <T> TwoWayControl(
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val shapeOfOneOrTwoLines: Shape = RoundedCornerShape(spacing.s6)
 
     Layout(
         content = {
@@ -52,7 +49,7 @@ fun <T> TwoWayControl(
         },
         measurePolicy = PairMeasurePolicy(gap = spacing.s0, isAlwaysFilling = false),
         modifier = modifier
-            .background(color = LocalEmmColors.current.surface1, shape = shapeOfOneOrTwoLines)
+            .background(color = LocalEmmColors.current.surface1, shape = RoundedCornerShape(spacing.s6))
             .selectableGroup(),
     )
 }
@@ -70,8 +67,8 @@ private fun Half(label: String, isSelected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .heightIn(min = spacing.s12)
             .widthIn(min = spacing.s12)
-            .pillFocusRing(isFocused = isFocused, color = colors.accentInk)
-            .clip(LocalEmmRadii.current.rFull)
+            .pillFocusRing(isFocused = isFocused, color = colors.accentInk, corner = spacing.s6)
+            .clip(RoundedCornerShape(spacing.s6))
             .background(if (isSelected) colors.textPrimary else Color.Transparent)
             .selectable(
                 selected = isSelected,

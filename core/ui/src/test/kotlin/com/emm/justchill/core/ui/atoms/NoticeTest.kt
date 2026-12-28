@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.ControlOnGround
 import com.emm.justchill.core.ui.KeyboardMode
 import com.emm.justchill.core.ui.colorAt
+import com.emm.justchill.core.ui.cornersOfItsLines
 import com.emm.justchill.core.ui.hasPixelOf
 import com.emm.justchill.core.ui.isTextCut
 import com.emm.justchill.core.ui.isWordBroken
@@ -50,6 +51,7 @@ import kotlin.test.assertTrue
 private const val SAVED: String = "Guardaste S/ 18.00 en Comida"
 private const val SHORT: String = "Borraste el pago"
 private const val LONG: String = "Guardaste S/ 1,234,567.50 en Reparaciones del hogar"
+private const val WIDE: String = "Guardaste S/\u00A01,250.50 en Reparaciones del hogar"
 private const val UNDO: String = "Deshacer"
 private const val NOTICE: String = "notice"
 
@@ -146,6 +148,38 @@ class NoticeTest {
         action().assertIsFocused()
 
         assertEquals(colors.bg, notice().colorAt(inTheNotice, 1.dp))
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `a message of several lines stays inside the ground at font scale 1_3`() {
+        assertInsideTheGround()
+        assertTrue(text(WIDE).getUnclippedBoundsInRoot().right <= action().getUnclippedBoundsInRoot().left)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `a message of several lines stays inside the ground at the largest font`() {
+        assertInsideTheGround()
+        assertFalse(text(WIDE).isTextCut() || text(WIDE).isWordBroken())
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `the action goes under a message whose words do not fit beside it`() {
+        render(message = WIDE)
+
+        assertTrue(text(WIDE).getUnclippedBoundsInRoot().bottom <= action().getUnclippedBoundsInRoot().top)
+        assertFalse(text(UNDO).isTextCut())
+        assertEquals(1, text(UNDO).textLayout().lineCount)
+    }
+
+    private fun assertInsideTheGround() {
+        render(message = WIDE)
+
+        assertTrue(text(WIDE).textLayout().lineCount > 2)
+        assertEquals(setOf(colors.textPrimary), notice().cornersOfItsLines(text(WIDE)).toSet())
+        assertEquals(setOf(colors.textPrimary), notice().cornersOfItsLines(text(UNDO)).toSet())
     }
 
     private fun notice(): SemanticsNodeInteraction = composeRule.onNodeWithTag(NOTICE)

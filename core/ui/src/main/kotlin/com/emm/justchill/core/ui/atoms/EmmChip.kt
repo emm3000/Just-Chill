@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,7 +45,6 @@ import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
@@ -52,6 +54,8 @@ private val SmallestLabel: TextUnit = 12.sp
 
 private val ChipOutline: Dp = 2.dp
 
+private val TwoLinesInset: Dp = 2.dp
+
 @Composable
 fun EmmChip(
     label: String,
@@ -59,13 +63,13 @@ fun EmmChip(
     modifier: Modifier = Modifier,
     tone: ChipTone = ChipTone.Filled,
     isSelected: Boolean? = null,
-    opensList: Boolean = false,
+    hasListArrow: Boolean = false,
     spokenLabel: String? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val shape: Shape = LocalEmmRadii.current.rFull
+    val shape: Shape = RoundedCornerShape(spacing.s6)
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
     val isChosen: Boolean = isSelected == true
@@ -77,7 +81,7 @@ fun EmmChip(
         modifier = modifier
             .heightIn(min = spacing.s12)
             .widthIn(min = spacing.s12)
-            .pillFocusRing(isFocused = isFocused, color = colors.accentInk)
+            .pillFocusRing(isFocused = isFocused, color = colors.accentInk, corner = spacing.s6)
             .clip(shape)
             .background(colors.chipGround(tone, isChosen))
             .border(width = ChipOutline, color = colors.chipOutline(tone, isChosen), shape = shape)
@@ -93,10 +97,12 @@ fun EmmChip(
             }
             .padding(
                 start = if (leading == null) spacing.s4 else spacing.s3,
-                end = if (opensList) spacing.s3 else spacing.s4,
+                end = if (hasListArrow) spacing.s3 else spacing.s4,
+                top = TwoLinesInset,
+                bottom = TwoLinesInset,
             ),
     ) {
-        leading?.invoke()
+        if (leading != null) CompositionLocalProvider(LocalContentColor provides ink, content = leading)
         ChipLabel(
             text = label,
             ink = ink,
@@ -104,7 +110,7 @@ fun EmmChip(
                 .weight(1f, fill = false)
                 .semantics { if (spokenLabel != null) hideFromAccessibility() },
         )
-        if (opensList) {
+        if (hasListArrow) {
             Icon(
                 imageVector = Icons.Rounded.KeyboardArrowDown,
                 contentDescription = null,
@@ -159,7 +165,7 @@ private fun EmmChipPreview() {
             EmmChip(label = "Comida", onClick = {}, tone = ChipTone.Muted)
             EmmChip(label = "Dic", onClick = {}, isSelected = true)
             EmmChip(label = "Nov", onClick = {}, isSelected = false)
-            EmmChip(label = "Categoría", onClick = {}, opensList = true)
+            EmmChip(label = "Categoría", onClick = {}, hasListArrow = true)
             EmmChip(
                 label = "Más",
                 onClick = {},
