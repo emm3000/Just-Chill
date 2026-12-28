@@ -154,7 +154,7 @@ private fun AddLoanUiState.typing(key: KeypadKey): AddLoanUiState {
     val isAnswered: Boolean = when (attempt) {
         AddLoanAttempt.AmountMissing -> next.money != Money.Zero
         AddLoanAttempt.AlreadyNoted -> next.money != typed.money
-        else -> false
+        AddLoanAttempt.None, AddLoanAttempt.Running, AddLoanAttempt.Failed, is AddLoanAttempt.Done -> false
     }
     return copy(
         typed = next,
@@ -187,7 +187,7 @@ private fun AddLoanUiState.opening(sheet: AddLoanSheet): AddLoanUiState =
 
 private fun AddLoanUiState.withoutRefusal(): AddLoanUiState = when (attempt) {
     AddLoanAttempt.Failed, AddLoanAttempt.AlreadyNoted -> copy(attempt = AddLoanAttempt.None)
-    else -> this
+    AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> this
 }
 
 private fun AddLoanUiState.toInsert(personName: String, lentAt: LocalDateTime): LoanInsert = LoanInsert(
