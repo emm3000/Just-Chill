@@ -22,6 +22,7 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -257,11 +258,13 @@ class DeleteUseCasesE2ETest {
         val accountId = insertAccount("A5")
         val categoryId = insertCategory("C5")
         insertTransaction("TX5", accountId, categoryId)
+        insertAccount("A5-kept")
 
-        assertFailsWith<DomainException.ValidationError> {
+        val refusal: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
             deleteAccount(accountId)
         }
 
+        assertEquals(ValidationCode.AccountHasTransactions, refusal.code)
         assertNull(rawAccountDeletedAt("A5"), "account must not be tombstoned when blocked")
     }
 

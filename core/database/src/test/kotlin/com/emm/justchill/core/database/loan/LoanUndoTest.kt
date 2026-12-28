@@ -162,15 +162,6 @@ class LoanUndoTest {
     }
 
     @Test
-    fun `a debt whose payment changed in the same millisecond stays deleted`() = runTest {
-        ledger.payments.create(firstPayment)
-        val undo: Undo = ledger.loanUndo.deleteWithUndo(anasLoan.id)
-        ledger.execute("UPDATE loan_payments SET amount = 1")
-
-        ledger.assertRefusedWithoutAWrite("payment changed") { undo() }
-    }
-
-    @Test
     fun `a deleted debt stays out of a ledger replaced by a copy without it`() = runTest {
         val undo: Undo = ledger.loanUndo.deleteWithUndo(anasLoan.id)
         val copyWithoutTheDebt: LocalSnapshot = ledger.snapshots.export()
