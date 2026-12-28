@@ -22,7 +22,7 @@ import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 
-private val BoardUnit: Dp = 2.92.dp
+private val QuietDot: Dp = 55.5.dp
 
 private const val STROKE: Float = 13f
 
@@ -46,13 +46,20 @@ private const val TOP: Float = DOT_Y - DOT_RADIUS
 
 private const val HEIGHT: Float = LINE_Y + STROKE / 2 - TOP
 
-private const val DOT_END_SHARE_OF_WIDTH: Float = 0.85f
+private const val QUIET_END: Float = 0.85f
 
 @Composable
-fun BrandMark(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.fillMaxWidth().height(BoardUnit * HEIGHT).clipToBounds()) {
-        val unit: Float = BoardUnit.toPx()
-        val boardStart: Float = size.width * DOT_END_SHARE_OF_WIDTH / unit - (DOT_X + DOT_RADIUS)
+fun BrandMark(
+    color: Color,
+    modifier: Modifier = Modifier,
+    dotSize: Dp = QuietDot,
+    endShareOfWidth: Float = QUIET_END,
+) {
+    val boardUnit: Dp = dotSize / (DOT_RADIUS * 2)
+
+    Canvas(modifier = modifier.fillMaxWidth().height(boardUnit * HEIGHT).clipToBounds()) {
+        val unit: Float = boardUnit.toPx()
+        val boardStart: Float = size.width * endShareOfWidth / unit - (DOT_X + DOT_RADIUS)
 
         withTransform({
             scale(scaleX = unit, scaleY = unit, pivot = Offset.Zero)

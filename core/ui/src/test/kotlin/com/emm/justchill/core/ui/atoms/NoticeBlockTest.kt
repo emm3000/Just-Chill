@@ -181,7 +181,7 @@ class NoticeBlockTest {
             title = TITLE,
             text = LOSS,
             tone = tone,
-            action = LabeledAction(label = MAKE_A_COPY, onClick = { pressed++ }),
+            action = NoticeBlockAction(label = MAKE_A_COPY, isBusy = false, onClick = { pressed++ }),
             modifier = Modifier.testTag(BLOCK),
         )
     }

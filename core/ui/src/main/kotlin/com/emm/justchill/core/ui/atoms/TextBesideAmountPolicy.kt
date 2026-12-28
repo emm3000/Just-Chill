@@ -8,11 +8,13 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 
-internal data class TextBesideAmountPolicy(private val gap: Dp) : MeasurePolicy {
+internal data class TextBesideAmountPolicy(private val gap: Dp, private val canEndShrink: Boolean = false) :
+    MeasurePolicy {
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val text: Measurable = measurables.first()
-        val amount: Placeable? = measurables.getOrNull(1)?.measure(Constraints())
+        val endLimit: Constraints = if (canEndShrink) constraints.copy(minWidth = 0, minHeight = 0) else Constraints()
+        val amount: Placeable? = measurables.getOrNull(1)?.measure(endLimit)
         val amountRoom: Int = if (amount == null) 0 else amount.width + gap.roundToPx()
         val besideAmount: Int = constraints.maxWidth - amountRoom
         val isBeside: Boolean = text.minIntrinsicWidth(Constraints.Infinity) <= besideAmount

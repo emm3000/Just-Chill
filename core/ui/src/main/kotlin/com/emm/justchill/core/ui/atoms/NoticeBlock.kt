@@ -33,8 +33,7 @@ fun NoticeBlock(
     text: String,
     tone: NoticeBlockTone,
     modifier: Modifier = Modifier,
-    action: LabeledAction? = null,
-    isActionBusy: Boolean = false,
+    action: NoticeBlockAction? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -65,7 +64,12 @@ fun NoticeBlock(
                 color = colors.textSecondary,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            if (action != null) InlineAction(action = action, isBusy = isActionBusy)
+            if (action != null) {
+                InlineAction(
+                    action = LabeledAction(label = action.label, onClick = action.onClick),
+                    isBusy = action.isBusy,
+                )
+            }
         }
     }
 }
@@ -97,7 +101,7 @@ private fun NoticeBlockPreview() {
                 title = "Tu copia tiene 12 días",
                 text = "Si pierdes el teléfono, pierdes lo que anotaste desde el 15 de diciembre.",
                 tone = NoticeBlockTone.Warning,
-                action = LabeledAction(label = "Hacer una copia", onClick = {}),
+                action = NoticeBlockAction(label = "Hacer una copia", isBusy = false, onClick = {}),
             )
             NoticeBlock(
                 title = "No se pudo subir",

@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -72,6 +74,7 @@ private const val LONG_NAME: String = "Cuota inicial del departamento de mis pad
 private const val LONG_WORD: String = "Supermercado"
 private const val LARGEST: String = "S/\u00A09,999,999.99"
 private const val SHARE: String = "32\u00A0%"
+private const val PART: String = "S/\u00A015.00"
 private const val OPENS: String = "Ver el movimiento"
 
 @RunWith(RobolectricTestRunner::class)
@@ -311,10 +314,54 @@ class ListRowTest {
         render(title = "Ana Torres", end = splitControls())
 
         assertEquals(3, row().talkBackNodes().size)
-        composeRule.onNodeWithText("S/\u00A015.00").performClick()
+        composeRule.onNodeWithText(PART).performClick()
         composeRule.onNodeWithContentDescription("Quitar a Ana").performClick()
 
         assertEquals(2, opened)
+    }
+
+    @Test
+    fun `a chip at the end is whole at font scale 1`() {
+        assertChipIsWhole()
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `a chip at the end is whole at font scale 1_3`() {
+        assertChipIsWhole()
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `a chip at the end is whole at font scale 2`() {
+        assertChipIsWhole()
+    }
+
+    @Test
+    fun `a row with an action of its own keeps its controls apart`() {
+        val pressed: MutableList<String> = mutableListOf()
+        render(
+            title = "Ana Torres",
+            end = RowEnd.Controls(edgeGiveback = 0.dp) { EmmChip(label = PART, onClick = { pressed += "chip" }) },
+            action = LabeledAction(label = OPENS, onClick = { pressed += "row" }),
+        )
+
+        assertEquals(2, row().talkBackNodes().size)
+        composeRule.onNodeWithText(PART).performClick()
+        row().performTouchInput { click(Offset(40.dp.toPx(), centerY)) }
+
+        assertEquals(listOf("chip", "row"), pressed)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `a detail goes under a title when a word does not fit beside it`() {
+        render(title = "Estacionamiento", titleDetail = SHARE)
+
+        assertFalse(text("Estacionamiento").isTextCut() || text("Estacionamiento").isWordBroken())
+        assertFalse(text(SHARE).isTextCut())
+        assertTrue(boundsOf("Estacionamiento").bottom <= boundsOf(SHARE).top)
+        assertEquals(boundsOf("Estacionamiento").left, boundsOf(SHARE).left)
     }
 
     @Test
@@ -374,8 +421,17 @@ class ListRowTest {
         assertTrue(boundsOf(amount).left >= 20.dp)
     }
 
+    private fun assertChipIsWhole() {
+        render(title = "Ana Torres", end = splitControls())
+
+        assertFalse(text(PART).isTextCut() || text(PART).isWordBroken())
+        assertEquals(1, text(PART).textLayout().lineCount)
+        assertEquals(15.sp, text(PART).textLayout().layoutInput.style.fontSize)
+        assertTrue(boundsOf(PART).left >= 76.dp)
+    }
+
     private fun splitControls(): RowEnd = RowEnd.Controls(edgeGiveback = 12.dp) {
-        EmmChip(label = "S/\u00A015.00", onClick = { opened++ })
+        EmmChip(label = PART, onClick = { opened++ })
         HeaderButton(icon = Icons.Rounded.Close, contentDescription = "Quitar a Ana", onClick = { opened++ })
     }
 

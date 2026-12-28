@@ -18,12 +18,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.edgeGiveback
 
 @Composable
-fun ControlHeader(
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    exit: HeaderExit = HeaderExit.Back,
-    control: @Composable () -> Unit,
-) {
+fun ControlHeader(exit: HeaderExit, modifier: Modifier = Modifier, control: @Composable () -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val start: Dp = spacing.s5 - spacing.edgeGiveback(spacing.s6)
 
@@ -31,7 +26,7 @@ fun ControlHeader(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().padding(start = start, top = spacing.s2, end = spacing.s5),
     ) {
-        ExitButton(exit = exit, onClick = onBack)
+        ExitButton(exit)
         Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.weight(1f)) { control() }
     }
 }
@@ -41,7 +36,7 @@ fun ControlHeader(
 private fun ControlHeaderPreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
-            ControlHeader(onBack = {}, exit = HeaderExit.Close) {
+            ControlHeader(exit = HeaderExit.Close {}) {
                 TwoWayControl(first = "Gasto", second = "Ingreso", selected = "Gasto", onSelect = {}, label = { it })
             }
         }

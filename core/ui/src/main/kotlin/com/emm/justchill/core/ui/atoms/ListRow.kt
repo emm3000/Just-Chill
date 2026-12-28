@@ -70,7 +70,9 @@ fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(spacing.s3),
         modifier = modifier
             .fillMaxWidth()
-            .then(if (action == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.pressed(action, end))
+            .then(
+                if (action == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.pressable(action, end),
+            )
             .heightIn(min = RowHeight)
             .padding(start = spacing.s5, top = spacing.s2, end = spacing.s5 - edgeGiveback, bottom = spacing.s2),
     ) {
@@ -90,7 +92,7 @@ fun ListRow(
                         Row(verticalAlignment = Alignment.CenterVertically, content = end.content)
                     }
                 },
-                measurePolicy = TextBesideAmountPolicy(gap = spacing.s3),
+                measurePolicy = TextBesideAmountPolicy(gap = spacing.s3, canEndShrink = end is RowEnd.Controls),
             )
             under?.invoke()
         }
@@ -100,7 +102,7 @@ fun ListRow(
 }
 
 @Composable
-private fun Modifier.pressed(action: LabeledAction, end: RowEnd): Modifier {
+private fun Modifier.pressable(action: LabeledAction, end: RowEnd): Modifier {
     val colors: EmmColors = LocalEmmColors.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isPressed: Boolean by interactionSource.collectIsPressedAsState()

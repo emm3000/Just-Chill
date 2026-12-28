@@ -61,7 +61,18 @@ class BrandMarkTest {
         render(width = 640.dp)
 
         assertEquals(colors.surface2, mark().colorAt(0.dp, 130.dp))
-        mark().assertHeightIsEqualTo(148.92.dp)
+        mark().assertHeightIsEqualTo(148.97.dp)
+    }
+
+    @Test
+    fun `a larger mark ends where its page says`() {
+        render(width = 360.dp, dotSize = 80.dp, endShareOfWidth = 0.94f)
+
+        assertEquals(colors.surface2, mark().colorAt(336.dp, 40.dp))
+        assertEquals(colors.surface2, mark().colorAt(261.dp, 40.dp))
+        assertEquals(colors.bg, mark().colorAt(341.dp, 40.dp))
+        assertEquals(colors.bg, mark().colorAt(256.dp, 40.dp))
+        assertEquals(colors.surface2, mark().colorAt(0.dp, 187.dp))
     }
 
     @Test
@@ -73,12 +84,12 @@ class BrandMarkTest {
 
     private fun mark(): SemanticsNodeInteraction = composeRule.onNodeWithTag(MARK)
 
-    private fun render(width: Dp) {
+    private fun render(width: Dp, dotSize: Dp = 55.5.dp, endShareOfWidth: Float = 0.85f) {
         composeRule.setContent {
             EmmTheme {
                 colors = LocalEmmColors.current
                 Box(modifier = Modifier.width(width).background(colors.bg).testTag(MARK)) {
-                    BrandMark(color = colors.surface2)
+                    BrandMark(color = colors.surface2, dotSize = dotSize, endShareOfWidth = endShareOfWidth)
                 }
             }
         }

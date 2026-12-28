@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,7 @@ import com.emm.justchill.core.presentation.category.selectableColorIds
 import com.emm.justchill.core.ui.ControlOnGround
 import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.colorAt
+import com.emm.justchill.core.ui.colorsDownTheMiddle
 import com.emm.justchill.core.ui.hasPixelOf
 import com.emm.justchill.core.ui.talkBackNodes
 import com.emm.justchill.core.ui.theme.EmmColors
@@ -37,6 +39,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val TILE: String = "tile"
+private const val PIXELS_PER_DP: Float = 3f
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -75,6 +78,18 @@ class TilesTest {
         listOf("category", "plate", "person").forEach { tag: String ->
             composeRule.onNodeWithTag(tag).assertHeightIsEqualTo(44.dp).assertWidthIsEqualTo(44.dp)
         }
+    }
+
+    @Test
+    fun `a larger plate has a larger icon`() {
+        render {
+            IconPlate(icon = Icons.Rounded.Stop, modifier = Modifier.testTag("plate"))
+            IconPlate(icon = Icons.Rounded.Stop, size = 64.dp, modifier = Modifier.testTag("large"))
+        }
+
+        composeRule.onNodeWithTag("large").assertHeightIsEqualTo(64.dp).assertWidthIsEqualTo(64.dp)
+        assertEquals(12f, iconHeightOf("plate"), absoluteTolerance = 1f)
+        assertEquals(17.5f, iconHeightOf("large"), absoluteTolerance = 1f)
     }
 
     @Test
@@ -118,6 +133,9 @@ class TilesTest {
             }
         }
     }
+
+    private fun iconHeightOf(tag: String): Float =
+        composeRule.onNodeWithTag(tag).colorsDownTheMiddle().count { it == colors.textPrimary } / PIXELS_PER_DP
 
     private fun tile(): SemanticsNodeInteraction = composeRule.onNodeWithTag(TILE)
 
