@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.addpayment
 
+import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPayment
@@ -17,6 +18,7 @@ import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
 import com.emm.justchill.feature.loan.AddPaymentRoute
+import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackPayment
 import com.emm.justchill.feature.loan.personloans.birthdayLunch
 import com.emm.justchill.feature.loan.personloans.concertTickets
@@ -30,6 +32,7 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -423,7 +426,10 @@ class AddPaymentViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
-        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.AlreadyNoted, reopened.state.value.attempt)
+        assertEquals<AddPaymentAttempt>(
+            AddPaymentAttempt.AlreadyNoted(canNoteAnother = true),
+            reopened.state.value.attempt,
+        )
     }
 
     @Test
@@ -436,6 +442,53 @@ class AddPaymentViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(CONCERT to 5_000L, CONCERT to 5_000L), savedAmounts)
+    }
+
+    @Test
+    fun `a second tap before the words can be read notes nothing`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+        reopened.save()
+        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+
+        reopened.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
+    }
+
+    @Test
+    fun `a payment that settled everything while the pad died says it was noted`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad, keys = "245")
+
+        assertEquals<AddPaymentAttempt>(
+            AddPaymentAttempt.AlreadyNoted(canNoteAnother = true),
+            reopened.state.value.attempt,
+        )
+    }
+
+    @Test
+    fun `a payment that was never written says nothing when the pad comes back`() = padTest { pad ->
+        ledger.held.gate = CompletableDeferred()
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
+        advanceUntilIdle()
+
+        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.None, reopened.state.value.attempt)
+    }
+
+    @Test
+    fun `a pad that died after saving never says that its payment does not fit`() = padTest { pad ->
+        pad.press("245")
+        pad.save()
+        advanceUntilIdle()
+
+        val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
+        advanceUntilIdle()
+
+        assertEquals<PaymentOutlook>(PaymentOutlook.Unknown, reopened.state.value.outlook)
     }
 
     @Test
@@ -550,14 +603,19 @@ class AddPaymentViewModelTest {
         advanceUntilIdle()
     }
 
-    private fun TestScope.reopenedAfterDyingInTheWrite(pad: AddPaymentViewModel): AddPaymentViewModel {
+    private fun TestScope.reopenedAfterDyingInTheWrite(
+        pad: AddPaymentViewModel,
+        keys: String = "50",
+    ): AddPaymentViewModel {
         val gate: CompletableDeferred<Unit> = CompletableDeferred()
         ledger.held.gate = gate
-        pad.press("50")
+        pad.press(keys)
         pad.save()
         advanceUntilIdle()
-        val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
+        val leftByTheProcess: SavedStateHandle = ledger.stateLeftByTheProcess()
         gate.complete(Unit)
+        advanceUntilIdle()
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = leftByTheProcess)
         advanceUntilIdle()
         return reopened
     }

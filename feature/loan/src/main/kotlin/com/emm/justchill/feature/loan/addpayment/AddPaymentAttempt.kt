@@ -12,7 +12,7 @@ sealed interface AddPaymentAttempt {
 
     data object LoansChanged : AddPaymentAttempt
 
-    data object AlreadyNoted : AddPaymentAttempt
+    data class AlreadyNoted(val canNoteAnother: Boolean) : AddPaymentAttempt
 
     data class Done(val payment: SavedPayment, val shownLoans: LoansWithPerson?) : AddPaymentAttempt
 }

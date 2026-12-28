@@ -150,7 +150,7 @@ class AddPaymentScreenFitTest(private val theme: String, private val isDark: Boo
         largest.copy(date = today.plus(1, DateTimeUnit.DAY)),
         largest.copy(attempt = AddPaymentAttempt.Failed),
         largest.copy(attempt = AddPaymentAttempt.LoansChanged),
-        largest.copy(attempt = AddPaymentAttempt.AlreadyNoted),
+        largest.copy(attempt = AddPaymentAttempt.AlreadyNoted(canNoteAnother = true)),
         largest.running(),
         addPaymentOver(largestDebt.paidOneCent(), typed = "9999999.99"),
         addPaymentOver(concertTickets, birthdayLunch),

@@ -52,6 +52,7 @@ internal class AddPaymentLedger {
             registerPayment = RegisterPersonPaymentUseCase(held, ids, clock, lima),
             uniqueIdProvider = ids,
             personPaymentRepository = held,
+            loanPaymentRepository = PaymentsSavedByThePad(payments),
             todayFlow = FakeTodayFlow(days),
             clock = clock,
             zone = lima,
@@ -60,8 +61,11 @@ internal class AddPaymentLedger {
 
     fun openPadAfterProcessDeath(route: AddPaymentRoute = anaPays): AddPaymentViewModel = openPad(
         route = route,
-        savedState = SavedStateHandle(savedState.keys().associateWith { key: String -> savedState.get<Any?>(key) }),
+        savedState = stateLeftByTheProcess(),
     )
+
+    fun stateLeftByTheProcess(): SavedStateHandle =
+        SavedStateHandle(savedState.keys().associateWith { key: String -> savedState.get<Any?>(key) })
 }
 
 internal val anaPays: AddPaymentRoute = AddPaymentRoute("ana torres", "Ana Torres", LoanDirection.Lent)

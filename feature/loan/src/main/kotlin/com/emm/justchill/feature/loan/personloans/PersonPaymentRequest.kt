@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.loan.personloans
 
-import androidx.compose.runtime.getValue
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.totalDue

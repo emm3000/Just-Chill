@@ -234,7 +234,7 @@ class AddLoanScreenTest {
         window.state = window.state.copy(
             openSheet = AddLoanSheet.OtherPerson,
             otherPersonName = "Beto",
-            attempt = AddLoanAttempt.AlreadyNoted,
+            attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true),
             attemptCount = 1,
         )
         window.show()
@@ -249,7 +249,7 @@ class AddLoanScreenTest {
 
     @Test
     fun `a debt that was already noted is read aloud`() {
-        window.state = window.state.copy(attempt = AddLoanAttempt.AlreadyNoted, attemptCount = 1)
+        window.state = window.state.copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true), attemptCount = 1)
         window.show()
 
         composeRule.onNode(hasContentDescription("Ya la habías anotado. Toca para anotar otra") and isLiveRegion)

@@ -181,7 +181,7 @@ class AddPaymentScreenTest {
         val told: Map<AddPaymentAttempt, String> = mapOf(
             AddPaymentAttempt.Failed to "No se guardó. Prueba otra vez",
             AddPaymentAttempt.LoansChanged to "Las deudas cambiaron. Mira a dónde va",
-            AddPaymentAttempt.AlreadyNoted to "Ya lo habías anotado. ¿Es otro pago?",
+            AddPaymentAttempt.AlreadyNoted(canNoteAnother = true) to "Ya lo habías anotado. ¿Es otro pago?",
         )
         window.show()
 

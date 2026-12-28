@@ -34,6 +34,8 @@ data class AddLoanUiState(
 
     val isSaving: Boolean get() = attempt is AddLoanAttempt.Running || attempt is AddLoanAttempt.Done
 
+    val isAskedForAnotherTooSoon: Boolean get() = attempt == AddLoanAttempt.AlreadyNoted(canNoteAnother = false)
+
     val people: List<String>
         get() {
             val balances: List<DirectedPersonBalance> = (knownPeople as? KnownPeople.Loaded)?.balances.orEmpty()

@@ -10,7 +10,7 @@ sealed interface AddLoanAttempt {
 
     data object Failed : AddLoanAttempt
 
-    data object AlreadyNoted : AddLoanAttempt
+    data class AlreadyNoted(val canNoteAnother: Boolean) : AddLoanAttempt
 
     data class Done(val loan: SavedLoan) : AddLoanAttempt
 }

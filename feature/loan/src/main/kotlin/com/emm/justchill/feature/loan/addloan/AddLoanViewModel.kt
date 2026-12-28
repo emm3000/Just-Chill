@@ -17,9 +17,11 @@ import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.amount.toTypedAmount
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
+import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackLoan
 import com.emm.justchill.feature.loan.addloan.AddLoanIntent.IgnoredWhileSaving
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -99,6 +101,7 @@ class AddLoanViewModel(
     }
 
     private fun save(personName: String) {
+        if (currentState.isAskedForAnotherTooSoon) return
         if (!currentState.hasAmount) return updateState { missingItsAmount() }
         val loanId: LoanId = currentState.loanId ?: LoanId(uniqueIdProvider.id)
         updateState { copy(loanId = loanId, attempt = AddLoanAttempt.Running, attemptCount = attemptCount + 1) }
@@ -114,6 +117,7 @@ class AddLoanViewModel(
         launchSafe(
             onError = { error: DomainException ->
                 updateState { refusedWith(error) }
+                if (currentState.isAskedForAnotherTooSoon) offerAnotherOnceTold()
                 null
             },
         ) {
@@ -126,6 +130,15 @@ class AddLoanViewModel(
             )
             updateState { copy(attempt = AddLoanAttempt.Done(saved)) }
             sendEffect(AddLoanEffect.LoanSaved(saved))
+        }
+    }
+
+    private fun offerAnotherOnceTold() {
+        launchSafe(onError = { null }) {
+            delay(TIME_TO_READ_ALREADY_NOTED_MS)
+            updateState {
+                if (attempt is AddLoanAttempt.AlreadyNoted) copy(attempt = attempt.copy(canNoteAnother = true)) else this
+            }
         }
     }
 
@@ -152,7 +165,7 @@ private fun AddLoanUiState.typing(key: KeypadKey): AddLoanUiState {
     val next: TypedAmount = typed.after(key)
     val isAnswered: Boolean = when (attempt) {
         AddLoanAttempt.AmountMissing -> next.money != Money.Zero
-        AddLoanAttempt.AlreadyNoted -> next.money != typed.money
+        is AddLoanAttempt.AlreadyNoted -> next.money != typed.money
         AddLoanAttempt.None, AddLoanAttempt.Running, AddLoanAttempt.Failed, is AddLoanAttempt.Done -> false
     }
     return copy(
@@ -166,7 +179,7 @@ private fun AddLoanUiState.refusedWith(error: DomainException): AddLoanUiState {
     val isAlreadyNoted: Boolean =
         error is DomainException.ValidationError && error.code == ValidationCode.LoanAlreadyNoted
     return if (isAlreadyNoted) {
-        copy(attempt = AddLoanAttempt.AlreadyNoted, loanId = null)
+        copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = false), loanId = null)
     } else {
         copy(attempt = AddLoanAttempt.Failed)
     }
@@ -185,7 +198,7 @@ private fun AddLoanUiState.opening(sheet: AddLoanSheet): AddLoanUiState =
     }
 
 private fun AddLoanUiState.withoutRefusal(): AddLoanUiState = when (attempt) {
-    AddLoanAttempt.Failed, AddLoanAttempt.AlreadyNoted -> copy(attempt = AddLoanAttempt.None)
+    AddLoanAttempt.Failed, is AddLoanAttempt.AlreadyNoted -> copy(attempt = AddLoanAttempt.None)
     AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> this
 }
 

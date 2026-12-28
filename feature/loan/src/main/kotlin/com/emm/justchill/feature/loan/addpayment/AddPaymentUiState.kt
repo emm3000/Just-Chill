@@ -12,6 +12,8 @@ import com.emm.justchill.core.presentation.mvi.UiState
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
+private val unreadAlreadyNoted: AddPaymentAttempt = AddPaymentAttempt.AlreadyNoted(canNoteAnother = false)
+
 data class AddPaymentUiState(
     val today: LocalDate,
     val personName: String,
@@ -37,7 +39,7 @@ data class AddPaymentUiState(
             is AddPaymentAttempt.Running, is AddPaymentAttempt.Done -> true
 
             AddPaymentAttempt.None, AddPaymentAttempt.Failed, AddPaymentAttempt.LoansChanged,
-            AddPaymentAttempt.AlreadyNoted,
+            is AddPaymentAttempt.AlreadyNoted,
             -> false
         }
 
@@ -47,10 +49,10 @@ data class AddPaymentUiState(
         get() = when (attempt) {
             is AddPaymentAttempt.Running -> attempt.shownLoans
 
-            is AddPaymentAttempt.Done -> attempt.shownLoans ?: readLoans
+            is AddPaymentAttempt.Done -> attempt.shownLoans
 
             AddPaymentAttempt.None, AddPaymentAttempt.Failed, AddPaymentAttempt.LoansChanged,
-            AddPaymentAttempt.AlreadyNoted,
+            is AddPaymentAttempt.AlreadyNoted,
             -> readLoans
         }
 
@@ -62,5 +64,6 @@ data class AddPaymentUiState(
 
     val outlook: PaymentOutlook get() = payment.outlook()
 
-    val savablePayment: PersonPayment? get() = payment?.takeIf { !isSaving && it.refusal == null }
+    val savablePayment: PersonPayment?
+        get() = payment?.takeIf { !isSaving && attempt != unreadAlreadyNoted && it.refusal == null }
 }

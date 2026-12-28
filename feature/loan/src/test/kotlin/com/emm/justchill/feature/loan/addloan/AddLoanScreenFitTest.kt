@@ -118,7 +118,7 @@ class AddLoanScreenFitTest(private val theme: String, private val isDark: Boolea
         fullPad,
         fullPad.copy(takenBack = TakenBackPersonAndHour(personName = "Ana Torres", time = LocalTime(12, 0))),
         fullPad.copy(attempt = AddLoanAttempt.Failed),
-        fullPad.copy(attempt = AddLoanAttempt.AlreadyNoted),
+        fullPad.copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true)),
         fullPad.copy(attempt = AddLoanAttempt.Running),
         addLoanWith("Ana Torres", typed = "").copy(attempt = AddLoanAttempt.AmountMissing),
         addLoanWith(typed = ""),
@@ -135,7 +135,7 @@ class AddLoanScreenFitTest(private val theme: String, private val isDark: Boolea
         fullPad.copy(
             openSheet = AddLoanSheet.OtherPerson,
             otherPersonName = "Beto",
-            attempt = AddLoanAttempt.AlreadyNoted,
+            attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true),
         ),
         fullPad.copy(openSheet = AddLoanSheet.Interest),
         fullPad.copy(openSheet = AddLoanSheet.Interest, interest = TypedInterest("100").edited("1000")),
