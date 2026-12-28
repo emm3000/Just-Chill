@@ -41,12 +41,12 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.emm.justchill.core.presentation.format.NumberFormatEs
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
-import com.emm.justchill.core.ui.theme.AMOUNT_TRACKING
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.GabaritoFontFamily
+import com.emm.justchill.core.ui.theme.HERO_TRACKING
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -96,7 +96,7 @@ fun AmountHero(
         fontWeight = FontWeight.W800,
         fontFeatureSettings = TABULAR_FIGURES,
         fontSize = size,
-        letterSpacing = AMOUNT_TRACKING,
+        letterSpacing = HERO_TRACKING,
     )
 
     val numberText: AnnotatedString = buildAnnotatedString {
