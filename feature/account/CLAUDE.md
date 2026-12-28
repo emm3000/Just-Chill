@@ -14,7 +14,8 @@ Accounts: the month list, create, edit, delete, and the Loan balance row that si
 
 - No screen shows an account balance. Accounts have no opening balance, so `AccountMonthUi.net` is a month-scoped net and the row says so.
 - An account carries no colour: its row shows the type icon in grey (`.claude/rules/ui-components.md`, icons are never tinted). `AccountPalette.kt` here holds the type icon and label maps and nothing else.
-- `isLoaded` is false until the accounts and the month's movements are read, and `LoansTotalUi.isLoaded` until the loans are. Until then the page claims nothing: no figure, no empty state. After a failed read of the month (`hasReadFailed`) each account names the month its figure is from.
+- `isLoaded` is false until the accounts and the month's movements are read, and `LoansTotalUi.isLoaded` until the loans are. Until then the page claims nothing: no figure, no empty state. After a failed read of the month (`hasReadFailed`) each account names the month its figure is from. A part that failed and was never loaded is `isUnreadable`: the page says so in `UnreadAccountsCallout`, or in the second line of the loans row when only the loans failed.
+- The ViewModel outlives a tab change, so the entry sends `ScreenVisibilityChanged`: a return reads again only the part whose `hasReadFailed` is up, and only if no read of it is running. A read that fails while the tab is hidden sends no `ShowReadError`, and one held under another screen is never shown later.
 - Delete refuses while the account still has live transactions (`AccountHasTransactions`); the confirm dialog warns about them.
 - `AccountsViewModel` takes six constructor parameters, the ceiling review holds it to: a new datum needs a join through the query or an existing flow, never a seventh parameter.
 - The month comes from the injected `TodayFlow`, never a hand-written `today()`.
