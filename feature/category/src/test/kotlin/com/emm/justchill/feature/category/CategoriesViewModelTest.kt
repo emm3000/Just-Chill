@@ -95,7 +95,7 @@ class CategoriesViewModelTest {
     }
 
     @Test
-    fun `nothing is loaded when either read fails`() = runTest {
+    fun `either read failing is announced and leaves the page unreadable`() = runTest {
         val viewModels: List<CategoriesViewModel> = listOf(
             categoriesViewModel(categories = failedRead()),
             categoriesViewModel(movements = failedRead()),

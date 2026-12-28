@@ -75,7 +75,7 @@ fun AccountsScreen(
             item {
                 LoansSection(
                     loans = state.loans,
-                    saysReadFailed = state.isLoaded && state.loans.isUnreadable,
+                    shouldSayReadFailed = state.isLoaded && state.loans.isUnreadable,
                     onClick = navigateToLoans,
                 )
             }

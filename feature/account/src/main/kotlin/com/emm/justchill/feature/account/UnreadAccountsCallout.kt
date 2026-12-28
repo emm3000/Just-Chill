@@ -25,9 +25,6 @@ internal fun UnreadAccountsCallout(unread: String) {
     )
 }
 
-internal fun unreadSentence(unread: String): String =
-    "No pudimos leer $unread: cambia de pestaña y vuelve para intentarlo de nuevo."
-
 @PreviewAtom
 @Composable
 private fun UnreadAccountsCalloutPreview() {

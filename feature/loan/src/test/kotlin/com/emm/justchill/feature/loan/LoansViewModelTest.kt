@@ -147,7 +147,7 @@ class LoansViewModelTest {
     }
 
     @Test
-    fun `nothing is loaded when the read fails`() = runTest {
+    fun `a failed read is announced and leaves the page unreadable`() = runTest {
         every { loanRepository.balancesByPerson() } returns failedRead()
         val viewModel: LoansViewModel = LoansViewModel(loanRepository)
         val effects: List<LoansEffect> = recordEffects(viewModel)
