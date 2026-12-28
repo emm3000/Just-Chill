@@ -1,0 +1,182 @@
+package com.emm.justchill.feature.loan.addloan
+
+import androidx.lifecycle.SavedStateHandle
+import com.emm.justchill.core.domain.loan.CreateLoanUseCase
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanInsert
+import com.emm.justchill.core.domain.loan.PersonBalanceRepository
+import com.emm.justchill.core.domain.loan.personKey
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.domain.time.TodayFlow
+import com.emm.justchill.core.presentation.amount.KeypadKey
+import com.emm.justchill.core.presentation.amount.TypedAmount
+import com.emm.justchill.core.presentation.amount.toTypedAmount
+import com.emm.justchill.core.presentation.mvi.MviViewModel
+import com.emm.justchill.core.presentation.mvi.RestartableRead
+import com.emm.justchill.feature.loan.TakenBackLoan
+import com.emm.justchill.feature.loan.addloan.AddLoanIntent.IgnoredWhileSaving
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.onEach
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+
+@Suppress("LongParameterList")
+class AddLoanViewModel(
+    takenBack: TakenBackLoan?,
+    private val createLoan: CreateLoanUseCase,
+    private val uniqueIdProvider: UniqueIdProvider,
+    private val personBalanceRepository: PersonBalanceRepository,
+    private val todayFlow: TodayFlow,
+    private val clock: Clock,
+    private val zone: TimeZone,
+    private val savedState: SavedStateHandle,
+) : MviViewModel<AddLoanUiState, AddLoanIntent, AddLoanEffect>(
+    AddLoanUiState(today = todayFlow.today()).bringingBack(takenBack).withDraftIn(savedState),
+) {
+
+    private val peopleRead: RestartableRead = RestartableRead(::readPeople)
+
+    init {
+        state.onEach(savedState::keepDraftOf).launchSafeIn(onError = { null })
+        todayFlow()
+            .onEach { today: LocalDate -> updateState { copy(today = today) } }
+            .launchSafeIn(onError = { null })
+    }
+
+    override fun onIntent(intent: AddLoanIntent) {
+        updateState { copy(today = todayFlow.today()) }
+        when (intent) {
+            is IgnoredWhileSaving -> if (!currentState.isSaving) onDraftIntent(intent)
+            AddLoanIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
+            AddLoanIntent.OnRetryClicked -> retryReading()
+            AddLoanIntent.OnResumed -> resendExit()
+        }
+    }
+
+    private fun onDraftIntent(intent: IgnoredWhileSaving) {
+        when (intent) {
+            is AddLoanIntent.OnKeyPressed -> updateState { typing(intent.key) }
+            is AddLoanIntent.OnDirectionChange -> updateState { copy(direction = intent.value) }
+            is AddLoanIntent.OnDateSelected -> updateState { copy(date = intent.value) }
+            is AddLoanIntent.OnNoteChange -> updateState { copy(note = intent.value) }
+            is AddLoanIntent.OnInterestChange -> updateState { copy(interest = interest.edited(intent.value)) }
+            is AddLoanIntent.OnOtherPersonNameChange -> updateState { naming(intent.value) }
+            is AddLoanIntent.OnPersonPicked -> save(intent.name)
+            AddLoanIntent.OnOtherPersonConfirmed -> saveWithTheOtherPerson()
+            is AddLoanIntent.OnSheetRequested -> updateState { opening(intent.sheet) }
+        }
+    }
+
+    private fun readPeople(): Job = personBalanceRepository.balancesInBothDirections()
+        .onEach { balances -> updateState { copy(knownPeople = KnownPeople.Loaded(balances)) } }
+        .launchSafeIn(
+            onError = {
+                updateState {
+                    copy(knownPeople = knownPeople as? KnownPeople.Loaded ?: KnownPeople.Unread(isRetrying = false))
+                }
+                null
+            },
+        )
+
+    private fun retryReading() {
+        if (currentState.knownPeople != KnownPeople.Unread(isRetrying = false)) return
+        updateState { copy(knownPeople = KnownPeople.Unread(isRetrying = true)) }
+        peopleRead.restartIfStopped()
+    }
+
+    private fun saveWithTheOtherPerson() {
+        val typedName: String = currentState.otherPersonName.trim()
+        if (typedName.isEmpty()) return
+        val knownName: String? = currentState.people.find { name: String -> personKey(name) == personKey(typedName) }
+        save(knownName ?: typedName)
+    }
+
+    private fun save(personName: String) {
+        if (!currentState.hasAmount) return updateState { missingItsAmount() }
+        val loanId: LoanId = currentState.loanId ?: LoanId(uniqueIdProvider.id)
+        updateState { copy(loanId = loanId, attempt = AddLoanAttempt.Running, attemptCount = attemptCount + 1) }
+        write(loanId, currentState.toInsert(personName, lentAt = chosenMoment()))
+    }
+
+    private fun chosenMoment(): LocalDateTime {
+        val timeOfDay: LocalTime = currentState.takenBack?.time ?: clock.now().toLocalDateTime(zone).time
+        return LocalDateTime(currentState.pickerDate, timeOfDay)
+    }
+
+    private fun write(loanId: LoanId, debt: LoanInsert) {
+        launchSafe(
+            onError = {
+                updateState { copy(attempt = AddLoanAttempt.Failed) }
+                null
+            },
+        ) {
+            val written: Loan = createLoan(loanId, debt)
+            val saved = SavedLoan(
+                direction = written.direction,
+                amount = written.principal,
+                personName = written.personName,
+                undoable = written,
+            )
+            updateState { copy(attempt = AddLoanAttempt.Done(saved)) }
+            sendEffect(AddLoanEffect.LoanSaved(saved))
+        }
+    }
+
+    private fun resendExit() {
+        val done: AddLoanAttempt.Done = currentState.attempt as? AddLoanAttempt.Done ?: return
+        sendEffect(AddLoanEffect.LoanSaved(done.loan))
+    }
+}
+
+private fun AddLoanUiState.bringingBack(loan: TakenBackLoan?): AddLoanUiState = if (loan == null) {
+    this
+} else {
+    copy(
+        direction = loan.direction,
+        typed = Money(loan.cents).toTypedAmount(),
+        date = loan.lentAt.date,
+        note = loan.note,
+        interest = typedInterestOf(loan.interestBps),
+        takenBack = TakenBackDebt(personName = loan.personName, time = loan.lentAt.time),
+    )
+}
+
+private fun AddLoanUiState.typing(key: KeypadKey): AddLoanUiState {
+    val next: TypedAmount = typed.after(key)
+    val isAnswered: Boolean = attempt is AddLoanAttempt.AmountMissing && next.money != Money.Zero
+    return copy(
+        typed = next,
+        attempt = if (isAnswered) AddLoanAttempt.None else attempt,
+        loanId = loanId.takeIf { next.money == typed.money },
+    )
+}
+
+private fun AddLoanUiState.missingItsAmount(): AddLoanUiState =
+    copy(attempt = AddLoanAttempt.AmountMissing, attemptCount = attemptCount + 1)
+
+private fun AddLoanUiState.naming(name: String): AddLoanUiState = withoutFailure().copy(otherPersonName = name)
+
+private fun AddLoanUiState.opening(sheet: AddLoanSheet): AddLoanUiState =
+    if (sheet == AddLoanSheet.OtherPerson && !hasAmount) {
+        missingItsAmount()
+    } else {
+        withoutFailure().copy(openSheet = sheet, interest = interest.copy(isLastEditRefused = false))
+    }
+
+private fun AddLoanUiState.withoutFailure(): AddLoanUiState =
+    if (attempt is AddLoanAttempt.Failed) copy(attempt = AddLoanAttempt.None) else this
+
+private fun AddLoanUiState.toInsert(personName: String, lentAt: LocalDateTime): LoanInsert = LoanInsert(
+    direction = direction,
+    personName = personName,
+    principal = typed.money,
+    interestBps = interest.bps,
+    note = note,
+    lentAt = lentAt,
+)

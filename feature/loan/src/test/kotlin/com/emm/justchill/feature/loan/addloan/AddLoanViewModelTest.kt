@@ -1,0 +1,517 @@
+package com.emm.justchill.feature.loan.addloan
+
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.presentation.amount.KeypadKey
+import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.failedRead
+import com.emm.justchill.core.testing.readThatFailsAfter
+import com.emm.justchill.feature.loan.TakenBackLoan
+import com.emm.justchill.feature.loan.loans.lentToAna
+import com.emm.justchill.feature.loan.today
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.Month
+import org.junit.Rule
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+private const val ANA: String = "Ana Torres"
+private const val LUIS: String = "Luis"
+private const val ROSA: String = "Rosa"
+
+class AddLoanViewModelTest {
+
+    private val testDispatcher: TestDispatcher = StandardTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(testDispatcher)
+
+    private val ledger: AddLoanLedger = AddLoanLedger()
+
+    private val writtenNames: List<String> get() = ledger.loans.written.map(Loan::personName)
+
+    private val decemberNoon: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 5, 12, 0, 7)
+
+    private val takenBackFromBeto = TakenBackLoan(
+        loanId = "loan-undone",
+        direction = LoanDirection.Borrowed,
+        personName = "Beto",
+        cents = 5_050L,
+        interestBps = 1_000,
+        lentAt = decemberNoon,
+        note = "Pasajes",
+    )
+
+    @Test
+    fun `a tap on a person writes what was typed`() = padTest { pad ->
+        pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
+        pad.onIntent(AddLoanIntent.OnInterestChange("10"))
+        pad.press("50.5")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        val expected = Loan(
+            id = LoanId("loan-1"),
+            personName = LUIS,
+            personKey = "luis",
+            principal = Money(5_050L),
+            interestBps = 1_000,
+            totalDue = Money(5_555L),
+            note = "Entradas",
+            lentAt = LocalDateTime(today, LocalTime(14, 30)),
+            direction = LoanDirection.Lent,
+        )
+        assertEquals(listOf(expected), ledger.loans.written)
+    }
+
+    @Test
+    fun `money that was lent to the reader is written as borrowed`() = padTest { pad ->
+        pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
+        pad.press("50")
+        pad.tap(ROSA)
+        advanceUntilIdle()
+
+        assertEquals(LoanDirection.Borrowed, ledger.loans.written.single().direction)
+    }
+
+    @Test
+    fun `of two quick taps the first wins`() = padTest { pad ->
+        pad.press("50")
+        pad.tap(LUIS)
+        pad.tap(ANA)
+        advanceUntilIdle()
+
+        assertEquals(listOf(LUIS), writtenNames)
+    }
+
+    @Test
+    fun `a tap while the write runs is ignored`() = padTest { pad ->
+        ledger.loans.gate = CompletableDeferred()
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        pad.tap(ANA)
+        ledger.loans.gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(LUIS), writtenNames)
+    }
+
+    @Test
+    fun `a tap after the save is ignored until the pad closes`() = padTest { pad ->
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(listOf(LUIS), writtenNames)
+    }
+
+    @Test
+    fun `nothing typed while the write runs changes the draft`() = padTest { pad ->
+        ledger.loans.gate = CompletableDeferred()
+        pad.press("50")
+        pad.tap(LUIS)
+        val saving: AddLoanUiState = pad.state.value
+
+        pad.press("5")
+        pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
+
+        assertEquals(AddLoanAttempt.Running, saving.attempt)
+        assertEquals(saving, pad.state.value)
+    }
+
+    @Test
+    fun `an amount of nothing saves nothing, however it was typed`() = padTest { pad ->
+        listOf("", "0", "0.", "0.00").forEach { keys: String ->
+            pad.onIntent(AddLoanIntent.OnKeyPressed(KeypadKey.DeleteAll))
+            pad.press(keys)
+            pad.tap(LUIS)
+            advanceUntilIdle()
+
+            assertEquals(AddLoanPrompt.AmountMissing, pad.state.value.prompt, "after \"$keys\"")
+        }
+        assertEquals(emptyList(), writtenNames)
+    }
+
+    @Test
+    fun `one cent is an amount`() = padTest { pad ->
+        pad.press("0.01")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(Money(1L), ledger.loans.written.single().principal)
+    }
+
+    @Test
+    fun `each refused tap counts, so it can be told again`() = padTest { pad ->
+        repeat(2) { pad.tap(LUIS) }
+
+        assertEquals(2, pad.state.value.attemptCount)
+    }
+
+    @Test
+    fun `deleting the amount that answered the question asks it calmly again`() = padTest { pad ->
+        pad.tap(LUIS)
+        pad.press("5")
+        pad.onIntent(AddLoanIntent.OnKeyPressed(KeypadKey.DeleteLast))
+
+        assertEquals(AddLoanPrompt.AskAmount, pad.state.value.prompt)
+    }
+
+    @Test
+    fun `a failed save keeps everything typed`() = padTest { pad ->
+        ledger.loans.refusals = 1
+        pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
+        pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
+        pad.press("50")
+        val draft: AddLoanUiState = pad.state.value
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(AddLoanPrompt.SaveFailed, pad.state.value.prompt)
+        assertEquals(
+            draft.copy(attempt = AddLoanAttempt.Failed, attemptCount = 1, loanId = LoanId("loan-1")),
+            pad.state.value,
+        )
+    }
+
+    @Test
+    fun `the same tap tries a failed save again`() = padTest { pad ->
+        ledger.loans.refusals = 1
+        pad.press("50")
+        repeat(2) {
+            pad.tap(LUIS)
+            advanceUntilIdle()
+        }
+
+        assertEquals(listOf(LUIS), writtenNames)
+    }
+
+    @Test
+    fun `a change of direction keeps the amount`() = padTest { pad ->
+        pad.press("50")
+
+        pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
+
+        assertEquals("50", pad.state.value.typed.text)
+    }
+
+    @Test
+    fun `whoever has a debt in the chosen direction comes first`() = padTest { pad ->
+        assertEquals(listOf(ANA, LUIS, ROSA), pad.state.value.people)
+
+        pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
+
+        assertEquals(listOf(ROSA, ANA, LUIS), pad.state.value.people)
+    }
+
+    @Test
+    fun `somebody with debts in both directions is offered once`() {
+        ledger.people.read = { flowOf(listOf(lentToAna, lentToAna.copy(direction = LoanDirection.Borrowed))) }
+
+        padTest { pad -> assertEquals(listOf(ANA), pad.state.value.people) }
+    }
+
+    @Test
+    fun `an untouched day is the day of the tap, not the one the pad opened on`() = padTest { pad ->
+        val afterMidnight: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 29, 0, 5)
+        pad.press("50")
+        ledger.moveTo(afterMidnight)
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(afterMidnight, ledger.loans.written.single().lentAt)
+    }
+
+    @Test
+    fun `a picked day is written at the hour of the tap`() = padTest { pad ->
+        pad.onIntent(AddLoanIntent.OnDateSelected(LocalDate(2026, Month.DECEMBER, 5)))
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(LocalDateTime(2026, Month.DECEMBER, 5, 14, 30), ledger.loans.written.single().lentAt)
+    }
+
+    @Test
+    fun `without an amount the question for another person does not open`() = padTest { pad ->
+        pad.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson))
+
+        assertNull(pad.state.value.openSheet)
+        assertEquals(AddLoanPrompt.AmountMissing, pad.state.value.prompt)
+    }
+
+    @Test
+    fun `somebody new is saved with the name typed`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("  Beto ")
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Beto"), writtenNames)
+    }
+
+    @Test
+    fun `a blank name saves nothing`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("   ")
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), writtenNames)
+        assertEquals(AddLoanAttempt.None, pad.state.value.attempt)
+    }
+
+    @Test
+    fun `the name of somebody known is saved as it was already written`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("ana  torres")
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(listOf(ANA), writtenNames)
+    }
+
+    @Test
+    fun `the people offered are the ones the typed name fits`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("TÓR")
+
+        assertEquals(listOf(ANA), pad.state.value.peopleNamedLikeTheOther)
+    }
+
+    @Test
+    fun `a new name survives a save that fails`() = padTest { pad ->
+        ledger.loans.refusals = 1
+        pad.press("50")
+        pad.nameAnother("Beto")
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        advanceUntilIdle()
+
+        val failed: AddLoanUiState = pad.state.value
+        assertEquals(AddLoanAttempt.Failed, failed.attempt)
+        assertEquals("Beto" to AddLoanSheet.OtherPerson, failed.otherPersonName to failed.openSheet)
+    }
+
+    @Test
+    fun `a sheet opens without the refusal of the last time`() = padTest { pad ->
+        pad.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Interest))
+        pad.onIntent(AddLoanIntent.OnInterestChange("101"))
+        assertEquals(true, pad.state.value.interest.isLastEditRefused)
+        pad.onIntent(AddLoanIntent.OnSheetDismissed)
+
+        pad.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Interest))
+
+        assertEquals(false, pad.state.value.interest.isLastEditRefused)
+    }
+
+    @Test
+    fun `a save leaves the pad once with what the message says`() = padTest { pad ->
+        val exits: List<AddLoanEffect> = exitsOf(pad)
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(listOf<AddLoanEffect>(AddLoanEffect.LoanSaved(savedForLuis())), exits)
+    }
+
+    @Test
+    fun `coming back to a pad that saved leaves it again`() = padTest { pad ->
+        val exits: List<AddLoanEffect> = exitsOf(pad)
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        pad.onIntent(AddLoanIntent.OnResumed)
+        advanceUntilIdle()
+
+        assertEquals(List(2) { AddLoanEffect.LoanSaved(savedForLuis()) }, exits)
+    }
+
+    @Test
+    fun `coming back while the write runs does not leave the pad`() = padTest { pad ->
+        val exits: List<AddLoanEffect> = exitsOf(pad)
+        ledger.loans.gate = CompletableDeferred()
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        pad.onIntent(AddLoanIntent.OnResumed)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), exits)
+    }
+
+    @Test
+    fun `what was typed survives a process death`() = padTest { pad ->
+        pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
+        pad.onIntent(AddLoanIntent.OnDateSelected(LocalDate(2026, Month.DECEMBER, 5)))
+        pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
+        pad.onIntent(AddLoanIntent.OnInterestChange("7.5"))
+        pad.press("0.5")
+        pad.nameAnother("Bet")
+        advanceUntilIdle()
+
+        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
+        advanceUntilIdle()
+
+        assertEquals(pad.state.value, reopened.state.value)
+    }
+
+    @Test
+    fun `a tap repeated after dying during the write leaves one debt`() = padTest { pad ->
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.loans.gate = gate
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        reopened.tap(ANA)
+        advanceUntilIdle()
+
+        assertEquals(2, ledger.loans.written.size)
+        assertEquals(ANA, ledger.loans.rows.values.single().personName)
+    }
+
+    @Test
+    fun `an amount typed after dying during the write is another debt`() = padTest { pad ->
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.loans.gate = gate
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        reopened.press("5")
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(listOf(Money(5_000L), Money(50_500L)), ledger.loans.rows.values.map(Loan::principal))
+    }
+
+    @Test
+    fun `a pad that died after saving leaves when it comes back`() = padTest { pad ->
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
+        val exits: List<AddLoanEffect> = exitsOf(reopened)
+        reopened.onIntent(AddLoanIntent.OnResumed)
+        advanceUntilIdle()
+
+        val savedBeforeDying: SavedLoan = savedForLuis().copy(undoable = null)
+        assertEquals(listOf<AddLoanEffect>(AddLoanEffect.LoanSaved(savedBeforeDying)), exits)
+    }
+
+    @Test
+    fun `a debt taken back brings everything it had`() = runTest(testDispatcher) {
+        val pad: AddLoanViewModel = ledger.openPad(takenBackFromBeto)
+        advanceUntilIdle()
+
+        val shown: AddLoanUiState = pad.state.value
+        assertEquals(LoanDirection.Borrowed, shown.direction)
+        assertEquals("50.50", shown.typed.text)
+        assertEquals("10", shown.interest.text)
+        assertEquals(decemberNoon.date, shown.date)
+        assertEquals("Pasajes", shown.note)
+        assertEquals("Beto", shown.people.first())
+        assertEquals(AddLoanPrompt.AskPersonAgain, shown.prompt)
+        assertEquals(emptyList(), writtenNames)
+    }
+
+    @Test
+    fun `a debt taken back keeps its hour under a new id`() = runTest(testDispatcher) {
+        val pad: AddLoanViewModel = ledger.openPad(takenBackFromBeto)
+        pad.tap("Beto")
+        advanceUntilIdle()
+
+        val written: Loan = ledger.loans.written.single()
+        assertEquals(LoanId("loan-1"), written.id)
+        assertEquals(decemberNoon, written.lentAt)
+    }
+
+    @Test
+    fun `what changed after a debt was taken back survives a process death`() = runTest(testDispatcher) {
+        val pad: AddLoanViewModel = ledger.openPad(takenBackFromBeto)
+        pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Lent))
+        advanceUntilIdle()
+
+        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath(takenBackFromBeto)
+        advanceUntilIdle()
+
+        assertEquals(LoanDirection.Lent, reopened.state.value.direction)
+        assertEquals(pad.state.value, reopened.state.value)
+    }
+
+    @Test
+    fun `a retry reads the unreadable people again`() {
+        ledger.people.read = { failedRead() }
+
+        padTest { pad ->
+            assertEquals<KnownPeople>(KnownPeople.Unread(isRetrying = false), pad.state.value.knownPeople)
+
+            ledger.people.read = { flowOf(listOf(lentToAna)) }
+            pad.onIntent(AddLoanIntent.OnRetryClicked)
+            assertEquals<KnownPeople>(KnownPeople.Unread(isRetrying = true), pad.state.value.knownPeople)
+
+            advanceUntilIdle()
+            assertEquals(listOf(ANA), pad.state.value.people)
+        }
+    }
+
+    @Test
+    fun `a read that fails over people on screen keeps them`() {
+        ledger.people.read = { readThatFailsAfter(listOf(lentToAna)) }
+
+        padTest { pad -> assertEquals<KnownPeople>(KnownPeople.Loaded(listOf(lentToAna)), pad.state.value.knownPeople) }
+    }
+
+    private fun savedForLuis(): SavedLoan = SavedLoan(
+        direction = LoanDirection.Lent,
+        amount = Money(5_000L),
+        personName = LUIS,
+        undoable = ledger.loans.written.single(),
+    )
+
+    private fun AddLoanViewModel.nameAnother(name: String) {
+        onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson))
+        onIntent(AddLoanIntent.OnOtherPersonNameChange(name))
+    }
+
+    private fun TestScope.exitsOf(pad: AddLoanViewModel): List<AddLoanEffect> {
+        val exits: MutableList<AddLoanEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pad.effect.collect(exits::add) }
+        return exits
+    }
+
+    private fun padTest(body: suspend TestScope.(AddLoanViewModel) -> Unit): TestResult = runTest(testDispatcher) {
+        val pad: AddLoanViewModel = ledger.openPad()
+        advanceUntilIdle()
+        body(pad)
+    }
+}
