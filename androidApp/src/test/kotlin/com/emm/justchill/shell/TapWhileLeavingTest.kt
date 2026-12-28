@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
+import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.shared.LoanId
@@ -103,7 +104,7 @@ class TapWhileLeavingTest {
     }
 
     private fun lendToAna(): Unit = runBlocking {
-        host.get<CreateLoanUseCase>()(
+        val _: Loan = host.get<CreateLoanUseCase>()(
             LoanId("loan-ana"),
             LoanInsert(
                 direction = LoanDirection.Lent,

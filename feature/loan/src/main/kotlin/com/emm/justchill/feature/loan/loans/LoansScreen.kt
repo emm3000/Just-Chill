@@ -55,7 +55,7 @@ fun LoansScreen(
 
             LoansPageUi.Empty -> EmptyState(
                 title = "Cuentas claras",
-                text = "Nadie te debe y no debes nada. Si prestas, anótalo aquí. " +
+                text = "Nadie te debe y no debes nada. Si prestas o te prestan, anótalo aquí. " +
                     "Si pagaste por todos, abre ese gasto y repártelo.",
                 action = { NeutralButton(label = ADD_LOAN_LABEL, onClick = onAddLoan) },
                 modifier = Modifier.weight(1f),

@@ -47,11 +47,11 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun AddEditLoanScreen(
+fun EditLoanScreen(
     onBack: () -> Unit,
     snackbarHostState: SnackbarHostState,
-    loanId: String? = null,
-    vm: AddEditLoanViewModel = koinViewModel(
+    loanId: String,
+    vm: EditLoanViewModel = koinViewModel(
         parameters = { parametersOf(loanId) },
     ),
 ) {
@@ -60,16 +60,16 @@ fun AddEditLoanScreen(
 
     EffectsWhenResumed(vm.effect) { effect ->
         when (effect) {
-            AddEditLoanEffect.NavigateBack -> currentOnBack()
+            EditLoanEffect.NavigateBack -> currentOnBack()
 
-            is AddEditLoanEffect.ShowError -> snackbarHostState.showEmmSnackbar(
+            is EditLoanEffect.ShowError -> snackbarHostState.showEmmSnackbar(
                 message = effect.message,
                 tone = EmmSnackbarTone.Error,
             )
         }
     }
 
-    AddEditLoanContent(
+    EditLoanContent(
         state = state,
         onIntent = vm::onIntent,
         onBack = onBack,
@@ -77,11 +77,7 @@ fun AddEditLoanScreen(
 }
 
 @Composable
-private fun AddEditLoanContent(
-    state: AddEditLoanUiState,
-    onIntent: (AddEditLoanIntent) -> Unit,
-    onBack: () -> Unit = {},
-) {
+private fun EditLoanContent(state: EditLoanUiState, onIntent: (EditLoanIntent) -> Unit, onBack: () -> Unit = {}) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
@@ -90,9 +86,8 @@ private fun AddEditLoanContent(
             .fillMaxSize()
             .background(colors.bg),
     ) {
-        val title: String = if (state.isEdit) "Editar préstamo" else "Nuevo préstamo"
         JcTopBar(
-            title = title,
+            title = "Editar préstamo",
             left = { BackBtn(onClick = onBack) },
         )
 
@@ -106,36 +101,35 @@ private fun AddEditLoanContent(
             LoanAmountRow(
                 amountDigits = state.amountDigits,
                 error = state.amountError,
-                onClick = { onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Amount)) },
+                onClick = { onIntent(EditLoanIntent.OnSheetRequested(LoanFormSheet.Amount)) },
             )
-            LoanNoteRow(note = state.note, onNoteChange = { onIntent(AddEditLoanIntent.OnNoteChange(it)) })
+            LoanNoteRow(note = state.note, onNoteChange = { onIntent(EditLoanIntent.OnNoteChange(it)) })
             LoanPersonRows(
                 personName = state.personName,
                 offeredPeople = state.offeredPeople,
-                onPersonNameChange = { onIntent(AddEditLoanIntent.OnPersonNameChange(it)) },
+                onPersonNameChange = { onIntent(EditLoanIntent.OnPersonNameChange(it)) },
             )
             PropertyRow(icon = Icons.Outlined.Percent, label = "Interés %") {
                 InterestPercentField(
                     text = state.interestPercentText,
                     error = state.interestError,
-                    onTextChange = { onIntent(AddEditLoanIntent.OnInterestPercentChange(it)) },
+                    onTextChange = { onIntent(EditLoanIntent.OnInterestPercentChange(it)) },
                 )
             }
             LoanDateRow(
                 label = state.dateLabel,
-                onClick = { onIntent(AddEditLoanIntent.OnSheetRequested(LoanFormSheet.Date)) },
+                onClick = { onIntent(EditLoanIntent.OnSheetRequested(LoanFormSheet.Date)) },
             )
         }
 
-        val ctaLabel: String = if (state.isEdit) "Guardar cambios" else "Crear préstamo"
         StickyCTA(
-            label = ctaLabel,
+            label = "Guardar cambios",
             interaction = when {
                 state.isSaving -> CtaInteraction.Loading
                 state.isSaveEnabled -> CtaInteraction.Enabled
                 else -> CtaInteraction.Disabled
             },
-            onClick = { onIntent(AddEditLoanIntent.Save) },
+            onClick = { onIntent(EditLoanIntent.Save) },
         )
     }
 
@@ -144,8 +138,8 @@ private fun AddEditLoanContent(
             amountDigits = state.amountDigits,
             title = "Monto del préstamo",
             tone = AmountTone.Neutral,
-            onAmountConfirm = { onIntent(AddEditLoanIntent.OnAmountChange(it)) },
-            onDismiss = { onIntent(AddEditLoanIntent.OnSheetDismissed) },
+            onAmountConfirm = { onIntent(EditLoanIntent.OnAmountChange(it)) },
+            onDismiss = { onIntent(EditLoanIntent.OnSheetDismissed) },
         )
     }
 
@@ -154,8 +148,8 @@ private fun AddEditLoanContent(
             currentDate = state.pickerDate,
             today = state.today,
             shortcuts = state.dateShortcuts,
-            onConfirm = { date -> onIntent(AddEditLoanIntent.OnDateSelected(date)) },
-            onDismiss = { onIntent(AddEditLoanIntent.OnSheetDismissed) },
+            onConfirm = { date -> onIntent(EditLoanIntent.OnDateSelected(date)) },
+            onDismiss = { onIntent(EditLoanIntent.OnSheetDismissed) },
         )
     }
 }
@@ -180,10 +174,10 @@ private fun InterestPercentField(text: String, error: String?, onTextChange: (St
 @Preview
 @PreviewRedmi15C
 @Composable
-private fun AddEditLoanScreenPreview() {
+private fun EditLoanScreenPreview() {
     EmmTheme {
-        AddEditLoanContent(
-            state = AddEditLoanUiState(
+        EditLoanContent(
+            state = EditLoanUiState(
                 today = LocalDate(2026, 8, 21),
                 personName = "Juan",
                 personSuggestions = listOf("Juan", "María"),
@@ -199,24 +193,11 @@ private fun AddEditLoanScreenPreview() {
 @Preview
 @PreviewRedmi15C
 @Composable
-private fun AddEditLoanScreenEmptyPreview() {
+private fun EditLoanScreenWithNotePreview() {
     EmmTheme {
-        AddEditLoanContent(
-            state = AddEditLoanUiState(today = LocalDate(2026, 8, 21)),
-            onIntent = {},
-        )
-    }
-}
-
-@Preview
-@PreviewRedmi15C
-@Composable
-private fun AddEditLoanScreenEditPreview() {
-    EmmTheme {
-        AddEditLoanContent(
-            state = AddEditLoanUiState(
+        EditLoanContent(
+            state = EditLoanUiState(
                 today = LocalDate(2026, 8, 21),
-                isEdit = true,
                 personName = "María",
                 amountDigits = "35000",
                 interestPercentText = "8",
@@ -231,10 +212,10 @@ private fun AddEditLoanScreenEditPreview() {
 @Preview
 @PreviewRedmi15C
 @Composable
-private fun AddEditLoanScreenSavingPreview() {
+private fun EditLoanScreenSavingPreview() {
     EmmTheme {
-        AddEditLoanContent(
-            state = AddEditLoanUiState(
+        EditLoanContent(
+            state = EditLoanUiState(
                 today = LocalDate(2026, 8, 21),
                 personName = "Juan",
                 amountDigits = "20000",

@@ -16,8 +16,9 @@ import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
 import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
-import com.emm.justchill.feature.loan.AddEditLoanViewModel
+import com.emm.justchill.feature.loan.EditLoanViewModel
 import com.emm.justchill.feature.loan.LoanDetailViewModel
+import com.emm.justchill.feature.loan.addloan.AddLoanViewModel
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
@@ -273,12 +274,13 @@ class AppGraphKoinTest {
         val EXPECTED_VIEW_MODELS: Set<String> = sortedSetOf(
             "AccountsViewModel",
             "AddCategoryViewModel",
-            "AddEditLoanViewModel",
+            "AddLoanViewModel",
             "AddTransactionViewModel",
             "AuthViewModel",
             "CategoriesViewModel",
             "CategoryReportViewModel",
             "EditCategoryViewModel",
+            "EditLoanViewModel",
             "EditTransactionViewModel",
             "LoanDetailViewModel",
             "LoansViewModel",
@@ -300,7 +302,8 @@ class AppGraphKoinTest {
             SplitSpendViewModel::class to { parametersOf("test-transaction-id") },
             PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person", LoanDirection.Lent) },
             LoanDetailViewModel::class to { parametersOf("test-loan-id") },
-            AddEditLoanViewModel::class to { parametersOf("test-loan-id") },
+            AddLoanViewModel::class to { parametersOf(SavedStateHandle()) },
+            EditLoanViewModel::class to { parametersOf("test-loan-id") },
         )
     }
 }

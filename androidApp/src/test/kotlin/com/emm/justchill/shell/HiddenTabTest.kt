@@ -156,7 +156,7 @@ class HiddenTabTest {
     }
 
     private fun lendToAna(): Loan = runBlocking {
-        host.get<CreateLoanUseCase>()(
+        val _: Loan = host.get<CreateLoanUseCase>()(
             LoanId("loan-ana"),
             LoanInsert(
                 direction = LoanDirection.Lent,
