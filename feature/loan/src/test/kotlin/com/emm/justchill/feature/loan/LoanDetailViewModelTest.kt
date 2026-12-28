@@ -41,7 +41,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import org.junit.Rule
 import org.junit.Test
@@ -65,7 +66,7 @@ class LoanDetailViewModelTest {
     private val registerLoanPayment = mockk<RegisterLoanPaymentUseCase>()
     private val updateLoanPayment = mockk<UpdateLoanPaymentUseCase>()
 
-    private val lima = TimeZone.of("America/Lima")
+    private val lima = TimeZoneContext.System.get("America/Lima")
     private val today = LocalDate(2026, Month.AUGUST, 10)
 
     private class MovableClock(var instant: Instant) : Clock {
@@ -73,7 +74,9 @@ class LoanDetailViewModelTest {
     }
 
     private fun instantAt(date: LocalDate, hour: Int, minute: Int): Instant = Instant.fromEpochMilliseconds(
-        LocalDateTime(date, LocalTime(hour, minute)).toInstant(lima).toEpochMilliseconds(),
+        LocalDateTime(date, LocalTime(hour, minute))
+            .toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
+            .toEpochMilliseconds(),
     )
 
     private val fixedClock = MovableClock(instantAt(today, hour = 14, minute = 30))

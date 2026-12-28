@@ -107,7 +107,7 @@ class GetSavingsRateUseCaseTest {
             assertEquals(ym.startInclusiveDay(), range.startInclusive)
             assertEquals(ym.endExclusiveDay(), range.endExclusive)
         }
-        ranges.captured.zipWithNext { earlier, later ->
+        ranges.captured.zipWithNext().forEach { (earlier, later) ->
             assertEquals(earlier.endExclusive, later.startInclusive)
         }
     }

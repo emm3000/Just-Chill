@@ -48,7 +48,6 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
         safeDbWrite {
             localDataSource.update(transactionId.value, transactionUpdate)
-            Unit
         }
 
     override suspend fun countLiveByAccount(accountId: AccountId): Long = safeDbRead {
@@ -57,7 +56,6 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
 
     override suspend fun delete(transactionId: TransactionId): Unit = safeDbWrite {
         localDataSource.softDelete(transactionId.value)
-        Unit
     }
 
     override suspend fun find(transactionId: TransactionId): Transaction? = safeDbRead {

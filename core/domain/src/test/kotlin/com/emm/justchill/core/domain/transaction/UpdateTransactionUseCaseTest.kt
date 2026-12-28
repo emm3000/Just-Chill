@@ -15,7 +15,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -27,10 +28,11 @@ class UpdateTransactionUseCaseTest {
 
     private val repository = mockk<TransactionRepository>()
 
-    private val lima = TimeZone.of("America/Lima")
+    private val lima = TimeZoneContext.System.get("America/Lima")
     private val today = LocalDate(2026, Month.AUGUST, 11)
     private val clock = object : Clock {
-        override fun now(): Instant = LocalDateTime(today, LocalTime(9, 0)).toInstant(lima)
+        override fun now(): Instant =
+            LocalDateTime(today, LocalTime(9, 0)).toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
     }
 
     private val useCase = UpdateTransactionUseCase(repository, clock, lima)

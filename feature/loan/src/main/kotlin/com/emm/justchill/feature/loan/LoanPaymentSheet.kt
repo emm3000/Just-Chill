@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -35,6 +34,7 @@ import com.emm.justchill.core.ui.atoms.SheetDragHandle
 import com.emm.justchill.core.ui.atoms.StickyCTA
 import com.emm.justchill.core.ui.sheets.AmountInputSheet
 import com.emm.justchill.core.ui.sheets.DatePickerSheet
+import com.emm.justchill.core.ui.sheets.rememberExpandedSheetState
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -46,7 +46,7 @@ private val PREVIEW_HEIGHT_FOR_WEIGHTED_BODY: Dp = 560.dp
 @Composable
 fun LoanPaymentSheet(form: LoanPaymentFormUi, onIntent: (LoanDetailIntent) -> Unit) {
     val colors = LocalEmmColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberExpandedSheetState()
     val dismissible = !form.isSaving
 
     ModalBottomSheet(

@@ -10,7 +10,7 @@ import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.testPlatformModule
 import com.russhwolf.settings.SettingsInitializer
 import io.mockk.mockk
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.rules.ExternalResource
 import org.koin.core.KoinApplication
 import org.koin.core.module.Module
@@ -33,7 +33,7 @@ class AppHostRule(private val overrides: Module = module { }) : ExternalResource
     private val hostModule: Module = module {
         single { CommitHash("test") }
         factory<Clock> { midAugust }
-        factory { TimeZone.of("America/Lima") }
+        factory { TimeZoneContext.System.get("America/Lima") }
         factory<AuthRepository> { HeldSignInRepository() }
     }
 

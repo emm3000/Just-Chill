@@ -9,7 +9,6 @@ import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -17,6 +16,7 @@ import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.SectionLevel
 import com.emm.justchill.core.ui.atoms.SheetDragHandle
+import com.emm.justchill.core.ui.sheets.rememberExpandedSheetState
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import kotlinx.coroutines.flow.first
@@ -36,7 +36,7 @@ internal fun ExportSheet(
     onDismiss: () -> Unit,
 ) {
     val colors: EmmColors = LocalEmmColors.current
-    val sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState: SheetState = rememberExpandedSheetState()
     val idle: Boolean = op == ProfileOp.None
     val isFailureWaiting: Boolean = csvFailure?.isShown == false
     val shownFailureScope: TransactionsCsvScope? = csvFailure?.takeIf { failure -> failure.isShown }?.scope

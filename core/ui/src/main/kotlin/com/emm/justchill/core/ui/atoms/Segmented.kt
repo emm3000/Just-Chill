@@ -108,9 +108,10 @@ private data class SegmentsMeasurePolicy(private val minCellHeight: Dp) : Measur
         val placeables: List<Placeable> = cells.map { it.measure(room) }
 
         return layout(width, placeables.sumOf(Placeable::height)) {
-            placeables.fold(0) { top: Int, cell: Placeable ->
+            var top: Int = 0
+            placeables.forEach { cell: Placeable ->
                 cell.placeRelative(0, top)
-                top + cell.height
+                top += cell.height
             }
         }
     }

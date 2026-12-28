@@ -7,6 +7,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
@@ -80,7 +81,8 @@ class BarFitterTest {
     private fun fitAt(scale: Float, side: Int = SIDE_AT_360DP): Pair<BarFit, TextMeasurer> {
         val resolver: FontFamily.Resolver =
             createFontFamilyResolver(ApplicationProvider.getApplicationContext<Context>())
-        val measurer: TextMeasurer = TextMeasurer(resolver, Density(DENSITY, scale), LayoutDirection.Ltr)
+        val measurer: TextMeasurer =
+            TextMeasurer(resolver, LocaleList("es"), Density(DENSITY, scale), LayoutDirection.Ltr)
         return BarFitter(measurer, caption, MARGIN).fit(leading, trailing, side) to measurer
     }
 }

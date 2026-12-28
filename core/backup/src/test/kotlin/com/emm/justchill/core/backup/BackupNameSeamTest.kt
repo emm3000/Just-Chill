@@ -2,6 +2,7 @@ package com.emm.justchill.core.backup
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -102,7 +103,7 @@ private val PAYLOAD: String = """
     }
 """.trimIndent()
 
-private val LIMA: TimeZone = TimeZone.of("America/Lima")
+private val LIMA: TimeZone = TimeZoneContext.System.get("America/Lima")
 
 private val TAKEN_AT: Instant = Instant.parse("2026-08-14T03:04:05Z")
 

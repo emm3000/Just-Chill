@@ -175,6 +175,7 @@ internal class ConventionPluginFixture(
                     val android = project.extensions.findByType(com.android.build.api.dsl.CommonExtension::class.java)
                     if (android != null) {
                         println("REPORT compileSdk=" + android.compileSdk)
+                        println("REPORT compileSdkMinor=" + android.compileSdkMinor)
                         println("REPORT minSdk=" + android.defaultConfig.minSdk)
                         println("REPORT sourceCompatibility=" + android.compileOptions.sourceCompatibility)
                         println("REPORT compose=" + android.buildFeatures.compose)

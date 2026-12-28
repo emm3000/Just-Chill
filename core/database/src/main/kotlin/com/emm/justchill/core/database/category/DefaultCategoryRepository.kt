@@ -15,17 +15,14 @@ class DefaultCategoryRepository(private val localDataSource: CategoryLocalDataSo
 
     override suspend fun create(categoryUpsert: CategoryUpsert): Unit = safeDbWrite {
         localDataSource.create(categoryUpsert)
-        Unit
     }
 
     override suspend fun update(categoryId: CategoryId, categoryUpsert: CategoryUpsert): Unit = safeDbWrite {
         localDataSource.update(categoryId.value, categoryUpsert)
-        Unit
     }
 
     override suspend fun delete(categoryId: CategoryId): Unit = safeDbWrite {
         localDataSource.softDelete(categoryId.value)
-        Unit
     }
 
     override suspend fun count(): Long = safeDbRead {

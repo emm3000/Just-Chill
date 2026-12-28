@@ -3,6 +3,7 @@ package com.emm.justchill.core.domain.shared.backup
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.minus
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -181,7 +182,7 @@ private fun candidate(instant: String): RetentionCandidate =
 
 private fun snapshots(vararg days: String): List<RetentionCandidate> = days.map(::candidate)
 
-private val LIMA: TimeZone = TimeZone.of("America/Lima")
+private val LIMA: TimeZone = TimeZoneContext.System.get("America/Lima")
 
 private val NOW: Instant = Instant.parse("2027-01-01T00:00:00Z")
 

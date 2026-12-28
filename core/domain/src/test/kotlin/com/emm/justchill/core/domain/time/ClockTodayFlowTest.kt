@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -102,7 +103,7 @@ class ClockTodayFlowTest {
 
     @Test
     fun `a day whose local midnight is not 24h after the previous one still lands on the right date`() = runTest {
-        val laZone = TimeZone.of("America/Los_Angeles")
+        val laZone = TimeZoneContext.System.get("America/Los_Angeles")
         val startOfThe23HourDay: Instant = LocalDate(2026, 3, 8).atStartOfDayIn(laZone)
         val clock = MovingClock(startOfThe23HourDay, testScheduler)
         val todayFlow = ClockTodayFlow(clock, laZone, emptyFlow())

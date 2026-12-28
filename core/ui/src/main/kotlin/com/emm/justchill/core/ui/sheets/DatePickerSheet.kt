@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -75,7 +74,7 @@ fun DatePickerSheet(
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
-    val sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState: SheetState = rememberExpandedSheetState()
 
     var selectedDate: LocalDate by rememberSaveable(currentDate, stateSaver = localDateSaver) {
         mutableStateOf(currentDate)
@@ -284,7 +283,7 @@ private fun DayCell(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = date.dayOfMonth.toString(),
+                    text = date.day.toString(),
                     style = type.labelL,
                     color = when {
                         isSelected -> colors.textPrimary
@@ -311,7 +310,7 @@ private fun LocalDate.firstOfMonth(): LocalDate = LocalDate(year, month, 1)
 private fun LocalDate.lengthOfMonth(): Int {
     val firstOfMonth: LocalDate = firstOfMonth()
     val firstOfNextMonth: LocalDate = firstOfMonth.plus(1, DateTimeUnit.MONTH)
-    return firstOfNextMonth.minus(1, DateTimeUnit.DAY).dayOfMonth
+    return firstOfNextMonth.minus(1, DateTimeUnit.DAY).day
 }
 
 private fun LocalDate.daysGrid(): List<LocalDate?> {

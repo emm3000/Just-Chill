@@ -9,9 +9,10 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
-private val fixedPeruZone: TimeZone = UtcOffset(hours = -5).asTimeZone()
+private val fixedPeruOffset: UtcOffset = UtcOffset(hours = -5)
+private val fixedPeruZone: TimeZone = fixedPeruOffset.asTimeZone()
 
-internal fun LocalDateTime.toFixedPeruEpochMillis(): Long = toInstant(fixedPeruZone).toEpochMilliseconds()
+internal fun LocalDateTime.toFixedPeruEpochMillis(): Long = toInstant(fixedPeruOffset).toEpochMilliseconds()
 
 internal fun localDateTimeFromFixedPeru(epochMillis: Long): LocalDateTime? {
     val local = try {

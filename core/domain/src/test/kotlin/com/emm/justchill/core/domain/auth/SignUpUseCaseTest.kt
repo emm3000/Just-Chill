@@ -27,7 +27,7 @@ class SignUpUseCaseTest {
         val result = useCase(validEmail, validPassword)
 
         assertIs<SignUpResult.SignedIn>(result)
-        assertEquals(user, (result as SignUpResult.SignedIn).user)
+        assertEquals(user, result.user)
         coVerify(exactly = 1) { authRepository.signUp(validEmail, validPassword) }
     }
 

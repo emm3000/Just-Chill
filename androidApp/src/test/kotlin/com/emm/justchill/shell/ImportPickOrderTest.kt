@@ -14,8 +14,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-private const val OLD_JSON: String = "{\"from\":\"old\"}"
-private const val NEW_JSON: String = "{\"from\":\"new\"}"
+private const val OLD_JSON: String = """{"from":"old"}"""
+private const val NEW_JSON: String = """{"from":"new"}"""
 private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
 
 @RunWith(RobolectricTestRunner::class)

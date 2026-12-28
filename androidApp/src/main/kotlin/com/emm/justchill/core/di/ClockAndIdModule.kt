@@ -14,6 +14,6 @@ val clockAndIdModule: Module = module {
 
     factory<TodayFlow> { ClockTodayFlow(clock = get(), zone = get(), resumeEvents = resumeEvents()) }
 
-    factory { kotlinx.datetime.TimeZone.currentSystemDefault() }
+    factory { kotlinx.datetime.TimeZoneContext.System.currentTimeZone() }
     factory<kotlin.time.Clock> { kotlin.time.Clock.System }
 }

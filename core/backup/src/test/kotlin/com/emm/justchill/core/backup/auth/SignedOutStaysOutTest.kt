@@ -106,7 +106,13 @@ class SignedOutStaysOutTest {
     fun `a storage call after signing out never carries the old account`() = runTest(timeout = HANG_BOUND) {
         whileARefreshIsSaved { signOut() }
 
-        runCatching { SupabaseBackupObjectStore(clients.first()).list(prefix = "$OWNER_ID/", limit = 1, offset = 0) }
+        val _: Result<Unit> = runCatching {
+            SupabaseBackupObjectStore(clients.first()).list(
+                prefix = "$OWNER_ID/",
+                limit = 1,
+                offset = 0,
+            )
+        }
 
         assertEquals(emptyList(), bearersSent)
     }

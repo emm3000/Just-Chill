@@ -33,18 +33,18 @@ object SpanishDateFormat {
 
     fun fullWeekday(isoDayNumber: Int): String = FULL_WEEKDAYS[isoDayNumber]
 
-    fun longDate(date: LocalDate): String = "${date.dayOfMonth} de ${fullMonth(date.month)} de ${date.year}"
+    fun longDate(date: LocalDate): String = "${date.day} de ${fullMonth(date.month)} de ${date.year}"
 
-    fun dayShortMonth(date: LocalDate): String = "${date.dayOfMonth} ${shortMonth(date.month)}"
+    fun dayShortMonth(date: LocalDate): String = "${date.day} ${shortMonth(date.month)}"
 
     fun monthDayPadded(date: LocalDate): String {
-        val day: String = date.dayOfMonth.toString().padStart(2, '0')
+        val day: String = date.day.toString().padStart(2, '0')
         return "${fullMonth(date.month)} $day"
     }
 
     fun monthYear(year: Int, month: Month): String = "${fullMonth(month)} $year"
 
-    fun dayFullMonth(date: LocalDate): String = "${date.dayOfMonth} ${fullMonth(date.month)}"
+    fun dayFullMonth(date: LocalDate): String = "${date.day} ${fullMonth(date.month)}"
 }
 
 fun String.titlecaseFirstChar(): String = if (isEmpty()) this else this[0].uppercaseChar() + substring(1)

@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -22,7 +23,7 @@ import kotlin.time.Instant
 
 class ExportTransactionsCsvUseCaseTest {
 
-    private val lima: TimeZone = TimeZone.of("America/Lima")
+    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
     private val lastNightOfSeptemberInLima: Clock = fixedClock("2026-10-01T04:30:00Z")
 
     private val transactionRepository: TransactionRepository = mockk {
@@ -155,7 +156,7 @@ class ExportTransactionsCsvUseCaseTest {
                 movement(
                     id = "tx-1",
                     occurredAt = LocalDateTime(2026, Month.SEPTEMBER, 1, 8, 0),
-                    description = "pan, \"el bueno\"\r\ny leche",
+                    description = """pan, "el bueno"""" + "\r\ny leche",
                 ),
             ),
         )
@@ -169,9 +170,13 @@ class ExportTransactionsCsvUseCaseTest {
         val csv: TransactionsCsv = useCase(TransactionsCsvScope.CurrentMonth)
 
         assertEquals(
-            "\uFEFFfecha,tipo,monto,cuenta,categoría,nota\r\n" +
-                "2026-09-01,Gasto,1.00,Efectivo,Comida,\"pan, \"\"el bueno\"\"\r\ny leche\"\r\n",
-            csv.content,
+            listOf(
+                "\uFEFFfecha,tipo,monto,cuenta,categoría,nota",
+                """2026-09-01,Gasto,1.00,Efectivo,Comida,"pan, ""el bueno""""",
+                """y leche"""",
+                "",
+            ),
+            csv.content.split("\r\n"),
         )
     }
 

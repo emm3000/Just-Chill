@@ -26,7 +26,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -51,7 +51,7 @@ class SplitLedgerBackupTest {
         DefaultSpendSplitRepository(SpendSplitLocalDataSource(database, clock)),
         ids,
         clock,
-        TimeZone.of("America/Lima"),
+        TimeZoneContext.System.get("America/Lima"),
     )
     private val lunch: Transaction = Transaction(
         transactionId = TransactionId("lunch"),

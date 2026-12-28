@@ -85,14 +85,14 @@ class HostRecreationTest {
         showTheApp()
         composeRule.tab("Más").performClick()
         composeRule.askForAFullBackup()
-        backupRepository.finishExport("{\"from\":\"phone\"}")
+        backupRepository.finishExport("""{"from":"phone"}""")
         composeRule.waitForIdle()
 
         recreate()
         composeRule.runOnUiThread { documentPicker.saveOver(file) }
 
         composeRule.waitUntilDrawn(hasText(EXPORT_DONE))
-        assertEquals("{\"from\":\"phone\"}", documentPicker.files.textOf(file))
+        assertEquals("""{"from":"phone"}""", documentPicker.files.textOf(file))
     }
 
     private fun openTheImportPicker() {

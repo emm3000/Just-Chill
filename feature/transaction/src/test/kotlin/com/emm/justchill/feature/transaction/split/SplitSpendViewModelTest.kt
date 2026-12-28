@@ -30,6 +30,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import org.junit.Rule
 import org.junit.Test
@@ -48,9 +50,10 @@ class SplitSpendViewModelTest {
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(dispatcher)
 
     private val today: LocalDate = LocalDate(2026, Month.DECEMBER, 27)
-    private val lima: TimeZone = TimeZone.of("America/Lima")
+    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
     private val clock: Clock = object : Clock {
-        override fun now(): Instant = LocalDateTime(2026, Month.DECEMBER, 27, 9, 0).toInstant(lima)
+        override fun now(): Instant =
+            LocalDateTime(2026, Month.DECEMBER, 27, 9, 0).toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
     }
     private val ids: UniqueIdProvider = object : UniqueIdProvider {
         override val id: String = "loan"

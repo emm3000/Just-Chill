@@ -44,7 +44,7 @@ internal class KeystoreSessionCipher : SessionCipher {
     }
 
     private fun generateSessionKey(keyStore: KeyStore): SecretKey {
-        runCatching { keyStore.deleteEntry(KEY_ALIAS) }
+        val _: Result<Unit> = runCatching { keyStore.deleteEntry(KEY_ALIAS) }
 
         val purposes = KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
         val spec = KeyGenParameterSpec.Builder(KEY_ALIAS, purposes)

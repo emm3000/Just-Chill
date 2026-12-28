@@ -21,16 +21,13 @@ class DefaultAccountRepository(private val localDataSource: AccountLocalDataSour
 
     override suspend fun create(account: AccountUpsert): Unit = safeDbWrite {
         localDataSource.create(account)
-        Unit
     }
 
     override suspend fun delete(accountId: AccountId): Unit = safeDbWrite {
         localDataSource.softDelete(accountId.value)
-        Unit
     }
 
     override suspend fun update(accountId: AccountId, account: AccountUpsert): Unit = safeDbWrite {
         localDataSource.update(accountId.value, account)
-        Unit
     }
 }
