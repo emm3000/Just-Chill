@@ -14,6 +14,7 @@ import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
+import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -42,6 +43,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
+private const val LAST_USED_ACCOUNT_UNREAD: String =
+    "could not read the last used account; the pad opens without suggesting it"
+
 class AddTransactionViewModel(
     private val createTransaction: CreateTransactionUseCase,
     private val createAccount: CreateAccountUseCase,
@@ -53,6 +57,7 @@ class AddTransactionViewModel(
     private val clock: Clock,
     private val zone: TimeZone,
     private val savedState: SavedStateHandle,
+    private val logger: DiagnosticsLogger,
 ) : MviViewModel<AddTransactionUiState, AddTransactionIntent, AddTransactionEffect>(
     AddTransactionUiState(today = todayFlow.today()).withDraftIn(savedState),
 ) {
@@ -111,7 +116,7 @@ class AddTransactionViewModel(
     }
 
     private fun readCatalog() {
-        flow { emit(loadOrNull { transactionStatsRepository.lastUsedAccountId() }) }
+        flow { emit(loadOrNull(logger, LAST_USED_ACCOUNT_UNREAD, transactionStatsRepository::lastUsedAccountId)) }
             .flatMapLatest { lastUsedAccountId: AccountId? ->
                 combine(accountRepository.all(), categoryOrders()) { accounts: List<Account>, orders ->
                     PadCatalog.Loaded(accounts, lastUsedAccountId, orders)

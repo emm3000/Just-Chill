@@ -29,6 +29,7 @@ import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
 import com.emm.justchill.core.inMemorySqliteDriver
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.emm.justchill.feature.transaction.edit.EditTransactionEffect
 import com.emm.justchill.feature.transaction.edit.EditTransactionIntent
 import com.emm.justchill.feature.transaction.edit.EditTransactionPage
@@ -259,6 +260,7 @@ class TransactionDateEndToEndTest {
         clock = clock,
         zone = lima,
         savedState = SavedStateHandle(),
+        logger = NoOpDiagnosticsLogger(),
     ).also { viewModel -> liveViewModels += viewModel }
 
     private fun editViewModel(zone: TimeZone = lima): EditTransactionViewModel = EditTransactionViewModel(
