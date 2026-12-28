@@ -1,0 +1,34 @@
+package com.emm.justchill.core.ui.atoms
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+private val RingStroke: Dp = 3.dp
+
+private val RingGap: Dp = 2.dp
+
+internal fun Modifier.pillFocusRing(isFocused: Boolean, color: Color): Modifier = drawBehind {
+    if (isFocused) drawRingAround(color)
+}
+
+private fun DrawScope.drawRingAround(color: Color) {
+    val stroke: Float = RingStroke.toPx()
+    val outset: Float = RingGap.toPx() + stroke / 2
+    val ring = Size(width = size.width + 2 * outset, height = size.height + 2 * outset)
+
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(-outset, -outset),
+        size = ring,
+        cornerRadius = CornerRadius(ring.height / 2),
+        style = Stroke(width = stroke),
+    )
+}
