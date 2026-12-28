@@ -59,7 +59,6 @@ class EditMovementTest {
         occurredAt = LocalDateTime(2026, Month.AUGUST, 14, 13, 45),
         accountId = AccountId("yape"),
     )
-    private val lunchRow: SemanticsMatcher = hasContentDescription("Almuerzo,", substring = true)
     private val deleteButton: SemanticsMatcher = hasContentDescription("Borrar gasto")
     private val splitButton: SemanticsMatcher = hasText("Repartir") and hasClickAction()
     private val saveButton: SemanticsMatcher = hasText("Guardar cambios")
@@ -76,7 +75,7 @@ class EditMovementTest {
             host.get<TransactionRepository>().create(lunchId, lunch)
         }
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.tapOnceDrawn(lunchRow)
+        composeRule.openFromInicio("Almuerzo")
         composeRule.waitUntilDrawn(deleteButton)
         composeRule.waitForIdle()
     }
@@ -87,10 +86,10 @@ class EditMovementTest {
         composeRule.onNode(deleteButton).performClick()
         composeRule.waitUntilDrawn(hasText(DELETED))
         composeRule.waitForIdle()
-        composeRule.onNode(lunchRow).assertDoesNotExist()
+        composeRule.onNode(movementRow("Almuerzo")).assertDoesNotExist()
 
         composeRule.tapOnceDrawn(hasText(UNDO))
-        composeRule.waitUntilDrawn(lunchRow)
+        composeRule.waitUntilOnInicio("Almuerzo")
 
         val back: Transactions = storedLunch()
         assertEquals(before, back.copy(updatedAt = before.updatedAt, syncState = before.syncState))

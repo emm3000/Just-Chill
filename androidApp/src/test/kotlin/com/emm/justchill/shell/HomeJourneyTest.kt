@@ -110,7 +110,7 @@ class HomeJourneyTest {
         composeRule.waitUntilDrawn(hasSetTextAction())
         composeRule.onNode(hasSetTextAction()).performTextInput("Menú")
         composeRule.tapOnceDrawn(movementRow("Menú") and hasContentDescription("Gasto S/\u00A018.00"))
-        composeRule.waitUntilDrawn(hasText("Editar gasto"))
+        composeRule.waitUntilDrawn(hasContentDescription("Borrar gasto"))
     }
 
     private fun createTheCategoryOfThePad(): Unit = runBlocking {

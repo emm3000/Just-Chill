@@ -22,7 +22,7 @@ import com.emm.justchill.feature.transaction.capture.food
 import com.emm.justchill.feature.transaction.capture.salary
 import com.emm.justchill.feature.transaction.capture.transport
 import com.emm.justchill.feature.transaction.capture.yape
-import com.emm.justchill.feature.transaction.list.isTextCut
+import com.emm.justchill.feature.transaction.isTextCut
 import kotlinx.datetime.LocalDate
 import org.robolectric.shadows.ShadowDialog
 import kotlin.math.roundToInt
