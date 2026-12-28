@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.failedRead
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +21,8 @@ class FakeLoanPaymentRepository(vararg payments: LoanPayment) : LoanPaymentRepos
 
     var listReads: Int = 0
         private set
+
+    var isWritable: Boolean = true
 
     fun breakListReads() {
         isListReadable.value = false
@@ -42,14 +45,21 @@ class FakeLoanPaymentRepository(vararg payments: LoanPayment) : LoanPaymentRepos
         stored.value.filter { it.loanId == loanId }.fold(Money.Zero) { paid, payment -> paid + payment.amount }
 
     override suspend fun create(loanPayment: LoanPayment) {
+        ensureWritable()
         stored.value += loanPayment
     }
 
     override suspend fun update(loanPayment: LoanPayment) {
+        ensureWritable()
         stored.value = stored.value.map { payment -> if (payment.id == loanPayment.id) loanPayment else payment }
     }
 
     override suspend fun delete(loanPaymentId: LoanPaymentId) {
+        ensureWritable()
         stored.value = stored.value.filterNot { payment -> payment.id == loanPaymentId }
+    }
+
+    private fun ensureWritable() {
+        if (!isWritable) throw DomainException.DatabaseError(IllegalStateException("disk full"))
     }
 }

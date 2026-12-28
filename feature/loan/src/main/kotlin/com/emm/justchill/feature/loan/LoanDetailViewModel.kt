@@ -70,7 +70,7 @@ class LoanDetailViewModel(
         .launchSafeIn(
             onError = { e: DomainException ->
                 updateState { copy(hasReadFailed = true, payment = payment?.withoutMaximum()) }
-                tellOrKeepReadFailure(e.toUserMessage())
+                if (isShown) tellOrKeepReadFailure(e.toUserMessage()) else null
             },
         )
 
@@ -148,15 +148,10 @@ class LoanDetailViewModel(
         }
     }
 
-    private fun tellOrKeepReadFailure(message: String): LoanDetailEffect? = when {
-        !isShown -> null
-
-        currentState.payment == null -> LoanDetailEffect.ShowReadError(message)
-
-        else -> {
-            untoldReadFailure = message
-            null
-        }
+    private fun tellOrKeepReadFailure(message: String): LoanDetailEffect? {
+        if (currentState.payment == null) return LoanDetailEffect.ShowReadError(message)
+        untoldReadFailure = message
+        return null
     }
 
     private fun openPaymentSheet(form: LoanPaymentFormUi) {

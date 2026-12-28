@@ -35,18 +35,18 @@ class LoanDetailReadAgainTest {
 
     private val firstPayment: LoanPayment = LoanPayment(
         id = LoanPaymentId("pay-1"),
-        loanId = openLoan.id,
+        loanId = unpaidLoan.id,
         amount = Money(30_000L),
         method = PaymentMethod.Cash,
         paidAt = LocalDateTime.parse("2026-08-05T09:00:00"),
         note = "",
     )
 
-    private val loans: FakeLoanRepository = FakeLoanRepository(openLoan)
+    private val loans: FakeLoanRepository = FakeLoanRepository(unpaidLoan)
     private val payments: FakeLoanPaymentRepository = FakeLoanPaymentRepository(firstPayment)
 
     private fun viewModel(): LoanDetailViewModel = LoanDetailViewModel(
-        loanId = openLoan.id.value,
+        loanId = unpaidLoan.id.value,
         loanRepository = loans,
         loanPaymentRepository = payments,
         deleteLoan = DeleteLoanUseCase(loans),
@@ -130,6 +130,32 @@ class LoanDetailReadAgainTest {
     }
 
     @Test
+    fun `a payment that fails to save starts no read`() = runTest {
+        val vm: LoanDetailViewModel = openLoanWhoseReadFailed()
+        val readsBeforeWriting: Int = payments.listReads
+        payments.isWritable = false
+
+        savePayment(vm)
+
+        assertEquals("Hubo un problema guardando tu data", vm.state.value.payment?.failureMessage)
+        assertEquals(readsBeforeWriting, payments.listReads)
+    }
+
+    @Test
+    fun `a payment that fails to be deleted starts no read`() = runTest {
+        val vm: LoanDetailViewModel = openLoanWhoseReadFailed()
+        val effects: List<LoanDetailEffect> = recordEffects(vm)
+        runCurrent()
+        val readsBeforeDeleting: Int = payments.listReads
+        payments.isWritable = false
+
+        deletePayment(vm)
+
+        assertTrue(LoanDetailEffect.ShowError("Hubo un problema guardando tu data") in effects)
+        assertEquals(readsBeforeDeleting, payments.listReads)
+    }
+
+    @Test
     fun `a second write while the read is being retried starts no second read`() = runTest {
         val vm: LoanDetailViewModel = openLoanWhoseReadFailed()
         val readsBeforeWriting: Int = payments.listReads
@@ -178,7 +204,7 @@ class LoanDetailReadAgainTest {
         val vm: LoanDetailViewModel = openLoanWhoseReadFailed()
 
         vm.onIntent(LoanDetailIntent.ScreenVisibilityChanged(isShown = false))
-        loans.update(openLoan.copy(totalDue = Money(80_000L)))
+        loans.update(unpaidLoan.copy(totalDue = Money(80_000L)))
         payments.repairListReads()
         vm.onIntent(LoanDetailIntent.ScreenVisibilityChanged(isShown = true))
         advanceUntilIdle()
