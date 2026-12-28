@@ -27,6 +27,8 @@ private val CLOUD_TEXTS: List<SemanticsMatcher> =
     listOf("nube", "tu cuenta", "ana@example.com")
         .map { text: String -> hasText(text, substring = true, ignoreCase = true) }
 
+private val SESSION_TEXT: SemanticsMatcher = hasText("sesión", substring = true, ignoreCase = true)
+
 private val ACCOUNT_NOTE: SemanticsMatcher = hasText("Si entras con tu cuenta")
 
 @RunWith(RobolectricTestRunner::class)
@@ -64,7 +66,7 @@ class CloudBackupAvailabilityTest {
 
         openMore()
 
-        for (cloudText: SemanticsMatcher in CLOUD_TEXTS) {
+        for (cloudText: SemanticsMatcher in CLOUD_TEXTS + SESSION_TEXT) {
             composeRule.onAllNodes(cloudText).assertCountEquals(0)
         }
     }

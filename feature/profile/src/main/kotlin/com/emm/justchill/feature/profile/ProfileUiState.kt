@@ -167,7 +167,7 @@ data class ProfileUiState(
         get() = when {
             op == ProfileOp.Exporting -> "Preparando…"
             lastExport is LastExportUi.DaysAgo -> "La última vez, ${daysAgoLabel(lastExport.days)}"
-            else -> "Todavía no has guardado ninguno"
+            else -> "No tenemos registro de uno"
         }
 
     val importLine: String

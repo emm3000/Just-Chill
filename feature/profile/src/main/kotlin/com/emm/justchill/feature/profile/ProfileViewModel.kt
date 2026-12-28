@@ -185,11 +185,9 @@ class ProfileViewModel(
     }
 
     private fun changeDialog(dialog: ProfileDialog) {
-        if (dialog != ProfileDialog.None && currentState.op != ProfileOp.None) {
-            outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
-            return
-        }
-        updateStateThenTellCsvFailureWithNoSheet { withDialog(dialog) }
+        val isRefused: Boolean = dialog != ProfileDialog.None && currentState.op != ProfileOp.None
+        updateStateThenTellCsvFailureWithNoSheet { withDialog(if (isRefused) ProfileDialog.None else dialog) }
+        if (isRefused) outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
     }
 
     private fun backUpNow() {

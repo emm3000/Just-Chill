@@ -958,6 +958,25 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun `a refusal closes the sheet it was asked from, so its message is not behind it`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        val recording: Job = launch { vm.effect.collect { effect -> effects += effect } }
+        advanceUntilIdle()
+        vm.onIntent(ProfileIntent.IdentityClicked)
+        assertEquals(ProfileDialog.Identity, vm.state.value.dialog)
+        backingUpFlow.value = true
+        advanceUntilIdle()
+
+        vm.onIntent(ProfileIntent.DeleteAccountClicked)
+        advanceUntilIdle()
+
+        assertEquals(ProfileDialog.None, vm.state.value.dialog)
+        assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.OperationInProgress)), effects)
+        recording.cancel()
+    }
+
+    @Test
     fun `a session that ends closes what only a session can open`() = runTest(testDispatcher) {
         val openings: List<ProfileIntent> =
             listOf(ProfileIntent.BackupClicked, ProfileIntent.IdentityClicked, ProfileIntent.DeleteAccountClicked)

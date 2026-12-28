@@ -25,7 +25,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.profile.privacy.FULL_POLICY_URL
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyScreen
-import com.emm.justchill.feature.profile.privacy.opens
+import com.emm.justchill.feature.profile.privacy.tryOpen
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -58,7 +58,7 @@ fun EntryProviderScope<NavKey>.profileEntries(
             isCloudBackupAvailable = backupAvailability.isAvailable,
             onBack = { nav.pop() },
             onFullPolicyClick = {
-                if (!uriHandler.opens(FULL_POLICY_URL)) bindings.showMessage(NO_BROWSER, EmmSnackbarTone.Error)
+                if (!uriHandler.tryOpen(FULL_POLICY_URL)) bindings.showMessage(NO_BROWSER, EmmSnackbarTone.Error)
             },
         )
     }

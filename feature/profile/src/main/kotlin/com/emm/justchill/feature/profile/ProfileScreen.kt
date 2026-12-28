@@ -104,6 +104,7 @@ fun ProfileScreen(
             state = state,
             onReviewClick = onBackupClick,
             onBackUpNowClick = onBackUpNowClick,
+            onIdentityClick = onIdentityClick,
             modifier = Modifier.padding(start = spacing.s5, top = spacing.s3, end = spacing.s5),
         )
         MonthSection(

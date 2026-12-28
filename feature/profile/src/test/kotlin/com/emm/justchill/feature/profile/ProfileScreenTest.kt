@@ -89,6 +89,15 @@ class ProfileScreenTest {
     }
 
     @Test
+    fun `the notice of an expired session opens the account that has to close it`() {
+        render(withCloudBackup(BackupRowUi.Failed(BackupFailureReason.Unauthorized, LastSnapshot.None)))
+
+        press("Ver tu cuenta")
+
+        assertEquals(listOf("identity"), pressed)
+    }
+
+    @Test
     fun `a healthy copy raises no notice`() {
         render(withCloudBackup(BackupRowUi.UpToDate(0)))
 
@@ -107,7 +116,7 @@ class ProfileScreenTest {
     fun `where the cloud copy is off nothing speaks of it, even signed in`() {
         render(signedInProfile.copy(backupRow = BackupRowUi.DisclosurePending))
 
-        for (word: String in CLOUD_WORDS) composeRule.onAllNodes(speaksOf(word)).assertCountEquals(0)
+        for (word: String in CLOUD_WORDS + "sesión") composeRule.onAllNodes(speaksOf(word)).assertCountEquals(0)
     }
 
     @Test
