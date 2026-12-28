@@ -1,9 +1,6 @@
-package com.emm.justchill.feature.loan.addloan
+package com.emm.justchill.feature.loan
 
 import com.emm.justchill.core.domain.loan.MAX_INTEREST_BPS
-import com.emm.justchill.feature.loan.bpsToPercentText
-import com.emm.justchill.feature.loan.percentTextToBps
-import com.emm.justchill.feature.loan.sanitizeInterestPercentInput
 
 data class TypedInterest(val text: String = "", val isLastEditRefused: Boolean = false, val refusalCount: Int = 0) {
 
@@ -20,3 +17,6 @@ data class TypedInterest(val text: String = "", val isLastEditRefused: Boolean =
 }
 
 internal fun typedInterestOf(bps: Int): TypedInterest = TypedInterest(if (bps == 0) "" else bpsToPercentText(bps))
+
+internal val TypedInterest.percentLabel: String?
+    get() = if (bps == 0) null else "${bpsToPercentText(bps)}%"

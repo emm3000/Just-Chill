@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.addloan
 
+import com.emm.justchill.feature.loan.TypedInterest
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.hasClickAction

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.addpayment
+package com.emm.justchill.feature.loan
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Payments

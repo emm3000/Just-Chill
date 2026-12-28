@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.addloan
 
+import com.emm.justchill.feature.loan.TypedInterest
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher

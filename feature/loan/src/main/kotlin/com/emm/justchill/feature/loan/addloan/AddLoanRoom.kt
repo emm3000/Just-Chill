@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.addloan
 
+import com.emm.justchill.feature.loan.personchooser.PersonGridFit
 private const val GAPS_AROUND_THE_GRID: Int = 2
 
 internal class AddLoanRoom(

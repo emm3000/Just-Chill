@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.addloan
+package com.emm.justchill.feature.loan.personchooser
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

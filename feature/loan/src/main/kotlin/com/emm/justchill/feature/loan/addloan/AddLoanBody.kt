@@ -1,5 +1,10 @@
 package com.emm.justchill.feature.loan.addloan
 
+import com.emm.justchill.feature.loan.personchooser.gridOf
+import com.emm.justchill.feature.loan.personchooser.chipInitialSize
+import com.emm.justchill.feature.loan.personchooser.CHIP_COLUMNS
+import com.emm.justchill.feature.loan.personchooser.PersonChipPress
+import com.emm.justchill.feature.loan.personchooser.PersonChipGrid
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -58,8 +63,7 @@ internal fun AddLoanBody(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Uni
                 PersonChipGrid(
                     fit = fit.grid,
                     rowGap = gap,
-                    direction = state.direction,
-                    amount = state.typed.money,
+                    press = PersonChipPress.Save(state.direction, state.typed.money),
                     onPick = { name -> onIntent(AddLoanIntent.OnPersonPicked(name)) },
                     onOther = { onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson)) },
                     modifier = Modifier
@@ -102,18 +106,6 @@ private fun BoxWithConstraintsScope.addLoanFit(state: AddLoanUiState): AddLoanFi
             )
         }
     }
-}
-
-private fun ChipTextRoom.gridOf(people: List<String>, chipWidth: Int, initialSize: Dp): PersonGridFit {
-    val hasInitials: Boolean = people.all { name: String -> hasRoomForEveryWord(name, chipWidth, initialSize) }
-    val tallestOther: Int = heightOf(OTHER_PERSON_LABEL, chipWidth, initialSize)
-    return PersonGridFit(
-        people = people,
-        rowHeight = people.fold(tallestOther) { tallest: Int, name: String ->
-            maxOf(tallest, heightOf(name, chipWidth, initialSize.takeIf { hasInitials }))
-        },
-        hasInitials = hasInitials,
-    )
 }
 
 @PreviewAtom

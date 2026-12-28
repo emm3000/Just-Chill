@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.addloan
 
+import com.emm.justchill.feature.loan.percentLabel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.runtime.Composable
