@@ -110,7 +110,13 @@ class TypedAmountSheetTest {
 
     private fun show(amount: Money) {
         composeRule.setContent {
-            EmmTheme(isDark = isDark) { TypedAmountSheet(title = "¿Cuánto fue?", amount = amount, onDone = { done += it }) }
+            EmmTheme(isDark = isDark) {
+                TypedAmountSheet(
+                    title = "¿Cuánto fue?",
+                    amount = amount,
+                    onDone = { done += it },
+                )
+            }
         }
         composeRule.waitForIdle()
     }

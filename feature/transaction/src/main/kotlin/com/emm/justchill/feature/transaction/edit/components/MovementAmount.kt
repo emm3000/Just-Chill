@@ -102,5 +102,5 @@ private fun TextStyle.withLineHeightThatShrinks(): TextStyle = copy(lineHeight =
 @PreviewAtom
 @Composable
 private fun MovementAmountPreview() {
-    EmmTheme { MovementAmount(amount = Money(1_800L), type = TransactionType.Spend, onClick = {}) }
+    EmmTheme { MovementAmount(amount = Money(cents = 1_800L), type = TransactionType.Spend, onClick = {}) }
 }

@@ -47,12 +47,12 @@ class EditTransactionViewModel(
     }
 
     override fun onIntent(intent: EditTransactionIntent) {
-        if (editing() != null) movementRead.restartIfStopped()
+        if (currentState.editing != null) movementRead.restartIfStopped()
         when (intent) {
             is EditTransactionIntent.MovementEdit -> updateUnlessWriting { after(intent) }
             is EditTransactionIntent.CategoryCreated -> pickOnceRead(intent)
             is EditTransactionIntent.SheetRequested -> updateUnlessWriting { copy(sheet = intent.sheet) }
-            EditTransactionIntent.SheetDismissed -> updateEditing { copy(sheet = null) }
+            EditTransactionIntent.SheetDismissed -> updateState { withEditing { copy(sheet = null) } }
             EditTransactionIntent.SaveClicked -> saveChanges()
             EditTransactionIntent.DeleteClicked -> deleteMovement()
             EditTransactionIntent.SplitClicked -> openSplit()
@@ -91,9 +91,9 @@ class EditTransactionViewModel(
     }
 
     private fun saveChanges() {
-        val page: EditTransactionPage.Editing = editing() ?: return
+        val page: EditTransactionPage.Editing = currentState.editing ?: return
         if (!page.canSave) return
-        updateEditing { copy(writing = writing.started(MovementWrite.Save)) }
+        updateState { withEditing { copy(writing = writing.started(MovementWrite.Save)) } }
         launchSafe(onError = { error -> tellFailure(error, error.toSaveFailure()) }) {
             updateTransaction(page.stored, page.edited)
             sendEffect(EditTransactionEffect.MovementSaved)
@@ -101,9 +101,9 @@ class EditTransactionViewModel(
     }
 
     private fun deleteMovement() {
-        val page: EditTransactionPage.Editing = editing() ?: return
+        val page: EditTransactionPage.Editing = currentState.editing ?: return
         if (page.writing.isRunning) return
-        updateEditing { copy(writing = writing.started(MovementWrite.Delete)) }
+        updateState { withEditing { copy(writing = writing.started(MovementWrite.Delete)) } }
         launchSafe(onError = { error -> tellFailure(error, MovementWriteFailure.NotDeleted) }) {
             val undo: Undo = transactionUndoRepository.deleteWithUndo(editedId)
             sendEffect(EditTransactionEffect.MovementDeleted(page.deletedWith(undo)))
@@ -111,40 +111,34 @@ class EditTransactionViewModel(
     }
 
     private fun tellFailure(error: DomainException, failure: MovementWriteFailure): EditTransactionEffect? {
-        updateEditing { copy(writing = writing.failedWith(failure)) }
+        updateState { withEditing { copy(writing = writing.failedWith(failure)) } }
         if (error is DomainException.NotFound) updateState { copy(page = EditTransactionPage.Gone) }
         return null
     }
 
     private fun openSplit() {
-        val page: EditTransactionPage.Editing = editing() ?: return
+        val page: EditTransactionPage.Editing = currentState.editing ?: return
         val canSplit: Boolean = page.splitOffer == SplitOffer.Ready && !page.writing.isRunning
         if (canSplit) sendEffect(EditTransactionEffect.OpenSplit)
     }
 
     private fun leaveOrAsk() {
-        val page: EditTransactionPage.Editing? = editing()
+        val page: EditTransactionPage.Editing? = currentState.editing
         when {
             page?.writing?.isRunning == true -> Unit
-            page?.hasChanges == true -> updateEditing { copy(sheet = EditTransactionSheet.LeaveUnsaved) }
+            page?.hasChanges == true -> updateState { withEditing { copy(sheet = EditTransactionSheet.LeaveUnsaved) } }
             else -> sendEffect(EditTransactionEffect.NavigateBack)
         }
     }
 
     private fun leave() {
-        if (editing()?.sheet != EditTransactionSheet.LeaveUnsaved) return
-        updateEditing { copy(sheet = null) }
+        if (currentState.editing?.sheet != EditTransactionSheet.LeaveUnsaved) return
+        updateState { withEditing { copy(sheet = null) } }
         sendEffect(EditTransactionEffect.NavigateBack)
     }
 
-    private fun editing(): EditTransactionPage.Editing? = currentState.page as? EditTransactionPage.Editing
-
     private fun updateUnlessWriting(change: EditTransactionPage.Editing.() -> EditTransactionPage.Editing) {
-        updateEditing { if (writing.isRunning) this else change() }
-    }
-
-    private fun updateEditing(change: EditTransactionPage.Editing.() -> EditTransactionPage.Editing) {
-        updateState { if (page is EditTransactionPage.Editing) copy(page = page.change()) else this }
+        updateState { withEditing { if (writing.isRunning) this else change() } }
     }
 }
 
@@ -168,7 +162,7 @@ private fun EditTransactionPage.Editing.after(edit: EditTransactionIntent.Moveme
     }
 
 private fun EditTransactionPage.Editing.editedTo(edits: MovementEdits): EditTransactionPage.Editing =
-    copy(edits = edits, writing = writing.withoutFailure())
+    copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
 
 private fun EditTransactionPage.Editing.deletedWith(undo: Undo): DeletedMovement = DeletedMovement(
     type = stored.type,

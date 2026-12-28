@@ -86,6 +86,12 @@ internal fun EditCategorySheet(
 @Composable
 private fun EditCategorySheetPreview() {
     EmmTheme {
-        EditCategorySheet(page = populatedEditorPage(), onPick = {}, onRemove = {}, onAddNewCategory = { true }, onDismiss = {})
+        EditCategorySheet(
+            page = populatedEditorPage(),
+            onPick = {},
+            onRemove = {},
+            onAddNewCategory = { true },
+            onDismiss = {},
+        )
     }
 }

@@ -26,7 +26,7 @@ internal class EditedMovements(vararg movements: Transaction) :
 
     val stored: MutableStateFlow<List<Transaction>> = MutableStateFlow(movements.toList())
     val updates: MutableList<TransactionUpdate> = mutableListOf()
-    var deletions: Int = 0
+    var askedDeletions: Int = 0
         private set
     var isReadable: Boolean = true
     var refusal: DomainException? = null
@@ -55,9 +55,9 @@ internal class EditedMovements(vararg movements: Transaction) :
     }
 
     override suspend fun deleteWithUndo(transactionId: TransactionId): Undo {
+        askedDeletions++
         answerOrRefuse()
         val deleted: Transaction = find(transactionId) ?: throw DomainException.NotFound("Transaction")
-        deletions++
         stored.value -= deleted
         return Undo { stored.value += deleted }
     }
