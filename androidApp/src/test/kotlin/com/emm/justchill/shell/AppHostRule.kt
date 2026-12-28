@@ -5,6 +5,7 @@ import android.os.Looper
 import com.emm.justchill.core.CommitHash
 import com.emm.justchill.core.appModules
 import com.emm.justchill.core.closeGraph
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.testPlatformModule
 import com.russhwolf.settings.SettingsInitializer
@@ -33,6 +34,7 @@ class AppHostRule(private val overrides: Module = module { }) : ExternalResource
         single { CommitHash("test") }
         factory<Clock> { midAugust }
         factory { TimeZone.of("America/Lima") }
+        factory<AuthRepository> { HeldSignInRepository() }
     }
 
     inline fun <reified T : Any> get(): T = app.koin.get()
