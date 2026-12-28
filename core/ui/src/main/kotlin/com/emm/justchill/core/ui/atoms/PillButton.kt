@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -32,7 +31,6 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -48,8 +46,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 private val PillButtonHeight: Dp = 60.dp
 
 private val PillButtonCorner: Dp = PillButtonHeight / 2
-
-private val BusyRingStroke: Dp = 2.dp
 
 internal const val BUSY_STATE: String = "En curso"
 
@@ -127,15 +123,6 @@ private fun ButtonLabel(text: String, ink: Color, modifier: Modifier = Modifier)
         color = ink,
         textAlign = TextAlign.Center,
         modifier = modifier,
-    )
-}
-
-@Composable
-private fun BusyRing(ink: Color) {
-    CircularProgressIndicator(
-        color = ink,
-        strokeWidth = BusyRingStroke,
-        modifier = Modifier.clearAndSetSemantics {}.size(LocalEmmSpacing.current.s4),
     )
 }
 
