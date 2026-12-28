@@ -212,8 +212,8 @@ class EmmTextFieldTypingTest {
 
         val saved: String = composeRule.runOnUiThread { registry.performSave() }.values.flatten().joinToString()
 
-        assertTrue("[12, 12]" in saved, "the selection is not in $saved")
         assertFalse("secreto" in saved, "the text is in $saved")
+        assertTrue("[12, 12]" in saved, "the selection is not in $saved")
     }
 
     private fun fits(from: String, to: String): Boolean = to.length <= LIMIT || to.length <= from.length

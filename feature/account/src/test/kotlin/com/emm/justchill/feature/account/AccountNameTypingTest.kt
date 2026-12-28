@@ -74,7 +74,8 @@ class AccountNameTypingTest {
 
         name().performTextInput("a")
 
-        composeRule.onNodeWithText("Caben 30 caracteres. Lo último no entró.", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Caben 30 caracteres. Lo último no entró.", useUnmergedTree = true)
+            .assertIsDisplayed()
         assertEquals("a".repeat(30), shown())
         assertEquals("a".repeat(30), viewModel.state.value.editor?.name)
     }
