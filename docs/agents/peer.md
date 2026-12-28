@@ -43,7 +43,7 @@ The one playbook a dispatched peer session reads, beside its issue and the docs 
 
 For the emulator pass, and for a ticket whose dispatch names a device. Shoot each screen and state with `adb -s <serial> exec-out screencap -p > <file>.png` and compare it against `.claude/rules/ui-components.md`. Each file name carries the short SHA of the build it shows (`home-<sha>.png`): `trunk`'s in the pass, the PR head's in a ticket, where a push that changes the head means shooting again.
 
-They are published under the folder `<n>/`, the issue number, on the one orphan branch `assets`, and linked in the PR as `https://raw.githubusercontent.com/emm3000/Just-Chill/assets/<n>/<file>`.
+They are published under the folder `<n>/`, the issue number, on the one orphan branch `assets`, and linked in the PR as `https://raw.githubusercontent.com/emm3000/Just-Chill/assets/<n>/<file>`. The pass uses the folder `pass-<yyyy-mm-dd>/` in place of `<n>/`, and links them in the issue the orchestrator opens for it.
 
 `assets` is append-only: each round adds one commit with a plain push. Never force it, rewrite it or delete it, and no script does, so the links outlive the ticket. The commit is built from a temporary index, which touches no working file and publishes only the images you name. `$shots` is a scratchpad folder holding only this round's images:
 
