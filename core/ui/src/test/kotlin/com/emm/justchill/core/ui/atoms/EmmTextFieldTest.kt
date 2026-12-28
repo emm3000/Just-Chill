@@ -1,6 +1,7 @@
 package com.emm.justchill.core.ui.atoms
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
@@ -52,6 +54,8 @@ private const val MISMATCH: String = "El correo o la contraseña no coinciden"
 private const val TOGGLE: String = "toggle"
 private const val ONE_ACCESSIBILITY_PASS_MS: Long = 100
 private const val LONG_ENOUGH_TO_BE_TOLD_MS: Long = 1_000
+
+private val severalLines: String = List(6) { "Una línea" }.joinToString("\n")
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -187,6 +191,26 @@ class EmmTextFieldTest {
     }
 
     @Test
+    fun `a field of several lines grows with its text`() {
+        value = severalLines
+        render(isMultiline = true)
+
+        assertTrue(outlineBottom() - outlineTop() > 56.dp)
+        assertFalse(field().isTextCut())
+    }
+
+    @Test
+    fun `a field of several lines leaves its reason the room it needs`() {
+        value = severalLines
+        error = MISMATCH
+        render(isMultiline = true, modifier = Modifier.heightIn(max = 160.dp))
+
+        visible(MISMATCH).assertIsDisplayed()
+        val reasonEnd: Dp = visible(MISMATCH).getUnclippedBoundsInRoot().bottom
+        assertTrue(reasonEnd - field().getUnclippedBoundsInRoot().top <= 160.dp)
+    }
+
+    @Test
     fun `a hidden password is not written`() {
         value = "secreto"
         render(visualTransformation = PasswordVisualTransformation())
@@ -226,6 +250,8 @@ class EmmTextFieldTest {
         composeRule.onNodeWithText(text, useUnmergedTree = true)
 
     private fun render(
+        modifier: Modifier = Modifier,
+        isMultiline: Boolean = false,
         visualTransformation: VisualTransformation = VisualTransformation.None,
         trailing: (@Composable () -> Unit)? = null,
     ) {
@@ -239,6 +265,8 @@ class EmmTextFieldTest {
                     placeholder = EXAMPLE,
                     error = error,
                     failureCount = failureCount,
+                    isMultiline = isMultiline,
+                    modifier = modifier,
                     visualTransformation = visualTransformation,
                     trailing = trailing,
                 )
