@@ -124,7 +124,7 @@ class BackupMonthlyLimitTest {
     }
 
     @Test
-    fun `a limit whose month cannot be read is neither written nor counted`() = runTest {
+    fun `a limit whose month cannot be read is left out of the count`() = runTest {
         val stats: ImportStats = backups.importFromJson(
             v5File(limits = """[{"month":"2026-13","amountCents":100},{"month":"2026-11","amountCents":200}]"""),
         )
