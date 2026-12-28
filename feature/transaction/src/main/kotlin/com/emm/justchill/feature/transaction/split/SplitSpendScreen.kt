@@ -1,155 +1,179 @@
 package com.emm.justchill.feature.transaction.split
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.emm.justchill.core.domain.shared.Money
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalFocusManager
 import com.emm.justchill.core.domain.split.PersonShare
-import com.emm.justchill.core.domain.split.SpendSplit
 import com.emm.justchill.core.presentation.format.balanceFormatted
-import com.emm.justchill.core.presentation.format.moneyCentsString
-import com.emm.justchill.core.ui.atoms.AmountTone
-import com.emm.justchill.core.ui.atoms.BackBtn
-import com.emm.justchill.core.ui.atoms.JcTopBar
-import com.emm.justchill.core.ui.atoms.LabeledAction
-import com.emm.justchill.core.ui.atoms.OutlinedCta
-import com.emm.justchill.core.ui.atoms.PropertyRow
-import com.emm.justchill.core.ui.atoms.PropertyValue
-import com.emm.justchill.core.ui.atoms.SectionHeader
-import com.emm.justchill.core.ui.sheets.AmountInputSheet
+import com.emm.justchill.core.ui.atoms.EmmChip
+import com.emm.justchill.core.ui.atoms.FailedState
+import com.emm.justchill.core.ui.atoms.HeaderExit
+import com.emm.justchill.core.ui.atoms.LoadingState
+import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.preview.PreviewAtom
+import com.emm.justchill.core.ui.sheets.TypedAmountSheet
+import com.emm.justchill.core.ui.theme.EmmSpacing
+import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.transaction.scrollThumb
+import com.emm.justchill.feature.transaction.split.components.KnownPeopleChips
+import com.emm.justchill.feature.transaction.split.components.PersonField
+import com.emm.justchill.feature.transaction.split.components.ShareRows
+import com.emm.justchill.feature.transaction.split.components.SpendBeingSplit
+import com.emm.justchill.feature.transaction.split.components.SplitFoot
+import com.emm.justchill.feature.transaction.split.components.rememberPressOnceStill
+import kotlin.math.roundToInt
 
 @Composable
-internal fun SplitSpendScreen(state: SplitSpendUiState, onIntent: (SplitSpendIntent) -> Unit, onBack: () -> Unit) {
+internal fun SplitSpendScreen(
+    state: SplitSpendUiState,
+    onIntent: (SplitSpendIntent) -> Unit,
+    onSave: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val page: SplitSpendPage = state.page
+    val isLocked: Boolean = state.splitting?.saving?.isLocked == true
+
+    BackHandler(enabled = isLocked) {}
+    Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
+        ScreenHeader(title = "Repartir", exit = HeaderExit.Back { if (!isLocked) onBack() })
+        when (page) {
+            SplitSpendPage.Loading -> LoadingState(modifier = Modifier.weight(1f))
+
+            is SplitSpendPage.Unreadable -> FailedState(
+                title = "No pudimos leer este gasto",
+                isRetrying = page.isRetrying,
+                onRetry = { onIntent(SplitSpendIntent.RetryClicked) },
+                modifier = Modifier.weight(1f),
+            )
+
+            SplitSpendPage.Gone -> Unit
+
+            is SplitSpendPage.Splitting -> SplitOnPage(page = page, onIntent = onIntent, onSave = onSave)
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.SplitOnPage(
+    page: SplitSpendPage.Splitting,
+    onIntent: (SplitSpendIntent) -> Unit,
+    onSave: () -> Unit,
+) {
+    val focusManager: FocusManager = LocalFocusManager.current
+    val pressOnceStill: (() -> Unit) -> Unit = rememberPressOnceStill(page.split to page.personWithOpenShare)
+    val openShare: PersonShare? = page.openShare
+
+    SplitScroll(page = page, onIntent = onIntent, modifier = Modifier.weight(1f))
+    SplitFoot(
+        page = page,
+        onSave = {
+            pressOnceStill {
+                focusManager.clearFocus()
+                onSave()
+            }
+        },
+    )
+    if (openShare != null) {
+        TypedAmountSheet(
+            title = "¿Cuánto le toca a ${openShare.personName}?",
+            text = "El gasto fue de ${page.spend.amount.balanceFormatted()}.",
+            amount = openShare.amount,
+            onDone = { amount -> onIntent(SplitSpendIntent.ShareTyped(amount)) },
+        )
+    }
+}
+
+@Composable
+private fun SplitScroll(
+    page: SplitSpendPage.Splitting,
+    onIntent: (SplitSpendIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    val inTheColumn: Modifier = Modifier.padding(horizontal = spacing.s5)
     val scroll: ScrollState = rememberScrollState()
-    val split: SpendSplit? = state.split
+    var fieldTop: Int by remember { mutableIntStateOf(0) }
+    var fieldBottom: Int by remember { mutableIntStateOf(0) }
+    var isTyping: Boolean by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LocalEmmColors.current.bg),
-    ) {
-        JcTopBar(title = "Pagué por todos", left = { BackBtn(onClick = onBack) })
-        Column(
-            verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4),
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .scrollThumb(scroll)
-                .verticalScroll(scroll)
-                .padding(bottom = LocalEmmSpacing.current.s4),
-        ) {
-            if (split != null) {
-                SpendProperties(split = split, dateLabel = state.dateLabel)
-                PeopleSection(state = state, onIntent = onIntent, pageHeight = scroll.viewportSize)
-                SharesSection(state = state, split = split, onIntent = onIntent)
-                if (state.isReady) WayBack(original = split.spend.amount)
-            }
-        }
-        SplitConfirmBar(state = state, onConfirm = { onIntent(SplitSpendIntent.OnConfirm) })
+    LaunchedEffect(isTyping, scroll.viewportSize, page.typed.isPending, page.typed.isAlreadyIn) {
+        if (isTyping) scroll.animateScrollTo(maxOf(fieldTop, fieldBottom - scroll.viewportSize))
     }
 
-    val openShare: PersonShare? = state.openShare
-    if (split != null && openShare != null) {
-        AmountInputSheet(
-            amountDigits = moneyCentsString(openShare.amount),
-            title = "Parte de ${openShare.personName}",
-            subtitle = "El gasto es de ${split.spend.amount.balanceFormatted()}",
-            tone = AmountTone.Neutral,
-            onAmountConfirm = { onIntent(SplitSpendIntent.OnShareChange(it)) },
-            onDismiss = { onIntent(SplitSpendIntent.OnShareDismiss) },
+    Column(modifier = modifier.fillMaxWidth().scrollThumb(scroll).verticalScroll(scroll)) {
+        SpendBeingSplit(page = page, modifier = inTheColumn)
+        PersonField(
+            typed = page.typed,
+            onNameChange = { name -> onIntent(SplitSpendIntent.NameTyped(name)) },
+            onAdd = { onIntent(SplitSpendIntent.TypedPersonAdded) },
+            modifier = inTheColumn
+                .padding(top = spacing.s3)
+                .onPlaced { field: LayoutCoordinates ->
+                    fieldTop = field.positionInParent().y.roundToInt()
+                    fieldBottom = fieldTop + field.size.height
+                }
+                .onFocusChanged { focus: FocusState -> isTyping = focus.isFocused },
         )
-    }
-}
-
-@Composable
-private fun SpendProperties(split: SpendSplit, dateLabel: String) {
-    Column {
-        PropertyRow(icon = Icons.Outlined.Payments, label = "Gasto") {
-            PropertyValue(text = split.spend.amount.balanceFormatted())
-        }
-        PropertyRow(icon = Icons.AutoMirrored.Outlined.Notes, label = "Nota") {
-            PropertyValue(text = split.loanNote)
-        }
-        PropertyRow(icon = Icons.Outlined.CalendarToday, label = "Fecha") {
-            PropertyValue(text = dateLabel)
-        }
-    }
-}
-
-@Composable
-private fun PeopleSection(state: SplitSpendUiState, onIntent: (SplitSpendIntent) -> Unit, pageHeight: Int) {
-    Column {
-        SectionHeader(title = "¿Quién más participó?")
-        PersonNameField(
-            name = state.typedName,
-            error = state.nameError,
-            onNameChange = { onIntent(SplitSpendIntent.OnNameChange(it)) },
-            onAdd = { onIntent(SplitSpendIntent.OnPersonAdd) },
-            pageHeight = pageHeight,
-            modifier = Modifier.padding(horizontal = LocalEmmSpacing.current.s4),
+        KnownPeopleChips(
+            page = page,
+            onClick = { name -> onIntent(SplitSpendIntent.KnownPersonClicked(name)) },
+            modifier = inTheColumn.padding(top = spacing.s2),
         )
-        state.offeredPeople.forEach { name: String ->
-            PropertyRow(
-                icon = Icons.Outlined.History,
-                label = "Conocido",
-                action = LabeledAction(
-                    label = "Agregar al reparto",
-                    onClick = { onIntent(SplitSpendIntent.OnKnownPersonAdd(name)) },
-                ),
-            ) {
-                PropertyValue(text = name)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SharesSection(state: SplitSpendUiState, split: SpendSplit, onIntent: (SplitSpendIntent) -> Unit) {
-    Column {
-        SectionHeader(title = "La parte de cada uno")
-        ShareRows(
-            ownShare = split.ownShare,
-            shares = split.shares,
-            onShareClick = { onIntent(SplitSpendIntent.OnShareClick(it)) },
-            onRemove = { onIntent(SplitSpendIntent.OnPersonRemove(it)) },
-        )
-        if (state.hasCustomShares) {
-            OutlinedCta(
+        ShareRows(page = page, onIntent = onIntent, modifier = Modifier.padding(top = spacing.s2))
+        if (page.hasChangedShares) {
+            EmmChip(
                 label = "Partes iguales",
-                onClick = { onIntent(SplitSpendIntent.OnEqualShares) },
-                modifier = Modifier
-                    .padding(horizontal = LocalEmmSpacing.current.s4)
-                    .padding(top = LocalEmmSpacing.current.s2),
+                onClick = { onIntent(SplitSpendIntent.EqualSharesClicked) },
+                modifier = inTheColumn.padding(top = spacing.s2),
+            )
+        }
+        if (page.hasAnswer) {
+            Text(
+                text = page.wayBack(),
+                style = LocalEmmType.current.bodyM,
+                color = LocalEmmColors.current.textSecondary,
+                modifier = inTheColumn.padding(vertical = spacing.s4),
             )
         }
     }
 }
 
+@PreviewAtom
 @Composable
-private fun WayBack(original: Money) {
-    Text(
-        text = "No se deshace solo: para volver atrás, pon ${original.balanceFormatted()} en el gasto " +
-            "y borra los préstamos.",
-        style = LocalEmmType.current.bodyM,
-        color = LocalEmmColors.current.textSecondary,
-        modifier = Modifier.padding(horizontal = LocalEmmSpacing.current.s4),
-    )
+private fun SplitSpendScreenPreview() {
+    EmmTheme {
+        SplitSpendScreen(
+            state = SplitSpendUiState(populatedSplitPage()),
+            onIntent = {},
+            onSave = {},
+            onBack = {},
+        )
+    }
 }

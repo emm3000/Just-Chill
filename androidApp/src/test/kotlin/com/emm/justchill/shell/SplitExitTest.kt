@@ -4,14 +4,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
@@ -32,8 +28,10 @@ class SplitExitTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val splitDone: SemanticsMatcher = hasText("Tu gasto quedó en ${CURRENCY_PREFIX}9.00 y anoté 1 préstamo")
-    private val spendGone: SemanticsMatcher = hasText("Ese gasto ya no existe")
+    private val splitDone: SemanticsMatcher = hasText(
+        "Repartiste ${CURRENCY_PREFIX}18.00. Te deben ${CURRENCY_PREFIX}9.00",
+    )
+    private val spendGone: SemanticsMatcher = hasText("Ese gasto ya no está")
     private val editForm: SemanticsMatcher = hasContentDescription("Borrar gasto")
 
     @Before
@@ -46,7 +44,7 @@ class SplitExitTest {
     fun `a split done from Resumen leaves its category open there`() {
         openTheSplitFromItsCategory()
 
-        splitWithAna()
+        composeRule.splitWith("Ana")
 
         composeRule.waitUntilDrawn(splitDone)
         composeRule.tab("Inicio").assertIsSelected()
@@ -60,8 +58,6 @@ class SplitExitTest {
         openTheSplitFromItsCategory()
         runBlocking { host.get<TransactionRepository>().delete(TransactionId("menu")) }
 
-        splitWithAna()
-
         composeRule.waitUntilDrawn(spendGone)
         composeRule.tab("Inicio").assertIsSelected()
         composeRule.tab("Reporte").performClick()
@@ -72,9 +68,9 @@ class SplitExitTest {
     @Test
     fun `a split done from Inicio leaves it open`() {
         composeRule.openFromInicio("Menú")
-        openTheSplit()
+        composeRule.openTheSplit()
 
-        splitWithAna()
+        composeRule.splitWith("Ana")
 
         composeRule.waitUntilDrawn(splitDone)
         composeRule.tab("Inicio").assertIsSelected()
@@ -85,20 +81,6 @@ class SplitExitTest {
         composeRule.tab("Reporte").performClick()
         composeRule.tapOnceDrawn(hasText("Sin categoría") and hasClickAction())
         composeRule.tapOnceDrawn(hasText("Menú") and hasClickAction())
-        openTheSplit()
-    }
-
-    private fun openTheSplit() {
-        composeRule.waitUntilDrawn(editForm)
-        val split: SemanticsMatcher = hasText("Repartir") and hasClickAction()
-        composeRule.waitUntilDrawn(split)
-        composeRule.onNode(split).performScrollTo().performClick()
-        composeRule.waitUntilDrawn(hasSetTextAction() and hasContentDescription("Nombre de la persona"))
-    }
-
-    private fun splitWithAna() {
-        composeRule.onNode(hasSetTextAction()).performTextInput("Ana")
-        composeRule.onNode(hasSetTextAction()).performImeAction()
-        composeRule.tapOnceDrawn(hasText("Repartir el gasto") and hasClickAction())
+        composeRule.openTheSplit()
     }
 }
