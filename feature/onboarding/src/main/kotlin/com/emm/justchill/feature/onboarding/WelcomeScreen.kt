@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
@@ -32,6 +33,10 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private val WelcomeDot: Dp = 80.dp
+
+private val SmallestDot: Dp = 24.dp
+
+private val markInTheRoomLeft: MeasurePolicy = MarkInTheRoomLeftPolicy(smallestScale = SmallestDot / WelcomeDot)
 
 private const val WELCOME_MARK_END: Float = 0.94f
 
@@ -84,7 +89,7 @@ private fun WelcomePromise(modifier: Modifier = Modifier) {
                 )
             }
         },
-        measurePolicy = MarkInTheRoomLeftPolicy,
+        measurePolicy = markInTheRoomLeft,
         modifier = modifier.fillMaxWidth(),
     )
 }

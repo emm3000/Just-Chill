@@ -9,9 +9,7 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 
-private const val SMALLEST_SCALE: Float = 0.3f
-
-internal object MarkInTheRoomLeftPolicy : MeasurePolicy {
+internal class MarkInTheRoomLeftPolicy(private val smallestScale: Float) : MeasurePolicy {
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val (name: Measurable, mark: Measurable, promise: Measurable) = measurables
@@ -23,7 +21,7 @@ internal object MarkInTheRoomLeftPolicy : MeasurePolicy {
         val height: Int = maxOf(constraints.minHeight, textHeight)
         val room: Int = height - textHeight
         val scale: Float = minOf(1f, room.toFloat() / mark.maxIntrinsicHeight(width))
-        val placedMark: Placeable? = mark.takeIf { scale >= SMALLEST_SCALE }
+        val placedMark: Placeable? = mark.takeIf { scale >= smallestScale }
             ?.measure(Constraints.fixedWidth((width / scale).roundToInt()))
 
         return layout(width, height) {
