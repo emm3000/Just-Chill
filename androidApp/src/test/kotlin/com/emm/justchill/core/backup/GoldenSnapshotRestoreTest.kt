@@ -74,10 +74,25 @@ class GoldenSnapshotRestoreTest {
         assertEquals(original, repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION))
     }
 
+    @Test
+    fun `a version 4 file exported again only gains the version and an empty limits section`() = runTest {
+        val original: String = snapshot(TRUNK_SNAPSHOT)
+        val expected: String = original
+            .replace(""""schemaVersion": 4""", """"schemaVersion": 5""")
+            .removeSuffix("\n}") + EMPTY_LIMITS_AND_END
+
+        repository.importFromJson(original)
+
+        assertEquals(expected, repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION))
+    }
+
     private fun snapshot(path: String): String = checkNotNull(javaClass.getResource(path)).readText()
 
     private companion object {
         const val EXPORTED_AT: Long = 1_755_000_000_000L
         const val APP_VERSION: String = "1.2.3"
+        const val EMPTY_LIMITS_AND_END: String = """,
+    "monthlyLimits": []
+}"""
     }
 }

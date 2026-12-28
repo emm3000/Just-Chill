@@ -66,19 +66,19 @@ private fun LocalSnapshot.toPayload(exportedAt: Long, appVersion: String): Expor
 }
 
 private fun DecodedBackup.toLocalSnapshot(): LocalSnapshot {
-    val carriesRecurring: Boolean = declaredVersion >= BACKUP_RECURRING_SINCE_VERSION
-    val carriesLoans: Boolean = declaredVersion >= BACKUP_LOANS_SINCE_VERSION
-    val carriesMonthlyLimits: Boolean = declaredVersion >= BACKUP_MONTHLY_LIMITS_SINCE_VERSION
+    val hasRecurring: Boolean = declaredVersion >= BACKUP_RECURRING_SINCE_VERSION
+    val hasLoans: Boolean = declaredVersion >= BACKUP_LOANS_SINCE_VERSION
+    val hasMonthlyLimits: Boolean = declaredVersion >= BACKUP_MONTHLY_LIMITS_SINCE_VERSION
     return LocalSnapshot(
         accounts = payload.accounts.map(AccountDto::toEntity),
         categories = payload.categories.mapNotNull(CategoryDto::toEntityOrNull),
         transactions = payload.transactions.mapNotNull(TransactionDto::toEntityOrNull),
         recurringMovements = payload.recurringMovements.mapNotNull(RecurringMovementDto::toEntityOrNull)
-            .takeIf { carriesRecurring },
-        loans = payload.loans.mapNotNull(LoanDto::toEntityOrNull).takeIf { carriesLoans },
-        loanPayments = payload.loanPayments.mapNotNull(LoanPaymentDto::toEntityOrNull).takeIf { carriesLoans },
+            .takeIf { hasRecurring },
+        loans = payload.loans.mapNotNull(LoanDto::toEntityOrNull).takeIf { hasLoans },
+        loanPayments = payload.loanPayments.mapNotNull(LoanPaymentDto::toEntityOrNull).takeIf { hasLoans },
         monthlyLimits = payload.monthlyLimits.mapNotNull(MonthlyLimitDto::toEntityOrNull)
-            .takeIf { carriesMonthlyLimits },
+            .takeIf { hasMonthlyLimits },
     )
 }
 

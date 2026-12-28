@@ -47,7 +47,7 @@ class BackupV4CompatibilityTest {
 
     @Test
     fun `the frozen version 4 shape parses the bytes a version 4 export writes`() {
-        val payload = importJson.decodeFromString<ExportPayloadV4Dto>(V4_BACKUP)
+        val payload: ExportPayloadV4Dto = importJson.decodeFromString(V4_BACKUP)
 
         assertEquals(BACKUP_SCHEMA_VERSION_V4, payload.schemaVersion)
         assertEquals(listOf("loan-1", "loan-2"), payload.loans.map { it.loanId })

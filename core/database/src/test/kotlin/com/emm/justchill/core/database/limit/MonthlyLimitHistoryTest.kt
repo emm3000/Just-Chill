@@ -2,11 +2,13 @@ package com.emm.justchill.core.database.limit
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.shared.refuseInsertsInto
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.limit.RemoveMonthlyLimitUseCase
 import com.emm.justchill.core.domain.limit.SetMonthlyLimitUseCase
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -19,6 +21,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -138,6 +141,16 @@ class MonthlyLimitHistoryTest {
         removeIn(november)
 
         assertNull(limitOf(january))
+    }
+
+    @Test
+    fun `a limit that cannot be written deletes none of a later month`() = runTest {
+        setIn(january, HIGH)
+        driver.refuseInsertsInto("monthly_limits")
+
+        assertFailsWith<DomainException> { setIn(november, LOW) }
+
+        assertEquals(HIGH, limitOf(january))
     }
 
     @Test
