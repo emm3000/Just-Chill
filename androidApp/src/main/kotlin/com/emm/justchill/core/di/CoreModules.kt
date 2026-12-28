@@ -8,4 +8,5 @@ val coreModules: List<Module> = listOf(
     supabaseModule,
     dataModule,
     appScopeModule,
+    shellModule,
 )

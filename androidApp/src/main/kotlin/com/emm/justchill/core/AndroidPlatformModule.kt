@@ -14,6 +14,7 @@ import com.emm.justchill.core.database.provideSqlDriver
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.platform.CurrentActivityHolder
+import com.emm.justchill.core.platform.DeviceTimeSource
 import com.emm.justchill.core.session.KeystoreSessionCipher
 import com.emm.justchill.core.session.KeystoreSessionManager
 import com.emm.justchill.core.shortcuts.ShortcutPublisher
@@ -27,6 +28,7 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import kotlin.time.TimeSource
 
 private const val PREFS_NAME = "justchill_prefs"
 internal const val AUTH_PREFS_NAME = "justchill_auth"
@@ -49,6 +51,7 @@ val androidPlatformModule = module {
 
     single<SessionManager> { get<KeystoreSessionManager>() }
     single { CurrentActivityHolder() }
+    single<TimeSource> { DeviceTimeSource }
 
     single<DiagnosticsLogger> { CrashReportingDiagnosticsLogger() }
 

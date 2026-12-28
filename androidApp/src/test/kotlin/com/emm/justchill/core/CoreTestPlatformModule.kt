@@ -15,6 +15,7 @@ import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.dsl.onClose
+import kotlin.time.TimeSource
 
 val coreTestPlatformModule: Module = module {
 
@@ -30,6 +31,8 @@ val coreTestPlatformModule: Module = module {
     single<SessionManager> { SettingsSessionManager(MapSettings()) }
 
     single<DiagnosticsLogger> { NoOpDiagnosticsLogger() }
+
+    single<TimeSource> { TimeSource.Monotonic }
 
     single(named("appVersion")) { "0.0.0-test" }
 
