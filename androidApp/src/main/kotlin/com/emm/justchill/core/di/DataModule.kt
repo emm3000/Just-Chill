@@ -9,7 +9,9 @@ import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
+import com.emm.justchill.core.database.category.CategoryUsageLocalDataSource
 import com.emm.justchill.core.database.category.DefaultCategoryRepository
+import com.emm.justchill.core.database.category.DefaultCategoryUsageRepository
 import com.emm.justchill.core.database.limit.DefaultMonthlyLimitRepository
 import com.emm.justchill.core.database.limit.MonthlyLimitLocalDataSource
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
@@ -25,6 +27,7 @@ import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionStatsLocalDataSource
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryUsageRepository
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
@@ -48,6 +51,7 @@ val dataModule: Module = module {
     single { AppPreferences(get()) }
 
     factoryOf(::CategoryLocalDataSource)
+    factoryOf(::CategoryUsageLocalDataSource)
     factoryOf(::TransactionLocalDataSource)
     factoryOf(::TransactionStatsLocalDataSource)
     factoryOf(::AccountLocalDataSource)
@@ -59,6 +63,7 @@ val dataModule: Module = module {
     factoryOf(::DefaultTransactionRepository) { bind<TransactionRepository>() }
     factoryOf(::DefaultTransactionStatsRepository) { bind<TransactionStatsRepository>() }
     factoryOf(::DefaultCategoryRepository) { bind<CategoryRepository>() }
+    factoryOf(::DefaultCategoryUsageRepository) { bind<CategoryUsageRepository>() }
     factoryOf(::DefaultAccountRepository) { bind<AccountRepository>() }
     factoryOf(::DefaultLoanRepository) { bind<LoanRepository>() }
     factoryOf(::DefaultLoanPaymentRepository) { bind<LoanPaymentRepository>() }

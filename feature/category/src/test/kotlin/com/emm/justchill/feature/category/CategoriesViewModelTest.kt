@@ -2,6 +2,7 @@ package com.emm.justchill.feature.category
 
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -265,6 +266,16 @@ class CategoriesViewModelTest {
         confirmRename(viewModel)
 
         assertNull(viewModel.state.value.edit)
+    }
+
+    @Test
+    fun `a rename keeps the look of the category`() = runTest {
+        coEvery { categoryRepository.update(any(), any()) } returns Unit
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
+
+        confirmRename(viewModel)
+
+        coVerify { categoryRepository.update(any(), CategoryUpdate("Ahorros", groceries.icon, groceries.color)) }
     }
 
     @Test

@@ -18,6 +18,7 @@ import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
@@ -64,6 +65,7 @@ internal class StoredLedger {
 
     val account: AccountUpsert = AccountUpsert(AccountId("yape"), "Yape")
     val category: CategoryUpsert = CategoryUpsert(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend)
+    val categoryUpdate: CategoryUpdate = CategoryUpdate(category.name, category.icon, category.color)
     val loan: Loan = Loan(LoanId("loan-ana"), "Ana", "ana", Money(10_000L), 0, Money(10_000L), "", noon)
     val payment: LoanPayment =
         LoanPayment(LoanPaymentId("payment-1"), loan.id, Money(4_000L), PaymentMethod.Cash, noon, "")

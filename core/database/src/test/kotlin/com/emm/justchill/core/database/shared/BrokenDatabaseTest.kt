@@ -6,7 +6,9 @@ import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
+import com.emm.justchill.core.database.category.CategoryUsageLocalDataSource
 import com.emm.justchill.core.database.category.DefaultCategoryRepository
+import com.emm.justchill.core.database.category.DefaultCategoryUsageRepository
 import com.emm.justchill.core.database.limit.DefaultMonthlyLimitRepository
 import com.emm.justchill.core.database.limit.MonthlyLimitLocalDataSource
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
@@ -23,7 +25,9 @@ import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.category.CategoryUsageRepository
 import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.loan.Loan
@@ -60,6 +64,7 @@ import org.robolectric.RuntimeEnvironment
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 private const val START: String = "2026-12-01"
 private const val END: String = "2027-01-01"
@@ -74,6 +79,8 @@ class BrokenDatabaseTest {
     private val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(database, Clock.System))
     private val categories: CategoryRepository =
         DefaultCategoryRepository(CategoryLocalDataSource(database, Clock.System))
+    private val usages: CategoryUsageRepository =
+        DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(database))
     private val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, Clock.System))
     private val payments: LoanPaymentRepository =
         DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, Clock.System))
@@ -97,6 +104,7 @@ class BrokenDatabaseTest {
 
     private val account: AccountUpsert = AccountUpsert(accountId, "Efectivo")
     private val category: CategoryUpsert = CategoryUpsert(categoryId, "Casa", "home", "blue", CategoryType.Spend)
+    private val categoryUpdate: CategoryUpdate = CategoryUpdate("Casa", "home", "blue")
     private val loan: Loan = Loan(loanId, "Ana", "ana", Money(100L), 0, Money(100L), "", noon)
     private val payment: LoanPayment = LoanPayment(paymentId, loanId, Money(50L), PaymentMethod.Cash, noon, "")
     private val insert: TransactionInsert =
@@ -122,6 +130,9 @@ class BrokenDatabaseTest {
         "accounts.default" to { accounts.default().first() },
         "categories.all" to { categories.all().first() },
         "categories.count" to { categories.count() },
+        "usages.usagesOf" to {
+            usages.usagesOf(CategoryType.Spend, MonthRange(START, END), Instant.DISTANT_FUTURE).first()
+        },
         "loans.balancesByPerson" to { loans.balancesByPerson().first() },
         "loans.loansWithBalance" to { loans.loansWithBalance("ana").first() },
         "loans.byId" to { loans.byId(loanId).first() },
@@ -157,7 +168,7 @@ class BrokenDatabaseTest {
         "accounts.update" to { accounts.update(accountId, account) },
         "accounts.delete" to { accounts.delete(accountId) },
         "categories.create" to { categories.create(category) },
-        "categories.update" to { categories.update(categoryId, category) },
+        "categories.update" to { categories.update(categoryId, categoryUpdate) },
         "categories.delete" to { categories.delete(categoryId) },
         "loans.create" to { loans.create(loan) },
         "loans.update" to { loans.update(loan) },

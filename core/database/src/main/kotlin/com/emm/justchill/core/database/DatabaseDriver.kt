@@ -22,6 +22,7 @@ fun installedDatabaseCallback(): AndroidSqliteDriver.Callback =
 
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
+            db.execSQL(SEED_DEFAULT_ACCOUNT)
             db.execSQL(SEED_DEFAULT_CATEGORIES)
         }
     }

@@ -17,5 +17,5 @@ class SearchTerm(typed: String) {
     fun isFoundIn(text: String): Boolean = folded in text.foldCaseAndAccents()
 }
 
-private fun String.foldCaseAndAccents(): String =
+internal fun String.foldCaseAndAccents(): String =
     lowercase().map { letter: Char -> ACCENT_MAP[letter] ?: letter }.joinToString("")

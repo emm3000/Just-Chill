@@ -8,7 +8,7 @@ class FakeCategoryRepository : CategoryRepository {
 
     var lastCreated: CategoryUpsert? = null
     var lastUpdatedId: CategoryId? = null
-    var lastUpdate: CategoryUpsert? = null
+    var lastUpdate: CategoryUpdate? = null
     var lastDeleted: CategoryId? = null
     var countToReturn: Long = 0L
 
@@ -20,9 +20,9 @@ class FakeCategoryRepository : CategoryRepository {
 
     override suspend fun count(): Long = countToReturn
 
-    override suspend fun update(categoryId: CategoryId, categoryUpsert: CategoryUpsert) {
+    override suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate) {
         lastUpdatedId = categoryId
-        lastUpdate = categoryUpsert
+        lastUpdate = categoryUpdate
     }
 
     override suspend fun delete(categoryId: CategoryId) {
