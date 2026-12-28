@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan
 
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.navigation.AppRoute
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
@@ -8,7 +9,11 @@ import kotlin.reflect.KClass
 data object LoansRoute : AppRoute
 
 @Serializable
-data class PersonLoansRoute(val personKey: String, val personName: String = "") : AppRoute
+data class PersonLoansRoute(
+    val personKey: String,
+    val personName: String = "",
+    val direction: LoanDirection = LoanDirection.Lent,
+) : AppRoute
 
 @Serializable
 data class LoanDetailRoute(val loanId: String) : AppRoute

@@ -65,7 +65,7 @@ fun LoansScreen(
                 page = page,
                 onRetry = onRetry,
                 onOpenPerson = { person ->
-                    onIntent(LoansIntent.PersonClicked(person.personKey, person.personName))
+                    onIntent(LoansIntent.PersonClicked(person.personKey, person.personName, person.direction))
                 },
                 modifier = Modifier.weight(1f),
             )

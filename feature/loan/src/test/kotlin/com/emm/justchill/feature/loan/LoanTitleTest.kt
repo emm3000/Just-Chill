@@ -1,8 +1,11 @@
 package com.emm.justchill.feature.loan
 
+import com.emm.justchill.core.domain.loan.LoanDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LoanTitleTest {
@@ -47,5 +50,16 @@ class LoanTitleTest {
     @Test
     fun `a note exactly at the limit is still a title`() {
         assertEquals(noteAtTheLimit, loanSummary(note = noteAtTheLimit).title)
+    }
+
+    @Test
+    fun `money borrowed is titled as the person's loan`() {
+        assertEquals("Préstamo de María", loanSummary(direction = LoanDirection.Borrowed).title)
+    }
+
+    @Test
+    fun `money borrowed has nobody to ask`() {
+        assertNotNull(loanSummary(direction = LoanDirection.Lent).paymentRequest)
+        assertNull(loanSummary(direction = LoanDirection.Borrowed).paymentRequest)
     }
 }

@@ -69,7 +69,7 @@ class HiddenTabTest {
         openApp()
         composeRule.openDeudas()
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
-        composeRule.tapOnceDrawn(hasText("Prestado", substring = true) and hasClickAction())
+        composeRule.tapOnceDrawn(hasText(LOAN_NOTE) and hasClickAction())
         composeRule.waitUntilDrawn(hasContentDescription("Editar préstamo"))
         composeRule.onNodeWithContentDescription("Editar préstamo").assertIsDisplayed()
         leaveThroughThePad()
@@ -77,7 +77,7 @@ class HiddenTabTest {
         runBlocking { host.get<DeleteLoanUseCase>()(loan.id) }
         composeRule.tab("Más").performClick()
 
-        composeRule.waitUntilDrawn(hasText("Sin préstamos con Ana"))
+        composeRule.waitUntilDrawn(hasText("No te debe nada"))
         composeRule.onNodeWithContentDescription("Editar préstamo").assertDoesNotExist()
     }
 

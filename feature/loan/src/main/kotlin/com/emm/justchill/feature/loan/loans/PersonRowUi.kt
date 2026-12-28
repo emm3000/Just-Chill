@@ -5,6 +5,8 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.PersonBalanceStatus
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatNeutral
+import com.emm.justchill.feature.loan.dayInSentence
+import com.emm.justchill.feature.loan.settledWords
 import kotlinx.datetime.LocalDate
 
 data class PersonRowUi(
@@ -13,10 +15,7 @@ data class PersonRowUi(
     val direction: LoanDirection,
     val dateLine: String?,
     val remaining: String?,
-) {
-
-    val canOpen: Boolean get() = direction == LoanDirection.Lent
-}
+)
 
 internal fun DirectedPersonBalance.toRow(today: LocalDate): PersonRowUi =
     when (val status: PersonBalanceStatus = status) {
@@ -26,7 +25,7 @@ internal fun DirectedPersonBalance.toRow(today: LocalDate): PersonRowUi =
         )
 
         is PersonBalanceStatus.Settled -> row(
-            dateLine = status.lastPaidOn?.let { date -> "${settledWords()} ${dayInSentence(date, today)}" },
+            dateLine = status.lastPaidOn?.let { date -> "${direction.settledWords()} ${dayInSentence(date, today)}" },
             remaining = null,
         )
     }
@@ -38,8 +37,3 @@ private fun DirectedPersonBalance.row(dateLine: String?, remaining: String?): Pe
     dateLine = dateLine,
     remaining = remaining,
 )
-
-private fun DirectedPersonBalance.settledWords(): String = when (direction) {
-    LoanDirection.Lent -> "Terminó de pagarte"
-    LoanDirection.Borrowed -> "Terminaste de pagarle"
-}

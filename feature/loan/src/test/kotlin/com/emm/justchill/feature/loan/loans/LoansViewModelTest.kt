@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.loan.loans
 
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.testing.FakePersonBalanceRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -8,6 +9,8 @@ import com.emm.justchill.core.testing.RecoveringRead
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
+import com.emm.justchill.feature.loan.FailedRead
+import com.emm.justchill.feature.loan.today
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -181,14 +184,14 @@ class LoansViewModelTest {
     }
 
     @Test
-    fun `pressing a person opens that person`() = runTest {
+    fun `pressing a person opens the direction of the row`() = runTest {
         val viewModel: LoansViewModel = loansOver { unfinishedRead() }
         val effects: List<LoansEffect> = recordEffects(viewModel)
 
-        viewModel.onIntent(LoansIntent.PersonClicked("ana torres", "Ana Torres"))
+        viewModel.onIntent(LoansIntent.PersonClicked("rosa", "Rosa", LoanDirection.Borrowed))
         runCurrent()
 
-        assertEquals(listOf<LoansEffect>(LoansEffect.NavigateToPerson("ana torres", "Ana Torres")), effects)
+        assertEquals(listOf<LoansEffect>(LoansEffect.NavigateToPerson("rosa", "Rosa", LoanDirection.Borrowed)), effects)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.loans
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -7,7 +8,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.loan.FailedRead
+import com.emm.justchill.feature.loan.today
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -91,7 +93,10 @@ class LoansScreenTest {
 
         rowSaying("te debe S/\u00A0245.00").performClick()
 
-        assertEquals(listOf<LoansIntent>(LoansIntent.PersonClicked("ana torres", "Ana Torres")), intents)
+        assertEquals(
+            listOf<LoansIntent>(LoansIntent.PersonClicked("ana torres", "Ana Torres", LoanDirection.Lent)),
+            intents,
+        )
     }
 
     @Test
@@ -100,23 +105,37 @@ class LoansScreenTest {
 
         composeRule.onNodeWithText("Juan").performClick()
 
-        assertEquals(listOf<LoansIntent>(LoansIntent.PersonClicked("juan", "Juan")), intents)
+        assertEquals(listOf<LoansIntent>(LoansIntent.PersonClicked("juan", "Juan", LoanDirection.Lent)), intents)
     }
 
     @Test
-    fun `whoever only lent to the reader is told but never pressed`() {
+    fun `pressing whoever lent to the reader opens what the reader owes`() {
         renderPeople(borrowedFromRosa)
 
-        composeRule.onNodeWithText("Rosa").assertIsDisplayed()
-        composeRule.onNode(hasText("Rosa") and hasClickAction()).assertDoesNotExist()
+        rowSaying("le debes S/\u00A080.00").performClick()
+
+        assertEquals(listOf<LoansIntent>(LoansIntent.PersonClicked("rosa", "Rosa", LoanDirection.Borrowed)), intents)
     }
 
     @Test
-    fun `whoever the reader finished paying is told but never pressed`() {
+    fun `pressing whoever the reader finished paying opens what the reader owed`() {
         renderPeople(settled("Rosa", LoanDirection.Borrowed, decemberDay))
 
-        composeRule.onNodeWithText("Terminaste de pagarle el 20 de diciembre").assertIsDisplayed()
-        composeRule.onNode(hasText("Rosa") and hasClickAction()).assertDoesNotExist()
+        composeRule.onNodeWithText("Rosa").performClick()
+
+        assertEquals(listOf<LoansIntent>(LoansIntent.PersonClicked("rosa", "Rosa", LoanDirection.Borrowed)), intents)
+    }
+
+    @Test
+    fun `TalkBack hears whose debts each row opens`() {
+        renderPeople(lentToAna, borrowedFromRosa)
+
+        assertEquals(
+            listOf<String?>("Ver sus deudas", "Ver tus deudas"),
+            listOf("Ana Torres", "Rosa").map { name ->
+                composeRule.onNodeWithText(name).fetchSemanticsNode().config[SemanticsActions.OnClick].label
+            },
+        )
     }
 
     @Test

@@ -99,6 +99,22 @@ LEFT JOIN (
 ) paid ON paid.loanId = l.loanId
 WHERE l.deletedAt IS NULL;
 
+-- One row for each payment, or one with no payment when the loan has none, so a person's page reads
+-- loans and payments of both directions at once and its figures cannot disagree with its list.
+loansWithPayments:
+SELECT
+    l.*,
+    p.paymentId AS paymentId,
+    p.amount AS paymentAmount,
+    p.method AS paymentMethod,
+    p.paidAt AS paidAt,
+    p.note AS paymentNote,
+    p.createdAt AS paymentCreatedAt,
+    p.updatedAt AS paymentUpdatedAt
+FROM loans l
+LEFT JOIN loan_payments p ON p.loanId = l.loanId AND p.deletedAt IS NULL
+WHERE l.personKey = :personKey AND l.deletedAt IS NULL;
+
 all:
 SELECT * FROM loans WHERE deletedAt IS NULL;
 

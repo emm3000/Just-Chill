@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.loans
+package com.emm.justchill.feature.loan
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode

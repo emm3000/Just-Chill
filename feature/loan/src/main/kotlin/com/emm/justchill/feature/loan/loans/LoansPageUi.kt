@@ -1,5 +1,7 @@
 package com.emm.justchill.feature.loan.loans
 
+import com.emm.justchill.feature.loan.FailedRead
+
 sealed interface LoansPageUi {
 
     data object Loading : LoansPageUi

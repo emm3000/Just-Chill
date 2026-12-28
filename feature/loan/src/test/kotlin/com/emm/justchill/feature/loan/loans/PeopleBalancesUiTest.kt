@@ -2,6 +2,7 @@ package com.emm.justchill.feature.loan.loans
 
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.feature.loan.today
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

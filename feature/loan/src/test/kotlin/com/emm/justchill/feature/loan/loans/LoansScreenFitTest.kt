@@ -10,6 +10,11 @@ import androidx.compose.ui.test.performScrollToNode
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.loan.FailedRead
+import com.emm.justchill.feature.loan.isBroken
+import com.emm.justchill.feature.loan.textLayout
+import com.emm.justchill.feature.loan.today
+import com.emm.justchill.feature.loan.words
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import org.junit.Rule

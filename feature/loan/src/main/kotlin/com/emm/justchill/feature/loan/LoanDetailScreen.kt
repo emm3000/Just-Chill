@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.CtaInteraction
 import com.emm.justchill.core.ui.atoms.IconBtn
@@ -149,6 +150,7 @@ private fun LoanDetailScreenPreview() {
                     remainingCents = 16_000L,
                     readableLentAt = "3 de julio de 2026",
                     note = "Para el arreglo del carro",
+                    direction = LoanDirection.Lent,
                 ),
                 payments = listOf(
                     LoanPaymentRowUi(
@@ -184,6 +186,7 @@ private fun LoanDetailScreenEmptyPreview() {
                     remainingCents = 10_000L,
                     readableLentAt = "1 de agosto de 2026",
                     note = "",
+                    direction = LoanDirection.Lent,
                 ),
             ),
             onIntent = {},
@@ -210,6 +213,7 @@ private fun LoanDetailScreenSettledPreview() {
                     remainingCents = 0L,
                     readableLentAt = "2 de mayo de 2026",
                     note = "Devuelto completo",
+                    direction = LoanDirection.Lent,
                 ),
                 payments = listOf(
                     LoanPaymentRowUi(
@@ -259,6 +263,7 @@ private fun LoanDetailScreenOverflowPreview() {
                     remainingCents = 16_000L,
                     readableLentAt = "3 de julio de 2026",
                     note = "Para el arreglo del carro",
+                    direction = LoanDirection.Lent,
                 ),
                 payments = listOf(
                     LoanPaymentRowUi(

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -23,14 +24,17 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
+import com.emm.justchill.core.domain.loan.PersonLoansRepository
 import com.emm.justchill.core.domain.loan.RegisterLoanPaymentUseCase
 import com.emm.justchill.core.domain.loan.UpdateLoanPaymentUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.testing.FakePersonBalanceRepository
+import com.emm.justchill.core.testing.FakePersonLoansRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -40,7 +44,11 @@ import com.emm.justchill.core.ui.navigation.ResultSlot
 import com.emm.justchill.core.ui.navigation.ScreenResults
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.loan.loans.borrowedFromRosa
 import com.emm.justchill.feature.loan.loans.lentToAna
+import com.emm.justchill.feature.loan.personloans.airportTaxi
+import com.emm.justchill.feature.loan.personloans.birthdayLunch
+import com.emm.justchill.feature.loan.personloans.concertTickets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
@@ -87,6 +95,10 @@ class LoanEntriesTest {
 
     private val loans: FakeLoanRepository = FakeLoanRepository(unpaidLoan)
     private val personBalances: FakePersonBalanceRepository = FakePersonBalanceRepository { flowOf(listOf(lentToAna)) }
+    private val personLoans: FakePersonLoansRepository =
+        FakePersonLoansRepository { flowOf(listOf(concertTickets, birthdayLunch, airportTaxi)) }
+    private val whatAnaOwes: PersonLoansRoute = PersonLoansRoute("ana torres", "Ana Torres", LoanDirection.Lent)
+    private val whatIsOwedToAna: PersonLoansRoute = PersonLoansRoute("ana torres", "Ana Torres", LoanDirection.Borrowed)
     private lateinit var backStack: NavBackStack<NavKey>
     private val payments: FakeLoanPaymentRepository = FakeLoanPaymentRepository()
     private val platform: RecordingPlatformHostActions = RecordingPlatformHostActions()
@@ -101,6 +113,7 @@ class LoanEntriesTest {
                 single<LoanRepository> { loans }
                 single<LoanPaymentRepository> { payments }
                 single<PersonBalanceRepository> { personBalances }
+                single<PersonLoansRepository> { personLoans }
                 single<TodayFlow> { FakeTodayFlow(MutableStateFlow(LocalDate(2026, 8, 10))) }
                 single<Clock> { noonInLima }
                 single<TimeZone> { lima }
@@ -116,7 +129,7 @@ class LoanEntriesTest {
     fun `coming back to Deudas reads what could not be read`() {
         personBalances.read = { failedRead() }
         render(LoansRoute)
-        waitUntilDeudasIsUnreadable()
+        waitUntilDrawn("No pudimos leer tus deudas")
         isPageShown = false
         composeRule.waitForIdle()
 
@@ -134,7 +147,7 @@ class LoanEntriesTest {
             failedRead()
         }
         render(LoansRoute)
-        waitUntilDeudasIsUnreadable()
+        waitUntilDrawn("No pudimos leer tus deudas")
 
         isPageShown = false
         composeRule.waitForIdle()
@@ -152,7 +165,55 @@ class LoanEntriesTest {
         composeRule.onNodeWithText("Ana Torres").performClick()
         composeRule.waitForIdle()
 
-        assertEquals<NavKey>(PersonLoansRoute(personKey = "ana torres", personName = "Ana Torres"), backStack.last())
+        assertEquals<NavKey>(whatAnaOwes, backStack.last())
+    }
+
+    @Test
+    fun `pressing whoever lent to the reader opens what the reader owes`() {
+        personBalances.read = { flowOf(listOf(borrowedFromRosa)) }
+        render(LoansRoute)
+
+        composeRule.onNodeWithText("Rosa").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals<NavKey>(PersonLoansRoute("rosa", "Rosa", LoanDirection.Borrowed), backStack.last())
+    }
+
+    @Test
+    fun `the other direction takes the place of the page it was opened from`() {
+        render(whatAnaOwes)
+
+        composeRule.onNodeWithText("También le debes").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<NavKey>(HomeRoute, whatIsOwedToAna), backStack.toList())
+    }
+
+    @Test
+    fun `each direction draws its own debts`() {
+        render(whatIsOwedToAna)
+
+        composeRule.onNodeWithText("Taxi al aeropuerto").assertIsDisplayed()
+    }
+
+    @Test
+    fun `noting a payment opens the page of the oldest debt`() {
+        render(whatAnaOwes)
+
+        composeRule.onNodeWithText("Me pagó").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals<NavKey>(LoanDetailRoute("concert"), backStack.last())
+    }
+
+    @Test
+    fun `the way back of a person leaves the page`() {
+        render(whatAnaOwes)
+
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
     }
 
     @Test
@@ -177,11 +238,16 @@ class LoanEntriesTest {
 
     @Test
     fun `coming back to a person reads what could not be read`() {
-        comesBackToARepairedPage(
-            route = PersonLoansRoute(personKey = "ana", personName = "Ana"),
-            unread = "los préstamos de esta persona",
-            read = hasText("Te debe"),
-        )
+        personLoans.read = { failedRead() }
+        render(whatAnaOwes)
+        waitUntilDrawn("No pudimos leer estas deudas")
+        isPageShown = false
+        composeRule.waitForIdle()
+
+        personLoans.read = { flowOf(listOf(concertTickets)) }
+        isPageShown = true
+
+        composeRule.onNodeWithText("Te debe").assertIsDisplayed()
     }
 
     @Test
@@ -196,54 +262,59 @@ class LoanEntriesTest {
 
     @Test
     fun `the message for a person goes to the phone's share sheet`() {
-        sharesTheMessageOf(PersonLoansRoute(personKey = "ana", personName = "Ana"))
+        render(whatAnaOwes)
+
+        composeRule.onNodeWithText("Pedirle la plata").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Compartir mensaje" to "Me debes S/\u00A0245.00, ¿me yapeas?"), platform.shares)
     }
 
     @Test
     fun `a double tap on a loan opens one share sheet`() {
-        opensOneShareSheetOnADoubleTap(LoanDetailRoute("loan-1"))
+        opensOneShareSheetOnADoubleTap(LoanDetailRoute("loan-1"), hasContentDescription(REQUEST_ACTION))
     }
 
     @Test
     fun `a double tap on a person opens one share sheet`() {
-        opensOneShareSheetOnADoubleTap(PersonLoansRoute(personKey = "ana", personName = "Ana"))
+        opensOneShareSheetOnADoubleTap(whatAnaOwes, hasText("Pedirle la plata"))
     }
 
     @Test
     fun `a loan shares again once its share sheet is left`() {
-        sharesAgainAfterTheShareSheet(LoanDetailRoute("loan-1"))
+        sharesAgainAfterTheShareSheet(LoanDetailRoute("loan-1"), hasContentDescription(REQUEST_ACTION))
     }
 
     @Test
     fun `a person's message is shared again once its share sheet is left`() {
-        sharesAgainAfterTheShareSheet(PersonLoansRoute(personKey = "ana", personName = "Ana"))
+        sharesAgainAfterTheShareSheet(whatAnaOwes, hasText("Pedirle la plata"))
     }
 
-    private fun waitUntilDeudasIsUnreadable() {
+    private fun waitUntilDrawn(text: String) {
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
-            composeRule.onAllNodesWithText("No pudimos leer tus deudas").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
-    private fun opensOneShareSheetOnADoubleTap(route: NavKey) {
+    private fun opensOneShareSheetOnADoubleTap(route: NavKey, share: SemanticsMatcher) {
         render(route)
 
-        repeat(2) { composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick() }
+        repeat(2) { composeRule.onNode(share).performClick() }
         composeRule.waitForIdle()
 
         assertEquals(1, platform.shares.size)
     }
 
-    private fun sharesAgainAfterTheShareSheet(route: NavKey) {
+    private fun sharesAgainAfterTheShareSheet(route: NavKey, share: SemanticsMatcher) {
         render(route)
-        composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick()
+        composeRule.onNode(share).performClick()
         composeRule.waitForIdle()
 
         composeRule.runOnUiThread {
             page.lifecycle.currentState = Lifecycle.State.STARTED
             page.lifecycle.currentState = Lifecycle.State.RESUMED
         }
-        composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick()
+        composeRule.onNode(share).performClick()
         composeRule.waitForIdle()
 
         assertEquals(2, platform.shares.size)
