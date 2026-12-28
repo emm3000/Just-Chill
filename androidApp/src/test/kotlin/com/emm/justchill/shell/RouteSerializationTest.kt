@@ -26,6 +26,7 @@ import com.emm.justchill.feature.onboarding.onboardingRoutes
 import com.emm.justchill.feature.profile.ProfileRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.profileRoutes
+import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.ReportRoute
 import com.emm.justchill.feature.report.reportRoutes
 import com.emm.justchill.feature.transaction.AddTransactionRoute
@@ -133,6 +134,7 @@ class RouteSerializationTest {
             propagateToTransaction = true,
         ),
         ReportRoute,
+        CategoryReportRoute(categoryId = "cat-1", categoryName = "Comida", year = 2026, monthNumber = 12),
         LoansRoute,
         PersonLoansRoute(personKey = "person-1", personName = "Ana"),
         LoanDetailRoute(loanId = "loan-1"),

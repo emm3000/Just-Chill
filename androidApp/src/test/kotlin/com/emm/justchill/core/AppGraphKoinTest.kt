@@ -16,6 +16,8 @@ import com.emm.justchill.feature.category.AddCategoryViewModel
 import com.emm.justchill.feature.loan.AddEditLoanViewModel
 import com.emm.justchill.feature.loan.LoanDetailViewModel
 import com.emm.justchill.feature.loan.PersonLoansViewModel
+import com.emm.justchill.feature.report.CategoryReportRoute
+import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
 import com.emm.justchill.feature.transaction.capture.EditTransactionViewModel
 import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
 import com.russhwolf.settings.SettingsInitializer
@@ -272,6 +274,7 @@ class AppGraphKoinTest {
             "AddTransactionViewModel",
             "AuthViewModel",
             "CategoriesViewModel",
+            "CategoryReportViewModel",
             "EditTransactionViewModel",
             "LoanDetailViewModel",
             "LoansViewModel",
@@ -284,6 +287,9 @@ class AppGraphKoinTest {
 
         val RUNTIME_PARAMETERS: Map<KClass<*>, ParametersDefinition> = mapOf(
             AddCategoryViewModel::class to { parametersOf(CategoryType.Spend, "Test Category") },
+            CategoryReportViewModel::class to {
+                parametersOf(CategoryReportRoute("test-category-id", "Test Category", year = 2026, monthNumber = 12))
+            },
             EditTransactionViewModel::class to { parametersOf("test-transaction-id") },
             SplitSpendViewModel::class to { parametersOf("test-transaction-id") },
             PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person") },

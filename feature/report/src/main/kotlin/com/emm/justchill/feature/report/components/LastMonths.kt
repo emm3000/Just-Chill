@@ -10,31 +10,21 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.atoms.SectionTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.report.MonthReportUi
 import com.emm.justchill.feature.report.MonthSpendUi
-import com.emm.justchill.feature.report.barFraction
-import com.emm.justchill.feature.report.lastMonthsTitle
+import com.emm.justchill.feature.report.MonthTiming
+import com.emm.justchill.feature.report.limitText
 
 @Composable
-internal fun LastMonths(report: MonthReportUi) {
-    val months: List<MonthSpendUi> = report.comparedMonths
+internal fun LastMonths(title: String, months: List<MonthSpendUi>, timing: MonthTiming) {
     if (months.isEmpty()) return
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val largest: Money = months.map(MonthSpendUi::spend).maxBy(Money::cents)
-    val bars: List<MonthBar> = months.map { lastMonth: MonthSpendUi ->
-        MonthBar(
-            month = lastMonth,
-            fraction = barFraction(lastMonth.spend, largest),
-            tone = if (lastMonth.month == report.month) report.timing.barTone else BarTone.OtherMonth,
-        )
-    }
+    val bars: List<MonthBar> = monthBars(months, timing)
 
-    SectionTitle(report.lastMonthsTitle)
+    SectionTitle(title = title, total = months.limitText)
     BoxWithConstraints(
         modifier = Modifier.fillMaxWidth().padding(start = spacing.s5, top = spacing.s1, end = spacing.s5),
     ) {

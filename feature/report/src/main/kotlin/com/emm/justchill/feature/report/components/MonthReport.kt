@@ -18,23 +18,27 @@ import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.report.CategorySpendUi
 import com.emm.justchill.feature.report.MonthReportUi
 import com.emm.justchill.feature.report.closingText
+import com.emm.justchill.feature.report.differenceText
 import com.emm.justchill.feature.report.emptyMonthHint
 import com.emm.justchill.feature.report.emptyMonthTitle
+import com.emm.justchill.feature.report.lastMonthsTitle
+import com.emm.justchill.feature.report.spendLabel
 
 @Composable
-internal fun MonthReport(report: MonthReportUi) {
+internal fun MonthReport(report: MonthReportUi, onCategoryClick: (CategorySpendUi) -> Unit) {
     Column {
-        SpendHero(report)
+        SpendHero(label = report.spendLabel, spend = report.spend, explanation = report.differenceText)
         if (report.hasMovements) {
             if (report.hasIncome) IncomeAndSpendBars(report)
             report.closingText?.let { text: String -> ClosingBlock(text) }
-            CategorySpends(report.categories)
+            CategorySpends(categories = report.categories, onCategoryClick = onCategoryClick)
         } else {
             EmptyMonth(report)
         }
-        LastMonths(report)
+        LastMonths(title = report.lastMonthsTitle, months = report.comparedMonths, timing = report.timing)
         AccountSpends(report.accounts)
     }
 }
@@ -74,6 +78,11 @@ private fun EmptyMonth(report: MonthReportUi) {
 @Composable
 private fun MonthReportPreview() {
     EmmTheme {
-        Column(modifier = Modifier.background(LocalEmmColors.current.bg)) { MonthReport(previewMonthReport) }
+        Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
+            MonthReport(
+                previewMonthReport,
+                onCategoryClick = {},
+            )
+        }
     }
 }

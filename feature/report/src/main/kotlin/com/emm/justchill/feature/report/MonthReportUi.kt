@@ -19,8 +19,5 @@ data class MonthReportUi(
         get() = income.cents > 0L
 
     val comparedMonths: List<MonthSpendUi>
-        get() {
-            val hasSpend: Boolean = lastMonths.any { lastMonth: MonthSpendUi -> lastMonth.spend.cents > 0L }
-            return if (lastMonths.size > 1 && hasSpend) lastMonths else emptyList()
-        }
+        get() = lastMonths.whenComparable()
 }

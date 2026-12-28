@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.report
 
-import com.emm.justchill.core.presentation.format.monthLabel
 import com.emm.justchill.core.presentation.format.monthYearLabel
 import com.emm.justchill.core.presentation.format.positiveMoneyFormatted
 
@@ -14,9 +13,7 @@ internal fun reportShareText(report: MonthReportUi): String = listOf(
     section(ReportCopy.CATEGORIES, report.categories) { category: CategorySpendUi ->
         "${category.name}: ${category.spend.unsignedFormatted()} (${category.percentText})"
     },
-    section(report.lastMonthsTitle, report.comparedMonths) { lastMonth: MonthSpendUi ->
-        "${lastMonth.month.monthLabel()}: ${lastMonth.spend.unsignedFormatted()}"
-    },
+    section(report.lastMonthsTitle, report.comparedMonths, MonthSpendUi::sharedText),
     section(ReportCopy.ACCOUNTS, report.accounts) { account: AccountSpendUi ->
         "${account.name}: ${account.spend.unsignedFormatted()} (${account.countText})"
     },

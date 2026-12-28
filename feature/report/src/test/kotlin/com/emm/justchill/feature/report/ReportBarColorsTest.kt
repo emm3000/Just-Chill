@@ -135,7 +135,7 @@ class ReportBarColorsTest {
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
                 colors = LocalEmmColors.current
-                Box(modifier = Modifier.background(colors.bg)) { MonthReport(report) }
+                Box(modifier = Modifier.background(colors.bg)) { MonthReport(report, onCategoryClick = {}) }
             }
         }
         composeRule.waitForIdle()
