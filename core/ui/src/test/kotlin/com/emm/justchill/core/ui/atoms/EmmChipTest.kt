@@ -211,7 +211,7 @@ class EmmChipTest {
     }
 
     @Test
-    fun `a label held to one line keeps its size and ends in an ellipsis`() {
+    fun `a label held to one line ends in an ellipsis instead of shrinking`() {
         val label: String = "Reparaciones del hogar"
         render(label = label, width = 140.dp, maxLines = 1, spokenLabel = "Nota: $label")
 

@@ -425,7 +425,7 @@ class AddTransactionViewModelTest {
     }
 
     @Test
-    fun `an unreadable catalog says so and is read again on request`() {
+    fun `a retry reads the unreadable catalog again`() {
         ledger.categories.isReadable.value = false
 
         padTest { pad ->
