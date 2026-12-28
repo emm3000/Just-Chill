@@ -181,8 +181,7 @@ class EditMovementTest {
         composeRule.waitForIdle()
     }
 
-    private fun balance(): Money =
-        runBlocking { host.get<TransactionRepository>().observeTotals().first().balance }
+    private fun balance(): Money = runBlocking { host.get<TransactionRepository>().observeTotals().first().balance }
 
     private fun storedLunch(): Transactions =
         host.get<JustChillDatabase>().transactionsQueries.find(lunchId.value).executeAsOne()

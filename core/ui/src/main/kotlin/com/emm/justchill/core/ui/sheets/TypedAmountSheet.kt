@@ -56,5 +56,5 @@ fun TypedAmountSheet(title: String, amount: Money, onDone: (Money) -> Unit, modi
 @PreviewAtom
 @Composable
 private fun TypedAmountSheetPreview() {
-    EmmTheme { TypedAmountSheet(title = "¿Cuánto fue?", amount = Money(1_800L), onDone = {}) }
+    EmmTheme { TypedAmountSheet(title = "¿Cuánto fue?", amount = Money(cents = 1_800L), onDone = {}) }
 }

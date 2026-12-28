@@ -71,7 +71,8 @@ class EditTransactionViewModelTest {
         val changes: Map<TransactionUpdate, EditTransactionViewModel.() -> Unit> = mapOf(
             asStored.copy(amount = Money(2_500L)) to { onIntent(EditTransactionIntent.AmountTyped(Money(2_500L))) },
             asStored.copy(description = "Menú") to { onIntent(EditTransactionIntent.NoteChanged("Menú")) },
-            asStored.copy(accountId = bcp.accountId) to { onIntent(EditTransactionIntent.AccountPicked(bcp.accountId)) },
+            asStored.copy(accountId = bcp.accountId) to
+                { onIntent(EditTransactionIntent.AccountPicked(bcp.accountId)) },
             asStored.copy(categoryId = transport.categoryId) to { pick(transport) },
             asStored.copy(occurredAt = LocalDateTime(2026, Month.DECEMBER, 25, 13, 45, 12)) to
                 { onIntent(EditTransactionIntent.DayPicked(christmas)) },
@@ -303,7 +304,7 @@ class EditTransactionViewModelTest {
         ledger.movements.gate.complete(Unit)
         vm.onIntent(EditTransactionIntent.DeleteClicked)
 
-        assertEquals(1, ledger.movements.deletions)
+        assertEquals(1, ledger.movements.askedDeletions)
         assertEquals(1, effects.size)
     }
 
@@ -376,6 +377,16 @@ class EditTransactionViewModelTest {
             lunch.copy(amount = Money(900L), description = "Menú"),
             ledger.movements.stored.value.single(),
         )
+    }
+
+    @Test
+    fun `an amount left as it was follows a change made elsewhere`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.AmountTyped(lunch.amount))
+
+        ledger.movements.stored.value = listOf(lunch.copy(amount = Money(900L)))
+
+        assertEquals(Money(900L), vm.editing.amount)
     }
 
     @Test
