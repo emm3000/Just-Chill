@@ -1,11 +1,11 @@
 package com.emm.justchill.feature.account
 
 import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.report.MonthByDay
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.Transaction
-import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.positiveMoneyFormatted
@@ -45,14 +45,13 @@ internal fun accountsMonthSlice(
     val byAccount: Map<AccountId, List<Transaction>> = transactions
         .filter { YearMonth.of(it.occurredAt.date) == month }
         .groupBy { it.accountId }
-    val inMonth: List<Transaction> = byAccount.values.flatten()
-    val monthNet: Money = inMonth.net()
+    val wholeMonth: MonthByDay = MonthByDay(month, transactions)
 
     return AccountsMonthSlice(
         month = month,
         accounts = accounts.map { account ->
-            val own = byAccount[account.accountId].orEmpty()
-            val net = own.net()
+            val own: List<Transaction> = byAccount[account.accountId].orEmpty()
+            val net: Money = MonthByDay(month, own).net
             AccountMonthUi(
                 account = account,
                 movementCount = own.size,
@@ -60,21 +59,11 @@ internal fun accountsMonthSlice(
                 netIsPositive = net.cents > 0L,
             )
         },
-        spent = inMonth.total(TransactionType.Spend).unsigned(),
-        income = inMonth.total(TransactionType.Income).unsigned(),
-        net = monthNet.positiveMoneyFormatted(),
-        netIsPositive = monthNet.cents > 0L,
+        spent = wholeMonth.spend.unsigned(),
+        income = wholeMonth.income.unsigned(),
+        net = wholeMonth.net.positiveMoneyFormatted(),
+        netIsPositive = wholeMonth.net.cents > 0L,
     )
 }
-
-private fun List<Transaction>.net(): Money = fold(Money.Zero) { running, transaction ->
-    when (transaction.type) {
-        TransactionType.Income -> running + transaction.amount
-        TransactionType.Spend -> running - transaction.amount
-    }
-}
-
-private fun List<Transaction>.total(type: TransactionType): Money =
-    filter { it.type == type }.fold(Money.Zero) { running, transaction -> running + transaction.amount }
 
 private fun Money.unsigned(): String = formatNeutral(format())

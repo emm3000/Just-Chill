@@ -1,8 +1,11 @@
 package com.emm.justchill.core.domain.shared
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -31,6 +34,12 @@ data class YearMonth(val year: Int, val month: Month) : Comparable<YearMonth> {
     fun startInclusiveDay(): String = LocalDate(year, month, 1).toString()
 
     fun endExclusiveDay(): String = next().startInclusiveDay()
+
+    fun dates(): List<LocalDate> {
+        val first = LocalDate(year, month, 1)
+        val firstOfNext: LocalDate = next().let { LocalDate(it.year, it.month, 1) }
+        return List(first.daysUntil(firstOfNext)) { offset: Int -> first.plus(offset, DateTimeUnit.DAY) }
+    }
 
     fun range(): MonthRange = MonthRange(
         startInclusive = startInclusiveDay(),

@@ -2,6 +2,7 @@ package com.emm.justchill.core.database.transaction
 
 import com.emm.justchill.core.database.TopUsedCombos
 import com.emm.justchill.core.domain.report.MonthCategoryAmounts
+import com.emm.justchill.core.domain.report.MonthlySectionStats
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.MonthRange
@@ -114,6 +115,33 @@ class DefaultTransactionStatsRepositoryTest {
 
         assertEquals(Money(1_000L), result.single().expense.single().amount)
         assertEquals(emptyList(), result.single().income)
+    }
+
+    @Test
+    fun `monthlyStats - the average is the total over the movements, cents cut`() = runTest {
+        coEvery { localDataSource.monthlyStats(any(), any(), any()) } returns (3L to 200L)
+
+        val stats: MonthlySectionStats = repository.monthlyStats(TransactionType.Spend, "2026-01-01", "2026-02-01")
+
+        assertEquals(Money(66L), stats.averageAmount)
+    }
+
+    @Test
+    fun `monthlyStats - a month with no movements has a zero average`() = runTest {
+        coEvery { localDataSource.monthlyStats(any(), any(), any()) } returns (0L to 0L)
+
+        val stats: MonthlySectionStats = repository.monthlyStats(TransactionType.Spend, "2026-01-01", "2026-02-01")
+
+        assertEquals(Money.Zero, stats.averageAmount)
+    }
+
+    @Test
+    fun `monthlyStats - counts the movements the query counted`() = runTest {
+        coEvery { localDataSource.monthlyStats(any(), any(), any()) } returns (3L to 200L)
+
+        val stats: MonthlySectionStats = repository.monthlyStats(TransactionType.Spend, "2026-01-01", "2026-02-01")
+
+        assertEquals(3, stats.movementCount)
     }
 
     private fun row(type: String, categoryId: String?, amount: Long) = MonthlyAmountByTypeEntity(

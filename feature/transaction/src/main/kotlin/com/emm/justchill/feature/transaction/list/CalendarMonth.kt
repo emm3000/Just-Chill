@@ -4,10 +4,8 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.plus
 
 private const val DAYS_IN_WEEK: Int = 7
 
@@ -44,11 +42,8 @@ private fun List<TransactionWithCategory>.toCalendarDays(today: LocalDate): List
 }
 
 internal fun YearMonth.weeksFromMonday(): List<List<LocalDate?>> {
-    val first = LocalDate(year, month, 1)
-    val blanksBefore: List<LocalDate?> = List(first.dayOfWeek.isoDayNumber - 1) { null }
-    val dates: List<LocalDate> = generateSequence(first) { date: LocalDate -> date.plus(1, DateTimeUnit.DAY) }
-        .takeWhile { date: LocalDate -> YearMonth.of(date) == this }
-        .toList()
+    val dates: List<LocalDate> = dates()
+    val blanksBefore: List<LocalDate?> = List(dates.first().dayOfWeek.isoDayNumber - 1) { null }
     return (blanksBefore + dates)
         .chunked(DAYS_IN_WEEK)
         .map { week: List<LocalDate?> -> week + List(DAYS_IN_WEEK - week.size) { null } }
