@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.Role
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 
 @Composable
-internal fun Modifier.pressableRow(onClickLabel: String?, onClick: () -> Unit): Modifier {
+internal fun Modifier.pressableRow(onClickLabel: String?, enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isPressed: Boolean by interactionSource.collectIsPressedAsState()
     val ground: Color = if (isPressed) LocalEmmColors.current.surface1 else Color.Transparent
@@ -21,6 +21,7 @@ internal fun Modifier.pressableRow(onClickLabel: String?, onClick: () -> Unit): 
     return background(ground).clickable(
         interactionSource = interactionSource,
         indication = null,
+        enabled = enabled,
         onClickLabel = onClickLabel,
         role = Role.Button,
         onClick = onClick,

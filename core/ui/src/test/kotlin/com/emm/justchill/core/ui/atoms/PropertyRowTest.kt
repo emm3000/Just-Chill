@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -14,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
@@ -24,6 +26,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.presentation.format.formatIncome
@@ -31,6 +34,7 @@ import com.emm.justchill.core.ui.isTextCut
 import com.emm.justchill.core.ui.talkBackNodes
 import com.emm.justchill.core.ui.textLayout
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.LocalEmmColors
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -62,6 +66,28 @@ class PropertyRowTest {
                     node.config[SemanticsActions.OnClick].label == "Cambiar cuenta"
                 },
             )
+    }
+
+    @Test
+    fun `a disabled row is still announced as a button`() {
+        render { ActingRow(enabled = false) }
+
+        composeRule.onNode(hasClickAction())
+            .assertIsNotEnabled()
+            .assertHeightIsAtLeast(48.dp)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    }
+
+    @Test
+    fun `a disabled row steps its label down`() {
+        var disabledLabel: Color = Color.Unspecified
+        render {
+            disabledLabel = LocalEmmColors.current.textTertiary
+            ActingRow(enabled = false)
+        }
+
+        val label: TextLayoutResult = composeRule.onNodeWithText("Cuenta", useUnmergedTree = true).textLayout()
+        assertEquals(disabledLabel, label.layoutInput.style.color)
     }
 
     @Test
@@ -193,11 +219,12 @@ class PropertyRowTest {
         composeRule.onNodeWithText(text, useUnmergedTree = true).textLayout().lineCount
 
     @Composable
-    private fun ActingRow() {
+    private fun ActingRow(enabled: Boolean = true) {
         PropertyRow(
             icon = Icons.Outlined.Sell,
             label = "Cuenta",
             action = LabeledAction(label = "Cambiar cuenta", onClick = {}),
+            enabled = enabled,
         ) {
             PropertyValue(text = "Yape")
         }
