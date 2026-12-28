@@ -1,26 +1,28 @@
 package com.emm.justchill.core.database.transaction
 
+import app.cash.sqldelight.Query
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOne
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
 import com.emm.justchill.core.database.CompleteTransactions
 import com.emm.justchill.core.database.CompleteTransactionsByDateRange
-import com.emm.justchill.core.database.SearchTransactions
+import com.emm.justchill.core.database.SearchCandidates
 import com.emm.justchill.core.database.TransactionsQueries
 import com.emm.justchill.core.database.shared.ioDispatcher
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.toOccurredAtText
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
+import com.emm.justchill.core.domain.transaction.TransactionSearch
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
-import com.emm.justchill.core.domain.transaction.parseAmountQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
-
-private const val CENTS_PER_UNIT = 100L
 
 class TransactionLocalDataSource(private val tq: TransactionsQueries, private val clock: Clock) {
 
@@ -77,29 +79,24 @@ class TransactionLocalDataSource(private val tq: TransactionsQueries, private va
         minAmountCents: Long?,
         maxAmountCents: Long?,
     ): Flow<List<TransactionWithCategoryEntity>> {
-        val queryEmpty: Long = if (query.isBlank()) 1L else 0L
+        val search = TransactionSearch(query)
         val categoryFilterEmpty: Long = if (categoryIds.isEmpty()) 1L else 0L
         val safeCategoryIds: Collection<String> =
             if (categoryIds.isEmpty()) listOf("") else categoryIds
-        val amountQueryCents: Long? = parseAmountQuery(query)?.cents
-        val textQuery: String = amountQueryCents?.let { (it / CENTS_PER_UNIT).toString() } ?: query.trim()
 
-        return tq.searchTransactions(
-            queryEmpty = queryEmpty,
-            query = textQuery,
-            amountQueryUnbounded = if (amountQueryCents == null) 1L else 0L,
-            amountQuery = amountQueryCents ?: 0L,
+        return tq.searchCandidates(
             categoryFilterEmpty = categoryFilterEmpty,
             categoryIds = safeCategoryIds,
             minUnbounded = if (minAmountCents == null) 1L else 0L,
             minAmount = minAmountCents ?: 0L,
             maxUnbounded = if (maxAmountCents == null) 1L else 0L,
             maxAmount = maxAmountCents ?: 0L,
-            limit = SEARCH_RESULT_LIMIT.toLong(),
         )
             .asFlow()
-            .mapToList(ioDispatcher)
-            .map { list -> list.map(SearchTransactions::asEntity) }
+            .map { candidates: Query<SearchCandidates> ->
+                withContext(ioDispatcher) { candidates.readNewestMatches(search) }
+            }
+            .map { list -> list.map(SearchCandidates::asEntity) }
     }
 
     suspend fun countLiveByAccount(accountId: String): Long = withContext(ioDispatcher) {
@@ -127,3 +124,13 @@ class TransactionLocalDataSource(private val tq: TransactionsQueries, private va
         )
     }
 }
+
+private fun Query<SearchCandidates>.readNewestMatches(search: TransactionSearch): List<SearchCandidates> =
+    execute { cursor: SqlCursor ->
+        val matches: MutableList<SearchCandidates> = mutableListOf()
+        while (matches.size < SEARCH_RESULT_LIMIT && cursor.next().value) {
+            val candidate: SearchCandidates = mapper(cursor)
+            if (search.matches(candidate.description, Money(candidate.amount))) matches += candidate
+        }
+        QueryResult.Value(matches)
+    }.value

@@ -58,6 +58,18 @@ class SearchTransactionsCapTest {
         assertEquals(3, results.size)
     }
 
+    @Test
+    fun `a match older than 200 rows that do not match comes back`() = runTest {
+        insert(id = "t-oldest", description = "pollo a la brasa", minutesFromStart = 0)
+        repeat(205) { index: Int ->
+            insert(id = "t-$index", description = "taxi", minutesFromStart = index + 1)
+        }
+
+        val results: List<TransactionWithCategoryEntity> = search()
+
+        assertEquals(listOf("t-oldest"), results.map(TransactionWithCategoryEntity::transactionId))
+    }
+
     private suspend fun search(): List<TransactionWithCategoryEntity> = fixture.dataSource.searchTransactions(
         query = "pollo",
         categoryIds = emptySet(),

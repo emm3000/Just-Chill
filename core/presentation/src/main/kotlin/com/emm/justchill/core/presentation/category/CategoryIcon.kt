@@ -2,7 +2,7 @@
 
 package com.emm.justchill.core.presentation.category
 
-import com.emm.justchill.core.presentation.format.matchesSearch
+import com.emm.justchill.core.domain.shared.SearchTerm
 
 enum class CategoryIcon(val id: String, val label: String, val keywords: List<String>) {
     Food("food", "Restaurante", listOf("comida", "almuerzo", "cena", "menú", "restaurant")),
@@ -92,7 +92,8 @@ object AppIconCatalog {
 
     fun findById(id: String): CategoryIcon = catalog.firstOrNull { it.id == id } ?: catalog.first()
 
-    fun search(query: String): List<CategoryIcon> = catalog.filter { icon: CategoryIcon ->
-        icon.keywords.any { keyword: String -> keyword.matchesSearch(query) }
+    fun search(query: String): List<CategoryIcon> {
+        val term = SearchTerm(query)
+        return catalog.filter { icon: CategoryIcon -> icon.keywords.any(term::isFoundIn) }
     }
 }

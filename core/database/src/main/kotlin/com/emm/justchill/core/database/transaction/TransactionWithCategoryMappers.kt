@@ -2,7 +2,7 @@ package com.emm.justchill.core.database.transaction
 
 import com.emm.justchill.core.database.CompleteTransactions
 import com.emm.justchill.core.database.CompleteTransactionsByDateRange
-import com.emm.justchill.core.database.SearchTransactions
+import com.emm.justchill.core.database.SearchCandidates
 import com.emm.justchill.core.database.shared.enumValueOrNull
 import com.emm.justchill.core.database.shared.toOccurredAtOrNull
 import com.emm.justchill.core.domain.category.Category
@@ -44,7 +44,7 @@ fun CompleteTransactionsByDateRange.asEntity() = TransactionWithCategoryEntity(
     categoryType = categoryType_,
 )
 
-fun SearchTransactions.asEntity() = TransactionWithCategoryEntity(
+fun SearchCandidates.asEntity() = TransactionWithCategoryEntity(
     transactionId = transactionId,
     type = type,
     amount = amount,

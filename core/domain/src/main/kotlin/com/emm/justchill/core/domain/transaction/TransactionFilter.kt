@@ -23,18 +23,19 @@ data class TransactionFilter(
 }
 
 private val AMOUNT_QUERY_PATTERN: Regex = Regex("^\\d+(\\.\\d{1,2})?$")
-private const val CENTS_PER_UNIT: Long = 100L
 
-fun parseAmountQuery(query: String): Money? {
-    val withoutPrefix: String = query.trim().removePrefix("S/").trimStart()
-    val normalized: String = withoutPrefix.replace(",", "")
+internal fun parseAmountQuery(query: String): Money? {
+    val normalized: String = query.withoutAmountMarks()
     if (!AMOUNT_QUERY_PATTERN.matches(normalized)) return null
 
     val parts: List<String> = normalized.split(".")
     val majorPart: String = parts[0]
     val minorPart: String = if (parts.size > 1) parts[1].padEnd(2, '0') else "00"
-    return Money(majorPart.toLong() * CENTS_PER_UNIT + minorPart.toLong())
+    val cents: Long? = (majorPart + minorPart).toLongOrNull()
+    return cents?.let(::Money)
 }
+
+internal fun String.withoutAmountMarks(): String = trim().removePrefix("S/").trimStart().replace(",", "")
 
 fun TransactionFilter.withAmountRange(minAmount: Money?, maxAmount: Money?): TransactionFilter {
     val swapped: Boolean = minAmount != null && maxAmount != null && minAmount.cents > maxAmount.cents

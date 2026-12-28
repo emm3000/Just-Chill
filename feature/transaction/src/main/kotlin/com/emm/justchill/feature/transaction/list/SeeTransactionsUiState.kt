@@ -2,11 +2,11 @@ package com.emm.justchill.feature.transaction.list
 
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.SearchTerm
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.presentation.format.balanceFormatted
-import com.emm.justchill.core.presentation.format.matchesSearch
 import com.emm.justchill.core.presentation.format.monthLabel
 import com.emm.justchill.core.presentation.format.monthYearLabel
 import com.emm.justchill.core.presentation.mvi.UiState
@@ -189,8 +189,10 @@ data class SeeTransactionsUiState(
             }
         }
 
-    fun sheetItemsMatching(segment: CategoryType, query: String): List<CategorySheetItem> =
-        sheetItems.filter { it.type == segment && it.name.matchesSearch(query) }
+    fun sheetItemsMatching(segment: CategoryType, query: String): List<CategorySheetItem> {
+        val term = SearchTerm(query)
+        return sheetItems.filter { item: CategorySheetItem -> item.type == segment && term.isFoundIn(item.name) }
+    }
 
     private val amountRangeText: String?
         get() {
