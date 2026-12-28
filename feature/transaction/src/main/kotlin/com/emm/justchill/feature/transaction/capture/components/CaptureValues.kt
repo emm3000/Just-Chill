@@ -10,6 +10,5 @@ internal data class CaptureValues(
     val transactionType: TransactionType,
     val category: SelectableCategory?,
     val accountName: String?,
-    val hasNoAccounts: Boolean,
     val dateLabel: String,
 )

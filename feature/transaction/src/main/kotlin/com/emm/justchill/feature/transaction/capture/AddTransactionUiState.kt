@@ -1,55 +1,35 @@
 package com.emm.justchill.feature.transaction.capture
 
 import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.category.CategoryOrder
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.domain.transaction.FrequentCombo
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.category.SelectableCategory
+import com.emm.justchill.core.presentation.category.toSelectable
 import com.emm.justchill.core.presentation.date.DateShortcut
 import com.emm.justchill.core.presentation.date.dateShortcutsOf
-import com.emm.justchill.core.presentation.format.balanceFormatted
-import com.emm.justchill.core.presentation.format.centsToSoles
-import com.emm.justchill.core.presentation.format.monthLabel
 import com.emm.justchill.core.presentation.format.relativeDayLabel
 import com.emm.justchill.core.presentation.mvi.UiState
-import com.emm.justchill.core.presentation.transaction.Catalog
-import com.emm.justchill.core.presentation.transaction.categoriesOf
 import kotlinx.datetime.LocalDate
-
-data class MonthSpend(val month: YearMonth, val total: Money)
-
-data class FrequentUsage(
-    val loadedFor: TransactionType,
-    val categoryIds: List<String>,
-    val combos: List<FrequentCombo> = emptyList(),
-)
 
 data class AddTransactionUiState(
     val today: LocalDate,
     val date: LocalDate? = null,
-    val amount: String = "",
-    val description: String = "",
+    val typed: TypedAmount = TypedAmount(),
+    val note: String = "",
     val transactionType: TransactionType = TransactionType.Spend,
-    val isSaving: Boolean = false,
-    val savedMonth: YearMonth? = null,
-    val catalog: Catalog = Catalog.Loading,
-    val lastUsedAccountId: AccountId? = null,
     val accountId: AccountId? = null,
-    val categoryId: CategoryId? = null,
-    val extraCategories: List<SelectableCategory> = emptyList(),
-    val frequentUsage: FrequentUsage? = null,
-    val preselectConsumed: Boolean = false,
-    val openSheet: TransactionSheet? = null,
-    val isNoteFocused: Boolean = false,
-    val monthSpend: MonthSpend = MonthSpend(YearMonth.of(today), Money.Zero),
+    val catalog: PadCatalog = PadCatalog.Loading,
+    val attempt: SaveAttempt = SaveAttempt.None,
+    val attemptCount: Int = 0,
+    val isPreselectConsumed: Boolean = false,
+    val openSheet: AddTransactionSheet? = null,
 ) : UiState {
 
-    val monthSpendLabel: String get() = "Gastado en ${monthSpend.month.monthLabel().lowercase()}"
-
-    val monthSpendAmount: String get() = monthSpend.total.balanceFormatted()
+    private val loaded: PadCatalog.Loaded? get() = catalog as? PadCatalog.Loaded
 
     val dateLabel: String get() = date?.let { relativeDayLabel(it, today) } ?: "Hoy"
 
@@ -57,49 +37,36 @@ data class AddTransactionUiState(
 
     val dateShortcuts: List<DateShortcut> get() = dateShortcutsOf(today)
 
-    val accounts: List<Account> get() = catalog.accounts
+    val accounts: List<Account> get() = loaded?.accounts.orEmpty()
 
-    val hasNoAccounts: Boolean get() = catalog.loaded?.accounts?.isEmpty() == true
-
-    val categories: List<SelectableCategory>
-        get() = catalog.categoriesOf(transactionType.categoryType, extras = extraCategories)
+    val hasNoAccounts: Boolean get() = loaded?.accounts?.isEmpty() == true
 
     val accountSelected: Account?
         get() = accounts.find { it.accountId == accountId }
-            ?: rankedCombo?.let { ranked -> accounts.find { it.accountId == ranked.accountId } }
-            ?: accounts.find { it.accountId == lastUsedAccountId }
+            ?: accounts.find { it.accountId == loaded?.lastUsedAccountId }
             ?: accounts.firstOrNull()
 
-    val categorySelected: SelectableCategory?
-        get() = categories.find { it.categoryId == categoryId }
-            ?: rankedCombo?.let { ranked -> categories.find { it.categoryId == ranked.categoryId } }
-            ?: categories.firstOrNull()
+    private val categoryOrder: CategoryOrder? get() = loaded?.categoryOrders?.get(transactionType.categoryType)
 
-    val frequentCategoryIds: List<String> get() = usageForCurrentType?.categoryIds.orEmpty()
+    val categories: List<SelectableCategory>
+        get() = categoryOrder?.categories.orEmpty().map(Category::toSelectable)
 
-    val frequentCategories: List<SelectableCategory> get() = frequentSectionOf(categories, frequentCategoryIds)
-
-    val otherCategories: List<SelectableCategory> get() = otherSectionOf(categories, frequentCategories)
+    fun chips(chipCount: Int): List<SelectableCategory> =
+        categoryOrder?.chips(chipCount).orEmpty().map(Category::toSelectable)
 
     fun categoriesMatching(query: String): List<SelectableCategory> = categories.matching(query)
 
-    val missingField: MissingField? get() = when {
-        centsToSoles(amount) <= 0.0 -> MissingField.Amount
-        accountSelected == null -> MissingField.Account
-        else -> null
-    }
+    val hasAmount: Boolean get() = typed.money != Money.Zero
 
-    val isSaveEnabled: Boolean get() = !isSaving && missingField == null
+    val isSaving: Boolean get() = attempt is SaveAttempt.Running || attempt is SaveAttempt.Done
 
-    private val usageForCurrentType: FrequentUsage? get() = frequentUsage?.takeIf { it.loadedFor == transactionType }
-
-    private val rankedCombo: FrequentCombo?
-        get() {
-            val candidates: List<SelectableCategory> = categories
-            return usageForCurrentType?.combos.orEmpty().firstOrNull { combo: FrequentCombo ->
-                accounts.any { it.accountId == combo.accountId } && candidates.any { it.categoryId == combo.categoryId }
-            }
+    val prompt: PadPrompt
+        get() = when {
+            !hasAmount -> if (attempt.lacks(MissingField.Amount)) PadPrompt.AmountMissing else PadPrompt.AskAmount
+            hasNoAccounts && attempt.lacks(MissingField.Account) -> PadPrompt.AccountMissing
+            attempt is SaveAttempt.Failed -> PadPrompt.SaveFailed
+            else -> PadPrompt.AskCategory
         }
 }
 
-enum class MissingField { Amount, Account }
+private fun SaveAttempt.lacks(field: MissingField): Boolean = this == SaveAttempt.Refused(field)

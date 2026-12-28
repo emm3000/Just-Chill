@@ -1,0 +1,58 @@
+package com.emm.justchill.feature.transaction.capture
+
+import androidx.lifecycle.SavedStateHandle
+import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.amount.TypedAmount
+import kotlinx.datetime.LocalDate
+
+private const val AMOUNT: String = "amount"
+private const val NOTE: String = "note"
+private const val TYPE: String = "type"
+private const val DATE: String = "date"
+private const val ACCOUNT: String = "account"
+private const val PRESELECT_CONSUMED: String = "preselectConsumed"
+private const val SHEET: String = "sheet"
+private const val SAVED_DAY_ONE: String = "savedDayOne"
+private const val SAVED_CENTS: String = "savedCents"
+private const val SAVED_CATEGORY: String = "savedCategory"
+
+internal fun SavedStateHandle.keepDraftOf(state: AddTransactionUiState) {
+    set(AMOUNT, state.typed.text)
+    set(NOTE, state.note)
+    set(TYPE, state.transactionType.name)
+    set(DATE, state.date?.toString())
+    set(ACCOUNT, state.accountId?.value)
+    set(PRESELECT_CONSUMED, state.isPreselectConsumed)
+    set(SHEET, state.openSheet?.name)
+    keepSavedMovement((state.attempt as? SaveAttempt.Done)?.movement)
+}
+
+private fun SavedStateHandle.keepSavedMovement(movement: SavedMovement?) {
+    set(SAVED_DAY_ONE, movement?.month?.dates()?.first()?.toString())
+    set(SAVED_CENTS, movement?.amount?.cents)
+    set(SAVED_CATEGORY, movement?.categoryName)
+}
+
+internal fun AddTransactionUiState.withDraftIn(savedState: SavedStateHandle): AddTransactionUiState = copy(
+    typed = TypedAmount(savedState.get<String>(AMOUNT).orEmpty()),
+    note = savedState.get<String>(NOTE).orEmpty(),
+    transactionType = savedState.get<String>(TYPE)?.let(TransactionType::valueOf) ?: transactionType,
+    date = savedState.get<String>(DATE)?.let(LocalDate::parse),
+    accountId = savedState.get<String>(ACCOUNT)?.let(::AccountId),
+    isPreselectConsumed = savedState.get<Boolean>(PRESELECT_CONSUMED) ?: false,
+    openSheet = savedState.get<String>(SHEET)?.let(AddTransactionSheet::valueOf),
+    attempt = savedState.savedMovement()?.let(SaveAttempt::Done) ?: SaveAttempt.None,
+)
+
+private fun SavedStateHandle.savedMovement(): SavedMovement? {
+    val dayOne: String = get<String>(SAVED_DAY_ONE) ?: return null
+    val cents: Long = get<Long>(SAVED_CENTS) ?: return null
+    return SavedMovement(
+        month = YearMonth.of(LocalDate.parse(dayOne)),
+        amount = Money(cents),
+        categoryName = get<String>(SAVED_CATEGORY).orEmpty(),
+    )
+}

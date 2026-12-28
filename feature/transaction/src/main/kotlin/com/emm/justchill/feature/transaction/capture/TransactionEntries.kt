@@ -4,6 +4,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.presentation.format.balanceFormatted
+import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.ResultEffect
@@ -25,24 +27,21 @@ fun EntryProviderScope<NavKey>.transactionEntries(
 
         LaunchedEffect(key) {
             vm.onIntent(
-                AddTransactionIntent.OnPreselectCombo(
+                AddTransactionIntent.OnPreselected(
                     accountId = key.preselectedAccountId,
-                    categoryId = key.preselectedCategoryId,
                     type = key.preselectedType,
                 ),
             )
         }
 
         ResultEffect(bindings.results.createdCategory, isMine = { it.isFor(key) }) { created ->
-            vm.onIntent(AddTransactionIntent.OnNewValueFromOthers(created.category))
+            vm.onIntent(AddTransactionIntent.OnCategoryPicked(created.category))
         }
 
         AddTransactionScreen(
             vm = vm,
             onClose = { nav.pop() },
-            onSaveSuccess = { month -> if (nav.popToHome()) bindings.results.savedMonth.post(month) },
-            snackbarHostState = bindings.snackbarHostState,
-            onOpenTransactions = { nav.popToHome() },
+            onSaved = { movement -> if (nav.popToHome()) bindings.tell(movement) },
             onAddNewCategory = { categoryType -> onAddNewCategory(nav, categoryType) },
             onAddNewAccount = { onAddNewAccount(nav) },
         )
@@ -66,4 +65,12 @@ fun EntryProviderScope<NavKey>.transactionEntries(
             vm = vm,
         )
     }
+}
+
+private fun NavHostBindings.tell(movement: SavedMovement) {
+    results.savedMonth.post(movement.month)
+    showMessage(
+        text = "Guardaste ${movement.amount.balanceFormatted()} en ${movement.categoryName}",
+        tone = EmmSnackbarTone.Success,
+    )
 }

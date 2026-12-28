@@ -87,7 +87,6 @@ internal fun EditTransactionContent(
             transactionType = state.transactionType,
             category = state.categorySelected,
             accountName = state.accountSelected?.name,
-            hasNoAccounts = false,
             dateLabel = state.dateLabel,
         ),
         actions = CaptureActions(
@@ -96,7 +95,6 @@ internal fun EditTransactionContent(
             onNoteFocusChange = { onIntent(EditTransactionIntent.OnNoteFocusChange(it)) },
             onTypeChange = { onIntent(EditTransactionIntent.OnTransactionTypeChange(it)) },
             onSheetRequested = { onIntent(EditTransactionIntent.OnSheetRequested(it)) },
-            onAddNewAccount = onAddNewAccount,
             onSave = { onIntent(EditTransactionIntent.OnSave) },
         ),
         saveButton = SaveButtonState(

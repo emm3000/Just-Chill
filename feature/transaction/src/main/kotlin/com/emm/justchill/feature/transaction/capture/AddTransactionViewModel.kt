@@ -1,181 +1,187 @@
 package com.emm.justchill.feature.transaction.capture
 
+import androidx.lifecycle.SavedStateHandle
+import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
-import com.emm.justchill.core.domain.category.Category
-import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryOrder
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
-import com.emm.justchill.core.domain.transaction.FrequentCombo
-import com.emm.justchill.core.domain.transaction.GetFrequentCombosUseCase
-import com.emm.justchill.core.domain.transaction.GetMonthSpendUseCase
-import com.emm.justchill.core.domain.transaction.GetTopUsedCategoryIdsUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
-import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.amount.KeypadKey
+import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.category.SelectableCategory
-import com.emm.justchill.core.presentation.category.toSelectable
-import com.emm.justchill.core.presentation.error.toUserMessage
-import com.emm.justchill.core.presentation.format.centsToMoney
 import com.emm.justchill.core.presentation.mvi.MviViewModel
-import com.emm.justchill.core.presentation.transaction.Catalog
+import com.emm.justchill.feature.transaction.capture.AddTransactionIntent.IgnoredWhileSaving
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-internal const val RERANK_DEBOUNCE_MILLIS: Long = 300L
-
 @Suppress("LongParameterList")
 class AddTransactionViewModel(
     private val createTransaction: CreateTransactionUseCase,
-    private val getTopUsedCategoryIds: GetTopUsedCategoryIdsUseCase,
-    private val getFrequentCombos: GetFrequentCombosUseCase,
-    private val getMonthSpend: GetMonthSpendUseCase,
+    private val getCategoryOrder: GetCategoryOrderUseCase,
     private val transactionStatsRepository: TransactionStatsRepository,
-    accountRepository: AccountRepository,
-    categoryRepository: CategoryRepository,
+    private val accountRepository: AccountRepository,
     private val todayFlow: TodayFlow,
     private val clock: Clock,
     private val zone: TimeZone,
+    private val savedState: SavedStateHandle,
 ) : MviViewModel<AddTransactionUiState, AddTransactionIntent, AddTransactionEffect>(
-    AddTransactionUiState(today = todayFlow.today()),
+    AddTransactionUiState(today = todayFlow.today()).withDraftIn(savedState),
 ) {
 
     init {
-        launchSafe(onError = { AddTransactionEffect.ShowError(it.toUserMessage()) }) {
-            val lastUsedAccountId: AccountId? = loadOrNull { transactionStatsRepository.lastUsedAccountId() }
-            updateState { copy(lastUsedAccountId = lastUsedAccountId) }
-
-            combine(
-                flow = accountRepository.all(),
-                flow2 = categoryRepository.all().map { categories -> categories.map(Category::toSelectable) },
-            ) { accounts, categories ->
-                Catalog.Loaded(accounts, categories.groupBy(SelectableCategory::categoryType))
-            }
-                .onEach { loaded -> updateState { copy(catalog = loaded) } }
-                .launchSafeIn(onError = { AddTransactionEffect.ShowError(it.toUserMessage()) })
-        }
-
-        combine(
-            flow = state.map { it.transactionType }.distinctUntilChanged(),
-            flow2 = typedAmounts(),
-        ) { type, amount -> ComboQuery(type, amount) }
-            .distinctUntilChanged()
-            .flatMapLatest(::loadFrequentUsage)
-            .onEach { usage -> updateState { copy(frequentUsage = usage) } }
-            .launchSafeIn(onError = { AddTransactionEffect.ShowError(it.toUserMessage()) })
-
-        todayFlow()
-            .map(YearMonth::of)
-            .distinctUntilChanged()
-            .flatMapLatest { month -> getMonthSpend(month).map { total -> MonthSpend(month, total) } }
-            .onEach { spend -> updateState { copy(monthSpend = spend) } }
-            .launchSafeIn(onError = { AddTransactionEffect.ShowError(it.toUserMessage()) })
+        state.onEach(savedState::keepDraftOf).launchSafeIn(onError = { null })
+        readCatalog()
     }
 
     override fun onIntent(intent: AddTransactionIntent) {
         updateState { copy(today = todayFlow.today()) }
         when (intent) {
-            is AddTransactionIntent.OnAmountChange -> updateState { copy(amount = intent.value) }
-            is AddTransactionIntent.OnDescriptionChange -> updateState { copy(description = intent.value) }
-            is AddTransactionIntent.OnNoteFocusChange -> updateState { copy(isNoteFocused = intent.isFocused) }
-            is AddTransactionIntent.OnTransactionTypeChange -> updateState { copy(transactionType = intent.value) }
-            is AddTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
-            AddTransactionIntent.OnSave -> addTransaction()
-            AddTransactionIntent.OnResumed -> resendExit()
-            is AddTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.value.accountId) }
-            is AddTransactionIntent.OnCategorySelected -> updateState { copy(categoryId = intent.value.categoryId) }
-            is AddTransactionIntent.OnPreselectCombo -> registerPreselect(intent)
-            is AddTransactionIntent.OnNewValueFromOthers -> addCategoryFromOthers(intent.value)
-            is AddTransactionIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
+            is IgnoredWhileSaving -> if (!currentState.isSaving) onMovementIntent(intent)
             AddTransactionIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
+            is AddTransactionIntent.OnPreselected -> preselect(intent)
+            AddTransactionIntent.OnRetryClicked -> retryReading()
+            AddTransactionIntent.OnResumed -> resendExit()
         }
     }
 
-    private fun registerPreselect(request: AddTransactionIntent.OnPreselectCombo) {
-        if (currentState.preselectConsumed) return
+    private fun onMovementIntent(intent: IgnoredWhileSaving) {
+        when (intent) {
+            is AddTransactionIntent.OnKeyPressed -> type(intent.key)
+            is AddTransactionIntent.OnNoteChange -> updateState { copy(note = intent.value) }
+            is AddTransactionIntent.OnTransactionTypeChange -> updateState { copy(transactionType = intent.value) }
+            is AddTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
+            is AddTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.value.accountId) }
+            is AddTransactionIntent.OnCategoryPicked -> save(intent.value)
+            is AddTransactionIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
+        }
+    }
+
+    private fun type(key: KeypadKey) {
+        updateState {
+            val next: TypedAmount = typed.after(key)
+            val isAnswered: Boolean = attempt is SaveAttempt.Refused && next.money != Money.Zero
+            copy(typed = next, attempt = if (isAnswered) SaveAttempt.None else attempt)
+        }
+    }
+
+    private fun preselect(request: AddTransactionIntent.OnPreselected) {
+        if (currentState.isPreselectConsumed) return
         updateState {
             copy(
-                preselectConsumed = true,
+                isPreselectConsumed = true,
                 transactionType = request.type ?: transactionType,
                 accountId = request.accountId?.let(::AccountId) ?: accountId,
-                categoryId = request.categoryId?.let(::CategoryId) ?: categoryId,
             )
         }
     }
 
-    private fun addCategoryFromOthers(category: SelectableCategory) {
-        if (category.categoryType != currentState.transactionType.categoryType) return
-        updateState {
-            val others: List<SelectableCategory> = extraCategories.filterNot { it.categoryId == category.categoryId }
-            copy(extraCategories = listOf(category) + others, categoryId = category.categoryId)
-        }
+    private fun readCatalog() {
+        flow { emit(loadOrNull { transactionStatsRepository.lastUsedAccountId() }) }
+            .flatMapLatest { lastUsedAccountId: AccountId? ->
+                combine(accountRepository.all(), categoryOrders()) { accounts: List<Account>, orders ->
+                    PadCatalog.Loaded(accounts, lastUsedAccountId, orders)
+                }
+            }
+            .onEach { loaded: PadCatalog.Loaded -> updateState { copy(catalog = loaded) } }
+            .launchSafeIn(
+                onError = {
+                    updateState { copy(catalog = catalog as? PadCatalog.Loaded ?: PadCatalog.Unread(isRetrying = false)) }
+                    null
+                },
+            )
     }
 
-    private fun typedAmounts(): Flow<Money?> = state
-        .map { centsToMoney(it.amount).takeIf { typed -> typed != Money.Zero } }
+    private fun categoryOrders(): Flow<Map<CategoryType, CategoryOrder>> = todayFlow()
+        .map(YearMonth::of)
         .distinctUntilChanged()
-        .debounce { amount -> if (amount == null) 0L else RERANK_DEBOUNCE_MILLIS }
+        .flatMapLatest { month: YearMonth ->
+            combine(CategoryType.entries.map { type -> getCategoryOrder(type, month).map { type to it } }) { orders ->
+                orders.toMap()
+            }
+        }
 
-    private fun loadFrequentUsage(query: ComboQuery): Flow<FrequentUsage> = flow {
-        val type: TransactionType = query.type
-        val categoryIds: List<String> = loadOrNull { getTopUsedCategoryIds(type) }.orEmpty().map { it.value }
-        val settled: List<FrequentCombo> = currentState.frequentUsage
-            ?.takeIf { it.loadedFor == type }
-            ?.combos
-            .orEmpty()
-        emit(FrequentUsage(loadedFor = type, categoryIds = categoryIds, combos = settled))
-
-        val combos: List<FrequentCombo> = loadOrNull { getFrequentCombos(type, amount = query.amount) }.orEmpty()
-        emit(FrequentUsage(loadedFor = type, categoryIds = categoryIds, combos = combos))
+    private fun retryReading() {
+        if (currentState.catalog != PadCatalog.Unread(isRetrying = false)) return
+        updateState { copy(catalog = PadCatalog.Unread(isRetrying = true)) }
+        readCatalog()
     }
 
-    private data class ComboQuery(val type: TransactionType, val amount: Money?)
+    private fun save(category: SelectableCategory) {
+        if (category.categoryType != currentState.transactionType.categoryType) return
+        val hasAmount: Boolean = currentState.hasAmount
+        updateState {
+            copy(
+                attempt = if (hasAmount) SaveAttempt.Running else SaveAttempt.Refused(MissingField.Amount),
+                attemptCount = attemptCount + 1,
+            )
+        }
+        if (hasAmount) write(category, occurredAt = chosenMoment())
+    }
 
-    private fun addTransaction() {
-        if (currentState.isSaving) return
-        updateState { copy(isSaving = true) }
+    private fun chosenMoment(): LocalDateTime {
+        val timeOfDay: LocalTime = clock.now().toLocalDateTime(zone).time
+        return LocalDateTime(currentState.date ?: todayFlow.today(), timeOfDay)
+    }
+
+    private fun write(category: SelectableCategory, occurredAt: LocalDateTime) {
         launchSafe(
             onError = {
-                updateState { copy(isSaving = false) }
-                AddTransactionEffect.ShowError(it.toUserMessage())
+                updateState { copy(attempt = SaveAttempt.Failed) }
+                null
             },
         ) {
-            val timeOfDay: LocalTime = clock.now().toLocalDateTime(zone).time
-            val insert: TransactionInsert = currentState.toInsert(day = todayFlow.today(), time = timeOfDay)
-            createTransaction(insert)
-            val savedMonth: YearMonth = YearMonth.of(insert.occurredAt.date)
-            updateState { copy(savedMonth = savedMonth) }
-            sendEffect(AddTransactionEffect.TransactionSaved(savedMonth))
+            val ready: AddTransactionUiState = state.first { it.catalog !is PadCatalog.Loading }
+            val account: Account? = ready.accountSelected
+            if (account == null) {
+                updateState { copy(attempt = ready.attemptWithoutAccount()) }
+            } else {
+                createTransaction(ready.toInsert(category, account, occurredAt))
+                leaveWith(SavedMovement(YearMonth.of(occurredAt.date), ready.typed.money, category.name))
+            }
         }
+    }
+
+    private fun leaveWith(movement: SavedMovement) {
+        updateState { copy(attempt = SaveAttempt.Done(movement)) }
+        sendEffect(AddTransactionEffect.TransactionSaved(movement))
     }
 
     private fun resendExit() {
-        val savedMonth: YearMonth = currentState.savedMonth ?: return
-        sendEffect(AddTransactionEffect.TransactionSaved(savedMonth))
+        val done: SaveAttempt.Done = currentState.attempt as? SaveAttempt.Done ?: return
+        sendEffect(AddTransactionEffect.TransactionSaved(done.movement))
     }
 }
 
-private fun AddTransactionUiState.toInsert(day: LocalDate, time: LocalTime): TransactionInsert = TransactionInsert(
+private fun AddTransactionUiState.attemptWithoutAccount(): SaveAttempt =
+    if (hasNoAccounts) SaveAttempt.Refused(MissingField.Account) else SaveAttempt.Failed
+
+private fun AddTransactionUiState.toInsert(
+    category: SelectableCategory,
+    account: Account,
+    occurredAt: LocalDateTime,
+): TransactionInsert = TransactionInsert(
     type = transactionType,
-    description = description,
-    occurredAt = LocalDateTime(date ?: day, time),
-    amount = centsToMoney(amount),
-    categoryId = categorySelected?.categoryId,
-    accountId = accountSelected?.accountId
-        ?: error("accountSelected required to build TransactionInsert — UI should have disabled save"),
+    description = note,
+    occurredAt = occurredAt,
+    amount = typed.money,
+    categoryId = category.categoryId,
+    accountId = account.accountId,
 )

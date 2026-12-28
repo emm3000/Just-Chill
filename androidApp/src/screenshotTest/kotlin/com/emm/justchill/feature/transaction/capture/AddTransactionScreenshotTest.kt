@@ -17,8 +17,6 @@ internal fun AddTransactionPopulatedScreenshot() {
             state = populatedCaptureState(),
             onIntent = {},
             onClose = {},
-            onOpenTransactions = {},
-            onSave = {},
         )
     }
 }
@@ -37,8 +35,6 @@ internal fun AddTransactionNoAccountsScreenshot() {
             state = noAccountsCaptureState(),
             onIntent = {},
             onClose = {},
-            onOpenTransactions = {},
-            onSave = {},
         )
     }
 }
