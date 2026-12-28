@@ -4,7 +4,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M32,32h12v12h-12z M48,32h12v12h-12z M64,32h12v12h-12z M32,48h12v12h-12z M48,48h12v12h-12z M64,48h12v12h-12z M32,64h12v12h-12z M48,64h12v12h-12z M64,64h12v12h-12z" />
+    <!-- The mark is drawn on a 100 unit board that takes 68% of the 72dp a launcher shows. -->
+    <group
+        android:scaleX="0.4896"
+        android:scaleY="0.4896"
+        android:translateX="29.52"
+        android:translateY="29.52">
+        <path
+            android:pathData="M16,69H56Q72,69 75.5,54"
+            android:strokeWidth="13"
+            android:strokeColor="#C9F24B"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#C9F24B"
+            android:pathData="M72.5,34a9.5,9.5 0,1 1,19 0a9.5,9.5 0,1 1,-19 0z" />
+    </group>
 </vector>

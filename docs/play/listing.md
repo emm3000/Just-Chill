@@ -105,5 +105,7 @@ adb shell screencap -p /sdcard/sc.png && adb pull /sdcard/sc.png home1.png
 
 ## Ícono de Play Store
 
-`androidApp/src/prod/ic_launcher-playstore.png` (512×512). Se renderiza a partir de
-`ic_launcher_foreground.xml`: si el glifo cambia, hay que volver a renderizarlo.
+`androidApp/src/prod/ic_launcher-playstore.png` (512×512): la marca de Noche, una j
+recostada, en lima `#C9F24B` sobre `#0E0F12`. Se renderiza a partir de los 72dp centrales de
+`ic_launcher_foreground.xml` sobre `window_background`: si la marca o el fondo cambian, hay que
+volver a renderizarlo.
