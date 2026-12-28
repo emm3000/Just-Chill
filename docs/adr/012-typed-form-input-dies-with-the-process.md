@@ -1,6 +1,7 @@
 # ADR 012 — Typed form input dies with the process
 
-- **Status**: Accepted
+- **Status**: Accepted. Amended on 2026-12-28: the pad of Anotar is the one exception
+  (`## Amendments (2026-12-28)`).
 - **Date**: 2026-08-27
 - **Deciders**: Edgardo Muñoz
 - **Amends and supersedes**: nothing. No W- row moves and none is added — `PRODUCT_REQUIREMENTS.md`
@@ -98,3 +99,12 @@
   `docs/work/epics/E12-mvi-core.md` (since removed).
 - Sheet-internal draft state (`AmountInputSheet.draftDigits` and its kin) is a sheet's own scratch
   space, not screen state, and this ADR does not decide it.
+
+## Amendments (2026-12-28)
+
+- **The pad of Anotar is the one exception to Decisions 1 and 2.** What is typed on it, and which of
+  its sheets is open, live in `SavedStateHandle` too, through one mirror, `SavedPadDraft`. Two reasons.
+  The reader leaves the pad to look at an amount in another app, and Android may end the process
+  there. And the draft carries the id of its movement, so a save repeated after the process died
+  replaces its own row instead of writing a second one.
+- Every other form keeps the rule: what is typed dies with the process.
