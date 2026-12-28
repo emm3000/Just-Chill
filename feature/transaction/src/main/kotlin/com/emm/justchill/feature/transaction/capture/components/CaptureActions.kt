@@ -9,6 +9,5 @@ internal class CaptureActions(
     val onNoteFocusChange: (Boolean) -> Unit,
     val onTypeChange: (TransactionType) -> Unit,
     val onSheetRequested: (TransactionSheet) -> Unit,
-    val onAddNewAccount: () -> Unit,
     val onSave: () -> Unit,
 )

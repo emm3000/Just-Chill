@@ -48,8 +48,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-private const val LABEL_MAX_LINES: Int = 2
-
 private val SmallestLabel: TextUnit = 12.sp
 
 private val ChipOutline: Dp = 2.dp
@@ -65,6 +63,7 @@ fun EmmChip(
     isSelected: Boolean? = null,
     hasListArrow: Boolean = false,
     spokenLabel: String? = null,
+    maxLines: Int = 2,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
@@ -106,6 +105,7 @@ fun EmmChip(
         ChipLabel(
             text = label,
             ink = ink,
+            maxLines = maxLines,
             modifier = Modifier
                 .weight(1f, fill = false)
                 .semantics { if (spokenLabel != null) hideFromAccessibility() },
@@ -122,16 +122,16 @@ fun EmmChip(
 }
 
 @Composable
-private fun ChipLabel(text: String, ink: Color, modifier: Modifier = Modifier) {
+private fun ChipLabel(text: String, ink: Color, maxLines: Int, modifier: Modifier = Modifier) {
     val style: TextStyle = LocalEmmType.current.labelL
 
     Text(
         text = text,
         style = style,
         color = ink,
-        maxLines = LABEL_MAX_LINES,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        autoSize = WholeWordsAutoSize(smallest = SmallestLabel, largest = style.fontSize),
+        autoSize = if (maxLines == 1) null else WholeWordsAutoSize(smallest = SmallestLabel, largest = style.fontSize),
         modifier = modifier,
     )
 }

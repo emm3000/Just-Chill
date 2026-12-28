@@ -12,7 +12,7 @@ import kotlinx.coroutines.delay
 private const val LONGER_THAN_AN_ACCESSIBILITY_PASS_MS: Long = 300
 
 @Composable
-internal fun rememberFailureToldOncePerCount(message: String?, failureCount: Int): String? {
+fun rememberFailureToldOncePerCount(message: String?, failureCount: Int): String? {
     var toldMessage: String? by remember { mutableStateOf(message) }
     var toldCount: Int by remember { mutableIntStateOf(failureCount) }
 
