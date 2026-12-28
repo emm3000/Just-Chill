@@ -89,10 +89,11 @@ private fun LimitPadUiState.typing(key: KeypadKey): LimitPadUiState {
     return copy(typed = next, attempt = if (next.money == Money.Zero) attempt else LimitAttempt.None)
 }
 
-private fun LimitPadUiState.answeredWith(answered: LimitRead.Answered): LimitPadUiState = when {
-    isSaving -> this
-    read is LimitRead.Answered -> copy(read = answered)
-    else -> copy(read = answered, typed = answered.limit?.toTypedAmount() ?: TypedAmount())
+private fun LimitPadUiState.answeredWith(answered: LimitRead.Answered): LimitPadUiState = when (read) {
+    is LimitRead.Answered -> copy(read = if (isSaving) answered.copy(limit = read.limit) else answered)
+
+    LimitRead.Reading, is LimitRead.Unreadable ->
+        copy(read = answered, typed = answered.limit?.toTypedAmount() ?: TypedAmount())
 }
 
 private fun LimitRead.beingRetried(): LimitRead =
