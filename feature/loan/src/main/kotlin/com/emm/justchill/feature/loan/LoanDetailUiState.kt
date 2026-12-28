@@ -16,9 +16,11 @@ data class LoanDetailUiState(
 
     val isOutdated: Boolean get() = hasReadFailed && summary != null
 
-    val hasPaymentRequest: Boolean get() = summary?.isOwed == true
+    val hasPaymentRequest: Boolean get() = summary?.paymentRequest != null
 
-    val canSharePaymentRequest: Boolean get() = hasPaymentRequest && !isOutdated
+    val shareablePaymentRequest: String? get() = if (isOutdated) null else summary?.paymentRequest
+
+    val canSharePaymentRequest: Boolean get() = shareablePaymentRequest != null
 
     val pendingDeletePayment: LoanPaymentRowUi? get() = payments.find { it.paymentId == pendingDeletePaymentId }
 

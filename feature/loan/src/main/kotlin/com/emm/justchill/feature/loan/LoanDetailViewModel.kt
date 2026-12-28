@@ -87,7 +87,11 @@ class LoanDetailViewModel(
                 if (isShown) readAgainIfFailed()
             }
 
-            LoanDetailIntent.OnPaymentRequestClick -> sharePaymentRequest()
+            LoanDetailIntent.OnPaymentRequestClick -> {
+                currentState.shareablePaymentRequest?.let { message ->
+                    sendEffect(LoanDetailEffect.SharePaymentRequest(message))
+                }
+            }
 
             LoanDetailIntent.OnEditLoanClick -> sendEffect(LoanDetailEffect.NavigateToEditLoan)
 
@@ -148,13 +152,6 @@ class LoanDetailViewModel(
 
             LoanDetailIntent.PaymentFormIntent.OnPaymentConfirm -> confirmPayment()
         }
-    }
-
-    private fun sharePaymentRequest() {
-        val summary: LoanSummaryUi = currentState.summary ?: return
-        if (!currentState.canSharePaymentRequest) return
-        val message: String = paymentRequestMessage(summary.remaining, summary.nameInPaymentRequest)
-        sendEffect(LoanDetailEffect.SharePaymentRequest(message))
     }
 
     private fun tellOrKeepReadFailure(message: String): LoanDetailEffect? {

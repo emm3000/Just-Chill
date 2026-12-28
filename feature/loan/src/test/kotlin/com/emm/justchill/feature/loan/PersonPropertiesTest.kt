@@ -47,7 +47,7 @@ class PersonPropertiesTest {
                         principal = "S/ 300.00",
                         totalDueWithInterest = totalDueWithInterest,
                         paidSoFar = "S/ 150.00",
-                        amountToRequest = "S/ 160.00",
+                        paymentRequest = "Me debes S/ 160.00, ¿me yapeas?",
                     ),
                 )
             }
