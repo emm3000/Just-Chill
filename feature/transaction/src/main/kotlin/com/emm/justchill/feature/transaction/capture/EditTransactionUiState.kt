@@ -14,6 +14,7 @@ import com.emm.justchill.core.presentation.format.relativeDayLabel
 import com.emm.justchill.core.presentation.mvi.UiState
 import com.emm.justchill.core.presentation.transaction.Catalog
 import com.emm.justchill.core.presentation.transaction.categoriesOf
+import com.emm.justchill.feature.transaction.split.SplitOffer
 import kotlinx.datetime.LocalDate
 
 data class EditTransactionUiState(
@@ -62,6 +63,13 @@ data class EditTransactionUiState(
     }
 
     val isEnabled: Boolean get() = hasEdits && missingField == null
+
+    val splitOffer: SplitOffer
+        get() = when {
+            catalog is Catalog.Loading || original?.type != TransactionType.Spend -> SplitOffer.None
+            hasEdits -> SplitOffer.AfterSaving
+            else -> SplitOffer.Ready
+        }
 
     private val hasEdits: Boolean
         get() {

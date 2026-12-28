@@ -1,5 +1,6 @@
 package com.emm.justchill.wiring
 
+import com.emm.justchill.core.domain.split.SplitSpendUseCase
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
 import com.emm.justchill.core.domain.transaction.GetFrequentCombosUseCase
@@ -20,6 +21,7 @@ val transactionWiring: Module = module {
     factoryOf(::CreateTransactionUseCase)
     factoryOf(::UpdateTransactionUseCase)
     factoryOf(::DeleteTransactionUseCase)
+    factoryOf(::SplitSpendUseCase)
     factoryOf(::GetTopUsedCategoryIdsUseCase)
     factoryOf(::GetFrequentCombosUseCase)
     factoryOf(::GetMonthSpendUseCase)

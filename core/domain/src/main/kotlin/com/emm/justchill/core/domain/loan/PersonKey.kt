@@ -15,7 +15,7 @@ private val ACCENT_FOLD_MAP: Map<Char, Char> = mapOf(
     'ç' to 'c',
 )
 
-internal fun personKey(personName: String): String {
+fun personKey(personName: String): String {
     val lowercased = personName.lowercase()
     val folded = buildString {
         for (char in lowercased) append(ACCENT_FOLD_MAP[char] ?: char)

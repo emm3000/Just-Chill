@@ -26,6 +26,7 @@ internal fun CapturePage(
     actions: CaptureActions,
     saveButton: SaveButtonState,
     modifier: Modifier = Modifier,
+    moreProperties: @Composable () -> Unit = {},
     header: @Composable () -> Unit,
 ) {
     val isKeyboardOpen: Boolean = isKeyboardOpen()
@@ -47,7 +48,7 @@ internal fun CapturePage(
                     showCaret = !values.isNoteFocused,
                 )
             },
-            form = { CaptureForm(values, actions) },
+            form = { CaptureForm(values, actions, moreProperties) },
             modifier = Modifier.weight(1f),
         )
         if (!isTypingNote) AmountKeypad(amount = values.amount, onAmountChange = actions.onAmountChange)
@@ -65,7 +66,7 @@ private fun LeaveNoteWhenKeyboardCloses(isKeyboardOpen: Boolean) {
 }
 
 @Composable
-private fun CaptureForm(values: CaptureValues, actions: CaptureActions) {
+private fun CaptureForm(values: CaptureValues, actions: CaptureActions, moreProperties: @Composable () -> Unit) {
     val scroll: ScrollState = rememberScrollState()
 
     Column(modifier = Modifier.scrollThumb(scroll).verticalScroll(scroll)) {
@@ -76,6 +77,7 @@ private fun CaptureForm(values: CaptureValues, actions: CaptureActions) {
             onFocusChange = actions.onNoteFocusChange,
         )
         CaptureProperties(values = values, actions = actions)
+        moreProperties()
     }
 }
 

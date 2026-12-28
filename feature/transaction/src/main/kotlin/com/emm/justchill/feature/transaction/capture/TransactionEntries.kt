@@ -10,6 +10,7 @@ import com.emm.justchill.core.ui.navigation.ResultEffect
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
+import com.emm.justchill.feature.transaction.SplitSpendRoute
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -60,6 +61,7 @@ fun EntryProviderScope<NavKey>.transactionEntries(
             onBack = { nav.pop() },
             snackbarHostState = bindings.snackbarHostState,
             onAddNewCategory = { categoryType -> onAddNewCategory(nav, categoryType) },
+            onSplit = { nav.push(SplitSpendRoute(key.transactionId)) },
             onAddNewAccount = { onAddNewAccount(nav) },
             vm = vm,
         )

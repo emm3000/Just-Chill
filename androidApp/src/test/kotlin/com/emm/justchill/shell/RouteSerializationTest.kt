@@ -31,6 +31,7 @@ import com.emm.justchill.feature.report.reportRoutes
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
+import com.emm.justchill.feature.transaction.SplitSpendRoute
 import com.emm.justchill.feature.transaction.transactionRoutes
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -123,6 +124,7 @@ class RouteSerializationTest {
             preselectedType = TransactionType.Income,
         ),
         EditTransactionRoute(transactionId = "tx-1"),
+        SplitSpendRoute(transactionId = "tx-1"),
         AddAccountRoute,
         CategoriesListRoute,
         CategoryRoute(
