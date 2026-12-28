@@ -77,9 +77,23 @@ _UI term_: "Lista", "Categorías", "Días"
 
 **Loan**:
 Money lent to a Person, kept in a parallel ledger: it never posts a Transaction, moves no Account and
-never appears in the Month report. The user records the cash movement separately if they choose.
+never appears in the Month report. The user records the cash movement separately if they choose; a Split
+is the one step that writes both, and it links nothing afterwards.
 _Avoid_: debt, credit, transaction, advance
 _UI term_: "Préstamo"
+
+**Split**:
+Turning one saved Spend, paid for everyone, into the user's own Share and one Loan for each other
+Person who took part. The Spend's Amount goes down to that Share. It is a step, not a thing kept:
+afterwards the Spend and the Loans know nothing of each other.
+_Avoid_: divide, shared expense, group, bill
+_UI term_: "Pagué por todos", "Repartir"
+
+**Share**:
+The part of a split Spend that one participant bears, the user included. Shares start equal, any
+Person's can be changed, and together they are the original Amount to the cent.
+_Avoid_: portion, quota, percentage
+_UI term_: "Parte"
 
 **Person**:
 Whoever owes a Loan, identified by the name the user typed. There is no contact record.
