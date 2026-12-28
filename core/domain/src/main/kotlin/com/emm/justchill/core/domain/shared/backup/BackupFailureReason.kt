@@ -51,6 +51,7 @@ fun DomainException.toBackupFailureReason(): BackupFailureReason = when (this) {
         }
 
     is DomainException.BackupsNotErased,
+    is DomainException.IdentityNotDeleted,
     is DomainException.NotFound,
     is DomainException.UndoRefused,
     is DomainException.Unknown,

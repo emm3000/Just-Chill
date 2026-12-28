@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
+import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
@@ -63,6 +64,7 @@ val backupModule: Module = module {
     } withOptions {
         bind<BackupController>()
         bind<BackupMarkRecorder>()
+        bind<BackupRecordEraser>()
     }
 
     factoryOf(::RestoreCloudSnapshotUseCase)

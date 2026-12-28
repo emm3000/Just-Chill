@@ -806,6 +806,31 @@ class BackupOrchestratorTest {
     }
 
     @Test
+    fun `a cycle that waited for a deletion uploads nothing once the consent is gone`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        val deletionGate: CompletableDeferred<Unit> = CompletableDeferred()
+        val deletion: Job = launch {
+            remoteWriteMutex.withLock {
+                deletionGate.await()
+                disclosed.clear()
+            }
+        }
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+        orchestrator.requestBackup(manual = true)
+        advanceTimeBy(SHORTER_THAN_THE_LOCK_TIMEOUT_MILLIS)
+        assertTrue(orchestrator.isBackingUp.value)
+
+        deletionGate.complete(Unit)
+        deletion.join()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { backupRepository.exportToJson(any(), any()) }
+        coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
+    }
+
+    @Test
     fun `pruning never holds the lock an account deletion waits on`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
         val pruning: CompletableDeferred<Unit> = CompletableDeferred<Unit>()

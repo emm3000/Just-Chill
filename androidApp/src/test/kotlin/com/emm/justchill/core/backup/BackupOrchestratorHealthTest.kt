@@ -392,6 +392,25 @@ class BackupOrchestratorHealthTest {
         assertTrue(orchestrator.health.value.canUploadToDestination)
     }
 
+    @Test
+    fun `forgetting an account publishes that it has no copy to show`() = runTest(testDispatcher) {
+        var mark: BackupMark? = BackupMark.uploadedAt(LAST_SUCCESS)
+        every { metadata.mark(USER_ID) } answers { mark }
+        every { metadata.clear(USER_ID) } answers {
+            mark = null
+            failures.clear()
+            disclosed.clear()
+        }
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+        assertEquals(health(LAST_SUCCESS, 0, null), orchestrator.health.value)
+
+        orchestrator.forget(USER_ID)
+
+        assertEquals(BackupHealth(null, 0, null, canUploadToDestination = false), orchestrator.health.value)
+    }
+
     private fun health(snapshotTakenAt: Long?, consecutiveFailures: Int, lastFailureReason: BackupFailureReason?) =
         BackupHealth(
             snapshotTakenAt?.let(BackupMark::uploadedAt),

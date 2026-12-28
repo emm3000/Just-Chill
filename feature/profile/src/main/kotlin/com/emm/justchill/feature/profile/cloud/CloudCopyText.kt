@@ -36,7 +36,7 @@ internal fun CloudCopyStatus.toText(): CloudCopyText = when (this) {
 
     is CloudCopyStatus.UpToDate -> CloudCopyText(
         "Tu copia está al día",
-        "La última es ${moment.ofWhen()}. $MADE_BY_ITSELF En otro teléfono, entra con la misma cuenta y tráela.",
+        "La última es ${moment.ofWhen()}. $MADE_BY_ITSELF",
     )
 
     is CloudCopyStatus.BroughtBack ->

@@ -2,7 +2,7 @@ package com.emm.justchill.core.domain.auth
 
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
-import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
+import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import io.mockk.Runs
@@ -30,14 +30,14 @@ class DeleteUserAccountUseCaseTest {
 
     private val authRepository = mockk<AuthRepository>()
     private val backupEraser = mockk<BackupEraser>()
-    private val backupMetadataStore = mockk<BackupMetadataStore>()
+    private val backupRecordEraser = mockk<BackupRecordEraser>()
     private val remoteWriteMutex = RemoteWriteMutex()
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
 
     private val useCase = DeleteUserAccountUseCase(
         authRepository = authRepository,
         backupEraser = backupEraser,
-        backupMetadataStore = backupMetadataStore,
+        backupRecordEraser = backupRecordEraser,
         remoteWriteMutex = remoteWriteMutex,
         logger = logger,
     )
@@ -49,7 +49,7 @@ class DeleteUserAccountUseCaseTest {
     fun `happy path erases the cloud backups, then clears backup metadata, then calls deleteAccount`() = runTest {
         val userId = "uid-1"
         every { authRepository.sessionStatus } returns flowOf(authenticated(userId))
-        every { backupMetadataStore.clear(userId) } just Runs
+        every { backupRecordEraser.forget(userId) } just Runs
         coEvery { backupEraser.eraseOwnedBackups(userId) } just Runs
         coEvery { authRepository.deleteAccount() } just Runs
 
@@ -57,7 +57,7 @@ class DeleteUserAccountUseCaseTest {
 
         coVerifyOrder {
             backupEraser.eraseOwnedBackups(userId)
-            backupMetadataStore.clear(userId)
+            backupRecordEraser.forget(userId)
             authRepository.deleteAccount()
         }
     }
@@ -72,7 +72,7 @@ class DeleteUserAccountUseCaseTest {
 
         assertTrue(thrown.failedCount == 2, "the survivor count must reach the caller: ${thrown.failedCount}")
         coVerify(exactly = 0) { authRepository.deleteAccount() }
-        verify(exactly = 0) { backupMetadataStore.clear(any()) }
+        verify(exactly = 0) { backupRecordEraser.forget(any()) }
     }
 
     @Test
@@ -110,36 +110,36 @@ class DeleteUserAccountUseCaseTest {
 
         coVerify(exactly = 0) { backupEraser.eraseOwnedBackups(any()) }
         coVerify(exactly = 0) { authRepository.deleteAccount() }
-        verify(exactly = 0) { backupMetadataStore.clear(any()) }
+        verify(exactly = 0) { backupRecordEraser.forget(any()) }
     }
 
     @Test
     fun `a failed remote delete leaves the account alive with its metadata already cleared`() = runTest {
         val userId = "uid-2"
         every { authRepository.sessionStatus } returns flowOf(authenticated(userId))
-        every { backupMetadataStore.clear(userId) } just Runs
+        every { backupRecordEraser.forget(userId) } just Runs
         coEvery { backupEraser.eraseOwnedBackups(userId) } just Runs
         coEvery { authRepository.deleteAccount() } throws
             DomainException.NetworkUnavailable(RuntimeException("timeout"))
 
-        assertFailsWith<DomainException.NetworkUnavailable> { useCase() }
+        assertFailsWith<DomainException.IdentityNotDeleted> { useCase() }
 
-        verify(exactly = 1) { backupMetadataStore.clear(userId) }
+        verify(exactly = 1) { backupRecordEraser.forget(userId) }
     }
 
     @Test
-    fun `deleteAccount throwing logs the remote delete step and rethrows the original exception unchanged`() = runTest {
+    fun `deleteAccount throwing says that only the backups went, with the reason`() = runTest {
         val userId = "uid-5"
         every { authRepository.sessionStatus } returns flowOf(authenticated(userId))
-        every { backupMetadataStore.clear(userId) } just Runs
+        every { backupRecordEraser.forget(userId) } just Runs
         coEvery { backupEraser.eraseOwnedBackups(userId) } just Runs
         val original = DomainException.NetworkUnavailable(RuntimeException("timeout"))
         coEvery { authRepository.deleteAccount() } throws original
 
-        val thrown = assertFailsWith<DomainException.NetworkUnavailable> { useCase() }
+        val thrown: DomainException.IdentityNotDeleted = assertFailsWith { useCase() }
 
-        assertTrue(thrown === original, "The original exception instance must reach the caller unchanged")
-        verify(exactly = 1) { logger.warn(match { it.contains("remote delete") }, original) }
+        assertTrue(thrown.reason === original, "The reason must reach the caller unchanged")
+        verify(exactly = 1) { logger.warn(match { it.contains("remote delete") }, thrown) }
     }
 
     @Test
@@ -156,7 +156,7 @@ class DeleteUserAccountUseCaseTest {
     fun `cancelling the caller during the remote delete step is not logged as a failure`() = runTest {
         val userId = "uid-6"
         every { authRepository.sessionStatus } returns flowOf(authenticated(userId))
-        every { backupMetadataStore.clear(userId) } just Runs
+        every { backupRecordEraser.forget(userId) } just Runs
         coEvery { backupEraser.eraseOwnedBackups(userId) } just Runs
         val gate = CompletableDeferred<Unit>()
         coEvery { authRepository.deleteAccount() } coAnswers { gate.await() }
@@ -175,13 +175,13 @@ class DeleteUserAccountUseCaseTest {
             flowOf(SessionStatus.Initializing, authenticated(userId))
         coEvery { backupEraser.eraseOwnedBackups(userId) } just Runs
         coEvery { authRepository.deleteAccount() } just Runs
-        every { backupMetadataStore.clear(userId) } just Runs
+        every { backupRecordEraser.forget(userId) } just Runs
 
         useCase()
 
         coVerify(exactly = 1) { backupEraser.eraseOwnedBackups(userId) }
         coVerify(exactly = 1) { authRepository.deleteAccount() }
-        verify(exactly = 1) { backupMetadataStore.clear(userId) }
+        verify(exactly = 1) { backupRecordEraser.forget(userId) }
     }
 
     @Test
@@ -190,7 +190,7 @@ class DeleteUserAccountUseCaseTest {
         every { authRepository.sessionStatus } returns flowOf(authenticated(userId))
         coEvery { backupEraser.eraseOwnedBackups(userId) } just Runs
         coEvery { authRepository.deleteAccount() } just Runs
-        every { backupMetadataStore.clear(userId) } just Runs
+        every { backupRecordEraser.forget(userId) } just Runs
 
         val syncGate = CompletableDeferred<Unit>()
         val syncJob = launch { remoteWriteMutex.withLock { syncGate.await() } }
@@ -232,7 +232,7 @@ class DeleteUserAccountUseCaseTest {
     fun `a remote delete slower than the lock acquisition timeout still completes`() = runTest {
         val userId = "uid-9"
         every { authRepository.sessionStatus } returns flowOf(authenticated(userId))
-        every { backupMetadataStore.clear(userId) } just Runs
+        every { backupRecordEraser.forget(userId) } just Runs
         coEvery { backupEraser.eraseOwnedBackups(userId) } just Runs
         coEvery { authRepository.deleteAccount() } coAnswers { delay(10.minutes) }
 
@@ -249,7 +249,7 @@ class DeleteUserAccountUseCaseTest {
 
         coVerify(exactly = 0) { backupEraser.eraseOwnedBackups(any()) }
         coVerify(exactly = 0) { authRepository.deleteAccount() }
-        verify(exactly = 0) { backupMetadataStore.clear(any()) }
+        verify(exactly = 0) { backupRecordEraser.forget(any()) }
 
         assertTrue(remoteWriteMutex.withLock { true }, "The shared RemoteWriteMutex must be free again")
     }
