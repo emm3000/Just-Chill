@@ -30,6 +30,8 @@ if [[ "$dry_run" == false ]] && ! lookup="$(gh api "repos/$slug/commits/$sha" --
   exit 1
 fi
 
+[[ -n "${JUSTCHILL_TURN:-}" ]] || exec scripts/justchill-turn "$repo/scripts/justchill-ci" "$@"
+
 SECONDS=0
 code=0
 CI=true ./gradlew qualityGate assembleDevDebug || code=$?

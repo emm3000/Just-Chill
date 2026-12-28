@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2034
+set -euo pipefail
+
+source_scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap '/bin/rm -r "$work"' EXIT
+unset JUSTCHILL_TURN
+
+failures=0
+total=0
+
+check() {
+  total=$((total + 1))
+  if ! eval "$2"; then
+    echo "FAIL: $1"
+    sed 's/^/    /' "$work/output"
+    failures=$((failures + 1))
+  fi
+}
+
+mkdir -p "$work/bin"
+printf '#!/usr/bin/env bash\necho "System-wide memory free percentage: $(<"$STUB_DIR/free")%%"\n' >"$work/bin/memory_pressure"
+printf '#!/usr/bin/env bash\nexec /bin/sleep 0.01\n' >"$work/bin/sleep"
+chmod +x "$work/bin/memory_pressure" "$work/bin/sleep"
+
+sandbox() {
+  repo="$work/repo-$total"
+  STUB_DIR="$work/stub-$total"
+  export STUB_DIR
+  mkdir -p "$STUB_DIR"
+  git init -q -b trunk "$repo"
+  mkdir "$repo/scripts"
+  cp "$source_scripts/justchill-turn" "$repo/scripts/"
+  git -C "$repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm base --allow-empty
+  free 90
+}
+
+free() { echo "$1" >"$STUB_DIR/free"; }
+
+run() {
+  status=0
+  PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 60 "$@" >"$work/output" 2>&1 || status=$?
+}
+
+turn() { run "$repo/scripts/justchill-turn" "$@"; }
+
+holder=''
+hold() {
+  PATH="$work/bin:$PATH" "$repo/scripts/justchill-turn" /bin/sh -c 'touch "$0"; while [ ! -e "$0.end" ]; do /bin/sleep 0.05; done' "$STUB_DIR/$1" >"$STUB_DIR/$1.output" 2>&1 &
+  holder=$!
+}
+
+appears() {
+  local try
+  for ((try = 0; try < 100; try++)); do
+    [ ! -e "$STUB_DIR/$1" ] || return 0
+    /bin/sleep 0.05
+  done
+  return 1
+}
+
+says() { rg -q -F -- "$1" "${2:-$work/output}"; }
+finish() { touch "$STUB_DIR/$1.end"; }
+
+sandbox
+turn
+check "refuses to run without a command" '[ "$status" -eq 64 ] && says usage'
+
+sandbox
+turn /bin/sh -c 'printf "%s|" "$@"' sh 'two words' '*'
+check "passes the arguments as they came" '[ "$status" -eq 0 ] && [ "$(<"$work/output")" = "two words|*|" ]'
+turn /bin/sh -c 'exit 7'
+check "exits with the code of the command" '[ "$status" -eq 7 ]'
+turn /bin/sh -c 'exit 75'
+check "does not take a command that exits 75 for a missed turn" '[ "$status" -eq 75 ] && ! says "no turn"'
+
+sandbox
+hold one
+first=$holder
+check "gives the first turn at once" 'appears one'
+free 54
+hold two
+second=$holder
+check "makes the second wait when memory is short" 'appears two.output && ! { /bin/sleep 1; [ -e "$STUB_DIR/two" ]; }'
+check "says that it waits, once" '[ "$(rg -c "waiting for a turn" "$STUB_DIR/two.output")" = 1 ]'
+finish one
+wait "$first"
+check "starts the second when the first ends" 'appears two'
+finish two
+wait "$second"
+
+sandbox
+hold one
+first=$holder
+appears one
+free 55
+hold two
+second=$holder
+check "lets two run together with memory to spare" 'appears two && [ -e "$STUB_DIR/one" ]'
+hold three
+third=$holder
+check "makes a third wait, however much memory is free" 'free 99; ! { /bin/sleep 1; [ -e "$STUB_DIR/three" ]; }'
+free 10
+finish one
+wait "$first"
+check "checks the memory again when either of the two ends" '! { /bin/sleep 1; [ -e "$STUB_DIR/three" ]; }'
+finish two
+wait "$second"
+check "starts the third once it is alone" 'appears three'
+finish three
+wait "$third"
+
+sandbox
+hold one
+first=$holder
+appears one
+free 10
+kill -9 "$first"
+wait "$first" 2>/dev/null || true
+turn true
+check "frees the turn of a run that was killed" '[ "$status" -eq 0 ]'
+finish one
+
+sandbox
+free 10
+turn /bin/sh -c '/bin/sleep 20 >/dev/null 2>&1 & echo $! >"$0"' "$STUB_DIR/daemon"
+turn true
+check "is not held by a daemon the command left behind" '[ "$status" -eq 0 ] && kill -0 "$(<"$STUB_DIR/daemon")"'
+kill "$(<"$STUB_DIR/daemon")"
+
+sandbox
+free 10
+turn "$repo/scripts/justchill-turn" /bin/sh -c 'exit 3'
+check "runs a nested call inside the turn it already has" '[ "$status" -eq 3 ]'
+
+sandbox
+hold one
+first=$holder
+appears one
+free 10
+turn touch "$STUB_DIR/never"
+check "gives up in the end and runs nothing" '[ "$status" -eq 75 ] && says "no turn within" && [ ! -e "$STUB_DIR/never" ]'
+finish one
+wait "$first"
+
+sandbox
+cp "$source_scripts/justchill-ci" "$repo/scripts/"
+printf '#!/usr/bin/env bash\necho "the gate runs with its turn $JUSTCHILL_TURN"\n' >"$repo/gradlew"
+chmod +x "$repo/gradlew"
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm scripts
+run "$repo/scripts/justchill-ci" --dry-run
+check "justchill-ci takes a turn by itself" '[ "$status" -eq 0 ] && says "with its turn taken"'
+
+echo "$((total - failures))/$total passed"
+[ "$failures" -eq 0 ]
