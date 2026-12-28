@@ -24,7 +24,7 @@ class ShortcutXmlActionsTest {
     }
 
     private fun shortcutsIn(targetPackage: String): List<DeclaredShortcut> {
-        val target = "$targetPackage/${ShortcutRelayActivity::class.java.name}"
+        val target: String = "$targetPackage/${ShortcutRelayActivity::class.java.name}"
         return listOf(
             DeclaredShortcut(
                 id = "spend",

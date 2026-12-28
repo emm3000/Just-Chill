@@ -28,6 +28,7 @@ data class AddTransactionUiState(
     val attempt: SaveAttempt = SaveAttempt.None,
     val attemptCount: Int = 0,
     val movementId: TransactionId? = null,
+    val requestedType: TransactionType? = null,
     val isPreselectConsumed: Boolean = false,
     val openSheet: AddTransactionSheet? = null,
     val takenBackTime: LocalTime? = null,
@@ -62,6 +63,8 @@ data class AddTransactionUiState(
     fun categoriesMatching(query: String): List<SelectableCategory> = categories.matching(query)
 
     val hasAmount: Boolean get() = typed.money != Money.Zero
+
+    val isSaved: Boolean get() = attempt is SaveAttempt.Done
 
     val isSaving: Boolean get() = attempt is SaveAttempt.Running || attempt is SaveAttempt.Done
 

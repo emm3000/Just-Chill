@@ -138,8 +138,6 @@ class RouteSerializationTest {
         ProfileRoute,
         AuthRoute,
         AddTransactionRoute(
-            preselectedAccountId = "acc-1",
-            preselectedCategoryId = "cat-1",
             preselectedType = TransactionType.Income,
             takenBack = TakenBackMovement(
                 transactionId = "tx-1",

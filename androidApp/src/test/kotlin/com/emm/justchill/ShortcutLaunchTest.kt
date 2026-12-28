@@ -1,5 +1,6 @@
 package com.emm.justchill
 
+import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.account.AccountUpsert
@@ -25,14 +27,18 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.shortcuts.ShortcutRelayActivity
+import com.emm.justchill.shell.HeldTransactionRepository
 import com.emm.justchill.shell.tab
 import com.emm.justchill.shell.tapOnceDrawn
 import com.emm.justchill.shell.waitUntilDrawn
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
+import org.koin.dsl.module
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -45,8 +51,16 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class ShortcutLaunchTest {
 
+    private var write: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+
     @get:Rule(order = 0)
-    val graph = InstalledGraphRule()
+    val graph = InstalledGraphRule(
+        overrides = module {
+            factory<TransactionRepository> {
+                HeldTransactionRepository(stored = DefaultTransactionRepository(get()), release = write)
+            }
+        },
+    )
 
     @get:Rule(order = 1)
     val composeRule: ComposeTestRule = createEmptyComposeRule()
@@ -204,7 +218,51 @@ class ShortcutLaunchTest {
     }
 
     @Test
-    fun `a shortcut waits for the welcome page to be read`() {
+    fun `Ingreso pressed while a spend is being written opens an empty pad once it is saved`() {
+        createWhatThePadNeeds()
+        write = CompletableDeferred()
+        launchFrom(installedShortcut("spend")) { app ->
+            typeFive()
+            composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
+
+            app.tap(installedShortcut("income"))
+            write.complete(Unit)
+            composeRule.waitUntil {
+                composeRule.onAllNodes(hasContentDescription(FIVE_SOLES)).fetchSemanticsNodes().isEmpty()
+            }
+
+            typeOf("Ingreso").assertIsSelected()
+            composeRule.onNodeWithContentDescription("Cerrar").performClick()
+            composeRule.waitUntilDrawn(hasText(SAVED_FIVE))
+            composeRule.onNodeWithText("Deshacer").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `Gasto pressed again while its pad is closing opens an empty one`() {
+        createWhatThePadNeeds()
+        launchFrom(installedShortcut("spend")) { app ->
+            typeFive()
+            composeRule.waitUntilDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
+            composeRule.mainClock.autoAdvance = false
+            composeRule.onNodeWithContentDescription("Guardar S/\u00A05.00 en Comida").performClick()
+            composeRule.waitUntil {
+                composeRule.mainClock.advanceTimeByFrame()
+                composeRule.onAllNodes(hasContentDescription("Anotar movimiento")).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithContentDescription("Cerrar").assertExists()
+
+            app.tap(installedShortcut("spend"))
+            composeRule.mainClock.autoAdvance = true
+            composeRule.waitForIdle()
+
+            typeOf("Gasto").assertIsSelected()
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `a shortcut pressed before the welcome page is read opens no pad`() {
         graph.host.get<AppPreferences>().firstLaunchSeen = false
 
         launchFrom(installedShortcut("income")) {
@@ -253,7 +311,7 @@ class ShortcutLaunchTest {
 
     @Test
     fun `what a shortcut opens first leaves no trace in the recent apps`() {
-        val application = RuntimeEnvironment.getApplication()
+        val application: Application = RuntimeEnvironment.getApplication()
 
         val relay: ActivityInfo = application.packageManager.getActivityInfo(
             ComponentName(application, ShortcutRelayActivity::class.java),
@@ -265,7 +323,7 @@ class ShortcutLaunchTest {
 
     @Test
     fun `what a shortcut opens first is not in the task Android clears`() {
-        val application = RuntimeEnvironment.getApplication()
+        val application: Application = RuntimeEnvironment.getApplication()
         val packages: PackageManager = application.packageManager
         val app: ActivityInfo = packages.getActivityInfo(ComponentName(application, MainActivity::class.java), 0)
         val relay: ActivityInfo =
@@ -335,6 +393,7 @@ class ShortcutLaunchTest {
     private companion object {
         const val ASKS_AGAIN: String = "Ya no está guardado. ¿En qué fue?"
         const val ASKS_AGAIN_FOR_AN_INCOME: String = "Ya no está guardado. ¿De dónde vino?"
+        const val SAVED_FIVE: String = "Guardaste S/\u00A05.00 en Comida"
         const val FIVE_SOLES: String = "S/\u00A05"
     }
 }

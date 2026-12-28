@@ -374,34 +374,81 @@ class AddTransactionViewModelTest {
     }
 
     @Test
-    fun `a shortcut opens the pad on its type with its account`() = padTest { pad ->
-        pad.onIntent(AddTransactionIntent.OnPreselected(accountId = "bcp", type = TransactionType.Income))
+    fun `a shortcut opens the pad on its type`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnPreselected(TransactionType.Income))
 
-        assertEquals<Account?>(bcp, pad.state.value.accountSelected)
         assertEquals(TransactionType.Income, pad.state.value.transactionType)
     }
 
     @Test
-    fun `a shortcut of a deleted account opens the pad on the usual one`() = padTest { pad ->
-        pad.onIntent(AddTransactionIntent.OnPreselected(accountId = "gone", type = null))
+    fun `a shortcut told twice does not undo what was picked after it`() = padTest { pad ->
+        val shortcut = AddTransactionIntent.OnPreselected(TransactionType.Income)
+        pad.onIntent(shortcut)
+        pad.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Spend))
 
-        assertEquals<Account?>(yape, pad.state.value.accountSelected)
+        pad.onIntent(shortcut)
+
+        assertEquals(TransactionType.Spend, pad.state.value.transactionType)
     }
 
     @Test
-    fun `a shortcut told twice does not undo what was picked after it`() = padTest { pad ->
-        val shortcut = AddTransactionIntent.OnPreselected(accountId = "bcp", type = TransactionType.Income)
-        pad.onIntent(shortcut)
-        pad.onIntent(AddTransactionIntent.OnAccountSelected(yape))
+    fun `a pad requested over a draft changes only its type`() = padTest { pad ->
+        pad.press("18")
+        pad.onIntent(AddTransactionIntent.OnNoteChange("Quincena"))
+        val draft: AddTransactionUiState = pad.state.value
 
-        pad.onIntent(shortcut)
+        pad.onIntent(AddTransactionIntent.OnPadRequested(TransactionType.Income))
 
-        assertEquals<Account?>(yape, pad.state.value.accountSelected)
+        assertEquals(draft.copy(transactionType = TransactionType.Income), pad.state.value)
+    }
+
+    @Test
+    fun `a pad requested during the write is empty once the movement is saved`() = padTest { pad ->
+        ledger.transactions.gate = CompletableDeferred()
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.onIntent(AddTransactionIntent.OnNoteChange("Menú"))
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        pad.onIntent(AddTransactionIntent.OnPadRequested(TransactionType.Income))
+        ledger.transactions.gate.complete(Unit)
+        advanceUntilIdle()
+
+        val written: TransactionInsert = ledger.transactions.written.single()
+        assertEquals(TransactionType.Spend, written.type)
+        assertEquals("Menú", written.description)
+        assertIsEmptyIncomeOnBcp(pad.state.value)
+    }
+
+    @Test
+    fun `a pad requested after the save is empty`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        pad.onIntent(AddTransactionIntent.OnPadRequested(TransactionType.Income))
+
+        assertIsEmptyIncomeOnBcp(pad.state.value)
+    }
+
+    @Test
+    fun `a pad requested during a write that fails keeps the draft on the type asked for`() = padTest { pad ->
+        ledger.transactions.refusals = 1
+        pad.press("18")
+        pad.tap(food)
+        pad.onIntent(AddTransactionIntent.OnPadRequested(TransactionType.Income))
+        advanceUntilIdle()
+
+        assertEquals("18", pad.state.value.typed.text)
+        assertEquals(TransactionType.Income, pad.state.value.transactionType)
+        assertEquals(PadPrompt.SaveFailed, pad.state.value.prompt)
     }
 
     @Test
     fun `what was typed survives a process death`() = padTest { pad ->
-        pad.onIntent(AddTransactionIntent.OnPreselected(accountId = null, type = TransactionType.Income))
+        pad.onIntent(AddTransactionIntent.OnPreselected(TransactionType.Income))
         pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
         pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.AUGUST, 5)))
         pad.onIntent(AddTransactionIntent.OnNoteChange("Quincena"))
@@ -560,4 +607,15 @@ class AddTransactionViewModelTest {
             advanceUntilIdle()
             body(pad)
         }
+
+    private fun assertIsEmptyIncomeOnBcp(shown: AddTransactionUiState) {
+        val expected = AddTransactionUiState(
+            today = shown.today,
+            transactionType = TransactionType.Income,
+            accountId = bcp.accountId,
+            catalog = shown.catalog,
+            isPreselectConsumed = true,
+        )
+        assertEquals(expected, shown)
+    }
 }
