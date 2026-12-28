@@ -134,7 +134,7 @@ class SplitSpendScreenTest {
         show(amongThree)
 
         composeRule.onNodeWithText(
-            "Tu cuenta mostrará ${CURRENCY_PREFIX}35.00, aunque pagaste ${CURRENCY_PREFIX}80.00",
+            "Tu cuenta mostrará ${CURRENCY_PREFIX}35.00, no ${CURRENCY_PREFIX}80.00",
         ).assertIsDisplayed()
     }
 
@@ -153,6 +153,39 @@ class SplitSpendScreenTest {
             composeRule.onNodeWithText("Tu cuenta mostrará", substring = true).getUnclippedBoundsInRoot()
         assertEquals(bounds, field.getBoundsInRoot())
         assertTrue(bounds.bottom <= sentence.top, "$bounds is under $sentence")
+    }
+
+    @Test
+    fun `at the largest font the focused field stays whole when adding someone makes the bar grow`() {
+        val typing: SplitSpendUiState = lunch.copy(typedName = "Ana")
+        val shown: MutableState<SplitSpendUiState> = mutableStateOf(typing)
+        composeRule.setContent { Framed(shown.value, fontScale = 2f, height = heightOverTheKeyboard) }
+        val field: SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
+        field.performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        shown.value = lunch.withPeople(1).copy(spend = lunch.spend?.copy(amount = Money(123_456_700L)))
+        composeRule.waitForIdle()
+
+        assertEquals(field.getUnclippedBoundsInRoot(), field.getBoundsInRoot())
+    }
+
+    @Test
+    fun `at the largest font the emptied field keeps 8dp clear of the bar`() {
+        val shown: MutableState<SplitSpendUiState> = mutableStateOf(lunch.copy(typedName = "Ana"))
+        composeRule.setContent { Framed(shown.value, fontScale = 2f, height = heightOverTheKeyboard) }
+        val field: SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
+        field.performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        shown.value = lunch.withPeople(1)
+        composeRule.waitForIdle()
+
+        val sentence: DpRect =
+            composeRule.onNodeWithText("Tu cuenta mostrará", substring = true).getUnclippedBoundsInRoot()
+        val barTop: Dp = sentence.top - 8.dp
+        val gap: Dp = barTop - field.getUnclippedBoundsInRoot().bottom
+        assertTrue(gap >= 8.dp, "$gap")
     }
 
     @Test
