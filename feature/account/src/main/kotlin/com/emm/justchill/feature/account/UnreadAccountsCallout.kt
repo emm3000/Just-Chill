@@ -19,11 +19,14 @@ internal fun UnreadAccountsCallout(unread: String) {
 
     Callout(
         icon = Icons.Outlined.ErrorOutline,
-        text = AnnotatedString("No pudimos leer $unread: cambia de pestaña y vuelve para intentarlo de nuevo."),
+        text = AnnotatedString(unreadSentence(unread)),
         tone = CalloutTone.Slate,
         modifier = Modifier.padding(start = spacing.s4, end = spacing.s4, top = spacing.s4),
     )
 }
+
+internal fun unreadSentence(unread: String): String =
+    "No pudimos leer $unread: cambia de pestaña y vuelve para intentarlo de nuevo."
 
 @PreviewAtom
 @Composable

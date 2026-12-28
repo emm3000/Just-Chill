@@ -37,7 +37,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun LoansSection(loans: LoansTotalUi, onClick: () -> Unit) {
+internal fun LoansSection(loans: LoansTotalUi, saysReadFailed: Boolean, onClick: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
@@ -89,16 +89,22 @@ internal fun LoansSection(loans: LoansTotalUi, onClick: () -> Unit) {
                     }
                 },
                 subtitle = {
-                    if (loans.isLoaded) {
-                        Text(
+                    when {
+                        loans.isLoaded -> Text(
                             text = loansSubtitle(loans.people),
                             style = type.labelM,
                             color = colors.textTertiary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    } else {
-                        Spacer(Modifier)
+
+                        saysReadFailed -> Text(
+                            text = unreadSentence("tus préstamos"),
+                            style = type.bodyM,
+                            color = colors.textSecondary,
+                        )
+
+                        else -> Spacer(Modifier)
                     }
                 },
             )

@@ -225,10 +225,12 @@ class AccountsScreenTest {
     }
 
     @Test
-    fun `loans that could not be read are named beside a loaded month`() {
+    fun `loans that could not be read say so in their own row beside a loaded month`() {
         render(loadedPage.copy(loans = LoansTotalUi(hasReadFailed = true)))
 
-        composeRule.onNodeWithText("No pudimos leer tus préstamos$RETURN_TO_THE_TAB").assertIsDisplayed()
+        composeRule.onNodeWithText("Te deben")
+            .assertIsDisplayed()
+            .assertTextEquals("Te deben", "No pudimos leer tus préstamos$RETURN_TO_THE_TAB")
         composeRule.onAllNodesWithText("No pudimos leer", substring = true).assertCountEquals(1)
     }
 
