@@ -95,7 +95,7 @@ class CategoriesViewModelTest {
     }
 
     @Test
-    fun `either read failing is announced and leaves the page unreadable`() = runTest {
+    fun `either read failing is announced once`() = runTest {
         val viewModels: List<CategoriesViewModel> = listOf(
             categoriesViewModel(categories = failedRead()),
             categoriesViewModel(movements = failedRead()),
@@ -106,6 +106,19 @@ class CategoriesViewModelTest {
             advanceUntilIdle()
 
             assertEquals(listOf<CategoriesEffect>(CategoriesEffect.ShowMessage("No pudimos leer tu data")), effects)
+        }
+    }
+
+    @Test
+    fun `either read failing leaves the page unreadable`() = runTest {
+        val viewModels: List<CategoriesViewModel> = listOf(
+            categoriesViewModel(categories = failedRead()),
+            categoriesViewModel(movements = failedRead()),
+        )
+
+        advanceUntilIdle()
+
+        viewModels.forEach { viewModel: CategoriesViewModel ->
             assertTrue(viewModel.state.value.isUnreadable)
         }
     }

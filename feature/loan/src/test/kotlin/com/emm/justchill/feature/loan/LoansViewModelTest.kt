@@ -147,7 +147,7 @@ class LoansViewModelTest {
     }
 
     @Test
-    fun `a failed read is announced and leaves the page unreadable`() = runTest {
+    fun `a failed read is announced once`() = runTest {
         every { loanRepository.balancesByPerson() } returns failedRead()
         val viewModel: LoansViewModel = LoansViewModel(loanRepository)
         val effects: List<LoansEffect> = recordEffects(viewModel)
@@ -155,6 +155,15 @@ class LoansViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf<LoansEffect>(LoansEffect.ShowError("No pudimos leer tu data")), effects)
+    }
+
+    @Test
+    fun `a failed read leaves the page unreadable`() = runTest {
+        every { loanRepository.balancesByPerson() } returns failedRead()
+        val viewModel: LoansViewModel = LoansViewModel(loanRepository)
+
+        advanceUntilIdle()
+
         assertTrue(viewModel.state.value.isUnreadable)
     }
 
