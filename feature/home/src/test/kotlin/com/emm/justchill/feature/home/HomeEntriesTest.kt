@@ -8,11 +8,15 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -28,8 +32,10 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.FakeMonthLedgerRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.ui.navigation.AppRoute
@@ -41,6 +47,7 @@ import com.emm.justchill.core.ui.navigation.ScreenResults
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -180,6 +187,102 @@ class HomeEntriesTest {
 
         composeRule.onNodeWithText("Gastaste", substring = true).assert(hasText("S/\u00A012.00"))
     }
+
+    @Test
+    fun `picking a day takes the list to it`() {
+        ledger.transactions.value = monthOfRows()
+        render()
+
+        pickDay("martes 15 de diciembre")
+
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+        assertEquals(topOfTheList(), topOfDay("Martes 15"))
+    }
+
+    @Test
+    fun `picking the last day of the list shows it whole`() {
+        ledger.transactions.value = monthOfRows()
+        render()
+
+        pickDay("martes 1 de diciembre")
+
+        composeRule.onNode(isHeading() and hasText("Martes 1")).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Gasto S/\u00A00.01").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the day picked keeps its place when a write arrives`() {
+        ledger.transactions.value = monthOfRows()
+        render()
+        pickDay("martes 15 de diciembre")
+
+        ledger.transactions.value += spend(december(27), 9_900L)
+        composeRule.waitForIdle()
+
+        assertEquals(topOfTheList(), topOfDay("Martes 15"))
+    }
+
+    @Test
+    fun `picking a day of another month takes the list to it`() {
+        ledger.transactions.value =
+            november(1).monthRows() + spend(december(27), 1_200L)
+        render()
+        openMonths()
+        composeRule.onNode(hasContentDescription("Noviembre 2026") and hasClickAction()).performClick()
+
+        composeRule.onNode(hasContentDescription("viernes 20 de noviembre", substring = true)).performClick()
+
+        assertEquals(topOfTheList(), topOfDay("Viernes 20"))
+    }
+
+    @Test
+    fun `another month opens on its answer`() {
+        ledger.transactions.value = november(1).monthRows() + december(1).monthRows()
+        render()
+        pickDay("martes 15 de diciembre")
+
+        composeRule.onNodeWithText("Diciembre").performClick()
+        composeRule.onNode(hasContentDescription("Noviembre 2026") and hasClickAction()).performClick()
+
+        composeRule.onNodeWithText("Gastaste en noviembre", substring = true).assertExists()
+    }
+
+    @Test
+    fun `a closed month is where it was after opening a movement`() {
+        ledger.transactions.value = november(1).monthRows() + spend(december(27), 1_200L)
+        render()
+        openMonths()
+        composeRule.onNode(hasContentDescription("Noviembre 2026") and hasClickAction()).performClick()
+        composeRule.onNode(hasContentDescription("viernes 20 de noviembre", substring = true)).performClick()
+        val top: Dp = topOfDay("Viernes 20")
+
+        isPageShown = false
+        composeRule.waitForIdle()
+        isPageShown = true
+
+        assertEquals(top, topOfDay("Viernes 20"))
+    }
+
+    private fun monthOfRows(): List<TransactionWithCategory> = december(1).monthRows()
+
+    private fun LocalDate.monthRows(): List<TransactionWithCategory> = YearMonth.of(this).dates()
+        .filter { date: LocalDate -> date <= december(27) }
+        .map { date: LocalDate -> spend(date, date.day.toLong()) }
+
+    private fun openMonths() {
+        composeRule.onNodeWithText("Diciembre").performClick()
+    }
+
+    private fun pickDay(spoken: String) {
+        openMonths()
+        composeRule.onNode(hasContentDescription(spoken, substring = true)).performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun topOfTheList(): Dp = composeRule.onNode(hasScrollToNodeAction()).getUnclippedBoundsInRoot().top
+
+    private fun topOfDay(title: String): Dp =
+        composeRule.onNode(isHeading() and hasText(title)).getUnclippedBoundsInRoot().top
 
     private fun scrollToRow(spoken: String) {
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(spoken))

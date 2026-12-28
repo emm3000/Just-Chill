@@ -2,6 +2,7 @@ package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -17,7 +18,10 @@ class BuildHomePageTest {
 
     @Test
     fun `a ledger with no movement is empty`() {
-        assertEquals(HomePage.EmptyLedger(today), buildHomePage(today, ledgerOn(today, emptyList())))
+        assertEquals(
+            HomePage.EmptyLedger(today),
+            buildHomePage(today, YearMonth.of(today), ledgerOn(today, emptyList())),
+        )
     }
 
     @Test
@@ -125,8 +129,25 @@ class BuildHomePageTest {
         assertEquals(Money(2_250L), page.answer.spend)
     }
 
-    private fun daysOf(vararg transactions: TransactionWithCategory): List<MonthDayUi> =
-        assertIs<HomePage.Answered>(buildHomePage(today, ledgerOn(today, transactions.toList()))).days
+    @Test
+    fun `a closed month has its own days`() {
+        assertEquals(
+            listOf("Lunes 30", "Viernes 20", "Domingo 15", "Lunes 2"),
+            closedNovember().days.map(MonthDayUi::title),
+        )
+    }
+
+    @Test
+    fun `the first month is the one of the first movement`() {
+        val page: HomePage.Answered = pageOfNewLedger(today, spend(LocalDate(2025, Month.JANUARY, 31), 100L))
+
+        assertEquals(YearMonth(2025, Month.JANUARY), page.firstMonth)
+    }
+
+    private fun daysOf(vararg transactions: TransactionWithCategory): List<MonthDayUi> {
+        val page: HomePage = buildHomePage(today, YearMonth.of(today), ledgerOn(today, transactions.toList()))
+        return assertIs<HomePage.Answered>(page).days
+    }
 
     private fun idsOfToday(vararg transactions: TransactionWithCategory): List<String> =
         daysOf(*transactions).single().transactions.map { transaction -> transaction.transactionId.value }

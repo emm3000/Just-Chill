@@ -34,7 +34,7 @@ private fun Modifier.besideDotOf(answer: MonthAnswer, lineHeight: Dp, margin: Dp
     layout { measurable, constraints ->
         val width: Int = constraints.maxWidth
         val height: Int = lineHeight.roundToPx()
-        val dot: ChartPoint = monthLineShape(answer, monthLineFrame(width.toFloat(), height.toFloat())).today
+        val dot: ChartPoint = monthLineShape(answer, monthLineFrame(width.toFloat(), height.toFloat())).dot
         val side: SideOfDot = widerSideOfDot(
             dotX = dot.x,
             chartWidth = width.toFloat(),

@@ -1,21 +1,31 @@
 package com.emm.justchill.feature.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.shared.TransactionId
-import com.emm.justchill.core.presentation.format.monthLabel
 import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderButton
+import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.home.components.EmptyLedgerPage
 import com.emm.justchill.feature.home.components.MonthPage
+import com.emm.justchill.feature.home.components.MonthSheet
+import com.emm.justchill.feature.home.components.itemIndexOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 @Composable
 internal fun HomeScreen(
@@ -29,9 +39,18 @@ internal fun HomeScreen(
     val failure: ReadFailure? = state.failure
     val onRetry: () -> Unit = { onIntent(HomeIntent.RetryClicked) }
 
+    val listState: LazyListState = key(state.month) { rememberLazyListState() }
+    val scope: CoroutineScope = rememberCoroutineScope()
+
+    BackHandler(enabled = state.isMonthClosed) { onIntent(HomeIntent.ClosedMonthLeft) }
+
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         ScreenHeader(
-            title = state.month.monthLabel(),
+            title = state.month.pageTitle(state.currentMonth),
+            titleAction = LabeledAction(
+                label = "Cambiar de mes",
+                onClick = { onIntent(HomeIntent.MonthTitleClicked) },
+            ).takeIf { state.canPickMonth },
             actions = {
                 HeaderButton(icon = Icons.Rounded.Settings, contentDescription = "Ajustes", onClick = onOpenSettings)
             },
@@ -39,6 +58,7 @@ internal fun HomeScreen(
         when (val page: HomePage? = state.page) {
             is HomePage.Answered -> MonthPage(
                 page = page,
+                listState = listState,
                 failure = failure,
                 onRetry = onRetry,
                 onOpenTransaction = onOpenTransaction,
@@ -48,6 +68,18 @@ internal fun HomeScreen(
 
             null -> UnreadPage(failure = failure, onRetry = onRetry)
         }
+    }
+
+    if (state.isMonthSheetOpen) {
+        MonthSheet(
+            state = state,
+            onIntent = onIntent,
+            onPickDay = { day: LocalDate ->
+                val days: List<MonthDayUi> = (state.page as? HomePage.Answered)?.days.orEmpty()
+                onIntent(HomeIntent.DayPicked(day))
+                scope.launch { listState.scrollToItem(days.itemIndexOf(day)) }
+            },
+        )
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -24,6 +25,7 @@ private val ShortLineHeight: Dp = 112.dp
 @Composable
 internal fun MonthPage(
     page: HomePage.Answered,
+    listState: LazyListState,
     failure: ReadFailure?,
     onRetry: () -> Unit,
     onOpenTransaction: (TransactionId) -> Unit,
@@ -35,6 +37,7 @@ internal fun MonthPage(
         val lineHeight: Dp = if (isFirstDay || maxHeight < RoomForTheTallLine) ShortLineHeight else TallLineHeight
 
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(bottom = LocalEmmSpacing.current.s6),
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -45,7 +48,7 @@ internal fun MonthPage(
                 }
             }
             if (page.days.isEmpty()) {
-                item(key = "empty-month", contentType = "empty-month") { EmptyMonth(month = page.answer.month) }
+                item(key = "empty-month", contentType = "empty-month") { EmptyMonth(answer = page.answer) }
             }
             dayItems(days = page.days, onOpenTransaction = onOpenTransaction)
         }

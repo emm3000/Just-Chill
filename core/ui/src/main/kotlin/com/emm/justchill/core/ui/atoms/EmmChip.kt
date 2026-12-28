@@ -54,6 +54,8 @@ private val ChipOutline: Dp = 2.dp
 
 private val TwoLinesInset: Dp = 2.dp
 
+private val WidestChip: Dp = 320.dp
+
 @Composable
 fun EmmChip(
     label: String,
@@ -79,7 +81,7 @@ fun EmmChip(
         horizontalArrangement = Arrangement.spacedBy(spacing.s2),
         modifier = modifier
             .heightIn(min = spacing.s12)
-            .widthIn(min = spacing.s12)
+            .widthIn(min = spacing.s12, max = WidestChip)
             .pillFocusRing(isFocused = isFocused, color = colors.accentInk, corner = spacing.s6)
             .clip(shape)
             .background(colors.chipGround(tone, isChosen))

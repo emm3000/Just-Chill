@@ -1,14 +1,13 @@
-package com.emm.justchill.feature.transaction.list
+package com.emm.justchill.core.presentation.format
 
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.presentation.format.NumberFormatEs
 
 private const val SOL: Long = 100L
 private const val THOUSAND: Long = 1_000L
 private const val MILLION: Long = 1_000_000L
 private const val TENTHS: Long = 10L
 
-internal fun Money.compactSoles(): String = when {
+fun Money.compactSoles(): String = when {
     cents < SOL -> "<1"
     inUnitsOf(1L) < THOUSAND -> NumberFormatEs.integer(inUnitsOf(1L))
     inUnitsOf(THOUSAND) < THOUSAND -> "${shortenedTo(THOUSAND)}k"

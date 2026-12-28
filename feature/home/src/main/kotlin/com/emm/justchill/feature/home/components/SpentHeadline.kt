@@ -19,6 +19,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.home.MonthAnswer
+import com.emm.justchill.feature.home.spendLabel
 import com.emm.justchill.feature.home.supportSentence
 
 @Composable
@@ -26,6 +27,7 @@ internal fun SpentHeadline(answer: MonthAnswer, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
+    val support: String? = answer.supportSentence()
 
     Column(
         modifier = modifier
@@ -33,7 +35,7 @@ internal fun SpentHeadline(answer: MonthAnswer, modifier: Modifier = Modifier) {
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = spacing.s5),
     ) {
-        Text(text = "Gastaste", style = type.bodyL, color = colors.textPrimary)
+        Text(text = answer.spendLabel(), style = type.bodyL, color = colors.textPrimary)
         Text(
             text = formatNeutral(answer.spend.format()),
             style = type.amountHero.withLineHeightThatShrinks(),
@@ -45,7 +47,7 @@ internal fun SpentHeadline(answer: MonthAnswer, modifier: Modifier = Modifier) {
                 maxFontSize = type.amountHero.fontSize,
             ),
         )
-        Text(text = answer.supportSentence(), style = type.bodyL, color = colors.textSecondary)
+        if (support != null) Text(text = support, style = type.bodyL, color = colors.textSecondary)
     }
 }
 

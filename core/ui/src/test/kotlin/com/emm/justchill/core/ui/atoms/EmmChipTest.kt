@@ -1,9 +1,12 @@
 package com.emm.justchill.core.ui.atoms
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -204,6 +207,15 @@ class EmmChipTest {
     }
 
     @Test
+    @Config(fontScale = 1.3f)
+    fun `a label is whole in a row that scrolls`() {
+        render(label = "Nov", isInRowThatScrolls = true)
+
+        assertFalse(text("Nov").isTextCut() || text("Nov").isWordBroken())
+        assertEquals(1, text("Nov").textLayout().lineCount)
+    }
+
+    @Test
     fun `a label never goes under 12sp`() {
         render(label = WIDE, width = 60.dp)
 
@@ -252,6 +264,7 @@ class EmmChipTest {
         leading: (@Composable () -> Unit)? = null,
         hasListArrow: Boolean = false,
         width: Dp? = null,
+        isInRowThatScrolls: Boolean = false,
         onClick: () -> Unit = {},
     ) {
         this.width = width
@@ -259,7 +272,12 @@ class EmmChipTest {
             ControlOnGround(isDark = isDark) {
                 colors = LocalEmmColors.current
                 val room: Dp? = this.width
-                Box(modifier = if (room == null) Modifier else Modifier.width(room)) {
+                val scroll: ScrollState = rememberScrollState()
+                Box(
+                    modifier = Modifier
+                        .then(if (room == null) Modifier else Modifier.width(room))
+                        .then(if (isInRowThatScrolls) Modifier.horizontalScroll(scroll) else Modifier),
+                ) {
                     EmmChip(
                         label = label,
                         onClick = onClick,

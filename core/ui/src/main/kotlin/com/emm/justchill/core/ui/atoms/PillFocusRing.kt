@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-internal val FocusRingStroke: Dp = 3.dp
+val FocusRingStroke: Dp = 3.dp
 
 private val RingGap: Dp = 2.dp
 
