@@ -25,9 +25,9 @@ Review the pending changes (staged + unstaged) against `CLAUDE.md` and `.claude/
    - A new ViewModel bound once in its feature's `<feature>Module` and added to `AppGraphKoinTest`'s `EXPECTED_VIEW_MODELS`?
 
 3. **UI**
-   - Any raw Material3 control (`Button`, `TextField`, `OutlinedTextField`, `Card`, `IconButton`, a `Switch` without `emmSwitchColors`)?
+   - Any raw Material3 control (`Button`, `TextField`, `OutlinedTextField`, `Card`, `Chip`, `Switch`, `IconButton`, `Snackbar`, `TopAppBar`)?
    - Any literal `Color(0x...)`, `.sp` or `.dp` outside `:core:ui`'s `core/ui/theme/`?
-   - New shared components live in `core/ui/atoms/` with a `@Preview` in `EmmTheme`?
+   - New shared components live in `core/ui/atoms/` with a `@PreviewAtom` wrapped in `EmmTheme`?
    - Every new route `@Serializable`?
 
 4. **Complexity (`.claude/rules/kotlin-style.md`; detekt holds the numbers)**
