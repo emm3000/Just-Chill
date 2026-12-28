@@ -779,7 +779,7 @@ class LoanDetailViewModelTest {
     }
 
     private val toldReadFailure: List<LoanDetailEffect> =
-        listOf(LoanDetailEffect.ShowError("No pudimos leer tu data"))
+        listOf(LoanDetailEffect.ShowReadError("No pudimos leer tu data"))
 
     @Test
     fun `a read that fails while a payment is saving is told on the page once the payment is saved`() = runTest {

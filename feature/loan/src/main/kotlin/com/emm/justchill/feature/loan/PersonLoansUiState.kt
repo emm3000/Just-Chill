@@ -11,4 +11,6 @@ data class PersonLoansUiState(
 ) : UiState {
 
     val isUnreadable: Boolean get() = hasReadFailed && !isLoaded
+
+    val isOutdated: Boolean get() = hasReadFailed && isLoaded
 }

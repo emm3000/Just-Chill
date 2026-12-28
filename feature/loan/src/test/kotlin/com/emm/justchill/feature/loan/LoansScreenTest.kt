@@ -16,6 +16,8 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private const val OUTDATED: String = "Tus últimos cambios pueden no verse aquí: regresa y entra otra vez."
+
 @RunWith(RobolectricTestRunner::class)
 class LoansScreenTest {
 
@@ -134,5 +136,28 @@ class LoansScreenTest {
 
         composeRule.onNodeWithContentDescription("Ana, te debe +S/ 250.00").assertIsDisplayed()
         composeRule.onNodeWithText("No pudimos leer", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that kept its data after a failed read says the last changes may be missing`() {
+        renderState(LoansUiState(isLoaded = true, hasReadFailed = true, people = listOf(owingPerson)))
+
+        composeRule.onNodeWithText(OUTDATED).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a page read without failure says nothing is missing`() {
+        renderLoans(owingPerson)
+
+        composeRule.onNodeWithContentDescription("Ana, te debe +S/ 250.00").assertIsDisplayed()
+        composeRule.onNodeWithText(OUTDATED).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a page that could not be read never says its changes may be missing`() {
+        renderState(LoansUiState(hasReadFailed = true))
+
+        composeRule.onNodeWithText("No pudimos leer", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(OUTDATED).assertDoesNotExist()
     }
 }

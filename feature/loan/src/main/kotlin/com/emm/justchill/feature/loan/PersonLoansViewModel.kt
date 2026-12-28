@@ -1,37 +1,54 @@
 package com.emm.justchill.feature.loan
 
 import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.onEach
 
-class PersonLoansViewModel(personKey: String, personName: String, loanRepository: LoanRepository) :
-    MviViewModel<PersonLoansUiState, PersonLoansIntent, PersonLoansEffect>(
-        PersonLoansUiState(personName = personName),
-    ) {
+class PersonLoansViewModel(
+    private val personKey: String,
+    personName: String,
+    private val loanRepository: LoanRepository,
+) : MviViewModel<PersonLoansUiState, PersonLoansIntent, PersonLoansEffect>(
+    PersonLoansUiState(personName = personName),
+) {
 
-    init {
-        loanRepository.loansWithBalance(personKey)
-            .onEach { balances ->
-                updateState {
-                    copy(
-                        isLoaded = true,
-                        personName = balances.firstOrNull()?.loan?.personName ?: currentState.personName,
-                        totals = balances.personTotals(),
-                        loans = balances.toUi(),
-                    )
-                }
+    private var isShown: Boolean = true
+    private var loansRead: Job = readLoans()
+
+    private fun readLoans(): Job = loanRepository.loansWithBalance(personKey)
+        .onEach { balances ->
+            updateState {
+                copy(
+                    isLoaded = true,
+                    hasReadFailed = false,
+                    personName = balances.firstOrNull()?.loan?.personName ?: currentState.personName,
+                    totals = balances.personTotals(),
+                    loans = balances.toUi(),
+                )
             }
-            .launchSafeIn(
-                onError = { e ->
-                    updateState { copy(hasReadFailed = true) }
-                    PersonLoansEffect.ShowError(e.toUserMessage())
-                },
-            )
+        }
+        .launchSafeIn(
+            onError = { error: DomainException ->
+                updateState { copy(hasReadFailed = true) }
+                if (isShown) PersonLoansEffect.ShowError(error.toUserMessage()) else null
+            },
+        )
+
+    private fun onScreenVisibilityChanged(isShown: Boolean) {
+        this.isShown = isShown
+        if (isShown) readAgainIfFailed()
+    }
+
+    private fun readAgainIfFailed() {
+        if (currentState.hasReadFailed && !loansRead.isActive) loansRead = readLoans()
     }
 
     override fun onIntent(intent: PersonLoansIntent) {
         when (intent) {
+            is PersonLoansIntent.ScreenVisibilityChanged -> onScreenVisibilityChanged(intent.isShown)
             is PersonLoansIntent.OnLoanClick -> sendEffect(PersonLoansEffect.NavigateToLoanDetail(intent.loanId))
         }
     }

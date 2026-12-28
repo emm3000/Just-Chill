@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.loan.PersonBalanceUi
 import com.emm.justchill.core.presentation.loan.PersonRemainingTone
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.RecoveringRead
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -196,4 +198,88 @@ class LoansViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.collect { effects += it } }
         return effects
     }
+
+    @Test
+    fun `returning after a failed read replaces the old balances`() = runTest {
+        every { loanRepository.balancesByPerson() } returns readThatFailsAfter(listOf(anaOwing(150_000L)))
+        val viewModel: LoansViewModel = LoansViewModel(loanRepository)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isOutdated)
+        every { loanRepository.balancesByPerson() } returns flowOf(listOf(anaOwing(50_000L)))
+
+        leaveAndReturn(viewModel)
+
+        assertEquals(listOf("+S/\u00A0500.00"), viewModel.state.value.people.map { it.remaining })
+        assertFalse(viewModel.state.value.isOutdated)
+    }
+
+    @Test
+    fun `returning after a read that worked reads nothing again`() = runTest {
+        val read: RecoveringRead<List<PersonBalance>> = RecoveringRead(emptyList())
+        read.isReadable = true
+        every { loanRepository.balancesByPerson() } returns read.read()
+        val viewModel: LoansViewModel = LoansViewModel(loanRepository)
+        advanceUntilIdle()
+
+        leaveAndReturn(viewModel)
+
+        assertTrue(viewModel.state.value.isLoaded)
+        assertEquals(1, read.attempts)
+    }
+
+    @Test
+    fun `returning twice while the read is being retried starts no second read`() = runTest {
+        val read: RecoveringRead<List<PersonBalance>> = RecoveringRead(emptyList())
+        every { loanRepository.balancesByPerson() } returns read.read()
+        val viewModel: LoansViewModel = LoansViewModel(loanRepository)
+        advanceUntilIdle()
+        val attemptsBeforeLeaving: Int = read.attempts
+
+        repeat(2) {
+            viewModel.onIntent(LoansIntent.ScreenVisibilityChanged(isShown = false))
+            viewModel.onIntent(LoansIntent.ScreenVisibilityChanged(isShown = true))
+            runCurrent()
+        }
+        advanceUntilIdle()
+
+        assertEquals(attemptsBeforeLeaving, read.attempts - attemptsBeforeLeaving)
+    }
+
+    @Test
+    fun `leaving after a failed read starts no read`() = runTest {
+        val read: RecoveringRead<List<PersonBalance>> = RecoveringRead(emptyList())
+        every { loanRepository.balancesByPerson() } returns read.read()
+        val viewModel: LoansViewModel = LoansViewModel(loanRepository)
+        advanceUntilIdle()
+        val attemptsBeforeLeaving: Int = read.attempts
+
+        viewModel.onIntent(LoansIntent.ScreenVisibilityChanged(isShown = false))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.hasReadFailed)
+        assertEquals(attemptsBeforeLeaving, read.attempts)
+    }
+
+    @Test
+    fun `a read that fails under another screen leaves no message for the return`() = runTest {
+        every { loanRepository.balancesByPerson() } returns failedRead()
+        val viewModel: LoansViewModel = LoansViewModel(loanRepository)
+        val effects: List<LoansEffect> = recordEffects(viewModel)
+
+        viewModel.onIntent(LoansIntent.ScreenVisibilityChanged(isShown = false))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.hasReadFailed)
+        assertEquals(emptyList(), effects)
+    }
+
+    private fun TestScope.leaveAndReturn(viewModel: LoansViewModel) {
+        viewModel.onIntent(LoansIntent.ScreenVisibilityChanged(isShown = false))
+        advanceUntilIdle()
+        viewModel.onIntent(LoansIntent.ScreenVisibilityChanged(isShown = true))
+        advanceUntilIdle()
+    }
+
+    private fun anaOwing(cents: Long): PersonBalance =
+        PersonBalance(personKey = "ana", personName = "Ana", remaining = Money(cents))
 }

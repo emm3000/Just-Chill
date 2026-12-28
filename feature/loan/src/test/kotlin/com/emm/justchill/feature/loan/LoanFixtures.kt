@@ -1,8 +1,32 @@
 package com.emm.justchill.feature.loan
 
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.Money
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
+import kotlin.time.Instant
 
-fun paymentForm(amountDigits: String = "", remainingCents: Long = 16_000L): LoanPaymentFormUi = LoanPaymentFormUi(
+val lima: TimeZone = TimeZone.of("America/Lima")
+
+val noonInLima: Clock = object : Clock {
+    override fun now(): Instant = Instant.parse("2026-08-10T17:00:00Z")
+}
+
+val openLoan: Loan = Loan(
+    id = LoanId("loan-1"),
+    personName = "Ana",
+    personKey = "ana",
+    principal = Money(100_000L),
+    interestBps = 0,
+    totalDue = Money(100_000L),
+    note = "",
+    lentAt = LocalDateTime.parse("2026-08-01T12:00:00"),
+)
+
+fun paymentForm(amountDigits: String = "", remainingCents: Long? = 16_000L): LoanPaymentFormUi = LoanPaymentFormUi(
     loanId = "loan-1",
     today = LocalDate(2026, 8, 22),
     remainingCents = remainingCents,

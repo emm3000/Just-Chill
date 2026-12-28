@@ -69,6 +69,7 @@ fun LoanDetailScreen(
         )
 
         if (state.isUnreadable) UnreadLoansCallout(unread = "este préstamo")
+        if (state.isOutdated) OutdatedLoansCallout()
 
         if (summary != null) {
             LazyColumn(

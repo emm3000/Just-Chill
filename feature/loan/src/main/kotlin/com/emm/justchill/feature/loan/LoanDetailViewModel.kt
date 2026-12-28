@@ -9,17 +9,14 @@ import com.emm.justchill.core.domain.loan.LoanPaymentUpdate
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.RegisterLoanPaymentUseCase
 import com.emm.justchill.core.domain.loan.UpdateLoanPaymentUseCase
-import com.emm.justchill.core.domain.loan.remaining
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
-import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.presentation.format.centsToMoney
-import com.emm.justchill.core.presentation.format.format
-import com.emm.justchill.core.presentation.format.formatNeutral
-import com.emm.justchill.core.presentation.format.moneyCentsString
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDateTime
@@ -30,7 +27,7 @@ import kotlin.time.Clock
 @Suppress("LongParameterList")
 class LoanDetailViewModel(
     private val loanId: String,
-    loanRepository: LoanRepository,
+    private val loanRepository: LoanRepository,
     private val loanPaymentRepository: LoanPaymentRepository,
     private val deleteLoan: DeleteLoanUseCase,
     private val registerLoanPayment: RegisterLoanPaymentUseCase,
@@ -41,51 +38,55 @@ class LoanDetailViewModel(
 ) : MviViewModel<LoanDetailUiState, LoanDetailIntent, LoanDetailEffect>(LoanDetailUiState()) {
 
     private var hasExited = false
+    private var isShown: Boolean = true
 
     private var loadedLoan: Loan? = null
     private var loadedPayments: List<LoanPayment> = emptyList()
     private var untoldReadFailure: String? = null
 
-    init {
-        combine(
-            loanRepository.byId(LoanId(loanId)),
-            loanPaymentRepository.byLoan(LoanId(loanId)),
-        ) { loan, payments -> loan to payments }
-            .onEach { (loan, payments) ->
-                if (loan == null) {
-                    exitDeletedLoan()
-                    return@onEach
-                }
-                loadedLoan = loan
-                loadedPayments = payments
-                val paidSoFar = payments.fold(Money.Zero) { acc, payment -> acc + payment.amount }
-                val nextSummary = loanSummaryUi(loan, paidSoFar)
-                updateState {
-                    copy(
-                        summary = nextSummary,
-                        payments = payments.toUi(),
-                        payment = payment?.let { form -> if (form.isSaving) form else form.withCap() },
-                    )
-                }
-            }
-            .launchSafeIn(
-                onError = { e ->
-                    updateState { copy(hasReadFailed = true) }
-                    tellReadFailureOnThePage(e.toUserMessage())
-                },
-            )
-    }
+    private var loanRead: Job = readLoan()
 
-    private fun LoanPaymentFormUi.withCap(): LoanPaymentFormUi {
-        val loan = loadedLoan ?: return this
-        val edited = editingPaymentId?.let { id -> loadedPayments.find { it.id.value == id } }
-        val paidSoFar = loadedPayments.fold(Money.Zero) { acc, payment -> acc + payment.amount }
-        val ceiling = remaining(loan.totalDue, paidSoFar - (edited?.amount ?: Money.Zero))
-        return copy(remainingCents = ceiling.cents, maxAmountLabel = formatNeutral(ceiling.format()))
+    private fun readLoan(): Job = combine(
+        loanRepository.byId(LoanId(loanId)),
+        loanPaymentRepository.byLoan(LoanId(loanId)),
+    ) { loan: Loan?, payments: List<LoanPayment> -> loan to payments }
+        .onEach { (loan: Loan?, payments: List<LoanPayment>) ->
+            if (loan == null) {
+                exitDeletedLoan()
+                return@onEach
+            }
+            loadedLoan = loan
+            loadedPayments = payments
+            val nextSummary: LoanSummaryUi = loanSummaryUi(loan, payments.totalPaid())
+            updateState {
+                copy(
+                    summary = nextSummary,
+                    hasReadFailed = false,
+                    payments = payments.toUi(),
+                    payment = payment?.let { form -> if (form.isSaving) form else form.withMaximum(loan, payments) },
+                )
+            }
+        }
+        .launchSafeIn(
+            onError = { e: DomainException ->
+                updateState { copy(hasReadFailed = true, payment = payment?.withoutMaximum()) }
+                tellOrKeepReadFailure(e.toUserMessage())
+            },
+        )
+
+    private fun readAgainIfFailed() {
+        if (!currentState.hasReadFailed || loanRead.isActive) return
+        untoldReadFailure = null
+        loanRead = readLoan()
     }
 
     override fun onIntent(intent: LoanDetailIntent) {
         when (intent) {
+            is LoanDetailIntent.ScreenVisibilityChanged -> {
+                isShown = intent.isShown
+                if (isShown) readAgainIfFailed()
+            }
+
             LoanDetailIntent.OnEditLoanClick -> sendEffect(LoanDetailEffect.NavigateToEditLoan)
 
             LoanDetailIntent.OnDeleteLoanClick -> updateState { copy(pendingDeleteLoan = true) }
@@ -108,34 +109,38 @@ class LoanDetailViewModel(
 
     private fun onPaymentFormIntent(intent: LoanDetailIntent.PaymentFormIntent) {
         when (intent) {
-            LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick -> updateState {
-                val form = LoanPaymentFormUi(loanId = loanId, today = todayFlow.today(), remainingCents = 0L)
-                copy(payment = form.withCap())
+            LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick -> openPaymentSheet(
+                LoanPaymentFormUi(loanId = loanId, today = todayFlow.today(), remainingCents = null),
+            )
+
+            is LoanDetailIntent.PaymentFormIntent.OnEditPaymentClick -> {
+                loadedPayments.find { payment -> payment.id.value == intent.paymentId }
+                    ?.let { payment -> openPaymentSheet(editPaymentForm(payment, todayFlow.today())) }
             }
 
-            is LoanDetailIntent.PaymentFormIntent.OnEditPaymentClick -> onEditPaymentClick(intent.paymentId)
-
             is LoanDetailIntent.PaymentFormIntent.OnPaymentAmountChange -> {
-                updatePayment { copy(amountDigits = intent.digits, failureMessage = null) }
+                updateState { withPayment { copy(amountDigits = intent.digits, failureMessage = null) } }
             }
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentMethodChange -> {
-                updatePayment { copy(method = intent.method, failureMessage = null) }
+                updateState { withPayment { copy(method = intent.method, failureMessage = null) } }
             }
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentDateSelected -> {
-                updatePayment { copy(date = intent.value, failureMessage = null) }
+                updateState { withPayment { copy(date = intent.value, failureMessage = null) } }
             }
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentNoteChange -> {
-                updatePayment { copy(note = intent.value, failureMessage = null) }
+                updateState { withPayment { copy(note = intent.value, failureMessage = null) } }
             }
 
             is LoanDetailIntent.PaymentFormIntent.OnPaymentSheetRequested -> {
-                updatePayment { copy(openSheet = intent.sheet) }
+                updateState { withPayment { copy(openSheet = intent.sheet) } }
             }
 
-            LoanDetailIntent.PaymentFormIntent.OnPaymentSheetDismissed -> updatePayment { copy(openSheet = null) }
+            LoanDetailIntent.PaymentFormIntent.OnPaymentSheetDismissed -> {
+                updateState { withPayment { copy(openSheet = null) } }
+            }
 
             LoanDetailIntent.PaymentFormIntent.OnPaymentDismiss -> closePaymentSheet()
 
@@ -143,40 +148,29 @@ class LoanDetailViewModel(
         }
     }
 
-    private fun updatePayment(reducer: LoanPaymentFormUi.() -> LoanPaymentFormUi) {
-        updateState { copy(payment = payment?.reducer()) }
+    private fun tellOrKeepReadFailure(message: String): LoanDetailEffect? = when {
+        !isShown -> null
+
+        currentState.payment == null -> LoanDetailEffect.ShowReadError(message)
+
+        else -> {
+            untoldReadFailure = message
+            null
+        }
     }
 
-    private fun tellReadFailureOnThePage(message: String): LoanDetailEffect? {
-        if (currentState.payment == null) return LoanDetailEffect.ShowError(message)
-        untoldReadFailure = message
-        return null
+    private fun openPaymentSheet(form: LoanPaymentFormUi) {
+        val loan: Loan? = loadedLoan
+        updateState {
+            copy(payment = if (loan == null || hasReadFailed) form else form.withMaximum(loan, loadedPayments))
+        }
     }
 
     private fun closePaymentSheet() {
         updateState { copy(payment = null) }
         val message: String = untoldReadFailure ?: return
         untoldReadFailure = null
-        sendEffect(LoanDetailEffect.ShowError(message))
-    }
-
-    private fun onEditPaymentClick(paymentId: String) {
-        val payment = loadedPayments.find { it.id.value == paymentId } ?: return
-        updateState {
-            copy(
-                payment = LoanPaymentFormUi(
-                    loanId = loanId,
-                    today = todayFlow.today(),
-                    remainingCents = 0L,
-                    amountDigits = moneyCentsString(payment.amount),
-                    method = payment.method,
-                    date = payment.paidAt.date,
-                    note = payment.note,
-                    editingPaymentId = payment.id.value,
-                    originalPaidAt = payment.paidAt,
-                ).withCap(),
-            )
-        }
+        sendEffect(LoanDetailEffect.ShowReadError(message))
     }
 
     private fun confirmDeleteLoan() = launchSafe(
@@ -208,13 +202,14 @@ class LoanDetailViewModel(
         updateState { copy(isDeletingPayment = true) }
         loanPaymentRepository.delete(LoanPaymentId(target))
         updateState { copy(pendingDeletePaymentId = null, isDeletingPayment = false) }
+        readAgainIfFailed()
     }
 
     private fun confirmPayment() = launchSafe(
         onError = { e ->
             val message: String = e.toUserMessage()
             val isSheetOpen: Boolean = currentState.payment != null
-            updatePayment { withFailure(message) }
+            updateState { withPayment { withFailure(message) } }
             if (isSheetOpen) null else LoanDetailEffect.ShowError(message)
         },
     ) {
@@ -245,6 +240,7 @@ class LoanDetailViewModel(
                 ),
             )
         }
+        readAgainIfFailed()
         closePaymentSheet()
     }
 }
