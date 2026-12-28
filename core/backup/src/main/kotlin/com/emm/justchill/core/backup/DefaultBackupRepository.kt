@@ -61,12 +61,14 @@ private fun LocalSnapshot.toPayload(exportedAt: Long, appVersion: String): Expor
         loans = exportedLoans,
         loanPayments = loanPayments.orEmpty().map { payment -> payment.toDto() }
             .filter { it.loanId in liveLoanIds },
+        monthlyLimits = monthlyLimits.orEmpty().map { limit -> limit.toDto() },
     )
 }
 
 private fun DecodedBackup.toLocalSnapshot(): LocalSnapshot {
     val carriesRecurring: Boolean = declaredVersion >= BACKUP_RECURRING_SINCE_VERSION
     val carriesLoans: Boolean = declaredVersion >= BACKUP_LOANS_SINCE_VERSION
+    val carriesMonthlyLimits: Boolean = declaredVersion >= BACKUP_MONTHLY_LIMITS_SINCE_VERSION
     return LocalSnapshot(
         accounts = payload.accounts.map(AccountDto::toEntity),
         categories = payload.categories.mapNotNull(CategoryDto::toEntityOrNull),
@@ -75,6 +77,8 @@ private fun DecodedBackup.toLocalSnapshot(): LocalSnapshot {
             .takeIf { carriesRecurring },
         loans = payload.loans.mapNotNull(LoanDto::toEntityOrNull).takeIf { carriesLoans },
         loanPayments = payload.loanPayments.mapNotNull(LoanPaymentDto::toEntityOrNull).takeIf { carriesLoans },
+        monthlyLimits = payload.monthlyLimits.mapNotNull(MonthlyLimitDto::toEntityOrNull)
+            .takeIf { carriesMonthlyLimits },
     )
 }
 

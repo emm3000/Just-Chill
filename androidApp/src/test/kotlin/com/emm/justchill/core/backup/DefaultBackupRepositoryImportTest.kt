@@ -67,7 +67,15 @@ class DefaultBackupRepositoryImportTest {
         val stats: ImportStats = repository.importFromJson(json)
 
         assertEquals(
-            ImportStats(accounts = 1, categories = 2, transactions = 3, recurring = 0, loans = 0, loanPayments = 0),
+            ImportStats(
+                accounts = 1,
+                categories = 2,
+                transactions = 3,
+                recurring = 0,
+                loans = 0,
+                loanPayments = 0,
+                monthlyLimits = 0,
+            ),
             stats,
         )
     }
@@ -109,7 +117,15 @@ class DefaultBackupRepositoryImportTest {
         val stats = repository.importFromJson(EMPTY_PAYLOAD_JSON)
 
         assertEquals(
-            ImportStats(accounts = 0, categories = 0, transactions = 0, recurring = 0, loans = 0, loanPayments = 0),
+            ImportStats(
+                accounts = 0,
+                categories = 0,
+                transactions = 0,
+                recurring = 0,
+                loans = 0,
+                loanPayments = 0,
+                monthlyLimits = 0,
+            ),
             stats,
         )
         assertTrue(db.accountsQueries.all().executeAsList().isEmpty())

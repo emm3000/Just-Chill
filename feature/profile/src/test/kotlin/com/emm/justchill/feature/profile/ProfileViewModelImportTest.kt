@@ -102,6 +102,7 @@ class ProfileViewModelImportTest {
                 recurring = 6,
                 loans = 14,
                 loanPayments = 40,
+                monthlyLimits = 0,
             )
 
         val vm: ProfileViewModel = buildViewModel()
@@ -174,6 +175,7 @@ class ProfileViewModelImportTest {
                 recurring = 0,
                 loans = 0,
                 loanPayments = 0,
+                monthlyLimits = 0,
             )
 
         val vm: ProfileViewModel = buildViewModel()

@@ -7,6 +7,8 @@ import com.emm.justchill.core.database.account.asEntity
 import com.emm.justchill.core.database.account.asExternalModel
 import com.emm.justchill.core.database.category.asEntity
 import com.emm.justchill.core.database.category.asExternalModel
+import com.emm.justchill.core.database.limit.asExternalModel
+import com.emm.justchill.core.database.limit.save
 import com.emm.justchill.core.database.loan.asEntity
 import com.emm.justchill.core.database.loan.asExternalModel
 import com.emm.justchill.core.database.recurring.asEntity
@@ -60,6 +62,7 @@ private fun JustChillDatabase.readLive(): LocalSnapshot = LocalSnapshot(
     recurringMovements = recurring_movementsQueries.selectAllLive().executeAsList().asEntity().asExternalModel(),
     loans = loansQueries.all().executeAsList().asEntity().asExternalModel(),
     loanPayments = loan_paymentsQueries.all().executeAsList().asEntity().asExternalModel(),
+    monthlyLimits = monthly_limitsQueries.all().executeAsList().asExternalModel(),
 )
 
 private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): ImportStats {
@@ -76,6 +79,9 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): I
         if (snapshot.loans != null) {
             loansQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
         }
+        if (snapshot.monthlyLimits != null) {
+            monthly_limitsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
+        }
         categoriesQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
         accountsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
 
@@ -85,6 +91,7 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): I
         restoredTemplates = snapshot.recurringMovements?.count { template -> restore(template, now) } ?: 0
         snapshot.loans?.forEach { loan -> restore(loan, now) }
         restoredLoanPayments = snapshot.loanPayments?.count { payment -> restore(payment, now) } ?: 0
+        snapshot.monthlyLimits?.forEach { limit -> monthly_limitsQueries.save(limit, now) }
     }
 
     return ImportStats(
@@ -94,5 +101,6 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): I
         recurring = restoredTemplates,
         loans = snapshot.loans?.size ?: 0,
         loanPayments = restoredLoanPayments,
+        monthlyLimits = snapshot.monthlyLimits?.size ?: 0,
     )
 }

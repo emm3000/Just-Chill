@@ -310,6 +310,7 @@ private fun payloadJson(
         recurringMovements = List(recurring) { recurringMovement(it) },
         loans = List(loans) { loan(it) },
         loanPayments = List(loanPayments) { loanPayment(it) },
+        monthlyLimits = emptyList(),
     ),
 )
 

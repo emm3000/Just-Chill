@@ -1,0 +1,34 @@
+-- One row per month in which the limit changed (ADR 029). `month` is `YYYY-MM`, so its text order is
+-- its calendar order. A null `amount` is a limit the user removed. The table carries no `userId` and
+-- no `syncState`: ADR 029 Decision 5.
+CREATE TABLE monthly_limits (
+    month     TEXT NOT NULL PRIMARY KEY,
+    amount    INTEGER,
+    createdAt INTEGER NOT NULL,
+    updatedAt INTEGER NOT NULL,
+    deletedAt INTEGER
+);
+
+inForceIn:
+SELECT * FROM monthly_limits WHERE month <= :month AND deletedAt IS NULL ORDER BY month DESC LIMIT 1;
+
+hasLiveRow:
+SELECT EXISTS(SELECT 1 FROM monthly_limits WHERE deletedAt IS NULL);
+
+all:
+SELECT * FROM monthly_limits WHERE deletedAt IS NULL ORDER BY month;
+
+-- The month may already hold a row, live or deleted, so a write is this insert and then `overwrite`,
+-- in one transaction. SQLite on API 28 has no `ON CONFLICT DO UPDATE`.
+insertOrIgnore:
+INSERT OR IGNORE INTO monthly_limits(month, amount, createdAt, updatedAt) VALUES (?, ?, ?, ?);
+
+overwrite:
+UPDATE monthly_limits SET amount = ?, updatedAt = ?, deletedAt = NULL WHERE month = ?;
+
+softDeleteAfter:
+UPDATE monthly_limits SET deletedAt = :deletedAt, updatedAt = :updatedAt
+WHERE month > :month AND deletedAt IS NULL;
+
+softDeleteAllLive:
+UPDATE monthly_limits SET deletedAt = :deletedAt, updatedAt = :updatedAt WHERE deletedAt IS NULL;

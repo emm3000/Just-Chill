@@ -46,10 +46,10 @@ class BackupV4CompatibilityTest {
     }
 
     @Test
-    fun `the current shape parses the bytes a version 4 export writes`() {
-        val payload = importJson.decodeFromString<ExportPayloadDto>(V4_BACKUP)
+    fun `the frozen version 4 shape parses the bytes a version 4 export writes`() {
+        val payload = importJson.decodeFromString<ExportPayloadV4Dto>(V4_BACKUP)
 
-        assertEquals(BACKUP_SCHEMA_VERSION, payload.schemaVersion)
+        assertEquals(BACKUP_SCHEMA_VERSION_V4, payload.schemaVersion)
         assertEquals(listOf("loan-1", "loan-2"), payload.loans.map { it.loanId })
         assertEquals(listOf("pay-1", "pay-2"), payload.loanPayments.map { it.paymentId })
     }
@@ -58,7 +58,7 @@ class BackupV4CompatibilityTest {
     fun `a version 4 file reaches the import declaring version 4`() {
         val decoded = decodeBackupPayload(V4_BACKUP)
 
-        assertEquals(BACKUP_SCHEMA_VERSION, decoded.declaredVersion)
+        assertEquals(BACKUP_SCHEMA_VERSION_V4, decoded.declaredVersion)
         assertEquals(BACKUP_LOANS_SINCE_VERSION, decoded.declaredVersion)
     }
 
@@ -83,6 +83,7 @@ class BackupV4CompatibilityTest {
                 recurring = 0,
                 loans = 2,
                 loanPayments = 2,
+                monthlyLimits = 0,
             ),
             stats,
         )

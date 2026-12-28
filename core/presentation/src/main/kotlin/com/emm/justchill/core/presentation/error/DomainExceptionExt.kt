@@ -53,5 +53,6 @@ fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.SplitAboveSpend -> "Las partes suman más que el gasto"
     ValidationCode.SplitWithoutOwnShare -> "Tu parte no puede quedar en cero"
     ValidationCode.SpendChangedMeanwhile -> "El gasto cambió mientras lo repartías. Revisa las partes"
+    ValidationCode.MonthlyLimitOutOfRange -> "El límite va de S/ 1 a S/ 9,999,999, en soles enteros"
     ValidationCode.Unspecified -> "Algo no cuadra con los datos"
 }

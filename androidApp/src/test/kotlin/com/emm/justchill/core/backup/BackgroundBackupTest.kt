@@ -636,10 +636,10 @@ class BackgroundBackupTest {
 private const val USER_ID = "5f1a2b3c-0000-4000-8000-000000000001"
 private const val OTHER_USER_ID: String = "5f1a2b3c-0000-4000-8000-000000000002"
 private val LAST_GOOD_BACKUP: Map<String, ByteArray> = mapOf(
-    "$USER_ID/backup-v4-2026-08-13T12-00-00Z.json" to byteArrayOf(1),
-    "$USER_ID/backup-v4-2026-08-13T12-00-00Z.json.manifest.json" to byteArrayOf(2),
+    "$USER_ID/backup-v5-2026-08-13T12-00-00Z.json" to byteArrayOf(1),
+    "$USER_ID/backup-v5-2026-08-13T12-00-00Z.json.manifest.json" to byteArrayOf(2),
 )
-private const val SNAPSHOT_KEY = "$USER_ID/backup-v4-2026-08-14T12-00-00Z.json"
+private const val SNAPSHOT_KEY = "$USER_ID/backup-v5-2026-08-14T12-00-00Z.json"
 private val NOW: Instant = Instant.parse("2026-08-14T12:00:00Z")
 private val CHANGED_AT: Long = Instant.parse("2026-08-14T10:00:00Z").toEpochMilliseconds()
 private val DISCLOSED_AT: Long = Instant.parse("2026-08-01T00:00:00Z").toEpochMilliseconds()
@@ -728,7 +728,7 @@ private class FakeSnapshotLedger(private val onExport: suspend () -> Unit = {}) 
         exports.value++
         onExport()
         delay(EXPORT_OUTLASTING_THE_AUTH_REACTION)
-        return checkNotNull(javaClass.getResource("/backup/snapshot-v4-trunk.json")).readText()
+        return checkNotNull(javaClass.getResource("/backup/snapshot-v5.json")).readText()
     }
 
     override suspend fun importFromJson(json: String): ImportStats = error("no restore in this suite")

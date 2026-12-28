@@ -7,6 +7,8 @@ import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
 import com.emm.justchill.core.database.category.DefaultCategoryRepository
+import com.emm.justchill.core.database.limit.DefaultMonthlyLimitRepository
+import com.emm.justchill.core.database.limit.MonthlyLimitLocalDataSource
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
@@ -22,6 +24,8 @@ import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.limit.MonthlyLimit
+import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
@@ -34,6 +38,7 @@ import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.MonthRange
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -78,6 +83,8 @@ class BrokenDatabaseTest {
         DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(database.transactionsQueries))
     private val splits: SpendSplitRepository =
         DefaultSpendSplitRepository(SpendSplitLocalDataSource(database, Clock.System))
+    private val limits: MonthlyLimitRepository =
+        DefaultMonthlyLimitRepository(MonthlyLimitLocalDataSource(database, Clock.System))
     private val snapshots: SnapshotStore = SqlDelightSnapshotStore(database, Clock.System)
 
     private val accountId: AccountId = AccountId("acc-1")
@@ -86,6 +93,7 @@ class BrokenDatabaseTest {
     private val paymentId: LoanPaymentId = LoanPaymentId("payment-1")
     private val transactionId: TransactionId = TransactionId("tx-1")
     private val noon: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 27, 12, 0)
+    private val december: YearMonth = YearMonth(2026, Month.DECEMBER)
 
     private val account: AccountUpsert = AccountUpsert(accountId, "Efectivo")
     private val category: CategoryUpsert = CategoryUpsert(categoryId, "Casa", "home", "blue", CategoryType.Spend)
@@ -97,7 +105,7 @@ class BrokenDatabaseTest {
         TransactionUpdate(TransactionType.Spend, Money(100L), "", accountId, null, noon)
     private val spend: Transaction =
         Transaction(transactionId, TransactionType.Spend, Money(200L), "", noon, accountId, null)
-    private val snapshot: LocalSnapshot = LocalSnapshot(emptyList(), emptyList(), emptyList(), null, null, null)
+    private val snapshot: LocalSnapshot = LocalSnapshot(emptyList(), emptyList(), emptyList(), null, null, null, null)
 
     private val reads: Map<String, suspend () -> Any?> = mapOf(
         "accounts.all" to { accounts.all().first() },
@@ -128,6 +136,8 @@ class BrokenDatabaseTest {
         "stats.topUsedCombos" to { stats.topUsedCombos(TransactionType.Spend, START, 1) },
         "stats.comboOccurrences" to { stats.comboOccurrences(TransactionType.Spend, START) },
         "stats.lastUsedAccountId" to { stats.lastUsedAccountId() },
+        "limits.inForceIn" to { limits.inForceIn(december).first() },
+        "limits.hasEverBeenSet" to { limits.hasEverBeenSet().first() },
         "snapshots.export" to { snapshots.export() },
         "snapshots.latestLocalChangeAt" to { snapshots.latestLocalChangeAt() },
         "snapshots.observeLatestLocalChangeAt" to { snapshots.observeLatestLocalChangeAt().first() },
@@ -150,6 +160,7 @@ class BrokenDatabaseTest {
         "transactions.update" to { transactions.update(transactionId, update) },
         "transactions.delete" to { transactions.delete(transactionId) },
         "splits.split" to { splits.split(spend, Money(100L), listOf(loan)) },
+        "limits.replaceFromMonthOn" to { limits.replaceFromMonthOn(MonthlyLimit(december, Money(100L))) },
         "snapshots.restore" to { snapshots.restore(snapshot) },
     )
 
