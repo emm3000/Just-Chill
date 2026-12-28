@@ -68,10 +68,6 @@ gradlePlugin {
             id = "justchill.quality.gate"
             implementationClass = "com.emm.buildlogic.QualityGateConventionPlugin"
         }
-        register("buildInfo") {
-            id = "justchill.build.info"
-            implementationClass = "com.emm.buildlogic.BuildInfoConventionPlugin"
-        }
         register("sqlDelight") {
             id = "justchill.sqldelight"
             implementationClass = "com.emm.buildlogic.SqlDelightConventionPlugin"

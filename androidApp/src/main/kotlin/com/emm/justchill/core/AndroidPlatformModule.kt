@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import android.os.Build
 import androidx.core.content.edit
 import com.emm.justchill.BuildConfig
-import com.emm.justchill.BuildInfo
 import com.emm.justchill.core.auth.ActivityGoogleSignInLauncher
 import com.emm.justchill.core.auth.GoogleCredentialClient
 import com.emm.justchill.core.backup.FlavorBackupAvailability
@@ -56,8 +55,6 @@ val androidPlatformModule = module {
     single<DiagnosticsLogger> { CrashReportingDiagnosticsLogger() }
 
     single(named("appVersion")) { BuildConfig.VERSION_NAME }
-
-    single { CommitHash(BuildInfo.commitHash) }
 
     single(named("googleServerClientId")) { BuildConfig.GOOGLE_WEB_CLIENT_ID }
 
