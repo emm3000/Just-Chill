@@ -11,12 +11,13 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
-fun OutdatedRowsNotice(text: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun OutdatedRowsNotice(text: String, isRetrying: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     NoticeBlock(
         title = "Puede que falte lo último",
         text = text,
         tone = NoticeBlockTone.Warning,
         action = LabeledAction(label = RETRY_LABEL, onClick = onRetry),
+        isActionBusy = isRetrying,
         modifier = modifier,
     )
 }
@@ -26,7 +27,7 @@ fun OutdatedRowsNotice(text: String, onRetry: () -> Unit, modifier: Modifier = M
 private fun OutdatedRowsNoticePreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg).padding(LocalEmmSpacing.current.s5)) {
-            OutdatedRowsNotice(text = "No pudimos volver a leer tus deudas.", onRetry = {})
+            OutdatedRowsNotice(text = "No pudimos volver a leer tus deudas.", isRetrying = false, onRetry = {})
         }
     }
 }

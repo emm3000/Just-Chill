@@ -49,7 +49,7 @@ private const val HEIGHT: Float = LINE_Y + STROKE / 2 - TOP
 private const val DOT_END_SHARE_OF_WIDTH: Float = 0.85f
 
 @Composable
-fun Mark(color: Color, modifier: Modifier = Modifier) {
+fun BrandMark(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.fillMaxWidth().height(BoardUnit * HEIGHT).clipToBounds()) {
         val unit: Float = BoardUnit.toPx()
         val boardStart: Float = size.width * DOT_END_SHARE_OF_WIDTH / unit - (DOT_X + DOT_RADIUS)
@@ -57,11 +57,11 @@ fun Mark(color: Color, modifier: Modifier = Modifier) {
         withTransform({
             scale(scaleX = unit, scaleY = unit, pivot = Offset.Zero)
             translate(left = boardStart, top = -TOP)
-        }) { drawMark(color = color, lineStartX = -boardStart - STROKE) }
+        }) { drawBrandMark(color = color, lineStartX = -boardStart - STROKE) }
     }
 }
 
-private fun DrawScope.drawMark(color: Color, lineStartX: Float) {
+private fun DrawScope.drawBrandMark(color: Color, lineStartX: Float) {
     val line: Path = Path().apply {
         moveTo(lineStartX, LINE_Y)
         lineTo(BEND_START_X, LINE_Y)
@@ -74,10 +74,10 @@ private fun DrawScope.drawMark(color: Color, lineStartX: Float) {
 
 @PreviewAtom
 @Composable
-private fun MarkPreview() {
+private fun BrandMarkPreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
-            Mark(color = LocalEmmColors.current.surface2)
+            BrandMark(color = LocalEmmColors.current.surface2)
         }
     }
 }

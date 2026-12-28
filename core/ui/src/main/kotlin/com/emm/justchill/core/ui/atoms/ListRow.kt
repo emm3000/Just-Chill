@@ -7,14 +7,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,11 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.presentation.category.CategoryIcon
@@ -38,15 +40,12 @@ import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private val RowHeight: Dp = 60.dp
-
-private const val TEXT_MAX_LINES: Int = 2
 
 @Composable
 fun ListRow(
@@ -55,40 +54,53 @@ fun ListRow(
     lead: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     titleDetail: String? = null,
+    labelAbove: String? = null,
     secondLine: String? = null,
+    isDanger: Boolean = false,
     action: LabeledAction? = null,
     under: (@Composable () -> Unit)? = null,
 ) {
-    require(action != null || end is RowEnd.Amount) { "A chevron says that the row opens something" }
+    require(action != null || end !is RowEnd.Chevron) { "A chevron says that the row opens something" }
+    require(action != null || end !is RowEnd.Check) { "A check says that the row can be chosen" }
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val amount: RowEnd.Amount? = end as? RowEnd.Amount
+    val edgeGiveback: Dp = if (end is RowEnd.Controls) end.edgeGiveback else spacing.s0
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.s3),
         modifier = modifier
             .fillMaxWidth()
-            .then(if (action == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.opens(action))
+            .then(if (action == null) Modifier.semantics(mergeDescendants = true) {} else Modifier.pressed(action, end))
             .heightIn(min = RowHeight)
-            .padding(horizontal = spacing.s5, vertical = spacing.s2),
+            .padding(start = spacing.s5, top = spacing.s2, end = spacing.s5 - edgeGiveback, bottom = spacing.s2),
     ) {
         lead()
         Column(modifier = Modifier.weight(1f)) {
             Layout(
                 content = {
-                    RowText(title = title, titleDetail = titleDetail, secondLine = secondLine)
-                    if (amount != null) RowAmount(amount)
+                    RowText(
+                        title = title,
+                        titleDetail = titleDetail,
+                        labelAbove = labelAbove,
+                        secondLine = secondLine,
+                        isDanger = isDanger,
+                    )
+                    if (end is RowEnd.Amount) RowAmount(end)
+                    if (end is RowEnd.Controls) {
+                        Row(verticalAlignment = Alignment.CenterVertically, content = end.content)
+                    }
                 },
                 measurePolicy = TextBesideAmountPolicy(gap = spacing.s3),
             )
             under?.invoke()
         }
         if (end is RowEnd.Chevron) ChevronTrailing()
+        if (end is RowEnd.Check) RowCheck(end)
     }
 }
 
 @Composable
-private fun Modifier.opens(action: LabeledAction): Modifier {
+private fun Modifier.pressed(action: LabeledAction, end: RowEnd): Modifier {
     val colors: EmmColors = LocalEmmColors.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isPressed: Boolean by interactionSource.collectIsPressedAsState()
@@ -98,44 +110,26 @@ private fun Modifier.opens(action: LabeledAction): Modifier {
         .border(
             width = FocusRingStroke,
             color = if (isFocused) colors.accentInk else Color.Transparent,
-            shape = LocalEmmRadii.current.rTile,
+            shape = LocalEmmRadii.current.rBlock,
         )
         .clickable(
             interactionSource = interactionSource,
             indication = null,
             onClickLabel = action.label,
-            role = Role.Button,
+            role = if (end is RowEnd.Check) Role.RadioButton else Role.Button,
             onClick = action.onClick,
         )
+        .semantics { if (end is RowEnd.Check) selected = end.isSelected }
 }
 
 @Composable
-private fun RowText(title: String, titleDetail: String?, secondLine: String?) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
-    val titleWithDetail: AnnotatedString = buildAnnotatedString {
-        append(title)
-        if (titleDetail != null) {
-            append(" ")
-            withStyle(type.bodyM.toSpanStyle().copy(color = colors.textSecondary)) { append(titleDetail) }
-        }
-    }
-
-    Column {
-        Text(
-            text = titleWithDetail,
-            style = type.titleM,
-            color = colors.textPrimary,
-            maxLines = TEXT_MAX_LINES,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (secondLine != null) {
-            Text(
-                text = secondLine,
-                style = type.bodyM,
-                color = colors.textSecondary,
-                maxLines = TEXT_MAX_LINES,
-                overflow = TextOverflow.Ellipsis,
+private fun RowCheck(check: RowEnd.Check) {
+    Box(modifier = Modifier.size(LocalEmmSpacing.current.s6)) {
+        if (check.isSelected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = LocalEmmColors.current.textPrimary,
             )
         }
     }
@@ -179,6 +173,27 @@ private fun ListRowPreview() {
                 end = RowEnd.Chevron,
                 lead = { IconPlate(icon = Icons.Rounded.Speed) },
                 action = LabeledAction(label = "Cambiar el límite", onClick = {}),
+            )
+            ListRow(
+                title = "Salidas",
+                labelAbove = "En qué",
+                end = RowEnd.Chevron,
+                lead = { CategoryTile(icon = CategoryIcon.Food.icon, colorId = "pink") },
+                action = LabeledAction(label = "Cambiar en qué", onClick = {}),
+            )
+            ListRow(
+                title = "Efectivo",
+                end = RowEnd.Check(isSelected = true),
+                lead = { IconPlate(icon = Icons.Rounded.Payments) },
+                action = LabeledAction(label = "Elegir", onClick = {}),
+            )
+            ListRow(
+                title = "Eliminar mi cuenta",
+                secondLine = "También borra tus copias de la nube",
+                isDanger = true,
+                end = RowEnd.Bare,
+                lead = { IconPlate(icon = Icons.Rounded.DeleteOutline, tint = LocalEmmColors.current.danger) },
+                action = LabeledAction(label = "Eliminar", onClick = {}),
             )
             ListRow(
                 title = "Ana Torres",

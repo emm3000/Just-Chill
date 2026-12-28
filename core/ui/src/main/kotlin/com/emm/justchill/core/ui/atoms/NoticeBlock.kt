@@ -34,6 +34,7 @@ fun NoticeBlock(
     tone: NoticeBlockTone,
     modifier: Modifier = Modifier,
     action: LabeledAction? = null,
+    isActionBusy: Boolean = false,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -49,16 +50,22 @@ fun NoticeBlock(
     ) {
         StatusIcon(tone)
         Column(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier.semantics(mergeDescendants = true) {
+            Text(
+                text = title,
+                style = type.titleM,
+                color = colors.textPrimary,
+                modifier = Modifier.semantics {
                     heading()
                     liveRegion = LiveRegionMode.Polite
                 },
-            ) {
-                Text(text = title, style = type.titleM, color = colors.textPrimary)
-                Text(text = text, style = type.bodyL, color = colors.textSecondary)
-            }
-            if (action != null) InlineAction(action)
+            )
+            Text(
+                text = text,
+                style = type.bodyL,
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (action != null) InlineAction(action = action, isBusy = isActionBusy)
         }
     }
 }

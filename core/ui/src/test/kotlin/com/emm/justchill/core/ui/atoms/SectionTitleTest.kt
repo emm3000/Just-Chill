@@ -26,6 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private const val SECTION: String = "section"
 private const val DAY: String = "Miércoles 23 de septiembre"
@@ -72,6 +73,15 @@ class SectionTitleTest {
             assertFalse(text.isTextCut() || text.isWordBroken(), words)
         }
         assertEquals(1, composeRule.onNodeWithText(LARGEST, useUnmergedTree = true).textLayout().lineCount)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `a total under a long name still ends on the column`() {
+        render(title = "Transferencias", total = LARGEST)
+
+        assertTrue(boundsOf("Transferencias").bottom <= boundsOf(LARGEST).top)
+        assertEquals(340.dp, boundsOf(LARGEST).right)
     }
 
     private fun section(): SemanticsNodeInteraction = composeRule.onNodeWithTag(SECTION)

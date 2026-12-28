@@ -16,6 +16,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isHeading
@@ -49,6 +50,7 @@ import kotlin.test.assertTrue
 private const val BLOCK: String = "block"
 private const val TITLE: String = "Tu copia tiene 12 días"
 private const val LOSS: String = "Si pierdes el teléfono, pierdes lo que anotaste desde el 15 de diciembre."
+private const val OUTDATED: String = "No pudimos volver a leer tus deudas."
 private const val MAKE_A_COPY: String = "Hacer una copia"
 
 @RunWith(RobolectricTestRunner::class)
@@ -91,11 +93,12 @@ class NoticeBlockTest {
     }
 
     @Test
-    fun `TalkBack stops on what happened, then on what to do`() {
+    fun `only the title of a block is a heading`() {
         render { Notice(NoticeBlockTone.Warning) }
 
-        assertEquals(2, block().talkBackNodes().size)
+        assertEquals(3, block().talkBackNodes().size)
         composeRule.onNodeWithText(TITLE).assert(isHeading())
+        composeRule.onNodeWithText(LOSS).assert(isHeading().not())
         composeRule.onNodeWithText(MAKE_A_COPY).assert(hasClickAction())
     }
 
@@ -103,7 +106,7 @@ class NoticeBlockTest {
     fun `a block that appears is read aloud`() {
         render { Notice(NoticeBlockTone.Warning) }
 
-        composeRule.onNodeWithText(TITLE).assert(isPoliteRegion())
+        listOf(TITLE, LOSS).forEach { words: String -> composeRule.onNodeWithText(words).assert(isPoliteRegion()) }
     }
 
     @Test
@@ -142,12 +145,34 @@ class NoticeBlockTest {
 
     @Test
     fun `a page that keeps older rows says that the last ones may be missing`() {
-        render { OutdatedRowsNotice(text = "No pudimos volver a leer tus deudas.", onRetry = { pressed++ }) }
+        render { OutdatedRowsNotice(text = OUTDATED, isRetrying = false, onRetry = { pressed++ }) }
 
         composeRule.onNodeWithText("Puede que falte lo último").assertIsDisplayed()
         composeRule.onNodeWithText("Reintentar").performClick()
 
         assertEquals(1, pressed)
+    }
+
+    @Test
+    fun `a notice that is trying again does not try twice`() {
+        var isRetrying: Boolean by mutableStateOf(false)
+        render {
+            OutdatedRowsNotice(
+                text = OUTDATED,
+                isRetrying = isRetrying,
+                onRetry = {
+                    pressed++
+                    isRetrying = true
+                },
+            )
+        }
+
+        repeat(2) { composeRule.onNodeWithText("Reintentar").performClick() }
+
+        assertEquals(1, pressed)
+        composeRule.onNodeWithText("Reintentar").assertIsNotEnabled().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "En curso"),
+        )
     }
 
     @Composable

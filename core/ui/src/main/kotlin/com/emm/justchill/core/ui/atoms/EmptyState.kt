@@ -23,16 +23,22 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-fun EmptyState(title: String, text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun EmptyState(
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    look: EmptyStateLook = EmptyStateLook.Page,
+    action: (@Composable () -> Unit)? = null,
+) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
 
     Column(
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = if (look == EmptyStateLook.Page) Arrangement.Center else Arrangement.Top,
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
     ) {
-        Mark(color = colors.surface2)
+        if (look == EmptyStateLook.Page) BrandMark(color = colors.surface2)
         Column(modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s6)) {
             Text(
                 text = title,
