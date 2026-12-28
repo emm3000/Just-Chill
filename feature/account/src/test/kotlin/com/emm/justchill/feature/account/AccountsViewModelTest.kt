@@ -574,10 +574,10 @@ class AccountsViewModelTest {
         return effects
     }
 
-    private fun TestScope.openRename(): AccountsViewModel {
+    private fun TestScope.openRename(typedName: String): AccountsViewModel {
         advanceUntilIdle()
         viewModel.onIntent(AccountsIntent.OnEditClick(bcp))
-        viewModel.onIntent(AccountsIntent.OnEditNameChange("Ahorros"))
+        viewModel.onIntent(AccountsIntent.OnEditNameChange(typedName))
         return viewModel
     }
 
@@ -591,7 +591,7 @@ class AccountsViewModelTest {
     @Test
     fun `a rename that fails keeps the typed name`() = runTest {
         coEvery { updateAccount(any(), any()) } throws failedWrite()
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
 
         confirmRename(viewModel)
 
@@ -601,7 +601,7 @@ class AccountsViewModelTest {
     @Test
     fun `a rename that fails says why in its dialog`() = runTest {
         coEvery { updateAccount(any(), any()) } throws failedWrite()
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
 
         confirmRename(viewModel)
 
@@ -611,7 +611,7 @@ class AccountsViewModelTest {
     @Test
     fun `a failure told in the dialog is not told again on the page behind it`() = runTest {
         coEvery { updateAccount(any(), any()) } throws failedWrite()
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
         val effects: List<AccountsEffect> = recordEffects(viewModel)
 
         confirmRename(viewModel)
@@ -624,8 +624,7 @@ class AccountsViewModelTest {
     fun `a blank name is refused in the dialog`() = runTest {
         coEvery { updateAccount(any(), any()) } throws
             DomainException.ValidationError("Name cannot be empty", ValidationCode.NameRequired)
-        val viewModel: AccountsViewModel = openRename()
-        viewModel.onIntent(AccountsIntent.OnEditNameChange("   "))
+        val viewModel: AccountsViewModel = openRename(typedName = "   ")
 
         confirmRename(viewModel)
 
@@ -636,7 +635,7 @@ class AccountsViewModelTest {
     @Test
     fun `a new try takes the last failure out of the dialog`() = runTest {
         coEvery { updateAccount(any(), any()) } throws failedWrite()
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
         assertEquals(1, viewModel.state.value.edit?.failureCount)
         coEvery { updateAccount(any(), any()) } coAnswers { awaitCancellation() }
@@ -651,7 +650,7 @@ class AccountsViewModelTest {
     @Test
     fun `typing takes the last failure out of the dialog`() = runTest {
         coEvery { updateAccount(any(), any()) } throws failedWrite()
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
         assertEquals(1, viewModel.state.value.edit?.failureCount)
 
@@ -663,7 +662,7 @@ class AccountsViewModelTest {
     @Test
     fun `a rename that failed can be saved on the next try`() = runTest {
         coEvery { updateAccount(any(), any()) } throws failedWrite()
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
         coEvery { updateAccount(any(), any()) } returns Unit
 
@@ -676,7 +675,7 @@ class AccountsViewModelTest {
     @Test
     fun `failing twice in the same words is two failures`() = runTest {
         coEvery { updateAccount(any(), any()) } throws failedWrite()
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
 
         confirmRename(viewModel)
         confirmRename(viewModel)
@@ -689,7 +688,7 @@ class AccountsViewModelTest {
     fun `a second tap while saving does not save twice`() = runTest {
         val gate: CompletableDeferred<Unit> = CompletableDeferred()
         coEvery { updateAccount(any(), any()) } coAnswers { gate.await() }
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
 
         repeat(2) { viewModel.onIntent(AccountsIntent.OnEditConfirm) }
         advanceUntilIdle()
@@ -702,7 +701,7 @@ class AccountsViewModelTest {
     @Test
     fun `a rename that works closes its dialog`() = runTest {
         coEvery { updateAccount(any(), any()) } returns Unit
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
         assertEquals("Ahorros", viewModel.state.value.edit?.name)
 
         confirmRename(viewModel)
@@ -714,7 +713,7 @@ class AccountsViewModelTest {
     fun `a dismissal while saving waits for the save to say how it ended`() = runTest {
         val gate: CompletableDeferred<Unit> = CompletableDeferred()
         coEvery { updateAccount(any(), any()) } coAnswers { gate.await() }
-        val viewModel: AccountsViewModel = openRename()
+        val viewModel: AccountsViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
 
         viewModel.onIntent(AccountsIntent.OnEditDismiss)

@@ -77,7 +77,8 @@ class AccountsViewModel(
         .launchSafeIn(
             onError = { error: DomainException ->
                 updateState { copy(hasReadFailed = true) }
-                tellReadFailure(error)
+                tellOrKeepReadFailure(error.toUserMessage())
+                null
             },
         )
 
@@ -97,15 +98,18 @@ class AccountsViewModel(
         .launchSafeIn(
             onError = { error: DomainException ->
                 updateState { copy(loans = loans.copy(hasReadFailed = true)) }
-                tellReadFailure(error)
+                tellOrKeepReadFailure(error.toUserMessage())
+                null
             },
         )
 
-    private fun tellReadFailure(error: DomainException): AccountsEffect? {
-        val message: String = error.toUserMessage()
-        val isUnderTheEditDialog: Boolean = isShown && currentState.edit != null
-        if (isUnderTheEditDialog) untoldReadFailures += message
-        return if (isShown && !isUnderTheEditDialog) AccountsEffect.ShowReadError(message) else null
+    private fun tellOrKeepReadFailure(message: String) {
+        if (!isShown) return
+        if (currentState.edit != null) {
+            untoldReadFailures += message
+            return
+        }
+        sendEffect(AccountsEffect.ShowReadError(message))
     }
 
     private fun onScreenVisibilityChanged(isShown: Boolean) {

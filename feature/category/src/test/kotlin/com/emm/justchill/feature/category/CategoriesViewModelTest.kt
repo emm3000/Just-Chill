@@ -133,11 +133,11 @@ class CategoriesViewModelTest {
         return effects
     }
 
-    private fun TestScope.openRename(): CategoriesViewModel {
+    private fun TestScope.openRename(typedName: String): CategoriesViewModel {
         val viewModel: CategoriesViewModel = categoriesViewModel()
         advanceUntilIdle()
         viewModel.onIntent(CategoriesIntent.OnEditClick(groceries))
-        viewModel.onIntent(CategoriesIntent.OnEditNameChange("Ahorros"))
+        viewModel.onIntent(CategoriesIntent.OnEditNameChange(typedName))
         return viewModel
     }
 
@@ -151,7 +151,7 @@ class CategoriesViewModelTest {
     @Test
     fun `a rename that fails keeps the typed name`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } throws failedWrite()
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
 
         confirmRename(viewModel)
 
@@ -161,7 +161,7 @@ class CategoriesViewModelTest {
     @Test
     fun `a rename that fails says why in its dialog`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } throws failedWrite()
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
 
         confirmRename(viewModel)
 
@@ -171,7 +171,7 @@ class CategoriesViewModelTest {
     @Test
     fun `a failure told in the dialog is not told again on the page behind it`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } throws failedWrite()
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
         val effects: List<CategoriesEffect> = recordEffects(viewModel)
 
         confirmRename(viewModel)
@@ -182,8 +182,7 @@ class CategoriesViewModelTest {
 
     @Test
     fun `a blank name is refused in the dialog`() = runTest {
-        val viewModel: CategoriesViewModel = openRename()
-        viewModel.onIntent(CategoriesIntent.OnEditNameChange("   "))
+        val viewModel: CategoriesViewModel = openRename(typedName = "   ")
 
         confirmRename(viewModel)
 
@@ -194,7 +193,7 @@ class CategoriesViewModelTest {
     @Test
     fun `a new try takes the last failure out of the dialog`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } throws failedWrite()
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
         assertEquals(1, viewModel.state.value.edit?.failureCount)
         coEvery { categoryRepository.update(any(), any()) } coAnswers { awaitCancellation() }
@@ -209,7 +208,7 @@ class CategoriesViewModelTest {
     @Test
     fun `typing takes the last failure out of the dialog`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } throws failedWrite()
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
         assertEquals(1, viewModel.state.value.edit?.failureCount)
 
@@ -221,7 +220,7 @@ class CategoriesViewModelTest {
     @Test
     fun `a rename that failed can be saved on the next try`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } throws failedWrite()
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
         coEvery { categoryRepository.update(any(), any()) } returns Unit
 
@@ -234,7 +233,7 @@ class CategoriesViewModelTest {
     @Test
     fun `failing twice in the same words is two failures`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } throws failedWrite()
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
 
         confirmRename(viewModel)
         confirmRename(viewModel)
@@ -247,7 +246,7 @@ class CategoriesViewModelTest {
     fun `a second tap while saving does not save twice`() = runTest {
         val gate: CompletableDeferred<Unit> = CompletableDeferred()
         coEvery { categoryRepository.update(any(), any()) } coAnswers { gate.await() }
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
 
         repeat(2) { viewModel.onIntent(CategoriesIntent.OnEditConfirm) }
         advanceUntilIdle()
@@ -260,7 +259,7 @@ class CategoriesViewModelTest {
     @Test
     fun `a rename that works closes its dialog`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } returns Unit
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
         assertEquals("Ahorros", viewModel.state.value.edit?.name)
 
         confirmRename(viewModel)
@@ -272,7 +271,7 @@ class CategoriesViewModelTest {
     fun `a dismissal while saving waits for the save to say how it ended`() = runTest {
         val gate: CompletableDeferred<Unit> = CompletableDeferred()
         coEvery { categoryRepository.update(any(), any()) } coAnswers { gate.await() }
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
 
         viewModel.onIntent(CategoriesIntent.OnEditDismiss)
@@ -349,7 +348,7 @@ class CategoriesViewModelTest {
 
     @Test
     fun `asking to delete from the edit dialog takes its place`() = runTest {
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
 
         viewModel.onIntent(CategoriesIntent.OnDeleteClick(groceries))
 
@@ -360,7 +359,7 @@ class CategoriesViewModelTest {
     @Test
     fun `asking to delete while a rename is saving does nothing`() = runTest {
         coEvery { categoryRepository.update(any(), any()) } coAnswers { awaitCancellation() }
-        val viewModel: CategoriesViewModel = openRename()
+        val viewModel: CategoriesViewModel = openRename(typedName = "Ahorros")
         confirmRename(viewModel)
 
         viewModel.onIntent(CategoriesIntent.OnDeleteClick(groceries))

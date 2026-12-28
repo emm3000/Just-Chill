@@ -7,7 +7,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.ui.atoms.AnnouncedFieldError
 import com.emm.justchill.core.ui.atoms.EmmDialog
 import com.emm.justchill.core.ui.atoms.UnderlineTextField
 import com.emm.justchill.core.ui.atoms.inFlightDialogProperties
@@ -39,8 +38,13 @@ internal fun EditAccountDialog(
 internal fun EditAccountFields(edit: AccountEditUi, onNameChange: (String) -> Unit) {
     Column {
         Text(text = "Nombre", style = LocalEmmType.current.bodyM, color = LocalEmmColors.current.textSecondary)
-        UnderlineTextField(value = edit.name, onValueChange = onNameChange, placeholder = "ejm. Gasto diario")
-        AnnouncedFieldError(message = edit.failureMessage, failureCount = edit.failureCount)
+        UnderlineTextField(
+            value = edit.name,
+            onValueChange = onNameChange,
+            placeholder = "ejm. Gasto diario",
+            error = edit.failureMessage,
+            failureCount = edit.failureCount,
+        )
     }
 }
 
