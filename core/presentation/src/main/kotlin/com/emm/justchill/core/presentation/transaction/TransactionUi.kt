@@ -21,6 +21,11 @@ data class TransactionUi(
 
     val categoryLeads: Boolean get() = description.isBlank()
 
+    val title: String get() = if (categoryLeads) categoryName else description.trim()
+
+    val categoryUnlessTitle: String?
+        get() = categoryName.takeUnless { name: String -> name.equals(title, ignoreCase = true) }
+
     val spokenSummary: String
         get() = listOfNotNull(
             description.takeUnless { categoryLeads },
@@ -35,7 +40,7 @@ private val TransactionType.spokenName: String
         TransactionType.Spend -> "Gasto"
     }
 
-private fun TransactionWithCategory.toUi(): TransactionUi {
+fun TransactionWithCategory.toUi(): TransactionUi {
     val formattedNumber: String = amount.format()
     return TransactionUi(
         transactionId = transactionId.value,

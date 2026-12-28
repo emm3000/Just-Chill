@@ -29,7 +29,8 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.domain.time.TodayFlow
-import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
+import com.emm.justchill.core.testing.FakeMonthLedgerRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -84,14 +85,14 @@ class HomeEntriesTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val transactions: FakeTransactionRepository = FakeTransactionRepository(spend(december(27), 1_200L))
+    private val ledger: FakeMonthLedgerRepository = FakeMonthLedgerRepository(spend(december(27), 1_200L))
     private val backStack: NavBackStack<NavKey> = NavBackStack(TabRoute, HomeRoute)
     private var isPageShown: Boolean by mutableStateOf(true)
     private val graph: KoinApplication = koinApplication {
         modules(
             homeModule,
             module {
-                single<TransactionRepository> { transactions }
+                single<MonthLedgerRepository> { ledger }
                 single<TodayFlow> { FakeTodayFlow(MutableStateFlow(december(27))) }
             },
         )
@@ -128,7 +129,7 @@ class HomeEntriesTest {
 
     @Test
     fun `an empty ledger leaves for a copy through the navigator of the page`() {
-        transactions.ledger.value = emptyList()
+        ledger.transactions.value = emptyList()
         render()
 
         composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
@@ -138,7 +139,7 @@ class HomeEntriesTest {
 
     @Test
     fun `the page is where it was after opening a movement`() {
-        transactions.ledger.value = (1..40).map { cents: Int -> spend(december(27), cents.toLong()) }
+        ledger.transactions.value = (1..40).map { cents: Int -> spend(december(27), cents.toLong()) }
         render()
         scrollToRow("Gasto S/\u00A00.30")
         val top: Dp = topOfRow("Gasto S/\u00A00.30")
@@ -153,7 +154,7 @@ class HomeEntriesTest {
 
     @Test
     fun `the page is where it was after the activity is recreated`() {
-        transactions.ledger.value = (1..40).map { cents: Int -> spend(december(27), cents.toLong()) }
+        ledger.transactions.value = (1..40).map { cents: Int -> spend(december(27), cents.toLong()) }
         val restoration = StateRestorationTester(composeRule)
         render(restoration::setContent)
         scrollToRow("Gasto S/\u00A00.30")
@@ -166,7 +167,7 @@ class HomeEntriesTest {
 
     @Test
     fun `coming back to the page reads what could not be read`() {
-        transactions.isReadable.value = false
+        ledger.isReadable.value = false
         render()
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
             composeRule.onAllNodesWithText(FAILED).fetchSemanticsNodes().isNotEmpty()
@@ -174,7 +175,7 @@ class HomeEntriesTest {
 
         isPageShown = false
         composeRule.waitForIdle()
-        transactions.isReadable.value = true
+        ledger.isReadable.value = true
         isPageShown = true
 
         composeRule.onNodeWithText("Gastaste", substring = true).assert(hasText("S/\u00A012.00"))

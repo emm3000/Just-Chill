@@ -50,6 +50,23 @@ class TransactionUiTest {
     }
 
     @Test
+    fun `the title is the note and the category goes beside it`() {
+        val row: TransactionUi = row(" Compra de la semana ")
+
+        assertEquals("Compra de la semana" to "Supermercado", row.title to row.categoryUnlessTitle)
+    }
+
+    @Test
+    fun `a category that leads is not said again`() {
+        assertEquals("Supermercado" to null, row("  ").title to row("  ").categoryUnlessTitle)
+    }
+
+    @Test
+    fun `a note that repeats the category is not said again`() {
+        assertEquals("supermercado" to null, row("supermercado ").title to row("supermercado ").categoryUnlessTitle)
+    }
+
+    @Test
     fun `a movement whose category is gone is named Sin categoria`() {
         assertEquals("Sin categoría", row("", category = null).categoryName)
     }

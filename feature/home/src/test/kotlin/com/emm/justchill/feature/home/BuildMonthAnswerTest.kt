@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.transaction.DatedAmount
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
@@ -151,6 +151,6 @@ class BuildMonthAnswerTest {
         assertEquals(LineReference.NothingToCompare, answer.reference)
     }
 
-    private fun answerOf(vararg transactions: DatedAmount, today: LocalDate = this.today): MonthAnswer =
+    private fun answerOf(vararg transactions: TransactionWithCategory, today: LocalDate = this.today): MonthAnswer =
         answerOn(today, *transactions)
 }

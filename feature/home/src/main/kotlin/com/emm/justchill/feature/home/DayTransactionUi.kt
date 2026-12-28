@@ -9,8 +9,9 @@ import com.emm.justchill.core.presentation.category.CategoryIcon
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatIncome
 import com.emm.justchill.core.presentation.format.formatNeutral
+import com.emm.justchill.core.presentation.transaction.TransactionUi
+import com.emm.justchill.core.presentation.transaction.toUi
 
-private const val NO_CATEGORY: String = "Sin categoría"
 private const val DETAIL_SEPARATOR: String = "\u00A0· "
 
 data class DayTransactionUi(
@@ -34,20 +35,18 @@ data class DayTransactionUi(
 }
 
 internal fun TransactionWithCategory.toDayTransactionUi(): DayTransactionUi {
-    val categoryName: String = category?.name ?: NO_CATEGORY
-    val title: String = description.trim().ifEmpty { categoryName }
-    val categoryUnlessTitle: String? = categoryName.takeUnless { name -> name.equals(title, ignoreCase = true) }
+    val row: TransactionUi = toUi()
     val accountUnlessUnknown: String? = accountName.takeUnless(String::isBlank)
 
     return DayTransactionUi(
         transactionId = transactionId,
         type = type,
         amount = amount,
-        title = title,
-        detail = listOfNotNull(categoryUnlessTitle, accountUnlessUnknown).joinToString(DETAIL_SEPARATOR).ifEmpty {
+        title = row.title,
+        detail = listOfNotNull(row.categoryUnlessTitle, accountUnlessUnknown).joinToString(DETAIL_SEPARATOR).ifEmpty {
             null
         },
         icon = category?.let { known -> AppIconCatalog.findById(known.icon) } ?: CategoryIcon.Wallet,
-        colorId = category?.color,
+        colorId = row.categoryColorId,
     )
 }

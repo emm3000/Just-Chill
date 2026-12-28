@@ -36,9 +36,11 @@ import com.emm.justchill.core.database.loan.PersonPaymentLocalDataSource
 import com.emm.justchill.core.database.seed.shippedLedgerSeeds
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
+import com.emm.justchill.core.database.transaction.DefaultMonthLedgerRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
+import com.emm.justchill.core.database.transaction.MonthLedgerLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionStatsLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
@@ -64,6 +66,7 @@ import com.emm.justchill.core.domain.shared.backup.SnapshotReader
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
 import com.emm.justchill.core.domain.split.SpendSplitRepository
+import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
@@ -84,6 +87,7 @@ val dataModule: Module = module {
     factoryOf(::CategoryUsageLocalDataSource)
     factoryOf(::MovementCountsLocalDataSource)
     factoryOf(::TransactionLocalDataSource)
+    factoryOf(::MonthLedgerLocalDataSource)
     factoryOf(::TransactionUndoLocalDataSource)
     factoryOf(::TransactionStatsLocalDataSource)
     factoryOf(::AccountLocalDataSource)
@@ -98,6 +102,7 @@ val dataModule: Module = module {
     factoryOf(::MonthlyLimitLocalDataSource)
 
     factoryOf(::DefaultTransactionRepository) { bind<TransactionRepository>() }
+    factoryOf(::DefaultMonthLedgerRepository) { bind<MonthLedgerRepository>() }
     factoryOf(::DefaultTransactionUndoRepository) { bind<TransactionUndoRepository>() }
     factoryOf(::DefaultTransactionStatsRepository) { bind<TransactionStatsRepository>() }
     factoryOf(::DefaultCategoryRepository) { bind<CategoryRepository>() }
