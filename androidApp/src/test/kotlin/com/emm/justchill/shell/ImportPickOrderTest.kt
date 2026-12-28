@@ -67,7 +67,7 @@ class ImportPickOrderTest {
         finishRead(new)
 
         assertEquals(OLD_JSON, offeredFirst)
-        assertEquals(listOf(null, PickedFile.Unreadable), listOf(offeredMeanwhile, pickedFile.pending))
+        assertEquals(listOf(PickedFile.BeingRead, PickedFile.Unreadable), listOf(offeredMeanwhile, pickedFile.pending))
     }
 
     @Test

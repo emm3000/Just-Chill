@@ -121,7 +121,7 @@ fun rememberPlatformHostActions(
     ) { uri ->
         onImportClosed()
         if (uri != null) {
-            pickedFile.clear()
+            pickedFile.post(PickedFile.BeingRead)
             unreadPick = ImportPick(uri)
         }
     }

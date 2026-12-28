@@ -2,6 +2,7 @@ package com.emm.justchill.shell
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -61,6 +62,7 @@ class FirstUseTest {
 
     @Before
     fun forgetEveryPreference() {
+        host.get<AppPreferences>().firstLaunchSeen = false
         host.get<Settings>().clear()
     }
 
@@ -121,12 +123,26 @@ class FirstUseTest {
             movements() == listOf("tx-1")
         }
         composeRule.waitForIdle()
-        assertFalse(isWelcomePageSeen())
+        assertTrue(isWelcomePageSeen())
 
         composeRule.runOnUiThread { appLifecycle.currentState = Lifecycle.State.RESUMED }
 
         composeRule.waitUntilDrawn(hasText(LANDED))
         composeRule.tab("Movimientos").assertIsSelected()
+    }
+
+    @Test
+    fun `a file still being read turns the page off`() {
+        openApp()
+        val document = HeldDocument(id = "msf:1", json = "fecha,monto")
+        openThePicker()
+
+        composeRule.runOnUiThread { documentPicker.pick(document) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(FIRST_SPEND).assertIsNotEnabled()
+        composeRule.onNodeWithText("Trayendo tu copia…").assertIsNotEnabled()
+        composeRule.finishReading(document)
     }
 
     @Test

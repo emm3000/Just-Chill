@@ -128,6 +128,7 @@ fun AppNavHost(
                 appEntryGraph(
                     bindings = bindings,
                     appVersion = appVersion,
+                    isFirstLaunchSeen = appPrefs.isFirstLaunchSeen,
                     onFirstLaunchSeen = { appPrefs.firstLaunchSeen = true },
                 )
             }

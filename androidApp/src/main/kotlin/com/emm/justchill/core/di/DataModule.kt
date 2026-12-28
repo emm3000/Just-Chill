@@ -79,6 +79,7 @@ import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.preferences.AppPreferences
+import com.emm.justchill.core.preferences.FirstLaunchSeenOnRestore
 import com.emm.justchill.core.preferences.ThemePreference
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
@@ -128,10 +129,8 @@ val dataModule: Module = module {
     factoryOf(::DefaultPersonPaymentRepository) { bind<PersonPaymentRepository>() }
     factoryOf(::DefaultSpendSplitRepository) { bind<SpendSplitRepository>() }
     factoryOf(::DefaultMonthlyLimitRepository) { bind<MonthlyLimitRepository>() }
-    factoryOf(::SqlDelightSnapshotStore) {
-        bind<SnapshotStore>()
-        bind<LiveLedger>()
-    }
+    factoryOf(::SqlDelightSnapshotStore) { bind<LiveLedger>() }
+    factory<SnapshotStore> { FirstLaunchSeenOnRestore(store = get<SqlDelightSnapshotStore>(), preferences = get()) }
     factoryOf(::DefaultSnapshotReader) { bind<SnapshotReader>() }
     factoryOf(::DefaultSnapshotFileReader) { bind<SnapshotFileReader>() }
     single { shippedLedgerSeeds() }
