@@ -73,13 +73,13 @@ private fun WelcomePromise(modifier: Modifier = Modifier) {
             ) {
                 Text(
                     text = "Anota lo que gastas y relájate",
-                    style = type.headlineL.copy(lineBreak = LineBreak.Heading),
+                    style = type.headlineHero.copy(lineBreak = LineBreak.Heading),
                     color = colors.textPrimary,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text = "Escribe cuánto fue, toca en qué, y listo.",
-                    style = type.bodyL,
+                    style = type.bodyL.copy(lineBreak = LineBreak.Heading),
                     color = colors.textSecondary,
                 )
             }
@@ -107,7 +107,7 @@ private fun WaysIn(isBringingCopy: Boolean, onFirstSpendClick: () -> Unit, onBri
         )
         Text(
             text = "Sin cuenta ni anuncios. Funciona sin internet.",
-            style = LocalEmmType.current.bodyM,
+            style = LocalEmmType.current.bodyM.copy(lineBreak = LineBreak.Heading),
             color = LocalEmmColors.current.textSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = spacing.s1),
