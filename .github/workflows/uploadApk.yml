@@ -34,6 +34,7 @@ jobs:
           fetch-depth: 0
 
       - uses: ./.github/actions/setup-android
+        id: setup
         with:
           keystore-properties: ${{ secrets.JUST_VERONICA }}
           signing-key-base64: ${{ secrets.JUST_CHILL }}
@@ -44,6 +45,28 @@ jobs:
       # gate used to run, and a failure here fails this job exactly as a gate task would.
       - name: Quality gate
         run: ./gradlew qualityGate lintDevDebug
+
+      # The key names the jars the suites asked for, so a suite on another Android version saves a
+      # new entry by itself. No jar means every suite came from the build cache: nothing to save.
+      - name: Name Robolectric's Android jars
+        id: robolectric-jars
+        env:
+          PREFIX: ${{ steps.setup.outputs.robolectric-jars-prefix }}
+        run: |
+          mkdir -p ~/.m2/repository/org/robolectric
+          cd ~/.m2/repository/org/robolectric
+          jars="$(find . -name '*.jar' | LC_ALL=C sort)"
+          if [ -n "$jars" ]; then
+            printf '%s\n' "$jars"
+            echo "key=$PREFIX$(printf '%s\n' "$jars" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save Robolectric's Android jars
+        if: steps.robolectric-jars.outputs.key != '' && steps.robolectric-jars.outputs.key != steps.setup.outputs.robolectric-jars-restored-key
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-jars.outputs.key }}
 
       - name: Upload lint report
         if: always()

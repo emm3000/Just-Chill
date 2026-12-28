@@ -28,6 +28,14 @@ inputs:
     required: false
     default: ''
 
+outputs:
+  robolectric-jars-prefix:
+    description: Cache key prefix of Robolectric's Android jars, carrying the Robolectric version.
+    value: ${{ steps.robolectric.outputs.prefix }}
+  robolectric-jars-restored-key:
+    description: Full key of the jars this run restored. Empty when the cache held none.
+    value: ${{ steps.robolectric-jars.outputs.cache-matched-key }}
+
 runs:
   using: composite
   steps:
@@ -72,3 +80,27 @@ runs:
       with:
         cache-read-only: ${{ inputs.cache-read-only }}
         cache-encryption-key: ${{ inputs.cache-encryption-key }}
+
+    # Robolectric downloads its Android jars itself, at test time and outside Gradle's cache, so a
+    # refused request fails suites that have no fault (#870). It skips the download for a jar
+    # already in this folder. The prefix carries Robolectric's version, read from the catalog: a
+    # bump restores nothing, downloads the new jars once, and never inherits the old ones.
+    - name: Read the Robolectric version
+      id: robolectric
+      shell: bash
+      run: |
+        version="$(sed -n 's/^robolectric = "\(.*\)"$/\1/p' gradle/libs.versions.toml)"
+        if [ -z "$version" ]; then
+          echo "::error file=gradle/libs.versions.toml::No line 'robolectric = \"<version>\"', which keys the cache of Robolectric's Android jars."
+          exit 1
+        fi
+        echo "prefix=robolectric-jars-$version-" >> "$GITHUB_OUTPUT"
+
+    # Restore only: the key ends in a hash of the jars, known after the tests, so `uploadApk` saves.
+    # No entry equals the bare prefix, and the action then takes the newest entry that starts with it.
+    - name: Restore Robolectric's Android jars
+      id: robolectric-jars
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.m2/repository/org/robolectric
+        key: ${{ steps.robolectric.outputs.prefix }}
