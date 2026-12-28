@@ -1,12 +1,13 @@
 package com.emm.justchill.wiring
 
+import com.emm.justchill.feature.report.di.reportModule
 import org.koin.core.module.Module
 
 val featureWirings: List<Module> = listOf(
     transactionWiring,
     accountWiring,
     categoryWiring,
-    reportWiring,
+    reportModule,
     loanWiring,
     profileWiring,
     authWiring,

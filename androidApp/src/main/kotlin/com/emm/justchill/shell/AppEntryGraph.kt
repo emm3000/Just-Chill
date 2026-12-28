@@ -16,7 +16,6 @@ import com.emm.justchill.feature.onboarding.ManifestoRoute
 import com.emm.justchill.feature.onboarding.onboardingEntries
 import com.emm.justchill.feature.profile.profileEntries
 import com.emm.justchill.feature.report.reportEntries
-import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import com.emm.justchill.feature.transaction.capture.transactionEntries
 import com.emm.justchill.feature.transaction.list.seeTransactionsEntries
@@ -47,10 +46,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
             nav.push(CategoryRoute(initialType = categoryType, propagateToTransaction = true))
         },
     )
-    reportEntries(
-        bindings = bindings,
-        onAddTransaction = { nav -> nav.push(AddTransactionRoute()) },
-    )
+    reportEntries(bindings)
     profileEntries(
         bindings = bindings,
         appVersion = appVersion,

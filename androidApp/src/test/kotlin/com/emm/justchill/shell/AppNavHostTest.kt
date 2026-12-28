@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -54,13 +55,14 @@ class AppNavHostTest {
     fun `Reporte keeps the month it was on after a visit to Cuentas`() {
         openApp()
         composeRule.tab("Reporte").performClick()
-        composeRule.onNodeWithContentDescription("Mes anterior").performClick()
-        composeRule.waitUntilDrawn(hasText("Julio 2026"))
+        composeRule.tapOnceDrawn(hasText("Agosto") and hasClickAction())
+        composeRule.tapOnceDrawn(hasText("Jul"))
+        composeRule.waitUntilDrawn(hasText("Julio"))
 
         composeRule.tab("Cuentas").performClick()
         composeRule.tab("Reporte").performClick()
 
-        composeRule.onNodeWithText("Julio 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Julio").assertIsDisplayed()
     }
 
     @Test
@@ -72,7 +74,7 @@ class AppNavHostTest {
 
         composeRule.tab("Reporte").performClick()
 
-        composeRule.waitUntilDrawn(hasContentDescription("Sin categoría", substring = true))
+        composeRule.waitUntilDrawn(hasText("Sin categoría", substring = true))
     }
 
     @Test

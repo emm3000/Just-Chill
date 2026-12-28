@@ -3,6 +3,7 @@ package com.emm.justchill.shell
 import android.app.Application
 import android.content.Intent
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -34,12 +35,13 @@ class ShareSheetTest {
 
     @Test
     fun `the share sheet of a report is titled as a report`() {
+        host.saveASpend()
         openApp()
         composeRule.tab("Reporte").performClick()
 
-        composeRule.onNodeWithContentDescription("Compartir reporte").performClick()
+        composeRule.tapOnceDrawn(hasContentDescription("Compartir el resumen"))
 
-        assertEquals("Compartir reporte", openedShareSheet().getStringExtra(Intent.EXTRA_TITLE))
+        assertEquals("Compartir el resumen", openedShareSheet().getStringExtra(Intent.EXTRA_TITLE))
     }
 
     @Test
