@@ -1,8 +1,9 @@
-package com.emm.justchill.feature.loan.personloans
+package com.emm.justchill.feature.loan
 
+import androidx.compose.runtime.getValue
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.shared.LoanId
-import com.emm.justchill.feature.loan.shortDay
+import kotlinx.coroutines.flow.take
 import kotlinx.datetime.LocalDate
 
 private const val LONGEST_NOTE_IN_LABEL: Int = 40

@@ -29,6 +29,7 @@ import kotlinx.datetime.plus
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 private typealias Loans = List<LoanWithPayments>
 
@@ -177,48 +178,127 @@ class PersonLoansViewModelTest {
     }
 
     @Test
-    fun `the message asks for what is left of every debt`() = runTest {
-        assertEquals(
-            listOf<PersonLoansEffect>(
-                PersonLoansEffect.SharePaymentRequest("Me debes S/\u00A0245.00, ¿me yapeas?"),
-            ),
-            effectsOf(PersonLoansIntent.PaymentRequestClicked) { flowOf(listOf(concertTickets, birthdayLunch)) },
-        )
+    fun `asking for the money shows the message without sending it`() = runTest {
+        val viewModel: PersonLoansViewModel = pageOver { flowOf(listOf(concertTickets, birthdayLunch)) }
+        val effects: List<PersonLoansEffect> = recordEffects(viewModel)
+        advanceUntilIdle()
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestClicked)
+        runCurrent()
+
+        assertEquals(personState(concertTickets, birthdayLunch).paymentRequest, viewModel.state.value.requestText)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `the message is shared as it was shown`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        val effects: List<PersonLoansEffect> = recordEffects(viewModel)
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
+        runCurrent()
+
+        val shown: String = checkNotNull(viewModel.state.value.requestText)
+        assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.SharePaymentRequest(shown)), effects)
+    }
+
+    @Test
+    fun `the message starts to be changed from what was shown`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        val shown: String? = viewModel.state.value.requestText
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestChangeClicked)
+
+        assertEquals(PaymentRequestDraft(shown, isBeingChanged = true), viewModel.state.value.requestDraft)
+    }
+
+    @Test
+    fun `a changed message is the one that is shared`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        val effects: List<PersonLoansEffect> = recordEffects(viewModel)
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestTextChanged("Ana, ¿me pagas?"))
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
+        runCurrent()
+
+        assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.SharePaymentRequest("Ana, ¿me pagas?")), effects)
+    }
+
+    @Test
+    fun `a message with nothing in it goes nowhere`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        val effects: List<PersonLoansEffect> = recordEffects(viewModel)
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestTextChanged(" "))
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestCopyClicked)
+        runCurrent()
+
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `copying the message closes its sheet`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        val effects: List<PersonLoansEffect> = recordEffects(viewModel)
+        val shown: String = checkNotNull(viewModel.state.value.requestText)
+
+        repeat(2) { viewModel.onIntent(PersonLoansIntent.PaymentRequestCopyClicked) }
+        runCurrent()
+
+        assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.CopyPaymentRequest(shown)), effects)
+        assertNull(viewModel.state.value.requestDraft)
+    }
+
+    @Test
+    fun `a dismissed message starts again from the debts`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestTextChanged("Otra cosa"))
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestDismissed)
+        assertNull(viewModel.state.value.requestText)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestClicked)
+
+        assertEquals(personState(concertTickets).paymentRequest, viewModel.state.value.requestText)
     }
 
     @Test
     fun `what the reader owes is never asked for`() = runTest {
-        assertEquals(
-            emptyList(),
-            effectsOf(PersonLoansIntent.PaymentRequestClicked, direction = LoanDirection.Borrowed) {
-                flowOf(listOf(concertTickets, airportTaxi))
-            },
-        )
+        val viewModel: PersonLoansViewModel =
+            askingOver(LoanDirection.Borrowed) { flowOf(listOf(concertTickets, airportTaxi)) }
+
+        assertNull(viewModel.state.value.requestDraft)
     }
 
     @Test
     fun `a settled person is never asked`() = runTest {
-        assertEquals(
-            emptyList(),
-            effectsOf(PersonLoansIntent.PaymentRequestClicked) { flowOf(listOf(paidSneakers)) },
-        )
+        assertNull(askingOver { flowOf(listOf(paidSneakers)) }.state.value.requestDraft)
     }
 
     @Test
     fun `an amount that may be old is never asked for`() = runTest {
-        assertEquals(
-            emptyList(),
-            effectsOf(PersonLoansIntent.PaymentRequestClicked) { readThatFailsAfter(listOf(concertTickets)) },
-        )
+        assertNull(askingOver { readThatFailsAfter(listOf(concertTickets)) }.state.value.requestDraft)
+    }
+
+    @Test
+    fun `a message whose debt was paid meanwhile is not shown any more`() = runTest {
+        val loans: MutableStateFlow<Loans> = MutableStateFlow(listOf(concertTickets))
+        val viewModel: PersonLoansViewModel = askingOver { loans }
+        val before: PaymentRequestDraft? = viewModel.state.value.requestDraft
+
+        loans.value = listOf(paidSneakers)
+        advanceUntilIdle()
+
+        assertEquals(PaymentRequestDraft(), before)
+        assertNull(viewModel.state.value.requestDraft)
     }
 
     @Test
     fun `a double tap shares one message`() = runTest {
-        val viewModel: PersonLoansViewModel = pageOver { flowOf(listOf(concertTickets)) }
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
         val effects: List<PersonLoansEffect> = recordEffects(viewModel)
-        advanceUntilIdle()
 
-        repeat(2) { viewModel.onIntent(PersonLoansIntent.PaymentRequestClicked) }
+        repeat(2) { viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked) }
         runCurrent()
 
         assertEquals(1, effects.size)
@@ -226,33 +306,22 @@ class PersonLoansViewModelTest {
 
     @Test
     fun `the message is shared again once the page is back`() = runTest {
-        val viewModel: PersonLoansViewModel = pageOver { flowOf(listOf(concertTickets)) }
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
         val effects: List<PersonLoansEffect> = recordEffects(viewModel)
-        advanceUntilIdle()
 
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
         viewModel.onIntent(PersonLoansIntent.ScreenResumed)
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
         runCurrent()
 
         assertEquals(2, effects.size)
     }
 
     @Test
-    fun `noting a payment opens the oldest debt with something left`() = runTest {
+    fun `noting a payment opens the pad with the name on the page`() = runTest {
         assertEquals(
-            listOf<PersonLoansEffect>(PersonLoansEffect.NavigateToLoanDetail("concert")),
+            listOf<PersonLoansEffect>(PersonLoansEffect.NavigateToPaymentPad("Ana Torres")),
             effectsOf(PersonLoansIntent.PaymentClicked) { flowOf(listOf(birthdayLunch, concertTickets)) },
-        )
-    }
-
-    @Test
-    fun `noting what the reader paid opens a debt of theirs`() = runTest {
-        assertEquals(
-            listOf<PersonLoansEffect>(PersonLoansEffect.NavigateToLoanDetail("taxi")),
-            effectsOf(PersonLoansIntent.PaymentClicked, direction = LoanDirection.Borrowed) {
-                flowOf(listOf(concertTickets, airportTaxi))
-            },
         )
     }
 
@@ -289,6 +358,16 @@ class PersonLoansViewModelTest {
         read: (String) -> Flow<Loans>,
     ): PersonLoansViewModel =
         PersonLoansViewModel("ana torres", "Ana", direction, FakePersonLoansRepository(read), FakeTodayFlow(dates))
+
+    private fun TestScope.askingOver(
+        direction: LoanDirection = LoanDirection.Lent,
+        read: (String) -> Flow<Loans>,
+    ): PersonLoansViewModel {
+        val viewModel: PersonLoansViewModel = pageOver(direction, read)
+        advanceUntilIdle()
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestClicked)
+        return viewModel
+    }
 
     private fun PersonLoansViewModel.progress(): String? =
         ((state.value.page as? PersonLoansPageUi.Loans)?.summary as? PersonBalanceSummaryUi.Open)?.progress

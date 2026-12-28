@@ -1,0 +1,176 @@
+package com.emm.justchill.feature.loan.addpayment
+
+import androidx.lifecycle.SavedStateHandle
+import com.emm.justchill.core.domain.loan.LoanPayment
+import com.emm.justchill.core.domain.loan.LoansWithPerson
+import com.emm.justchill.core.domain.loan.PersonPayment
+import com.emm.justchill.core.domain.loan.PersonPaymentInsert
+import com.emm.justchill.core.domain.loan.PersonPaymentRepository
+import com.emm.justchill.core.domain.loan.RegisterPersonPaymentUseCase
+import com.emm.justchill.core.domain.loan.personKey
+import com.emm.justchill.core.domain.shared.LoanPaymentId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
+import com.emm.justchill.core.domain.time.TodayFlow
+import com.emm.justchill.core.presentation.amount.TypedAmount
+import com.emm.justchill.core.presentation.amount.toTypedAmount
+import com.emm.justchill.core.presentation.mvi.MviViewModel
+import com.emm.justchill.core.presentation.mvi.RestartableRead
+import com.emm.justchill.feature.loan.AddPaymentRoute
+import com.emm.justchill.feature.loan.TakenBackPayment
+import com.emm.justchill.feature.loan.addpayment.AddPaymentIntent.IgnoredWhileSaving
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.onEach
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+
+@Suppress("LongParameterList")
+class AddPaymentViewModel(
+    private val route: AddPaymentRoute,
+    private val registerPayment: RegisterPersonPaymentUseCase,
+    private val uniqueIdProvider: UniqueIdProvider,
+    private val personPaymentRepository: PersonPaymentRepository,
+    private val todayFlow: TodayFlow,
+    private val clock: Clock,
+    private val zone: TimeZone,
+    private val savedState: SavedStateHandle,
+) : MviViewModel<AddPaymentUiState, AddPaymentIntent, AddPaymentEffect>(
+    AddPaymentUiState(today = todayFlow.today(), personName = route.personName, direction = route.direction)
+        .bringingBack(route.takenBack)
+        .withDraftIn(savedState),
+) {
+
+    private val loansRead: RestartableRead = RestartableRead(::readLoans)
+
+    init {
+        state.onEach(savedState::keepDraftOf).launchSafeIn(onError = { null })
+        todayFlow()
+            .onEach { today: LocalDate -> updateState { copy(today = today) } }
+            .launchSafeIn(onError = { null })
+    }
+
+    override fun onIntent(intent: AddPaymentIntent) {
+        updateState { copy(today = todayFlow.today()) }
+        when (intent) {
+            is IgnoredWhileSaving -> if (!currentState.isSaving) onDraftIntent(intent)
+            AddPaymentIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
+            AddPaymentIntent.OnRetryClicked -> retryReading()
+            AddPaymentIntent.OnResumed -> resendExit()
+        }
+    }
+
+    private fun onDraftIntent(intent: IgnoredWhileSaving) {
+        when (intent) {
+            is AddPaymentIntent.OnKeyPressed -> updateState { changingAmount(typed.after(intent.key)) }
+            AddPaymentIntent.OnWholeBalancePicked -> updateState { changingAmount(balance.toTypedAmount()) }
+            AddPaymentIntent.OnHalfPicked -> updateState { changingAmount(half.toTypedAmount()) }
+            is AddPaymentIntent.OnMethodSelected -> updateState { copy(method = intent.value) }
+            is AddPaymentIntent.OnDateSelected -> updateState { copy(date = intent.value) }
+            is AddPaymentIntent.OnNoteChange -> updateState { copy(note = intent.value) }
+            is AddPaymentIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
+            AddPaymentIntent.OnSaveClicked -> save()
+        }
+    }
+
+    private fun readLoans(): Job = personPaymentRepository.loansWithPerson(route.personKey, route.direction)
+        .onEach { loans: LoansWithPerson -> updateState { copy(owed = OwedLoans.Loaded(loans)) } }
+        .launchSafeIn(
+            onError = {
+                updateState { copy(owed = owed as? OwedLoans.Loaded ?: OwedLoans.Unread(isRetrying = false)) }
+                null
+            },
+        )
+
+    private fun retryReading() {
+        if (currentState.owed != OwedLoans.Unread(isRetrying = false)) return
+        updateState { copy(owed = OwedLoans.Unread(isRetrying = true)) }
+        loansRead.restartIfStopped()
+    }
+
+    private fun save() {
+        val payment: PersonPayment = currentState.savablePayment ?: return
+        val paymentId: LoanPaymentId = currentState.paymentId ?: LoanPaymentId(uniqueIdProvider.id)
+        updateState {
+            copy(
+                paymentId = paymentId,
+                attempt = AddPaymentAttempt.Running(payment.loans),
+                attemptCount = attemptCount + 1,
+            )
+        }
+        write(paymentId, currentState.toInsert(payment, paidAt = chosenMoment()))
+    }
+
+    private fun chosenMoment(): LocalDateTime {
+        val timeOfDay: LocalTime = currentState.takenBackTime ?: clock.now().toLocalDateTime(zone).time
+        return LocalDateTime(currentState.pickerDate, timeOfDay)
+    }
+
+    private fun write(paymentId: LoanPaymentId, insert: PersonPaymentInsert) {
+        launchSafe(
+            onError = { error: DomainException ->
+                refuse(error)
+                null
+            },
+        ) {
+            val written: List<LoanPayment> = registerPayment(paymentId, insert)
+            val saved = SavedPayment(
+                direction = route.direction,
+                amount = insert.payment.amount,
+                personName = route.personName,
+                undoable = written,
+            )
+            updateState { copy(attempt = AddPaymentAttempt.Done(saved, shownLoans = insert.payment.loans)) }
+            sendEffect(AddPaymentEffect.PaymentSaved(saved))
+        }
+    }
+
+    private fun refuse(error: DomainException) {
+        val refused: AddPaymentAttempt = attemptRefusedWith(error)
+        updateState {
+            copy(
+                attempt = refused,
+                paymentId = paymentId.takeIf { refused != AddPaymentAttempt.AlreadyNoted },
+            )
+        }
+        if (refused == AddPaymentAttempt.LoansChanged) loansRead.restartIfStopped()
+    }
+
+    private fun resendExit() {
+        val done: AddPaymentAttempt.Done = currentState.attempt as? AddPaymentAttempt.Done ?: return
+        sendEffect(AddPaymentEffect.PaymentSaved(done.payment))
+    }
+}
+
+private fun attemptRefusedWith(error: DomainException): AddPaymentAttempt =
+    when ((error as? DomainException.ValidationError)?.code) {
+        ValidationCode.LoansChangedMeanwhile -> AddPaymentAttempt.LoansChanged
+        ValidationCode.PaymentAlreadyNoted -> AddPaymentAttempt.AlreadyNoted
+        else -> AddPaymentAttempt.Failed
+    }
+
+private fun AddPaymentUiState.bringingBack(payment: TakenBackPayment?): AddPaymentUiState = if (payment == null) {
+    this
+} else {
+    copy(
+        typed = Money(payment.cents).toTypedAmount(),
+        method = payment.method,
+        date = payment.paidAt.date,
+        note = payment.note,
+        takenBackTime = payment.paidAt.time,
+    )
+}
+
+private fun AddPaymentUiState.changingAmount(next: TypedAmount): AddPaymentUiState = if (next.money == typed.money) {
+    copy(typed = next)
+} else {
+    copy(typed = next, attempt = AddPaymentAttempt.None, paymentId = null)
+}
+
+private fun AddPaymentUiState.toInsert(payment: PersonPayment, paidAt: LocalDateTime): PersonPaymentInsert =
+    PersonPaymentInsert(payment = payment, method = method, paidAt = paidAt, note = note)

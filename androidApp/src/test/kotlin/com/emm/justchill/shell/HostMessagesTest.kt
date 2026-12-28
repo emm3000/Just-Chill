@@ -31,6 +31,7 @@ import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
+private const val LOAN_NOTE: String = "Pasajes"
 private const val UNREADABLE: String = "No pudimos leer tu data"
 private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
 private const val UNREADABLE_FILE: String = "No pudimos leer ese archivo"
@@ -130,7 +131,7 @@ class HostMessagesTest {
         openApp()
         composeRule.openDeudas()
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
-        composeRule.tapOnceDrawn(hasText("Me pagó"))
+        composeRule.tapOnceDrawn(hasText(LOAN_NOTE))
         composeRule.tapOnceDrawn(hasContentDescription("Editar préstamo"))
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
             composeRule.onAllNodesWithText(UNREADABLE).fetchSemanticsNodes().isNotEmpty()
@@ -165,7 +166,7 @@ class HostMessagesTest {
                 personName = "Ana",
                 principal = Money(20_000L),
                 interestBps = 0,
-                note = "",
+                note = LOAN_NOTE,
                 lentAt = LocalDateTime(2026, Month.AUGUST, 3, 9, 0),
             ),
         )

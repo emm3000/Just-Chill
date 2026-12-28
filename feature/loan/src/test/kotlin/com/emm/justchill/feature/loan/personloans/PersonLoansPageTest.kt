@@ -4,7 +4,6 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanWithPayments
 import com.emm.justchill.core.domain.shared.Money
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -259,28 +258,6 @@ class PersonLoansPageTest {
     @Test
     fun `a debt titled by its note says aloud what it was`() {
         assertEquals("le prestaste S/\u00A0120.00", page(birthdayLunch).events.single().spokenAmount)
-    }
-
-    @Test
-    fun `a payment goes to the oldest debt with something left`() {
-        val settledFirst: LoanWithPayments = lent("settled", 100L, november(1), payments = listOf(100L to december(1)))
-
-        assertEquals("concert", personState(birthdayLunch, settledFirst, concertTickets).oldestOpenLoanId)
-    }
-
-    @Test
-    fun `of two debts of the same hour the lower id is the oldest`() {
-        val sameHour: List<LoanWithPayments> = listOf(lent("b", 100L, december(2)), lent("a", 100L, december(2)))
-
-        assertEquals("a", personState(*sameHour.toTypedArray()).oldestOpenLoanId)
-    }
-
-    @Test
-    fun `an earlier hour of the same day is older`() {
-        val morning: LoanWithPayments = lent("morning", 100L, december(2))
-            .changeLoan { copy(lentAt = LocalDateTime(2026, Month.DECEMBER, 2, 8, 0)) }
-
-        assertEquals("morning", personState(lent("a", 100L, december(2)), morning).oldestOpenLoanId)
     }
 
     private fun notedDebt(note: String): LoanWithPayments =

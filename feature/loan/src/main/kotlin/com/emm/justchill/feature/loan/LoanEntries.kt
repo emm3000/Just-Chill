@@ -1,16 +1,23 @@
 package com.emm.justchill.feature.loan
 
+import android.content.ClipData
+import android.os.Build
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.rounded.Error
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
@@ -19,11 +26,14 @@ import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.loan.addloan.AddLoanEntry
 import com.emm.justchill.feature.loan.addloan.openAddLoanRoute
+import com.emm.justchill.feature.loan.addpayment.AddPaymentEntry
+import com.emm.justchill.feature.loan.addpayment.paymentPadFor
 import com.emm.justchill.feature.loan.loans.LoansEffect
 import com.emm.justchill.feature.loan.loans.LoansIntent
 import com.emm.justchill.feature.loan.loans.LoansScreen
 import com.emm.justchill.feature.loan.loans.LoansUiState
 import com.emm.justchill.feature.loan.loans.LoansViewModel
+import com.emm.justchill.feature.loan.personloans.OpenPaymentRequest
 import com.emm.justchill.feature.loan.personloans.PersonLoansEffect
 import com.emm.justchill.feature.loan.personloans.PersonLoansIntent
 import com.emm.justchill.feature.loan.personloans.PersonLoansScreen
@@ -61,7 +71,11 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
             onNavigateToOtherDirection = { other ->
                 nav.pushToTop(PersonLoansRoute(key.personKey, other.personName, other.direction))
             },
+            onNavigateToPaymentPad = { personName ->
+                nav.pushToTop(bindings.tabStacks.paymentPadFor(key.personKey, personName, key.direction))
+            },
             onSharePaymentRequest = sharePaymentRequest,
+            onCopyPaymentRequest = bindings::tellTheCopyWhereThePhoneDoesNot,
             onBack = { nav.pop() },
         )
     }
@@ -80,6 +94,8 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
     }
 
     entry<AddLoanRoute> { key -> AddLoanEntry(route = key, bindings = bindings) }
+
+    entry<AddPaymentRoute> { key -> AddPaymentEntry(route = key, bindings = bindings) }
 
     entry<EditLoanRoute> { key ->
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
@@ -119,12 +135,18 @@ private fun LoansEntry(
     )
 }
 
+private fun NavHostBindings.tellTheCopyWhereThePhoneDoesNot() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) showMessage("Mensaje copiado", EmmSnackbarTone.Success)
+}
+
 @Composable
 private fun PersonLoansEntry(
     person: PersonLoansRoute,
     onNavigateToLoanDetail: (String) -> Unit,
     onNavigateToOtherDirection: (PersonLoansEffect.NavigateToOtherDirection) -> Unit,
+    onNavigateToPaymentPad: (String) -> Unit,
     onSharePaymentRequest: (String) -> Unit,
+    onCopyPaymentRequest: () -> Unit,
     onBack: () -> Unit,
 ) {
     val vm: PersonLoansViewModel = koinViewModel {
@@ -134,13 +156,25 @@ private fun PersonLoansEntry(
     val currentNavigateToLoanDetail: (String) -> Unit by rememberUpdatedState(onNavigateToLoanDetail)
     val currentNavigateToOtherDirection: (PersonLoansEffect.NavigateToOtherDirection) -> Unit
         by rememberUpdatedState(onNavigateToOtherDirection)
+    val currentNavigateToPaymentPad: (String) -> Unit by rememberUpdatedState(onNavigateToPaymentPad)
     val currentSharePaymentRequest: (String) -> Unit by rememberUpdatedState(onSharePaymentRequest)
+    val currentCopyPaymentRequest: () -> Unit by rememberUpdatedState(onCopyPaymentRequest)
+    val clipboard: Clipboard = LocalClipboard.current
 
     EffectsWhenResumed(vm.effect) { effect ->
         when (effect) {
             is PersonLoansEffect.NavigateToLoanDetail -> currentNavigateToLoanDetail(effect.loanId)
+
             is PersonLoansEffect.NavigateToOtherDirection -> currentNavigateToOtherDirection(effect)
+
+            is PersonLoansEffect.NavigateToPaymentPad -> currentNavigateToPaymentPad(effect.personName)
+
             is PersonLoansEffect.SharePaymentRequest -> currentSharePaymentRequest(effect.message)
+
+            is PersonLoansEffect.CopyPaymentRequest -> {
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Mensaje", effect.message)))
+                currentCopyPaymentRequest()
+            }
         }
     }
 
@@ -156,6 +190,7 @@ private fun PersonLoansEntry(
         onBack = onBack,
         modifier = Modifier.fillMaxSize(),
     )
+    OpenPaymentRequest(state = state, onIntent = vm::onIntent)
 }
 
 @Composable

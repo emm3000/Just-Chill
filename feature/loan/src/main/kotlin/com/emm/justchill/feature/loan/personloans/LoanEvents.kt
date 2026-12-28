@@ -8,6 +8,8 @@ import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatExpense
 import com.emm.justchill.core.presentation.format.formatNeutral
+import com.emm.justchill.feature.loan.labels
+import com.emm.justchill.feature.loan.noteOnOneLine
 import com.emm.justchill.feature.loan.shortDay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime

@@ -9,6 +9,7 @@ import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -23,11 +24,13 @@ import com.emm.justchill.feature.category.EditCategoryRoute
 import com.emm.justchill.feature.category.MovementToSave
 import com.emm.justchill.feature.category.categoryRoutes
 import com.emm.justchill.feature.loan.AddLoanRoute
+import com.emm.justchill.feature.loan.AddPaymentRoute
 import com.emm.justchill.feature.loan.EditLoanRoute
 import com.emm.justchill.feature.loan.LoanDetailRoute
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.loan.PersonLoansRoute
 import com.emm.justchill.feature.loan.TakenBackLoan
+import com.emm.justchill.feature.loan.TakenBackPayment
 import com.emm.justchill.feature.loan.loanRoutes
 import com.emm.justchill.feature.onboarding.WelcomeRoute
 import com.emm.justchill.feature.onboarding.onboardingRoutes
@@ -191,6 +194,18 @@ class RouteSerializationTest {
         LoansRoute,
         PersonLoansRoute(personKey = "person-1", personName = "Ana", direction = LoanDirection.Borrowed),
         LoanDetailRoute(loanId = "loan-1"),
+        AddPaymentRoute(
+            personKey = "person-1",
+            personName = "Ana",
+            direction = LoanDirection.Borrowed,
+            takenBack = TakenBackPayment(
+                paymentId = "payment-1",
+                cents = 5_000L,
+                method = PaymentMethod.Transfer,
+                paidAt = LocalDateTime(2026, Month.DECEMBER, 28, 12, 30),
+                note = "Yape",
+            ),
+        ),
         AddLoanRoute(
             takenBack = TakenBackLoan(
                 loanId = "loan-1",

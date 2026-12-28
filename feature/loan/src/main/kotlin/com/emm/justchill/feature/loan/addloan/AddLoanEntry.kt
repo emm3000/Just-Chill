@@ -10,6 +10,8 @@ import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.loan.AddLoanRoute
 import com.emm.justchill.feature.loan.TakenBackLoan
+import com.emm.justchill.feature.loan.popFrom
+import kotlinx.coroutines.flow.filterIsInstance
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -28,12 +30,6 @@ internal fun AddLoanEntry(route: AddLoanRoute, bindings: NavHostBindings) {
 
 internal fun TabBackStacks.openAddLoanRoute(): AddLoanRoute? =
     currentStack.filterIsInstance<AddLoanRoute>().lastOrNull()
-
-private fun NavHostBindings.popFrom(page: AddLoanRoute, nav: AppNavigator): Boolean {
-    if (tabStacks.currentRoute != page) return false
-    nav.pop()
-    return tabStacks.currentRoute != page
-}
 
 private fun NavHostBindings.tell(loan: SavedLoan, undoRepository: LoanUndoRepository) {
     val text: String = loan.savedWords()

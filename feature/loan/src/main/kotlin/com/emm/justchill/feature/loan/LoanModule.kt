@@ -1,6 +1,8 @@
 package com.emm.justchill.feature.loan
 
+import androidx.compose.ui.semantics.getOrNull
 import com.emm.justchill.feature.loan.addloan.AddLoanViewModel
+import com.emm.justchill.feature.loan.addpayment.AddPaymentViewModel
 import com.emm.justchill.feature.loan.loans.LoansViewModel
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import org.koin.core.module.Module
@@ -41,6 +43,19 @@ val loanModule: Module = module {
             createLoan = get(),
             uniqueIdProvider = get(),
             personBalanceRepository = get(),
+            todayFlow = get(),
+            clock = get(),
+            zone = get(),
+            savedState = get(),
+        )
+    }
+
+    viewModel { parameters ->
+        AddPaymentViewModel(
+            route = parameters.get(),
+            registerPayment = get(),
+            uniqueIdProvider = get(),
+            personPaymentRepository = get(),
             todayFlow = get(),
             clock = get(),
             zone = get(),

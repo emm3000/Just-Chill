@@ -59,7 +59,10 @@ class ShareSheetTest {
         val shared: Intent? = openedShareSheet().getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
 
         assertEquals("text/plain", shared?.type)
-        assertEquals("Me debes S/\u00A0200.00, ¿me yapeas?", shared?.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals(
+            "Hola, Ana. ¿Me puedes pagar los S/\u00A0200.00 cuando tengas? Son del 3 de agosto. ¡Gracias!",
+            shared?.getStringExtra(Intent.EXTRA_TEXT),
+        )
     }
 
     private fun askAnaForHerLoans() {
@@ -68,6 +71,7 @@ class ShareSheetTest {
         composeRule.openDeudas()
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
         composeRule.tapOnceDrawn(hasText("Pedirle la plata"))
+        composeRule.tapOnceDrawn(hasText("Enviar por…"))
     }
 
     private fun openedShareSheet(): Intent {

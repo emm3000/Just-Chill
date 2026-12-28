@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan
 
+import android.content.ClipboardManager
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -27,18 +28,24 @@ import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
+import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUndoRepository
+import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.PersonLoansRepository
+import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.loan.RegisterLoanPaymentUseCase
+import com.emm.justchill.core.domain.loan.RegisterPersonPaymentUseCase
 import com.emm.justchill.core.domain.loan.UpdateLoanPaymentUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.file.FileSaveResult
+import com.emm.justchill.core.testing.FakeLoanPaymentUndoRepository
 import com.emm.justchill.core.testing.FakeLoanUndoRepository
 import com.emm.justchill.core.testing.FakePersonBalanceRepository
 import com.emm.justchill.core.testing.FakePersonLoansRepository
+import com.emm.justchill.core.testing.FakePersonPaymentRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.ui.navigation.AppRoute
@@ -56,6 +63,7 @@ import com.emm.justchill.feature.loan.personloans.birthdayLunch
 import com.emm.justchill.feature.loan.personloans.concertTickets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -68,8 +76,11 @@ import org.koin.core.KoinApplication
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 
 private const val LONGER_THAN_THE_RETRIES_MILLIS: Long = 10_000L
@@ -113,6 +124,20 @@ class LoanEntriesTest {
     private var isPageShown: Boolean by mutableStateOf(true)
     private val messagesTrueOnceHeld: MutableList<Boolean> = mutableListOf()
     private val undoables: MutableList<Pair<String, AppRoute?>> = mutableListOf()
+    private val clipboard: ClipboardManager
+        get() = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
+    private val undos: MutableList<suspend () -> Unit> = mutableListOf()
+    private val personPayments: FakePersonPaymentRepository =
+        FakePersonPaymentRepository(listOf(concertTickets, birthdayLunch, airportTaxi).map { it.balance })
+    private val paymentUndo: FakeLoanPaymentUndoRepository = FakeLoanPaymentUndoRepository()
+    private val anaPays: AddPaymentRoute = AddPaymentRoute("ana torres", "Ana Torres", LoanDirection.Lent)
+    private val takenBackFromAna = TakenBackPayment(
+        paymentId = FixedPaymentId.id,
+        cents = 20_000L,
+        method = PaymentMethod.Cash,
+        paidAt = LocalDateTime(2026, Month.AUGUST, 10, 12, 0),
+        note = "",
+    )
     private val takenBackFromLuis = TakenBackLoan(
         loanId = "loan-luis",
         direction = LoanDirection.Lent,
@@ -136,6 +161,9 @@ class LoanEntriesTest {
                 single<TimeZone> { lima }
                 single<UniqueIdProvider> { FixedPaymentId }
                 single<LoanUndoRepository> { FakeLoanUndoRepository() }
+                single<PersonPaymentRepository> { personPayments }
+                single<LoanPaymentUndoRepository> { paymentUndo }
+                factory { RegisterPersonPaymentUseCase(get(), get(), get(), get()) }
                 factory { CreateLoanUseCase(get(), get(), get()) }
                 factory { DeleteLoanUseCase(get()) }
                 factory { RegisterLoanPaymentUseCase(get(), get(), get(), get(), get()) }
@@ -216,13 +244,84 @@ class LoanEntriesTest {
     }
 
     @Test
-    fun `noting a payment opens the page of the oldest debt`() {
+    fun `noting a payment opens its pad`() {
         render(whatAnaOwes)
 
         composeRule.onNodeWithText("Me pagó").performClick()
         composeRule.waitForIdle()
 
-        assertEquals<NavKey>(LoanDetailRoute("concert"), backStack.last())
+        assertEquals<NavKey>(anaPays, backStack.last())
+    }
+
+    @Test
+    fun `a double tap on the payment opens one pad`() {
+        render(whatAnaOwes)
+
+        repeat(2) { composeRule.onNodeWithText("Me pagó").performClick() }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<NavKey>(HomeRoute, whatAnaOwes, anaPays), backStack.toList())
+    }
+
+    @Test
+    fun `noting a payment goes back to the pad that was left under the person`() {
+        val kept: AddPaymentRoute = anaPays.copy(takenBack = takenBackFromAna)
+        render(whatAnaOwes, under = listOf(kept))
+
+        composeRule.onNodeWithText("Me pagó").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<NavKey>(HomeRoute, kept), backStack.toList())
+    }
+
+    @Test
+    fun `the pad left for the other direction is not taken for this one`() {
+        render(whatAnaOwes, under = listOf(anaPays.copy(direction = LoanDirection.Borrowed)))
+
+        composeRule.onNodeWithText("Me pagó").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals<NavKey>(anaPays, backStack.last())
+    }
+
+    @Test
+    fun `a payment saved goes back to the person with Deshacer`() {
+        render(anaPays, under = listOf(whatAnaOwes))
+
+        savePaymentOfTwoHundred()
+
+        val expected = AddPaymentRoute(
+            personKey = "ana torres",
+            personName = "Ana Torres",
+            direction = LoanDirection.Lent,
+            takenBack = takenBackFromAna,
+        )
+        assertEquals(listOf<NavKey>(HomeRoute, whatAnaOwes), backStack.toList())
+        assertEquals(
+            listOf<Pair<String, AppRoute?>>("Guardaste S/\u00A0200.00 que te pagó Ana Torres" to expected),
+            undoables.toList(),
+        )
+    }
+
+    @Test
+    fun `Deshacer takes back every payment of that save`() {
+        render(anaPays, under = listOf(whatAnaOwes))
+        savePaymentOfTwoHundred()
+
+        runBlocking { undos.single()() }
+
+        assertEquals(personPayments.savedTogether.toList(), paymentUndo.undoneSaves.toList())
+        assertEquals(listOf(12_500L, 7_500L), paymentUndo.undoneSaves.single().map { it.amount.cents })
+    }
+
+    @Test
+    fun `what the reader paid is told to the reader`() {
+        render(anaPays.copy(direction = LoanDirection.Borrowed), under = listOf(whatIsOwedToAna))
+
+        composeRule.onNodeWithText("Todo, S/\u00A040.00").performClick()
+        savePayment()
+
+        assertEquals(listOf("Guardaste S/\u00A040.00 que le pagaste a Ana Torres"), undoables.map { it.first })
     }
 
     @Test
@@ -353,32 +452,72 @@ class LoanEntriesTest {
 
     @Test
     fun `the message for a person goes to the phone's share sheet`() {
-        render(whatAnaOwes)
+        renderAskingAna()
 
-        composeRule.onNodeWithText("Pedirle la plata").performClick()
+        composeRule.onNodeWithText("Enviar por…").performClick()
         composeRule.waitForIdle()
 
-        assertEquals(listOf("Compartir mensaje" to "Me debes S/\u00A0245.00, ¿me yapeas?"), platform.shares)
+        val message: String = platform.shares.single().second
+        assertTrue(message.startsWith("Hola, Ana Torres. ¿Me puedes pagar los S/\u00A0245.00 cuando tengas?"), message)
+    }
+
+    @Test
+    fun `asking for the money sends nothing by itself`() {
+        renderAskingAna()
+
+        composeRule.onNodeWithText("Enviar por…").assertIsDisplayed()
+        assertEquals(emptyList(), platform.shares)
+    }
+
+    @Test
+    fun `copying the message leaves the telling to a phone that shows what it copied`() {
+        copyTheMessageForAna()
+
+        assertTrue(copiedText().startsWith("Hola, Ana Torres."), copiedText())
+        assertEquals(emptyList(), messagesTrueOnceHeld)
+    }
+
+    @Test
+    @Config(sdk = [28])
+    fun `a phone that shows nothing is told that the message was copied`() {
+        copyTheMessageForAna()
+
+        assertTrue(copiedText().startsWith("Hola, Ana Torres."), copiedText())
+        assertEquals(1, messagesTrueOnceHeld.size)
     }
 
     @Test
     fun `a double tap on a loan opens one share sheet`() {
-        opensOneShareSheetOnADoubleTap(LoanDetailRoute("loan-1"), hasContentDescription(REQUEST_ACTION))
+        render(LoanDetailRoute("loan-1"))
+
+        repeat(2) { composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick() }
+        composeRule.waitForIdle()
+
+        assertEquals(1, platform.shares.size)
     }
 
     @Test
     fun `a double tap on a person opens one share sheet`() {
-        opensOneShareSheetOnADoubleTap(whatAnaOwes, hasText("Pedirle la plata"))
+        renderAskingAna()
+
+        repeat(2) { composeRule.onNodeWithText("Enviar por…").performClick() }
+        composeRule.waitForIdle()
+
+        assertEquals(1, platform.shares.size)
     }
 
     @Test
     fun `a loan shares again once its share sheet is left`() {
-        sharesAgainAfterTheShareSheet(LoanDetailRoute("loan-1"), hasContentDescription(REQUEST_ACTION))
+        render(LoanDetailRoute("loan-1"))
+
+        sharesAgainAfterTheShareSheet(hasContentDescription(REQUEST_ACTION))
     }
 
     @Test
     fun `a person's message is shared again once its share sheet is left`() {
-        sharesAgainAfterTheShareSheet(whatAnaOwes, hasText("Pedirle la plata"))
+        renderAskingAna()
+
+        sharesAgainAfterTheShareSheet(hasText("Enviar por…"))
     }
 
     private fun saveFiftyFor(personName: String) {
@@ -394,17 +533,33 @@ class LoanEntriesTest {
         }
     }
 
-    private fun opensOneShareSheetOnADoubleTap(route: NavKey, share: SemanticsMatcher) {
-        render(route)
-
-        repeat(2) { composeRule.onNode(share).performClick() }
-        composeRule.waitForIdle()
-
-        assertEquals(1, platform.shares.size)
+    private fun savePaymentOfTwoHundred() {
+        listOf("2", "0", "0").forEach { key -> composeRule.onNodeWithContentDescription(key).performClick() }
+        savePayment()
     }
 
-    private fun sharesAgainAfterTheShareSheet(route: NavKey, share: SemanticsMatcher) {
-        render(route)
+    private fun savePayment() {
+        composeRule.onNodeWithText("Guardar el pago").performClick()
+        composeRule.waitUntil { undoables.isNotEmpty() }
+        composeRule.waitForIdle()
+    }
+
+    private fun copyTheMessageForAna() {
+        renderAskingAna()
+        composeRule.onNodeWithText("Copiar").performClick()
+        composeRule.waitUntil { clipboard.hasPrimaryClip() }
+        composeRule.waitForIdle()
+    }
+
+    private fun copiedText(): String = clipboard.primaryClip?.getItemAt(0)?.text.toString()
+
+    private fun renderAskingAna() {
+        render(whatAnaOwes)
+        composeRule.onNodeWithText("Pedirle la plata").performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun sharesAgainAfterTheShareSheet(share: SemanticsMatcher) {
         composeRule.onNode(share).performClick()
         composeRule.waitForIdle()
 
@@ -463,7 +618,10 @@ class LoanEntriesTest {
                 padType = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, isStillTrue -> messagesTrueOnceHeld += isStillTrue() },
-            onUndoable = { text, pageAfterUndo, _ -> undoables += text to pageAfterUndo },
+            onUndoable = { text, pageAfterUndo, undo ->
+                undoables += text to pageAfterUndo
+                undos += undo
+            },
         )
         val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider { loanEntries(bindings) }
         val entry: NavEntry<NavKey> = resolveEntry(route)

@@ -7,6 +7,11 @@ sealed interface PersonLoansIntent : UiIntent {
     data object ScreenResumed : PersonLoansIntent
     data object RetryClicked : PersonLoansIntent
     data object PaymentRequestClicked : PersonLoansIntent
+    data object PaymentRequestDismissed : PersonLoansIntent
+    data object PaymentRequestChangeClicked : PersonLoansIntent
+    data class PaymentRequestTextChanged(val text: String) : PersonLoansIntent
+    data object PaymentRequestSendClicked : PersonLoansIntent
+    data object PaymentRequestCopyClicked : PersonLoansIntent
     data object PaymentClicked : PersonLoansIntent
     data object OtherDirectionClicked : PersonLoansIntent
     data class LoanClicked(val loanId: String) : PersonLoansIntent
