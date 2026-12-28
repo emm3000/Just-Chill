@@ -4,10 +4,10 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
+import com.emm.justchill.core.domain.category.MovementCounts
+import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.onEach
 
 class CategoriesViewModel(
     categoryRepository: CategoryRepository,
-    transactionRepository: TransactionRepository,
+    movementCountsRepository: MovementCountsRepository,
     private val updateCategory: UpdateCategoryUseCase,
     private val deleteCategory: DeleteCategoryUseCase,
 ) : MviViewModel<CategoriesUiState, CategoriesIntent, CategoriesEffect>(CategoriesUiState()) {
@@ -26,24 +26,15 @@ class CategoriesViewModel(
     init {
         combine(
             categoryRepository.all(),
-            transactionRepository.fetchAllWithCategory(),
-        ) { categories, transactions ->
-            val countByCategory = transactions
-                .mapNotNull { it.category?.categoryId }
-                .groupingBy { it }
-                .eachCount()
-            val uncategorizedSpend = transactions.count {
-                it.category == null && it.type == TransactionType.Spend
-            }
-            Triple(categories, countByCategory, uncategorizedSpend)
-        }
-            .onEach { (categories, countByCategory, uncategorizedSpend) ->
+            movementCountsRepository.movementCounts(),
+        ) { categories: List<Category>, counts: MovementCounts -> categories to counts }
+            .onEach { (categories: List<Category>, counts: MovementCounts) ->
                 updateState {
                     copy(
                         isLoaded = true,
                         categories = categories,
-                        txCountByCategory = countByCategory,
-                        uncategorizedSpendCount = uncategorizedSpend,
+                        txCountByCategory = counts.byCategory,
+                        uncategorizedSpendCount = counts.uncategorizedSpends,
                     )
                 }
             }

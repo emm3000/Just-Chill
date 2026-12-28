@@ -4,10 +4,10 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
+import com.emm.justchill.core.domain.category.MovementCounts
+import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
@@ -45,19 +45,19 @@ class CategoriesViewModelTest {
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(testDispatcher)
 
     private val categoryRepository: CategoryRepository = mockk<CategoryRepository>()
-    private val transactionRepository: TransactionRepository = mockk<TransactionRepository>()
+    private val movementCountsRepository: MovementCountsRepository = mockk<MovementCountsRepository>()
 
     private val groceries: Category = category(id = "cat-1", name = "Mercado")
 
     private fun categoriesViewModel(
         categories: Flow<List<Category>> = flowOf(listOf(groceries)),
-        movements: Flow<List<TransactionWithCategory>> = flowOf(emptyList()),
+        counts: Flow<MovementCounts> = flowOf(MovementCounts(emptyMap(), uncategorizedSpends = 0)),
     ): CategoriesViewModel {
         every { categoryRepository.all() } returns categories
-        every { transactionRepository.fetchAllWithCategory() } returns movements
+        every { movementCountsRepository.movementCounts() } returns counts
         return CategoriesViewModel(
             categoryRepository,
-            transactionRepository,
+            movementCountsRepository,
             UpdateCategoryUseCase(categoryRepository),
             DeleteCategoryUseCase(categoryRepository),
         )
@@ -67,7 +67,7 @@ class CategoriesViewModelTest {
     fun `nothing is loaded until both reads end`() = runTest {
         val viewModels: List<CategoriesViewModel> = listOf(
             categoriesViewModel(categories = unfinishedRead()),
-            categoriesViewModel(movements = unfinishedRead()),
+            categoriesViewModel(counts = unfinishedRead()),
         )
 
         advanceUntilIdle()
@@ -82,7 +82,7 @@ class CategoriesViewModelTest {
     fun `either read failing is announced once`() = runTest {
         val viewModels: List<CategoriesViewModel> = listOf(
             categoriesViewModel(categories = failedRead()),
-            categoriesViewModel(movements = failedRead()),
+            categoriesViewModel(counts = failedRead()),
         )
 
         viewModels.forEach { viewModel: CategoriesViewModel ->
@@ -97,7 +97,7 @@ class CategoriesViewModelTest {
     fun `either read failing leaves the page unreadable`() = runTest {
         val viewModels: List<CategoriesViewModel> = listOf(
             categoriesViewModel(categories = failedRead()),
-            categoriesViewModel(movements = failedRead()),
+            categoriesViewModel(counts = failedRead()),
         )
 
         advanceUntilIdle()
@@ -105,6 +105,34 @@ class CategoriesViewModelTest {
         viewModels.forEach { viewModel: CategoriesViewModel ->
             assertTrue(viewModel.state.value.isUnreadable)
         }
+    }
+
+    @Test
+    fun `a category shows how many movements it has`() = runTest {
+        val viewModel: CategoriesViewModel =
+            categoriesViewModel(counts = flowOf(MovementCounts(mapOf(groceries.categoryId to 3), 0)))
+
+        advanceUntilIdle()
+
+        assertEquals(listOf("3 mov."), viewModel.state.value.spendRows.map(CategoryRowUi::movementCountLabel))
+    }
+
+    @Test
+    fun `a category the counts leave out shows none`() = runTest {
+        val viewModel: CategoriesViewModel = categoriesViewModel(counts = flowOf(MovementCounts(emptyMap(), 2)))
+
+        advanceUntilIdle()
+
+        assertEquals(listOf("0 mov."), viewModel.state.value.spendRows.map(CategoryRowUi::movementCountLabel))
+    }
+
+    @Test
+    fun `the row of no category shows its spends`() = runTest {
+        val viewModel: CategoriesViewModel = categoriesViewModel(counts = flowOf(MovementCounts(emptyMap(), 2)))
+
+        advanceUntilIdle()
+
+        assertEquals("2 mov.", viewModel.state.value.uncategorizedCountLabel)
     }
 
     @Test
