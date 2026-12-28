@@ -1,11 +1,15 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.replace
 
 import com.emm.justchill.core.presentation.format.SpanishDateFormat
+import com.emm.justchill.feature.profile.phrase.DEBTS
+import com.emm.justchill.feature.profile.phrase.MOVEMENTS
+import com.emm.justchill.feature.profile.phrase.countClauses
+import com.emm.justchill.feature.profile.phrase.joinedClauses
 import kotlinx.datetime.LocalDate
 
-internal fun importDoneText(done: ProfileMessage.ImportDone): String {
-    val landed: List<String> = countClauses(done.movements to MOVEMENTS, done.debts to DEBTS)
-    val opening: String = "Volvió tu copia del ${dayText(done.copyDay, done.today)}"
+internal fun LandedCopy.toText(): String {
+    val landed: List<String> = countClauses(movements to MOVEMENTS, debts to DEBTS)
+    val opening: String = "Volvió tu copia del ${dayText(copyDay, today)}"
     return if (landed.isEmpty()) opening else "$opening, con ${joinedClauses(landed)}"
 }
 

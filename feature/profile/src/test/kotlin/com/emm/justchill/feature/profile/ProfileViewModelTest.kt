@@ -20,6 +20,7 @@ import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
+import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import com.emm.justchill.feature.profile.identity.SessionUiState
 import io.mockk.CapturingSlot
 import io.mockk.coEvery
@@ -103,6 +104,7 @@ class ProfileViewModelTest {
             restoreSnapshot = mockk(),
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(controller = backupController),
+            hasCopiesFromElsewhere = copiesFromElsewhereOver(controller = backupController),
             categoryRepository = categoryRepository,
             accountRepository = ReadOnlyAccountRepository(),
             localExportHistory = localExportHistory,

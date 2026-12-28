@@ -30,6 +30,7 @@ import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.CopyMoment
 import com.emm.justchill.feature.profile.cloud.EarlierCopy
 import com.emm.justchill.feature.profile.identity.SessionUiState
+import com.emm.justchill.feature.profile.replace.ReplaceSheet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
@@ -48,7 +49,8 @@ fun ProfileScreen(
     onCopyExportClick: () -> Unit = {},
     onCsvExportClick: () -> Unit = {},
     onCsvFailureShow: () -> Unit = {},
-    onImportClick: () -> Unit = {},
+    onBringCopyClick: () -> Unit = {},
+    onChooseAnotherFile: () -> Unit = {},
     onSaveFirstClick: () -> Unit = {},
     onReplaceConfirm: () -> Unit = {},
     onUpdateAppClick: () -> Unit = {},
@@ -91,7 +93,7 @@ fun ProfileScreen(
 
         is ProfileDialog.FileRefused -> FileRefusedSheet(
             reason = dialog.reason,
-            onChooseAnother = onImportClick,
+            onChooseAnother = onChooseAnotherFile,
             onUpdateApp = onUpdateAppClick,
             onDismiss = onDialogDismiss,
         )
@@ -116,6 +118,7 @@ fun ProfileScreen(
             CloudCopyNotice(
                 status = state.cloudCopy,
                 onAction = onCloudCopyAction,
+                isLookingForCopies = state.isLookingForCopies,
                 modifier = Modifier.padding(start = spacing.s5, top = spacing.s3, end = spacing.s5),
             )
         }
@@ -130,7 +133,7 @@ fun ProfileScreen(
             onCloudCopyClick = onCloudCopyClick,
             onSignInClick = onSignInClick,
             onExportClick = onExportClick,
-            onImportClick = onImportClick,
+            onBringCopyClick = onBringCopyClick,
         )
         AppSection(theme = state.theme, onThemeClick = onThemeClick, onPrivacyClick = onPrivacyClick)
         if (state.hasIdentitySection) IdentitySection(state = state, onIdentityClick = onIdentityClick)

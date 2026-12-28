@@ -167,7 +167,7 @@ class ProfileScreenTest {
                     onCloudCopyAction = { action: CloudCopyAction -> pressed += action.name },
                     onSignInClick = { pressed += "sign-in" },
                     onExportClick = { pressed += "export" },
-                    onImportClick = { pressed += "import" },
+                    onBringCopyClick = { pressed += "import" },
                     onThemeClick = { pressed += "theme" },
                     onPrivacyClick = { pressed += "privacy" },
                     onIdentityClick = { pressed += "identity" },

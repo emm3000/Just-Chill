@@ -23,6 +23,12 @@ import com.emm.justchill.core.testing.FakeSnapshotStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
+import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
+import com.emm.justchill.feature.profile.replace.LandedCopy
+import com.emm.justchill.feature.profile.replace.ReplaceFailure
+import com.emm.justchill.feature.profile.replace.ReplaceQuestion
+import com.emm.justchill.feature.profile.replace.ReplaceStep
+import com.emm.justchill.feature.profile.replace.ledgerOf
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -787,6 +793,7 @@ class ProfileViewModelReplaceTest {
             restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store),
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(),
+            hasCopiesFromElsewhere = copiesFromElsewhereOver(),
             localExportHistory = exportHistory,
             todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.DECEMBER, 28))),
             categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
@@ -803,10 +810,12 @@ class ProfileViewModelReplaceTest {
     private companion object {
         val phoneFile: ProfileEffect = ProfileEffect.ExportReady("justchill-backup-2026-12-28.json", "{}")
         val landed: ProfileMessage = ProfileMessage.ImportDone(
-            copyDay = LocalDate(2026, Month.DECEMBER, 15),
-            today = LocalDate(2026, Month.DECEMBER, 28),
-            movements = 3,
-            debts = 0,
+            LandedCopy(
+                copyDay = LocalDate(2026, Month.DECEMBER, 15),
+                today = LocalDate(2026, Month.DECEMBER, 28),
+                movements = 3,
+                debts = 0,
+            ),
         )
         val unreadableDisk: DomainException = DomainException.DatabaseReadError(IllegalStateException("disk"))
     }

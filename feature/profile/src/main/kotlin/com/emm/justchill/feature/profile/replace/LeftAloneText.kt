@@ -1,6 +1,8 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.replace
 
 import com.emm.justchill.core.domain.shared.backup.preview.LeftAlone
+import com.emm.justchill.feature.profile.phrase.countClause
+import com.emm.justchill.feature.profile.phrase.joinedClauses
 
 internal class LeftAloneText(val title: String, val detail: String)
 

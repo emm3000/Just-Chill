@@ -1,5 +1,7 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.feature.profile.replace.ReplaceQuestion
+
 sealed interface ProfileDialog {
 
     data object None : ProfileDialog

@@ -8,13 +8,3 @@ internal fun FileSaveResult.toProfileMessage(): ProfileMessage? = when (this) {
     FileSaveResult.Failed -> ProfileMessage.ExportFailed
     FileSaveResult.Incomplete -> ProfileMessage.ExportIncomplete
 }
-
-internal fun FileSaveResult.toReplaceFailure(): ReplaceFailure? = when (this) {
-    FileSaveResult.Saved,
-    FileSaveResult.Cancelled,
-    -> null
-
-    FileSaveResult.Failed -> ReplaceFailure.SaveFailed
-
-    FileSaveResult.Incomplete -> ReplaceFailure.SaveIncomplete
-}

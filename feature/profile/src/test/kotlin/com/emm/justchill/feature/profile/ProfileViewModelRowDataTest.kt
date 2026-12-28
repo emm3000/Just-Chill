@@ -20,6 +20,7 @@ import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.RecoveringRead
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
+import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -97,6 +98,7 @@ class ProfileViewModelRowDataTest {
         restoreSnapshot = mockk(),
         backupController = backupController,
         cloudCopyReader = cloudCopyReaderOver(),
+        hasCopiesFromElsewhere = copiesFromElsewhereOver(),
         localExportHistory = localExportHistory,
         todayFlow = FakeTodayFlow(today),
         categoryRepository = categoryRepository,

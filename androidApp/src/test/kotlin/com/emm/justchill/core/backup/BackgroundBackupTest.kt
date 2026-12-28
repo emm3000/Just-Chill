@@ -25,6 +25,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.lifecycle.backgroundEvents
 import com.emm.justchill.core.lifecycle.resumeEvents
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.russhwolf.settings.MapSettings
@@ -600,6 +601,7 @@ class BackgroundBackupTest {
             isLedgerUntouched = touchedLedgerCheck(),
             uploader = DefaultBackupUploader(client),
             pruner = NothingToPrune,
+            cloudSnapshots = FakeCloudSnapshots(),
             metadata = metadata,
             remoteWriteMutex = RemoteWriteMutex(),
             getSessionStatus = GetSessionStatusUseCase(RepositoryShowing(status, DefaultAuthRepository(client))),

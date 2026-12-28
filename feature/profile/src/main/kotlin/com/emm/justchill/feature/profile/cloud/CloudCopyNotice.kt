@@ -24,6 +24,7 @@ internal fun CloudCopyNotice(
     status: CloudCopyStatus,
     onAction: (CloudCopyAction) -> Unit,
     modifier: Modifier = Modifier,
+    isLookingForCopies: Boolean = false,
 ) {
     val tone: NoticeBlockTone = when (status.severity()) {
         CloudCopySeverity.Normal -> return
@@ -38,7 +39,7 @@ internal fun CloudCopyNotice(
         tone = tone,
         modifier = modifier,
         action = status.action()?.let { action: CloudCopyAction ->
-            NoticeBlockAction(label = action.label, isBusy = false, onClick = { onAction(action) })
+            NoticeBlockAction(label = action.label, isBusy = isLookingForCopies, onClick = { onAction(action) })
         },
     )
 }

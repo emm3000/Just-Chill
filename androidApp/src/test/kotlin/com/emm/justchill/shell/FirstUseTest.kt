@@ -15,11 +15,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
 import com.emm.justchill.core.preferences.AppPreferences
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -46,6 +48,7 @@ class FirstUseTest {
     @get:Rule(order = 0)
     val host = AppHostRule(
         overrides = module {
+            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = false) }
             single { LedgerSeeds(listOf(LedgerSeed(accounts = emptySet(), categories = emptySet()))) }
         },
     )

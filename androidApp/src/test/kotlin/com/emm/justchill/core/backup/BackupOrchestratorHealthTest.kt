@@ -17,6 +17,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.touchedLedgerCheck
 import io.mockk.coEvery
@@ -103,6 +104,7 @@ class BackupOrchestratorHealthTest {
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
         pruner = pruner,
+        cloudSnapshots = FakeCloudSnapshots(),
         metadata = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
         getSessionStatus = getSessionStatus,

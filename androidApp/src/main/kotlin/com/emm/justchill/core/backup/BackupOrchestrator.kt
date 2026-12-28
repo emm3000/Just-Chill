@@ -16,6 +16,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
+import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
 import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.backup.toBackupFailureReason
@@ -51,6 +52,7 @@ class BackupOrchestrator(
     private val isLedgerUntouched: CheckUntouchedLedgerUseCase,
     private val uploader: BackupUploader,
     private val pruner: BackupPruner,
+    cloudSnapshots: CloudSnapshots,
     private val metadata: BackupMetadataStore,
     private val remoteWriteMutex: RemoteWriteMutex,
     private val getSessionStatus: GetSessionStatusUseCase,
@@ -74,6 +76,8 @@ class BackupOrchestrator(
 
     private val _health: MutableStateFlow<BackupHealth> = MutableStateFlow(BackupHealth.None)
     override val health: StateFlow<BackupHealth> = _health.asStateFlow()
+
+    private val undecidedCopies = UndecidedCopies(metadata, cloudSnapshots)
 
     private val requestChannel: Channel<Int> = Channel(Channel.CONFLATED)
 
@@ -180,8 +184,11 @@ class BackupOrchestrator(
         refusalOf(userId, manual)?.let { refusal: SnapshotOutcome -> return refusal }
 
         val outcome: SnapshotOutcome = remoteWriteMutex.withLock {
-            refusalOf(userId, manual)
-                ?: if (isLedgerUntouched()) SnapshotOutcome.LedgerUntouched else uploadLedger(userId)
+            refusalOf(userId, manual) ?: when {
+                isLedgerUntouched() -> SnapshotOutcome.LedgerUntouched
+                !manual && undecidedCopies.isAnyFor(userId) -> SnapshotOutcome.CopiesUndecided
+                else -> uploadLedger(userId)
+            }
         }
         if (outcome == SnapshotOutcome.Recorded) pruner.pruneOrWarn(logger)
         return outcome
@@ -244,7 +251,14 @@ class BackupOrchestrator(
     }
 }
 
-private enum class SnapshotOutcome { Recorded, NotDue, OwnerChanged, DestinationUndisclosed, LedgerUntouched }
+private enum class SnapshotOutcome {
+    Recorded,
+    NotDue,
+    OwnerChanged,
+    DestinationUndisclosed,
+    LedgerUntouched,
+    CopiesUndecided,
+}
 
 private const val OWNER_CHANGED: String = "Snapshot backup finished for an account that is no longer signed in"
 
@@ -256,6 +270,7 @@ private fun SnapshotOutcome.toEventOrNull(): BackupEvent? = when (this) {
     SnapshotOutcome.NotDue,
     SnapshotOutcome.DestinationUndisclosed,
     SnapshotOutcome.LedgerUntouched,
+    SnapshotOutcome.CopiesUndecided,
     -> null
 }
 

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.phrase
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

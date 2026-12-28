@@ -26,6 +26,11 @@ internal fun privacyNotes(isCloudBackupAvailable: Boolean): List<PrivacyNote> = 
     ),
     PrivacyNote(
         title = "Si cambias de teléfono",
-        text = "Guarda antes una copia en un archivo. Sin ella no podemos recuperar lo que anotaste.",
+        text = if (isCloudBackupAvailable) {
+            "Entra con tu cuenta en el nuevo y trae tu última copia, o guarda antes una en un archivo. " +
+                "Sin ninguna no podemos recuperar lo que anotaste."
+        } else {
+            "Guarda antes una copia en un archivo. Sin ella no podemos recuperar lo que anotaste."
+        },
     ),
 )

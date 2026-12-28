@@ -28,6 +28,7 @@ private fun ProfileEffect.whileHidden(): ProfileEffect? = when (this) {
     is ProfileEffect.ShowError -> this
     is ProfileEffect.ShowReadError -> null
     ProfileEffect.PickCopy -> null
+    ProfileEffect.OfferCopies -> null
     is ProfileEffect.ExportReady -> ProfileEffect.Notify(ProfileMessage.ExportFailed)
     is ProfileEffect.CsvReady -> ProfileEffect.Notify(ProfileMessage.CsvExportFailed)
     is ProfileEffect.Notify -> takeIf { message.isWorthReadingLater() }

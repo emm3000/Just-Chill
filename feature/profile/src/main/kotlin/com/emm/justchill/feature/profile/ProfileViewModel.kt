@@ -12,8 +12,11 @@ import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
+import com.emm.justchill.core.domain.shared.backup.SnapshotFile
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
+import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
+import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.domain.shared.backup.toBackupFailureReason
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
@@ -23,10 +26,18 @@ import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.core.presentation.theme.ThemeChoice
+import com.emm.justchill.feature.profile.cloud.BeforeTheFirstUpload
 import com.emm.justchill.feature.profile.cloud.CloudCopyReader
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
-import com.emm.justchill.feature.profile.cloud.ConsentAfterSignIn
 import com.emm.justchill.feature.profile.identity.toSessionUiState
+import com.emm.justchill.feature.profile.replace.CopyReplacement
+import com.emm.justchill.feature.profile.replace.LandedCopy
+import com.emm.justchill.feature.profile.replace.PhoneFile
+import com.emm.justchill.feature.profile.replace.PhoneFileWriter
+import com.emm.justchill.feature.profile.replace.ReplaceFailure
+import com.emm.justchill.feature.profile.replace.ReplaceQuestion
+import com.emm.justchill.feature.profile.replace.ReplaceStep
+import com.emm.justchill.feature.profile.replace.toReplaceFailure
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -34,12 +45,13 @@ import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 
 class ProfileViewModel(
-    private val backupRepository: BackupRepository,
-    fileReader: SnapshotFileReader,
+    backupRepository: BackupRepository,
+    private val fileReader: SnapshotFileReader,
     previewRestore: PreviewRestoreUseCase,
-    restoreSnapshot: RestoreSnapshotUseCase,
+    private val restoreSnapshot: RestoreSnapshotUseCase,
     private val backupController: BackupController,
     private val cloudCopyReader: CloudCopyReader,
+    hasCopiesFromElsewhere: CheckCopiesFromElsewhereUseCase,
     private val localExportHistory: ExportHistory,
     private val todayFlow: TodayFlow,
     categoryRepository: CategoryRepository,
@@ -47,8 +59,8 @@ class ProfileViewModel(
     getSessionStatus: GetSessionStatusUseCase,
     backupAvailability: BackupAvailability,
     private val exportTransactionsCsv: ExportTransactionsCsvUseCase,
-    private val appVersion: String,
-    private val clock: Clock,
+    appVersion: String,
+    clock: Clock,
     private val themeSetting: ThemeSetting,
 ) : MviViewModel<ProfileUiState, ProfileIntent, ProfileEffect>(
     ProfileUiState(
@@ -59,13 +71,16 @@ class ProfileViewModel(
 ) {
     private val outbox = ProfileEffectOutbox(send = ::sendEffect)
 
+    private val phoneFileWriter = PhoneFileWriter(backupRepository, todayFlow, clock, appVersion)
+
     private val copyReplacement = CopyReplacement(
-        fileReader = fileReader,
         previewRestore = previewRestore,
-        restoreSnapshot = restoreSnapshot,
         today = todayFlow::today,
-        show = { dialog: ProfileDialog -> updateState { withDialog(dialog) } },
-        tell = { message: ProfileMessage -> outbox.post(ProfileEffect.Notify(message)) },
+        show = { question: ReplaceQuestion -> updateState { withDialog(ProfileDialog.Replace(question)) } },
+        land = { landed: LandedCopy ->
+            updateState { withDialog(ProfileDialog.None) }
+            outbox.post(ProfileEffect.Notify(ProfileMessage.ImportDone(landed)))
+        },
     )
 
     private val onDomainError: (DomainException) -> ProfileEffect = ProfileEffect::ShowError
@@ -108,10 +123,21 @@ class ProfileViewModel(
             )
     }
 
-    private val consentAfterSignIn = ConsentAfterSignIn(
+    private val beforeTheFirstUpload = BeforeTheFirstUpload(
         status = state.map { it.cloudCopy },
-        launch = { wait: suspend () -> Unit -> launchSafe(onError = onDomainError) { wait() } },
-        askIfMissing = { updateState { askingConsentOverThePage() } },
+        hasCopiesFromElsewhere = hasCopiesFromElsewhere,
+        launch = { onFailure: () -> Unit, block: suspend () -> Unit ->
+            launchSafe(
+                onError = {
+                    onFailure()
+                    null
+                },
+                block = block,
+            )
+        },
+        setLooking = { isLooking: Boolean -> updateState { copy(isLookingForCopies = isLooking) } },
+        offerCopies = { outbox.post(ProfileEffect.OfferCopies) },
+        askConsentIfMissing = { updateState { askingConsentOverThePage() } },
     )
 
     init {
@@ -146,7 +172,7 @@ class ProfileViewModel(
                     cloudCopyRead.restartIfStopped()
                     currentState.questionAt(ReplaceStep.Asking)?.let(::askAgainIfPhoneChanged)
                 } else {
-                    consentAfterSignIn.stopWaiting()
+                    beforeTheFirstUpload.stopWaiting()
                 }
             }
 
@@ -164,18 +190,18 @@ class ProfileViewModel(
 
             is ProfileIntent.ActionOfADialog -> closeDialogAndRun(intent)
 
-            ProfileIntent.BackUpNow -> if (currentState.op == ProfileOp.None) {
-                backupController.requestBackup(manual = true)
-            } else {
-                outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
-            }
+            ProfileIntent.BackUpNow ->
+                outbox.unlessBusy(currentState.op) { backupController.requestBackup(manual = true) }
 
             ProfileIntent.CloudCopyReadAgain -> {
                 cloudCopyReader.readAgain()
                 cloudCopyRead.restartIfStopped()
             }
 
-            ProfileIntent.BackFromSignIn -> consentAfterSignIn.askOnceSignedIn()
+            ProfileIntent.BackFromSignIn -> beforeTheFirstUpload.decideOnceSignedIn()
+
+            ProfileIntent.ConsentReviewed ->
+                outbox.unlessBusy(currentState.op, beforeTheFirstUpload::decideNow)
         }
     }
 
@@ -222,15 +248,12 @@ class ProfileViewModel(
     }
 
     private suspend fun prepareExport() {
-        val json: String = backupRepository.exportToJson(
-            exportedAt = clock.now().toEpochMilliseconds(),
-            appVersion = appVersion,
-        )
+        val file: PhoneFile = phoneFileWriter.write()
         if (!outbox.isShown && currentState.questionAt(ReplaceStep.SavingFirst) != null) {
             updateState { askingAgain(ReplaceFailure.SaveFailed) }
         } else {
             updateState { copy(isChoosingFile = outbox.isShown) }
-            outbox.post(ProfileEffect.ExportReady(fileName = backupFileName(todayFlow.today()), json = json))
+            outbox.post(ProfileEffect.ExportReady(fileName = file.name, json = file.json))
         }
     }
 
@@ -304,7 +327,15 @@ class ProfileViewModel(
                 onError = { ProfileEffect.Notify(ProfileMessage.ImportFailed) },
                 canWaitItsTurn = true,
             ) {
-                copyReplacement.open(intent.text)
+                val file: SnapshotFile = fileReader.read(intent.text)
+                file.refusal()?.let { reason: RefusedFile ->
+                    updateState { withDialog(ProfileDialog.FileRefused(reason)) }
+                }
+                if (file is SnapshotFile.Copy) {
+                    copyReplacement.bring(file.snapshot) { shown: PreviewedLedger ->
+                        restoreSnapshot(file.snapshot, shown)
+                    }
+                }
             }
 
             is ProfileIntent.FileRefused -> updateState { withDialog(ProfileDialog.FileRefused(intent.reason)) }
@@ -350,6 +381,10 @@ class ProfileViewModel(
     }
 }
 
+private fun ProfileEffectOutbox.unlessBusy(op: ProfileOp, run: () -> Unit) {
+    if (op == ProfileOp.None) run() else post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
+}
+
 private fun ProfileUiState.withBackupProgress(backingUp: Boolean): ProfileUiState = when {
     backingUp && op == ProfileOp.None -> copy(op = ProfileOp.BackingUp)
     !backingUp && op == ProfileOp.BackingUp -> copy(op = ProfileOp.None)
@@ -363,5 +398,3 @@ private fun BackupEvent.toProfileMessage(): ProfileMessage = when (this) {
     BackupEvent.Succeeded -> ProfileMessage.BackupDone
     is BackupEvent.Failed -> ProfileMessage.BackupFailed(cause.toBackupFailureReason())
 }
-
-private fun backupFileName(today: LocalDate): String = "justchill-backup-$today.json"

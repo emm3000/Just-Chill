@@ -3,14 +3,24 @@ package com.emm.justchill.feature.profile.cloud
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
+import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshot
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.cloudSnapshotTakenAt
 import com.emm.justchill.feature.profile.identity.FakeAuthRepository
 import com.emm.justchill.feature.profile.identity.SessionUiState
 import com.emm.justchill.feature.profile.identity.ana
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -27,6 +37,7 @@ class CloudCopyViewModelTest {
     private val auth = FakeAuthRepository()
     private val controller = FakeBackupController()
     private val repository = FakeBackupRepository()
+    private val snapshots = FakeCloudSnapshots()
 
     @Test
     fun `the page says where the copy stays`() = runTest(testDispatcher) {
@@ -86,10 +97,69 @@ class CloudCopyViewModelTest {
     }
 
     @Test
+    fun `copies that another phone made are offered before the consent`() = runTest(testDispatcher) {
+        auth.sessionStatus.value = SessionStatus.NotAuthenticated
+        snapshots.copies = listOf(aCopy)
+        val vm: CloudCopyViewModel = buildViewModel()
+        val effects: List<CloudCopyEffect> = recordedEffects(vm)
+
+        vm.onIntent(CloudCopyIntent.BackFromSignIn)
+        auth.sessionStatus.value = ana
+        advanceUntilIdle()
+
+        assertEquals(listOf<CloudCopyEffect>(CloudCopyEffect.OfferCopies), effects)
+        assertFalse(vm.state.value.isAskingConsent)
+        assertEquals(emptyList(), controller.asked)
+    }
+
+    @Test
+    fun `reviewing a pending consent offers the copies too`() = runTest(testDispatcher) {
+        snapshots.copies = listOf(aCopy)
+        val vm: CloudCopyViewModel = buildViewModel()
+        val effects: List<CloudCopyEffect> = recordedEffects(vm)
+
+        vm.onIntent(CloudCopyIntent.ConsentReviewed)
+        advanceUntilIdle()
+
+        assertEquals(listOf<CloudCopyEffect>(CloudCopyEffect.OfferCopies), effects)
+        assertFalse(vm.state.value.isAskingConsent)
+    }
+
+    @Test
+    fun `an account whose copies could not be read is not taken for an empty one`() = runTest(testDispatcher) {
+        snapshots.listFailure = DomainException.NetworkUnavailable(IllegalStateException("offline"))
+        val vm: CloudCopyViewModel = buildViewModel()
+        val effects: List<CloudCopyEffect> = recordedEffects(vm)
+
+        vm.onIntent(CloudCopyIntent.ConsentReviewed)
+        advanceUntilIdle()
+
+        assertEquals(listOf<CloudCopyEffect>(CloudCopyEffect.OfferCopies), effects)
+        assertFalse(vm.state.value.isAskingConsent)
+        assertFalse(vm.state.value.isLookingForCopies)
+    }
+
+    @Test
+    fun `the page is busy while it looks for copies`() = runTest(testDispatcher) {
+        snapshots.listing = CompletableDeferred()
+        val vm: CloudCopyViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        vm.onIntent(CloudCopyIntent.ConsentReviewed)
+        advanceUntilIdle()
+        val isBusyMeanwhile: Boolean = vm.state.value.isLookingForCopies
+        snapshots.listing.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(true, false), listOf(isBusyMeanwhile, vm.state.value.isLookingForCopies))
+    }
+
+    @Test
     fun `giving the consent makes the first copy`() = runTest(testDispatcher) {
         val vm: CloudCopyViewModel = buildViewModel()
         advanceUntilIdle()
         vm.onIntent(CloudCopyIntent.ConsentReviewed)
+        advanceUntilIdle()
         assertTrue(vm.state.value.isAskingConsent)
 
         vm.onIntent(CloudCopyIntent.ConsentGiven)
@@ -105,6 +175,7 @@ class CloudCopyViewModelTest {
         val vm: CloudCopyViewModel = buildViewModel()
         advanceUntilIdle()
         vm.onIntent(CloudCopyIntent.ConsentReviewed)
+        advanceUntilIdle()
 
         vm.onIntent(CloudCopyIntent.ConsentPostponed)
         advanceUntilIdle()
@@ -119,6 +190,7 @@ class CloudCopyViewModelTest {
         val vm: CloudCopyViewModel = buildViewModel()
         advanceUntilIdle()
         vm.onIntent(CloudCopyIntent.ConsentReviewed)
+        advanceUntilIdle()
 
         controller.health.value = BackupHealth.None
         auth.sessionStatus.value = SessionStatus.NotAuthenticated
@@ -142,9 +214,19 @@ class CloudCopyViewModelTest {
         assertEquals(CloudCopyStatus.UpToDate(momentOn(day = 23), hasSomethingToCopy = true), vm.state.value.status)
     }
 
+    private fun TestScope.recordedEffects(vm: CloudCopyViewModel): List<CloudCopyEffect> {
+        val effects: MutableList<CloudCopyEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect(effects::add) }
+        advanceUntilIdle()
+        return effects
+    }
+
     private fun buildViewModel(): CloudCopyViewModel = CloudCopyViewModel(
         getSessionStatus = GetSessionStatusUseCase(auth),
         cloudCopyReader = cloudCopyReaderOver(auth = auth, controller = controller, repository = repository),
         backupController = controller,
+        hasCopiesFromElsewhere = copiesFromElsewhereOver(auth, controller, snapshots),
     )
 }
+
+private val aCopy: CloudSnapshot = cloudSnapshotTakenAt(LocalDateTime(2026, Month.DECEMBER, 26, 21, 40))

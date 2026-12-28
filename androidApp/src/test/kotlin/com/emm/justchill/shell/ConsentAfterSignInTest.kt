@@ -13,7 +13,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
+import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
 import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -33,6 +35,7 @@ class ConsentAfterSignInTest {
         overrides = module {
             factory<AuthRepository> { repository }
             factory<BackupAvailability> { FakeBackupAvailability(isAvailable = true) }
+            factory<CloudSnapshots> { FakeCloudSnapshots() }
         },
     )
 

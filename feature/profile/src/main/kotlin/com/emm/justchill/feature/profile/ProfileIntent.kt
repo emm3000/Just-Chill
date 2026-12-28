@@ -3,6 +3,8 @@ package com.emm.justchill.feature.profile
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.UiIntent
 import com.emm.justchill.core.presentation.theme.ThemeChoice
+import com.emm.justchill.feature.profile.replace.ReplaceFailure
+import com.emm.justchill.feature.profile.replace.ReplaceStep
 
 sealed interface ProfileIntent : UiIntent {
 
@@ -47,6 +49,7 @@ sealed interface ProfileIntent : UiIntent {
     data object BackUpNow : ProfileIntent
     data object CloudCopyReadAgain : ProfileIntent
     data object BackFromSignIn : ProfileIntent
+    data object ConsentReviewed : ProfileIntent
 
     data object ConsentGiven : ActionOfADialog
 
@@ -58,10 +61,6 @@ sealed interface ProfileIntent : UiIntent {
 
     data object ExportClicked : DialogChange {
         override val dialog: ProfileDialog = ProfileDialog.Export
-    }
-
-    data object ConsentReviewed : DialogChange {
-        override val dialog: ProfileDialog = ProfileDialog.CloudConsent
     }
 
     data object DialogDismissed : DialogChange {

@@ -8,7 +8,10 @@ import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
+import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
+import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.emm.justchill.core.testing.touchedLedgerCheck
@@ -59,4 +62,14 @@ internal fun cloudCopyReaderOver(
     todayFlow = FakeTodayFlow(today),
     timeZone = TimeZone.UTC,
     logger = NoOpDiagnosticsLogger(),
+)
+
+internal fun copiesFromElsewhereOver(
+    auth: AuthRepository = FakeAuthRepository(),
+    controller: BackupController = FakeBackupController(),
+    snapshots: CloudSnapshots = FakeCloudSnapshots(),
+): CheckCopiesFromElsewhereUseCase = CheckCopiesFromElsewhereUseCase(
+    authRepository = auth,
+    backupMarkReader = { controller.health.value.mark },
+    cloudSnapshots = snapshots,
 )

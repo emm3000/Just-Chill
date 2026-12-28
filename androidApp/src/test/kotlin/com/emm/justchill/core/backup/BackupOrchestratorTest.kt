@@ -14,11 +14,14 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
+import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshot
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.cloudSnapshotTakenAt
 import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.emm.justchill.core.testing.untouchedLedgerCheck
 import io.mockk.coEvery
@@ -45,6 +48,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -65,6 +69,7 @@ class BackupOrchestratorTest {
     private val backupRepository = mockk<BackupRepository>(relaxed = true)
     private val uploader = mockk<BackupUploader>(relaxed = true)
     private val pruner = mockk<BackupPruner>(relaxed = true)
+    private val cloudSnapshots = FakeCloudSnapshots()
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
     private val getSessionStatus = mockk<GetSessionStatusUseCase>(relaxed = true)
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
@@ -102,6 +107,7 @@ class BackupOrchestratorTest {
             isLedgerUntouched = isLedgerUntouched,
             uploader = uploader,
             pruner = pruner,
+            cloudSnapshots = cloudSnapshots,
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
             getSessionStatus = getSessionStatus,
@@ -141,6 +147,69 @@ class BackupOrchestratorTest {
                 pruner.prune()
             }
         }
+
+    @Test
+    fun `an automatic backup waits while a copy newer than the consent is undecided`() = runTest(testDispatcher) {
+        cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
+
+        backUpBySelf()
+
+        coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
+        verify(exactly = 0) { metadata.recordFailure(any(), any()) }
+    }
+
+    @Test
+    fun `a copy the consent already knew of holds no automatic backup`() = runTest(testDispatcher) {
+        cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT))
+
+        backUpBySelf()
+
+        coVerify(exactly = 1) { uploader.upload(USER_ID, any(), any()) }
+    }
+
+    @Test
+    fun `a phone that made or brought back a copy uploads whatever the account holds`() = runTest(testDispatcher) {
+        cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
+        every { metadata.mark(USER_ID) } returns BackupMark.uploadedAt(LAST_WEEK)
+
+        backUpBySelf()
+
+        coVerify(exactly = 1) { uploader.upload(USER_ID, any(), any()) }
+    }
+
+    @Test
+    fun `an automatic backup that cannot list the copies uploads nothing`() = runTest(testDispatcher) {
+        cloudSnapshots.listFailure = DomainException.NetworkUnavailable(RuntimeException("no net"))
+
+        backUpBySelf()
+
+        coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
+        verify(exactly = 1) { metadata.recordFailure(USER_ID, BackupFailureReason.Network) }
+    }
+
+    @Test
+    fun `accepting the destination decides about the copies it was shown with`() = runTest(testDispatcher) {
+        cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+
+        orchestrator.acknowledgeDestination(requestCycle = true)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { uploader.upload(USER_ID, any(), any()) }
+    }
+
+    private suspend fun TestScope.backUpBySelf() {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        buildOrchestrator().start()
+        authenticate()
+        backgroundFlow.emit(Unit)
+        advanceUntilIdle()
+    }
+
+    private fun copyTakenAt(epochMillis: Long): CloudSnapshot =
+        cloudSnapshotTakenAt(Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.UTC), USER_ID)
 
     @Test
     fun `a ledger unchanged since the last backup uploads nothing`() = runTest(testDispatcher) {

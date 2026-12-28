@@ -5,8 +5,14 @@ import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 
-internal fun NavHostBindings.handle(effect: ProfileEffect, onIntent: (ProfileIntent) -> Unit) {
+internal fun NavHostBindings.handle(
+    effect: ProfileEffect,
+    onIntent: (ProfileIntent) -> Unit,
+    onCopiesOffer: () -> Unit = {},
+) {
     when (effect) {
+        ProfileEffect.OfferCopies -> onCopiesOffer()
+
         is ProfileEffect.ShowError -> showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error)
 
         is ProfileEffect.ShowReadError ->

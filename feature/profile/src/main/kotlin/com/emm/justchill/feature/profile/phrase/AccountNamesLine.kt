@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.phrase
 
 private const val NAMES_WRITTEN_IN_FULL: Int = 3
 private const val NAMES_BEFORE_THE_REST: Int = 2

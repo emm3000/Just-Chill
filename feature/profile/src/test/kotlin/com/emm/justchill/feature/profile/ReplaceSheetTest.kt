@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerFigures
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.profile.replace.ReplaceStep
+import com.emm.justchill.feature.profile.replace.questionOf
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -123,7 +125,7 @@ class ReplaceSheetTest {
             EmmTheme {
                 ProfileScreen(
                     state = ProfileUiState(dialog = dialog),
-                    onImportClick = { taps += "import" },
+                    onChooseAnotherFile = { taps += "import" },
                     onSaveFirstClick = { taps += "save" },
                     onReplaceConfirm = { taps += "replace" },
                     onUpdateAppClick = { taps += "update" },

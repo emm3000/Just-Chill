@@ -5,6 +5,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ui.navigation.AppNavigator
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.profile.identity.IdentityRoute
@@ -13,6 +14,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
     bindings: NavHostBindings,
     onSignInClick: (AppNavigator) -> Unit,
+    onCopiesOffer: (AppNavigator) -> Unit,
 ) {
     entry<CloudCopyRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
@@ -22,6 +24,12 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
             onOpen = { onSignInClick(nav) },
             onReturn = { vm.onIntent(CloudCopyIntent.BackFromSignIn) },
         )
+
+        EffectsWhenResumed(vm.effect) { effect: CloudCopyEffect ->
+            when (effect) {
+                CloudCopyEffect.OfferCopies -> onCopiesOffer(nav)
+            }
+        }
 
         CloudCopyScreen(
             state = state,

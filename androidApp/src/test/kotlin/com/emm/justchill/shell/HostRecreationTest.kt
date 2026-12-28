@@ -12,8 +12,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -33,7 +35,12 @@ class HostRecreationTest {
     private val documentPicker = DocumentPicker()
 
     @get:Rule(order = 0)
-    val host = AppHostRule(overrides = module { factory<BackupRepository> { backupRepository } })
+    val host = AppHostRule(
+        overrides = module {
+            factory<BackupRepository> { backupRepository }
+            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = false) }
+        },
+    )
 
     @get:Rule(order = 1)
     val composeRule: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity> =
