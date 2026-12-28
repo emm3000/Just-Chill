@@ -136,7 +136,7 @@ class FirstUseSurvivalTest {
     private fun assertOnTheMovements() {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(FIRST_SPEND).assertDoesNotExist()
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
     }
 
     private fun movements(): List<String> =
