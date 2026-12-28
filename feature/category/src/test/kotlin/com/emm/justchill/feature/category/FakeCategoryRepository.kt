@@ -30,8 +30,6 @@ internal class FakeCategoryRepository(vararg stored: Category) : CategoryReposit
         write()
     }
 
-    override suspend fun count(): Long = ledger.value.size.toLong()
-
     override suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate) {
         updates += categoryUpdate
         write()

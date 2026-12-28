@@ -12,10 +12,6 @@ internal class UnwritableAccountRepository : AccountRepository {
 
     override fun all(): Flow<List<Account>> = flowOf(emptyList())
 
-    override suspend fun find(accountId: AccountId): Account? = null
-
-    override fun default(): Flow<Account?> = flowOf(null)
-
     override suspend fun create(account: AccountUpsert): Unit = failToWrite()
 
     override suspend fun update(accountId: AccountId, account: AccountUpsert): Unit = failToWrite()

@@ -18,8 +18,6 @@ internal class FakeCategories(categories: List<Category>) : CategoryRepository {
 
     override suspend fun create(categoryUpsert: CategoryUpsert): Unit = notNeeded()
 
-    override suspend fun count(): Long = notNeeded()
-
     override suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate): Unit = notNeeded()
 
     override suspend fun delete(categoryId: CategoryId): Unit = notNeeded()

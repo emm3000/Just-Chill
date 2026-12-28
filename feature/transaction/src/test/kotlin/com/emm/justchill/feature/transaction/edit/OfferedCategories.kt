@@ -16,8 +16,6 @@ internal class OfferedCategories(private val stored: MutableStateFlow<List<Categ
 
     override suspend fun create(categoryUpsert: CategoryUpsert): Unit = error(ONLY_READ)
 
-    override suspend fun count(): Long = error(ONLY_READ)
-
     override suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate): Unit = error(ONLY_READ)
 
     override suspend fun delete(categoryId: CategoryId): Unit = error(ONLY_READ)

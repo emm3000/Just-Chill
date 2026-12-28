@@ -16,10 +16,6 @@ class CategoryLocalDataSource(private val ledger: LedgerDatabase, private val cl
         rows.executeAsList().asEntity().asExternalModel()
     }
 
-    suspend fun countDefaults(): Long = ledger.onIo {
-        categoriesQueries.countDefaultCategories().executeAsOne()
-    }
-
     suspend fun create(categoryUpsert: CategoryUpsert) = ledger.onIo {
         val now = clock.nowMillis()
         categoriesQueries.insert(

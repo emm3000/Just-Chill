@@ -7,7 +7,6 @@ import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.CategoryId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
 internal class FakeCategoryRepository(vararg categories: Category) : CategoryRepository {
@@ -17,8 +16,6 @@ internal class FakeCategoryRepository(vararg categories: Category) : CategoryRep
     override fun all(): Flow<List<Category>> = stored
 
     override suspend fun create(categoryUpsert: CategoryUpsert): Unit = error("no screen here creates a category")
-
-    override suspend fun count(): Long = stored.first().size.toLong()
 
     override suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate): Unit =
         error("no screen here edits a category")
