@@ -2,12 +2,12 @@ package com.emm.justchill.feature.loan.addpayment
 
 import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.loan.LoanPayment
+import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoansWithPerson
 import com.emm.justchill.core.domain.loan.PersonPayment
 import com.emm.justchill.core.domain.loan.PersonPaymentInsert
 import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.loan.RegisterPersonPaymentUseCase
-import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
@@ -19,9 +19,12 @@ import com.emm.justchill.core.presentation.amount.toTypedAmount
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.feature.loan.AddPaymentRoute
+import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackPayment
 import com.emm.justchill.feature.loan.addpayment.AddPaymentIntent.IgnoredWhileSaving
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -30,12 +33,12 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-@Suppress("LongParameterList")
 class AddPaymentViewModel(
     private val route: AddPaymentRoute,
     private val registerPayment: RegisterPersonPaymentUseCase,
     private val uniqueIdProvider: UniqueIdProvider,
     private val personPaymentRepository: PersonPaymentRepository,
+    private val loanPaymentRepository: LoanPaymentRepository,
     private val todayFlow: TodayFlow,
     private val clock: Clock,
     private val zone: TimeZone,
@@ -53,6 +56,7 @@ class AddPaymentViewModel(
         todayFlow()
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
+        tellIfItWasNotedBeforeDying()
     }
 
     override fun onIntent(intent: AddPaymentIntent) {
@@ -132,13 +136,32 @@ class AddPaymentViewModel(
 
     private fun refuse(error: DomainException) {
         val refused: AddPaymentAttempt = attemptRefusedWith(error)
+        val isAlreadyNoted: Boolean = refused is AddPaymentAttempt.AlreadyNoted
         updateState {
             copy(
                 attempt = refused,
-                paymentId = paymentId.takeIf { refused != AddPaymentAttempt.AlreadyNoted },
+                paymentId = paymentId.takeUnless { isAlreadyNoted },
             )
         }
+        if (isAlreadyNoted) offerAnotherOnceTold()
         if (refused == AddPaymentAttempt.LoansChanged) loansRead.restartIfStopped()
+    }
+
+    private fun offerAnotherOnceTold() {
+        launchSafe(onError = { null }) {
+            delay(TIME_TO_READ_ALREADY_NOTED_MS)
+            updateState {
+                if (attempt is AddPaymentAttempt.AlreadyNoted) copy(attempt = attempt.copy(canNoteAnother = true)) else this
+            }
+        }
+    }
+
+    private fun tellIfItWasNotedBeforeDying() {
+        val draftId: LoanPaymentId = currentState.paymentId?.takeUnless { currentState.isSaving } ?: return
+        launchSafe(onError = { null }) {
+            if (loanPaymentRepository.byId(draftId).first() == null) return@launchSafe
+            updateState { if (paymentId == draftId && attempt == AddPaymentAttempt.None) toldAsNoted() else this }
+        }
     }
 
     private fun resendExit() {
@@ -150,9 +173,12 @@ class AddPaymentViewModel(
 private fun attemptRefusedWith(error: DomainException): AddPaymentAttempt =
     when ((error as? DomainException.ValidationError)?.code) {
         ValidationCode.LoansChangedMeanwhile -> AddPaymentAttempt.LoansChanged
-        ValidationCode.PaymentAlreadyNoted -> AddPaymentAttempt.AlreadyNoted
+        ValidationCode.PaymentAlreadyNoted -> AddPaymentAttempt.AlreadyNoted(canNoteAnother = false)
         else -> AddPaymentAttempt.Failed
     }
+
+private fun AddPaymentUiState.toldAsNoted(): AddPaymentUiState =
+    copy(attempt = AddPaymentAttempt.AlreadyNoted(canNoteAnother = true), attemptCount = attemptCount + 1)
 
 private fun AddPaymentUiState.bringingBack(payment: TakenBackPayment?): AddPaymentUiState = if (payment == null) {
     this

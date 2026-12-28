@@ -56,6 +56,7 @@ val loanModule: Module = module {
             registerPayment = get(),
             uniqueIdProvider = get(),
             personPaymentRepository = get(),
+            loanPaymentRepository = get(),
             todayFlow = get(),
             clock = get(),
             zone = get(),

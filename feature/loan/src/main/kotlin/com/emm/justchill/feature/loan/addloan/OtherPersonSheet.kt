@@ -69,14 +69,14 @@ internal fun OtherPersonSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -
 private val AddLoanAttempt.refusal: String?
     get() = when (this) {
         AddLoanAttempt.Failed -> SAVE_FAILED
-        AddLoanAttempt.AlreadyNoted -> ALREADY_NOTED
+        is AddLoanAttempt.AlreadyNoted -> ALREADY_NOTED
         AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> null
     }
 
 private val AddLoanUiState.otherPersonButton: ButtonState
     get() = when {
         isSaving -> ButtonState.Busy
-        otherPersonName.isBlank() -> ButtonState.Disabled
+        otherPersonName.isBlank() || isAskedForAnotherTooSoon -> ButtonState.Disabled
         else -> ButtonState.Enabled
     }
 

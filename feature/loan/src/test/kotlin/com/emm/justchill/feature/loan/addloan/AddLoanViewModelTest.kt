@@ -8,6 +8,7 @@ import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
+import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackLoan
 import com.emm.justchill.feature.loan.loans.lentToAna
 import com.emm.justchill.feature.loan.today
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -423,6 +425,19 @@ class AddLoanViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf(LoanId("loan-2")), ledger.loans.rows.keys.toList())
+    }
+
+    @Test
+    fun `a second tap before the words can be read notes nothing`() = padTest { pad ->
+        val reopened: AddLoanViewModel = reopenedAfterDyingInTheWrite(pad)
+        ledger.loans.rows.clear()
+        reopened.tap(LUIS)
+        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), ledger.loans.rows.keys.toList())
     }
 
     @Test
