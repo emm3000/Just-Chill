@@ -1,0 +1,220 @@
+package com.emm.justchill.feature.home
+
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.testing.FakeTodayFlow
+import com.emm.justchill.core.testing.MainDispatcherRule
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+import org.junit.Rule
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class HomeViewModelTest {
+
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(dispatcher)
+
+    private val today: MutableStateFlow<LocalDate> = MutableStateFlow(december(27))
+    private val transactions: FakeTransactionRepository = FakeTransactionRepository(
+        spend(november(27), 5_000L),
+        spend(december(27), 1_200L),
+    )
+
+    @Test
+    fun `the answer is the month of today against the month before`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+
+        val answer: MonthAnswer = assertNotNull(vm.state.value.answer)
+        assertEquals(Money(1_200L), answer.spend)
+        assertEquals(Money(-3_800L), assertIs<LineReference.MonthBefore>(answer.reference).difference)
+    }
+
+    @Test
+    fun `the first movement of the ledger starts the line`() = runTest(dispatcher) {
+        transactions.ledger.value = listOf(spend(december(27), 1_200L))
+
+        val vm: HomeViewModel = openHome()
+
+        assertEquals(LineReference.FirstDayOfLedger(december(27)), vm.state.value.answer?.reference)
+    }
+
+    @Test
+    fun `a movement older than the month before keeps the first of this month from starting the line`() =
+        runTest(dispatcher) {
+            transactions.ledger.value =
+                listOf(spend(LocalDate(2026, Month.MARCH, 1), 100L), spend(december(27), 1_200L))
+
+            val vm: HomeViewModel = openHome()
+
+            assertEquals(LineReference.NothingToCompare, vm.state.value.answer?.reference)
+        }
+
+    @Test
+    fun `a movement just saved is in the figure`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+
+        transactions.ledger.value += spend(december(27), 300L)
+        advanceUntilIdle()
+
+        assertEquals(Money(1_500L), vm.state.value.answer?.spend)
+    }
+
+    @Test
+    fun `the line grows by a day when midnight passes`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        assertEquals(27, vm.state.value.answer?.runningSpend?.size)
+
+        today.value = december(28)
+        advanceUntilIdle()
+
+        assertEquals(28, vm.state.value.answer?.runningSpend?.size)
+    }
+
+    @Test
+    fun `the page moves to the new month when midnight ends this one`() = runTest(dispatcher) {
+        today.value = december(31)
+        val vm: HomeViewModel = openHome()
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+
+        assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.month)
+        assertEquals(Money.Zero, vm.state.value.answer?.spend)
+    }
+
+    @Test
+    fun `a month that could not be read has no answer`() = runTest(dispatcher) {
+        transactions.isReadable.value = false
+
+        val vm: HomeViewModel = openHome()
+
+        assertTrue(vm.state.value.hasReadFailed)
+        assertNull(vm.state.value.answer)
+    }
+
+    @Test
+    fun `a page that could not be read still names its month`() = runTest(dispatcher) {
+        transactions.isReadable.value = false
+
+        assertEquals(DECEMBER, openHome().state.value.month)
+    }
+
+    @Test
+    fun `trying again reads the month`() = runTest(dispatcher) {
+        transactions.isReadable.value = false
+        val vm: HomeViewModel = openHome()
+        assertTrue(vm.state.value.hasReadFailed)
+
+        transactions.isReadable.value = true
+        vm.onIntent(HomeIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(Money(1_200L), vm.state.value.answer?.spend)
+        assertFalse(vm.state.value.hasReadFailed)
+    }
+
+    @Test
+    fun `trying again is busy until the read answers`() = runTest(dispatcher) {
+        transactions.isReadable.value = false
+        val vm: HomeViewModel = openHome()
+        val retries: List<Boolean> = recordChanges(vm, HomeUiState::isRetrying)
+
+        vm.onIntent(HomeIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf(false, true, false), retries)
+    }
+
+    @Test
+    fun `trying again keeps the failure on screen while it reads`() = runTest(dispatcher) {
+        transactions.isReadable.value = false
+        val vm: HomeViewModel = openHome()
+        val failures: List<Boolean> = recordChanges(vm, HomeUiState::hasReadFailed)
+
+        transactions.isReadable.value = true
+        vm.onIntent(HomeIntent.RetryClicked)
+        assertTrue(vm.state.value.hasReadFailed)
+        advanceUntilIdle()
+
+        assertEquals(listOf(true, false), failures)
+    }
+
+    @Test
+    fun `the first read is not a retry`() = runTest(dispatcher) {
+        val vm = HomeViewModel(transactions, FakeTodayFlow(today))
+        val retries: List<Boolean> = recordChanges(vm, HomeUiState::isRetrying)
+
+        advanceUntilIdle()
+
+        assertEquals(listOf(false), retries)
+    }
+
+    @Test
+    fun `a page shown again reads what had failed`() = runTest(dispatcher) {
+        transactions.isReadable.value = false
+        val vm: HomeViewModel = openHome()
+        assertNull(vm.state.value.answer)
+
+        transactions.isReadable.value = true
+        vm.onIntent(HomeIntent.ScreenShown)
+        advanceUntilIdle()
+
+        assertEquals(Money(1_200L), vm.state.value.answer?.spend)
+    }
+
+    @Test
+    fun `a page shown again after midnight names the new month before it can be read`() = runTest(dispatcher) {
+        transactions.isReadable.value = false
+        val vm: HomeViewModel = openHome()
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        vm.onIntent(HomeIntent.ScreenShown)
+        advanceUntilIdle()
+
+        assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.month)
+        assertTrue(vm.state.value.hasReadFailed)
+    }
+
+    @Test
+    fun `a read that fails later keeps what is on screen`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+
+        transactions.isReadable.value = false
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.hasReadFailed)
+        assertEquals(Money(1_200L), vm.state.value.answer?.spend)
+    }
+
+    private fun TestScope.openHome(): HomeViewModel {
+        val vm = HomeViewModel(transactions, FakeTodayFlow(today))
+        advanceUntilIdle()
+        return vm
+    }
+
+    private fun TestScope.recordChanges(vm: HomeViewModel, field: (HomeUiState) -> Boolean): List<Boolean> {
+        val changes: MutableList<Boolean> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.map(field).distinctUntilChanged().collect(changes::add)
+        }
+        return changes
+    }
+}
