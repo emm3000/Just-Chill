@@ -1,0 +1,265 @@
+package com.emm.justchill.core.ui.atoms
+
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import com.emm.justchill.core.ui.theme.EmmTheme
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+private const val LIMIT: Int = 5
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h800dp-xxhdpi")
+class EmmTextFieldTypingTest {
+
+    @get:Rule
+    val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private val told: MutableList<String> = mutableListOf()
+    private var kept: String by mutableStateOf("")
+
+    @Test
+    fun `the field starts with the text it is given`() {
+        kept = "Yape"
+        render()
+
+        assertEquals("Yape", shown())
+    }
+
+    @Test
+    fun `the text it starts with is not told as typed`() {
+        kept = "Yape"
+        render()
+
+        assertEquals(emptyList(), told)
+    }
+
+    @Test
+    fun `what is typed is told`() {
+        render()
+
+        type("BCP")
+
+        assertEquals(listOf("BCP"), told)
+    }
+
+    @Test
+    fun `a copy that comes back late leaves the text as it was typed`() {
+        render()
+        type("Yap")
+        type("e")
+
+        kept = "Yap"
+
+        assertEquals("Yape", shown())
+    }
+
+    @Test
+    fun `the cursor stays where the text was changed`() {
+        kept = "Cja"
+        render(onTold = { text: String -> kept = text })
+        field().performTextInputSelection(TextRange(1))
+
+        type("a")
+
+        assertEquals("Caja", kept)
+        assertEquals(TextRange(2), cursor())
+    }
+
+    @Test
+    fun `a letter still being composed takes its tilde`() {
+        render(onTold = { text: String -> kept = text })
+        val keyboard: InputConnection = openKeyboard()
+
+        composeRule.runOnUiThread { keyboard.setComposingText("n", 1) }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { keyboard.setComposingText("ñ", 1) }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { keyboard.commitText("ñandú", 1) }
+        composeRule.waitForIdle()
+
+        assertEquals("ñandú", shown())
+        assertEquals(listOf("n", "ñ", "ñandú"), told)
+    }
+
+    @Test
+    fun `an accent left half composed becomes its letter`() {
+        kept = "Caf"
+        render(onTold = { text: String -> kept = text })
+        val keyboard: InputConnection = openKeyboard()
+
+        composeRule.runOnUiThread { keyboard.setComposingText("´", 1) }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { keyboard.commitText("é", 1) }
+        composeRule.waitForIdle()
+
+        assertEquals("Café", kept)
+        assertEquals("Café", shown())
+    }
+
+    @Test
+    fun `a refused text does not reach the field`() {
+        kept = "Yape"
+        render(canChange = ::fits)
+
+        type(" de Ana")
+
+        assertEquals("Yape", shown())
+    }
+
+    @Test
+    fun `a refused text is told so that its reason can be shown`() {
+        kept = "Yape"
+        render(canChange = ::fits)
+
+        type(" de Ana")
+
+        assertEquals(listOf("Yape de Ana"), told)
+    }
+
+    @Test
+    fun `what was accepted is told before what was refused after it`() {
+        render(canChange = ::fits)
+        val keyboard: InputConnection = openKeyboard()
+
+        composeRule.runOnUiThread {
+            keyboard.commitText("Yape", 1)
+            keyboard.commitText(" de Ana", 1)
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Yape", "Yape de Ana"), told)
+    }
+
+    @Test
+    fun `the last letter is told before the keyboard action runs`() {
+        render()
+        val keyboard: InputConnection = openKeyboard()
+        var toldByTheAction: List<String> = emptyList()
+
+        composeRule.runOnUiThread {
+            keyboard.commitText("BCP", 1)
+            keyboard.performEditorAction(EditorInfo.IME_ACTION_DONE)
+            toldByTheAction = told.toList()
+        }
+
+        assertEquals(listOf("BCP"), toldByTheAction)
+    }
+
+    @Test
+    fun `the selection comes back after a recreation`() {
+        val restoration: StateRestorationTester = StateRestorationTester(composeRule)
+        render(restoration = restoration, onTold = { text: String -> kept = text })
+        type("Yape")
+        field().performTextInputSelection(TextRange(1, 3))
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        assertEquals("Yape", shown())
+        assertEquals(TextRange(1, 3), cursor())
+    }
+
+    @Test
+    fun `what was typed dies with the process when nobody kept it`() {
+        val restoration: StateRestorationTester = StateRestorationTester(composeRule)
+        render(restoration = restoration)
+        type("Yape")
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        assertEquals("", shown())
+        assertEquals(TextRange.Zero, cursor())
+    }
+
+    @Test
+    fun `what is typed is in no saved state`() {
+        val registry: SaveableStateRegistry = SaveableStateRegistry(restoredValues = null, canBeSaved = { true })
+        render(registry = registry)
+        type("secreto")
+        field().performTextReplacement("otro secreto")
+
+        val saved: String = composeRule.runOnUiThread { registry.performSave() }.values.flatten().joinToString()
+
+        assertTrue("[12, 12]" in saved, "the selection is not in $saved")
+        assertFalse("secreto" in saved, "the text is in $saved")
+    }
+
+    private fun fits(from: String, to: String): Boolean = to.length <= LIMIT || to.length <= from.length
+
+    private fun type(text: String) {
+        field().performTextInput(text)
+        composeRule.waitForIdle()
+    }
+
+    private fun field(): SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
+
+    private fun shown(): String = field().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    private fun cursor(): TextRange = field().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+
+    private fun openKeyboard(): InputConnection {
+        field().performClick()
+        field().assertIsFocused()
+        val view: View = (field().fetchSemanticsNode().root as ViewRootForTest).view
+        return assertNotNull(composeRule.runOnUiThread { view.onCreateInputConnection(EditorInfo()) })
+    }
+
+    private fun render(
+        restoration: StateRestorationTester? = null,
+        registry: SaveableStateRegistry? = null,
+        canChange: (from: String, to: String) -> Boolean = { _, _ -> true },
+        onTold: (String) -> Unit = {},
+    ) {
+        val content: @Composable () -> Unit = {
+            val registryInUse: SaveableStateRegistry? = registry ?: LocalSaveableStateRegistry.current
+            CompositionLocalProvider(LocalSaveableStateRegistry provides registryInUse) {
+                EmmTheme {
+                    EmmTextField(
+                        label = "Nombre",
+                        startingText = kept,
+                        onTextChange = { text: String ->
+                            told += text
+                            onTold(text)
+                        },
+                        canChange = canChange,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    )
+                }
+            }
+        }
+        if (restoration == null) composeRule.setContent(content) else restoration.setContent(content)
+        composeRule.waitForIdle()
+    }
+}

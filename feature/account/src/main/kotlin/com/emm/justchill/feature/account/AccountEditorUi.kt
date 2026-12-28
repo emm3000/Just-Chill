@@ -20,10 +20,15 @@ data class AccountEditorUi(
         get() = stored == null || name.trim() != stored.name.trim() || type != stored.type
 
     fun withTypedName(typed: String): AccountEditorUi {
-        val fits: Boolean = typed.length <= ACCOUNT_NAME_MAX_LENGTH || typed.length <= name.length
+        val fits: Boolean = isShortEnoughAfter(name, typed)
         return if (fits) copy(name = typed, problem = null) else withProblem(AccountEditorProblem.NameTooLong)
     }
+
+    fun canChangeName(from: String, to: String): Boolean = !isBusy && isShortEnoughAfter(from, to)
 
     fun withProblem(problem: AccountEditorProblem): AccountEditorUi =
         copy(task = AccountEditorTask.None, problem = problem, failureCount = failureCount + 1)
 }
+
+private fun isShortEnoughAfter(current: String, typed: String): Boolean =
+    typed.length <= ACCOUNT_NAME_MAX_LENGTH || typed.length <= current.length
