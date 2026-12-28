@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import com.emm.justchill.core.ui.ControlOnGround
 import com.emm.justchill.core.ui.colorAt
+import com.emm.justchill.core.ui.cornersOfItsLines
 import com.emm.justchill.core.ui.hasPixelOf
 import com.emm.justchill.core.ui.isTextCut
 import com.emm.justchill.core.ui.isWordBroken
@@ -148,7 +151,7 @@ class EmmChipTest {
 
     @Test
     fun `a chip that opens a list ends in an arrow`() {
-        render(opensList = true)
+        render(hasListArrow = true)
 
         val afterTheLabel: Dp = chip().getUnclippedBoundsInRoot().right - text(FOOD).getUnclippedBoundsInRoot().right
         assertEquals(40f, afterTheLabel.value, absoluteTolerance = 0.5f)
@@ -157,10 +160,28 @@ class EmmChipTest {
 
     @Test
     fun `the drawing goes before the label`() {
-        render(hasMark = true)
+        render(leading = { Box(modifier = Modifier.testTag(MARK).size(24.dp)) })
 
         val markRight: Dp = composeRule.onNodeWithTag(MARK, useUnmergedTree = true).getUnclippedBoundsInRoot().right
         assertEquals(8f, (text(FOOD).getUnclippedBoundsInRoot().left - markRight).value, absoluteTolerance = 0.5f)
+    }
+
+    @Test
+    fun `the drawing is given the ink of the chip`() {
+        var given: Color = Color.Unspecified
+        render(isSelected = true, leading = { given = LocalContentColor.current })
+
+        assertEquals(colors.bg, given)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `both lines of a label stay inside the ground at the largest font`() {
+        val label: String = "pago público"
+        render(label = label, width = 130.dp)
+
+        assertEquals(2, text(label).textLayout().lineCount)
+        assertEquals(setOf(colors.surface1), chip(label).cornersOfItsLines(text(label)).toSet())
     }
 
     @Test
@@ -214,8 +235,8 @@ class EmmChipTest {
         tone: ChipTone = ChipTone.Filled,
         isSelected: Boolean? = null,
         spokenLabel: String? = null,
-        hasMark: Boolean = false,
-        opensList: Boolean = false,
+        leading: (@Composable () -> Unit)? = null,
+        hasListArrow: Boolean = false,
         width: Dp? = null,
         onClick: () -> Unit = {},
     ) {
@@ -232,8 +253,8 @@ class EmmChipTest {
                         tone = tone,
                         isSelected = isSelected,
                         spokenLabel = spokenLabel,
-                        opensList = opensList,
-                        leading = if (hasMark) ({ Box(modifier = Modifier.testTag(MARK).size(24.dp)) }) else null,
+                        hasListArrow = hasListArrow,
+                        leading = leading,
                     )
                 }
             }

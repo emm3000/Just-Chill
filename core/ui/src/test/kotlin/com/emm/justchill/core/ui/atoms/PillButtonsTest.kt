@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import com.emm.justchill.core.ui.ControlOnGround
 import com.emm.justchill.core.ui.colorAt
+import com.emm.justchill.core.ui.cornersOfItsLines
 import com.emm.justchill.core.ui.hasPixelOf
 import com.emm.justchill.core.ui.hasPixelOtherThan
 import com.emm.justchill.core.ui.isTextCut
@@ -65,6 +67,7 @@ class PillButtonsTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private lateinit var colors: EmmColors
+    private var inkOfTheMark: Color = Color.Unspecified
     private var label: String by mutableStateOf(MAIN)
     private var isDark: Boolean by mutableStateOf(true)
     private var state: ButtonState by mutableStateOf(ButtonState.Enabled)
@@ -227,6 +230,23 @@ class PillButtonsTest {
         assertEquals(idle, text().getUnclippedBoundsInRoot())
     }
 
+    @Test
+    fun `the mark is given the ink of the button`() {
+        render(hasMark = true)
+
+        assertEquals(colors.onAccent, inkOfTheMark)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `every line of a label stays inside the ground at the largest font`() {
+        label = "$LONG. $LONG"
+        render()
+
+        assertTrue(text().textLayout().lineCount > 2)
+        assertEquals(setOf(colors.accent), button().cornersOfItsLines(text()).toSet())
+    }
+
     private fun inBothThemes(check: () -> Unit) {
         listOf(true, false).forEach { dark: Boolean ->
             isDark = dark
@@ -282,5 +302,8 @@ class PillButtonsTest {
         }
     }
 
-    private val mark: @Composable () -> Unit = { Box(modifier = Modifier.testTag(MARK).size(24.dp)) }
+    private val mark: @Composable () -> Unit = {
+        inkOfTheMark = LocalContentColor.current
+        Box(modifier = Modifier.testTag(MARK).size(24.dp))
+    }
 }

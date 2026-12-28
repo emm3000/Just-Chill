@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,11 +42,12 @@ import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private val PillButtonHeight: Dp = 60.dp
+
+private val PillButtonCorner: Dp = PillButtonHeight / 2
 
 private val BusyRingStroke: Dp = 2.dp
 
@@ -61,7 +65,7 @@ internal fun PillButton(
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val shape: Shape = LocalEmmRadii.current.rFull
+    val shape: Shape = RoundedCornerShape(PillButtonCorner)
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
     val isEnabled: Boolean = state == ButtonState.Enabled
@@ -73,7 +77,7 @@ internal fun PillButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = PillButtonHeight)
-            .pillFocusRing(isFocused = isFocused, color = colors.accentInk)
+            .pillFocusRing(isFocused = isFocused, color = colors.accentInk, corner = PillButtonCorner)
             .clip(shape)
             .background(if (isEnabled) ground else colors.surface2)
             .clickable(
@@ -94,7 +98,9 @@ internal fun PillButton(
                 horizontalArrangement = Arrangement.spacedBy(spacing.s2),
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.size(spacing.s6)) {
-                    if (isBusy) BusyRing(ink = currentInk) else leading()
+                    CompositionLocalProvider(LocalContentColor provides currentInk) {
+                        if (isBusy) BusyRing(ink = currentInk) else leading()
+                    }
                 }
                 ButtonLabel(text = label, ink = currentInk, modifier = Modifier.weight(1f, fill = false))
             }

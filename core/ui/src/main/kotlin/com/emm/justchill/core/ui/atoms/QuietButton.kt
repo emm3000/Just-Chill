@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -28,11 +29,12 @@ import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private val QuietButtonHeight: Dp = 52.dp
+
+private val QuietButtonCorner: Dp = QuietButtonHeight / 2
 
 @Composable
 fun QuietButton(
@@ -57,8 +59,8 @@ fun QuietButton(
         modifier = modifier
             .heightIn(min = QuietButtonHeight)
             .widthIn(min = spacing.s12)
-            .pillFocusRing(isFocused = isFocused, color = colors.accentInk)
-            .clip(LocalEmmRadii.current.rFull)
+            .pillFocusRing(isFocused = isFocused, color = colors.accentInk, corner = QuietButtonCorner)
+            .clip(RoundedCornerShape(QuietButtonCorner))
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = enabledInk),

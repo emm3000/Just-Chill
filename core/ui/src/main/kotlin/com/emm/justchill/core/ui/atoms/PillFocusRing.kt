@@ -15,11 +15,11 @@ private val RingStroke: Dp = 3.dp
 
 private val RingGap: Dp = 2.dp
 
-internal fun Modifier.pillFocusRing(isFocused: Boolean, color: Color): Modifier = drawBehind {
-    if (isFocused) drawRingAround(color)
+internal fun Modifier.pillFocusRing(isFocused: Boolean, color: Color, corner: Dp): Modifier = drawBehind {
+    if (isFocused) drawRingAround(color, corner)
 }
 
-private fun DrawScope.drawRingAround(color: Color) {
+private fun DrawScope.drawRingAround(color: Color, corner: Dp) {
     val stroke: Float = RingStroke.toPx()
     val outset: Float = RingGap.toPx() + stroke / 2
     val ring = Size(width = size.width + 2 * outset, height = size.height + 2 * outset)
@@ -28,7 +28,7 @@ private fun DrawScope.drawRingAround(color: Color) {
         color = color,
         topLeft = Offset(-outset, -outset),
         size = ring,
-        cornerRadius = CornerRadius(ring.height / 2),
+        cornerRadius = CornerRadius(corner.toPx() + outset),
         style = Stroke(width = stroke),
     )
 }
