@@ -22,6 +22,8 @@ data class EmmColors(
     val accentArea: Color,
     val typedInk: Color,
     val typedGround: Color,
+    val typedCurrencyInk: Color,
+    val isTypedGroundPainted: Boolean,
 
     val success: Color,
     val warning: Color,
@@ -58,6 +60,8 @@ internal val emmLightColors: EmmColors = EmmColors(
     accentArea = Color(0xFFC9F24B),
     typedInk = Color(0xFF14160A),
     typedGround = Color(0xFFC9F24B),
+    typedCurrencyInk = Color(0xFF14160A),
+    isTypedGroundPainted = true,
 
     success = Color(0xFF0A6647),
     warning = Color(0xFF854800),
@@ -94,6 +98,8 @@ internal val emmDarkColors: EmmColors = EmmColors(
     accentArea = Color.Transparent,
     typedInk = Color(0xFFC9F24B),
     typedGround = Color.Transparent,
+    typedCurrencyInk = Color(0xFFA2A6B0),
+    isTypedGroundPainted = false,
 
     success = Color(0xFF7BE3BC),
     warning = Color(0xFFFFB454),
