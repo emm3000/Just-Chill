@@ -46,7 +46,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.core.ui.theme.TagHue
 import com.emm.justchill.core.ui.theme.edgeGiveback
 
-@Suppress("LongParameterList")
 @Composable
 fun PageHeader(
     title: String,

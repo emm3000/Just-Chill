@@ -218,7 +218,6 @@ class SupabaseBackupObjectStoreTest {
 
     private suspend fun clientWithoutSession(): SupabaseClient = settled(client())
 
-    @Suppress("InjectDispatcher")
     private suspend fun settled(client: SupabaseClient): SupabaseClient = client.also {
         withContext(Dispatchers.Default) { it.auth.awaitInitialization() }
     }

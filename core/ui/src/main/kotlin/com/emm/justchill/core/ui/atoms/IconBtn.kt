@@ -34,7 +34,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 private const val DISABLED_ALPHA = 0.35f
 
-@Suppress("LongParameterList")
 @Composable
 fun IconBtn(
     icon: ImageVector,

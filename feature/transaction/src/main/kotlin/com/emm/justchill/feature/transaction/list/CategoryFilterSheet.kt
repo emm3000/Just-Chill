@@ -74,7 +74,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private const val SHEET_HEIGHT_FRACTION: Float = 0.8f
 
-@Suppress("LongParameterList")
 @Composable
 internal fun CategoryFilterSheet(
     items: List<CategorySheetItem>,

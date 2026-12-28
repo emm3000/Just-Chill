@@ -61,7 +61,6 @@ class UploadSessionChangeTest {
         }
     }
 
-    @Suppress("InjectDispatcher")
     private suspend fun signedInClient(): SupabaseClient {
         val client: SupabaseClient = clientBehindRowLevelSecurity()
         withContext(Dispatchers.Default) { client.auth.awaitInitialization() }

@@ -48,7 +48,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 
-@Suppress("LongParameterList")
 class ProfileViewModel(
     private val backupRepository: BackupRepository,
     fileReader: SnapshotFileReader,

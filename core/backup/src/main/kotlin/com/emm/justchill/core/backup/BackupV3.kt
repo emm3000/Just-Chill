@@ -1,5 +1,3 @@
-@file:Suppress("MatchingDeclarationName")
-
 package com.emm.justchill.core.backup
 
 import kotlinx.serialization.Serializable

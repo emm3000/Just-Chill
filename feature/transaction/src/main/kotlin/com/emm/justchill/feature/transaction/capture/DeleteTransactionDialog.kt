@@ -28,7 +28,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.core.ui.theme.TagHue
 
-@Suppress("LongParameterList")
 @Composable
 internal fun DeleteTransactionDialog(
     type: TransactionType,
@@ -70,7 +69,6 @@ internal fun DeleteTransactionDialog(
     }
 }
 
-@Suppress("LongParameterList")
 @Composable
 private fun TransactionSummaryRow(
     isSpend: Boolean,

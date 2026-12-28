@@ -36,7 +36,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-@Suppress("LongParameterList")
 @Composable
 fun EmmDialog(
     title: String,
