@@ -63,14 +63,19 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         }
     }
 
-    fun pushToTopKeepingCaptures(route: AppRoute) {
+    @IgnorableReturnValue
+    fun pushToTopKeepingCaptures(route: AppRoute): Boolean {
+        if (!isReady()) return false
         val target: Int = backStack.lastIndexOf(route)
         val captures: List<NavKey> = backStack.drop(target + 1).filterIsInstance<CaptureRoute>()
-        if (target < 0 || captures.isEmpty()) return pushToTop(route)
-        if (!isReady()) return
-        while (backStack.lastIndex >= target) backStack.removeLastOrNull()
-        backStack.addAll(captures)
-        backStack.add(route)
+        if (target < 0 || captures.isEmpty()) {
+            pushToTop(route)
+        } else {
+            while (backStack.lastIndex >= target) backStack.removeLastOrNull()
+            backStack.addAll(captures)
+            backStack.add(route)
+        }
+        return true
     }
 }
 
