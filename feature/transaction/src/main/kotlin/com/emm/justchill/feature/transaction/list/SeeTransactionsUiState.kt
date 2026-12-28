@@ -4,6 +4,7 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
+import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.presentation.format.balanceFormatted
 import com.emm.justchill.core.presentation.format.matchesSearch
 import com.emm.justchill.core.presentation.format.monthLabel
@@ -39,20 +40,26 @@ enum class ListDisplayState {
     EmptyLedger,
     NoSearchResults,
     EmptyMonth,
+    Unreadable,
     Content,
 }
 
 data class SeeTransactionsUiState(
     val month: YearMonth,
     val days: List<DayGroup> = emptyList(),
+    val askedSubject: RowsSubject = RowsSubject.of(month, TransactionFilter.None),
     val rowsSubject: RowsSubject? = null,
+    val failedSubject: RowsSubject? = null,
     val view: LedgerView = LedgerView.List,
     val groups: LedgerGroups? = null,
     val openedGroupKey: LedgerGroupKey? = null,
     val summary: MonthSummaryUi? = null,
     val movementCount: Long? = null,
+    val hasCountReadFailed: Boolean = false,
     val query: String = "",
     val activeCategory: ActiveCategoryInfo? = null,
+    val hasReadCategories: Boolean = false,
+    val hasCategoryReadFailed: Boolean = false,
     val sheetItems: List<CategorySheetItem> = emptyList(),
     val incomeCount: Int = 0,
     val spendCount: Int = 0,
@@ -79,12 +86,31 @@ data class SeeTransactionsUiState(
 
     val listDisplayState: ListDisplayState
         get() = when {
+            isUnreadable -> ListDisplayState.Unreadable
             days.isNotEmpty() -> ListDisplayState.Content
-            movementCount == null -> ListDisplayState.Loading
-            movementCount == 0L -> ListDisplayState.EmptyLedger
+            isLedgerEmpty -> ListDisplayState.EmptyLedger
+            isStillReading -> ListDisplayState.Loading
             isFilterActive -> ListDisplayState.NoSearchResults
             else -> ListDisplayState.EmptyMonth
         }
+
+    val hasRowsReadFailed: Boolean
+        get() = failedSubject == askedSubject
+
+    val hasUnreadableCategories: Boolean
+        get() = hasCategoryReadFailed && !hasReadCategories
+
+    private val hasReadRows: Boolean
+        get() = rowsSubject == askedSubject
+
+    private val isUnreadable: Boolean
+        get() = hasRowsReadFailed && !hasReadRows
+
+    private val isLedgerEmpty: Boolean
+        get() = movementCount == 0L && !hasCountReadFailed
+
+    private val isStillReading: Boolean
+        get() = !hasReadRows || (movementCount == null && !hasCountReadFailed)
 
     val isMonthPage: Boolean
         get() = !isFilterActive && !isSearchOpen

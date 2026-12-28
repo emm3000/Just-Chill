@@ -86,6 +86,9 @@ private fun ProfileEntry(
             when (effect) {
                 is ProfileEffect.ShowError -> bindings.showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error)
 
+                is ProfileEffect.ShowReadError ->
+                    bindings.showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error) { false }
+
                 is ProfileEffect.ExportReady -> bindings.platform.requestExport(effect.fileName, effect.json) { saved ->
                     vm.onIntent(ProfileIntent.ExportFinished(saved))
                 }

@@ -3,6 +3,7 @@ package com.emm.justchill.feature.transaction.list
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import com.emm.justchill.feature.transaction.capture.coffee
@@ -27,6 +28,12 @@ class SeeTransactionsUiStateTest {
         today = LocalDate(2026, 8, 10),
         transactions = emptyList(),
     )
+
+    private val augustSubject: RowsSubject = RowsSubject.of(august, TransactionFilter.None)
+    private val emptyMonth: SeeTransactionsUiState =
+        SeeTransactionsUiState(month = august, rowsSubject = augustSubject, movementCount = 12)
+    private val unreadMonth: SeeTransactionsUiState =
+        emptyMonth.copy(rowsSubject = null, failedSubject = augustSubject)
 
     @Test fun unknown_count_is_loading_not_an_empty_state() {
         val state = SeeTransactionsUiState(month = august)
@@ -96,25 +103,67 @@ class SeeTransactionsUiStateTest {
     }
 
     @Test fun a_filter_that_matches_nothing_in_a_stocked_ledger_is_no_search_results() {
-        val state = SeeTransactionsUiState(month = august, movementCount = 12, query = "café")
+        val state = emptyMonth.copy(query = "café")
 
         assertEquals(ListDisplayState.NoSearchResults, state.listDisplayState)
     }
 
     @Test fun a_category_filter_alone_is_enough_to_reach_no_search_results() {
-        val state = SeeTransactionsUiState(
-            month = august,
-            movementCount = 12,
-            activeCategory = food,
-        )
+        val state = emptyMonth.copy(activeCategory = food)
 
         assertEquals(ListDisplayState.NoSearchResults, state.listDisplayState)
     }
 
     @Test fun a_stocked_ledger_with_an_empty_month_and_no_filter_is_an_empty_month() {
-        val state = SeeTransactionsUiState(month = august, movementCount = 12)
+        assertEquals(ListDisplayState.EmptyMonth, emptyMonth.listDisplayState)
+    }
+
+    @Test fun `a month not read yet is not an empty one`() {
+        val state: SeeTransactionsUiState = emptyMonth.copy(rowsSubject = null)
+
+        assertEquals(ListDisplayState.Loading, state.listDisplayState)
+    }
+
+    @Test fun `a read month waits for the count that tells an empty month from an empty ledger`() {
+        val state: SeeTransactionsUiState = emptyMonth.copy(movementCount = null)
+
+        assertEquals(ListDisplayState.Loading, state.listDisplayState)
+    }
+
+    @Test fun `an empty month says so when the count could not be read`() {
+        val state: SeeTransactionsUiState = emptyMonth.copy(movementCount = null, hasCountReadFailed = true)
 
         assertEquals(ListDisplayState.EmptyMonth, state.listDisplayState)
+    }
+
+    @Test fun `the month can change once a count of zero could not be read again`() {
+        val state: SeeTransactionsUiState = emptyMonth.copy(movementCount = 0, hasCountReadFailed = true)
+
+        assertTrue(state.canChangeMonth)
+    }
+
+    @Test fun `the month can change when it could not be read`() {
+        val state: SeeTransactionsUiState = unreadMonth.copy(movementCount = 0)
+
+        assertTrue(state.canChangeMonth)
+    }
+
+    @Test fun `a month that could not be read shows no totals`() {
+        val totals = MonthSummaryUi(income = Money.Zero, spend = Money.Zero)
+
+        assertNull(unreadMonth.copy(summary = totals).shownSummary)
+    }
+
+    @Test fun `a month that keeps its rows is not unreadable`() {
+        val state: SeeTransactionsUiState = emptyMonth.copy(days = listOf(day), failedSubject = augustSubject)
+
+        assertEquals(ListDisplayState.Content, state.listDisplayState)
+    }
+
+    @Test fun `categories read once stay readable after a later failure`() {
+        val state: SeeTransactionsUiState = emptyMonth.copy(hasReadCategories = true, hasCategoryReadFailed = true)
+
+        assertFalse(state.hasUnreadableCategories)
     }
 
     @Test fun rows_render_as_content() {
@@ -135,10 +184,10 @@ class SeeTransactionsUiStateTest {
 
     @Test fun `the totals show only over the rows they add up`() {
         val totals = MonthSummaryUi(income = Money.Zero, spend = Money.Zero)
-        val emptyMonth = SeeTransactionsUiState(month = august, movementCount = 12, summary = totals)
+        val monthWithNoRows: SeeTransactionsUiState = emptyMonth.copy(summary = totals)
 
-        assertNull(emptyMonth.shownSummary)
-        assertEquals(totals, emptyMonth.copy(days = listOf(day)).shownSummary)
+        assertNull(monthWithNoRows.shownSummary)
+        assertEquals(totals, monthWithNoRows.copy(days = listOf(day)).shownSummary)
     }
 
     @Test fun `the title carries the year only outside the current one`() {

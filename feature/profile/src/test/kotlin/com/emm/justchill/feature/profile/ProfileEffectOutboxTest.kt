@@ -2,6 +2,7 @@ package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.shared.backup.BackupRowCounts
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +37,13 @@ class ProfileEffectOutboxTest {
             ),
             readLater,
         )
+    }
+
+    @Test
+    fun `a read error posted while hidden is not read later`() {
+        val readError = ProfileEffect.ShowReadError(DomainException.DatabaseReadError(IllegalStateException("disk")))
+
+        assertEquals(emptyList(), readAfterHiding(readError))
     }
 
     @Test

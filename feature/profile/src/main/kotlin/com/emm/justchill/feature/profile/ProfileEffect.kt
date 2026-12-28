@@ -10,6 +10,7 @@ private val nothingMakesItFalse: () -> Boolean = { true }
 
 sealed interface ProfileEffect : UiEffect {
     data class ShowError(val error: DomainException) : ProfileEffect
+    data class ShowReadError(val error: DomainException) : ProfileEffect
     data class Notify(val message: ProfileMessage, val isStillTrue: () -> Boolean = nothingMakesItFalse) :
         ProfileEffect
     data class ExportReady(val fileName: String, val json: String) : ProfileEffect

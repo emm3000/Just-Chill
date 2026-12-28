@@ -333,7 +333,7 @@ class SeeTransactionsViewModelTest {
     }
 
     @Test
-    fun `a failing month query degrades to an empty list and the next month still loads`() = runTest(testDispatcher) {
+    fun `a failing month query does not stop the next month from loading`() = runTest(testDispatcher) {
         val next = currentMonth.next()
         stubRange(currentMonth, flow { error("range query exploded") })
         stubRange(next, MutableStateFlow(listOf(tx("t-sep", TransactionType.Spend, 2_000, month = next))))
@@ -357,26 +357,25 @@ class SeeTransactionsViewModelTest {
     }
 
     @Test
-    fun `a failing search degrades to an empty list and clearing the filter still loads the month`() =
-        runTest(testDispatcher) {
-            every { transactionRepository.searchWithCategory(any()) } returns flow { error("search exploded") }
-            monthTransactionsFlow.value = listOf(tx("t-aug", TransactionType.Spend, 1_000))
-            totalsFlow.value = TransactionTotals(balance = Money(10_000), movementCount = 3)
+    fun `a failing search does not stop the month from loading once the filter is cleared`() = runTest(testDispatcher) {
+        every { transactionRepository.searchWithCategory(any()) } returns flow { error("search exploded") }
+        monthTransactionsFlow.value = listOf(tx("t-aug", TransactionType.Spend, 1_000))
+        totalsFlow.value = TransactionTotals(balance = Money(10_000), movementCount = 3)
 
-            val vm: SeeTransactionsViewModel = buildViewModel()
-            advanceUntilIdle()
+        val vm: SeeTransactionsViewModel = buildViewModel()
+        advanceUntilIdle()
 
-            vm.onIntent(SeeTransactionsIntent.OnQueryChanged("café"))
-            advanceTimeBy(300L)
-            advanceUntilIdle()
+        vm.onIntent(SeeTransactionsIntent.OnQueryChanged("café"))
+        advanceTimeBy(300L)
+        advanceUntilIdle()
 
-            assertTrue(vm.state.value.days.isEmpty())
+        assertTrue(vm.state.value.days.isEmpty())
 
-            vm.onIntent(SeeTransactionsIntent.OnClearFilters)
-            advanceUntilIdle()
+        vm.onIntent(SeeTransactionsIntent.OnClearFilters)
+        advanceUntilIdle()
 
-            assertEquals(listOf("t-aug"), vm.state.value.days.flatMap { d -> d.transactions.map { it.transactionId } })
-        }
+        assertEquals(listOf("t-aug"), vm.state.value.days.flatMap { d -> d.transactions.map { it.transactionId } })
+    }
 
     @Test
     fun `the day header labels a row Hoy or Ayer against the date todayFlow reports`() = runTest(testDispatcher) {
