@@ -19,7 +19,7 @@ Categories: the list with its edit and delete dialogs, the create screen with th
 - The edit dialog (`EditCategoryDialog.kt`) and the delete one (`CategoriesScreen.kt`) are built on `:core:ui`'s `EmmDialog` atom (#194), general enough for another feature's confirmation dialog to reuse.
 - `CategoriesUiState.isLoaded` is false until the categories and their counts are read. Until then the page is its bar alone, or its bar and `UnreadCategoriesCallout` once the read has failed (`isUnreadable`).
 - A rename that fails is `failureMessage` on the edit in `UiState`, drawn as the name field's error; while it saves, the ViewModel ignores a dismissal and a delete, so the dialog is there to say how it ended. A read that fails under the edit dialog is the page's: the ViewModel keeps it and tells it once when the dialog closes, and if the delete dialog follows, when that one closes.
-- `ColorGrid` offers each colour as a tag that carries its name, with a check on the chosen one: Pizarra and Grafito are too alike to tell apart as swatches.
+- `ColorGrid` offers each colour as a tag that carries its name, with a check on the chosen one, so no colour is told apart by hue alone.
 
 ## Testing
 
