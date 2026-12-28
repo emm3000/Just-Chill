@@ -36,11 +36,11 @@ The writer's model does not rise with the risk; the evidence does. What a dispat
 
 - Every ticket: the PR body quotes output, never a claim. A fix scoped to one path never moves into a helper another caller shares unless the ticket names that caller. A precondition the change introduces gets a guard in code and one line in the doc that drives it.
 - Behavior: load `mattpocock-skills:tdd`, and quote each new rule's red run in the PR body.
-- A screen: the visual check on the peer's pool AVD. Any non-zero pixel diff against trunk is drift until the ticket names it.
-- The trap list, where nothing catches the error (a route, a Koin binding, ViewModel purity, an atom default that changes N screens): the visual check of every affected screen, and the leak and purity checks in `.claude/rules/architecture.md`.
+- A screen: no emulator, and its screens and states listed for the emulator pass. A visual change the ticket does not name is drift.
+- The trap list, where nothing catches the error (a route, a Koin binding, ViewModel purity, an atom default that changes N screens): every affected screen listed for the emulator pass, and the leak and purity checks in `.claude/rules/architecture.md`.
 - The gate, a convention plugin or a Gradle file: the `qualityGate --dry-run` task list before and after, with every task that left explained.
 - `.github/` or `scripts/`: what the code may delete and what it must never touch (the owner's checkout, a live peer, another project, `trunk`), and a run that shows both. A workflow that cannot run from its PR is reported as not run.
-- The owner's data, which is `:core:database` (the schema, its migrations, its queries and writes), the snapshot backup and its restore, sign-in, the session and account deletion: the restore drill in `.claude/rules/sqldelight.md` when the schema moves, a test from the oldest version the change can meet, and a review at opus:high.
+- The owner's data, which is `:core:database` (the schema, its migrations, its queries and writes), the snapshot backup and its restore, sign-in, the session and account deletion: the device checks `.claude/rules/verification.md` (On a device) keeps in the ticket, the restore drill in `.claude/rules/sqldelight.md` when the schema moves, a test from the oldest version the change can meet, and a review at opus:high.
 
 Review tiers, `ticket-writer` and design roles are in `docs/agents/multi-session.md` `## Model and effort` and `## Review cycle`.
 

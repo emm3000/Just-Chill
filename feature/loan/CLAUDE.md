@@ -8,15 +8,15 @@ The informal-loan ledger: the person list, a person's loans, a loan's detail wit
 
 ## Composition tests
 
-This module is the repo's composition-test pilot; `:feature:onboarding` (#240), `:feature:category` (#272), `:feature:report` (#271), `:feature:transaction`, `:feature:account`, `:feature:profile` and `:feature:auth` carry the harness too. In a `justchill.android.feature` module it is four lines of the module's own build file and one properties file: `testOptions.unitTests.isIncludeAndroidResources = true` in `android { }`, `testImplementation` of `androidx-ui-test-junit4` and `robolectric`, `debugImplementation` of `androidx-ui-test-manifest`, and `src/test/resources/robolectric.properties`. The manifest library goes on `debugImplementation` because its `ComponentActivity` must land in the merged debug manifest the unit tests read. Without the resources flag the Robolectric suites fail.
+This module is the repo's composition-test pilot; every other feature carries the harness too. In a `justchill.android.feature` module it is four lines of the module's own build file and one properties file: `testOptions.unitTests.isIncludeAndroidResources = true` in `android { }`, `testImplementation` of `androidx-ui-test-junit4` and `robolectric`, `debugImplementation` of `androidx-ui-test-manifest`, and `src/test/resources/robolectric.properties`. The manifest library goes on `debugImplementation` because its `ComponentActivity` must land in the merged debug manifest the unit tests read. Without the resources flag the Robolectric suites fail.
 
-`LoanDetailScreenTest` renders `LoanDetailScreen` inside `EmmTheme` with a recording `onIntent` and pins what the ViewModel suite cannot see: both top-bar actions exist by content description and carry a click action, the `Abonos` header renders, the `Registrar abono` CTA renders and clicks through to `OnAddPaymentClick`, and each top-bar click records `OnEditLoanClick` / `OnDeleteLoanClick`. A settled summary (`remainingCents = 0L`) asserts the CTA **keeps** its click action and is not enabled: `StickyCTA` passes `enabled = interactive` to one `clickable`, and `clickable(enabled = false)` leaves `SemanticsActions.OnClick` in place and adds `disabled()`, so the disabled state is a disabled semantic, never a missing node (#243).
+`LoanDetailScreenTest` renders `LoanDetailScreen` inside `EmmTheme` with a recording `onIntent` and pins what the ViewModel suite cannot see: the top-bar actions exist by content description and carry a click action (share, only with money left to pay, then edit and delete), the `Abonos` header renders, the `Registrar abono` CTA renders and clicks through to `OnAddPaymentClick`, and each top-bar click records `OnPaymentRequestClick` / `OnEditLoanClick` / `OnDeleteLoanClick`. A settled summary (`remainingCents = 0L`) asserts the CTA **keeps** its click action and is not enabled: `clickable(enabled = false)` leaves `SemanticsActions.OnClick` in place and adds `disabled()` (#243).
 
-`src/test/resources/robolectric.properties` carries `sdk=35` and `qualifiers=w411dp-h891dp` once for the module, not a `@Config` per suite: Robolectric refuses SDK 36 on Java 17 (`Android SDK 36 requires Java 21`) and this project is on the 17 toolchain, and the fixed viewport keeps the header and the CTA composed regardless of the host's default device. A new suite here inherits both and adds no annotation.
+`src/test/resources/robolectric.properties` carries `sdk=35` and `qualifiers=w411dp-h891dp` once for the module, not a `@Config` per suite: Robolectric refuses SDK 36 on Java 17 (`Android SDK 36 requires Java 21`) and this project is on the 17 toolchain, and the fixed viewport keeps the header and the CTA composed regardless of the host's default device.
 
 New suites import `androidx.compose.ui.test.junit4.v2.createComposeRule`, never the deprecated `androidx.compose.ui.test.junit4.createComposeRule`: v2 composes on a `StandardTestDispatcher`, so work is queued and a test that needs it settled calls `waitForIdle()` or advances `mainClock`.
 
-Adding the harness to another module: copy those four lines and the properties file, and nothing else. Check the suite really runs: the `testDebugUnitTest` XML counts the new tests and shows 0 skipped. Each screen suite is its own file: `LoansScreenTest`, `PersonLoansScreenTest`, `LoanDetailScreenTest`.
+Adding the harness to another module: copy those four lines and the properties file, and nothing else. Check the suite really runs: the `testDebugUnitTest` XML counts the new tests and shows 0 skipped.
 
 ### Composing a nav entry against a real back stack
 
@@ -30,7 +30,7 @@ composeRule.setContent { EmmTheme { resolveEntry(backStack.last()).Content() } }
 
 The assertion is then `backStack.toList()` after the click, so seed enough entries that each navigation verb leaves a different shape — a stack where `pop()` and `replaceAll(root)` both land on `[root]` cannot tell the two branches apart. `:feature:onboarding`'s `OnboardingEntriesTest` is the worked example.
 
-The caveat: outside a `NavDisplay`, `LocalLifecycleOwner` is the Robolectric host activity, which is always RESUMED, so `AppNavigator`'s mid-transition guard is inert under this recipe and only `push`'s duplicate check survives. Harmless for the onboarding tests, which assert the verbs and not the guard, but a suite meant to pin that guard needs a real `NavDisplay` instead.
+The caveat: outside a `NavDisplay`, `LocalLifecycleOwner` is the Robolectric host activity, which is always RESUMED, so `AppNavigator`'s mid-transition guard is inert under this recipe and only `push`'s duplicate check survives. A suite meant to pin that guard needs a real `NavDisplay`.
 
 ## Koin and the graph
 
@@ -54,6 +54,10 @@ Stored in basis points. `percentTextToBps` deliberately does not clamp: `MAX_INT
 - Remaining follows the repository flow after a payment edit or delete; only after a failed read does the write start the read again.
 - A payment that fails to save is `LoanPaymentFormUi.failureMessage`, drawn in the sheet, because the page's snackbar is behind it; a new try and any edit clear it, and with no sheet open it is `ShowError`. `failureCount` makes the same words twice two announcements: a retry can fail within one frame, and TalkBack would hear no change.
 - A read that fails under the payment sheet is not the form's: the ViewModel keeps it, and the page says it once, as `ShowReadError`, when the sheet closes, unless a new read has started first.
+
+## Payment request
+
+`paymentRequest` is null, and the share button is not drawn, with nothing left to pay. `shareablePaymentRequest` is also null while the page is outdated: the button stays, disabled, because the amount may be old. The message quotes only a one-line note that titles the page. `isShareSheetOpen` drops a second tap, and `ScreenResumed` clears it.
 
 ## Pages
 
