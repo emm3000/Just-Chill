@@ -1,7 +1,8 @@
 # ADR 012 — Typed form input dies with the process
 
 - **Status**: Accepted. Amended on 2026-12-28: the pad of Anotar is the one exception
-  (`## Amendments (2026-12-28)`).
+  (`## Amendments (2026-12-28)`). [ADR 032](032-the-field-holds-its-text-and-the-viewmodel-a-copy.md)
+  amends Decision 1: a field on screen holds its own text, and `UiState` a copy of it.
 - **Date**: 2026-08-27
 - **Deciders**: Edgardo Muñoz
 - **Amends and supersedes**: nothing. No W- row moves and none is added — `PRODUCT_REQUIREMENTS.md`
