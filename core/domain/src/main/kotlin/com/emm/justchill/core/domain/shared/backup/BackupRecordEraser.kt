@@ -1,6 +1,8 @@
 package com.emm.justchill.core.domain.shared.backup
 
-fun interface BackupRecordEraser {
+interface BackupRecordEraser {
 
     fun forget(userId: String)
+
+    fun forgetMark(userId: String)
 }

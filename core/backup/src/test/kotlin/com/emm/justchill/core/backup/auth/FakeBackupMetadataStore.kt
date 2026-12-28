@@ -17,6 +17,10 @@ internal class FakeBackupMetadataStore : BackupMetadataStore {
         marks[userId] = mark
     }
 
+    override fun clearMark(userId: String) {
+        marks -= userId
+    }
+
     override fun failureState(userId: String): BackupFailureState = failures[userId] ?: BackupFailureState.None
 
     override fun recordFailure(userId: String, reason: BackupFailureReason): BackupFailureState {

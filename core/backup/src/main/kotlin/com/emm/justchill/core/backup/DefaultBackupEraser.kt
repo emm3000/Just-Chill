@@ -9,22 +9,28 @@ class DefaultBackupEraser internal constructor(private val store: BackupObjectSt
 
     constructor(client: SupabaseClient) : this(SupabaseBackupObjectStore(client))
 
-    override suspend fun eraseOwnedBackups(userId: String) = asNotErased {
-        val prefix: String = ownedPrefixFor(userId)
-        val failed: List<String> = deleteEach(keysUnder(prefix, depth = 0))
-        if (failed.isNotEmpty()) throw notErased(failed)
-        refuseIfAnythingSurvives(prefix)
+    override suspend fun eraseOwnedBackups(userId: String) {
+        val prefix: String = asNotErased(hasErasedSome = false) { ownedPrefixFor(userId) }
+        val keys: List<String> = asNotErased(hasErasedSome = false) { keysUnder(prefix, depth = 0) }
+        val failed: List<String> = deleteEach(keys)
+        if (failed.isNotEmpty()) throw notErased(failed, hasErasedSome = failed.size < keys.size)
+        asNotErased(hasErasedSome = keys.isNotEmpty()) { refuseIfAnythingSurvives(prefix, keys.isNotEmpty()) }
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun asNotErased(sweep: suspend () -> Unit) = try {
-        sweep()
+    private suspend fun <T> asNotErased(hasErasedSome: Boolean, step: suspend () -> T): T = try {
+        step()
     } catch (e: CancellationException) {
         throw e
     } catch (e: DomainException.BackupsNotErased) {
         throw e
     } catch (e: Exception) {
-        throw DomainException.BackupsNotErased(failedCount = 0, message = e.message ?: SWEEP_BROKE, cause = e)
+        throw DomainException.BackupsNotErased(
+            failedCount = 0,
+            hasErasedSome = hasErasedSome,
+            message = e.message ?: SWEEP_BROKE,
+            cause = e,
+        )
     }
 
     private suspend fun ownedPrefixFor(userId: String): String {
@@ -57,32 +63,36 @@ class DefaultBackupEraser internal constructor(private val store: BackupObjectSt
         return failed
     }
 
-    private suspend fun refuseIfAnythingSurvives(prefix: String) {
+    private suspend fun refuseIfAnythingSurvives(prefix: String, hasErasedSome: Boolean) {
         val page: ObjectPage = storageCall(SURVIVOR_CHECK_FAILED) { store.list(prefix, BACKUP_LIST_PAGE_SIZE, 0) }
-        if (page.serverReturned != 0) throw survivorsRemain(page.serverReturned)
+        if (page.serverReturned != 0) throw survivorsRemain(page.serverReturned, hasErasedSome)
     }
 }
 
 private fun childPrefix(prefix: String, folder: String): String = prefix + folder.removeSuffix("/") + "/"
 
-private fun notErased(failed: List<String>): DomainException = DomainException.BackupsNotErased(
+private fun notErased(failed: List<String>, hasErasedSome: Boolean): DomainException = DomainException.BackupsNotErased(
     failedCount = failed.size,
+    hasErasedSome = hasErasedSome,
     cause = IllegalStateException(failed.joinToString(separator = "; ")),
 )
 
-private fun survivorsRemain(remaining: Int): DomainException = DomainException.BackupsNotErased(
+private fun survivorsRemain(remaining: Int, hasErasedSome: Boolean): DomainException = DomainException.BackupsNotErased(
     failedCount = remaining,
+    hasErasedSome = hasErasedSome,
     message = "$ERASE_FAILED $remaining objects were still listed under the account prefix once the " +
         "sweep finished, so the account was not deleted.",
 )
 
 private fun ownerChanged(owner: String, live: String): DomainException = DomainException.BackupsNotErased(
     failedCount = 0,
+    hasErasedSome = false,
     message = "$OWNER_CHANGED it targets $owner and the live session owns $live, so nothing was listed or deleted.",
 )
 
 private fun tooDeep(prefix: String): DomainException = DomainException.BackupsNotErased(
     failedCount = 0,
+    hasErasedSome = false,
     message = "$ERASE_FAILED $prefix nests deeper than $MAX_FOLDER_DEPTH folders, so the tree cannot be read " +
         "completely. Erasing a partial listing would report an empty prefix that is not empty, so nothing " +
         "was deleted.",

@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DefaultBackupEraserTest {
@@ -53,6 +54,7 @@ class DefaultBackupEraserTest {
             "Account backup erase failed: the bucket could not be listed, so nothing was deleted.",
             failure.message,
         )
+        assertFalse(failure.hasErasedSome)
         assertEquals(listOf("list $PREFIX from 0"), store.calls)
         assertEquals(listOf(PAYLOAD_KEY, SIDECAR_KEY, PINNED_KEY), store.remaining())
     }
@@ -106,7 +108,31 @@ class DefaultBackupEraserTest {
         val failure = assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
 
         assertEquals(1, failure.failedCount)
+        assertTrue(failure.hasErasedSome)
         assertEquals(listOf(PAYLOAD_KEY), store.remaining())
+    }
+
+    @Test
+    fun `when every delete fails nothing is said to be erased`() = runTest {
+        val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY, PINNED_KEY)
+        store.failDeleteOf += listOf(PAYLOAD_KEY, PINNED_KEY)
+
+        val failure: DomainException.BackupsNotErased = assertFailsWith { eraserOver(store).eraseOwnedBackups(UID) }
+
+        assertEquals(2, failure.failedCount)
+        assertFalse(failure.hasErasedSome)
+        assertEquals(listOf(PAYLOAD_KEY, PINNED_KEY), store.remaining())
+    }
+
+    @Test
+    fun `a last look that fails still says that the copies were erased`() = runTest {
+        val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY)
+        store.failsAfterDeleting = true
+
+        val failure: DomainException.BackupsNotErased = assertFailsWith { eraserOver(store).eraseOwnedBackups(UID) }
+
+        assertTrue(failure.hasErasedSome)
+        assertEquals(emptyList(), store.remaining())
     }
 
     @Test
@@ -129,6 +155,7 @@ class DefaultBackupEraserTest {
         val failure = assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
 
         assertEquals(1, failure.failedCount)
+        assertTrue(failure.hasErasedSome)
         assertTrue(failure.message.orEmpty().contains("still listed"), failure.message.orEmpty())
         assertEquals(
             listOf("delete $PAYLOAD_KEY", "delete $SIDECAR_KEY"),
@@ -209,6 +236,8 @@ private class FakeErasableObjectStore(keys: List<String>) : BackupObjectStore {
 
     var neverEnds: Boolean = false
 
+    var failsAfterDeleting: Boolean = false
+
     val failListOf: MutableSet<String> = mutableSetOf()
 
     val failDeleteOf: MutableSet<String> = mutableSetOf()
@@ -225,6 +254,7 @@ private class FakeErasableObjectStore(keys: List<String>) : BackupObjectStore {
 
     override suspend fun list(prefix: String, limit: Int, offset: Int): ObjectPage {
         calls += "list $prefix from $offset"
+        if (failsAfterDeleting && calls.any { it.startsWith("delete") }) error("the socket died")
         if (prefix in failListOf) error("the socket died")
         if (neverEnds) return ObjectPage(names = emptyList(), serverReturned = limit)
 

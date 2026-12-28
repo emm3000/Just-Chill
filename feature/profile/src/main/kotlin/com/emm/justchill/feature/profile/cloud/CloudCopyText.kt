@@ -22,7 +22,7 @@ internal fun CloudCopyStatus.toText(): CloudCopyText = when (this) {
     CloudCopyStatus.NothingToCopy ->
         CloudCopyText("Todavía no hay nada que copiar", "Tu copia se hace sola cuando anotes algo.")
 
-    CloudCopyStatus.NotMadeYet -> CloudCopyText("Este teléfono todavía no hizo una copia", MADE_BY_ITSELF)
+    CloudCopyStatus.NotMadeYet -> CloudCopyText("Falta una copia de este teléfono", MADE_BY_ITSELF)
 
     CloudCopyStatus.Unreadable -> CloudCopyText("No sabemos cómo está", "No pudimos leer el estado de tu copia.")
 
@@ -77,7 +77,7 @@ internal fun daysAgoLabel(days: Int): String = when (days) {
 }
 
 private fun EarlierCopy.toFailureOpening(): String = when (this) {
-    EarlierCopy.NoRecord -> "Este teléfono todavía no tiene otra. "
+    EarlierCopy.NoRecord -> "No hay registro de otra copia. "
     EarlierCopy.Unread -> ""
     is EarlierCopy.Kept -> "Tu copia anterior sigue ahí, es ${moment.ofWhen()}. "
 }

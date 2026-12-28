@@ -21,6 +21,10 @@ class DefaultBackupMetadataStore(private val settings: Settings) : BackupMetadat
         )
     }
 
+    override fun clearMark(userId: String) {
+        settings.remove(userKey(KEY_BACKUP_MARK_PREFIX, userId))
+    }
+
     override fun failureState(userId: String): BackupFailureState {
         val stored: String = settings.getStringOrNull(userKey(KEY_BACKUP_FAILURE_PREFIX, userId)).orEmpty()
         val count: Int = stored.substringBefore(FIELD_SEPARATOR).toIntOrNull() ?: return BackupFailureState.None
@@ -49,7 +53,7 @@ class DefaultBackupMetadataStore(private val settings: Settings) : BackupMetadat
     }
 
     override fun clear(userId: String) {
-        settings.remove(userKey(KEY_BACKUP_MARK_PREFIX, userId))
+        clearMark(userId)
         settings.remove(userKey(KEY_BACKUP_FAILURE_PREFIX, userId))
         settings.remove(userKey(KEY_DESTINATION_DISCLOSED_AT_PREFIX, userId))
     }

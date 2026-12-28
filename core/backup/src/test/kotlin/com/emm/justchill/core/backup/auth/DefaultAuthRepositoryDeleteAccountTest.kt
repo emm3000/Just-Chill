@@ -166,7 +166,7 @@ class DefaultAuthRepositoryDeleteAccountTest {
     private fun deleteUserAccount(client: SupabaseClient): DeleteUserAccountUseCase = DeleteUserAccountUseCase(
         authRepository = DefaultAuthRepository(client),
         backupEraser = DefaultBackupEraser(client),
-        backupRecordEraser = metadata::clear,
+        backupRecordEraser = ForgettingRecordEraser(metadata),
         remoteWriteMutex = RemoteWriteMutex(),
         logger = NoOpDiagnosticsLogger(),
     )
