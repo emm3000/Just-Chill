@@ -13,6 +13,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
+import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
@@ -66,7 +67,8 @@ class BackupOrchestrator(
     private val resumeEvents: Flow<Unit>,
     private val logger: DiagnosticsLogger,
 ) : BackupController,
-    BackupMarkRecorder {
+    BackupMarkRecorder,
+    BackupRecordEraser {
 
     private val _isBackingUp: MutableStateFlow<Boolean> = MutableStateFlow(false)
     override val isBackingUp: StateFlow<Boolean> = _isBackingUp.asStateFlow()
@@ -170,9 +172,11 @@ class BackupOrchestrator(
             val failure: DomainException = e.asDomainException()
             val reason: BackupFailureReason = failure.toBackupFailureReason()
             if (manual) _events.tryEmit(BackupEvent.Failed(failure))
-            val streak: Int = if (userId == null) 0 else recordFailure(userId, reason)
+            val state: BackupFailureState =
+                if (userId == null) BackupFailureState.None else metadata.recordFailure(userId, reason)
+            if (userId != null) publishHealth(userId, state)
             logger.warn(
-                "backup cycle failed ($kind): reason=$reason, consecutive failures=$streak, " +
+                "backup cycle failed ($kind): reason=$reason, consecutive failures=${state.consecutiveFailures}, " +
                     "${e::class.simpleName}. " +
                     "The last-successful watermark is untouched, so the next trigger retries.",
                 e,
@@ -180,12 +184,6 @@ class BackupOrchestrator(
         } finally {
             _isBackingUp.value = false
         }
-    }
-
-    private fun recordFailure(userId: String, reason: BackupFailureReason): Int {
-        val state: BackupFailureState = metadata.recordFailure(userId, reason)
-        publishHealth(userId, state)
-        return state.consecutiveFailures
     }
 
     private fun publishHealth(userId: String, state: BackupFailureState) {
@@ -201,34 +199,29 @@ class BackupOrchestrator(
     }
 
     private suspend fun takeSnapshot(userId: String, manual: Boolean): SnapshotOutcome {
-        val refusal: SnapshotOutcome? = when {
-            metadata.destinationDisclosedAt(userId) == null -> {
-                logger.warn(
-                    "backup cycle refused: this device has not disclosed to $userId that its whole " +
-                        "ledger, including rows written under a previous account, goes into this " +
-                        "account's backup. Nothing is exported or uploaded until Perfil is acknowledged.",
-                )
-                SnapshotOutcome.DestinationUndisclosed
-            }
-
-            !manual && !backupRepository.isDue(metadata.mark(userId), clock.now(), timeZone) -> SnapshotOutcome.NotDue
-
-            else -> null
-        }
-        if (refusal != null) return refusal
+        refusalOf(userId, manual)?.let { refusal: SnapshotOutcome -> return refusal }
 
         val outcome: SnapshotOutcome = remoteWriteMutex.withLock {
-            when {
-                !manual && !backupRepository.isDue(metadata.mark(userId), clock.now(), timeZone) ->
-                    SnapshotOutcome.NotDue
-
-                isLedgerUntouched() -> SnapshotOutcome.LedgerUntouched
-
-                else -> uploadLedger(userId)
-            }
+            refusalOf(userId, manual)
+                ?: if (isLedgerUntouched()) SnapshotOutcome.LedgerUntouched else uploadLedger(userId)
         }
-        if (outcome == SnapshotOutcome.Recorded) prune()
+        if (outcome == SnapshotOutcome.Recorded) pruner.pruneOrWarn(logger)
         return outcome
+    }
+
+    private suspend fun refusalOf(userId: String, manual: Boolean): SnapshotOutcome? = when {
+        metadata.destinationDisclosedAt(userId) == null -> {
+            logger.warn(
+                "backup cycle refused: this device has not disclosed to $userId that its whole " +
+                    "ledger, including rows written under a previous account, goes into this " +
+                    "account's backup. Nothing is exported or uploaded until Perfil is acknowledged.",
+            )
+            SnapshotOutcome.DestinationUndisclosed
+        }
+
+        !manual && !backupRepository.isDue(metadata.mark(userId), clock.now(), timeZone) -> SnapshotOutcome.NotDue
+
+        else -> null
     }
 
     private suspend fun uploadLedger(userId: String): SnapshotOutcome {
@@ -258,22 +251,9 @@ class BackupOrchestrator(
         publishHealth(userId, metadata.failureState(userId))
     }
 
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun prune() {
-        try {
-            val failed: List<String> = pruner.prune().failedDeletes
-            if (failed.isNotEmpty()) {
-                logger.warn("backup prune could not delete ${failed.size} object(s): $failed")
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.warn(
-                "backup prune failed after a verified upload: ${e::class.simpleName}. " +
-                    "The snapshot is stored and recorded; only retention was skipped.",
-                e,
-            )
-        }
+    override fun forget(userId: String) {
+        metadata.clear(userId)
+        publishHealth(userId, metadata.failureState(userId))
     }
 
     private companion object {
@@ -316,3 +296,21 @@ private fun alreadyBackedUpOn(recordedAt: Long?, now: Instant, timeZone: TimeZon
     recordedAt != null && timeZone.dayOf(Instant.fromEpochMilliseconds(recordedAt)) == timeZone.dayOf(now)
 
 private fun TimeZone.dayOf(instant: Instant): LocalDate = instant.toLocalDateTime(this).date
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun BackupPruner.pruneOrWarn(logger: DiagnosticsLogger) {
+    try {
+        val failed: List<String> = prune().failedDeletes
+        if (failed.isNotEmpty()) {
+            logger.warn("backup prune could not delete ${failed.size} object(s): $failed")
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.warn(
+            "backup prune failed after a verified upload: ${e::class.simpleName}. " +
+                "The snapshot is stored and recorded; only retention was skipped.",
+            e,
+        )
+    }
+}

@@ -12,16 +12,30 @@ private const val MAX_INTEREST_PERCENT = MAX_INTEREST_BPS / BPS_PER_PERCENT
 
 fun DomainException.toUserMessage(): String = when (this) {
     is DomainException.NotFound -> "No encontré eso"
+
     is DomainException.UndoRefused -> "Esto cambió después. Ya no se puede deshacer"
+
     is DomainException.ValidationError -> code.toUserMessage()
+
     is DomainException.DatabaseError -> "Hubo un problema guardando tu data"
+
     is DomainException.DatabaseReadError -> "No pudimos leer tu data"
+
     is DomainException.Unauthorized -> "Credenciales incorrectas o sesión expirada"
+
     is DomainException.Busy -> "Hay otra operación en curso — espera un momento e intenta de nuevo"
+
     is DomainException.NetworkUnavailable -> "Sin conexión — revisa tu internet"
+
     is DomainException.RemoteRejected -> "El servidor rechazó la operación — vuelve a intentar más tarde"
-    is DomainException.BackupsNotErased -> "No pudimos borrar tus copias de la nube. Tu cuenta no fue eliminada"
+
+    is DomainException.BackupsNotErased -> "No pudimos borrar todas tus copias de la nube. Tu cuenta no fue eliminada"
+
+    is DomainException.IdentityNotDeleted ->
+        "Tus copias ya no están en la nube, pero no pudimos eliminar tu cuenta. ${reason.toUserMessage()}"
+
     is DomainException.Unknown -> "Algo se rompió — capaz reinicia la app?"
+
     is DomainException.SerializationError -> "No pudimos preparar tus datos — intenta de nuevo"
 }
 

@@ -18,6 +18,6 @@ data class IdentityUiState(
         get() = if (operation == IdentityOperation.SigningOut) {
             "Cerrando sesión…"
         } else {
-            "Tus datos siguen en este teléfono"
+            "Tus datos siguen aquí, pero ya no se copian"
         }
 }

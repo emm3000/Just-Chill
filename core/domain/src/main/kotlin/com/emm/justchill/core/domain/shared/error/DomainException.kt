@@ -31,6 +31,9 @@ sealed class DomainException(message: String, cause: Throwable? = null) : Except
         cause: Throwable? = null,
     ) : DomainException(message, cause)
 
+    class IdentityNotDeleted(val reason: DomainException) :
+        DomainException("The cloud backups were erased, but the account was not deleted", reason)
+
     class Unknown(cause: Throwable, message: String = cause.message ?: "Unknown error") :
         DomainException(message, cause)
 

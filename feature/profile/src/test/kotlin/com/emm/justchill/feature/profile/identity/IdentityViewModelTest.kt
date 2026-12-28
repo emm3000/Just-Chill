@@ -22,8 +22,6 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 class IdentityViewModelTest {
 
@@ -35,6 +33,8 @@ class IdentityViewModelTest {
     private val auth = FakeAuthRepository()
     private val offline: DomainException = DomainException.NetworkUnavailable(IOException("offline"))
     private var erasedFor: List<String> = emptyList()
+    private var forgotten: List<String> = emptyList()
+    private var eraseFailure: DomainException? = null
 
     @Test
     fun `signing out leaves the page once, with its notice`() = runTest(testDispatcher) {
@@ -154,7 +154,7 @@ class IdentityViewModelTest {
     }
 
     @Test
-    fun `a deletion that failed says why in its sheet`() = runTest(testDispatcher) {
+    fun `a deletion that only erased the copies says so with its reason`() = runTest(testDispatcher) {
         val vm: IdentityViewModel = buildViewModel()
         val effects: List<IdentityEffect> = effectsOf(vm)
         vm.onIntent(IdentityIntent.DeleteClicked)
@@ -163,10 +163,37 @@ class IdentityViewModelTest {
         auth.deletionAnswer.completeExceptionally(offline)
         advanceUntilIdle()
 
-        val deletion: IdentityOperation.Deletion = assertIs(vm.state.value.operation)
-        assertTrue(deletion.failure.orEmpty().isNotBlank())
-        assertEquals(1, deletion.failureCount)
+        assertEquals(
+            IdentityOperation.Deletion(
+                failure = "Tus copias ya no están en la nube, pero no pudimos eliminar tu cuenta. " +
+                    "Sin conexión — revisa tu internet",
+                failureCount = 1,
+            ),
+            vm.state.value.operation,
+        )
+        assertEquals(listOf("ana"), forgotten)
         assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `a deletion that stopped at the copies says that the account is still there`() = runTest(testDispatcher) {
+        eraseFailure = DomainException.BackupsNotErased(failedCount = 1)
+        val vm: IdentityViewModel = buildViewModel()
+        advanceUntilIdle()
+        vm.onIntent(IdentityIntent.DeleteClicked)
+
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(
+            IdentityOperation.Deletion(
+                failure = "No pudimos borrar todas tus copias de la nube. Tu cuenta no fue eliminada",
+                failureCount = 1,
+            ),
+            vm.state.value.operation,
+        )
+        assertEquals(emptyList(), forgotten)
+        assertEquals(0, auth.deletionsAsked)
     }
 
     @Test
@@ -237,10 +264,11 @@ class IdentityViewModelTest {
             authRepository = auth,
             backupEraser = object : BackupEraser {
                 override suspend fun eraseOwnedBackups(userId: String) {
+                    eraseFailure?.let { failure: DomainException -> throw failure }
                     erasedFor += userId
                 }
             },
-            backupMetadataStore = FakeBackupMetadataStore(),
+            backupRecordEraser = { userId: String -> forgotten += userId },
             remoteWriteMutex = RemoteWriteMutex(),
             logger = NoOpDiagnosticsLogger(),
         ),

@@ -14,8 +14,7 @@ class CloudCopyTextTest {
         assertEquals(
             CloudCopyText(
                 "Tu copia está al día",
-                "La última es de hoy a las 9:12. Se hace sola cuando hay internet. En otro teléfono, entra con la " +
-                    "misma cuenta y tráela.",
+                "La última es de hoy a las 9:12. Se hace sola cuando hay internet.",
             ),
             CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = true).toText(),
         )

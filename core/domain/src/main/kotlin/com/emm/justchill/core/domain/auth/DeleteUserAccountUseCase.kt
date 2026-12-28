@@ -2,14 +2,15 @@ package com.emm.justchill.core.domain.auth
 
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
-import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
+import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import kotlinx.coroutines.CancellationException
 
 class DeleteUserAccountUseCase(
     private val authRepository: AuthRepository,
     private val backupEraser: BackupEraser,
-    private val backupMetadataStore: BackupMetadataStore,
+    private val backupRecordEraser: BackupRecordEraser,
     private val remoteWriteMutex: RemoteWriteMutex,
     private val logger: DiagnosticsLogger,
 ) {
@@ -18,9 +19,15 @@ class DeleteUserAccountUseCase(
 
         withStepLogging("backup erase") { backupEraser.eraseOwnedBackups(userId) }
 
-        withStepLogging("backup metadata clear") { backupMetadataStore.clear(userId) }
+        withStepLogging("backup metadata clear") { backupRecordEraser.forget(userId) }
 
-        withStepLogging("remote delete") { authRepository.deleteAccount() }
+        withStepLogging("remote delete") { deleteIdentityWithoutBackups() }
+    }
+
+    private suspend fun deleteIdentityWithoutBackups() = try {
+        authRepository.deleteAccount()
+    } catch (e: DomainException) {
+        throw DomainException.IdentityNotDeleted(e)
     }
 
     @Suppress("TooGenericExceptionCaught")

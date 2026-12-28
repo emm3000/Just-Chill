@@ -5,8 +5,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,7 +46,8 @@ class IdentityScreenTest {
         signedIn.copy(operation = IdentityOperation.Deletion(isRunning = true)),
         signedIn.copy(
             operation = IdentityOperation.Deletion(
-                failure = "No pudimos borrar tus copias de la nube. Tu cuenta no fue eliminada",
+                failure = "Tus copias ya no están en la nube, pero no pudimos eliminar tu cuenta. " +
+                    "El servidor rechazó la operación — vuelve a intentar más tarde",
                 failureCount = 1,
             ),
         ),
@@ -84,6 +87,13 @@ class IdentityScreenTest {
     }
 
     @Test
+    fun `signing out says that the copies stop`() {
+        render()
+
+        composeRule.onNodeWithText("Tus datos siguen aquí, pero ya no se copian").assertIsDisplayed()
+    }
+
+    @Test
     fun `deleting says that what is on the phone stays`() {
         render()
         draw(asking)
@@ -94,6 +104,16 @@ class IdentityScreenTest {
         composeRule.onNodeWithText("Cancelar").assertIsDisplayed().performClick()
 
         assertEquals(listOf<IdentityIntent>(IdentityIntent.DeleteDismissed), asked)
+    }
+
+    @Test
+    fun `a failed deletion can be answered without scrolling on a small phone with large letters`() {
+        render()
+        draw(states.last())
+
+        composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
+        composeRule.onNode(hasText("Eliminar mi cuenta") and hasClickAction() and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
     }
 
     @Test

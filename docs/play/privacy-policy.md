@@ -5,7 +5,7 @@ permalink: /play/
 
 # Política de privacidad — JustChill
 
-**Última actualización**: 2026-08-20
+**Última actualización**: 2026-12-28
 
 JustChill es una app de finanzas personales que funciona primero en tu
 celular. Esta política explica qué información tratamos, cuándo sale de
@@ -89,9 +89,14 @@ El respaldo es del celular, no de la cuenta: si entras con otra cuenta
 en el mismo celular, la data que ya estaba ahí se queda, y la siguiente
 copia la subirá al espacio de la nueva cuenta —incluidos los
 movimientos que registraste con la cuenta anterior. La app te lo dice
-en pantalla al entrar con cada cuenta y **no sube nada hasta que
-aceptes**. Si respondes "Ahora no", nada sale de tu celular y puedes
-aceptar después desde Ajustes.
+en pantalla la primera vez que entras con una cuenta y **no sube
+ninguna copia hasta que aceptes**. Una vez que aceptas con una cuenta,
+la app no te lo vuelve a preguntar en ese celular: cada copia siguiente
+lleva todo lo que haya en él, también lo que anotes con otra cuenta.
+
+Si respondes "Ahora no", no se sube ninguna copia: lo único que
+guardamos es lo de tu cuenta (tu correo y, si usas contraseña, su hash).
+Puedes aceptar después desde Ajustes.
 
 Esta política se actualiza antes de que el respaldo se active.
 
