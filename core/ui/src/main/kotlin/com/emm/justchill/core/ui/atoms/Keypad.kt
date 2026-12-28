@@ -49,7 +49,11 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private val TallestKey: Dp = 56.dp
 
+private val ShortestKey: Dp = 48.dp
+
 private val DigitRows: List<List<Int>> = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))
+
+val ShortestKeypadHeight: Dp = ShortestKey * (DigitRows.size + 1)
 
 @Composable
 fun Keypad(

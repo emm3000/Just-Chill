@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmColors
@@ -65,11 +66,9 @@ private val SizeStep: TextUnit = 1.sp
 fun TypedAmountLine(typed: TypedAmount, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val isGroundPainted: Boolean = colors.typedGround.alpha > 0f
-    val currencyInk: Color = if (isGroundPainted) colors.typedInk else colors.textSecondary
-    val amountInk: Color = if (typed.text.isEmpty()) currencyInk else colors.typedInk
+    val amountInk: Color = if (typed.money == Money.Zero) colors.textSecondary else colors.typedInk
     val inset: PaddingValues =
-        if (isGroundPainted) PaddingValues(horizontal = spacing.s4, vertical = spacing.s1) else PaddingValues()
+        if (colors.isTypedGroundPainted) PaddingValues(spacing.s4, spacing.s1) else PaddingValues()
     val tallestLine: Dp = with(LocalDensity.current) { LocalEmmType.current.amountTyped.fontSize.toDp() } * LINE_BOX_EM
     val toldAmount: String? = rememberFailureToldOncePerCount(typed.spoken, typed.refusedKeyCount)
 
@@ -86,12 +85,7 @@ fun TypedAmountLine(typed: TypedAmount, modifier: Modifier = Modifier) {
             },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.s2)) {
-            Text(
-                text = "S/",
-                style = LocalEmmType.current.headlineL,
-                color = currencyInk,
-                modifier = Modifier.alignByBaseline().semantics { hideFromAccessibility() },
-            )
+            Currency(modifier = Modifier.alignByBaseline().semantics { hideFromAccessibility() })
             AmountWithCaret(
                 text = typed.shown,
                 ink = amountInk,
@@ -103,6 +97,24 @@ fun TypedAmountLine(typed: TypedAmount, modifier: Modifier = Modifier) {
         }
     }
 }
+
+@Composable
+private fun Currency(modifier: Modifier = Modifier) {
+    val style: TextStyle = LocalEmmType.current.headlineL
+
+    Text(
+        text = "S/",
+        style = style.copy(lineHeight = TextUnit.Unspecified),
+        color = LocalEmmColors.current.typedCurrencyInk,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = shrinkingFrom(style.fontSize),
+        modifier = modifier,
+    )
+}
+
+private fun shrinkingFrom(largest: TextUnit): TextAutoSize =
+    TextAutoSize.StepBased(minFontSize = SmallestAmount, maxFontSize = largest, stepSize = SizeStep)
 
 @Composable
 private fun AmountWithCaret(text: String, ink: Color, modifier: Modifier = Modifier) {
@@ -119,11 +131,7 @@ private fun AmountWithCaret(text: String, ink: Color, modifier: Modifier = Modif
         color = ink,
         maxLines = 1,
         softWrap = false,
-        autoSize = TextAutoSize.StepBased(
-            minFontSize = SmallestAmount,
-            maxFontSize = style.fontSize,
-            stepSize = SizeStep,
-        ),
+        autoSize = shrinkingFrom(style.fontSize),
         inlineContent = mapOf(
             CARET to InlineTextContent(
                 Placeholder(

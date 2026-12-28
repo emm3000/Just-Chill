@@ -7,6 +7,7 @@ import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.DECIMALS_ALPHA
 import com.emm.justchill.core.ui.atoms.color
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class EmmColorsContrastTest {
@@ -80,6 +81,23 @@ class EmmColorsContrastTest {
             val ground: Color = colors.typedGround.compositeOver(colors.bg)
 
             assertClears(TEXT_MINIMUM_RATIO, colors.typedInk, ground, "$theme typedInk on typedGround")
+        }
+    }
+
+    @Test
+    fun `what surrounds the amount being typed clears 4 dot 5 to 1 on its ground`() {
+        palettes.forEach { (theme: String, colors: EmmColors) ->
+            val ground: Color = colors.typedGround.compositeOver(colors.bg)
+
+            assertClears(TEXT_MINIMUM_RATIO, colors.typedCurrencyInk, ground, "$theme typedCurrencyInk")
+            assertClears(TEXT_MINIMUM_RATIO, colors.textSecondary, ground, "$theme textSecondary on typedGround")
+        }
+    }
+
+    @Test
+    fun `the ground of the amount being typed is painted where a palette says so`() {
+        palettes.forEach { (theme: String, colors: EmmColors) ->
+            assertEquals(colors.isTypedGroundPainted, colors.typedGround.alpha > 0f, theme)
         }
     }
 

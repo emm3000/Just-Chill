@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -64,7 +65,7 @@ class TypedAmountLineTest {
     fun `the amount is written in typedInk in both themes`() {
         render("18")
 
-        inBothThemes { assertEquals(colors.typedInk, amount("18").textLayout().layoutInput.style.color) }
+        inBothThemes { assertEquals(colors.typedInk, inkOf("18"), "dark is $isDark") }
     }
 
     @Test
@@ -84,12 +85,30 @@ class TypedAmountLineTest {
     }
 
     @Test
-    fun `with nothing typed the zero is not in the ink of an amount`() {
+    fun `an amount of zero is grey in both themes`() {
         render("")
 
-        assertEquals(colors.textSecondary, amount("0").textLayout().layoutInput.style.color)
-        type(KeypadKey.Digit(0))
-        assertEquals(colors.typedInk, amount("0").textLayout().layoutInput.style.color)
+        inBothThemes {
+            listOf("" to "0", "0" to "0", "0." to "0.", "0.0" to "0.0").forEach { (text: String, shown: String) ->
+                typed = TypedAmount(text)
+                composeRule.waitForIdle()
+                assertEquals(colors.textSecondary, inkOf(shown), "typed is \"$text\", dark is $isDark")
+            }
+        }
+    }
+
+    @Test
+    fun `the smallest amount past zero takes typedInk in both themes`() {
+        render("0.01")
+
+        inBothThemes { assertEquals(colors.typedInk, inkOf("0.01"), "dark is $isDark") }
+    }
+
+    @Test
+    fun `the currency takes the ink of its ground in both themes`() {
+        render("")
+
+        inBothThemes { assertEquals(colors.typedCurrencyInk, inkOf("S/"), "dark is $isDark") }
     }
 
     @Test
@@ -120,6 +139,28 @@ class TypedAmountLineTest {
             assertFalse(amount("18").isTextCut())
             assertTrue(drawnLineHeight("18") <= 56f)
         }
+    }
+
+    @Test
+    fun `the currency is whole at 40dp of height`() {
+        render("18", maxHeight = 40.dp)
+
+        inBothThemes { assertFalse(amount("S/").isTextCut(), "dark is $isDark") }
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `the currency is whole at 48dp of height at font scale 2`() {
+        render("18", maxHeight = 48.dp)
+
+        inBothThemes { assertFalse(amount("S/").isTextCut(), "dark is $isDark") }
+    }
+
+    @Test
+    fun `the currency keeps its role's size when there is room`() {
+        render("9999999.99")
+
+        assertTrue(drawnLineHeight("S/") >= 34f)
     }
 
     @Test
@@ -210,6 +251,8 @@ class TypedAmountLineTest {
 
     private fun amount(shown: String): SemanticsNodeInteraction =
         composeRule.onNodeWithText(shown, substring = true, useUnmergedTree = true)
+
+    private fun inkOf(shown: String): Color = amount(shown).textLayout().layoutInput.style.color
 
     private fun drawnLineHeight(shown: String): Float {
         val layout: TextLayoutResult = amount(shown).textLayout()

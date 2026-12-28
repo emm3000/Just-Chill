@@ -184,8 +184,8 @@ class KeypadTest {
     }
 
     @Test
-    fun `every key gives way alike when there is less room`() {
-        render(maxHeight = 192.dp)
+    fun `every key is 48dp tall at the shortest height of the pad`() {
+        render(maxHeight = ShortestKeypadHeight)
 
         (DigitNames + POINT + DELETE).forEach { name: String ->
             key(name).assertHeightIsEqualTo(48.dp)
@@ -204,7 +204,7 @@ class KeypadTest {
     @Test
     @Config(fontScale = 1.3f)
     fun `no digit is cut on the shortest keys at font scale 1_3`() {
-        render(maxHeight = 192.dp)
+        render(maxHeight = ShortestKeypadHeight)
 
         DigitNames.forEach { name: String ->
             assertFalse(composeRule.onNodeWithText(name, useUnmergedTree = true).isTextCut(), name)

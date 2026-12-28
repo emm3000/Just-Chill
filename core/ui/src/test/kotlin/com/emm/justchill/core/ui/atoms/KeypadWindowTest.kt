@@ -34,7 +34,6 @@ import kotlin.test.assertTrue
 
 private val WindowHeight: Dp = 640.dp
 private val BarHeight: Dp = 48.dp
-private val ShortKeypadHeight: Dp = 192.dp
 
 private val KeyNames: List<String> = (0..9).map(Int::toString) + "Punto decimal" + "Borrar"
 
@@ -94,7 +93,7 @@ private fun Pad() {
         Chips("Supermercado", "Taxi")
         Chips("Restaurantes", "Ropa")
         Chips("Servicios", "Más")
-        Keypad(onKey = {}, modifier = Modifier.heightIn(max = ShortKeypadHeight))
+        Keypad(onKey = {}, modifier = Modifier.heightIn(max = ShortestKeypadHeight))
     }
 }
 
