@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.amount.KeypadKey
@@ -369,6 +370,27 @@ class AddTransactionViewModelTest {
         ledger.lastUsedAccountId = bcp.accountId
 
         padTest { pad -> assertEquals<Account?>(bcp, pad.state.value.accountSelected) }
+    }
+
+    @Test
+    fun `a last used account that cannot be read still lets a movement be saved`() {
+        ledger.lastUsedAccountFailure = DomainException.Unknown(IllegalStateException("a defect"))
+
+        padTest { pad ->
+            pad.press("18")
+            pad.tap(food)
+            advanceUntilIdle()
+
+            assertEquals(yape.accountId, ledger.transactions.written.single().accountId)
+        }
+    }
+
+    @Test
+    fun `a last used account that cannot be read is reported once`() {
+        val failure = DomainException.Unknown(IllegalStateException("a defect"))
+        ledger.lastUsedAccountFailure = failure
+
+        padTest { assertEquals(listOf<Throwable?>(failure), ledger.warnings.causes) }
     }
 
     @Test

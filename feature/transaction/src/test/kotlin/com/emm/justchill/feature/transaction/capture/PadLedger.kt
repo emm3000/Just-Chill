@@ -8,6 +8,7 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.testing.FakeTodayFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,8 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
     val storedAccounts: PadAccounts = PadAccounts(this.accounts)
     val transactions: PadTransactions = PadTransactions()
     var lastUsedAccountId: AccountId? = null
+    var lastUsedAccountFailure: DomainException? = null
+    val warnings: PadWarnings = PadWarnings()
     val savedState: SavedStateHandle = SavedStateHandle()
 
     private val ids: PadIds = PadIds("movement")
@@ -57,12 +60,13 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
         createAccount = CreateAccountUseCase(storedAccounts, accountIds),
         uniqueIdProvider = ids,
         getCategoryOrder = GetCategoryOrderUseCase(categories, zone),
-        transactionStatsRepository = PadStats(lastUsedAccountId),
+        transactionStatsRepository = PadStats(lastUsedAccountId, lastUsedAccountFailure),
         accountRepository = storedAccounts,
         todayFlow = FakeTodayFlow(days),
         clock = clock,
         zone = zone,
         savedState = savedState,
+        logger = warnings,
     )
 
     fun openPadAfterProcessDeath(): AddTransactionViewModel =
