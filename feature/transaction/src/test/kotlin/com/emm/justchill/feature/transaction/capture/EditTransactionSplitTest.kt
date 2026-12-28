@@ -52,7 +52,7 @@ class EditTransactionSplitTest {
     fun `an unsaved change is asked for before the split`() {
         show(savedMovement(TransactionType.Spend).copy(amount = "9000"))
 
-        composeRule.onNode(splitRow and hasText("Guarda tus cambios primero"))
+        composeRule.onNode(splitRow and hasText("Guarda primero"))
             .performScrollTo()
             .assertIsDisplayed()
             .assertIsNotEnabled()

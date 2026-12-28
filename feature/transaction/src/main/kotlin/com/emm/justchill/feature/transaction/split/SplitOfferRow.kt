@@ -37,7 +37,7 @@ internal fun SplitOfferRow(offer: SplitOffer, onSplit: () -> Unit) {
                 }
                 .heightIn(min = LocalEmmSpacing.current.s12),
         ) {
-            PropertyValue(text = "Guarda tus cambios primero", tone = AmountTone.Mute)
+            PropertyValue(text = "Guarda primero", tone = AmountTone.Mute)
         }
 
         SplitOffer.Ready -> PropertyRow(
