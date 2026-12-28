@@ -11,8 +11,7 @@ data class CategoriesUiState(
     val categories: List<Category> = emptyList(),
     val txCountByCategory: Map<CategoryId, Int> = emptyMap(),
     val uncategorizedSpendCount: Int = 0,
-    val pendingEdit: Category? = null,
-    val editName: String = "",
+    val edit: CategoryEditUi? = null,
     val pendingDelete: Category? = null,
 ) : UiState {
 

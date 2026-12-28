@@ -82,9 +82,9 @@ fun AccountsScreen(
         }
     }
 
-    if (state.pendingEdit != null) {
+    state.edit?.let { edit: AccountEditUi ->
         EditAccountDialog(
-            name = state.editName,
+            edit = edit,
             onNameChange = { onIntent(AccountsIntent.OnEditNameChange(it)) },
             onConfirm = { onIntent(AccountsIntent.OnEditConfirm) },
             onDismiss = { onIntent(AccountsIntent.OnEditDismiss) },
