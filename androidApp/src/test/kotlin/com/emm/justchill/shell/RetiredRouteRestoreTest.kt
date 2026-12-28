@@ -87,7 +87,7 @@ class RetiredRouteRestoreTest {
         host.saveASpend()
         openApp()
         composeRule.openFromInicio("Menú")
-        composeRule.waitUntilDrawn(hasText("Editar gasto"))
+        composeRule.waitUntilDrawn(hasContentDescription("Borrar gasto"))
 
         val renamed: Int = restoreRenaming(HOME_ROUTE::class.java.name, to = OLD_LIST)
 
