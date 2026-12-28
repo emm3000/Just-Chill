@@ -3,11 +3,11 @@ package com.emm.justchill.core.backup
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DefaultBackupUploaderTest {
@@ -251,7 +251,7 @@ class DefaultBackupUploaderTest {
             }
 
             assertEquals(emptyList(), store.calls)
-            assertTrue(failure.cause is SerializationException)
+            assertNull(failure.cause)
         }
 
     @Test

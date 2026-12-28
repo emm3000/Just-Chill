@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class BackupManifestTest {
 
@@ -138,6 +139,20 @@ class BackupManifestTest {
                 failure.message,
                 case.label,
             )
+        }
+    }
+
+    @Test
+    fun a_refusal_quotes_no_amount_and_no_name_of_the_payload() {
+        val accountWithNoId = """{"schemaVersion":$BACKUP_SCHEMA_VERSION,"accounts":[{"name":"Rosa 98765"}]}"""
+        val cutHalfway = """{"schemaVersion":$BACKUP_SCHEMA_VERSION,"accounts":[{"name":"Rosa 98765"},"""
+
+        listOf(accountWithNoId, cutHalfway).forEach { payload: String ->
+            val failure: DomainException.SerializationError = assertFailsWith<DomainException.SerializationError> {
+                buildBackupManifest(FILE_NAME, payload.encodeToByteArray())
+            }
+
+            assertFalse("Rosa 98765" in failure.stackTraceToString(), payload)
         }
     }
 
