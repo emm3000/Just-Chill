@@ -26,6 +26,7 @@ import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.MonthPickerSheet
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -105,11 +106,12 @@ internal fun ReportContent(
 
 @Composable
 private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit) {
+    val onShareTap: (ReportIntent.ShareClicked) -> Unit = rememberTapsWhenResumed(onIntent)
     val share: @Composable RowScope.() -> Unit = {
         HeaderButton(
             icon = Icons.Rounded.Share,
             contentDescription = ReportCopy.SHARE,
-            onClick = { onIntent(ReportIntent.ShareClicked) },
+            onClick = { onShareTap(ReportIntent.ShareClicked) },
         )
     }
 

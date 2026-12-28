@@ -24,6 +24,7 @@ import com.emm.justchill.core.ui.atoms.InlineAction
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.QuietButton
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmType
@@ -41,6 +42,7 @@ internal fun CheckEmailStep(
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
+    val onOpenEmailAppTap: (AuthIntent.OpenEmailApp) -> Unit = rememberTapsWhenResumed(onIntent)
 
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = spacing.s5)) {
         Column(
@@ -64,7 +66,7 @@ internal fun CheckEmailStep(
         }
         MainButton(
             label = "Abrir mi correo",
-            onClick = { onIntent(AuthIntent.OpenEmailApp) },
+            onClick = { onOpenEmailAppTap(AuthIntent.OpenEmailApp) },
             modifier = Modifier.padding(top = spacing.s2),
         )
         QuietButton(
