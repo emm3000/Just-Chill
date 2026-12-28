@@ -27,7 +27,6 @@ import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
-import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -137,7 +136,7 @@ class ProfileViewModel(
 
             ProfileIntent.DeleteAccountConfirmed -> deleteAccount()
 
-            is ProfileIntent.DialogChange -> changeDialog(intent.dialog)
+            is ProfileIntent.DialogChange -> updateCsvFailure { withDialog(intent.dialog) }
 
             ProfileIntent.BackUpNow -> backUpNow()
 
@@ -244,30 +243,28 @@ class ProfileViewModel(
         when (intent) {
             is ProfileIntent.CsvExportRequested -> launchOp(
                 op = ProfileOp.Exporting,
-                onError = { failCsvExport(intent.scope) },
+                onError = {
+                    updateCsvFailure { withCsvFailure(intent.scope) }
+                    null
+                },
             ) {
                 updateState { copy(csvFailure = null) }
                 val csv: TransactionsCsv = exportTransactionsCsv(intent.scope)
-                changeDialog(ProfileDialog.None)
+                updateCsvFailure { withDialog(ProfileDialog.None) }
                 outbox.post(ProfileEffect.CsvReady(intent.scope, csv.fileName, csv.content))
             }
 
-            is ProfileIntent.CsvShareFailed -> failCsvExport(intent.scope)?.let(outbox::post)
+            is ProfileIntent.CsvShareFailed -> updateCsvFailure { withCsvFailure(intent.scope) }
 
             ProfileIntent.CsvFailureShown -> updateState { copy(csvFailure = csvFailure?.copy(isShown = true)) }
         }
     }
 
-    private fun failCsvExport(scope: TransactionsCsvScope): ProfileEffect? {
-        if (currentState.dialog != ProfileDialog.Export) return ProfileEffect.Notify(ProfileMessage.CsvExportFailed)
-        updateState { copy(csvFailure = CsvExportFailureUi(scope, isShown = false)) }
-        return null
-    }
-
-    private fun changeDialog(dialog: ProfileDialog) {
-        val hasUnreadFailure: Boolean = currentState.csvFailure?.isShown == false
-        updateState { copy(dialog = dialog, csvFailure = null) }
-        if (hasUnreadFailure) outbox.post(ProfileEffect.Notify(ProfileMessage.CsvExportFailed))
+    private fun updateCsvFailure(change: ProfileUiState.() -> ProfileUiState) {
+        updateState(change)
+        if (!currentState.hasCsvFailureWithNoSheet) return
+        updateState { copy(csvFailure = null) }
+        outbox.post(ProfileEffect.Notify(ProfileMessage.CsvExportFailed))
     }
 
     private fun importFromJson(json: String) = launchOp(

@@ -126,7 +126,7 @@ private fun ProfileEntry(
             if (bindings.platform.supportsBackup) vm.onIntent(ProfileIntent.ExportRequested)
         },
         onCsvExportClick = { scope -> vm.onIntent(ProfileIntent.CsvExportRequested(scope)) },
-        onCsvFailureShown = { vm.onIntent(ProfileIntent.CsvFailureShown) },
+        onCsvFailureShow = { vm.onIntent(ProfileIntent.CsvFailureShown) },
         onImportClick = { vm.onIntent(ProfileIntent.ImportClicked) },
         onImportConfirm = {
             vm.onIntent(ProfileIntent.DialogDismissed)

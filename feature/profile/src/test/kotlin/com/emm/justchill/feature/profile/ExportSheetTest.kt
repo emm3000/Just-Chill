@@ -127,7 +127,7 @@ class ExportSheetTest {
                         onOpen = {},
                         onBackup = {},
                         onCsv = {},
-                        onCsvFailureShown = { failure = failure?.copy(isShown = true) },
+                        onCsvFailureShow = { failure = failure?.copy(isShown = true) },
                     ),
                     onDismiss = { dismissals++ },
                 )

@@ -86,6 +86,9 @@ data class ProfileUiState(
     val categoriesLabel: String
         get() = "$categoryCount en total · $incomeCategoryCount de ingreso"
 
+    val hasCsvFailureWithNoSheet: Boolean
+        get() = csvFailure != null && dialog != ProfileDialog.Export
+
     val isSignedIn: Boolean
         get() = session is SessionUiState.SignedIn
 
