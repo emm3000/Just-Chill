@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.core.ui.atoms.HeaderExit
@@ -39,6 +40,7 @@ fun ProfileScreen(
     state: ProfileUiState,
     modifier: Modifier = Modifier,
     appVersion: String = "",
+    onLimitClick: () -> Unit = {},
     onCategoriesClick: () -> Unit = {},
     onAccountsClick: () -> Unit = {},
     onExportClick: () -> Unit = {},
@@ -118,6 +120,7 @@ fun ProfileScreen(
         }
         MonthSection(
             state = state,
+            onLimitClick = onLimitClick,
             onCategoriesClick = onCategoriesClick,
             onAccountsClick = onAccountsClick,
         )
@@ -191,11 +194,17 @@ private fun ProfileScreenSignedInPreview(cloudCopy: CloudCopyStatus) {
     )
 }
 
+private val previewLimit: Money = Money(180_000L)
+
 @Composable
 private fun ProfileScreenPreview(state: ProfileUiState, isDark: Boolean = true) {
     EmmTheme(isDark = isDark) {
         ProfileScreen(
-            state = state.copy(categoryCount = 15, accountNames = listOf("Yape", "Efectivo", "BCP")),
+            state = state.copy(
+                monthlyLimit = MonthlyLimitUi.Answered(previewLimit),
+                categoryCount = 15,
+                accountNames = listOf("Yape", "Efectivo", "BCP"),
+            ),
             appVersion = "2.7.0",
         )
     }

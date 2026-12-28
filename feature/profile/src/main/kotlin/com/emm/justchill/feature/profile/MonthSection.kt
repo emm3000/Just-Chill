@@ -4,14 +4,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.runtime.Composable
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.SectionTitle
 
 @Composable
-internal fun MonthSection(state: ProfileUiState, onCategoriesClick: () -> Unit, onAccountsClick: () -> Unit) {
+internal fun MonthSection(
+    state: ProfileUiState,
+    onLimitClick: () -> Unit,
+    onCategoriesClick: () -> Unit,
+    onAccountsClick: () -> Unit,
+) {
     Column {
         SectionTitle(title = "Tu mes")
+        SettingsRow(
+            icon = Icons.Rounded.Speed,
+            title = "Límite del mes",
+            secondLine = state.limitLine,
+            action = LabeledAction(label = "Cambiar el límite del mes", onClick = onLimitClick),
+        )
         SettingsRow(
             icon = Icons.Rounded.Category,
             title = "Categorías",

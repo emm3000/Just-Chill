@@ -13,6 +13,7 @@ import com.emm.justchill.feature.category.CategoryRoute
 import com.emm.justchill.feature.category.MovementToSave
 import com.emm.justchill.feature.category.categoryEntries
 import com.emm.justchill.feature.home.HomeRoute
+import com.emm.justchill.feature.home.LimitPadRoute
 import com.emm.justchill.feature.home.homeEntries
 import com.emm.justchill.feature.loan.loanEntries
 import com.emm.justchill.feature.onboarding.onboardingEntries
@@ -66,6 +67,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     profileEntries(
         bindings = bindings,
         appVersion = appVersion,
+        onLimitClick = { nav -> nav.push(LimitPadRoute) },
         onCategoriesClick = { nav -> nav.pushToTop(CategoriesListRoute) },
         onAccountsClick = { nav -> nav.push(AccountsRoute) },
         onSignInClick = { nav -> nav.push(AuthRoute) },

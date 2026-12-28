@@ -6,6 +6,9 @@ import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
@@ -38,12 +41,16 @@ import com.emm.justchill.feature.profile.replace.ReplaceFailure
 import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 import com.emm.justchill.feature.profile.replace.ReplaceStep
 import com.emm.justchill.feature.profile.replace.toReplaceFailure
+import kotlin.time.Clock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
-import kotlin.time.Clock
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModel(
     backupRepository: BackupRepository,
     private val fileReader: SnapshotFileReader,
@@ -54,6 +61,7 @@ class ProfileViewModel(
     hasCopiesFromElsewhere: CheckCopiesFromElsewhereUseCase,
     private val localExportHistory: ExportHistory,
     private val todayFlow: TodayFlow,
+    monthlyLimitRepository: MonthlyLimitRepository,
     categoryRepository: CategoryRepository,
     accountRepository: AccountRepository,
     getSessionStatus: GetSessionStatusUseCase,
@@ -84,6 +92,20 @@ class ProfileViewModel(
     )
 
     private val onDomainError: (DomainException) -> ProfileEffect = ProfileEffect::ShowError
+
+    private val limitRead = RestartableRead {
+        todayFlow()
+            .map(YearMonth::of)
+            .distinctUntilChanged()
+            .flatMapLatest(monthlyLimitRepository::inForceIn)
+            .onEach { amount: Money? -> updateState { copy(monthlyLimit = MonthlyLimitUi.Answered(amount)) } }
+            .launchSafeIn(
+                onError = {
+                    updateState { copy(monthlyLimit = monthlyLimit.afterFailure()) }
+                    null
+                },
+            )
+    }
 
     private val categoriesRead = RestartableRead {
         categoryRepository.all()
@@ -167,6 +189,7 @@ class ProfileViewModel(
             is ProfileIntent.ScreenVisibilityChanged -> {
                 outbox.onVisibilityChanged(intent.isShown)
                 if (intent.isShown) {
+                    limitRead.restartIfStopped()
                     categoriesRead.restartIfStopped()
                     accountsRead.restartIfStopped()
                     cloudCopyRead.restartIfStopped()

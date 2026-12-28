@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerFigures
 import com.emm.justchill.core.domain.shared.backup.preview.LeftAlone
 import com.emm.justchill.core.presentation.theme.ThemeChoice
@@ -39,6 +40,7 @@ class ProfileScreenFitTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val filled: ProfileUiState = signedInProfile.copy(
+        monthlyLimit = MonthlyLimitUi.Answered(Money(999_999_900L)),
         categoryCount = 15,
         accountNames = listOf("Yape", "Efectivo", "BCP"),
         lastExport = LastExportUi.DaysAgo(12),
@@ -52,7 +54,13 @@ class ProfileScreenFitTest {
 
     private val pages: List<ProfileUiState> = listOf(
         filled,
-        ProfileUiState(session = SessionUiState.SignedOut, hasCategoryReadFailed = true, hasAccountReadFailed = true),
+        filled.copy(monthlyLimit = MonthlyLimitUi.Answered(amount = null)),
+        ProfileUiState(
+            session = SessionUiState.SignedOut,
+            monthlyLimit = MonthlyLimitUi.Unreadable,
+            hasCategoryReadFailed = true,
+            hasAccountReadFailed = true,
+        ),
         withCloudBackup.copy(session = SessionUiState.SignedOut),
         withCloudBackup.copy(session = SessionUiState.Initializing),
         filled.copy(theme = ThemeChoice.Phone),

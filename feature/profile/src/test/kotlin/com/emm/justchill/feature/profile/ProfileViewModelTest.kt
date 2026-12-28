@@ -17,6 +17,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
@@ -29,6 +30,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -43,12 +50,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 class ProfileViewModelTest {
 
@@ -105,6 +106,7 @@ class ProfileViewModelTest {
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(controller = backupController),
             hasCopiesFromElsewhere = copiesFromElsewhereOver(controller = backupController),
+            monthlyLimitRepository = FakeMonthlyLimits(),
             categoryRepository = categoryRepository,
             accountRepository = ReadOnlyAccountRepository(),
             localExportHistory = localExportHistory,

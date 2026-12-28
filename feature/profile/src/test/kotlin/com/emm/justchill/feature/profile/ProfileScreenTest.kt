@@ -41,6 +41,7 @@ class ProfileScreenTest {
     fun `every row opens its own thing`() {
         render(signedInProfile.copy(cloudCopy = upToDate, isCloudBackupAvailable = true))
         val rows: List<String> = listOf(
+            "Límite del mes",
             "Categorías",
             "Con qué pagas",
             "Copia en la nube",
@@ -54,7 +55,17 @@ class ProfileScreenTest {
         for (row: String in rows) press(row)
 
         assertEquals(
-            listOf("categories", "accounts", "cloud copy", "export", "import", "theme", "privacy", "identity"),
+            listOf(
+                "limit",
+                "categories",
+                "accounts",
+                "cloud copy",
+                "export",
+                "import",
+                "theme",
+                "privacy",
+                "identity",
+            ),
             pressed,
         )
     }
@@ -169,6 +180,7 @@ class ProfileScreenTest {
                 ProfileScreen(
                     state = state,
                     appVersion = "2.7.0",
+                    onLimitClick = { pressed += "limit" },
                     onCategoriesClick = { pressed += "categories" },
                     onAccountsClick = { pressed += "accounts" },
                     onBack = { pressed += "back" },
