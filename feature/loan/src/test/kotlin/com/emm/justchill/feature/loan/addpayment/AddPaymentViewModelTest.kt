@@ -420,7 +420,7 @@ class AddPaymentViewModelTest {
 
     @Test
     fun `a tap repeated after dying during the write leaves one payment`() = padTest { pad ->
-        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+        val reopened: AddPaymentViewModel = reopenedBeforeTheWriteEnds(pad)
 
         reopened.save()
         advanceUntilIdle()
@@ -434,7 +434,7 @@ class AddPaymentViewModelTest {
 
     @Test
     fun `the tap after being told notes another payment on purpose`() = padTest { pad ->
-        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+        val reopened: AddPaymentViewModel = reopenedBeforeTheWriteEnds(pad)
         reopened.save()
         advanceUntilIdle()
 
@@ -446,9 +446,31 @@ class AddPaymentViewModelTest {
 
     @Test
     fun `a second tap before the words can be read notes nothing`() = padTest { pad ->
-        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+        val reopened: AddPaymentViewModel = reopenedBeforeTheWriteEnds(pad)
         reopened.save()
         advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+
+        reopened.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
+    }
+
+    @Test
+    fun `the first tap after coming back told notes another payment`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+
+        reopened.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L, CONCERT to 5_000L), savedAmounts)
+    }
+
+    @Test
+    fun `a tap before the words of a pad that came back can be read notes nothing`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = leftDuringTheWrite(pad))
+        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+        assertIs<AddPaymentAttempt.AlreadyNoted>(reopened.state.value.attempt)
 
         reopened.save()
         advanceUntilIdle()
@@ -607,17 +629,35 @@ class AddPaymentViewModelTest {
         pad: AddPaymentViewModel,
         keys: String = "50",
     ): AddPaymentViewModel {
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = leftDuringTheWrite(pad, keys))
+        advanceUntilIdle()
+        return reopened
+    }
+
+    private fun TestScope.reopenedBeforeTheWriteEnds(pad: AddPaymentViewModel): AddPaymentViewModel {
+        val gate: CompletableDeferred<Unit> = startWriting(pad, keys = "50")
+        val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        return reopened
+    }
+
+    private fun TestScope.leftDuringTheWrite(pad: AddPaymentViewModel, keys: String = "50"): SavedStateHandle {
+        val gate: CompletableDeferred<Unit> = startWriting(pad, keys)
+        val leftByTheProcess: SavedStateHandle = ledger.stateLeftByTheProcess()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        return leftByTheProcess
+    }
+
+    private fun TestScope.startWriting(pad: AddPaymentViewModel, keys: String): CompletableDeferred<Unit> {
         val gate: CompletableDeferred<Unit> = CompletableDeferred()
         ledger.held.gate = gate
         pad.press(keys)
         pad.save()
         advanceUntilIdle()
-        val leftByTheProcess: SavedStateHandle = ledger.stateLeftByTheProcess()
-        gate.complete(Unit)
-        advanceUntilIdle()
-        val reopened: AddPaymentViewModel = ledger.openPad(savedState = leftByTheProcess)
-        advanceUntilIdle()
-        return reopened
+        return gate
     }
 
     private fun TestScope.exitsOf(pad: AddPaymentViewModel): List<AddPaymentEffect> {

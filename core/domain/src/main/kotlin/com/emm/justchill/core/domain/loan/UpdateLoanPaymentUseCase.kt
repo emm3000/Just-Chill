@@ -1,6 +1,7 @@
 package com.emm.justchill.core.domain.loan
 
 import com.emm.justchill.core.domain.shared.LoanPaymentId
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.ensureNotFutureDated
 import com.emm.justchill.core.domain.shared.ensurePositiveAmount
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -23,11 +24,11 @@ class UpdateLoanPaymentUseCase(
     private suspend fun updatePayment(shown: LoanPayment, update: LoanPaymentUpdate) {
         ensurePositiveAmount(update.amount)
         ensureNotFutureDated(update.paidAt, clock, zone)
-        val existing = requireExistingPayment(shown.id)
+        val existing: LoanPayment = requireExistingPayment(shown.id)
         ensureUnchangedSince(shown, existing)
-        val loan = loanRepository.byId(existing.loanId).first() ?: throw DomainException.NotFound("Loan")
-        val paidSoFar = loanPaymentRepository.paidSoFar(loan.id)
-        val remainingBeforeThis = remaining(loan.totalDue, paidSoFar - existing.amount)
+        val loan: Loan = loanRepository.byId(existing.loanId).first() ?: throw DomainException.NotFound("Loan")
+        val paidSoFar: Money = loanPaymentRepository.paidSoFar(loan.id)
+        val remainingBeforeThis: Money = remaining(loan.totalDue, paidSoFar - existing.amount)
         if (update.amount.cents > remainingBeforeThis.cents) {
             throw DomainException.ValidationError(
                 "Payment of ${update.amount.cents} exceeds remaining balance of ${remainingBeforeThis.cents}",

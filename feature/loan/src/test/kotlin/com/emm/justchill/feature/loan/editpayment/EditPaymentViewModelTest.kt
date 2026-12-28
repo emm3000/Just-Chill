@@ -262,6 +262,16 @@ class EditPaymentViewModelTest {
     }
 
     @Test
+    fun `today follows midnight`() = runTest {
+        val vm: EditPaymentViewModel = open()
+        val tomorrow = LocalDate(2026, Month.DECEMBER, 29)
+
+        ledger.days.value = tomorrow
+
+        assertEquals(tomorrow, vm.state.value.today)
+    }
+
+    @Test
     fun `the changes can be put back as they were`() = runTest {
         val vm: EditPaymentViewModel = open()
         val opened: EditPaymentPage.Editing = vm.editing

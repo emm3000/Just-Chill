@@ -9,6 +9,7 @@ import com.emm.justchill.feature.loan.editpayment.EditPaymentViewModel
 import com.emm.justchill.feature.loan.personloans.birthdayLunch
 import com.emm.justchill.feature.loan.personloans.concertTickets
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TransitionHandler
@@ -19,7 +20,8 @@ import kotlin.time.Instant
 internal class EditedLedger(vararg stored: LoanWithPayments = arrayOf(concertTickets, birthdayLunch)) {
 
     val rows: StoredLedger = StoredLedger(*stored)
-    private val todayFlow: FakeTodayFlow = FakeTodayFlow(MutableStateFlow(today))
+    val days: MutableStateFlow<LocalDate> = MutableStateFlow(today)
+    private val todayFlow: FakeTodayFlow = FakeTodayFlow(days)
     private val noonOfToday: Clock = object : Clock {
         override fun now(): Instant =
             LocalDateTime(today, LocalTime(12, 0)).toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)

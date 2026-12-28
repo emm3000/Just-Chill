@@ -3,6 +3,7 @@ package com.emm.justchill.feature.loan.editloan
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanWithPayments
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -186,13 +187,24 @@ class EditLoanViewModelTest {
 
     @Test
     fun `a known name typed again is that person`() = runTest {
+        ledger.rows.loans.value += edited.copy(id = LoanId("luis"), personName = "Luis", personKey = "luis")
         val vm: EditLoanViewModel = open()
 
-        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("ANA TORRES"))
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("LUIS"))
         vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
 
-        assertEquals("Ana Torres", vm.editing.personName)
-        assertFalse(vm.editing.hasChanges)
+        assertEquals("Luis", vm.editing.personName)
+    }
+
+    @Test
+    fun `the spelling of the person of the debt can be corrected`() = runTest {
+        val vm: EditLoanViewModel = open()
+
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged(" Ána Torres "))
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(edited.copy(personName = "Ána Torres"), saved)
     }
 
     @Test
@@ -320,6 +332,16 @@ class EditLoanViewModelTest {
 
             assertEquals(failure, vm.editing.writing.failure, "$day")
         }
+    }
+
+    @Test
+    fun `today follows midnight`() = runTest {
+        val vm: EditLoanViewModel = open()
+        val tomorrow = LocalDate(2026, Month.DECEMBER, 29)
+
+        ledger.days.value = tomorrow
+
+        assertEquals(tomorrow, vm.state.value.today)
     }
 
     @Test
