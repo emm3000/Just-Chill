@@ -18,9 +18,11 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.NewCategoryRequest
+import com.emm.justchill.feature.transaction.SheetExit
 import com.emm.justchill.feature.transaction.capture.AddTransactionIntent
 import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
+import com.emm.justchill.feature.transaction.rememberSheetExit
 
 @Composable
 internal fun CategorySheet(

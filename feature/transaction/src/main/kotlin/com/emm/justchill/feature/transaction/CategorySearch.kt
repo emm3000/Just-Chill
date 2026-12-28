@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture
+package com.emm.justchill.feature.transaction
 
 import com.emm.justchill.core.domain.shared.SearchTerm
 import com.emm.justchill.core.presentation.category.SelectableCategory

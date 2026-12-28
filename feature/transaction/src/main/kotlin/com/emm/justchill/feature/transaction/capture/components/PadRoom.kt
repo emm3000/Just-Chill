@@ -1,5 +1,7 @@
 package com.emm.justchill.feature.transaction.capture.components
 
+import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
+
 private const val GAPS_AROUND_THE_GRID: Int = 2
 
 internal class PadRoom(

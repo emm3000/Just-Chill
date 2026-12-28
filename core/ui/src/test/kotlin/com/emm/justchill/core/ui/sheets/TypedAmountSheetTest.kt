@@ -1,5 +1,6 @@
 package com.emm.justchill.core.ui.sheets
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -76,6 +78,30 @@ class TypedAmountSheetTest {
     }
 
     @Test
+    fun `what was typed outlives a recreation`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { Sheet(Money(4_500L)) }
+        press("1")
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithContentDescription("S/\u00A0451").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a sheet that comes back for another amount shows that amount`() {
+        var amount = Money(4_500L)
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { Sheet(amount) }
+        press("1")
+
+        amount = Money(2_850L)
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithContentDescription("S/\u00A028.50").assertIsDisplayed()
+    }
+
+    @Test
     @Config(fontScale = 1.3f)
     fun `every key keeps its target in a short window`() {
         show(Money(999_999_999L))
@@ -109,15 +135,14 @@ class TypedAmountSheetTest {
     }
 
     private fun show(amount: Money) {
-        composeRule.setContent {
-            EmmTheme(isDark = isDark) {
-                TypedAmountSheet(
-                    title = "¿Cuánto fue?",
-                    amount = amount,
-                    onDone = { done += it },
-                )
-            }
-        }
+        composeRule.setContent { Sheet(amount) }
         composeRule.waitForIdle()
+    }
+
+    @Composable
+    private fun Sheet(amount: Money) {
+        EmmTheme(isDark = isDark) {
+            TypedAmountSheet(title = "¿Cuánto fue?", amount = amount, onDone = { done += it })
+        }
     }
 }

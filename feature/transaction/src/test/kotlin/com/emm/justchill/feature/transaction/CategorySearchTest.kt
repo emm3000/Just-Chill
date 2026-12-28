@@ -1,6 +1,9 @@
-package com.emm.justchill.feature.transaction.capture
+package com.emm.justchill.feature.transaction
 
 import com.emm.justchill.core.presentation.category.SelectableCategory
+import com.emm.justchill.feature.transaction.capture.coffee
+import com.emm.justchill.feature.transaction.capture.market
+import com.emm.justchill.feature.transaction.capture.taxi
 import org.junit.Test
 import kotlin.test.assertEquals
 

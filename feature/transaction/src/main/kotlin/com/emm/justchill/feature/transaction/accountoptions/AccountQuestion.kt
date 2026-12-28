@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.feature.transaction.accountoptions
 
 import com.emm.justchill.core.domain.transaction.TransactionType
 

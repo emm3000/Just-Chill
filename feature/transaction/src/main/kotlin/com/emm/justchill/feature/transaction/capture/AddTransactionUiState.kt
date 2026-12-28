@@ -3,7 +3,6 @@ package com.emm.justchill.feature.transaction.capture
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryOrder
-import com.emm.justchill.core.domain.category.canNameNewCategory
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -16,6 +15,8 @@ import com.emm.justchill.core.presentation.category.toSelectable
 import com.emm.justchill.core.presentation.format.relativeDayLabel
 import com.emm.justchill.core.presentation.mvi.UiState
 import com.emm.justchill.feature.transaction.NewCategoryRequest
+import com.emm.justchill.feature.transaction.matching
+import com.emm.justchill.feature.transaction.requestNewCategory
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -64,15 +65,12 @@ data class AddTransactionUiState(
 
     fun categoriesMatching(query: String): List<SelectableCategory> = categories.matching(query)
 
-    fun newCategoryFor(query: String): NewCategoryRequest {
-        val canCreateIt: Boolean = canNameNewCategory(query, categories.map(SelectableCategory::name))
-
-        return NewCategoryRequest(
-            type = transactionType.categoryType,
-            name = if (canCreateIt) query.trim().replaceFirstChar(Char::uppercaseChar) else "",
-            amountToSave = typed.money.takeIf { hasAmount },
-        )
-    }
+    fun newCategoryFor(query: String): NewCategoryRequest = requestNewCategory(
+        query = query,
+        type = transactionType.categoryType,
+        categoriesOfItsType = categories,
+        amountToSave = typed.money.takeIf { hasAmount },
+    )
 
     val hasAmount: Boolean get() = typed.money != Money.Zero
 

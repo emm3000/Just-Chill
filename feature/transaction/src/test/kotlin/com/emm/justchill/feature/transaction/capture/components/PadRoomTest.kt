@@ -2,6 +2,9 @@ package com.emm.justchill.feature.transaction.capture.components
 
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.feature.transaction.capture.selectableCategory
+import com.emm.justchill.feature.transaction.categorychips.CHIP_COLUMNS
+import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
+import com.emm.justchill.feature.transaction.categorychips.gridOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.feature.transaction.accountoptions
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp

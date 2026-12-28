@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.feature.transaction.categorychips
 
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable

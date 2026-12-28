@@ -15,11 +15,11 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.NewCategoryRequest
-import com.emm.justchill.feature.transaction.capture.components.CategoryChipPress
-import com.emm.justchill.feature.transaction.capture.components.CategoryChipRows
-import com.emm.justchill.feature.transaction.capture.components.ChipGridFit
-import com.emm.justchill.feature.transaction.capture.components.NewCategoryChip
-import com.emm.justchill.feature.transaction.capture.components.rememberFitOf
+import com.emm.justchill.feature.transaction.categorychips.CategoryChipPress
+import com.emm.justchill.feature.transaction.categorychips.CategoryChipRows
+import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
+import com.emm.justchill.feature.transaction.categorychips.NewCategoryChip
+import com.emm.justchill.feature.transaction.categorychips.rememberFitOf
 import com.emm.justchill.feature.transaction.edit.EditTransactionPage
 import com.emm.justchill.feature.transaction.edit.populatedEditorPage
 

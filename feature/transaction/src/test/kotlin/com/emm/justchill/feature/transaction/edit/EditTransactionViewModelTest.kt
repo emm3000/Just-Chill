@@ -460,6 +460,74 @@ class EditTransactionViewModelTest {
     }
 
     @Test
+    fun `an account that is not in the catalog keeps the save disabled`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.NoteChanged("Menú"))
+        val canSaveWithIt: Boolean = vm.editing.canSave
+
+        ledger.accounts.value = listOf(bcp)
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(listOf(true, false), listOf(canSaveWithIt, vm.editing.canSave))
+        assertEquals(emptyList(), ledger.movements.updates)
+    }
+
+    @Test
+    fun `the row of the catalog replaces the category created here`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.CategoryCreated(pets.toSelectable()))
+        val asCreated: String? = vm.editing.category?.name
+
+        ledger.categories.value += pets.copy(name = "Perros")
+
+        assertEquals(listOf("Mascotas", "Perros"), listOf(asCreated, vm.editing.category?.name))
+    }
+
+    @Test
+    fun `a save over values that could not be read again is refused`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.NoteChanged("Menú"))
+        ledger.movements.isReadable = false
+        ledger.movements.stored.value = listOf(lunch.copy(amount = Money(900L)))
+        advanceUntilIdle()
+
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(MovementWriteFailure.NotReadAgain, vm.editing.writing.failure)
+        assertEquals(emptyList(), ledger.movements.updates)
+    }
+
+    @Test
+    fun `a save is refused while the read is still being tried`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.NoteChanged("Menú"))
+        ledger.movements.isReadable = false
+        ledger.movements.stored.value = listOf(lunch.copy(amount = Money(900L)))
+
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(emptyList(), ledger.movements.updates)
+    }
+
+    @Test
+    fun `a refused save goes over the new values once they are read`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.NoteChanged("Menú"))
+        ledger.movements.isReadable = false
+        ledger.movements.stored.value = listOf(lunch.copy(amount = Money(900L)))
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        ledger.movements.isReadable = true
+        advanceUntilIdle()
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(
+            lunch.copy(amount = Money(900L), description = "Menú"),
+            ledger.movements.stored.value.single(),
+        )
+    }
+
+    @Test
     fun `back with no change leaves`() = runTest {
         val vm: EditTransactionViewModel = open()
 

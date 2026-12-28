@@ -21,9 +21,12 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
+import com.emm.justchill.feature.transaction.categorychips.CategoryChipPress
+import com.emm.justchill.feature.transaction.categorychips.CategoryChipRows
+import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
+import com.emm.justchill.feature.transaction.categorychips.MORE_LABEL
+import com.emm.justchill.feature.transaction.categorychips.chipDrawingSize
 import com.emm.justchill.feature.transaction.scrollThumb
-
-internal const val MORE_LABEL: String = "Más"
 
 @Composable
 internal fun PadChipGrid(

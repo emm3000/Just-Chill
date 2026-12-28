@@ -21,9 +21,12 @@ import com.emm.justchill.core.ui.atoms.EmmChip
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.feature.transaction.accountoptions.icon
 import com.emm.justchill.feature.transaction.capture.AddTransactionSheet
 import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
+import com.emm.justchill.feature.transaction.categorychips.ChipTextRoom
+import com.emm.justchill.feature.transaction.categorychips.rememberChipTextRoom
 
 private const val EMPTY_NOTE: String = "Nota"
 private const val NEW_ACCOUNT: String = "Crear cuenta"
