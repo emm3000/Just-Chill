@@ -22,7 +22,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private const val LAST_NOTE: String = "Sin ella no podemos recuperar"
+private const val LAST_NOTE: String = "Sin ninguna no podemos recuperar"
 private const val FULL_POLICY: String = "Leer la política completa"
 
 @RunWith(RobolectricTestRunner::class)
