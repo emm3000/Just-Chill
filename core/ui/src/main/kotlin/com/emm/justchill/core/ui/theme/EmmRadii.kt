@@ -11,6 +11,8 @@ data class EmmRadii(
     val rS: RoundedCornerShape = RoundedCornerShape(8.dp),
     val rM: RoundedCornerShape = RoundedCornerShape(12.dp),
     val rLTop: RoundedCornerShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    val rTile: RoundedCornerShape = RoundedCornerShape(percent = 32),
+    val rBlock: RoundedCornerShape = RoundedCornerShape(24.dp),
     val rFull: RoundedCornerShape = RoundedCornerShape(999.dp),
 )
 

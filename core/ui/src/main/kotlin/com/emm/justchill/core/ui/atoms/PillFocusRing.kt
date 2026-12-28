@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private val RingStroke: Dp = 3.dp
+internal val FocusRingStroke: Dp = 3.dp
 
 private val RingGap: Dp = 2.dp
 
@@ -20,7 +20,7 @@ internal fun Modifier.pillFocusRing(isFocused: Boolean, color: Color, corner: Dp
 }
 
 private fun DrawScope.drawRingAround(color: Color, corner: Dp) {
-    val stroke: Float = RingStroke.toPx()
+    val stroke: Float = FocusRingStroke.toPx()
     val outset: Float = RingGap.toPx() + stroke / 2
     val ring = Size(width = size.width + 2 * outset, height = size.height + 2 * outset)
 
