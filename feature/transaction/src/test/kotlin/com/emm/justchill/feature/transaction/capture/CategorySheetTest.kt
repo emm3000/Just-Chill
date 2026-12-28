@@ -27,6 +27,7 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.transaction.NewCategoryRequest
 import com.emm.justchill.feature.transaction.capture.components.CategorySheet
+import com.emm.justchill.feature.transaction.isTextCut
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
