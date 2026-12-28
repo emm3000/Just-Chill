@@ -9,13 +9,14 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertFailsWith
 
 class CreateCategoryUseCaseTest {
 
-    private val repository = mockk<CategoryRepository>()
+    private val repository = mockk<CategoryRepository> { every { all() } returns flowOf(emptyList()) }
     private val idProvider = mockk<UniqueIdProvider>()
     private val useCase = CreateCategoryUseCase(repository, idProvider)
 

@@ -5,15 +5,18 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertFailsWith
 
 class UpdateCategoryUseCaseTest {
 
-    private val repository = mockk<CategoryRepository>()
+    private val food = Category(CategoryId("cat-1"), "Food", "icon", "blue", CategoryType.Spend)
+    private val repository = mockk<CategoryRepository> { every { all() } returns flowOf(listOf(food)) }
     private val useCase = UpdateCategoryUseCase(repository)
 
     private val anyUpdate = CategoryUpdate(name = "Food", icon = "icon", color = "blue")
