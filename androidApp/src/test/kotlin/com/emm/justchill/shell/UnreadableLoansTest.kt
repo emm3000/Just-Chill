@@ -1,14 +1,11 @@
 package com.emm.justchill.shell
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanRepository
@@ -52,8 +49,7 @@ class UnreadableLoansTest {
     @Test
     fun `a person's page that cannot be read still names the person`() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.tab("Cuentas").performClick()
-        composeRule.tapOnceDrawn(hasText("Te deben") and hasClickAction())
+        composeRule.openDeudas()
 
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
 

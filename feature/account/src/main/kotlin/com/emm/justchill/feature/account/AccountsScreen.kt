@@ -1,185 +1,101 @@
 package com.emm.justchill.feature.account
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.ui.atoms.SectionHeader
+import com.emm.justchill.core.ui.atoms.EmptyState
+import com.emm.justchill.core.ui.atoms.FailedState
+import com.emm.justchill.core.ui.atoms.HeaderExit
+import com.emm.justchill.core.ui.atoms.LoadingState
+import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
-import com.emm.justchill.core.ui.theme.EmmSpacing
+import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.datetime.Month
 
 @Composable
-fun AccountsScreen(
+internal fun AccountsScreen(
     state: AccountsUiState,
     onIntent: (AccountsIntent) -> Unit,
-    addAccount: () -> Unit,
-    navigateToLoans: () -> Unit,
+    exit: HeaderExit?,
     modifier: Modifier = Modifier,
     reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val listState: LazyListState = rememberLazyListState()
+    val scrollState: ScrollState = rememberScrollState()
 
-    TabReselectedEffect(AccountsRoute, reselections) { listState.animateScrollToItem(0) }
+    TabReselectedEffect(AccountsRoute, reselections) { scrollState.animateScrollTo(0) }
 
-    LazyColumn(
-        state = listState,
-        contentPadding = PaddingValues(bottom = spacing.s6),
-        modifier = modifier.background(LocalEmmColors.current.bg),
-    ) {
-        item { AccountsHeader(state = state, addAccount = addAccount) }
+    Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
+        ScreenHeader(title = "Con qué pagas", exit = exit)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            when (val page: AccountsPage = state.page) {
+                AccountsPage.Loading -> LoadingState()
 
-        when {
-            state.isUnreadable -> item {
-                UnreadAccountsCallout(
-                    unread = if (state.loans.isUnreadable) "tus cuentas ni tus préstamos" else "tus cuentas",
+                is AccountsPage.Failed -> FailedState(
+                    title = "No pudimos leer con qué pagas",
+                    isRetrying = page.isRetrying,
+                    onRetry = { onIntent(AccountsIntent.RetryClicked) },
                 )
-            }
 
-            !state.isLoaded -> Unit
-
-            state.accounts.isEmpty() -> item { AccountsEmptyState(onCreate = addAccount) }
-
-            else -> {
-                item { SectionHeader(title = "Por cuenta", modifier = Modifier.padding(top = spacing.s6)) }
-                items(state.accounts, key = { it.id }) { row: AccountMonthUi ->
-                    AccountRow(
-                        row = row,
-                        keptMonth = state.month.takeIf { state.hasReadFailed },
-                        onEdit = { onIntent(AccountsIntent.OnEditClick(row.account)) },
-                        onDelete = { onIntent(AccountsIntent.OnDeleteClick(row.account)) },
-                    )
+                is AccountsPage.Loaded -> if (page.accounts.isEmpty()) {
+                    NoAccounts(state = state, onIntent = onIntent)
+                } else {
+                    AccountsList(page = page, state = state, scrollState = scrollState, onIntent = onIntent)
                 }
             }
         }
-
-        if (state.isLoaded || state.hasReadFailed) {
-            item {
-                LoansSection(
-                    loans = state.loans,
-                    shouldSayReadFailed = state.isLoaded && state.loans.isUnreadable,
-                    onClick = navigateToLoans,
-                )
-            }
-        }
     }
 
-    state.edit?.let { edit: AccountEditUi ->
-        EditAccountDialog(
-            edit = edit,
-            onNameChange = { onIntent(AccountsIntent.OnEditNameChange(it)) },
-            onConfirm = { onIntent(AccountsIntent.OnEditConfirm) },
-            onDismiss = { onIntent(AccountsIntent.OnEditDismiss) },
-        )
-    }
-
-    state.pendingDelete?.let { account ->
-        DeleteAccountDialog(
-            accountName = account.name,
-            onConfirm = { onIntent(AccountsIntent.OnDeleteConfirm) },
-            onDismiss = { onIntent(AccountsIntent.OnDeleteDismiss) },
-        )
+    state.editor?.let { editor: AccountEditorUi ->
+        AccountEditorSheet(editor = editor, deletion = state.deletion, onIntent = onIntent)
     }
 }
 
-private val previewMonth: YearMonth = YearMonth(2026, Month.AUGUST)
+@Composable
+private fun NoAccounts(state: AccountsUiState, onIntent: (AccountsIntent) -> Unit) {
+    EmptyState(
+        title = "¿Con qué pagas?",
+        text = "Agrega al menos una para poder anotar. JustChill no ve tus saldos ni entra a tu banco.",
+        action = { SuggestionChips(suggestions = state.suggestions, add = state.suggestionAdd, onIntent = onIntent) },
+    )
+}
 
-private val previewAccounts: List<AccountMonthUi> = listOf(
-    AccountMonthUi(
-        account = Account(accountId = AccountId("1"), name = "BCP", type = AccountType.Bank),
-        movementCount = 5,
-        net = "−S/ 193.45",
-        netIsPositive = false,
-    ),
-    AccountMonthUi(
-        account = Account(accountId = AccountId("2"), name = "Efectivo", type = AccountType.Cash),
-        movementCount = 0,
-        net = "S/ 0.00",
-        netIsPositive = false,
-    ),
-    AccountMonthUi(
-        account = Account(accountId = AccountId("3"), name = "Yape", type = AccountType.Wallet),
-        movementCount = 12,
-        net = "+S/ 1,240.00",
-        netIsPositive = true,
+private val previewState: AccountsUiState = AccountsUiState(
+    page = AccountsPage.Loaded(
+        listOf(
+            AccountRowUi(Account(AccountId("yape"), "Yape", AccountType.Wallet), movementCount = 214),
+            AccountRowUi(Account(AccountId("cash"), "Efectivo", AccountType.Cash), movementCount = 141),
+            AccountRowUi(Account(AccountId("bcp"), "BCP", AccountType.Bank), movementCount = 0),
+        ),
     ),
 )
 
-@Preview
+@PreviewAtom
 @Composable
 private fun AccountsScreenPreview() {
-    EmmTheme {
-        AccountsScreen(
-            state = AccountsUiState(
-                month = previewMonth,
-                isLoaded = true,
-                accounts = previewAccounts,
-                monthSpent = "S/ 193.45",
-                monthIncome = "S/ 1,240.00",
-                monthNet = "+S/ 1,046.55",
-                monthNetIsPositive = true,
-                loans = LoansTotalUi(
-                    isLoaded = true,
-                    totalOwed = "+S/ 500.00",
-                    totalOwedIsPositive = true,
-                    people = listOf("Carlos"),
-                ),
-            ),
-            onIntent = {},
-            addAccount = {},
-            navigateToLoans = {},
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
+    EmmTheme { AccountsScreen(state = previewState, onIntent = {}, exit = null) }
 }
 
-@Preview
-@Composable
-private fun AccountsScreenZeroTotalsPreview() {
-    EmmTheme {
-        AccountsScreen(
-            state = AccountsUiState(
-                month = previewMonth,
-                isLoaded = true,
-                accounts = previewAccounts,
-                loans = LoansTotalUi(isLoaded = true),
-            ),
-            onIntent = {},
-            addAccount = {},
-            navigateToLoans = {},
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
-}
-
-@Preview
+@PreviewAtom
 @Composable
 private fun AccountsScreenEmptyPreview() {
     EmmTheme {
         AccountsScreen(
-            state = AccountsUiState(month = previewMonth, isLoaded = true, loans = LoansTotalUi(isLoaded = true)),
+            state = AccountsUiState(page = AccountsPage.Loaded(emptyList())),
             onIntent = {},
-            addAccount = {},
-            navigateToLoans = {},
-            modifier = Modifier.fillMaxSize(),
+            exit = HeaderExit.Back {},
         )
     }
 }

@@ -7,6 +7,8 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
+import com.emm.justchill.core.database.account.AccountMovementCountsLocalDataSource
+import com.emm.justchill.core.database.account.DefaultAccountMovementCountsRepository
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
@@ -25,6 +27,7 @@ import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
+import com.emm.justchill.core.domain.account.AccountMovementCountsRepository
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
@@ -77,6 +80,8 @@ internal class UndoableLedger {
     private val ledger = LedgerDatabase(database, Dispatchers.Unconfined)
 
     val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(ledger, clock))
+    val accountCounts: AccountMovementCountsRepository =
+        DefaultAccountMovementCountsRepository(AccountMovementCountsLocalDataSource(ledger))
     val categories: CategoryRepository = DefaultCategoryRepository(CategoryLocalDataSource(ledger, clock))
     val transactions: TransactionRepository =
         DefaultTransactionRepository(TransactionLocalDataSource(ledger, clock))

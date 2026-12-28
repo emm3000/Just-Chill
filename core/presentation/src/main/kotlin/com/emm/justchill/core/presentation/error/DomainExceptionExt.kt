@@ -28,6 +28,7 @@ fun DomainException.toUserMessage(): String = when (this) {
 @Suppress("CyclomaticComplexMethod")
 fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.NameRequired -> "El nombre no puede estar vacío"
+    ValidationCode.AccountNameTaken -> "Ya tienes una cuenta con ese nombre"
     ValidationCode.AccountRequired -> "Selecciona una cuenta"
     ValidationCode.AmountRequired -> "Ingresa un monto"
     ValidationCode.AmountMustBePositive -> "El monto debe ser mayor a cero"

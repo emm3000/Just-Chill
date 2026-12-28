@@ -51,6 +51,11 @@ class DomainExceptionExtTest {
     }
 
     @Test
+    fun `a repeated name says that an account already has it`() {
+        assertEquals("Ya tienes una cuenta con ese nombre", ValidationCode.AccountNameTaken.toUserMessage())
+    }
+
+    @Test
     fun `a refused undo says that things changed`() {
         assertEquals(
             "Esto cambió después. Ya no se puede deshacer",

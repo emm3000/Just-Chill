@@ -1,56 +1,46 @@
 package com.emm.justchill.feature.account
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
+import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.navigation.AppNavigator
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import org.koin.compose.viewmodel.koinViewModel
 
-fun EntryProviderScope<NavKey>.accountEntries(bindings: NavHostBindings, onOpenLoans: (AppNavigator) -> Unit) {
+fun EntryProviderScope<NavKey>.accountEntries(bindings: NavHostBindings) {
     entry<AccountsRoute> {
-        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        val vm: AccountsViewModel = koinViewModel()
-        val accountsState by vm.state.collectAsStateWithLifecycle()
-
-        DisposableEffect(vm) {
-            vm.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = true))
-            onDispose { vm.onIntent(AccountsIntent.ScreenVisibilityChanged(isShown = false)) }
-        }
-
-        LaunchedEffect(vm) {
-            vm.effect.collect { effect ->
-                when (effect) {
-                    is AccountsEffect.ShowMessage -> bindings.showMessage(effect.text, EmmSnackbarTone.Error)
-
-                    is AccountsEffect.ShowReadError ->
-                        bindings.showMessage(effect.text, EmmSnackbarTone.Error) { false }
-                }
-            }
-        }
-
-        AccountsScreen(
-            state = accountsState,
-            onIntent = vm::onIntent,
-            addAccount = { nav.push(AddAccountRoute) },
-            navigateToLoans = { onOpenLoans(nav) },
-            modifier = Modifier.fillMaxSize(),
-            reselections = bindings.tabStacks.reselections,
-        )
+        AccountsEntry(bindings = bindings, exit = null, onAccountAdd = {})
     }
 
     entry<AddAccountRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        AddAccountScreen(
-            onBack = { nav.pop() },
-            snackbarHostState = bindings.snackbarHostState,
-        )
+        AccountsEntry(bindings = bindings, exit = HeaderExit.Back { nav.pop() }, onAccountAdd = { nav.pop() })
     }
+}
+
+@Composable
+private fun AccountsEntry(bindings: NavHostBindings, exit: HeaderExit?, onAccountAdd: () -> Unit) {
+    val vm: AccountsViewModel = koinViewModel()
+    val state: AccountsUiState by vm.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(vm) { vm.onIntent(AccountsIntent.ScreenShown) }
+
+    EffectsWhenResumed(vm.effect) { effect: AccountsEffect ->
+        when (effect) {
+            AccountsEffect.AccountAdded -> onAccountAdd()
+        }
+    }
+
+    AccountsScreen(
+        state = state,
+        onIntent = vm::onIntent,
+        exit = exit,
+        reselections = bindings.tabStacks.reselections,
+    )
 }

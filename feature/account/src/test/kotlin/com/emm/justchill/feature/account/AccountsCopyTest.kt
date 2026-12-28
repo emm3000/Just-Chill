@@ -1,37 +1,30 @@
 package com.emm.justchill.feature.account
 
-import kotlin.test.Test
+import org.junit.Test
 import kotlin.test.assertEquals
 
 class AccountsCopyTest {
 
     @Test
-    fun `an account with no movement this month says so instead of naming its type`() {
-        assertEquals("Sin movimientos", accountSubtitle(typeLabel = "Banco", movementCount = 0))
+    fun `one movement is told in the singular`() {
+        assertEquals("1 movimiento", movementCountLine(1))
+        assertEquals("2 movimientos", movementCountLine(2))
     }
 
     @Test
-    fun `one movement is singular`() {
-        assertEquals("Banco · 1 movimiento", accountSubtitle(typeLabel = "Banco", movementCount = 1))
+    fun `no movement is told in words`() {
+        assertEquals("Sin movimientos", movementCountLine(0))
     }
 
     @Test
-    fun `more than one movement is plural, behind the type label`() {
-        assertEquals("Efectivo · 5 movimientos", accountSubtitle(typeLabel = "Efectivo", movementCount = 5))
-    }
-
-    @Test
-    fun `nobody owing reads as nobody owing, not as zero people`() {
-        assertEquals("Nadie te debe", loansSubtitle(emptyList()))
-    }
-
-    @Test
-    fun `a single debtor is named`() {
-        assertEquals("1 persona · Carlos", loansSubtitle(listOf("Carlos")))
-    }
-
-    @Test
-    fun `several debtors are counted and then named in order`() {
-        assertEquals("3 personas · Carlos, Ana, Luis", loansSubtitle(listOf("Carlos", "Ana", "Luis")))
+    fun `a refusal counts the movements that cause it`() {
+        assertEquals(
+            "No se puede borrar: 214 movimientos dicen que pagaste con Yape.",
+            AccountDeletion.RefusedByMovements(214).refusalLine("Yape"),
+        )
+        assertEquals(
+            "No se puede borrar: 1 movimiento dice que pagaste con Yape.",
+            AccountDeletion.RefusedByMovements(1).refusalLine("Yape"),
+        )
     }
 }

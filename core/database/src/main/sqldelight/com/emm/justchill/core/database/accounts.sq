@@ -16,6 +16,12 @@ CREATE INDEX IF NOT EXISTS accounts_user_deleted_idx ON accounts(userId, deleted
 all:
 SELECT * FROM accounts WHERE deletedAt IS NULL;
 
+movementsPerAccount:
+SELECT accountId, COUNT(*) AS movementCount
+FROM transactions
+WHERE deletedAt IS NULL
+GROUP BY accountId;
+
 insert:
 INSERT OR REPLACE INTO accounts(accountId, name, type, currency, updatedAt, createdAt, syncState)
 VALUES (?, ?, ?, ?, ?, ?, 'Pending');

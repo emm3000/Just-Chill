@@ -2,6 +2,7 @@ package com.emm.justchill.core.domain.shared.error
 
 enum class ValidationCode {
     NameRequired,
+    AccountNameTaken,
     AccountRequired,
     AmountRequired,
     AmountMustBePositive,

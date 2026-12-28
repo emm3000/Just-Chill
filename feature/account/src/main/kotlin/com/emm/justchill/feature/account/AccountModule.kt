@@ -6,5 +6,4 @@ import org.koin.dsl.module
 
 val accountModule: Module = module {
     viewModelOf(::AccountsViewModel)
-    viewModelOf(::AddAccountViewModel)
 }

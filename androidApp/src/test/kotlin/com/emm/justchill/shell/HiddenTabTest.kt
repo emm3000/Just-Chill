@@ -59,8 +59,7 @@ class HiddenTabTest {
     fun `a loan deleted while its tab is hidden is closed when the tab comes back`() {
         val loan: Loan = lendToAna()
         openApp()
-        composeRule.tab("Cuentas").performClick()
-        composeRule.tapOnceDrawn(hasText("Te deben") and hasClickAction())
+        composeRule.openDeudas()
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
         composeRule.tapOnceDrawn(hasText("Prestado", substring = true) and hasClickAction())
         composeRule.waitUntilDrawn(hasContentDescription("Editar préstamo"))
@@ -68,7 +67,7 @@ class HiddenTabTest {
         leaveThroughThePad()
 
         runBlocking { host.get<DeleteLoanUseCase>()(loan.id) }
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Más").performClick()
 
         composeRule.waitUntilDrawn(hasText("Sin préstamos con Ana"))
         composeRule.onNodeWithContentDescription("Editar préstamo").assertDoesNotExist()
