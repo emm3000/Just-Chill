@@ -31,7 +31,7 @@ internal class UndoNoticeLife(
     private val _state: MutableStateFlow<UndoNoticeState?> = MutableStateFlow(null)
     val state: StateFlow<UndoNoticeState?> = _state.asStateFlow()
 
-    private val _effect: Channel<UndoNoticeEffect> = Channel(Channel.BUFFERED)
+    private val _effect: Channel<UndoNoticeEffect> = Channel(Channel.BUFFERED, onUndeliveredElement = ::sendEffect)
     val effect: Flow<UndoNoticeEffect> = _effect.receiveAsFlow()
 
     private var timeLimit: Duration = NOTICE_TIME
@@ -84,13 +84,17 @@ internal class UndoNoticeLife(
             return showWithItsWholeTime(UndoNoticeState(notice, UndoProgress.Failed))
         }
         if (isStillShown) end()
-        if (!isUndone) _effect.trySend(UndoNoticeEffect.SayUndoFailed)
+        if (!isUndone) sendEffect(UndoNoticeEffect.SayUndoFailed)
         if (isUndone && isStillShown) openThePageThatAsksAgain(notice)
     }
 
     private fun openThePageThatAsksAgain(notice: UndoNotice) {
         val page: AppRoute = notice.pageAfterUndo ?: return
-        _effect.trySend(UndoNoticeEffect.OpenPage(page))
+        sendEffect(UndoNoticeEffect.OpenPage(page))
+    }
+
+    private fun sendEffect(effect: UndoNoticeEffect) {
+        scope.launch { _effect.send(effect) }
     }
 
     private fun showWithItsWholeTime(shown: UndoNoticeState) {

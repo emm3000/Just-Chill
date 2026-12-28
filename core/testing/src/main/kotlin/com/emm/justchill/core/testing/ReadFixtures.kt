@@ -9,9 +9,15 @@ fun unfinishedRead(): Flow<Nothing> = flow { awaitCancellation() }
 
 fun failedRead(): Flow<Nothing> = flow { throw unreadableDatabase() }
 
-fun <T> readThatFailsAfter(first: T): Flow<T> = flow {
-    emit(first)
-    throw unreadableDatabase()
+fun <T> readThatFailsAfter(first: T): Flow<T> {
+    var isDelivered: Boolean = false
+    return flow {
+        if (!isDelivered) {
+            isDelivered = true
+            emit(first)
+        }
+        throw unreadableDatabase()
+    }
 }
 
 private fun unreadableDatabase(): DomainException =
