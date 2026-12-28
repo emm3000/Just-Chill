@@ -4,6 +4,9 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.inMemorySqliteDriver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -56,6 +59,16 @@ class LedgerWritesTest {
         assertEquals(0L, writes.count.value)
 
         db.transaction { writeAnAmount() }
+
+        assertEquals(1L, writes.count.value)
+    }
+
+    @Test
+    fun `a write asked not to count does not, on whatever thread it lands`() = runTest {
+        writes.withoutCounting { withContext(Dispatchers.IO) { writeAnAmount() } }
+        assertEquals(0L, writes.count.value)
+
+        withContext(Dispatchers.IO) { writeAnAmount() }
 
         assertEquals(1L, writes.count.value)
     }

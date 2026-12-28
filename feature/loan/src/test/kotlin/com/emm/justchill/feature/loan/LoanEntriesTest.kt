@@ -224,6 +224,7 @@ class LoanEntriesTest {
                 pickedBackup = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, isStillTrue -> messagesTrueOnceHeld += isStillTrue() },
+            onUndoable = { _, _, _ -> },
         )
         val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider { loanEntries(bindings) }
         val entry: NavEntry<NavKey> = resolveEntry(route)

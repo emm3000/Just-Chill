@@ -86,6 +86,9 @@ where a board and this text differ, the text wins.
      ledger. There is one with Deshacer at a time: the last thing done takes the place
      of the one before. A message with nothing to press never takes its place: it is
      drawn above it, so Deshacer stays where it was.
+   - The write of a Deshacer is not another write: it ends its own notice and leaves one
+     that came after it. Its pad comes back only if its own notice is still the one
+     shown.
    - With TalkBack on it has no time, because Android stretches the 10 seconds only
      for someone who changed that setting. It is read without taking the focus, and it
      ends with Deshacer, with its own action "Descartar", or as in the table.

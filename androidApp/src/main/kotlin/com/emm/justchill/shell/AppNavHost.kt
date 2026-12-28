@@ -94,6 +94,7 @@ fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = Shortcu
             platform = platform,
             results = results,
             onMessage = messages::show,
+            onUndoable = messages::showUndoable,
         )
         val density: Density = LocalDensity.current
         val imeInsets: WindowInsets = WindowInsets.ime

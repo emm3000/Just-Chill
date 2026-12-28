@@ -11,9 +11,14 @@ class NavHostBindings(
     val platform: PlatformHostActions,
     val results: ScreenResults,
     private val onMessage: (text: String, tone: EmmSnackbarTone, isStillTrue: () -> Boolean) -> Unit,
+    private val onUndoable: (text: String, pageAfterUndo: AppRoute?, undo: suspend () -> Unit) -> Unit,
 ) {
 
     fun showMessage(text: String, tone: EmmSnackbarTone, isStillTrue: () -> Boolean = { true }) {
         onMessage(text, tone, isStillTrue)
+    }
+
+    fun showUndoable(text: String, pageAfterUndo: AppRoute?, undo: suspend () -> Unit) {
+        onUndoable(text, pageAfterUndo, undo)
     }
 }

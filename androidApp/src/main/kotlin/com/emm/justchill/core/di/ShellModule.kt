@@ -15,7 +15,7 @@ val shellModule: Module = module {
         UndoNoticeLife(
             scope = get<CoroutineScope>(appScopeQualifier) + Dispatchers.Main.immediate,
             timeSource = get(),
-            ledgerWrites = get<LedgerWrites>().count,
+            ledgerWrites = get(),
         )
     }
 }

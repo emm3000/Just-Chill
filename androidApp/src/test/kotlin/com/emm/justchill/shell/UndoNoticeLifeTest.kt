@@ -1,10 +1,12 @@
 package com.emm.justchill.shell
 
+import app.cash.sqldelight.db.SqlDriver
+import com.emm.justchill.core.inMemorySqliteDriver
+import com.emm.justchill.core.ledger.LedgerWrites
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -12,6 +14,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
+import org.junit.After
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -29,8 +32,14 @@ private val JUST_UNDER_TEN_SECONDS: Duration = 9_999.milliseconds
 
 class UndoNoticeLifeTest {
 
-    private val ledgerWrites: MutableStateFlow<Long> = MutableStateFlow(0L)
+    private val driver: SqlDriver = inMemorySqliteDriver()
+    private val ledgerWrites = LedgerWrites(driver)
     private var undone: Int = 0
+
+    @After
+    fun tearDown() {
+        driver.close()
+    }
 
     @Test
     fun `a notice is still up just before its 10 seconds`() = runTest {
@@ -204,7 +213,7 @@ class UndoNoticeLifeTest {
         life.showFromHome(notice())
         assertNotNull(life.state.value)
 
-        ledgerWrites.value++
+        writeToTheLedger()
         runCurrent()
 
         assertNull(life.state.value)
@@ -213,7 +222,7 @@ class UndoNoticeLifeTest {
     @Test
     fun `the writes made before a notice do not end it`() = runTest {
         val life: UndoNoticeLife = life()
-        ledgerWrites.value = 7
+        writeToTheLedger()
 
         life.showFromHome(notice())
         runCurrent()
@@ -229,7 +238,7 @@ class UndoNoticeLifeTest {
         life.showFromHome(saved)
         runCurrent()
 
-        ledgerWrites.value++
+        writeToTheLedger()
         life.undo(saved)
         runCurrent()
 
@@ -382,7 +391,10 @@ class UndoNoticeLifeTest {
     fun `an undo that finishes late leaves the notice that took its place`() = runTest {
         val life: UndoNoticeLife = life()
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
-        val first: UndoNotice = notice { hold.await() }
+        val first: UndoNotice = notice {
+            hold.await()
+            writeToTheLedger()
+        }
         val second: UndoNotice = notice()
         life.showFromHome(first)
         life.undo(first)
@@ -405,7 +417,7 @@ class UndoNoticeLifeTest {
         life.undo(saved)
         runCurrent()
 
-        assertEquals(UndoNoticeState(saved, isUndoing = false, hasUndoFailed = true), life.state.value)
+        assertEquals(UndoNoticeState(saved, UndoProgress.Failed), life.state.value)
         life.end()
     }
 
@@ -417,7 +429,7 @@ class UndoNoticeLifeTest {
         life.showFromHome(saved)
         life.undo(saved)
         runCurrent()
-        assertEquals(true, life.state.value?.hasUndoFailed)
+        assertEquals(UndoProgress.Failed, life.state.value?.progress)
 
         isLocked = false
         life.undo(saved)
@@ -465,17 +477,55 @@ class UndoNoticeLifeTest {
     fun `a failed undo is not offered again once something else was written`() = runTest {
         val life: UndoNoticeLife = life()
         val effects: List<UndoNoticeEffect> = record(life)
-        val saved: UndoNotice = notice {
-            ledgerWrites.value++
-            error("the ledger is locked")
-        }
+        val hold: CompletableDeferred<Unit> = CompletableDeferred()
+        val saved: UndoNotice = notice { hold.await() }
         life.showFromHome(saved)
-
         life.undo(saved)
+
+        writeToTheLedger()
+        hold.completeExceptionally(IllegalStateException("the ledger is locked"))
         runCurrent()
 
         assertNull(life.state.value)
         assertEquals(listOf<UndoNoticeEffect>(UndoNoticeEffect.SayUndoFailed), effects)
+    }
+
+    @Test
+    fun `another write still ends a notice while the undo before it runs`() = runTest {
+        val life: UndoNoticeLife = life()
+        val hold: CompletableDeferred<Unit> = CompletableDeferred()
+        val first: UndoNotice = notice { hold.await() }
+        life.showFromHome(first)
+        life.undo(first)
+        life.showFromHome(notice())
+        runCurrent()
+        assertNotNull(life.state.value)
+
+        writeToTheLedger()
+        runCurrent()
+
+        assertNull(life.state.value)
+        hold.complete(Unit)
+    }
+
+    @Test
+    fun `an undo that was cancelled with the screen it waited on has failed`() = runTest {
+        val life: UndoNoticeLife = life()
+        val workOfTheScreen: CompletableDeferred<Unit> = CompletableDeferred()
+        val saved: UndoNotice = notice { workOfTheScreen.await() }
+        life.showFromHome(saved)
+        life.undo(saved)
+        runCurrent()
+
+        workOfTheScreen.cancel()
+        runCurrent()
+
+        assertEquals(UndoNoticeState(saved, UndoProgress.Failed), life.state.value)
+        life.end()
+    }
+
+    private fun writeToTheLedger() {
+        driver.notifyListeners("transactions")
     }
 
     private fun TestScope.life(): UndoNoticeLife = UndoNoticeLife(backgroundScope, testTimeSource, ledgerWrites)

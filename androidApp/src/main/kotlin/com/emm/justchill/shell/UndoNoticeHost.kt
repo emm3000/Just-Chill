@@ -48,7 +48,7 @@ private fun UndoNoticeBody(shown: UndoNoticeState, life: UndoNoticeLife, modifie
     }
 
     Notice(
-        message = if (shown.hasUndoFailed) UNDO_FAILED else shown.notice.text,
+        message = if (shown.progress == UndoProgress.Failed) UNDO_FAILED else shown.notice.text,
         action = LabeledAction(label = UNDO, onClick = { life.undo(shown.notice) }),
         modifier = modifier
             .padding(start = spacing.s3, end = spacing.s3, bottom = spacing.s3)
