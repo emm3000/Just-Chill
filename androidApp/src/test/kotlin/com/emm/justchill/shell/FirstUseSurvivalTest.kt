@@ -20,12 +20,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.backup.DefaultSnapshotFileReader
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.SnapshotFile
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
 import com.emm.justchill.core.preferences.AppPreferences
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -49,6 +51,7 @@ class FirstUseSurvivalTest {
     @get:Rule(order = 0)
     val host = AppHostRule(
         overrides = module {
+            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = false) }
             single { LedgerSeeds(listOf(LedgerSeed(accounts = emptySet(), categories = emptySet()))) }
             single { HeldCopy(reader = get<DefaultSnapshotFileReader>()) }
             factory<SnapshotFileReader> { get<HeldCopy>() }

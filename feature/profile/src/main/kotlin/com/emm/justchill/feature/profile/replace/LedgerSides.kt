@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.replace
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +18,10 @@ import com.emm.justchill.core.ui.atoms.Block
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.profile.phrase.CountedThing
+import com.emm.justchill.feature.profile.phrase.DEBTS
+import com.emm.justchill.feature.profile.phrase.MOVEMENTS
+import com.emm.justchill.feature.profile.phrase.named
 import kotlinx.datetime.LocalDate
 
 @Composable

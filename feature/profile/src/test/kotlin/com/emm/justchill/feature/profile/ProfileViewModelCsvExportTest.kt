@@ -12,6 +12,7 @@ import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
+import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -82,6 +83,7 @@ class ProfileViewModelCsvExportTest {
         restoreSnapshot = mockk(),
         backupController = backupController,
         cloudCopyReader = cloudCopyReaderOver(),
+        hasCopiesFromElsewhere = copiesFromElsewhereOver(),
         categoryRepository = categoryRepository,
         accountRepository = ReadOnlyAccountRepository(),
         localExportHistory = localExportHistory,

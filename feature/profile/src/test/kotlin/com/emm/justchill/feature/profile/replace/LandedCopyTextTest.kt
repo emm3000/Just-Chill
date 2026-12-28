@@ -1,11 +1,11 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.replace
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ImportDoneTextTest {
+class LandedCopyTextTest {
 
     private val today = LocalDate(2026, Month.DECEMBER, 28)
 
@@ -38,5 +38,5 @@ class ImportDoneTextTest {
     }
 
     private fun textOf(movements: Int, debts: Int, copyDay: LocalDate = LocalDate(2026, Month.DECEMBER, 15)): String =
-        ProfileMessage.ImportDone(copyDay, today, movements, debts).toText()
+        LandedCopy(copyDay, today, movements, debts).toText()
 }

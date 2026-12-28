@@ -16,6 +16,12 @@ import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.everyCloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.momentOn
 import com.emm.justchill.feature.profile.identity.SessionUiState
+import com.emm.justchill.feature.profile.replace.ReplaceFailure
+import com.emm.justchill.feature.profile.replace.ReplaceQuestion
+import com.emm.justchill.feature.profile.replace.ReplaceStep
+import com.emm.justchill.feature.profile.replace.fullLoss
+import com.emm.justchill.feature.profile.replace.questionOf
+import com.emm.justchill.feature.profile.replace.toText
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

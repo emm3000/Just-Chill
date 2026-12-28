@@ -38,7 +38,9 @@ import com.emm.justchill.feature.loan.TakenBackPayment
 import com.emm.justchill.feature.loan.loanRoutes
 import com.emm.justchill.feature.onboarding.WelcomeRoute
 import com.emm.justchill.feature.onboarding.onboardingRoutes
+import com.emm.justchill.feature.profile.BringCopyRoute
 import com.emm.justchill.feature.profile.ProfileRoute
+import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
 import com.emm.justchill.feature.profile.cloud.CloudCopyRoute
 import com.emm.justchill.feature.profile.identity.IdentityRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
@@ -167,6 +169,8 @@ class RouteSerializationTest {
         WelcomeRoute,
         PrivacyPolicyRoute,
         CloudCopyRoute,
+        BringCopyRoute,
+        ChooseCopyRoute(isAfterSignIn = true),
         IdentityRoute,
         HomeRoute,
         SearchRoute,

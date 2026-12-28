@@ -9,15 +9,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mail
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.Preview
+import com.emm.justchill.core.ui.atoms.ButtonState
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.IconPlate
 import com.emm.justchill.core.ui.atoms.ListRow
@@ -25,12 +20,10 @@ import com.emm.justchill.core.ui.atoms.NeutralButton
 import com.emm.justchill.core.ui.atoms.RowEnd
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.atoms.SectionTitle
-import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.profile.identity.SessionUiState
 import com.emm.justchill.feature.profile.identity.identityLabel
 import kotlinx.datetime.LocalDate
@@ -56,34 +49,21 @@ internal fun CloudCopyScreen(
             StatusAnswer(state.status)
             if (state.hasDestination) Destination(state.session)
         }
-        state.status.action()?.let { action: CloudCopyAction -> PinnedAction(action = action, onAction = onAction) }
+        state.status.action()?.let { action: CloudCopyAction ->
+            PinnedAction(action = action, isBusy = state.isLookingForCopies, onAction = onAction)
+        }
     }
 }
 
 @Composable
 private fun StatusAnswer(status: CloudCopyStatus) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
     val text: CloudCopyText = status.toText()
-
-    Column(modifier = Modifier.padding(horizontal = spacing.s5)) {
-        IconPlate(icon = status.icon(), tint = status.tint(colors), size = spacing.s16)
-        Text(
-            text = text.title,
-            style = LocalEmmType.current.headlineL.copy(lineBreak = LineBreak.Heading),
-            color = colors.textPrimary,
-            modifier = Modifier.padding(top = spacing.s4).semantics {
-                heading()
-                liveRegion = LiveRegionMode.Polite
-            },
-        )
-        Text(
-            text = text.detail,
-            style = LocalEmmType.current.bodyL,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(top = spacing.s2).semantics { liveRegion = LiveRegionMode.Polite },
-        )
-    }
+    PageAnswer(
+        icon = status.icon(),
+        tint = status.tint(LocalEmmColors.current),
+        title = text.title,
+        detail = text.detail,
+    )
 }
 
 @Composable
@@ -98,11 +78,12 @@ private fun Destination(session: SessionUiState) {
 }
 
 @Composable
-private fun PinnedAction(action: CloudCopyAction, onAction: (CloudCopyAction) -> Unit) {
+private fun PinnedAction(action: CloudCopyAction, isBusy: Boolean, onAction: (CloudCopyAction) -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     NeutralButton(
         label = action.label,
         onClick = { onAction(action) },
+        state = if (isBusy) ButtonState.Busy else ButtonState.Enabled,
         modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.s5, vertical = spacing.s4),
     )
 }

@@ -1,8 +1,6 @@
 package com.emm.justchill.core.domain.shared.backup
 
-interface BackupMetadataStore {
-
-    fun mark(userId: String): BackupMark?
+interface BackupMetadataStore : BackupMarkReader {
 
     fun setMark(userId: String, mark: BackupMark)
 

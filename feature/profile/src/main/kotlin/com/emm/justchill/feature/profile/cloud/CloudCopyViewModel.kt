@@ -3,6 +3,7 @@ package com.emm.justchill.feature.profile.cloud
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupController
+import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.feature.profile.identity.toSessionUiState
@@ -13,12 +14,24 @@ class CloudCopyViewModel(
     getSessionStatus: GetSessionStatusUseCase,
     private val cloudCopyReader: CloudCopyReader,
     private val backupController: BackupController,
-) : MviViewModel<CloudCopyUiState, CloudCopyIntent, Nothing>(CloudCopyUiState()) {
+    hasCopiesFromElsewhere: CheckCopiesFromElsewhereUseCase,
+) : MviViewModel<CloudCopyUiState, CloudCopyIntent, CloudCopyEffect>(CloudCopyUiState()) {
 
-    private val consentAfterSignIn = ConsentAfterSignIn(
+    private val beforeTheFirstUpload = BeforeTheFirstUpload(
         status = state.map { it.status },
-        launch = { wait: suspend () -> Unit -> launchSafe(onError = { null }) { wait() } },
-        askIfMissing = { updateState { askingConsent() } },
+        hasCopiesFromElsewhere = hasCopiesFromElsewhere,
+        launch = { onFailure: () -> Unit, block: suspend () -> Unit ->
+            launchSafe(
+                onError = {
+                    onFailure()
+                    null
+                },
+                block = block,
+            )
+        },
+        setLooking = { isLooking: Boolean -> updateState { copy(isLookingForCopies = isLooking) } },
+        offerCopies = { sendEffect(CloudCopyEffect.OfferCopies) },
+        askConsentIfMissing = { updateState { askingConsent() } },
     )
 
     private val statusRead = RestartableRead {
@@ -47,9 +60,9 @@ class CloudCopyViewModel(
                 statusRead.restartIfStopped()
             }
 
-            CloudCopyIntent.BackFromSignIn -> consentAfterSignIn.askOnceSignedIn()
+            CloudCopyIntent.BackFromSignIn -> beforeTheFirstUpload.decideOnceSignedIn()
 
-            CloudCopyIntent.ConsentReviewed -> updateState { askingConsent() }
+            CloudCopyIntent.ConsentReviewed -> beforeTheFirstUpload.decideNow()
 
             CloudCopyIntent.ConsentGiven -> {
                 updateState { copy(isAskingConsent = false) }

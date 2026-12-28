@@ -5,6 +5,10 @@ import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.daysAgoLabel
 import com.emm.justchill.feature.profile.identity.SessionUiState
+import com.emm.justchill.feature.profile.phrase.accountNamesLine
+import com.emm.justchill.feature.profile.replace.ReplaceFailure
+import com.emm.justchill.feature.profile.replace.ReplaceQuestion
+import com.emm.justchill.feature.profile.replace.ReplaceStep
 
 sealed interface LastExportUi {
 
@@ -27,6 +31,7 @@ data class ProfileUiState(
     val session: SessionUiState = SessionUiState.Initializing,
     val cloudCopy: CloudCopyStatus = CloudCopyStatus.Loading,
     val isCloudBackupAvailable: Boolean = false,
+    val isLookingForCopies: Boolean = false,
     val theme: ThemeChoice = ThemeChoice.Dark,
     val isChoosingFile: Boolean = false,
 ) : UiState {
@@ -62,7 +67,11 @@ data class ProfileUiState(
         }
 
     val importLine: String
-        get() = if (op == ProfileOp.Importing) "Trayendo tu copia…" else "Desde un archivo que guardaste"
+        get() = when {
+            op == ProfileOp.Importing -> "Trayendo tu copia…"
+            isCloudBackupAvailable -> "Desde tu cuenta o un archivo"
+            else -> "Desde un archivo que guardaste"
+        }
 }
 
 private fun categoryCountLine(count: Int): String = when (count) {

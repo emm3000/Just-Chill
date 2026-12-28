@@ -17,7 +17,7 @@ internal fun DataSection(
     onCloudCopyClick: () -> Unit,
     onSignInClick: () -> Unit,
     onExportClick: () -> Unit,
-    onImportClick: () -> Unit,
+    onBringCopyClick: () -> Unit,
 ) {
     Column {
         SectionTitle(title = "Tus datos")
@@ -43,8 +43,11 @@ internal fun DataSection(
             icon = Icons.Rounded.Upload,
             title = "Traer una copia",
             secondLine = state.importLine,
-            action = LabeledAction(label = "Elegir el archivo", onClick = onImportClick),
-            end = RowEnd.Bare,
+            action = LabeledAction(
+                label = if (state.isCloudBackupAvailable) "Elegir de dónde" else "Elegir el archivo",
+                onClick = onBringCopyClick,
+            ),
+            end = if (state.isCloudBackupAvailable) RowEnd.Chevron else RowEnd.Bare,
         )
     }
 }

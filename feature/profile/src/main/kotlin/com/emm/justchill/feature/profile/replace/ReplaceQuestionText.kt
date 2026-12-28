@@ -1,7 +1,8 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.replace
 
 import com.emm.justchill.core.domain.shared.backup.preview.OnlyOnPhone
 import com.emm.justchill.core.presentation.format.SpanishDateFormat
+import com.emm.justchill.feature.profile.phrase.joinedClauses
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 

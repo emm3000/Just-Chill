@@ -23,10 +23,19 @@ class PrivacyNoteTest {
     }
 
     @Test
-    fun `both say that a file is what brings the ledger to another phone`() {
-        for (isCloudBackupAvailable: Boolean in listOf(true, false)) {
-            assertTrue("Guarda antes una copia en un archivo." in everythingSaid(isCloudBackupAvailable))
-        }
+    fun `where the cloud copy is off only a file brings the ledger to another phone`() {
+        val said: String = everythingSaid(isCloudBackupAvailable = false)
+
+        assertTrue("Guarda antes una copia en un archivo. Sin ella no podemos recuperar lo que anotaste." in said)
+    }
+
+    @Test
+    fun `where the cloud copy is on the account brings the ledger to another phone too`() {
+        val said: String = everythingSaid(isCloudBackupAvailable = true)
+
+        assertTrue(
+            "Entra con tu cuenta en el nuevo y trae tu última copia, o guarda antes una en un archivo." in said,
+        )
     }
 
     private fun everythingSaid(isCloudBackupAvailable: Boolean): String =

@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.feature.profile.replace.LandedCopy
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
@@ -61,7 +62,7 @@ class ProfileEffectOutboxTest {
     fun `a success that finished while hidden is never read`() {
         val successes: List<ProfileEffect> = listOf(
             ProfileMessage.ExportDone,
-            ProfileMessage.ImportDone(aDay, aDay, movements = 1, debts = 0),
+            ProfileMessage.ImportDone(LandedCopy(aDay, aDay, movements = 1, debts = 0)),
             ProfileMessage.BackupDone,
         ).map { message -> ProfileEffect.Notify(message) }
 

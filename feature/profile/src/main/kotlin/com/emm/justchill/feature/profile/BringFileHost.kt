@@ -7,12 +7,14 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
+import com.emm.justchill.feature.profile.replace.ReplaceSheet
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun BringCopyHost(
+internal fun BringFileHost(
     bindings: NavHostBindings,
-    page: @Composable (isBringing: Boolean, onBringCopy: () -> Unit) -> Unit,
+    onLand: () -> Unit,
+    page: @Composable (isBringing: Boolean, onPick: () -> Unit) -> Unit,
 ) {
     val vm: ProfileViewModel = koinViewModel()
     val uriHandler: UriHandler = LocalUriHandler.current
@@ -20,7 +22,10 @@ fun BringCopyHost(
 
     ScreenVisibilityEffect(vm)
     PickedFileEffect(vm, bindings.results.pickedFile)
-    EffectsWhenResumed(vm.effect) { effect: ProfileEffect -> bindings.handle(effect, vm::onIntent) }
+    EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
+        if (effect is ProfileEffect.Notify && effect.message is ProfileMessage.ImportDone) onLand()
+        bindings.handle(effect, vm::onIntent)
+    }
 
     val isFileOnItsWay: Boolean = bindings.results.pickedFile.pending != null
     page(isFileOnItsWay || state.op == ProfileOp.Importing) { vm.onIntent(ProfileIntent.BringCopyClicked) }

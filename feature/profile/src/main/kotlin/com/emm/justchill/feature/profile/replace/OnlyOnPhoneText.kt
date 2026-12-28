@@ -1,10 +1,15 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.replace
 
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.preview.OnlyOnPhone
 import com.emm.justchill.core.presentation.format.wholeSolesFormatted
+import com.emm.justchill.feature.profile.phrase.CountedThing
+import com.emm.justchill.feature.profile.phrase.DEBTS
+import com.emm.justchill.feature.profile.phrase.MOVEMENTS
+import com.emm.justchill.feature.profile.phrase.accountNamesLine
+import com.emm.justchill.feature.profile.phrase.countClauses
 
 private val PAYMENTS: CountedThing = CountedThing("abono", "abonos")
 private val PAYMENTS_OF_OTHER_DEBTS: CountedThing = CountedThing("abono de otra deuda", "abonos de otras deudas")

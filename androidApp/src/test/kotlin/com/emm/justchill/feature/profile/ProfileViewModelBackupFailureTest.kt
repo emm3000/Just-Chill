@@ -17,11 +17,13 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
+import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.preferences.ThemePreference
 import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.touchedLedgerCheck
@@ -230,6 +232,7 @@ class ProfileViewModelBackupFailureTest {
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
         pruner = pruner,
+        cloudSnapshots = FakeCloudSnapshots(),
         metadata = metadata,
         remoteWriteMutex = remoteWriteMutex,
         getSessionStatus = getSessionStatus,
@@ -251,6 +254,11 @@ class ProfileViewModelBackupFailureTest {
         previewRestore = mockk(),
         restoreSnapshot = mockk(),
         backupController = orchestrator,
+        hasCopiesFromElsewhere = CheckCopiesFromElsewhereUseCase(
+            authRepository = mockk(),
+            backupMarkReader = metadata,
+            cloudSnapshots = FakeCloudSnapshots(),
+        ),
         cloudCopyReader = CloudCopyReader(
             getSessionStatus = getSessionStatus,
             backupController = orchestrator,

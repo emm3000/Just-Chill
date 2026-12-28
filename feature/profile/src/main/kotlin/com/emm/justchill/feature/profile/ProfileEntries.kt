@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.profile
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -10,8 +9,11 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.ui.navigation.AppNavigator
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
+import com.emm.justchill.feature.profile.choose.chooseCopyEntry
 import com.emm.justchill.feature.profile.cloud.CloudCopyAction
 import com.emm.justchill.feature.profile.cloud.CloudCopyRoute
 import com.emm.justchill.feature.profile.cloud.cloudCopyEntry
@@ -44,7 +46,15 @@ fun EntryProviderScope<NavKey>.profileEntries(
         )
     }
 
-    cloudCopyEntry(bindings = bindings, onSignInClick = onSignInClick)
+    cloudCopyEntry(bindings = bindings, onSignInClick = onSignInClick, onCopiesOffer = { nav -> nav.offerCopies() })
+
+    bringCopyEntry(bindings)
+
+    chooseCopyEntry(
+        bindings = bindings,
+        onSignInClick = onSignInClick,
+        onUpdateAppClick = { uriHandler: UriHandler -> bindings.openInBrowser(STORE_PAGE_URL, uriHandler) },
+    )
 
     identityEntry(bindings)
 
@@ -72,7 +82,7 @@ private fun ProfileEntry(
     val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
     val vm: ProfileViewModel = koinViewModel()
     val uriHandler: UriHandler = LocalUriHandler.current
-    val profileState by vm.state.collectAsStateWithLifecycle()
+    val profileState: ProfileUiState by vm.state.collectAsStateWithLifecycle()
 
     val openSignIn: () -> Unit = rememberSignInDoor(
         onOpen = { onSignInClick(nav) },
@@ -81,8 +91,8 @@ private fun ProfileEntry(
 
     ScreenVisibilityEffect(vm)
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect -> bindings.handle(effect, vm::onIntent) }
+    EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
+        bindings.handle(effect, vm::onIntent, onCopiesOffer = { nav.offerCopies() })
     }
 
     PickedFileEffect(vm, bindings.results.pickedFile)
@@ -100,7 +110,14 @@ private fun ProfileEntry(
         },
         onCsvExportClick = { vm.onIntent(ProfileIntent.CsvExportRequested) },
         onCsvFailureShow = { vm.onIntent(ProfileIntent.CsvFailureShown) },
-        onImportClick = { vm.onIntent(ProfileIntent.BringCopyClicked) },
+        onBringCopyClick = {
+            if (profileState.isCloudBackupAvailable) {
+                nav.push(BringCopyRoute)
+            } else {
+                vm.onIntent(ProfileIntent.BringCopyClicked)
+            }
+        },
+        onChooseAnotherFile = { vm.onIntent(ProfileIntent.BringCopyClicked) },
         onSaveFirstClick = { vm.onIntent(ProfileIntent.SavePhoneFirstClicked) },
         onReplaceConfirm = { vm.onIntent(ProfileIntent.ReplaceConfirmed) },
         onUpdateAppClick = {
@@ -128,4 +145,8 @@ private fun ProfileEntry(
         onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },
         reselections = bindings.tabStacks.reselections,
     )
+}
+
+private fun AppNavigator.offerCopies() {
+    push(ChooseCopyRoute(isAfterSignIn = true))
 }

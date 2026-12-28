@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.profile
+package com.emm.justchill.feature.profile.phrase
 
 import com.emm.justchill.core.presentation.format.NumberFormatEs
 

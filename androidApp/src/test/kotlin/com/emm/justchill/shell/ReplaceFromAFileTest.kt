@@ -12,10 +12,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.backup.replaceAllWith
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -38,6 +40,7 @@ class ReplaceFromAFileTest {
     @get:Rule(order = 0)
     val host = AppHostRule(
         overrides = module {
+            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = false) }
             single { LedgerSeeds(listOf(LedgerSeed(accounts = emptySet(), categories = emptySet()))) }
         },
     )

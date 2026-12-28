@@ -7,6 +7,7 @@ data class CloudCopyUiState(
     val session: SessionUiState = SessionUiState.Initializing,
     val status: CloudCopyStatus = CloudCopyStatus.Loading,
     val isAskingConsent: Boolean = false,
+    val isLookingForCopies: Boolean = false,
 ) : UiState {
 
     val hasDestination: Boolean

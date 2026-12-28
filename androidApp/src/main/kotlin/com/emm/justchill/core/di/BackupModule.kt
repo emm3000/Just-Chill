@@ -7,12 +7,14 @@ import com.emm.justchill.core.backup.LocalExportHistory
 import com.emm.justchill.core.backup.auth.sessionBoundWork
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
+import com.emm.justchill.core.domain.shared.backup.BackupMarkReader
 import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
+import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.RestoreCloudSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
@@ -37,7 +39,10 @@ val backupModule: Module = module {
 
     factoryOf(::GetBackupStalenessUseCase)
 
-    factoryOf(::DefaultBackupMetadataStore) { bind<BackupMetadataStore>() }
+    factoryOf(::DefaultBackupMetadataStore) {
+        bind<BackupMetadataStore>()
+        bind<BackupMarkReader>()
+    }
 
     factoryOf(::LocalExportHistory) { bind<ExportHistory>() }
 
@@ -49,6 +54,7 @@ val backupModule: Module = module {
             isLedgerUntouched = get(),
             uploader = get(),
             pruner = get(),
+            cloudSnapshots = get(),
             metadata = get(),
             remoteWriteMutex = get(),
             getSessionStatus = get(),
@@ -68,6 +74,8 @@ val backupModule: Module = module {
     }
 
     factoryOf(::RestoreCloudSnapshotUseCase)
+
+    factoryOf(::CheckCopiesFromElsewhereUseCase)
 
     singleOf(::BackupDisclosureSignal)
 }

@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 const val CLOUD_COPY_LOADING_TITLE: String = "Viendo cómo está tu copia…"
 
 private const val MADE_BY_ITSELF: String = "Se hace sola cuando hay internet."
+private const val BRING_IT_ELSEWHERE: String = "En otro teléfono, entra con la misma cuenta y tráela."
 private const val RETRY_REMEDY: String = "Vuelve a intentar."
 
 data class CloudCopyText(val title: String, val detail: String)
@@ -36,7 +37,7 @@ internal fun CloudCopyStatus.toText(): CloudCopyText = when (this) {
 
     is CloudCopyStatus.UpToDate -> CloudCopyText(
         "Tu copia está al día",
-        "La última es ${moment.ofWhen()}. $MADE_BY_ITSELF",
+        "La última es ${moment.ofWhen()}. $MADE_BY_ITSELF $BRING_IT_ELSEWHERE",
     )
 
     is CloudCopyStatus.BroughtBack ->

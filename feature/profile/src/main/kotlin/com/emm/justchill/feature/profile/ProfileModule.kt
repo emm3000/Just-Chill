@@ -1,5 +1,7 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
+import com.emm.justchill.feature.profile.choose.ChooseCopyViewModel
 import com.emm.justchill.feature.profile.cloud.CloudCopyReader
 import com.emm.justchill.feature.profile.cloud.CloudCopyViewModel
 import com.emm.justchill.feature.profile.identity.IdentityViewModel
@@ -17,6 +19,22 @@ val profileModule: Module = module {
 
     viewModelOf(::IdentityViewModel)
 
+    viewModel { (route: ChooseCopyRoute) ->
+        ChooseCopyViewModel(
+            route = route,
+            getSessionStatus = get(),
+            cloudSnapshots = get(),
+            previewRestore = get(),
+            restoreCloudSnapshot = get(),
+            backupController = get(),
+            backupRepository = get(),
+            exportHistory = get(),
+            todayFlow = get(),
+            clock = get(),
+            appVersion = get(named("appVersion")),
+        )
+    }
+
     viewModel {
         ProfileViewModel(
             backupRepository = get(),
@@ -25,6 +43,7 @@ val profileModule: Module = module {
             restoreSnapshot = get(),
             backupController = get(),
             cloudCopyReader = get(),
+            hasCopiesFromElsewhere = get(),
             localExportHistory = get(),
             todayFlow = get(),
             categoryRepository = get(),

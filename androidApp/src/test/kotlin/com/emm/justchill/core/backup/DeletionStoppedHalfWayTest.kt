@@ -12,6 +12,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.emm.justchill.shell.SignedInAuthRepository
@@ -70,6 +71,7 @@ class DeletionStoppedHalfWayTest {
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
         pruner = NoOldCopies,
+        cloudSnapshots = FakeCloudSnapshots(),
         metadata = metadata,
         remoteWriteMutex = remoteWriteMutex,
         getSessionStatus = GetSessionStatusUseCase(authRepository),

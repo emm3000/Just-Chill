@@ -3,12 +3,15 @@ package com.emm.justchill.feature.profile
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.cloudSnapshotTakenAt
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.FakeBackupController
 import com.emm.justchill.feature.profile.cloud.FakeBackupRepository
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
+import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import com.emm.justchill.feature.profile.cloud.dec27
 import com.emm.justchill.feature.profile.cloud.healthOf
 import com.emm.justchill.feature.profile.cloud.madeOn
@@ -19,10 +22,14 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -37,6 +44,7 @@ class ProfileViewModelCloudCopyTest {
     private val auth = FakeAuthRepository()
     private val controller = FakeBackupController()
     private val repository = FakeBackupRepository()
+    private val snapshots = FakeCloudSnapshots()
 
     @Test
     fun `the page follows the copy`() = runTest(testDispatcher) {
@@ -62,6 +70,23 @@ class ProfileViewModelCloudCopyTest {
         advanceUntilIdle()
 
         assertEquals(ProfileDialog.CloudConsent, vm.state.value.dialog)
+        assertEquals(emptyList(), controller.asked)
+    }
+
+    @Test
+    fun `copies that another phone made are offered before the consent`() = runTest(testDispatcher) {
+        snapshots.copies = listOf(cloudSnapshotTakenAt(LocalDateTime(2026, Month.DECEMBER, 26, 21, 40)))
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect(effects::add) }
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+        advanceUntilIdle()
+
+        vm.onIntent(ProfileIntent.BackFromSignIn)
+        advanceUntilIdle()
+
+        assertEquals(listOf<ProfileEffect>(ProfileEffect.OfferCopies), effects)
+        assertEquals(ProfileDialog.None, vm.state.value.dialog)
         assertEquals(emptyList(), controller.asked)
     }
 
@@ -96,6 +121,7 @@ class ProfileViewModelCloudCopyTest {
         val vm: ProfileViewModel = buildViewModel()
         advanceUntilIdle()
         vm.onIntent(ProfileIntent.ConsentReviewed)
+        advanceUntilIdle()
         assertEquals(ProfileDialog.CloudConsent, vm.state.value.dialog)
 
         vm.onIntent(ProfileIntent.DialogDismissed)
@@ -111,6 +137,7 @@ class ProfileViewModelCloudCopyTest {
         val vm: ProfileViewModel = buildViewModel()
         advanceUntilIdle()
         vm.onIntent(ProfileIntent.ConsentReviewed)
+        advanceUntilIdle()
 
         vm.onIntent(ProfileIntent.ConsentGiven)
         advanceUntilIdle()
@@ -137,6 +164,7 @@ class ProfileViewModelCloudCopyTest {
         val vm: ProfileViewModel = buildViewModel()
         advanceUntilIdle()
         vm.onIntent(ProfileIntent.ConsentReviewed)
+        advanceUntilIdle()
 
         auth.sessionStatus.value = SessionStatus.NotAuthenticated
         advanceUntilIdle()
@@ -166,6 +194,7 @@ class ProfileViewModelCloudCopyTest {
         restoreSnapshot = mockk(),
         backupController = controller,
         cloudCopyReader = cloudCopyReaderOver(auth = auth, controller = controller, repository = repository),
+        hasCopiesFromElsewhere = copiesFromElsewhereOver(auth, controller, snapshots),
         localExportHistory = mockk { every { daysSinceLastExport(any()) } returns null },
         todayFlow = FakeTodayFlow(MutableStateFlow(dec27)),
         categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
