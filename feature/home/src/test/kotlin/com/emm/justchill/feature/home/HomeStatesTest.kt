@@ -64,7 +64,7 @@ class HomeStatesTest(private val theme: String) {
     fun `a month with nothing to compare is whole`() {
         render(HomeUiState(openedOn = december(27), answer = answerWithNothingToCompare()))
 
-        assertWhole("S/\u00A062.00", "En lo que va de diciembre", "1 dic", "31 dic", "−S/\u00A062.00")
+        assertWhole("S/\u00A062.00", "En lo que va de diciembre", "1 dic", "31 dic")
     }
 
     @Test
@@ -94,7 +94,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `a month that could not be read is whole`() {
-        render(HomeUiState(openedOn = december(27), hasReadFailed = true))
+        render(HomeUiState(openedOn = december(27), failure = ReadFailure()))
 
         assertWhole("Diciembre", "No pudimos leer tus movimientos", "Reintentar")
     }
@@ -102,7 +102,7 @@ class HomeStatesTest(private val theme: String) {
     @Test
     fun `a month that could not be read again is whole`() {
         render(
-            HomeUiState(openedOn = december(27), answer = comparedAnswer(), hasReadFailed = true),
+            HomeUiState(openedOn = december(27), answer = comparedAnswer(), failure = ReadFailure()),
         )
 
         assertWhole(

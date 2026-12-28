@@ -23,6 +23,7 @@ internal fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val answer: MonthAnswer? = state.answer
+    val failure: ReadFailure? = state.failure
     val onRetry: () -> Unit = { onIntent(HomeIntent.RetryClicked) }
 
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
@@ -35,14 +36,13 @@ internal fun HomeScreen(
         when {
             answer != null -> MonthAnswerPage(
                 answer = answer,
-                isOutdated = state.hasReadFailed,
-                isRetrying = state.isRetrying,
+                failure = failure,
                 onRetry = onRetry,
             )
 
-            state.hasReadFailed -> FailedState(
+            failure != null -> FailedState(
                 title = "No pudimos leer tus movimientos",
-                isRetrying = state.isRetrying,
+                isRetrying = failure.isRetrying,
                 onRetry = onRetry,
             )
 

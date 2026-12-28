@@ -19,11 +19,9 @@ import kotlinx.datetime.Month
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class HomeViewModelTest {
 
@@ -53,7 +51,7 @@ class HomeViewModelTest {
 
         val vm: HomeViewModel = openHome()
 
-        assertEquals(LineReference.FirstDayOfLedger(december(27)), vm.state.value.answer?.reference)
+        assertEquals(LineReference.FirstDayOfLedger, vm.state.value.answer?.reference)
     }
 
     @Test
@@ -64,8 +62,18 @@ class HomeViewModelTest {
 
             val vm: HomeViewModel = openHome()
 
-            assertEquals(LineReference.NothingToCompare, vm.state.value.answer?.reference)
+            assertIs<LineReference.MonthBefore>(vm.state.value.answer?.reference)
         }
+
+    @Test
+    fun `a movement dated in a later month does not pass for an older one`() = runTest(dispatcher) {
+        transactions.ledger.value =
+            listOf(spend(LocalDate(2027, Month.JANUARY, 5), 100L), spend(december(27), 1_200L))
+
+        val vm: HomeViewModel = openHome()
+
+        assertEquals(LineReference.NothingToCompare, vm.state.value.answer?.reference)
+    }
 
     @Test
     fun `a movement just saved is in the figure`() = runTest(dispatcher) {
@@ -106,7 +114,7 @@ class HomeViewModelTest {
 
         val vm: HomeViewModel = openHome()
 
-        assertTrue(vm.state.value.hasReadFailed)
+        assertNotNull(vm.state.value.failure)
         assertNull(vm.state.value.answer)
     }
 
@@ -121,21 +129,21 @@ class HomeViewModelTest {
     fun `trying again reads the month`() = runTest(dispatcher) {
         transactions.isReadable.value = false
         val vm: HomeViewModel = openHome()
-        assertTrue(vm.state.value.hasReadFailed)
+        assertNotNull(vm.state.value.failure)
 
         transactions.isReadable.value = true
         vm.onIntent(HomeIntent.RetryClicked)
         advanceUntilIdle()
 
         assertEquals(Money(1_200L), vm.state.value.answer?.spend)
-        assertFalse(vm.state.value.hasReadFailed)
+        assertNull(vm.state.value.failure)
     }
 
     @Test
     fun `trying again is busy until the read answers`() = runTest(dispatcher) {
         transactions.isReadable.value = false
         val vm: HomeViewModel = openHome()
-        val retries: List<Boolean> = recordChanges(vm, HomeUiState::isRetrying)
+        val retries: List<Boolean> = recordChanges(vm) { state: HomeUiState -> state.failure?.isRetrying == true }
 
         vm.onIntent(HomeIntent.RetryClicked)
         advanceUntilIdle()
@@ -147,20 +155,34 @@ class HomeViewModelTest {
     fun `trying again keeps the failure on screen while it reads`() = runTest(dispatcher) {
         transactions.isReadable.value = false
         val vm: HomeViewModel = openHome()
-        val failures: List<Boolean> = recordChanges(vm, HomeUiState::hasReadFailed)
+        val failures: List<Boolean> = recordChanges(vm) { state: HomeUiState -> state.failure != null }
 
         transactions.isReadable.value = true
         vm.onIntent(HomeIntent.RetryClicked)
-        assertTrue(vm.state.value.hasReadFailed)
+        assertNotNull(vm.state.value.failure)
         advanceUntilIdle()
 
         assertEquals(listOf(true, false), failures)
     }
 
     @Test
+    fun `trying again twice reads once`() = runTest(dispatcher) {
+        transactions.isReadable.value = false
+        val vm: HomeViewModel = openHome()
+        transactions.isReadable.value = true
+        val readsBefore: Int = transactions.monthReads
+
+        vm.onIntent(HomeIntent.RetryClicked)
+        vm.onIntent(HomeIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(1, transactions.monthReads - readsBefore)
+    }
+
+    @Test
     fun `the first read is not a retry`() = runTest(dispatcher) {
         val vm = HomeViewModel(transactions, FakeTodayFlow(today))
-        val retries: List<Boolean> = recordChanges(vm, HomeUiState::isRetrying)
+        val retries: List<Boolean> = recordChanges(vm) { state: HomeUiState -> state.failure?.isRetrying == true }
 
         advanceUntilIdle()
 
@@ -190,7 +212,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.month)
-        assertTrue(vm.state.value.hasReadFailed)
+        assertNotNull(vm.state.value.failure)
     }
 
     @Test
@@ -200,7 +222,7 @@ class HomeViewModelTest {
         transactions.isReadable.value = false
         advanceUntilIdle()
 
-        assertTrue(vm.state.value.hasReadFailed)
+        assertNotNull(vm.state.value.failure)
         assertEquals(Money(1_200L), vm.state.value.answer?.spend)
     }
 

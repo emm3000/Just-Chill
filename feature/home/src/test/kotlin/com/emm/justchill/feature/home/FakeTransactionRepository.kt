@@ -23,8 +23,13 @@ internal class FakeTransactionRepository(vararg transactions: Transaction) : Tra
     val isReadable: MutableStateFlow<Boolean> = MutableStateFlow(true)
     val ledger: MutableStateFlow<List<Transaction>> = MutableStateFlow(transactions.toList())
 
-    override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> =
-        read { rows -> rows.filter { row -> row.occurredAt.date.toString() in startInclusive..<endExclusive } }
+    var monthReads: Int = 0
+        private set
+
+    override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> {
+        monthReads++
+        return read { rows -> rows.filter { row -> row.occurredAt.date.toString() in startInclusive..<endExclusive } }
+    }
 
     override fun observeTotals(): Flow<TransactionTotals> =
         read { rows -> TransactionTotals.Empty.copy(movementCount = rows.size.toLong()) }

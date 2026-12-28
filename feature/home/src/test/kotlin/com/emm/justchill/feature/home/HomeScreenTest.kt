@@ -55,7 +55,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
         composeRule.onNodeWithText(FIGURE).assertExists()
 
-        state = answered.copy(answer = null, hasReadFailed = true)
+        state = answered.copy(answer = null, failure = ReadFailure())
 
         composeRule.onNodeWithText(FAILED).assertIsDisplayed()
         composeRule.onNodeWithText("Gastaste", substring = true).assertDoesNotExist()
@@ -67,7 +67,7 @@ class HomeScreenTest {
         render()
         line().assertExists()
 
-        state = answered.copy(answer = null, hasReadFailed = true)
+        state = answered.copy(answer = null, failure = ReadFailure())
 
         composeRule.onNodeWithText(FAILED).assertIsDisplayed()
         line().assertDoesNotExist()
@@ -86,7 +86,7 @@ class HomeScreenTest {
 
     @Test
     fun `a failure can be tried again`() {
-        state = answered.copy(answer = null, hasReadFailed = true)
+        state = answered.copy(answer = null, failure = ReadFailure())
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
@@ -96,7 +96,7 @@ class HomeScreenTest {
 
     @Test
     fun `a failure over a month on screen keeps its figure`() {
-        state = answered.copy(hasReadFailed = true)
+        state = answered.copy(failure = ReadFailure())
         render()
 
         composeRule.onNodeWithText(FIGURE, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
@@ -104,7 +104,7 @@ class HomeScreenTest {
 
     @Test
     fun `a failure over a month on screen can be tried again`() {
-        state = answered.copy(hasReadFailed = true)
+        state = answered.copy(failure = ReadFailure())
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
@@ -114,7 +114,7 @@ class HomeScreenTest {
 
     @Test
     fun `a failure already being tried again is not asked twice`() {
-        state = answered.copy(answer = null, hasReadFailed = true, isRetrying = true)
+        state = answered.copy(answer = null, failure = ReadFailure(isRetrying = true))
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
@@ -124,12 +124,39 @@ class HomeScreenTest {
 
     @Test
     fun `a month already being read again is not asked twice`() {
-        state = answered.copy(hasReadFailed = true, isRetrying = true)
+        state = answered.copy(failure = ReadFailure(isRetrying = true))
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
 
         assertEquals(emptyList(), intents)
+    }
+
+    @Test
+    fun `a month before with no line is not named`() {
+        state = answered.copy(answer = answerOn(december(27), spend(december(3), 5_000L)))
+        render()
+
+        composeRule.onNodeWithText("1 dic", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Noviembre", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a first day with money that came in has the pair of amounts`() {
+        state = answered.copy(answer = answerOn(december(27), income(december(27), 320_000L), ledgerSize = 1L))
+        render()
+
+        composeRule.onNodeWithText("Entró", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a month with nothing that came in has no pair of amounts`() {
+        state = answered.copy(answer = answerWithNothingToCompare())
+        render()
+
+        composeRule.onNodeWithText("Gastaste", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Entró", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Diferencia", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

@@ -36,7 +36,7 @@ internal fun MonthLine(answer: MonthAnswer, lineHeight: Dp, modifier: Modifier =
             Canvas(modifier = Modifier.fillMaxWidth().height(lineHeight)) {
                 drawMonthLine(shape = monthLineShape(answer, monthLineFrame(size.width, size.height)), colors = colors)
             }
-            if (answer.reference is LineReference.FirstDayOfLedger) {
+            if (answer.reference == LineReference.FirstDayOfLedger) {
                 StartOfLineLabel(answer = answer, lineHeight = lineHeight)
             }
         }
