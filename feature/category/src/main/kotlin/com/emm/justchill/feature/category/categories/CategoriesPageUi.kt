@@ -1,7 +1,5 @@
 package com.emm.justchill.feature.category.categories
 
-import com.emm.justchill.feature.category.FailedRead
-
 sealed interface CategoriesPageUi {
 
     data object Loading : CategoriesPageUi

@@ -2,7 +2,6 @@ package com.emm.justchill.feature.category.categories
 
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.presentation.mvi.UiState
-import com.emm.justchill.feature.category.FailedRead
 
 data class CategoriesUiState(
     val shownType: CategoryType = CategoryType.Spend,

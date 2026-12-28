@@ -158,6 +158,45 @@ class EditCategoryViewModelTest {
     }
 
     @Test
+    fun `it cannot be left while it saves`() = runTest {
+        repository.writeGate = CompletableDeferred()
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.SaveClicked)
+
+        viewModel.onIntent(EditCategoryIntent.BackClicked)
+        advanceUntilIdle()
+
+        assertNull(viewModel.editing().sheet)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `a read that fails later keeps what was typed`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+
+        failTheNextRead()
+
+        assertEquals("Almuerzos", viewModel.editing().form.name)
+    }
+
+    @Test
+    fun `asking to delete reads again the count a failed read left behind`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        failTheNextRead()
+        repository.isReadable = true
+        counts.counts.value = MovementCounts(mapOf(food.categoryId to 143), uncategorizedSpends = 0)
+
+        viewModel.onIntent(EditCategoryIntent.DeleteClicked)
+        advanceUntilIdle()
+
+        assertEquals(143, viewModel.editing().movementCount)
+        assertIs<EditCategorySheet.Delete>(viewModel.editing().sheet)
+    }
+
+    @Test
     fun `leaving with changes asks first`() = runTest {
         val viewModel: EditCategoryViewModel = openEditor()
         val effects: List<EditCategoryEffect> = effectsOf(viewModel)
@@ -209,6 +248,12 @@ class EditCategoryViewModelTest {
         )
         advanceUntilIdle()
         return viewModel
+    }
+
+    private fun TestScope.failTheNextRead() {
+        repository.isReadable = false
+        repository.ledger.value = listOf(food)
+        advanceUntilIdle()
     }
 
     private fun EditCategoryViewModel.editing(): EditCategoryPage.Editing =

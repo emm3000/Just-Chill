@@ -1,10 +1,15 @@
 package com.emm.justchill.feature.category
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +25,7 @@ import com.emm.justchill.feature.category.addcategory.AddCategoryUiState
 import com.emm.justchill.feature.category.categories.CategoriesScreen
 import com.emm.justchill.feature.category.categories.CategoriesUiState
 import com.emm.justchill.feature.category.categories.CountedCategories
+import com.emm.justchill.feature.category.categories.FailedRead
 import com.emm.justchill.feature.category.editcategory.EditCategoryPage
 import com.emm.justchill.feature.category.editcategory.EditCategoryScreen
 import com.emm.justchill.feature.category.editcategory.EditCategorySheet
@@ -46,6 +52,8 @@ class CategoryScreensFitTest(private val theme: String, private val isDark: Bool
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val failed: WriteAttempt = WriteAttempt().failedWith(CategoryWriteFailure.NotWritten)
+    private val longNamed: Category = category("care", "Cuidado personal, salud y seguros de la familia")
+    private val reserved: WriteAttempt = WriteAttempt().failedWith(CategoryWriteFailure.NameReserved)
     private val repeated: WriteAttempt = WriteAttempt().failedWith(CategoryWriteFailure.NameRepeated)
 
     @Test
@@ -82,6 +90,43 @@ class CategoryScreensFitTest(private val theme: String, private val isDark: Bool
 
     @Test
     fun `the new category being left`() = assertWholeForm(formOf(food), isLeaveAsked = true)
+
+    @Test
+    fun `the new category being saved`() = assertWholeForm(formOf(food).copy(saving = WriteAttempt().started()))
+
+    @Test
+    fun `the new category with a reserved name`() = assertWholeForm(formOf(food).copy(saving = reserved))
+
+    @Test
+    fun `the new category with a long name`() = assertWholeForm(formOf(longNamed))
+
+    @Test
+    fun `the editor being saved`() =
+        assertWholeEditor(editing(form = formOf(food).copy(saving = WriteAttempt().started())))
+
+    @Test
+    fun `the question while it deletes`() =
+        assertWholeEditor(editing(sheet = EditCategorySheet.Delete(WriteAttempt().started())))
+
+    @Test
+    fun `the question about a long name`() =
+        assertWholeEditor(editing(form = formOf(longNamed), sheet = EditCategorySheet.Delete()))
+
+    @Test
+    fun `a long name in the list`() = assertWholeList(CategoriesUiState(counted = counted(longNamed, food)))
+
+    @Test
+    fun `a refused name is brought back into view`() {
+        var state: EditCategoryUiState by mutableStateOf(editing())
+        render { EditCategoryScreen(state = state, onIntent = {}) }
+        composeRule.onNodeWithContentDescription("Mascotas").performScrollTo()
+        composeRule.onNodeWithText("Nombre").assertIsNotDisplayed()
+
+        state = editing(form = formOf(food).copy(saving = repeated))
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Nombre").assertIsDisplayed()
+    }
 
     @Test
     fun `the editor`() = assertWholeEditor(editing())

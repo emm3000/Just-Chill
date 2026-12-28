@@ -32,7 +32,6 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.category.FailedRead
 
 @Composable
 fun CategoriesScreen(

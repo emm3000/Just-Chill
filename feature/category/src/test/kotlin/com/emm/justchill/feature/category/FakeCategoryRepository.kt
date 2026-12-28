@@ -9,8 +9,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 
 internal class FakeCategoryRepository(vararg stored: Category) : CategoryRepository {
 
@@ -22,9 +21,8 @@ internal class FakeCategoryRepository(vararg stored: Category) : CategoryReposit
     var isWritable: Boolean = true
     var writeGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
-    override fun all(): Flow<List<Category>> = flow {
+    override fun all(): Flow<List<Category>> = ledger.onEach {
         if (!isReadable) throw DomainException.DatabaseReadError(IllegalStateException("disk I/O error"))
-        emitAll(ledger)
     }
 
     override suspend fun create(categoryUpsert: CategoryUpsert) {

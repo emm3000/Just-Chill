@@ -19,6 +19,8 @@ data class CategoryFormUi(
 
     val isNamed: Boolean get() = name.isNotBlank()
 
+    val previewName: String get() = if (isNamed) name.trim() else "Tu categoría"
+
     val hasChanges: Boolean
         get() = name.trim() != start.name.trim() || iconId != start.icon || colorId != start.color
 

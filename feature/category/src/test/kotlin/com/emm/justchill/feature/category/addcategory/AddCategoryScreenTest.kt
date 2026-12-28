@@ -31,6 +31,16 @@ class AddCategoryScreenTest {
     private val intents: MutableList<AddCategoryIntent> = mutableListOf()
 
     @Test
+    fun `leaving is confirmed from its question`() {
+        render(name = "Mascotas", isLeaveAsked = true)
+
+        composeRule.onNodeWithText("Salir sin guardar").performClick()
+
+        composeRule.waitUntil { intents.isNotEmpty() }
+        assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.LeaveConfirmed), intents)
+    }
+
+    @Test
     fun `it opens on the name and cannot save without one`() {
         render(name = "")
 
@@ -75,6 +85,14 @@ class AddCategoryScreenTest {
 
         composeRule.onNodeWithText("Ya tienes una categoría con ese nombre", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("No se guardó. Prueba otra vez").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a reserved name is told under the name`() {
+        render(name = "Sin categoría", saving = WriteAttempt().failedWith(CategoryWriteFailure.NameReserved))
+
+        composeRule.onNodeWithText("es para lo que no tiene una", substring = true, useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 
     @Test
