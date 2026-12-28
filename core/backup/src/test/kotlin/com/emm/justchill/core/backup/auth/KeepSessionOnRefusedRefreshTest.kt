@@ -160,7 +160,7 @@ class KeepSessionOnRefusedRefreshTest {
     fun `a sign-in refused by the rate limit is not reported as a lost connection`() = runTest {
         val client: SupabaseClient = client { refuse(TOO_MANY_REQUESTS) }
 
-        assertFailsWith<DomainException.Unauthorized> {
+        assertFailsWith<DomainException.RemoteRejected> {
             DefaultAuthRepository(client).signIn("user@example.com", "password")
         }
     }

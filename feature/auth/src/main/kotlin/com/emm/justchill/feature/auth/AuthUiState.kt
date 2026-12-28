@@ -67,6 +67,7 @@ sealed interface AuthUiState : UiState {
 
     data class CheckEmail(
         val email: String,
+        val reason: CheckEmailReason = CheckEmailReason.AccountCreated,
         val isResending: Boolean = false,
         val canResend: Boolean = true,
         val resendFailure: String? = null,
@@ -74,13 +75,14 @@ sealed interface AuthUiState : UiState {
     ) : AuthUiState {
 
         val explanation: String
-            get() = "Te mandamos un enlace a $email. Ábrelo para confirmar tu cuenta. Después vuelve aquí y entra."
+            get() = when (reason) {
+                CheckEmailReason.AccountCreated ->
+                    "Te mandamos un enlace a $email. Ábrelo para confirmar tu cuenta. Después vuelve aquí y entra."
 
-        val isResendEnabled: Boolean
-            get() = !isResending && canResend
-
-        val resendLabel: String
-            get() = if (isResending) "Enviando…" else "Enviar otra vez"
+                CheckEmailReason.SignInUnconfirmed ->
+                    "Falta confirmar tu cuenta. Abre el enlace que te mandamos a $email. " +
+                        "Después vuelve aquí y entra."
+            }
 
         val resentNotice: String?
             get() = if (canResend) null else "Te lo mandamos otra vez"

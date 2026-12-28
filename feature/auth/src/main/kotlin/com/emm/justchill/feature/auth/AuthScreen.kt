@@ -76,7 +76,8 @@ internal fun AuthContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(colors.bg)
+            .ignoreDoubleTapAcrossSteps(step = state::class),
     ) {
         when (state) {
             is AuthUiState.Form -> AuthFormStep(

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +20,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.FailureLine
+import com.emm.justchill.core.ui.atoms.InlineAction
+import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.theme.EmmColors
@@ -81,12 +82,12 @@ private fun ResendLink(state: AuthUiState.CheckEmail, onIntent: (AuthIntent) -> 
     Column {
         Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = spacing.s12)) {
             if (state.resentNotice == null) {
-                QuietButton(
-                    label = state.resendLabel,
-                    isEnabled = state.isResendEnabled,
-                    isUnderlined = true,
-                    onClick = { onIntent(AuthIntent.ResendEmail) },
-                    modifier = Modifier.offset(x = -spacing.s4),
+                InlineAction(
+                    action = LabeledAction(
+                        label = "Enviar otra vez",
+                        onClick = { onIntent(AuthIntent.ResendEmail) },
+                    ),
+                    isBusy = state.isResending,
                 )
             }
             ResentNotice(notice = state.resentNotice)

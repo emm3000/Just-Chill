@@ -20,33 +20,11 @@ import kotlin.test.assertIs
 class AuthExceptionMapperTest {
 
     @Test
-    fun `AuthRestException with non-validation code maps to Unauthorized`() {
-        val response = mockk<HttpResponse>(relaxed = true)
-        val ex = AuthRestException(
-            errorCode = "user_not_found",
-            errorDescription = "User not found",
-            response = response,
-        )
-        assertIs<DomainException.Unauthorized>(ex.toAuthDomainException())
-    }
-
-    @Test
     fun `AuthRestException with weak_password code maps to ValidationError`() {
         val response = mockk<HttpResponse>(relaxed = true)
         val ex = AuthRestException(
             errorCode = "weak_password",
             errorDescription = "Password is too weak",
-            response = response,
-        )
-        assertIs<DomainException.ValidationError>(ex.toAuthDomainException())
-    }
-
-    @Test
-    fun `AuthRestException with email_exists code maps to ValidationError`() {
-        val response = mockk<HttpResponse>(relaxed = true)
-        val ex = AuthRestException(
-            errorCode = "email_exists",
-            errorDescription = "Email already registered",
             response = response,
         )
         assertIs<DomainException.ValidationError>(ex.toAuthDomainException())

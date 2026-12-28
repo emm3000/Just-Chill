@@ -5,7 +5,10 @@ import com.emm.justchill.core.domain.auth.SignInUseCase
 import com.emm.justchill.core.domain.auth.SignInWithGoogleUseCase
 import com.emm.justchill.core.domain.auth.SignUpResult
 import com.emm.justchill.core.domain.auth.SignUpUseCase
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 
 class AuthViewModel(
@@ -17,11 +20,14 @@ class AuthViewModel(
     private val googleSignInLauncher: GoogleSignInLauncher,
 ) : MviViewModel<AuthUiState, AuthIntent, AuthEffect>(AuthUiState.Form()) {
 
+    private var submitJob: Job? = null
+    private var resendJob: Job? = null
+
     override fun onIntent(intent: AuthIntent) = when (intent) {
         is AuthIntent.EmailChanged -> updateForm { copy(email = intent.value).without(EMAIL_FAILURES) }
         is AuthIntent.PasswordChanged -> updateForm { copy(password = intent.value).without(PASSWORD_FAILURES) }
         AuthIntent.ToggleMode -> updateForm { copy(mode = mode.toggled(), failure = null) }
-        AuthIntent.BackToSignIn -> updateCheckEmail { AuthUiState.Form(email = email) }
+        AuthIntent.BackToSignIn -> backToSignIn()
         AuthIntent.Submit -> submit()
         AuthIntent.GoogleSignInClicked -> submitWithGoogle()
         AuthIntent.ResendEmail -> resendEmail()
@@ -48,7 +54,7 @@ class AuthViewModel(
 
     private fun submitWithGoogle() = launchSubmitting(by = Submitting.Google) {
         if (googleServerClientId.isBlank()) {
-            showFailure(googleFailure(AuthMessage.GoogleSignInFailed))
+            updateForm { failedWith(googleFailure(AuthMessage.GoogleSignInFailed)) }
             return@launchSubmitting
         }
         when (val result: GoogleSignInResult = googleSignInLauncher.signIn(googleServerClientId)) {
@@ -60,10 +66,10 @@ class AuthViewModel(
             GoogleSignInResult.Cancelled -> Unit
 
             GoogleSignInResult.NoCredentials ->
-                showFailure(googleFailure(AuthMessage.GoogleAccountUnavailable))
+                updateForm { failedWith(googleFailure(AuthMessage.GoogleAccountUnavailable)) }
 
             is GoogleSignInResult.Failure ->
-                showFailure(googleFailure(AuthMessage.GoogleSignInFailed))
+                updateForm { failedWith(googleFailure(AuthMessage.GoogleSignInFailed)) }
         }
     }
 
@@ -71,23 +77,19 @@ class AuthViewModel(
         val check: AuthUiState.CheckEmail = currentState as? AuthUiState.CheckEmail ?: return
         if (check.isResending || !check.canResend) return
         updateCheckEmail { copy(isResending = true, resendFailure = null) }
-        launchSafe(
+        resendJob = launchSafe(
             onError = { error ->
-                updateCheckEmail { copy(resendFailure = error.toResendFailure(), failureCount = failureCount + 1) }
+                updateCheckEmail { refusedBy(error) }
                 null
             },
         ) {
-            try {
-                resendConfirmationEmail(check.email)
-            } finally {
-                updateCheckEmail { copy(isResending = false) }
-            }
+            resendConfirmationEmail(check.email)
             coolDownResend()
         }
     }
 
     private suspend fun coolDownResend() {
-        updateCheckEmail { copy(canResend = false) }
+        updateCheckEmail { copy(isResending = false, canResend = false) }
         delay(RESEND_COOLDOWN_MS)
         updateCheckEmail { copy(canResend = true) }
     }
@@ -97,17 +99,26 @@ class AuthViewModel(
     }
 
     private fun back() = when (currentState) {
-        is AuthUiState.CheckEmail -> updateCheckEmail { AuthUiState.Form(email = email) }
-        is AuthUiState.Form -> sendEffect(AuthEffect.NavigateBack)
+        is AuthUiState.CheckEmail -> backToSignIn()
+
+        is AuthUiState.Form -> {
+            submitJob?.cancel()
+            sendEffect(AuthEffect.NavigateBack)
+        }
+    }
+
+    private fun backToSignIn() {
+        resendJob?.cancel()
+        updateCheckEmail { AuthUiState.Form(email = email) }
     }
 
     private fun launchSubmitting(by: Submitting, block: suspend (AuthUiState.Form) -> Unit) {
         val form: AuthUiState.Form = currentState as? AuthUiState.Form ?: return
         if (form.submitting != Submitting.None) return
         updateForm { copy(submitting = by, failure = null) }
-        launchSafe(
+        submitJob = launchSafe(
             onError = { error ->
-                showFailure(error.toAuthFailure(by, form.mode))
+                updateForm { refusedBy(error, by, submitted = form) }
                 null
             },
         ) {
@@ -118,9 +129,6 @@ class AuthViewModel(
             }
         }
     }
-
-    private fun showFailure(failure: AuthFailure) =
-        updateForm { copy(failure = failure, failureCount = failureCount + 1) }
 
     private inline fun updateForm(crossinline reducer: AuthUiState.Form.() -> AuthUiState) =
         updateState { if (this is AuthUiState.Form) reducer() else this }
@@ -140,5 +148,22 @@ private fun AuthMode.toggled(): AuthMode = if (this == AuthMode.SignIn) AuthMode
 
 private fun AuthUiState.Form.without(places: Set<AuthFailurePlace>): AuthUiState.Form =
     if (failure?.place in places) copy(failure = null) else this
+
+private fun AuthUiState.Form.failedWith(failure: AuthFailure): AuthUiState.Form =
+    copy(failure = failure, failureCount = failureCount + 1)
+
+private fun AuthUiState.Form.refusedBy(
+    error: DomainException,
+    by: Submitting,
+    submitted: AuthUiState.Form,
+): AuthUiState {
+    if (by == Submitting.Email && error.validationCode == ValidationCode.EmailNotConfirmed) {
+        return AuthUiState.CheckEmail(submitted.email.trim(), CheckEmailReason.SignInUnconfirmed)
+    }
+    return failedWith(error.toAuthFailure(by, submitted.mode))
+}
+
+private fun AuthUiState.CheckEmail.refusedBy(error: DomainException): AuthUiState.CheckEmail =
+    copy(isResending = false, resendFailure = error.toResendFailure(), failureCount = failureCount + 1)
 
 private fun googleFailure(message: AuthMessage): AuthFailure = AuthFailure(AuthFailurePlace.GoogleButton, message.text)

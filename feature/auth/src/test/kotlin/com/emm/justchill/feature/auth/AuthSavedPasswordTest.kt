@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.ui.theme.EmmTheme
 import io.mockk.mockk
 import io.mockk.verify
@@ -41,7 +42,9 @@ class AuthSavedPasswordTest {
     private val autofillManager: AutofillManager = mockk(relaxed = true)
     private val googleAccount: GoogleSignInResult = GoogleSignInResult.Success(idToken = "token", rawNonce = "nonce")
     private lateinit var systemBack: OnBackPressedDispatcher
-    private val repository = RefusingAuthRepository(DomainException.Unauthorized("refused"))
+    private val repository = RefusingAuthRepository(
+        DomainException.ValidationError("refused", ValidationCode.CredentialsMismatch),
+    )
     private var answerGoogle: suspend () -> GoogleSignInResult = { GoogleSignInResult.Cancelled }
     private var exits: Int = 0
 

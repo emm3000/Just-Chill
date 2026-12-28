@@ -14,6 +14,7 @@ import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -118,11 +119,6 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `an already registered email lands under the email field with no effect`() = runTest(testDispatcher) {
-        assertFieldRefusal(ValidationCode.EmailAlreadyRegistered, { it.emailError }, { it.passwordError })
-    }
-
-    @Test
     fun `a missing password lands under the password field with no effect`() = runTest(testDispatcher) {
         assertFieldRefusal(ValidationCode.PasswordRequired, { it.passwordError }, { it.emailError })
     }
@@ -141,8 +137,7 @@ class AuthViewModelTest {
     fun `a refusal naming no field is said at the submit button`() = runTest(testDispatcher) {
         val refusals: List<DomainException> = listOf(
             DomainException.NetworkUnavailable(RuntimeException("no net")),
-            DomainException.RemoteRejected("rejected", statusCode = 500, cause = RuntimeException("boom")),
-            validation(ValidationCode.Unspecified),
+            validation(ValidationCode.TooManyAttempts),
         )
 
         refusals.forEach { refusal: DomainException ->
@@ -159,32 +154,85 @@ class AuthViewModelTest {
     fun `a pair that does not match is said under the password`() = runTest(testDispatcher) {
         val vm: AuthViewModel = buildViewModel()
 
-        submitRefusedBy(vm, DomainException.Unauthorized("Bad credentials"))
+        submitRefusedBy(vm, validation(ValidationCode.CredentialsMismatch))
 
         val form: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
         assertEquals("El correo o la contraseña no coinciden", form.passwordError)
     }
 
+    private fun serverRefusals(): List<DomainException> = listOf(
+        DomainException.RemoteRejected("rejected", statusCode = 422, cause = RuntimeException("boom")),
+        DomainException.Unauthorized("no session"),
+    )
+
+    private fun TestScope.failureOf(vm: AuthViewModel, refusal: DomainException): AuthFailure? {
+        submitRefusedBy(vm, refusal)
+        return assertIs<AuthUiState.Form>(vm.state.value).failure
+    }
+
     @Test
-    fun `a refused sign-up never blames the pair`() = runTest(testDispatcher) {
+    fun `a sign-in the server refuses without saying why never blames the pair`() = runTest(testDispatcher) {
+        serverRefusals().forEach { refusal: DomainException ->
+            assertEquals(
+                AuthFailure(AuthFailurePlace.SubmitButton, "No pudimos entrar. Intenta de nuevo en un momento"),
+                failureOf(buildViewModel(), refusal),
+            )
+        }
+    }
+
+    @Test
+    fun `a refused sign-up never says that the address has an account`() = runTest(testDispatcher) {
+        serverRefusals().forEach { refusal: DomainException ->
+            val vm: AuthViewModel = buildViewModel()
+            vm.onIntent(AuthIntent.ToggleMode)
+
+            assertEquals(
+                AuthFailure(
+                    AuthFailurePlace.SubmitButton,
+                    "No pudimos crear tu cuenta. Si ya tienes una, entra. Si no, intenta en un momento",
+                ),
+                failureOf(vm, refusal),
+            )
+        }
+    }
+
+    @Test
+    fun `details the server finds invalid ask to look at both fields`() = runTest(testDispatcher) {
+        assertEquals(
+            AuthFailure(
+                AuthFailurePlace.SubmitButton,
+                "Revisa el correo y la contraseña. Uno de los dos no es válido",
+            ),
+            failureOf(buildViewModel(), validation(ValidationCode.Unspecified)),
+        )
+    }
+
+    @Test
+    fun `an address not confirmed yet opens Revisa tu correo for it`() = runTest(testDispatcher) {
         val vm: AuthViewModel = buildViewModel()
-        vm.onIntent(AuthIntent.ToggleMode)
+        vm.onIntent(AuthIntent.EmailChanged(" user@example.com "))
 
-        submitRefusedBy(vm, DomainException.Unauthorized("Signups not allowed"))
+        submitRefusedBy(vm, validation(ValidationCode.EmailNotConfirmed))
 
-        val form: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
-        assertEquals(AuthFailure(AuthFailurePlace.SubmitButton, AuthMessage.AccountNotCreated.text), form.failure)
+        val waiting: AuthUiState.CheckEmail = assertIs<AuthUiState.CheckEmail>(vm.state.value)
+        assertEquals("user@example.com", waiting.email)
+        assertTrue(waiting.canResend)
+        assertEquals(
+            "Falta confirmar tu cuenta. Abre el enlace que te mandamos a user@example.com. " +
+                "Después vuelve aquí y entra.",
+            waiting.explanation,
+        )
     }
 
     @Test
     fun `typing in either field clears a pair that does not match`() = runTest(testDispatcher) {
         listOf(AuthIntent.EmailChanged("u"), AuthIntent.PasswordChanged("p")).forEach { typing: AuthIntent ->
             val vm: AuthViewModel = buildViewModel()
-            submitRefusedBy(vm, DomainException.Unauthorized("Bad credentials"))
+            submitRefusedBy(vm, validation(ValidationCode.CredentialsMismatch))
 
             val forms: List<AuthUiState.Form> = recordForms(vm, typing)
 
-            assertEquals(listOf(AuthMessage.EmailAndPasswordMismatch.text, null), forms.map { it.passwordError })
+            assertEquals(listOf("El correo o la contraseña no coinciden", null), forms.map { it.passwordError })
         }
     }
 
@@ -348,7 +396,7 @@ class AuthViewModelTest {
     fun `a refused sign-in can be tried again`() = runTest(testDispatcher) {
         val vm: AuthViewModel = buildViewModel()
 
-        submitRefusedBy(vm, DomainException.Unauthorized("Bad credentials"))
+        submitRefusedBy(vm, validation(ValidationCode.CredentialsMismatch))
 
         assertEquals(Submitting.None, assertIs<AuthUiState.Form>(vm.state.value).submitting)
     }
@@ -550,7 +598,10 @@ class AuthViewModelTest {
     fun `a phone with no Google account is said at the Google button`() = runTest(testDispatcher) {
         coEvery { googleSignInLauncher.signIn(any()) } returns GoogleSignInResult.NoCredentials
 
-        assertEquals(AuthMessage.GoogleAccountUnavailable.text, googleFailureAfter(buildViewModel()))
+        assertEquals(
+            "No encontramos una cuenta de Google en este teléfono. Agrega una en sus ajustes o usa tu correo",
+            googleFailureAfter(buildViewModel()),
+        )
     }
 
     @Test
@@ -564,9 +615,23 @@ class AuthViewModelTest {
     fun `a Google account the server refuses never blames the pair`() = runTest(testDispatcher) {
         coEvery { googleSignInLauncher.signIn(any()) } returns
             GoogleSignInResult.Success(idToken = "token", rawNonce = "nonce")
-        coEvery { signInWithGoogle.invoke(any(), any()) } throws DomainException.Unauthorized("Bad ID token")
+        val refusals: List<DomainException> =
+            serverRefusals() + validation(ValidationCode.CredentialsMismatch) + validation(ValidationCode.Unspecified)
 
-        assertEquals(AuthMessage.GoogleSignInFailed.text, googleFailureAfter(buildViewModel()))
+        refusals.forEach { refusal: DomainException ->
+            coEvery { signInWithGoogle.invoke(any(), any()) } throws refusal
+
+            assertEquals("No pudimos entrar con Google. Intenta de nuevo", googleFailureAfter(buildViewModel()))
+        }
+    }
+
+    @Test
+    fun `too many Google sign-ins ask to wait`() = runTest(testDispatcher) {
+        coEvery { googleSignInLauncher.signIn(any()) } returns
+            GoogleSignInResult.Success(idToken = "token", rawNonce = "nonce")
+        coEvery { signInWithGoogle.invoke(any(), any()) } throws validation(ValidationCode.TooManyAttempts)
+
+        assertEquals(ValidationCode.TooManyAttempts.toUserMessage(), googleFailureAfter(buildViewModel()))
     }
 
     @Test
@@ -649,13 +714,134 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `a resend the server refuses never speaks of credentials`() = runTest(testDispatcher) {
+    fun `a resend the server refuses says the link was not sent`() = runTest(testDispatcher) {
+        (serverRefusals() + validation(ValidationCode.Unspecified)).forEach { refusal: DomainException ->
+            val vm: AuthViewModel = buildViewModel()
+            navigateToCheckEmail(vm)
+
+            assertEquals(
+                "No pudimos mandar el enlace. Intenta de nuevo en un momento",
+                resendRefusedBy(vm, refusal).resendFailure,
+            )
+        }
+    }
+
+    private fun TestScope.openCheckEmailFor(vm: AuthViewModel, email: String) {
+        coEvery { signIn.invoke(any(), any()) } throws validation(ValidationCode.EmailNotConfirmed)
+        vm.onIntent(AuthIntent.EmailChanged(email))
+        vm.onIntent(AuthIntent.Submit)
+        runCurrent()
+        assertEquals(email, assertIs<AuthUiState.CheckEmail>(vm.state.value).email)
+    }
+
+    private fun TestScope.nextAddressAfterSlowResend(
+        leaving: AuthIntent,
+        answer: suspend (CompletableDeferred<Unit>) -> Unit,
+    ): Pair<AuthUiState, AuthUiState> {
+        val slowAnswer: CompletableDeferred<Unit> = CompletableDeferred()
+        coEvery { resendConfirmationEmail.invoke("first@example.com") } coAnswers { answer(slowAnswer) }
+        val vm: AuthViewModel = buildViewModel()
+        openCheckEmailFor(vm, "first@example.com")
+        vm.onIntent(AuthIntent.ResendEmail)
+        runCurrent()
+        assertTrue(assertIs<AuthUiState.CheckEmail>(vm.state.value).isResending)
+        vm.onIntent(leaving)
+        openCheckEmailFor(vm, "second@example.com")
+        coEvery { resendConfirmationEmail.invoke("second@example.com") } coAnswers { awaitCancellation() }
+        vm.onIntent(AuthIntent.ResendEmail)
+        runCurrent()
+        val before: AuthUiState = vm.state.value
+
+        slowAnswer.complete(Unit)
+        runCurrent()
+
+        return before to vm.state.value
+    }
+
+    @Test
+    fun `a slow resend for one address says nothing on the next one`() = runTest(testDispatcher) {
+        listOf(AuthIntent.Back, AuthIntent.BackToSignIn).forEach { leaving: AuthIntent ->
+            val (before: AuthUiState, after: AuthUiState) = nextAddressAfterSlowResend(leaving) { it.await() }
+
+            assertTrue(assertIs<AuthUiState.CheckEmail>(before).isResending)
+            assertEquals(before, after)
+        }
+    }
+
+    @Test
+    fun `a slow resend that fails says nothing on the next address`() = runTest(testDispatcher) {
+        val (before: AuthUiState, after: AuthUiState) = nextAddressAfterSlowResend(AuthIntent.Back) { slowAnswer ->
+            slowAnswer.await()
+            throw DomainException.NetworkUnavailable(RuntimeException("no net"))
+        }
+
+        assertTrue(assertIs<AuthUiState.CheckEmail>(before).isResending)
+        assertEquals(before, after)
+    }
+
+    @Test
+    fun `the wait of one address does not end on the next one`() = runTest(testDispatcher) {
+        val vm: AuthViewModel = buildViewModel()
+        openCheckEmailFor(vm, "first@example.com")
+        vm.onIntent(AuthIntent.ResendEmail)
+        advanceTimeBy(20_000L)
+        vm.onIntent(AuthIntent.Back)
+        openCheckEmailFor(vm, "second@example.com")
+        vm.onIntent(AuthIntent.ResendEmail)
+        runCurrent()
+
+        advanceTimeBy(15_000L)
+
+        assertFalse(assertIs<AuthUiState.CheckEmail>(vm.state.value).canResend)
+    }
+
+    @Test
+    fun `a double tap on the resend sends one email`() = runTest(testDispatcher) {
+        coEvery { resendConfirmationEmail.invoke(any()) } coAnswers { awaitCancellation() }
         val vm: AuthViewModel = buildViewModel()
         navigateToCheckEmail(vm)
 
-        val refused: AuthUiState.CheckEmail = resendRefusedBy(vm, DomainException.Unauthorized("rate limit"))
+        repeat(2) { vm.onIntent(AuthIntent.ResendEmail) }
+        runCurrent()
 
-        assertEquals(AuthMessage.LinkNotSent.text, refused.resendFailure)
+        coVerify(exactly = 1) { resendConfirmationEmail.invoke(any()) }
+    }
+
+    private fun TestScope.leaveBeforeTheAnswer(mode: AuthMode): Pair<AuthUiState, List<AuthEffect>> {
+        val slowAnswer: CompletableDeferred<Unit> = CompletableDeferred()
+        coEvery { signIn.invoke(any(), any()) } coAnswers {
+            slowAnswer.await()
+            AuthUser("uid1", "user@example.com")
+        }
+        coEvery { signUp.invoke(any(), any()) } coAnswers {
+            slowAnswer.await()
+            SignUpResult.ConfirmationPending
+        }
+        val vm: AuthViewModel = buildViewModel()
+        val effects: MutableList<AuthEffect> = mutableListOf()
+        val effectJob: Job = launch { vm.effect.collect { effects.add(it) } }
+        if (mode == AuthMode.SignUp) vm.onIntent(AuthIntent.ToggleMode)
+        vm.onIntent(AuthIntent.Submit)
+        runCurrent()
+        assertFalse(assertIs<AuthUiState.Form>(vm.state.value).isIdle)
+        vm.onIntent(AuthIntent.Back)
+        runCurrent()
+
+        slowAnswer.complete(Unit)
+        advanceUntilIdle()
+
+        effectJob.cancel()
+        return vm.state.value to effects
+    }
+
+    @Test
+    fun `a request that ends after the page was left changes nothing`() = runTest(testDispatcher) {
+        AuthMode.entries.forEach { mode: AuthMode ->
+            val (state: AuthUiState, effects: List<AuthEffect>) = leaveBeforeTheAnswer(mode)
+
+            assertIs<AuthUiState.Form>(state)
+            assertEquals(listOf<AuthEffect>(AuthEffect.NavigateBack), effects)
+        }
     }
 
     @Test
