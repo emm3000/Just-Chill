@@ -1,5 +1,6 @@
 package com.emm.justchill.shell
 
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,17 +19,15 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.ext.junit.rules.ActivityScenarioRule
-import com.emm.justchill.core.domain.shared.RemoteWriteMutex
+import com.emm.justchill.core.backup.DefaultSnapshotFileReader
+import com.emm.justchill.core.domain.shared.backup.SnapshotFile
+import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
 import com.emm.justchill.core.preferences.AppPreferences
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -36,6 +35,7 @@ import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -50,6 +50,8 @@ class FirstUseSurvivalTest {
     val host = AppHostRule(
         overrides = module {
             single { LedgerSeeds(listOf(LedgerSeed(accounts = emptySet(), categories = emptySet()))) }
+            single { HeldCopy(reader = get<DefaultSnapshotFileReader>()) }
+            factory<SnapshotFileReader> { get<HeldCopy>() }
         },
     )
 
@@ -84,13 +86,11 @@ class FirstUseSurvivalTest {
     @Test
     fun `a copy that lands while the activity is recreated opens on the movements`() {
         showTheApp()
-        val restoreGate: CompletableDeferred<Unit> = holdTheRestore()
         pickACopy()
-        composeRule.waitForIdle()
         assertEquals(emptyList(), movements())
 
         composeRule.activityRule.scenario.recreate()
-        restoreGate.complete(Unit)
+        host.get<HeldCopy>().release()
         waitUntilLanded()
         showTheApp()
 
@@ -100,10 +100,9 @@ class FirstUseSurvivalTest {
     private fun landInTheBackgroundThenDie(): Map<String, List<Any?>> {
         val process = AppProcess(savedState = emptyMap())
         showProcess(process)
-        val restoreGate: CompletableDeferred<Unit> = holdTheRestore()
         pickACopy()
         val savedState: Map<String, List<Any?>> = composeRule.runOnUiThread { process.leave() }
-        restoreGate.complete(Unit)
+        host.get<HeldCopy>().release()
         waitUntilLanded()
         composeRule.runOnUiThread {
             composeRule.activity.setContent { }
@@ -113,28 +112,24 @@ class FirstUseSurvivalTest {
         return savedState
     }
 
-    private fun holdTheRestore(): CompletableDeferred<Unit> {
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
-        CoroutineScope(Dispatchers.Unconfined).launch(start = CoroutineStart.UNDISPATCHED) {
-            host.get<RemoteWriteMutex>().withLock { gate.await() }
-        }
-        return gate
-    }
-
     private fun pickACopy() {
         val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
         composeRule.onNodeWithText("Ya tengo una copia").performClick()
         composeRule.waitUntilOpen(documentPicker)
         composeRule.runOnUiThread { documentPicker.pick(document) }
         composeRule.finishReading(document)
-        composeRule.waitForIdle()
+        composeRule.waitUntil {
+            composeRule.waitForIdle()
+            host.get<HeldCopy>().isInTheApp
+        }
     }
 
     private fun waitUntilLanded() {
         composeRule.waitUntil {
-            composeRule.waitForIdle()
-            movements() == listOf("tx-1")
+            composeRule.runOnUiThread { shadowOf(Looper.getMainLooper()).idle() }
+            host.get<AppPreferences>().firstLaunchSeen
         }
+        assertEquals(listOf("tx-1"), movements())
         composeRule.waitForIdle()
     }
 
@@ -167,6 +162,25 @@ class FirstUseSurvivalTest {
             }
         }
         composeRule.waitForIdle()
+    }
+
+    private class HeldCopy(private val reader: SnapshotFileReader) : SnapshotFileReader {
+
+        private val released: CompletableDeferred<Unit> = CompletableDeferred()
+
+        @Volatile
+        var isInTheApp: Boolean = false
+            private set
+
+        override suspend fun read(text: String): SnapshotFile {
+            isInTheApp = true
+            released.await()
+            return reader.read(text)
+        }
+
+        fun release() {
+            released.complete(Unit)
+        }
     }
 
     private class AppProcess(savedState: Map<String, List<Any?>>) :
