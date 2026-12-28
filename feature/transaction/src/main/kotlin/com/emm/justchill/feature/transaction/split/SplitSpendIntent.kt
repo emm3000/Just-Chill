@@ -1,24 +1,27 @@
 package com.emm.justchill.feature.transaction.split
 
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.mvi.UiIntent
 
 sealed interface SplitSpendIntent : UiIntent {
 
-    data class OnNameChange(val value: String) : SplitSpendIntent
+    sealed interface SplitEdit : SplitSpendIntent
 
-    data object OnPersonAdd : SplitSpendIntent
+    data class NameTyped(val name: String) : SplitEdit
 
-    data class OnKnownPersonAdd(val name: String) : SplitSpendIntent
+    data object TypedPersonAdded : SplitEdit
 
-    data class OnPersonRemove(val name: String) : SplitSpendIntent
+    data class KnownPersonClicked(val name: String) : SplitEdit
 
-    data class OnShareClick(val name: String) : SplitSpendIntent
+    data class PersonRemoved(val name: String) : SplitEdit
 
-    data class OnShareChange(val digits: String) : SplitSpendIntent
+    data class ShareClicked(val name: String) : SplitEdit
 
-    data object OnShareDismiss : SplitSpendIntent
+    data class ShareTyped(val amount: Money) : SplitEdit
 
-    data object OnEqualShares : SplitSpendIntent
+    data object EqualSharesClicked : SplitEdit
 
-    data object OnConfirm : SplitSpendIntent
+    data object SaveClicked : SplitSpendIntent
+
+    data object RetryClicked : SplitSpendIntent
 }

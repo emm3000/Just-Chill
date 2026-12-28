@@ -27,10 +27,10 @@ val transactionModule: Module = module {
         SplitSpendViewModel(
             transactionId = parameters.get(),
             transactionRepository = get(),
+            accountRepository = get(),
             categoryRepository = get(),
-            loanRepository = get(),
+            personBalanceRepository = get(),
             splitSpend = get(),
-            todayFlow = get(),
         )
     }
 }

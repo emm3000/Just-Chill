@@ -5,7 +5,7 @@ import com.emm.justchill.core.presentation.mvi.UiEffect
 
 sealed interface SplitSpendEffect : UiEffect {
 
-    data class SplitDone(val ownShare: Money, val loanCount: Int) : SplitSpendEffect
+    data class SplitSaved(val original: Money, val lent: Money) : SplitSpendEffect
 
     data object SpendGone : SplitSpendEffect
 }
