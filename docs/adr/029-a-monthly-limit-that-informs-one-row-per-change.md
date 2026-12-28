@@ -29,7 +29,7 @@ irresponsible.
    | Setting or changing it | From the current Month on; a closed Month never changes |
    | Changing it twice in one Month | The second replaces the first |
    | "Quitar el límite" | Null from the current Month on; a closed Month keeps its own |
-   | A row of a later Month | Setting, changing or removing the limit deletes it in the same write. Only a clock that was ahead can have left one, and it would bring back an old limit months later |
+   | A row of a later Month | Setting, changing or removing the limit deletes it in the same write: what was said last holds from then on. A clock that was ahead leaves such a row, and it would bring an old limit back months later. A clock that is behind makes a real row look like one: then that limit is lost, and a Month already closed can take the new one. Accepted, because it is one figure, it only informs and Ajustes sets it again |
    | Range | S/ 1 to S/ 9,999,999 in whole soles. Zero is refused, because removing is its own action |
    | A limit under what is already spent | Accepted, and Inicio says "Te pasaste" |
    | What counts against it | Every Spend of the Month, Uncategorized included. Never an Income, a Loan or a Payment |
