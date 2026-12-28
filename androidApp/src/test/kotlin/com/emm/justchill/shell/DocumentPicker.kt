@@ -44,12 +44,6 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides this, content)
     }
 
-    fun pickUnreadable() {
-        shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
-            .registerInputStreamSupplier(DOCUMENT) { error("The cloud file could not be read") }
-        pick()
-    }
-
     fun pick(document: HeldDocument) {
         shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
             .registerInputStreamSupplier(document.uri, document::open)
@@ -69,13 +63,9 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
         activityResultRegistry.dispatchResult(takeRequest(), Activity.RESULT_CANCELED, null)
     }
 
-    private fun pick(uri: Uri = DOCUMENT) {
+    private fun pick(uri: Uri) {
         activityResultRegistry.dispatchResult(takeRequest(), Activity.RESULT_OK, Intent().setData(uri))
     }
 
     private fun takeRequest(): Int = checkNotNull(openRequest).also { openRequest = null }
-
-    private companion object {
-        val DOCUMENT: Uri = Uri.parse("content://cloud/backup.json")
-    }
 }
