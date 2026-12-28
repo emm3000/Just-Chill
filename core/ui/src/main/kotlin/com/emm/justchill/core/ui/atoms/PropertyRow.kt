@@ -21,19 +21,21 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
+@Suppress("LongParameterList")
 @Composable
 fun PropertyRow(
     icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
     action: LabeledAction? = null,
+    enabled: Boolean = true,
     column: Dp = LocalEmmSpacing.current.s4,
     value: @Composable () -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val target: Modifier = if (action != null) {
         Modifier
-            .pressableRow(onClickLabel = action.label, onClick = action.onClick)
+            .pressableRow(onClickLabel = action.label, enabled = enabled, onClick = action.onClick)
             .heightIn(min = spacing.s12)
     } else {
         Modifier
@@ -42,7 +44,7 @@ fun PropertyRow(
     }
 
     PropertyFrame(
-        label = { PropertyLabel(icon = icon, label = label) },
+        label = { PropertyLabel(icon = icon, label = label, enabled = enabled) },
         modifier = modifier
             .fillMaxWidth()
             .then(target)
@@ -73,6 +75,14 @@ private fun PropertyRowPreview() {
                 action = LabeledAction(label = "Cambiar fecha", onClick = {}),
             ) {
                 PropertyValue(text = "Hoy, 25 de diciembre")
+            }
+            PropertyRow(
+                icon = Icons.Outlined.CalendarToday,
+                label = "Fecha",
+                action = LabeledAction(label = "Cambiar fecha", onClick = {}),
+                enabled = false,
+            ) {
+                PropertyValue(text = "Guarda primero", tone = AmountTone.Mute)
             }
         }
     }
