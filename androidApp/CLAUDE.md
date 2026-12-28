@@ -18,8 +18,9 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 ## The window
 
-- `res/values/window.xml` holds what paints before the first frame: the background, which repeats `:core:ui`'s `bg`, and whether the bar icons are dark. The app opens dark on every phone, so there is no `values-night`. `WindowBackgroundTest` compares the background with `EmmTheme`'s with the phone in light and in dark.
+- `res/values/window.xml` holds what paints before the first frame: the background, which repeats `:core:ui`'s `bg`, and whether the bar icons are dark. The app opens dark on every phone, so there is no `values-night`. `WindowBackgroundTest` compares the background with `EmmTheme`'s with the phone in light and in dark, and `AppThemeTest` pins the app dark on a phone in light mode.
 - The manifest declares no `configChanges`, so switching the phone's theme recreates `MainActivity`, which still draws dark: `enableEdgeToEdge` takes `SystemBarStyle.dark` for both bars. `isNavigationBarContrastEnforced` is off so no scrim covers the bottom bar.
+- `res/values/themes.xml` declares two splashes on `window_background`: `windowSplashscreenContent` for API 28 to 30, and the `windowSplashScreen*` attributes from API 31. `res/drawable/splash_mark.xml` draws the icon's canvas at 288dp, the size API 31 gives the icon, so the mark has one size in both. `SplashTest` pins the ground and the size, and `LauncherIconTest` the safe zone. `src/prod/ic_launcher-playstore.png` is rendered from the same vector by hand.
 
 ## The Koin graph
 
