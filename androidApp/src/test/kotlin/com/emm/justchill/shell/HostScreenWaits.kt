@@ -27,7 +27,6 @@ internal fun ComposeTestRule.waitUntilMoreStopsMoving() {
 }
 
 internal fun ComposeTestRule.openTheImportWarning() {
-    waitUntilMoreStopsMoving()
     onNodeWithText("Importar respaldo").performScrollTo().performClick()
     waitUntilDrawn(hasText("Reemplazar"))
 }
@@ -39,7 +38,6 @@ internal fun ComposeTestRule.openTheImportPicker() {
 }
 
 internal fun ComposeTestRule.askForAFullBackup() {
-    waitUntilMoreStopsMoving()
     onNodeWithText("Exportar mi data").performScrollTo().performClick()
     tapOnceDrawn(hasText("Respaldo completo"))
     waitForIdle()
