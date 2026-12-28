@@ -171,6 +171,19 @@ class MonthByDayTest {
     }
 
     @Test
+    fun `a spend dated after today stays out of the difference`() {
+        val monthBefore: MonthByDay = november.with(spend(november, day = 1, cents = 1_000L))
+        val month: MonthByDay = december.with(
+            spend(december, day = 27, cents = 1_200L),
+            spend(december, day = 28, cents = 9_000L),
+        )
+
+        val difference: Money = month.spendDifferenceUntil(LocalDate(2026, Month.DECEMBER, 27), monthBefore)
+
+        assertEquals(Money(200L), difference)
+    }
+
+    @Test
     fun `a shorter month before counts whole from its last day on`() {
         val monthBefore: MonthByDay = february.with(spend(february, day = 28, cents = 10_000L))
         val month: MonthByDay = march.with(spend(march, day = 1, cents = 10_500L))
