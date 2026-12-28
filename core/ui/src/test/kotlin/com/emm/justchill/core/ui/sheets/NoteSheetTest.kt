@@ -23,8 +23,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val LEFT_OUT: String = "Caben 120 caracteres. Lo último no entró."
+private const val EMOJI: String = "\uD83C\uDF55"
 private val Keyboard: Dp = 300.dp
 
 @RunWith(RobolectricTestRunner::class)
@@ -158,6 +161,17 @@ class NoteSheetTest {
     }
 
     @Test
+    fun `a space typed in the middle of a note stays`() {
+        note = "Menúcon Ana"
+        render()
+
+        field().performTextInputSelection(TextRange(4))
+        field().performTextInput(" ")
+
+        assertEquals("Menú con Ana", note)
+    }
+
+    @Test
     fun `a note of 120 characters fits`() {
         render()
 
@@ -175,6 +189,28 @@ class NoteSheetTest {
         field().performTextInput("b")
 
         assertEquals("a".repeat(120), note)
+        composeRule.onNodeWithText(LEFT_OUT).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an emoji that ends at the limit fits`() {
+        note = "a".repeat(118)
+        render()
+
+        field().performTextInput(EMOJI)
+
+        assertEquals("a".repeat(118) + EMOJI, note)
+        composeRule.onNodeWithText(LEFT_OUT).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an emoji that crosses the limit is left out whole`() {
+        note = "a".repeat(119)
+        render()
+
+        field().performTextInput(EMOJI)
+
+        assertEquals("a".repeat(119), note)
         composeRule.onNodeWithText(LEFT_OUT).assertIsDisplayed()
     }
 
