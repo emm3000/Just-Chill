@@ -31,6 +31,7 @@ class EmmTypeTest {
         "amountHero" to emmType.amountHero,
         "amountM" to emmType.amountM,
         "amountS" to emmType.amountS,
+        "headlineHero" to emmType.headlineHero,
         "headlineL" to emmType.headlineL,
         "headlineM" to emmType.headlineM,
         "titleL" to emmType.titleL,

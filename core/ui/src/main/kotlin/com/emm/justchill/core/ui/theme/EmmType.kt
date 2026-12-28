@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.sp
 
 const val TABULAR_FIGURES: String = "tnum"
 
-internal val AMOUNT_TRACKING: TextUnit = (-0.01).em
+internal val HERO_TRACKING: TextUnit = (-0.01).em
 
 @Immutable
 data class EmmType(
@@ -19,6 +19,7 @@ data class EmmType(
     val amountHero: TextStyle,
     val amountM: TextStyle,
     val amountS: TextStyle,
+    val headlineHero: TextStyle,
     val headlineL: TextStyle,
     val headlineM: TextStyle,
     val titleL: TextStyle,
@@ -32,10 +33,12 @@ data class EmmType(
 )
 
 internal val emmType: EmmType = EmmType(
-    amountTyped = role(GabaritoFontFamily, FontWeight.W800, size = 88, line = 88).copy(letterSpacing = AMOUNT_TRACKING),
-    amountHero = role(GabaritoFontFamily, FontWeight.W800, size = 64, line = 66).copy(letterSpacing = AMOUNT_TRACKING),
+    amountTyped = role(GabaritoFontFamily, FontWeight.W800, size = 88, line = 88).copy(letterSpacing = HERO_TRACKING),
+    amountHero = role(GabaritoFontFamily, FontWeight.W800, size = 64, line = 66).copy(letterSpacing = HERO_TRACKING),
     amountM = role(GabaritoFontFamily, FontWeight.W700, size = 18, line = 22),
     amountS = role(GabaritoFontFamily, FontWeight.W700, size = 14, line = 18),
+    headlineHero = role(GabaritoFontFamily, FontWeight.W800, size = 46, line = 46)
+        .copy(letterSpacing = HERO_TRACKING),
     headlineL = role(GabaritoFontFamily, FontWeight.W700, size = 30, line = 34),
     headlineM = role(GabaritoFontFamily, FontWeight.W700, size = 24, line = 28),
     titleL = role(GabaritoFontFamily, FontWeight.W700, size = 22, line = 26),
