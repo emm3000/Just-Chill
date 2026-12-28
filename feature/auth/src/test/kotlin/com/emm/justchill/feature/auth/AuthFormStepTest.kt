@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.auth
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -40,7 +39,7 @@ class AuthFormStepTest {
     fun `the toggle shows the password`() {
         renderForm(AuthUiState.Form(password = PASSWORD))
 
-        composeRule.onNodeWithContentDescription("Mostrar contraseña").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Mostrar la contraseña").performScrollTo().performClick()
 
         composeRule.onNode(draws(PASSWORD)).assertExists()
     }
@@ -49,7 +48,7 @@ class AuthFormStepTest {
     fun `a shown password hides again when the screen is recreated`() {
         val restoration = StateRestorationTester(composeRule)
         restoration.setContent { Form(AuthUiState.Form(password = PASSWORD)) }
-        composeRule.onNodeWithContentDescription("Mostrar contraseña").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Mostrar la contraseña").performScrollTo().performClick()
 
         restoration.emulateSavedInstanceStateRestore()
 
@@ -58,7 +57,12 @@ class AuthFormStepTest {
 
     @Test
     fun `a refused email is announced on its field`() {
-        renderForm(AuthUiState.Form(email = "hola@", emailError = "Revisa el correo"))
+        renderForm(
+            AuthUiState.Form(
+                email = "hola@",
+                failure = AuthFailure(AuthFailurePlace.Email, "Revisa el correo"),
+            ),
+        )
 
         composeRule.onNodeWithText("hola@").assert(announcesError("Revisa el correo"))
     }
@@ -78,10 +82,17 @@ class AuthFormStepTest {
     }
 
     @Test
+    fun `a submit in flight rests the mode link`() {
+        renderForm(AuthUiState.Form(submitting = Submitting.Email))
+
+        composeRule.onNodeWithText("No tengo cuenta").assertIsNotEnabled()
+    }
+
+    @Test
     fun `the mode link asks to change the mode`() {
         renderForm(AuthUiState.Form())
 
-        composeRule.onNodeWithText("¿No tienes cuenta? Créala").performScrollTo().performClick()
+        composeRule.onNodeWithText("No tengo cuenta").performClick()
 
         assertEquals(AuthIntent.ToggleMode, intents.single())
     }
@@ -112,7 +123,7 @@ class AuthFormStepTest {
                 state = state,
                 onIntent = { intent -> intents.add(intent) },
                 showGoogleSignIn = true,
-                snackbarHostState = SnackbarHostState(),
+                onBack = {},
             )
         }
     }

@@ -24,7 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val SIGN_IN_PAGE: String = "Tu cuenta"
+private const val SIGN_IN_PAGE: String = "Entra a tu cuenta"
 
 @RunWith(RobolectricTestRunner::class)
 class LeavingSignInTest {
@@ -69,7 +69,7 @@ class LeavingSignInTest {
         composeRule.onNodeWithText(SIGN_IN_PAGE).assertIsDisplayed()
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@example.com")
         composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("clave-segura-1")
-        composeRule.onNode(hasText("Iniciar sesión") and hasClickAction()).performClick()
+        composeRule.onNode(hasText("Entrar") and hasClickAction()).performClick()
         composeRule.onNodeWithText("Entrando…").assertIsDisplayed()
         assertTrue(repository.isSignInAsked)
     }

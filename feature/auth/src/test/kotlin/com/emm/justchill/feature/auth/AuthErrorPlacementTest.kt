@@ -50,39 +50,55 @@ class AuthErrorPlacementTest {
     private var window: Window by mutableStateOf(Window(size = CLOSED_KEYBOARD, fontScale = 1f))
 
     @Test
-    fun `an error stays off the submit button in every window`() {
+    fun `a failure sits whole right above the submit button in every window`() {
         renderScreen()
 
         WINDOWS.forEach { shown: Window ->
             window = shown
             submitRefused()
 
-            val message: Rect = message().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val message: SemanticsNode = message().assertIsDisplayed().fetchSemanticsNode()
+            val shownMessage: Rect = message.boundsInRoot
             val button: Rect = submitButton().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val gap: Float = button.top - shownMessage.bottom
 
-            assertTrue(message.bottom <= button.top, "$shown: message $message, button $button")
+            assertEquals(message.size.height.toFloat(), shownMessage.height, 1f, "$shown: message cut")
+            assertTrue(gap in 0f..NEAR_THE_BUTTON_PX, "$shown: message $shownMessage, button $button")
         }
     }
 
     @Test
-    fun `an error leaves the focused password on screen in every window`() {
+    fun `a failure leaves the focused password on screen up to font scale 1,3`() {
+        renderScreen()
+
+        WINDOWS.filter { it.fontScale <= LARGEST_PROMISED_FONT_SCALE }.forEach { shown: Window ->
+            window = shown
+            submitRefused()
+
+            val password: SemanticsNode = passwordField().assertIsDisplayed().fetchSemanticsNode()
+
+            assertEquals(password.size.height.toFloat(), password.boundsInRoot.height, 1f, "$shown: password cut")
+        }
+    }
+
+    @Test
+    fun `a failure never moves the submit button`() {
         renderScreen()
 
         WINDOWS.forEach { shown: Window ->
             window = shown
+            composeRule.waitForIdle()
+            val before: Rect = submitButton().fetchSemanticsNode().boundsInRoot
+
             submitRefused()
 
-            val message: Rect = message().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val password: SemanticsNode = passwordField().assertIsDisplayed().fetchSemanticsNode()
-            val shownPassword: Rect = password.boundsInRoot
-
-            assertTrue(shownPassword.bottom <= message.top, "$shown: password $shownPassword, message $message")
-            assertEquals(password.size.height.toFloat(), shownPassword.height, 1f, "$shown: password cut")
+            message().assertIsDisplayed()
+            assertEquals(before, submitButton().fetchSemanticsNode().boundsInRoot, "$shown")
         }
     }
 
     @Test
-    fun `an error is announced when it shows`() {
+    fun `a failure is announced when it shows`() {
         renderScreen()
 
         submitRefused()
@@ -93,14 +109,13 @@ class AuthErrorPlacementTest {
     }
 
     @Test
-    fun `an error leaves by itself`() {
+    fun `a failure stays until the next try`() {
         renderScreen()
         submitRefused()
+
+        composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_NOTICE_MILLIS)
+
         message().assertIsDisplayed()
-
-        composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_MESSAGE_MILLIS)
-
-        message().assertDoesNotExist()
     }
 
     private fun submitRefused() {
@@ -111,10 +126,9 @@ class AuthErrorPlacementTest {
         composeRule.waitForIdle()
     }
 
-    private fun message(): SemanticsNodeInteraction = composeRule.onNodeWithText(REFUSED)
+    private fun message(): SemanticsNodeInteraction = composeRule.onNodeWithText(REFUSED, useUnmergedTree = true)
 
-    private fun submitButton(): SemanticsNodeInteraction =
-        composeRule.onNode(hasText("Iniciar sesión") and hasClickAction())
+    private fun submitButton(): SemanticsNodeInteraction = composeRule.onNode(hasText("Entrar") and hasClickAction())
 
     private fun emailField(): SemanticsNodeInteraction = composeRule.onAllNodes(hasSetTextAction())[0]
 
@@ -146,7 +160,9 @@ class AuthErrorPlacementTest {
 
     private companion object {
         const val REFUSED: String = "El servidor rechazó la operación — vuelve a intentar más tarde"
-        const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
+        const val LONGER_THAN_A_NOTICE_MILLIS: Long = 60_000L
+        const val NEAR_THE_BUTTON_PX: Float = 16f
+        const val LARGEST_PROMISED_FONT_SCALE: Float = 1.3f
         val CLOSED_KEYBOARD: DpSize = DpSize(360.dp, 640.dp)
         val OPEN_KEYBOARD: DpSize = DpSize(360.dp, 312.dp)
         val WINDOWS: List<Window> = listOf(CLOSED_KEYBOARD, OPEN_KEYBOARD).flatMap { size: DpSize ->

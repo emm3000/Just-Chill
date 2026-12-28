@@ -162,7 +162,7 @@ class AuthSavedPasswordTest {
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@ejemplo.com")
         passwordField().performTextInput("clave-segura-1")
         submitButton().performClick()
-        composeRule.onNodeWithText("Credenciales incorrectas o sesión expirada").assertIsDisplayed()
+        composeRule.onNodeWithText("El correo o la contraseña no coinciden").assertIsDisplayed()
     }
 
     private fun tapGoogle() {
@@ -170,11 +170,10 @@ class AuthSavedPasswordTest {
         composeRule.waitForIdle()
     }
 
-    private fun submitButton(): SemanticsNodeInteraction =
-        composeRule.onNode(hasText("Iniciar sesión") and hasClickAction())
+    private fun submitButton(): SemanticsNodeInteraction = composeRule.onNode(hasText("Entrar") and hasClickAction())
 
     private fun changeMode() {
-        composeRule.onNodeWithText("¿No tienes cuenta? Créala").performScrollTo().performClick()
+        composeRule.onNodeWithText("No tengo cuenta").performClick()
         composeRule.waitForIdle()
     }
 

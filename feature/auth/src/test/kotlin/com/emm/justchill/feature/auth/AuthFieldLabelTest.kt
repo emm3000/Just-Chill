@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.auth
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -49,9 +48,11 @@ class AuthFieldLabelTest {
         FORMS.forEach { (description: String, shown: AuthUiState.Form) ->
             form = shown
 
-            val spoken: List<String> = composeRule.onAllNodes(anyNode).fetchSemanticsNodes()
-                .flatMap(::spokenBy)
-                .filter { it in LABELS }
+            val spoken: List<String> =
+                composeRule.onAllNodes(readByTalkBack, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .flatMap(::spokenBy)
+                    .filter { it in LABELS }
 
             assertEquals(LABELS, spoken, description)
         }
@@ -71,7 +72,7 @@ class AuthFieldLabelTest {
                     state = form,
                     onIntent = {},
                     showGoogleSignIn = true,
-                    snackbarHostState = SnackbarHostState(),
+                    onBack = {},
                 )
             }
         }
@@ -79,15 +80,18 @@ class AuthFieldLabelTest {
 
     private companion object {
         val LABELS: List<String> = listOf("Correo", "Contraseña")
-        val anyNode: SemanticsMatcher = SemanticsMatcher("any node") { true }
+        val readByTalkBack: SemanticsMatcher =
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility)
         val FORMS: Map<String, AuthUiState.Form> = mapOf(
             "empty" to AuthUiState.Form(),
             "filled" to AuthUiState.Form(email = "ana@ejemplo.com", password = "clave-segura-1"),
-            "refused" to AuthUiState.Form(
+            "refused email" to AuthUiState.Form(
                 email = "ana@",
+                failure = AuthFailure(AuthFailurePlace.Email, "Revisa el correo"),
+            ),
+            "refused password" to AuthUiState.Form(
                 password = "corta",
-                emailError = "Revisa el correo",
-                passwordError = "Muy corta",
+                failure = AuthFailure(AuthFailurePlace.Password, "Muy corta"),
             ),
         )
     }

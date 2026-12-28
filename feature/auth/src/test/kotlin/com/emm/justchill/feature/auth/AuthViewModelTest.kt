@@ -138,23 +138,94 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `refusals naming no field stay a ShowError and leave both fields clean`() = runTest(testDispatcher) {
+    fun `a refusal naming no field is said at the submit button`() = runTest(testDispatcher) {
         val refusals: List<DomainException> = listOf(
-            DomainException.Unauthorized("Bad credentials"),
             DomainException.NetworkUnavailable(RuntimeException("no net")),
             DomainException.RemoteRejected("rejected", statusCode = 500, cause = RuntimeException("boom")),
             validation(ValidationCode.Unspecified),
         )
 
-        refusals.forEach { refusal ->
+        refusals.forEach { refusal: DomainException ->
             val vm: AuthViewModel = buildViewModel()
 
-            val effects: List<AuthEffect> = submitRefusedBy(vm, refusal)
+            submitRefusedBy(vm, refusal)
 
-            assertEquals(listOf<AuthEffect>(AuthEffect.ShowError(refusal)), effects)
             val form: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
-            assertNull(form.emailError)
-            assertNull(form.passwordError)
+            assertEquals(AuthFailure(AuthFailurePlace.SubmitButton, refusal.toUserMessage()), form.failure)
+        }
+    }
+
+    @Test
+    fun `a pair that does not match is said under the password`() = runTest(testDispatcher) {
+        val vm: AuthViewModel = buildViewModel()
+
+        submitRefusedBy(vm, DomainException.Unauthorized("Bad credentials"))
+
+        val form: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
+        assertEquals("El correo o la contraseña no coinciden", form.passwordError)
+    }
+
+    @Test
+    fun `a refused sign-up never blames the pair`() = runTest(testDispatcher) {
+        val vm: AuthViewModel = buildViewModel()
+        vm.onIntent(AuthIntent.ToggleMode)
+
+        submitRefusedBy(vm, DomainException.Unauthorized("Signups not allowed"))
+
+        val form: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
+        assertEquals(AuthFailure(AuthFailurePlace.SubmitButton, AuthMessage.AccountNotCreated.text), form.failure)
+    }
+
+    @Test
+    fun `typing in either field clears a pair that does not match`() = runTest(testDispatcher) {
+        listOf(AuthIntent.EmailChanged("u"), AuthIntent.PasswordChanged("p")).forEach { typing: AuthIntent ->
+            val vm: AuthViewModel = buildViewModel()
+            submitRefusedBy(vm, DomainException.Unauthorized("Bad credentials"))
+
+            val forms: List<AuthUiState.Form> = recordForms(vm, typing)
+
+            assertEquals(listOf(AuthMessage.EmailAndPasswordMismatch.text, null), forms.map { it.passwordError })
+        }
+    }
+
+    @Test
+    fun `typing keeps a failure that no field caused`() = runTest(testDispatcher) {
+        val offline: DomainException = DomainException.NetworkUnavailable(RuntimeException("no net"))
+        val vm: AuthViewModel = buildViewModel()
+        submitRefusedBy(vm, offline)
+
+        vm.onIntent(AuthIntent.PasswordChanged("p"))
+
+        val form: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
+        assertEquals(offline.toUserMessage(), form.submitFailure)
+    }
+
+    @Test
+    fun `the same failure twice counts twice`() = runTest(testDispatcher) {
+        val vm: AuthViewModel = buildViewModel()
+        val offline: DomainException = DomainException.NetworkUnavailable(RuntimeException("no net"))
+
+        submitRefusedBy(vm, offline)
+        val firstCount: Int = assertIs<AuthUiState.Form>(vm.state.value).failureCount
+        submitRefusedBy(vm, offline)
+
+        assertEquals(listOf(1, 2), listOf(firstCount, assertIs<AuthUiState.Form>(vm.state.value).failureCount))
+    }
+
+    @Test
+    fun `a new try clears the last failure before it answers`() = runTest(testDispatcher) {
+        listOf(AuthIntent.Submit, AuthIntent.GoogleSignInClicked).forEach { retry: AuthIntent ->
+            val vm: AuthViewModel = buildViewModel()
+            submitRefusedBy(vm, DomainException.NetworkUnavailable(RuntimeException("no net")))
+            coEvery { signIn.invoke(any(), any()) } coAnswers { awaitCancellation() }
+            coEvery { googleSignInLauncher.signIn(any()) } coAnswers { awaitCancellation() }
+
+            vm.onIntent(retry)
+            runCurrent()
+
+            val form: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
+            assertFalse(form.isIdle)
+            assertNull(form.failure)
         }
     }
 
@@ -224,11 +295,10 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `a submit refused on no field clears the stale email error and shows one error`() = runTest(testDispatcher) {
+    fun `a submit refused on no field clears the stale email error`() = runTest(testDispatcher) {
         val vm: AuthViewModel = buildViewModel()
         submitRefusedBy(vm, validation(ValidationCode.EmailInvalid))
-        val unauthorized: DomainException.Unauthorized = DomainException.Unauthorized("Bad credentials")
-        coEvery { signIn.invoke(any(), any()) } throws unauthorized
+        coEvery { signIn.invoke(any(), any()) } throws DomainException.NetworkUnavailable(RuntimeException("no net"))
 
         val recording: Recording = record(vm, AuthIntent.Submit)
 
@@ -236,7 +306,7 @@ class AuthViewModelTest {
             listOf(ValidationCode.EmailInvalid.toUserMessage() to null, null to null, null to null),
             recording.fieldErrors,
         )
-        assertEquals(listOf<AuthEffect>(AuthEffect.ShowError(unauthorized)), recording.effects)
+        assertTrue(recording.effects.isEmpty())
     }
 
     @Test
@@ -275,26 +345,12 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `sign-in submit error emits ShowError with DomainException`() = runTest(testDispatcher) {
-        val error = DomainException.Unauthorized("Bad credentials")
-        coEvery { signIn.invoke(any(), any()) } throws error
-
+    fun `a refused sign-in can be tried again`() = runTest(testDispatcher) {
         val vm: AuthViewModel = buildViewModel()
-        val effects: MutableList<AuthEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
 
-        vm.onIntent(AuthIntent.EmailChanged("user@example.com"))
-        vm.onIntent(AuthIntent.PasswordChanged("pass1234"))
-        vm.onIntent(AuthIntent.Submit)
-        advanceUntilIdle()
+        submitRefusedBy(vm, DomainException.Unauthorized("Bad credentials"))
 
-        val showError: AuthEffect.ShowError? = effects.filterIsInstance<AuthEffect.ShowError>().firstOrNull()
-        assertIs<AuthEffect.ShowError>(showError)
-        assertEquals(error, showError.error)
-        val formState: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
-        assertEquals(Submitting.None, formState.submitting)
-
-        job.cancel()
+        assertEquals(Submitting.None, assertIs<AuthUiState.Form>(vm.state.value).submitting)
     }
 
     @Test
@@ -383,7 +439,7 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `Back while CheckEmail transitions to fresh Form with SignIn mode and empty fields`() = runTest(
+    fun `Back while CheckEmail opens the sign-in with the email typed`() = runTest(
         testDispatcher,
     ) {
         val vm: AuthViewModel = buildViewModel()
@@ -396,7 +452,7 @@ class AuthViewModelTest {
 
         val formState: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
         assertEquals(AuthMode.SignIn, formState.mode)
-        assertEquals("", formState.email)
+        assertEquals("user@example.com", formState.email)
         assertEquals("", formState.password)
     }
 
@@ -430,7 +486,7 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `BackToSignIn returns fresh Form with SignIn mode and empty fields`() = runTest(testDispatcher) {
+    fun `BackToSignIn opens the sign-in with the email typed`() = runTest(testDispatcher) {
         val vm: AuthViewModel = buildViewModel()
         navigateToCheckEmail(vm)
 
@@ -439,7 +495,7 @@ class AuthViewModelTest {
 
         val formState: AuthUiState.Form = assertIs<AuthUiState.Form>(vm.state.value)
         assertEquals(AuthMode.SignIn, formState.mode)
-        assertEquals("", formState.email)
+        assertEquals("user@example.com", formState.email)
         assertEquals("", formState.password)
     }
 
@@ -484,58 +540,51 @@ class AuthViewModelTest {
         job.cancel()
     }
 
+    private fun TestScope.googleFailureAfter(vm: AuthViewModel): String? {
+        vm.onIntent(AuthIntent.GoogleSignInClicked)
+        advanceUntilIdle()
+        return assertIs<AuthUiState.Form>(vm.state.value).googleFailure
+    }
+
     @Test
-    fun `Google NoCredentials emits Notify GoogleAccountUnavailable`() = runTest(testDispatcher) {
+    fun `a phone with no Google account is said at the Google button`() = runTest(testDispatcher) {
         coEvery { googleSignInLauncher.signIn(any()) } returns GoogleSignInResult.NoCredentials
 
-        val vm: AuthViewModel = buildViewModel()
-        val effects: MutableList<AuthEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
-
-        vm.onIntent(AuthIntent.GoogleSignInClicked)
-        advanceUntilIdle()
-
-        val notify: AuthEffect.Notify? = effects.filterIsInstance<AuthEffect.Notify>().firstOrNull()
-        assertIs<AuthEffect.Notify>(notify)
-        assertEquals(AuthMessage.GoogleAccountUnavailable, notify.message)
-
-        job.cancel()
+        assertEquals(AuthMessage.GoogleAccountUnavailable.text, googleFailureAfter(buildViewModel()))
     }
 
     @Test
-    fun `Google Failure emits Notify GoogleSignInFailed`() = runTest(testDispatcher) {
+    fun `a failed Google sign-in is said at the Google button`() = runTest(testDispatcher) {
+        coEvery { googleSignInLauncher.signIn(any()) } returns GoogleSignInResult.Failure(RuntimeException("crash"))
+
+        assertEquals(AuthMessage.GoogleSignInFailed.text, googleFailureAfter(buildViewModel()))
+    }
+
+    @Test
+    fun `a Google account the server refuses never blames the pair`() = runTest(testDispatcher) {
         coEvery { googleSignInLauncher.signIn(any()) } returns
-            GoogleSignInResult.Failure(RuntimeException("crash"))
+            GoogleSignInResult.Success(idToken = "token", rawNonce = "nonce")
+        coEvery { signInWithGoogle.invoke(any(), any()) } throws DomainException.Unauthorized("Bad ID token")
 
-        val vm: AuthViewModel = buildViewModel()
-        val effects: MutableList<AuthEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
-
-        vm.onIntent(AuthIntent.GoogleSignInClicked)
-        advanceUntilIdle()
-
-        val notify: AuthEffect.Notify? = effects.filterIsInstance<AuthEffect.Notify>().firstOrNull()
-        assertIs<AuthEffect.Notify>(notify)
-        assertEquals(AuthMessage.GoogleSignInFailed, notify.message)
-
-        job.cancel()
+        assertEquals(AuthMessage.GoogleSignInFailed.text, googleFailureAfter(buildViewModel()))
     }
 
     @Test
-    fun `blank serverClientId emits Notify GoogleSignInFailed without calling launcher`() = runTest(testDispatcher) {
-        val vm: AuthViewModel = buildViewModel(googleClientId = "")
-        val effects: MutableList<AuthEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
+    fun `a Google sign-in with no connection says so at the Google button`() = runTest(testDispatcher) {
+        val offline: DomainException = DomainException.NetworkUnavailable(RuntimeException("no net"))
+        coEvery { googleSignInLauncher.signIn(any()) } returns
+            GoogleSignInResult.Success(idToken = "token", rawNonce = "nonce")
+        coEvery { signInWithGoogle.invoke(any(), any()) } throws offline
 
-        vm.onIntent(AuthIntent.GoogleSignInClicked)
-        advanceUntilIdle()
+        assertEquals(offline.toUserMessage(), googleFailureAfter(buildViewModel()))
+    }
 
-        val notify: AuthEffect.Notify? = effects.filterIsInstance<AuthEffect.Notify>().firstOrNull()
-        assertIs<AuthEffect.Notify>(notify)
-        assertEquals(AuthMessage.GoogleSignInFailed, notify.message)
+    @Test
+    fun `a build with no Google client fails without calling the launcher`() = runTest(testDispatcher) {
+        val failure: String? = googleFailureAfter(buildViewModel(googleClientId = ""))
+
+        assertEquals(AuthMessage.GoogleSignInFailed.text, failure)
         coVerify(exactly = 0) { googleSignInLauncher.signIn(any()) }
-
-        job.cancel()
     }
 
     @Test
@@ -570,49 +619,69 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `ResendEmail happy path emits Notify ConfirmationLinkResent and resets isResending`() = runTest(
-        testDispatcher,
-    ) {
-        coEvery { resendConfirmationEmail.invoke(any()) } returns Unit
-
+    fun `a resend asks for the address that signed up`() = runTest(testDispatcher) {
         val vm: AuthViewModel = buildViewModel()
-        val effects: MutableList<AuthEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
-
         navigateToCheckEmail(vm)
+
         vm.onIntent(AuthIntent.ResendEmail)
         advanceUntilIdle()
 
         coVerify(exactly = 1) { resendConfirmationEmail.invoke("user@example.com") }
-        val notify: AuthEffect.Notify? = effects.filterIsInstance<AuthEffect.Notify>().firstOrNull()
-        assertIs<AuthEffect.Notify>(notify)
-        assertEquals(AuthMessage.ConfirmationLinkResent, notify.message)
-        val checkState: AuthUiState.CheckEmail = assertIs<AuthUiState.CheckEmail>(vm.state.value)
-        assertFalse(checkState.isResending)
+    }
 
-        job.cancel()
+    private fun TestScope.resendRefusedBy(vm: AuthViewModel, error: DomainException): AuthUiState.CheckEmail {
+        coEvery { resendConfirmationEmail.invoke(any()) } throws error
+        vm.onIntent(AuthIntent.ResendEmail)
+        advanceUntilIdle()
+        return assertIs<AuthUiState.CheckEmail>(vm.state.value)
     }
 
     @Test
-    fun `ResendEmail error emits ShowError and resets isResending`() = runTest(testDispatcher) {
-        val error = DomainException.NetworkUnavailable(RuntimeException("no net"))
-        coEvery { resendConfirmationEmail.invoke(any()) } throws error
-
+    fun `a failed resend says why`() = runTest(testDispatcher) {
+        val offline: DomainException = DomainException.NetworkUnavailable(RuntimeException("no net"))
         val vm: AuthViewModel = buildViewModel()
-        val effects: MutableList<AuthEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
-
         navigateToCheckEmail(vm)
+
+        val refused: AuthUiState.CheckEmail = resendRefusedBy(vm, offline)
+
+        assertEquals(offline.toUserMessage(), refused.resendFailure)
+        assertFalse(refused.isResending)
+    }
+
+    @Test
+    fun `a resend the server refuses never speaks of credentials`() = runTest(testDispatcher) {
+        val vm: AuthViewModel = buildViewModel()
+        navigateToCheckEmail(vm)
+
+        val refused: AuthUiState.CheckEmail = resendRefusedBy(vm, DomainException.Unauthorized("rate limit"))
+
+        assertEquals(AuthMessage.LinkNotSent.text, refused.resendFailure)
+    }
+
+    @Test
+    fun `the same failed resend twice counts twice`() = runTest(testDispatcher) {
+        val offline: DomainException = DomainException.NetworkUnavailable(RuntimeException("no net"))
+        val vm: AuthViewModel = buildViewModel()
+        navigateToCheckEmail(vm)
+
+        val counts: List<Int> = List(2) { resendRefusedBy(vm, offline).failureCount }
+
+        assertEquals(listOf(1, 2), counts)
+    }
+
+    @Test
+    fun `a new resend clears the last failure before it answers`() = runTest(testDispatcher) {
+        val vm: AuthViewModel = buildViewModel()
+        navigateToCheckEmail(vm)
+        resendRefusedBy(vm, DomainException.NetworkUnavailable(RuntimeException("no net")))
+        coEvery { resendConfirmationEmail.invoke(any()) } coAnswers { awaitCancellation() }
+
         vm.onIntent(AuthIntent.ResendEmail)
-        advanceUntilIdle()
+        runCurrent()
 
-        val showError: AuthEffect.ShowError? = effects.filterIsInstance<AuthEffect.ShowError>().firstOrNull()
-        assertIs<AuthEffect.ShowError>(showError)
-        assertEquals(error, showError.error)
-        val checkState: AuthUiState.CheckEmail = assertIs<AuthUiState.CheckEmail>(vm.state.value)
-        assertFalse(checkState.isResending)
-
-        job.cancel()
+        val resending: AuthUiState.CheckEmail = assertIs<AuthUiState.CheckEmail>(vm.state.value)
+        assertTrue(resending.isResending)
+        assertNull(resending.resendFailure)
     }
 
     @Test
