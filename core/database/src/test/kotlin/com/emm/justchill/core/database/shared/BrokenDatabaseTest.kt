@@ -185,7 +185,6 @@ class BrokenDatabaseTest {
         "transactions.searchWithCategory" to { transactions.searchWithCategory(TransactionFilter()).first() },
         "stats.topUsedCategoryIds" to { stats.topUsedCategoryIds(TransactionType.Spend, START, 1) },
         "stats.topUsedCombos" to { stats.topUsedCombos(TransactionType.Spend, START, 1) },
-        "stats.comboOccurrences" to { stats.comboOccurrences(TransactionType.Spend, START) },
         "stats.lastUsedAccountId" to { stats.lastUsedAccountId() },
         "limits.inForceIn" to { limits.inForceIn(december).first() },
         "limits.hasEverBeenSet" to { limits.hasEverBeenSet().first() },

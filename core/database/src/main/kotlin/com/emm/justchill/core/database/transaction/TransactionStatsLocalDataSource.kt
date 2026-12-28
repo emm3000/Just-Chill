@@ -1,11 +1,9 @@
 package com.emm.justchill.core.database.transaction
 
-import com.emm.justchill.core.database.ComboOccurrences
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.TopUsedCombos
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
-import com.emm.justchill.core.domain.transaction.ComboOccurrence
 import com.emm.justchill.core.domain.transaction.FrequentCombo
 import com.emm.justchill.core.domain.transaction.TransactionType
 
@@ -31,12 +29,5 @@ class TransactionStatsLocalDataSource(private val ledger: LedgerDatabase) {
 
     suspend fun lastUsedAccountId(): AccountId? = ledger.onIo {
         transactionsQueries.lastUsedAccountId().executeAsOneOrNull()?.let(::AccountId)
-    }
-
-    suspend fun comboOccurrences(type: TransactionType, startInclusive: String): List<ComboOccurrence> = ledger.onIo {
-        transactionsQueries.comboOccurrences(
-            type = type.name,
-            startInclusive = startInclusive,
-        ).executeAsList().mapNotNull(ComboOccurrences::toDomainOrNull)
     }
 }

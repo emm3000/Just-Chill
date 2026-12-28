@@ -8,6 +8,8 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
@@ -35,6 +37,7 @@ import kotlin.time.Clock
 @Suppress("LongParameterList")
 class AddTransactionViewModel(
     private val createTransaction: CreateTransactionUseCase,
+    private val uniqueIdProvider: UniqueIdProvider,
     private val getCategoryOrder: GetCategoryOrderUseCase,
     private val transactionStatsRepository: TransactionStatsRepository,
     private val accountRepository: AccountRepository,
@@ -78,7 +81,11 @@ class AddTransactionViewModel(
         updateState {
             val next: TypedAmount = typed.after(key)
             val isAnswered: Boolean = attempt is SaveAttempt.Refused && next.money != Money.Zero
-            copy(typed = next, attempt = if (isAnswered) SaveAttempt.None else attempt)
+            copy(
+                typed = next,
+                attempt = if (isAnswered) SaveAttempt.None else attempt,
+                movementId = movementId.takeIf { next.money == typed.money },
+            )
         }
     }
 
@@ -130,13 +137,15 @@ class AddTransactionViewModel(
     private fun save(category: SelectableCategory) {
         if (category.categoryType != currentState.transactionType.categoryType) return
         val hasAmount: Boolean = currentState.hasAmount
+        val movementId: TransactionId = currentState.movementId ?: TransactionId(uniqueIdProvider.id)
         updateState {
             copy(
+                movementId = movementId,
                 attempt = if (hasAmount) SaveAttempt.Running else SaveAttempt.Refused(MissingField.Amount),
                 attemptCount = attemptCount + 1,
             )
         }
-        if (hasAmount) write(category, occurredAt = chosenMoment())
+        if (hasAmount) write(movementId, category, occurredAt = chosenMoment())
     }
 
     private fun chosenMoment(): LocalDateTime {
@@ -144,7 +153,7 @@ class AddTransactionViewModel(
         return LocalDateTime(currentState.date ?: todayFlow.today(), timeOfDay)
     }
 
-    private fun write(category: SelectableCategory, occurredAt: LocalDateTime) {
+    private fun write(movementId: TransactionId, category: SelectableCategory, occurredAt: LocalDateTime) {
         launchSafe(
             onError = {
                 updateState { copy(attempt = SaveAttempt.Failed) }
@@ -156,7 +165,7 @@ class AddTransactionViewModel(
             if (account == null) {
                 updateState { copy(attempt = ready.attemptWithoutAccount()) }
             } else {
-                createTransaction(ready.toInsert(category, account, occurredAt))
+                createTransaction(movementId, ready.toInsert(category, account, occurredAt))
                 val movement = SavedMovement(YearMonth.of(occurredAt.date), ready.typed.money, category.name)
                 updateState { copy(attempt = SaveAttempt.Done(movement)) }
                 sendEffect(AddTransactionEffect.TransactionSaved(movement))

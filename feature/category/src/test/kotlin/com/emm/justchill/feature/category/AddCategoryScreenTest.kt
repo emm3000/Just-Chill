@@ -126,6 +126,14 @@ class AddCategoryScreenTest {
     }
 
     @Test
+    fun `a form opened to capture a movement keeps its type`() {
+        render(AddCategoryUiState(), isTypeFixed = true)
+
+        composeRule.onNodeWithText("Nombre").assertExists()
+        composeRule.onNodeWithContentDescription("Tipo: Ingreso").assertDoesNotExist()
+    }
+
+    @Test
     fun `the done key of the keyboard saves a named category`() {
         render(AddCategoryUiState(name = "Regalos", isAllFieldValidated = true))
 
@@ -138,11 +146,12 @@ class AddCategoryScreenTest {
         assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.OnSave), intents)
     }
 
-    private fun render(state: AddCategoryUiState) {
+    private fun render(state: AddCategoryUiState, isTypeFixed: Boolean = false) {
         composeRule.setContent {
             EmmTheme {
                 AddCategoryContent(
                     state = state,
+                    isTypeFixed = isTypeFixed,
                     onIntent = { intent: AddCategoryIntent -> intents += intent },
                 )
             }
