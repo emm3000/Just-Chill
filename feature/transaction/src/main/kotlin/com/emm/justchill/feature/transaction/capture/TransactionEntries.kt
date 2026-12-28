@@ -36,13 +36,19 @@ fun EntryProviderScope<NavKey>.transactionEntries(
         }
 
         ResultEffect(bindings.results.padType) { type ->
-            vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(type))
+            vm.onIntent(AddTransactionIntent.OnPadRequested(type))
         }
 
         AddTransactionScreen(
             vm = vm,
             onClose = { nav.pop() },
-            onSave = { movement -> if (nav.popToHome()) bindings.tell(movement, undoRepository) },
+            onSave = { movement ->
+                val isPadWanted: Boolean = bindings.results.padType.pending != null || !vm.state.value.isSaved
+                when {
+                    isPadWanted -> bindings.tell(movement.copy(undoable = null), undoRepository)
+                    nav.popToHome() -> bindings.tell(movement, undoRepository)
+                }
+            },
             onAddNewCategory = { categoryType -> onAddNewCategory(nav, categoryType) },
             onAddNewAccount = { onAddNewAccount(nav) },
         )
@@ -69,7 +75,7 @@ fun EntryProviderScope<NavKey>.transactionEntries(
 }
 
 private fun AddTransactionRoute.openingIntent(): AddTransactionIntent = if (takenBack == null) {
-    AddTransactionIntent.OnPreselected(accountId = preselectedAccountId, type = preselectedType)
+    AddTransactionIntent.OnPreselected(preselectedType)
 } else {
     AddTransactionIntent.OnTakenBack(takenBack)
 }

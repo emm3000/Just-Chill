@@ -12,8 +12,6 @@ data object SeeTransactionRoute : BottomBarRoute
 
 @Serializable
 data class AddTransactionRoute(
-    val preselectedAccountId: String? = null,
-    val preselectedCategoryId: String? = null,
     val preselectedType: TransactionType? = null,
     val takenBack: TakenBackMovement? = null,
 ) : CaptureRoute

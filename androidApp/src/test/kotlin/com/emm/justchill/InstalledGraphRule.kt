@@ -6,10 +6,12 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.core.module.Module
+import org.koin.dsl.module
 
-class InstalledGraphRule : TestRule {
+class InstalledGraphRule(overrides: Module = module { }) : TestRule {
 
-    val host = AppHostRule()
+    val host = AppHostRule(overrides)
 
     override fun apply(base: Statement, description: Description): Statement {
         val hosted: Statement = host.apply(

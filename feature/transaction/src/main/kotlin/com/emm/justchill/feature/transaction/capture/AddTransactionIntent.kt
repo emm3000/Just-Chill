@@ -31,7 +31,9 @@ sealed interface AddTransactionIntent : UiIntent {
 
     data object OnSheetDismissed : AddTransactionIntent
 
-    data class OnPreselected(val accountId: String?, val type: TransactionType?) : AddTransactionIntent
+    data class OnPreselected(val type: TransactionType?) : AddTransactionIntent
+
+    data class OnPadRequested(val type: TransactionType) : AddTransactionIntent
 
     data class OnTakenBack(val movement: TakenBackMovement) : AddTransactionIntent
 

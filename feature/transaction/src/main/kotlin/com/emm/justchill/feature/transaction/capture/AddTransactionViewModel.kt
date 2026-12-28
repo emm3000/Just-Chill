@@ -16,6 +16,7 @@ import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
+import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
@@ -69,6 +70,7 @@ class AddTransactionViewModel(
             is IgnoredWhileSaving -> if (!currentState.isSaving) onMovementIntent(intent)
             AddTransactionIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
             is AddTransactionIntent.OnPreselected -> openWith { preselecting(intent) }
+            is AddTransactionIntent.OnPadRequested -> updateState { requestedOn(intent.type) }
             is AddTransactionIntent.OnTakenBack -> openWith { bringingBack(intent.movement) }
             AddTransactionIntent.OnRetryClicked -> retryReading()
             AddTransactionIntent.OnResumed -> resendExit()
@@ -162,14 +164,14 @@ class AddTransactionViewModel(
     private fun write(movementId: TransactionId, category: SelectableCategory, occurredAt: LocalDateTime) {
         launchSafe(
             onError = {
-                updateState { copy(attempt = SaveAttempt.Failed) }
+                updateState { unsaved(SaveAttempt.Failed) }
                 null
             },
         ) {
             val ready: AddTransactionUiState = state.first { it.catalog !is PadCatalog.Loading }
             val account: Account? = ready.accountSelected
             if (account == null) {
-                updateState { copy(attempt = ready.attemptWithoutAccount()) }
+                updateState { unsaved(ready.attemptWithoutAccount()) }
             } else {
                 val written: TransactionInsert = ready.toInsert(category, account, occurredAt)
                 createTransaction(movementId, written)
@@ -179,7 +181,7 @@ class AddTransactionViewModel(
                     categoryName = category.name,
                     undoable = UndoableSave(movementId, written),
                 )
-                updateState { copy(attempt = SaveAttempt.Done(movement)) }
+                updateState { requestedType?.let(::emptiedOn) ?: copy(attempt = SaveAttempt.Done(movement)) }
                 sendEffect(AddTransactionEffect.TransactionSaved(movement))
             }
         }
@@ -205,7 +207,6 @@ private fun AddTransactionUiState.preselecting(request: AddTransactionIntent.OnP
     copy(
         isPreselectConsumed = true,
         transactionType = request.type ?: transactionType,
-        accountId = request.accountId?.let(::AccountId) ?: accountId,
     )
 
 private fun AddTransactionUiState.bringingBack(movement: TakenBackMovement): AddTransactionUiState = copy(
