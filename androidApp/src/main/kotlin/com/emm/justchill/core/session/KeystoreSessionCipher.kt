@@ -21,7 +21,7 @@ internal class KeystoreSessionCipher : SessionCipher {
 
     override fun encrypt(plaintext: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
+        cipher.init(Cipher.ENCRYPT_MODE, writingKey())
         val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
 
         return SessionPayloadCodec.wrap(cipher.iv, ciphertext)
@@ -33,15 +33,23 @@ internal class KeystoreSessionCipher : SessionCipher {
         val (iv, ciphertext) = SessionPayloadCodec.unwrap(payload)
 
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, sessionKey(), GCMParameterSpec(TAG_SIZE_BITS, iv))
+        cipher.init(Cipher.DECRYPT_MODE, readingKey(), GCMParameterSpec(TAG_SIZE_BITS, iv))
         return String(cipher.doFinal(ciphertext), Charsets.UTF_8)
     }
 
-    private fun sessionKey(): SecretKey = synchronized(keyLock) {
-        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-        val existing = runCatching { keyStore.getKey(KEY_ALIAS, null) }.getOrNull()
-        existing as? SecretKey ?: generateSessionKey(keyStore)
+    private fun writingKey(): SecretKey = synchronized(keyLock) {
+        val keyStore: KeyStore = loadedKeyStore()
+        runCatching { keyStore.storedKeyOrNull() }.getOrNull() ?: generateSessionKey(keyStore)
     }
+
+    private fun readingKey(): SecretKey = synchronized(keyLock) {
+        val keyStore: KeyStore = loadedKeyStore()
+        keyStore.storedKeyOrNull() ?: generateSessionKey(keyStore)
+    }
+
+    private fun loadedKeyStore(): KeyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+
+    private fun KeyStore.storedKeyOrNull(): SecretKey? = getKey(KEY_ALIAS, null) as? SecretKey
 
     private fun generateSessionKey(keyStore: KeyStore): SecretKey {
         val _: Result<Unit> = runCatching { keyStore.deleteEntry(KEY_ALIAS) }

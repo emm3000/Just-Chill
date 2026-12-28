@@ -26,6 +26,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class KeystoreSessionCipherTest {
@@ -92,6 +93,20 @@ class KeystoreSessionCipherTest {
 
         val payload: String = cipher.encrypt("the session")
 
+        assertEquals("the session", cipher.decrypt(payload).getOrThrow())
+    }
+
+    @Test
+    fun `a key the keystore fails to give once is still there for the next read`() {
+        val installedKey: SecretKey = aesKey()
+        val payload: String = payloadWith128BitTag("the session", installedKey)
+        keystore.stored[INSTALLED_ALIAS] = installedKey
+        keystore.corruptAliases += INSTALLED_ALIAS
+
+        val whileFailing: Result<String> = cipher.decrypt(payload)
+        keystore.corruptAliases.clear()
+
+        assertIs<UnrecoverableKeyException>(whileFailing.exceptionOrNull())
         assertEquals("the session", cipher.decrypt(payload).getOrThrow())
     }
 
