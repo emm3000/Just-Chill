@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 028
 date: 2026-12-27
 ---
 # The app is a page, in light and dark

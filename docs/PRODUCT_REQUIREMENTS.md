@@ -5,7 +5,7 @@ código no puede mostrar — **qué está fuera de alcance** y **contra qué cri
 que entra**.
 
 **Los ids de fila de §1 son inmutables**: los ADRs enmiendan este doc citándolos (ADR 001 →
-W-02 / W-03 / W-11; ADR 009 → W-04, W-08). Renumerar rompe esas referencias.
+W-02 / W-03 / W-11; ADR 009 → W-04, W-08; ADR 029 → W-05). Renumerar rompe esas referencias.
 
 ---
 
@@ -18,7 +18,7 @@ decisión se firma en un ADR.
 |---|---|---|
 | W-01 | **Conexión al banco / bank-sync** | La app es de captura manual; el bank-sync arrastra permisos, credenciales y soporte que un side project unipersonal no sostiene. |
 | W-04 | **Multi-cuenta compartida (parejas, equipos)** | El producto es individual. ADR 009 se apoya en esta fila: sin dos escritores concurrentes, la replicación fila a fila no se paga. |
-| W-05 | **Presupuestos rígidos ("no gastes más de X")** | La app observa, no vigila. |
+| W-05 | **Presupuestos que bloquean, avisan o se reparten por categoría** | La app observa, no vigila. ADR 029 admite un solo límite para todo el mes, opcional: dice cuánto queda, y no bloquea, no avisa ni regaña. |
 | W-06 | **Multi-moneda** | Solo soles. |
 | W-07 | **Cursos / lecciones de educación financiera** | No es una app de contenido. |
 | W-08 | **Notificaciones push diarias / gamificación / badges** | Anti-complejidad. ADR 009 se apoya en esta fila: no hay feature que exija un servidor que lea las filas. |
@@ -45,11 +45,12 @@ sin red, y el estado "sin cuenta" es permanente y soportado.
 | Área | Requisito |
 |---|---|
 | **Arranque** | <3s primer launch (cold), <1s warm, en gama media. |
-| **Registro de un movimiento** | <15s extremo a extremo para el usuario habitual. Cualquier cambio que sume un tap al flujo principal se rechaza. |
+| **Registro de un movimiento** | <15s extremo a extremo para el usuario habitual: Anotar, el monto y la categoría, que son dos taps más las teclas del monto (ADR 028). Cualquier cambio que sume un tap al flujo principal se rechaza. |
+| **Primer uso** | El primer movimiento se guarda sin crear nada antes: ni cuenta, ni categoría, ni límite, ni sesión. |
 | **Tamaño del APK** | Objetivo <15MB, hard limit 25MB. |
 | **Mínimo Android** | `minSdk` no es uniforme entre módulos, y eso es deliberado: la fuente es `build-logic/.../BuildConventions.kt`. |
 | **Idioma** | Solo español. Sin fallback a inglés, sin selector. |
-| **Accesibilidad** | Texto escalable sin breakage, contraste WCAG AA, content descriptions en elementos interactivos. Screen reader completo no está comprometido. |
+| **Accesibilidad** | Texto escalable sin breakage, contraste WCAG AA en los dos temas, content descriptions en elementos interactivos. TalkBack está comprometido en anotar, en Deshacer y en el resumen del mes; en el resto de la app, no. |
 | **Offline** | 100% funcional sin red para lectura y escritura. **Cero requests HTTP sin consentimiento explícito**: sin cuenta, la app no contacta ningún servidor. |
 | **Persistencia** | SQLDelight local es la única fuente de verdad. Un crash o force-close no pierde data. Toda migración preserva la data del usuario. |
 | **Batería** | Sin WorkManager periódico ni servicios en segundo plano. Con sesión activa, el respaldo corre en background/resume; sin sesión, cero actividad de red. |

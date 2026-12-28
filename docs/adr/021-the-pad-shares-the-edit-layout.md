@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 028
 date: 2026-09-24
 ---
 # The pad shares the edit layout

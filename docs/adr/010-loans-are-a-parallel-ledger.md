@@ -5,6 +5,8 @@
 - **Deciders**: Edgardo Muñoz
 - **Amended by**: [ADR 027](027-a-spend-paid-for-everyone-splits-into-loans.md) — Decision 1, where the
   app "neither prompts for it nor links the two": a saved Spend can be split into loans.
+  [ADR 030](030-debts-go-both-ways-and-a-payment-is-taken-from-the-person.md) — a loan can also be
+  money the user borrowed, and an abono is typed for the person, not for one loan.
 - **Amends and supersedes**: nothing. No W- row moves and none is added — `PRODUCT_REQUIREMENTS.md`
   §1 has never carried a row about lending. The Won't-have table runs W-01, W-04–W-10 and W-12, plus
   the opt-in W-02/W-03/W-11; none mentions préstamos. Unaddressed scope, not rejected scope.
