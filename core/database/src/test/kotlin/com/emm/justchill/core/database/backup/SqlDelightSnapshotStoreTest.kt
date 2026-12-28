@@ -1,7 +1,9 @@
 package com.emm.justchill.core.database.backup
 
 import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
@@ -25,9 +27,11 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RecurringMovementId
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.RestoredLedger
+import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -44,6 +48,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class SqlDelightSnapshotStoreTest {
@@ -256,6 +261,24 @@ class SqlDelightSnapshotStoreTest {
         )
 
         assertNotNull(store.restore(snapshotWithOnlyOneLimit(), replacing = read))
+    }
+
+    @Test
+    fun `a movement saved while the restore reads the ledger is a local change`() = runTest {
+        store.restore(fullSnapshot())
+        val read: LocalSnapshot = store.export()
+        var now: Instant = clock.now()
+        val movingClock: Clock = object : Clock {
+            override fun now(): Instant = now
+        }
+        val slowDriver = DriverWatchingReads(driver) { now += 1.seconds }
+        val slowLedger = LedgerDatabase(JustChillDatabase(slowDriver), Dispatchers.Unconfined)
+
+        val restored: RestoredLedger =
+            checkNotNull(SqlDelightSnapshotStore(slowLedger, movingClock).restore(fullSnapshot(), replacing = read))
+
+        val savedAt: Long = (clock.now() + 1.seconds).toEpochMilliseconds()
+        assertTrue(hasLocalChangesSince(savedAt, BackupMark.uploadedAt(restored.stampedAt)))
     }
 
     @Test
@@ -478,4 +501,18 @@ class SqlDelightSnapshotStoreTest {
         parameters = 1,
         binders = { bindString(0, id.value) },
     ).value ?: 0L
+}
+
+private class DriverWatchingReads(private val driver: SqlDriver, private val onRead: () -> Unit) : SqlDriver by driver {
+
+    override fun <R> executeQuery(
+        identifier: Int?,
+        sql: String,
+        mapper: (SqlCursor) -> QueryResult<R>,
+        parameters: Int,
+        binders: (SqlPreparedStatement.() -> Unit)?,
+    ): QueryResult<R> {
+        onRead()
+        return driver.executeQuery(identifier, sql, mapper, parameters, binders)
+    }
 }
