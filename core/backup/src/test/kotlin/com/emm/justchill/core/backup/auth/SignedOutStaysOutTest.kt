@@ -209,7 +209,9 @@ class SignedOutStaysOutTest {
     private suspend fun SupabaseClient.outcomeOf(held: HeldCall, event: suspend AuthRepository.() -> Unit): Outcome =
         withContext(Dispatchers.Default) {
             if (!held.isReachedByTheEvent) held.caller.await()
-            val running: Job = launch { DefaultAuthRepository(this@outcomeOf).event() }
+            val running: Job = launch(start = CoroutineStart.UNDISPATCHED) {
+                DefaultAuthRepository(this@outcomeOf).event()
+            }
             withTimeoutOrNull(TIME_TO_FINISH_WITHOUT_WAITING) { running.join() }
             val caller: Job? = withTimeoutOrNull(TIME_TO_FINISH_WITHOUT_WAITING) { held.caller.await() }
             val shownAfterTheEvent: MutableList<String?> = CopyOnWriteArrayList()
