@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.shared.refuseInsertsInto
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.category.Category
@@ -24,6 +25,7 @@ import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
 import kotlinx.coroutines.test.runTest
@@ -33,6 +35,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -223,6 +226,16 @@ class SqlDelightSnapshotStoreTest {
     }
 
     @Test
+    fun `a restore that fails on the limits leaves every table as it was`() = runTest {
+        store.restore(fullSnapshot())
+        driver.refuseInsertsInto("monthly_limits")
+
+        assertFailsWith<DomainException> { store.restore(snapshotWithOnlyOneLimit()) }
+
+        assertEquals(fullSnapshot(), store.export())
+    }
+
+    @Test
     fun `a transaction whose category changed type restores without a category`() = runTest {
         val incomeCategory = spendCategory.copy(categoryType = CategoryType.Income)
 
@@ -309,6 +322,16 @@ class SqlDelightSnapshotStoreTest {
         loans = listOf(loanToRosa),
         loanPayments = listOf(rosaPayment),
         monthlyLimits = listOf(novemberLimit, decemberRemoval),
+    )
+
+    private fun snapshotWithOnlyOneLimit(): LocalSnapshot = LocalSnapshot(
+        accounts = emptyList(),
+        categories = emptyList(),
+        transactions = emptyList(),
+        recurringMovements = emptyList(),
+        loans = emptyList(),
+        loanPayments = emptyList(),
+        monthlyLimits = listOf(novemberLimit),
     )
 
     private fun recurringRowCount(id: RecurringMovementId): Long = driver.executeQuery(

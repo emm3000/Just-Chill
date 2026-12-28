@@ -639,7 +639,7 @@ private val LAST_GOOD_BACKUP: Map<String, ByteArray> = mapOf(
     "$USER_ID/backup-v5-2026-08-13T12-00-00Z.json" to byteArrayOf(1),
     "$USER_ID/backup-v5-2026-08-13T12-00-00Z.json.manifest.json" to byteArrayOf(2),
 )
-private const val SNAPSHOT_KEY = "$USER_ID/backup-v5-2026-08-14T12-00-00Z.json"
+private const val SNAPSHOT_KEY: String = "$USER_ID/backup-v5-2026-08-14T12-00-00Z.json"
 private val NOW: Instant = Instant.parse("2026-08-14T12:00:00Z")
 private val CHANGED_AT: Long = Instant.parse("2026-08-14T10:00:00Z").toEpochMilliseconds()
 private val DISCLOSED_AT: Long = Instant.parse("2026-08-01T00:00:00Z").toEpochMilliseconds()

@@ -103,7 +103,7 @@ class UploadSessionChangeTest {
 
         const val OWNER_ID = "5f1a2b3c-0000-4000-8000-000000000001"
         const val OTHER_ID = "5f1a2b3c-0000-4000-8000-000000000002"
-        const val FILE_NAME = "backup-v5-2026-08-14T03-00-00Z.json"
+        const val FILE_NAME: String = "backup-v5-2026-08-14T03-00-00Z.json"
         const val UPLOADED = """{"Id":"object-id","Key":"backups/object"}"""
         const val REFUSED =
             """{"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy"}"""
