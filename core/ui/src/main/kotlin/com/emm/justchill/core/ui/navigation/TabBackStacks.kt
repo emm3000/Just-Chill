@@ -10,7 +10,7 @@ import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.runtime.serialization.NavKeySerializer
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -46,12 +46,19 @@ class TabBackStacks(
 @Composable
 fun rememberTabBackStacks(home: BottomBarRoute, tabs: List<BottomBarRoute>, firstRoute: NavKey): TabBackStacks {
     val selectedTab: MutableState<BottomBarRoute> = rememberSerializable(
-        stateSerializer = NavKeySerializer<BottomBarRoute>(),
+        stateSerializer = RetiredRouteSerializer(NavKeySerializer<BottomBarRoute>()) { home },
     ) {
         mutableStateOf(home)
     }
     val stacks: Map<BottomBarRoute, NavBackStack<NavKey>> = tabs.associateWith { tab ->
-        rememberNavBackStack(if (tab == home) firstRoute else tab)
+        rememberBackStackFrom(if (tab == home) firstRoute else tab)
     }
     return remember { TabBackStacks(home = home, stacks = stacks, selectedTab = selectedTab) }
+}
+
+@Composable
+private fun rememberBackStackFrom(root: NavKey): NavBackStack<NavKey> = rememberSerializable(
+    serializer = RetiredRouteSerializer(NavBackStackSerializer(NavKeySerializer<NavKey>())) { NavBackStack(root) },
+) {
+    NavBackStack(root)
 }
