@@ -207,5 +207,12 @@ internal fun ProfileUiState.askingAgain(failure: ReplaceFailure?): ProfileUiStat
     else -> this
 }
 
+internal fun ProfileUiState.askingAgainWithPhoneNotCompared(failure: ReplaceFailure): ProfileUiState = when (dialog) {
+    is ProfileDialog.Replace ->
+        copy(dialog = ProfileDialog.Replace(dialog.question.askingAgainWithPhoneNotCompared(failure)))
+
+    else -> this
+}
+
 internal fun ProfileUiState.withDialog(dialog: ProfileDialog): ProfileUiState =
     copy(dialog = dialog, csvFailure = csvFailure?.takeUnless { failure -> failure.isShown })

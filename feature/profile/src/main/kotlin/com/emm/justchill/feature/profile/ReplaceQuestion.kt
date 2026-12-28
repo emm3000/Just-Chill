@@ -19,4 +19,7 @@ data class ReplaceQuestion(
         failure = failure,
         failureCount = if (failure == null) failureCount else failureCount + 1,
     )
+
+    fun askingAgainWithPhoneNotCompared(failure: ReplaceFailure): ReplaceQuestion =
+        askingAgain(failure).copy(hasSavedPhoneFirst = false)
 }

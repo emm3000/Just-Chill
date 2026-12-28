@@ -49,9 +49,10 @@ internal class CopyReplacement(
         val current: PreviewedLedger = previewRestore(held.copy, inTheFile)
         if (inHand !== held) return
         phoneBeingSaved = null
-        val isSaved: Boolean = result == FileSaveResult.Saved && current === inTheFile
+        val isInTheNewFile: Boolean = result == FileSaveResult.Saved && current === inTheFile
+        val isInAnEarlierFile: Boolean = held.isShownPhoneSaved && current === held.shown
         ask(
-            held = CopyInHand(held.copy, current, isShownPhoneSaved = isSaved),
+            held = CopyInHand(held.copy, current, isShownPhoneSaved = isInTheNewFile || isInAnEarlierFile),
             question = question.askingAgain(
                 result.toReplaceFailure() ?: ReplaceFailure.PhoneChanged.takeUnless { current === held.shown },
             ),
