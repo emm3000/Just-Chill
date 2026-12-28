@@ -20,7 +20,7 @@ internal fun UnreadLoansCallout(unread: String) {
     Callout(
         icon = Icons.Outlined.ErrorOutline,
         text = AnnotatedString("No pudimos leer $unread: regresa y entra otra vez."),
-        tone = CalloutTone.Slate,
+        tone = CalloutTone.Information,
         modifier = Modifier.padding(start = spacing.s4, end = spacing.s4, top = spacing.s4),
     )
 }

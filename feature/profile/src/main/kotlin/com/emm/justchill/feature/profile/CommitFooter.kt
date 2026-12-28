@@ -40,7 +40,7 @@ internal fun CommitFooter(commitHash: String, onCopyClick: () -> Unit) {
         CommitHashUi.Unavailable -> Text(
             text = commit.label,
             style = type.caption,
-            color = colors.textTertiary,
+            color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = spacing.s4, vertical = spacing.s2),
         )
     }
@@ -65,12 +65,12 @@ private fun CopyableCommitRow(label: String, onCopyClick: () -> Unit) {
         Text(
             text = label,
             style = type.caption,
-            color = colors.textTertiary,
+            color = colors.textSecondary,
         )
         Icon(
             imageVector = Icons.Outlined.ContentCopy,
             contentDescription = "Copiar el hash completo del commit",
-            tint = colors.textTertiary,
+            tint = colors.textSecondary,
             modifier = Modifier.size(spacing.s4),
         )
     }

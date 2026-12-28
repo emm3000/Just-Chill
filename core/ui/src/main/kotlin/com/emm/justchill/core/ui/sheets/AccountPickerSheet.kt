@@ -114,7 +114,7 @@ fun AccountPickerSheet(
                 Text(
                     text = "Sin cuentas. Cierra y crea una primero.",
                     style = type.bodyM,
-                    color = colors.textTertiary,
+                    color = colors.textSecondary,
                 )
             }
         } else {
@@ -162,7 +162,7 @@ fun AccountPickerSheet(
                 Spacer(Modifier.size(spacing.s2))
                 Text(
                     text = "Nueva cuenta",
-                    style = type.labelL.copy(fontWeight = FontWeight.W600),
+                    style = type.labelL,
                     color = colors.textPrimary,
                 )
             }
@@ -207,13 +207,13 @@ private fun AccountRow(account: Account, isActive: Boolean, onClick: () -> Unit)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = account.name,
-                style = type.titleM.copy(fontWeight = FontWeight.W500),
+                style = type.titleM,
                 color = colors.textPrimary,
             )
             Text(
                 text = typeLabel,
-                style = type.caption.copy(fontWeight = FontWeight.W500),
-                color = colors.textTertiary,
+                style = type.caption,
+                color = colors.textSecondary,
             )
         }
 
@@ -223,7 +223,7 @@ private fun AccountRow(account: Account, isActive: Boolean, onClick: () -> Unit)
                 modifier = Modifier
                     .size(spacing.s6)
                     .clip(CircleShape)
-                    .background(colors.surface3),
+                    .background(colors.surface2),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.AccountBalanceWallet,

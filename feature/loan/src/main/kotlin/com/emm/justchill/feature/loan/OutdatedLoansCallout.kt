@@ -20,7 +20,7 @@ internal fun OutdatedLoansCallout() {
     Callout(
         icon = Icons.Outlined.ErrorOutline,
         text = AnnotatedString("Tus últimos cambios pueden no verse aquí: regresa y entra otra vez."),
-        tone = CalloutTone.Slate,
+        tone = CalloutTone.Information,
         modifier = Modifier.padding(start = spacing.s4, end = spacing.s4, top = spacing.s4),
     )
 }

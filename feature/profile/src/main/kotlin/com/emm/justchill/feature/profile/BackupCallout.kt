@@ -36,7 +36,7 @@ internal fun BackupCallout(state: ProfileUiState, modifier: Modifier = Modifier)
     Callout(
         icon = state.calloutIcon(),
         text = AnnotatedString(text = state.backupSentence, spanStyle = SpanStyle(fontWeight = weight)),
-        tone = CalloutTone.Slate,
+        tone = CalloutTone.Information,
         modifier = modifier,
     )
 }

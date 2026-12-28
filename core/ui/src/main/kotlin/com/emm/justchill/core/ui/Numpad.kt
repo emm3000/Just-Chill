@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.emm.justchill.core.ui.atoms.CtaHeight
 import com.emm.justchill.core.ui.theme.EmmSpacing
-import com.emm.justchill.core.ui.theme.InterFontFamily
+import com.emm.justchill.core.ui.theme.GabaritoFontFamily
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -101,11 +101,10 @@ private fun KeyGlyph(text: String, color: Color) {
     Text(
         text = text,
         fontSize = KEY_GLYPH_FONT_SIZE,
-        fontWeight = FontWeight.W500,
-        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.W700,
+        fontFamily = GabaritoFontFamily,
         style = LocalTextStyle.current.copy(fontFeatureSettings = TABULAR_FIGURES),
         color = color,
-        letterSpacing = (-0.44).sp,
     )
 }
 

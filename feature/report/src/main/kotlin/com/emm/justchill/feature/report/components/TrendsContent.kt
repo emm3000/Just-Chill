@@ -74,7 +74,7 @@ private fun TrendsEarlyState(modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Outlined.TrendingUp,
             contentDescription = null,
-            tint = colors.textTertiary,
+            tint = colors.textSecondary,
             modifier = Modifier.size(spacing.s12),
         )
         Spacer(Modifier.height(spacing.s2))

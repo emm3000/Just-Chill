@@ -160,8 +160,8 @@ fun DatePickerSheet(
                     ) {
                         Text(
                             text = label,
-                            style = type.caption.copy(fontWeight = FontWeight.W500),
-                            color = colors.textTertiary,
+                            style = type.caption,
+                            color = colors.textSecondary,
                         )
                     }
                 }
@@ -271,7 +271,7 @@ private fun DayCell(
                 modifier = Modifier
                     .size(spacing.s10)
                     .clip(CircleShape)
-                    .background(if (isSelected) colors.surface3 else Color.Transparent)
+                    .background(if (isSelected) colors.textPrimary else Color.Transparent)
                     .indication(interactionSource, ripple()),
                 contentAlignment = Alignment.Center,
             ) {
@@ -279,8 +279,8 @@ private fun DayCell(
                     text = date.day.toString(),
                     style = type.labelL,
                     color = when {
-                        isSelected -> colors.textPrimary
-                        isFuture -> colors.textTertiary
+                        isSelected -> colors.bg
+                        isFuture -> colors.textSecondary
                         else -> colors.textPrimary
                     },
                 )

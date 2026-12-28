@@ -62,7 +62,7 @@ internal fun IconGrid(selected: CategoryIcon, onSelect: (CategoryIcon) -> Unit) 
                 Text(
                     text = "Sin resultados para «$query»",
                     style = type.bodyM,
-                    color = colors.textTertiary,
+                    color = colors.textSecondary,
                 )
             }
         } else {

@@ -41,7 +41,7 @@ internal fun AccountsEmptyState(onCreate: () -> Unit) {
         Icon(
             imageVector = Icons.Outlined.AccountBalanceWallet,
             contentDescription = null,
-            tint = colors.textTertiary,
+            tint = colors.textSecondary,
             modifier = Modifier.size(spacing.s8),
         )
         Spacer(Modifier.height(spacing.s3))

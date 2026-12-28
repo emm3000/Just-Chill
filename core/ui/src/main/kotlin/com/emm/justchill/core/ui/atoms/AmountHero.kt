@@ -41,11 +41,12 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.emm.justchill.core.presentation.format.NumberFormatEs
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
+import com.emm.justchill.core.ui.theme.AMOUNT_TRACKING
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.core.ui.theme.InterFontFamily
+import com.emm.justchill.core.ui.theme.GabaritoFontFamily
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -58,7 +59,7 @@ import kotlin.math.roundToLong
 fun AmountHero(
     value: Double,
     modifier: Modifier = Modifier,
-    size: TextUnit = LocalEmmType.current.amountL.fontSize,
+    size: TextUnit = LocalEmmType.current.amountHero.fontSize,
     tone: AmountTone = AmountTone.Neutral,
     withDecimals: Boolean = true,
     prefix: String = "S/",
@@ -85,17 +86,17 @@ fun AmountHero(
     val prefixSize = (size.value * 0.40f).sp
 
     val prefixStyle = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.W400,
+        fontFamily = GabaritoFontFamily,
+        fontWeight = FontWeight.W700,
         fontSize = prefixSize,
     )
 
     val numberStyle = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.W500,
+        fontFamily = GabaritoFontFamily,
+        fontWeight = FontWeight.W800,
         fontFeatureSettings = TABULAR_FIGURES,
         fontSize = size,
-        letterSpacing = TIGHT_TRACKING,
+        letterSpacing = AMOUNT_TRACKING,
     )
 
     val numberText: AnnotatedString = buildAnnotatedString {
@@ -131,7 +132,7 @@ fun AmountHero(
         Text(
             text = prefix,
             style = prefixStyle,
-            color = colors.textTertiary,
+            color = colors.textSecondary,
             modifier = Modifier.alignByBaseline(),
         )
         Text(
@@ -155,8 +156,6 @@ fun AmountHero(
 internal const val DECIMALS_ALPHA: Float = 0.8f
 
 private const val CARET_ID = "caret"
-
-private val TIGHT_TRACKING: TextUnit = (-0.04).em
 
 private const val AUTO_SIZE_MIN_DIVISOR: Int = 4
 

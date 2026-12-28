@@ -20,7 +20,7 @@ internal fun UnreadCategoriesCallout() {
     Callout(
         icon = Icons.Outlined.ErrorOutline,
         text = AnnotatedString("No pudimos leer tus categorías: regresa y entra otra vez."),
-        tone = CalloutTone.Slate,
+        tone = CalloutTone.Information,
         modifier = Modifier.padding(start = spacing.s5, end = spacing.s5, top = spacing.s4),
     )
 }

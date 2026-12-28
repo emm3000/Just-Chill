@@ -50,7 +50,7 @@ fun FilledCta(
     val interactive: Boolean = interaction == CtaInteraction.Enabled
 
     val bgColor: Color = if (interactive) colors.textPrimary else colors.surface1
-    val fgColor: Color = if (interactive) colors.bg else colors.textTertiary
+    val fgColor: Color = if (interactive) colors.bg else colors.textSecondary
 
     Box(
         modifier = modifier

@@ -12,5 +12,5 @@ enum class AmountTone {
 fun AmountTone.color(colors: EmmColors): Color = when (this) {
     AmountTone.Neutral -> colors.textPrimary
     AmountTone.Pos -> colors.success
-    AmountTone.Mute -> colors.textTertiary
+    AmountTone.Mute -> colors.textSecondary
 }

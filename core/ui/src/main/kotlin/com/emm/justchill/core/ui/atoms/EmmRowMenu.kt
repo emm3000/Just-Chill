@@ -56,7 +56,7 @@ fun EmmRowMenu(contentDescription: String, onEdit: () -> Unit, onDelete: () -> U
             Icon(
                 imageVector = Icons.Outlined.MoreVert,
                 contentDescription = contentDescription,
-                tint = colors.textTertiary,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(EmmRowMenuGlyphSize),
             )
         }

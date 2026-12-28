@@ -54,10 +54,10 @@ class PropertyRowFitTest {
     }
 
     @Test
-    fun `a seven digit amount goes under its label only at the largest font`() {
+    fun `a seven digit amount goes under its label from font scale 1_3`() {
         render { TextRow(value = "+S/\u00A01,234,567.00") }
 
-        assertEquals(listOf(Beside, Beside, Under), placementsOf { text("+S/\u00A01,234,567.00") })
+        assertEquals(listOf(Beside, Under, Under), placementsOf { text("+S/\u00A01,234,567.00") })
     }
 
     @Test
@@ -87,7 +87,7 @@ class PropertyRowFitTest {
         val name: String = "Mantenimiento del departamento"
         render {
             PropertyRow(icon = Icons.Outlined.Sell, label = "Categoría") {
-                CategoryTag(name = name, hue = LocalEmmColors.current.terracotta)
+                CategoryTag(name = name, hue = LocalEmmColors.current.red)
             }
         }
 

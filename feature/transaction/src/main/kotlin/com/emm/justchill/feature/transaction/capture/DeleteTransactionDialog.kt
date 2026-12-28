@@ -113,7 +113,7 @@ private fun DeleteTransactionDialogPreview() {
             amountCents = "8540",
             accountName = "Yape",
             categoryName = "Comida",
-            categoryHue = colors.terracotta,
+            categoryHue = colors.red,
             onConfirm = {},
             onDismiss = {},
         )
@@ -131,7 +131,7 @@ private fun DeleteTransactionDialogOverflowPreview() {
             amountCents = "99999999",
             accountName = "Tarjeta de crédito BCP",
             categoryName = "Cuidado personal y salud",
-            categoryHue = colors.terracotta,
+            categoryHue = colors.red,
             onConfirm = {},
             onDismiss = {},
         )

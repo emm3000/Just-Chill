@@ -35,12 +35,16 @@ class AddCategoryScreenTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val colorNames: Map<String, String> = mapOf(
-        "blue" to "Pizarra",
-        "green" to "Salvia",
-        "red" to "Terracota",
-        "purple" to "Malva",
-        "orange" to "Ocre",
-        "gray" to "Grafito",
+        "red" to "Rojo",
+        "orange" to "Naranja",
+        "yellow" to "Amarillo",
+        "green" to "Verde",
+        "teal" to "Turquesa",
+        "blue" to "Azul",
+        "purple" to "Morado",
+        "pink" to "Rosado",
+        "brown" to "Marrón",
+        "gray" to "Gris",
     )
     private val isRadioOption: SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
@@ -103,7 +107,7 @@ class AddCategoryScreenTest {
     fun `a tap on a colour picks it`() {
         render(AddCategoryUiState())
 
-        composeRule.onNodeWithText("Ocre").performScrollTo().performClick()
+        composeRule.onNodeWithText("Naranja").performScrollTo().performClick()
 
         assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.OnColorChange("orange")), intents)
     }

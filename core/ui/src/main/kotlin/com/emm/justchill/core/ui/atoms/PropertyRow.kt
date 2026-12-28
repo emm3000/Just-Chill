@@ -44,7 +44,7 @@ fun PropertyRow(
     }
 
     PropertyFrame(
-        label = { PropertyLabel(icon = icon, label = label, enabled = enabled) },
+        label = { PropertyLabel(icon = icon, label = label) },
         modifier = modifier
             .fillMaxWidth()
             .then(target)
@@ -67,7 +67,7 @@ private fun PropertyRowPreview() {
                 label = "Categoría",
                 action = LabeledAction(label = "Cambiar categoría", onClick = {}),
             ) {
-                CategoryTag(name = "Comida", hue = colors.terracotta)
+                CategoryTag(name = "Comida", hue = colors.red)
             }
             PropertyRow(
                 icon = Icons.Outlined.CalendarToday,

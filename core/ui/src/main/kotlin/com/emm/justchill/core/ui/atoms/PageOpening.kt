@@ -69,7 +69,7 @@ private fun PageTile(icon: ImageVector, hue: TagHue?, modifier: Modifier = Modif
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = hue?.ink ?: colors.accent,
+            tint = hue?.ink ?: colors.accentInk,
             modifier = Modifier.size(PageGlyphSize),
         )
     }

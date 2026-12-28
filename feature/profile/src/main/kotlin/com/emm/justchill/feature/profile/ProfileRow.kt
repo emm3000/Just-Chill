@@ -64,7 +64,7 @@ internal fun ProfileRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (active) colors.textSecondary else colors.textTertiary,
+            tint = colors.textSecondary,
             modifier = Modifier.size(spacing.s5),
         )
         RowText(label = label, meta = meta, active = active, modifier = Modifier.weight(1f))
@@ -81,7 +81,7 @@ private fun RowText(label: String, meta: String, active: Boolean, modifier: Modi
         Text(
             text = label,
             style = type.bodyL,
-            color = if (active) colors.textPrimary else colors.textTertiary,
+            color = if (active) colors.textPrimary else colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -89,7 +89,7 @@ private fun RowText(label: String, meta: String, active: Boolean, modifier: Modi
             Text(
                 text = meta,
                 style = type.bodyM,
-                color = if (active) colors.textSecondary else colors.textDisabled,
+                color = colors.textSecondary,
             )
         }
     }

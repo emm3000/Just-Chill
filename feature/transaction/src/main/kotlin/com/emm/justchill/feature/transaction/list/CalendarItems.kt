@@ -73,7 +73,7 @@ private fun WeekdayInitials() {
             Text(
                 text = initial,
                 style = LocalEmmType.current.caption,
-                color = LocalEmmColors.current.textTertiary,
+                color = LocalEmmColors.current.textSecondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )

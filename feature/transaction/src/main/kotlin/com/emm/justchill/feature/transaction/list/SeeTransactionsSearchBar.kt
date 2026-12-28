@@ -102,7 +102,7 @@ private fun ClearQueryButton(onClick: () -> Unit) {
         Icon(
             imageVector = Icons.AutoMirrored.Outlined.Backspace,
             contentDescription = "Limpiar búsqueda",
-            tint = LocalEmmColors.current.textTertiary,
+            tint = LocalEmmColors.current.textSecondary,
             modifier = Modifier.size(spacing.s5),
         )
     }

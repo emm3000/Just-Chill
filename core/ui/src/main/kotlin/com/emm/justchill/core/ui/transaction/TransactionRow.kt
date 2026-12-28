@@ -62,7 +62,7 @@ fun TransactionRow(
             if (!tx.categoryLeads) {
                 Text(
                     text = tx.description,
-                    style = type.bodyM.copy(fontWeight = FontWeight.W500),
+                    style = type.bodyM,
                     color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

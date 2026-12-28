@@ -99,7 +99,7 @@ private fun PersonRow(person: PersonBalanceUi, onClick: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val nameColor: Color = if (person.isSettled) colors.textTertiary else colors.textPrimary
+    val nameColor: Color = if (person.isSettled) colors.textSecondary else colors.textPrimary
 
     NavigableRowFrame(onClickLabel = "Ver los préstamos de esta persona", onClick = onClick) {
         Row(

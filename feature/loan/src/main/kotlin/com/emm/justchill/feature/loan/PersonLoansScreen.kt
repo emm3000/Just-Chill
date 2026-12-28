@@ -66,7 +66,7 @@ fun PersonLoansScreen(
         )
 
         LazyColumn(contentPadding = PaddingValues(bottom = spacing.s6)) {
-            item { PageHeader(title = state.personName, icon = Icons.Outlined.Person, iconHue = colors.slate) }
+            item { PageHeader(title = state.personName, icon = Icons.Outlined.Person, iconHue = colors.blue) }
             if (state.isOutdated) {
                 item { OutdatedLoansCallout() }
             }
@@ -102,7 +102,7 @@ private fun LoanRow(loan: LoanRowUi, onClick: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val leadColor: Color = if (loan.isSettled) colors.textTertiary else colors.textPrimary
+    val leadColor: Color = if (loan.isSettled) colors.textSecondary else colors.textPrimary
 
     NavigableRowFrame(onClickLabel = "Ver detalle del préstamo", onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.s1)) {

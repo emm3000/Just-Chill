@@ -53,13 +53,13 @@ private fun CategoryTagPreview() {
                 .background(colors.bg)
                 .padding(spacing.s4),
         ) {
-            CategoryTag(name = "Casa", hue = colors.slate)
-            CategoryTag(name = "Freelance", hue = colors.sage)
-            CategoryTag(name = "Comida", hue = colors.terracotta)
-            CategoryTag(name = "Regalos", hue = colors.mauve)
-            CategoryTag(name = "Transporte", hue = colors.ochre)
-            CategoryTag(name = "Sin categoría", hue = colors.graphite)
-            CategoryTag(name = "Cuidado personal, salud y seguros de la familia", hue = colors.slate)
+            CategoryTag(name = "Casa", hue = colors.blue)
+            CategoryTag(name = "Freelance", hue = colors.green)
+            CategoryTag(name = "Comida", hue = colors.red)
+            CategoryTag(name = "Regalos", hue = colors.purple)
+            CategoryTag(name = "Transporte", hue = colors.orange)
+            CategoryTag(name = "Sin categoría", hue = colors.gray)
+            CategoryTag(name = "Cuidado personal, salud y seguros de la familia", hue = colors.blue)
         }
     }
 }

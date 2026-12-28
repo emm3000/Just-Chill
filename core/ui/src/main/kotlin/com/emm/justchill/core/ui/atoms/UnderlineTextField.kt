@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.core.ui.theme.InterFontFamily
+import com.emm.justchill.core.ui.theme.FigtreeFontFamily
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
@@ -61,8 +61,7 @@ private const val LONGER_THAN_AN_ACCESSIBILITY_PASS_MS: Long = 300
 private val UnderlineFieldTextStyle = TextStyle(
     fontSize = UnderlineFieldFontSize,
     fontWeight = FontWeight.W500,
-    fontFamily = InterFontFamily,
-    letterSpacing = (-0.18).sp,
+    fontFamily = FigtreeFontFamily,
 )
 
 @Composable
@@ -220,8 +219,8 @@ private fun UnderlineLine(
                         text = placeholder,
                         fontSize = UnderlineFieldFontSize,
                         fontWeight = FontWeight.W400,
-                        fontFamily = InterFontFamily,
-                        color = colors.textTertiary,
+                        fontFamily = FigtreeFontFamily,
+                        color = colors.textSecondary,
                     )
                 }
                 innerTextField()
@@ -344,7 +343,7 @@ private fun UnderlineTextFieldMaskedPreview() {
                     Text(
                         text = "Ver",
                         style = LocalEmmType.current.labelM,
-                        color = LocalEmmColors.current.textTertiary,
+                        color = LocalEmmColors.current.textSecondary,
                     )
                 },
             )

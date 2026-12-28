@@ -149,7 +149,7 @@ private fun TabSlot(
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val radii: EmmRadii = LocalEmmRadii.current
-    val tint: Color = if (selected) colors.textPrimary else colors.textTertiary
+    val tint: Color = if (selected) colors.textPrimary else colors.textSecondary
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val accessibleName: String = if (needsAttention) "${tab.label}, requiere tu atención" else tab.label
 

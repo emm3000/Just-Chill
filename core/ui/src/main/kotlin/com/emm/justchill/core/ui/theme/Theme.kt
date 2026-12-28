@@ -1,6 +1,5 @@
 package com.emm.justchill.core.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -22,7 +21,7 @@ private fun ColorScheme.paintedWith(colors: EmmColors): ColorScheme = copy(
     surfaceContainer = colors.surface1,
     surfaceContainerLow = colors.surface1,
     surfaceContainerHigh = colors.surface2,
-    surfaceContainerHighest = colors.surface3,
+    surfaceContainerHighest = colors.surface2,
     primary = colors.textPrimary,
     onPrimary = colors.bg,
     primaryContainer = colors.surface2,
@@ -36,9 +35,7 @@ private fun ColorScheme.paintedWith(colors: EmmColors): ColorScheme = copy(
 )
 
 @Composable
-fun EmmTheme(content: @Composable () -> Unit) {
-    val isDark: Boolean = isSystemInDarkTheme()
-
+fun EmmTheme(isDark: Boolean = true, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalEmmColors provides if (isDark) emmDarkColors else emmLightColors,
         LocalEmmType provides emmType,

@@ -81,7 +81,7 @@ private fun PasswordVisibilityToggle(passwordVisible: Boolean, onToggle: () -> U
         Icon(
             imageVector = if (passwordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
             contentDescription = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña",
-            tint = LocalEmmColors.current.textTertiary,
+            tint = LocalEmmColors.current.textSecondary,
             modifier = Modifier.size(spacing.s5),
         )
     }

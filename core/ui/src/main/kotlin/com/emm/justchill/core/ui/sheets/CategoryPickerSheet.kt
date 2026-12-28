@@ -138,7 +138,7 @@ fun CategoryPickerSheet(
                 Text(
                     text = "Sin categorías. Crea una primero.",
                     style = type.bodyM,
-                    color = colors.textTertiary,
+                    color = colors.textSecondary,
                 )
             }
         } else {
@@ -226,7 +226,7 @@ private fun CategoryRow(category: SelectableCategory, isActive: Boolean, onClick
                 modifier = Modifier
                     .size(spacing.s6)
                     .clip(CircleShape)
-                    .background(colors.surface3),
+                    .background(colors.surface2),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,

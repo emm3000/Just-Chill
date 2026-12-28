@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import com.emm.justchill.core.ui.atoms.Hairline
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -50,7 +49,7 @@ internal fun NoteField(
     BasicTextField(
         value = note,
         onValueChange = { edited: String -> if (edited.fitsAfter(note)) onNoteChange(edited) },
-        textStyle = LocalEmmType.current.titleL.copy(color = colors.textPrimary),
+        textStyle = LocalEmmType.current.bodyL.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.borderFocus),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
@@ -88,16 +87,15 @@ private fun NoteLine(note: String, isFocused: Boolean, innerTextField: @Composab
             if (note.isEmpty()) {
                 Text(
                     text = "Agregar nota",
-                    style = type.titleL,
-                    fontWeight = FontWeight.W400,
-                    color = colors.textTertiary,
+                    style = type.bodyL,
+                    color = colors.textSecondary,
                 )
             }
             innerTextField()
         }
         if (isFocused) {
             val isFull: Boolean = note.length >= MAX_NOTE_CHARS
-            val countColor: Color = if (isFull) colors.danger else colors.textTertiary
+            val countColor: Color = if (isFull) colors.danger else colors.textSecondary
             Text(
                 text = "${note.length} / $MAX_NOTE_CHARS",
                 style = type.caption,

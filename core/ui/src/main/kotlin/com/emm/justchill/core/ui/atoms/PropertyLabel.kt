@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.emm.justchill.core.ui.preview.PreviewAtom
-import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -23,9 +22,8 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun PropertyLabel(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val colors: EmmColors = LocalEmmColors.current
-    val color: Color = if (enabled) colors.textSecondary else colors.textTertiary
+internal fun PropertyLabel(icon: ImageVector, label: String, modifier: Modifier = Modifier) {
+    val color: Color = LocalEmmColors.current.textSecondary
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Row(

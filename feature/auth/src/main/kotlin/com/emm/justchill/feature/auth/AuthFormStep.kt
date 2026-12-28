@@ -135,7 +135,7 @@ private fun GoogleSignIn(interaction: CtaInteraction, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(spacing.s3),
         ) {
             Hairline(modifier = Modifier.weight(1f))
-            Text(text = "o", style = LocalEmmType.current.bodyM, color = LocalEmmColors.current.textTertiary)
+            Text(text = "o", style = LocalEmmType.current.bodyM, color = LocalEmmColors.current.textSecondary)
             Hairline(modifier = Modifier.weight(1f))
         }
     }

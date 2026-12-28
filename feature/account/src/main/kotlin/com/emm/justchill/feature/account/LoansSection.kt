@@ -93,7 +93,7 @@ internal fun LoansSection(loans: LoansTotalUi, shouldSayReadFailed: Boolean, onC
                         loans.isLoaded -> Text(
                             text = loansSubtitle(loans.people),
                             style = type.labelM,
-                            color = colors.textTertiary,
+                            color = colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

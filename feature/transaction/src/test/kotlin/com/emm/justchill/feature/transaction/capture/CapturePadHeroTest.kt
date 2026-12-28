@@ -22,7 +22,7 @@ class CapturePadHeroTest(private val width: Int, private val height: Int) {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `the hero has room for a full-size Inter line at the default font scale`() {
+    fun `the hero has room for a full-size line at the default font scale`() {
         var heroFontSize: Dp = 0.dp
         composeRule.showPad(width, height, fontScale = 1f) { amountHero, density ->
             heroFontSize = with(density) { amountHero.fontSize.toDp() }
@@ -30,7 +30,7 @@ class CapturePadHeroTest(private val width: Int, private val height: Int) {
 
         val hero: DpRect = composeRule.onNodeWithContentDescription("Gasto de S/\u00A00.00").getBoundsInRoot()
         val room: Dp = hero.bottom - hero.top
-        val minHeight: Dp = heroFontSize * INTER_LINE_BOX_EM
+        val minHeight: Dp = heroFontSize * LINE_BOX_EM
 
         assertTrue(room >= minHeight, "the hero holds $room, under $minHeight")
     }
@@ -43,6 +43,6 @@ class CapturePadHeroTest(private val width: Int, private val height: Int) {
 
         private val SHORT_WINDOWS: List<Pair<Int, Int>> = listOf(360 to 640, 360 to 568, 320 to 640)
 
-        private const val INTER_LINE_BOX_EM: Float = 1.21f
+        private const val LINE_BOX_EM: Float = 1.2f
     }
 }

@@ -245,6 +245,7 @@ class DaysViewTest {
     }
 
     @Test
+    @Config(qualifiers = "+xxhdpi")
     fun `every amount grows with the font up to 1,3`() {
         val widths: MutableMap<String, Float> = mutableMapOf()
         everyAmount { text: String, amount: SemanticsNodeInteraction -> widths[text] = amount.drawnWidth() }

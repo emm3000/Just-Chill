@@ -155,7 +155,7 @@ fun DialogAction(
         IconBtnTone.Primary -> colors.textPrimary
         IconBtnTone.Danger -> colors.danger
     }
-    val textColor: Color = if (enabled) toneColor else colors.textTertiary
+    val textColor: Color = if (enabled) toneColor else colors.textSecondary
 
     Box(
         contentAlignment = Alignment.Center,
