@@ -39,6 +39,7 @@ class LoanDetailViewModel(
 
     private var hasExited = false
     private var isShown: Boolean = true
+    private var isShareSheetOpen: Boolean = false
 
     private var loadedLoan: Loan? = null
     private var loadedPayments: List<LoanPayment> = emptyList()
@@ -87,8 +88,11 @@ class LoanDetailViewModel(
                 if (isShown) readAgainIfFailed()
             }
 
+            LoanDetailIntent.ScreenResumed -> isShareSheetOpen = false
+
             LoanDetailIntent.OnPaymentRequestClick -> {
-                currentState.shareablePaymentRequest?.let { message ->
+                currentState.shareablePaymentRequest?.takeUnless { isShareSheetOpen }?.let { message ->
+                    isShareSheetOpen = true
                     sendEffect(LoanDetailEffect.SharePaymentRequest(message))
                 }
             }

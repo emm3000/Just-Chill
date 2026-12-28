@@ -6,6 +6,7 @@ import kotlinx.datetime.LocalDate
 
 sealed interface LoanDetailIntent : UiIntent {
     data class ScreenVisibilityChanged(val isShown: Boolean) : LoanDetailIntent
+    data object ScreenResumed : LoanDetailIntent
 
     data object OnPaymentRequestClick : LoanDetailIntent
 

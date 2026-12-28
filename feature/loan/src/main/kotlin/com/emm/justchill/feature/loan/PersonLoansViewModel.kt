@@ -16,6 +16,7 @@ class PersonLoansViewModel(
 ) {
 
     private var isShown: Boolean = true
+    private var isShareSheetOpen: Boolean = false
     private var loansRead: Job = readLoans()
 
     private fun readLoans(): Job = loanRepository.loansWithBalance(personKey)
@@ -50,8 +51,11 @@ class PersonLoansViewModel(
         when (intent) {
             is PersonLoansIntent.ScreenVisibilityChanged -> onScreenVisibilityChanged(intent.isShown)
 
+            PersonLoansIntent.ScreenResumed -> isShareSheetOpen = false
+
             PersonLoansIntent.OnPaymentRequestClick -> {
-                currentState.shareablePaymentRequest?.let { message ->
+                currentState.shareablePaymentRequest?.takeUnless { isShareSheetOpen }?.let { message ->
+                    isShareSheetOpen = true
                     sendEffect(PersonLoansEffect.SharePaymentRequest(message))
                 }
             }

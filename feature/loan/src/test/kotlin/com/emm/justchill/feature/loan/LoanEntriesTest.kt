@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.loan
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +14,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -65,6 +70,10 @@ private class RecordingPlatformHostActions : PlatformHostActions {
     override val shareCsv: (String, String, () -> Unit) -> Unit = { _, _, _ -> }
 }
 
+private class PageLifecycleOwner : LifecycleOwner {
+    override val lifecycle: LifecycleRegistry = LifecycleRegistry(this)
+}
+
 @RunWith(RobolectricTestRunner::class)
 class LoanEntriesTest {
 
@@ -74,6 +83,7 @@ class LoanEntriesTest {
     private val loans: FakeLoanRepository = FakeLoanRepository(unpaidLoan)
     private val payments: FakeLoanPaymentRepository = FakeLoanPaymentRepository()
     private val platform: RecordingPlatformHostActions = RecordingPlatformHostActions()
+    private val page: PageLifecycleOwner = PageLifecycleOwner()
     private var isPageShown: Boolean by mutableStateOf(true)
     private val messagesTrueOnceHeld: MutableList<Boolean> = mutableListOf()
 
@@ -127,6 +137,50 @@ class LoanEntriesTest {
         sharesTheMessageOf(PersonLoansRoute(personKey = "ana", personName = "Ana"))
     }
 
+    @Test
+    fun `a double tap on a loan opens one share sheet`() {
+        opensOneShareSheetOnADoubleTap(LoanDetailRoute("loan-1"))
+    }
+
+    @Test
+    fun `a double tap on a person opens one share sheet`() {
+        opensOneShareSheetOnADoubleTap(PersonLoansRoute(personKey = "ana", personName = "Ana"))
+    }
+
+    @Test
+    fun `a loan shares again once its share sheet is left`() {
+        sharesAgainAfterTheShareSheet(LoanDetailRoute("loan-1"))
+    }
+
+    @Test
+    fun `a person's message is shared again once its share sheet is left`() {
+        sharesAgainAfterTheShareSheet(PersonLoansRoute(personKey = "ana", personName = "Ana"))
+    }
+
+    private fun opensOneShareSheetOnADoubleTap(route: NavKey) {
+        render(route)
+
+        repeat(2) { composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick() }
+        composeRule.waitForIdle()
+
+        assertEquals(1, platform.shares.size)
+    }
+
+    private fun sharesAgainAfterTheShareSheet(route: NavKey) {
+        render(route)
+        composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.runOnUiThread {
+            page.lifecycle.currentState = Lifecycle.State.STARTED
+            page.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.onNodeWithContentDescription(REQUEST_ACTION).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(2, platform.shares.size)
+    }
+
     private fun sharesTheMessageOf(route: NavKey) {
         render(route)
 
@@ -174,9 +228,12 @@ class LoanEntriesTest {
         val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider { loanEntries(bindings) }
         val entry: NavEntry<NavKey> = resolveEntry(route)
 
+        composeRule.runOnUiThread { page.lifecycle.currentState = Lifecycle.State.RESUMED }
         composeRule.setContent {
-            KoinIsolatedContext(graph) {
-                EmmTheme { if (isPageShown) entry.Content() }
+            CompositionLocalProvider(LocalLifecycleOwner provides page) {
+                KoinIsolatedContext(graph) {
+                    EmmTheme { if (isPageShown) entry.Content() }
+                }
             }
         }
     }
