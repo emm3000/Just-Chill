@@ -6,7 +6,7 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 
 `justchill.android.feature`, plus `kotlinx-coroutines-core`, `kotlinx-datetime`, `androidx-lifecycle-runtime-compose` (`collectAsStateWithLifecycle`) and `androidx-material-icons-extended` (the row glyphs). `compose_stability.conf` declares `com.emm.justchill.**` stable: without it the compiler cannot prove `ProfileUiState` stable, because its `session`, `lastExport` and `backupRow` are sealed interfaces. Depends on `:core:ui`, `:core:presentation` and `:core:domain`, and on `:core:testing` in the tests; `checkModuleBoundaries` fails the gate on any other edge. The atoms and the tokens are `:core:ui`'s, `toUserMessage` is `:core:presentation`'s: consume them, never copy them here.
 
-`./gradlew :feature:profile:testDebugUnitTest`. `ProfileScreenTest`, `ProfileScreenFitTest`, `ProfileSheetsTest`, `ThemeSheetTest`, `ExportSheetTest` and `PrivacyPolicyScreenTest` compose on Robolectric, by `:feature:loan`'s `## Composition tests` recipe. `MainDispatcherRule`, `FakeTodayFlow` and `FakeBackupAvailability` come from `:core:testing`. `ProfileViewModelBackupFailureTest` stayed in `:androidApp`'s test set under this package: it wires a real `BackupOrchestrator`, an `:androidApp` class a feature module may not see.
+`./gradlew :feature:profile:testDebugUnitTest`. `ProfileScreenTest`, `ProfileScreenFitTest`, `ProfileSheetsTest`, `ReplaceSheetTest`, `ThemeSheetTest`, `ExportSheetTest` and `PrivacyPolicyScreenTest` compose on Robolectric, by `:feature:loan`'s `## Composition tests` recipe. `MainDispatcherRule`, `FakeTodayFlow` and `FakeBackupAvailability` come from `:core:testing`. `ProfileViewModelBackupFailureTest` stayed in `:androidApp`'s test set under this package: it wires a real `BackupOrchestrator`, an `:androidApp` class a feature module may not see.
 
 ## Koin and the graph
 
@@ -28,7 +28,8 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 - The acknowledgement is written regardless of the running op so it is never lost; only the follow-on cycle is gated.
 - Staleness is read through `GetBackupStalenessUseCase` inside a broad catch on purpose: a frozen Perfil is the alternative, and the row falls back to an undated snapshot rather than claiming a health it could not determine. The row also recomputes on every `BackupRepository.observeLatestLocalChangeAt()` emission, so a saved movement turns it `Stale` with no session or health change; a `BackupRepository` mock in a ViewModel fixture stubs it or the row never resolves.
 - `ExportHistory` (`:core:domain`) is the export watermark seam; its Settings-backed `LocalExportHistory` is `:androidApp`'s `core/backup/`. A saved export records itself only when the whole file was written. A provider that fails after the file was closed, such as an upload to the cloud, reports nothing, so that file still reads "Listo".
-- Restoring replaces everything, so `ImportConfirmationDialog` gates it and the file, its name and its json, arrives through `bindings.results.pickedBackup`. Both answers of the dialog settle that slot for the file it shows: a confirmation imports nothing when a newer pick took its place.
+- A copy replaces everything, so `ReplaceSheet` asks first, with both sides in figures; only an Untouched ledger takes the copy with no question. The file arrives through `bindings.results.pickedFile`, cleared as soon as it is taken, and `CopyReplacement` keeps the copy in hand until the question is answered or closed.
+- The question is about the ledger it shows. `RestoreSnapshotUseCase` compares the whole ledger with it and writes nothing when they differ, and the question comes back with the new figures (`ReplaceFailure.PhoneChanged`). It is checked on coming back to the page and after saving the phone first too.
 
 ## Effects while the tab is hidden
 
@@ -39,13 +40,13 @@ An operation's result takes one of two paths. What its block reports goes throug
 A CSV that fails under the open export sheet is `ProfileUiState.csvFailure`, drawn under its row, because the page's snackbar is behind the sheet. The sheet confirms it with `CsvFailureShown` once it is staying open. A failure not yet shown when no sheet is open goes to the page through the outbox, so it is told in one place and lost only with the process (`updateStateThenTellCsvFailureWithNoSheet`).
 
 - Dropped: a finished success, a refused tap, and `BackupFailed`, because an automatic backup can succeed later without an event and `BackupRowUi.Failed` already shows a live failure. `ShowReadError` too: coming back reads the categories again. A failed read of the accounts sends no effect: its row says it.
-- Kept: the failures only this screen can retry, and `SessionClosedLocallyOnly`. `ExportIncomplete` is kept too, but the host sends it and not the ViewModel (`:androidApp`'s `PlatformHostActions.kt`): the picked file exists and is not a backup.
+- Kept: the failures only this screen can retry, and `SessionClosedLocallyOnly`. `ExportIncomplete` among them: the picked file existed and was no copy. The ViewModel tells how an export ended from the host's `FileSaveResult`; the host itself tells only the `ExportFailed` of an export whose request was lost with the process (`:androidApp`'s `PlatformHostActions.kt`).
 - Kept and rechecked on return: `BackupNotVerified`, which a newer snapshot makes false and no row shows.
 - The same list decides for a message the host holds while another screen covers Más: `ProfileEntries` hands `showMessage` the effect's `isWorthReadingLater`, which carries the predicate `verifyBackup` built (`:androidApp`'s `UnrestorableBackupMessageTest`).
 - A file that was ready becomes the "No pude exportar…" notice: its picker or share sheet never opened, so nothing was saved.
 
 ## Screens
 
-- `ImportConfirmationDialog`, `DeleteAccountDialog` and `ImportBackupDialog` use `EmmDialog`.
-- `ProfileScreen.kt` is layout only, one sibling file per section. The sections draw `SettingsRow`; `ProfileRow` is left to `ExportSheet`.
-- An intent that signs out, deletes the account, backs up, verifies the copy or accepts its destination is an `ActionOfADialog`: the ViewModel closes the dialog before it runs, because the message is drawn behind a sheet. The export sheet's CSV buttons leave it open, and its file button and the import dialogs close the dialog themselves, so theirs are not. `DialogChange` opens or closes one, and opens none while an operation runs. Signing out closes the ones that need a session (`withSession`).
+- `ReplaceSheet` and `FileRefusedSheet` use `AskSheet`; `DeleteAccountDialog` still uses `EmmDialog`.
+- `ProfileScreen.kt` is layout only, one sibling file per section. The sections draw `SettingsRow`.
+- An intent that signs out, deletes the account, backs up, verifies the copy or accepts its destination is an `ActionOfADialog`: the ViewModel closes the dialog before it runs, because the message is drawn behind a sheet. The export sheet's table row leaves it open and its copy row closes it itself, so neither is one; nor are the answers of `ReplaceSheet`, which stays open to say how they ended. `DialogChange` opens or closes one, and opens none while an operation runs. Signing out closes the ones that need a session (`withSession`).

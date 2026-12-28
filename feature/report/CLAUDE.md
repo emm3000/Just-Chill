@@ -15,10 +15,10 @@ The tab Reporte, one month at a time (ADR 015, ADR 028): what was spent, the dif
 
 ## State
 
-- `ReportPage` is the whole state of the month's page. A failed read is `Failed`, unless the same month is on screen: that one stays `Loaded` as `Outdated`, with its timing worked out again (`MonthReportUi.asOf`). `Failed.isRetrying` and `RetryingOutdated` run from the press until the read answers.
+- `ReportPage` is the whole state of the month's page. A failed read is `Failed`, unless the same month is on screen: that one stays `Loaded` as `Outdated`, with its timing worked out again (`MonthReportUi.asOf`). `Failed.isRetrying` and `RetryingOutdated` run from the press, or from coming back to the page, until the read answers.
 - `requestedMonth` holds what was asked for: a newer request cancels the older read.
-- The report is loaded, not collected, and the ViewModel outlives a visit to another tab: `ReportIntent.ScreenShown`, sent each time the screen is shown, reads it again and is also the first load. Without it a movement saved from another tab is missing here.
-- A category's page is collected, not loaded: Deshacer can bring a movement back while it is on screen. `ScreenShown` and `RetryClicked` start its read again only when it stopped.
+- The report is collected while the screen is visible: `ScreenShown` starts the read and `ScreenHidden` stops it, because the ViewModel outlives a visit to another tab. `ScreenShown` and `RetryClicked` start a read only when none is running.
+- A category's page is collected too, and Deshacer can bring a movement back while either is on screen. `ScreenShown` and `RetryClicked` start its read again only when it stopped.
 - A midnight rollover reads again and never moves the month (`ReportViewModelTest`).
 - Sharing goes out through `bindings.platform.onShareText`, collected with `EffectsWhenResumed`.
 
