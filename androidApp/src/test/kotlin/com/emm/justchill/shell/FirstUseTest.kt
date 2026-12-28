@@ -72,7 +72,7 @@ class FirstUseTest {
 
         openApp()
 
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
         composeRule.onNodeWithText(FIRST_SPEND).assertDoesNotExist()
     }
 
@@ -92,7 +92,7 @@ class FirstUseTest {
         composeRule.waitUntilDrawn(hasContentDescription("Cerrar"))
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
         assertTrue(isWelcomePageSeen())
     }
 
@@ -103,7 +103,7 @@ class FirstUseTest {
         pick(copyFile("snapshot-v6.json"))
 
         composeRule.waitUntilDrawn(hasText(LANDED))
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
         assertEquals(listOf("tx-1"), movements())
         assertTrue(isWelcomePageSeen())
     }
@@ -127,7 +127,7 @@ class FirstUseTest {
         composeRule.runOnUiThread { appLifecycle.currentState = Lifecycle.State.RESUMED }
 
         composeRule.waitUntilDrawn(hasText(LANDED))
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
     }
 
     @Test
