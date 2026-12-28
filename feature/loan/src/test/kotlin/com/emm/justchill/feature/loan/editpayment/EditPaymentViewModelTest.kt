@@ -14,9 +14,6 @@ import com.emm.justchill.feature.loan.personloans.december
 import com.emm.justchill.feature.loan.personloans.lent
 import com.emm.justchill.feature.loan.personloans.november
 import com.emm.justchill.feature.loan.today
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -28,6 +25,9 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import org.junit.Rule
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class EditPaymentViewModelTest {
 
@@ -38,6 +38,7 @@ class EditPaymentViewModelTest {
     private val effects: MutableList<EditPaymentEffect> = mutableListOf()
     private val locked: DomainException = DomainException.Busy("locked")
     private val edited: LoanPayment = concertTickets.payments.single()
+    private val changedElsewhere: LoanPayment = edited.copy(amount = Money(7_000L))
     private val saved: LoanPayment get() = ledger.rows.payments.value.single { it.id == edited.id }
     private val paidTwice: LoanWithPayments = lent(
         id = "concert",
@@ -325,10 +326,10 @@ class EditPaymentViewModelTest {
         val vm: EditPaymentViewModel = open()
         vm.onIntent(EditPaymentIntent.NoteChanged("Otra"))
 
-        ledger.rows.payments.value = ledger.rows.payments.value.map { if (it.id == edited.id) it.copy(amount = Money(7_000L)) else it }
+        changeElsewhere()
         vm.onIntent(EditPaymentIntent.SaveClicked)
 
-        assertEquals(edited.let { it.copy(amount = Money(7_000L)) }.copy(note = "Otra"), saved)
+        assertEquals(changedElsewhere.copy(note = "Otra"), saved)
     }
 
     @Test
@@ -336,7 +337,7 @@ class EditPaymentViewModelTest {
         val vm: EditPaymentViewModel = open()
         vm.onIntent(EditPaymentIntent.NoteChanged("Otra"))
         ledger.rows.isReadable = false
-        ledger.rows.payments.value = ledger.rows.payments.value.map { if (it.id == edited.id) it.copy(amount = Money(7_000L)) else it }
+        changeElsewhere()
         advanceUntilIdle()
 
         vm.onIntent(EditPaymentIntent.SaveClicked)
@@ -350,14 +351,14 @@ class EditPaymentViewModelTest {
         val vm: EditPaymentViewModel = open()
         vm.onIntent(EditPaymentIntent.NoteChanged("Otra"))
         ledger.rows.isReadable = false
-        ledger.rows.payments.value = ledger.rows.payments.value.map { if (it.id == edited.id) it.copy(amount = Money(7_000L)) else it }
+        changeElsewhere()
         vm.onIntent(EditPaymentIntent.SaveClicked)
 
         ledger.rows.isReadable = true
         advanceUntilIdle()
         vm.onIntent(EditPaymentIntent.SaveClicked)
 
-        assertEquals(edited.let { it.copy(amount = Money(7_000L)) }.copy(note = "Otra"), saved)
+        assertEquals(changedElsewhere.copy(note = "Otra"), saved)
     }
 
     @Test
@@ -397,6 +398,12 @@ class EditPaymentViewModelTest {
 
         assertEquals(EditPaymentPage.Unreadable(isRetrying = false), unread)
         assertEquals(edited, vm.editing.stored)
+    }
+
+    private fun changeElsewhere() {
+        ledger.rows.payments.value = ledger.rows.payments.value.map { stored: LoanPayment ->
+            if (stored.id == edited.id) changedElsewhere else stored
+        }
     }
 
     private fun TestScope.open(): EditPaymentViewModel {

@@ -1,7 +1,5 @@
 package com.emm.justchill.feature.loan.editpayment
 
-import com.emm.justchill.feature.loan.concertPaymentPage
-import com.emm.justchill.feature.loan.toRosaPaymentPage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -22,16 +20,18 @@ import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.loan.concertPaymentPage
 import com.emm.justchill.feature.loan.editor.EditorWrite
 import com.emm.justchill.feature.loan.editor.EditorWriteFailure
 import com.emm.justchill.feature.loan.editor.EditorWriting
+import com.emm.justchill.feature.loan.toRosaPaymentPage
 import com.emm.justchill.feature.loan.today
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private const val SAVE: String = "Guardar cambios"
 private const val PUT_BACK: String = "Dejar como estaba"
@@ -231,6 +231,11 @@ class EditPaymentScreenTest {
 
     @Composable
     private fun Page() {
-        EmmTheme { EditPaymentScreen(state = EditPaymentUiState(today = today, page = page), onIntent = { intents += it }) }
+        EmmTheme {
+            EditPaymentScreen(
+                state = EditPaymentUiState(today = today, page = page),
+                onIntent = { intents += it },
+            )
+        }
     }
 }

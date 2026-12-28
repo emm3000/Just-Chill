@@ -86,7 +86,10 @@ class UpdateLoanPaymentUseCaseTest {
     @Test
     fun `update should reject a date in the future and persist nothing`() = runTest {
         val ex = assertFailsWith<DomainException.ValidationError> {
-            useCase(existingPayment(amount = 4_000L), anyUpdate.copy(paidAt = LocalDateTime(2026, Month.AUGUST, 12, 0, 0)))
+            useCase(
+                existingPayment(amount = 4_000L),
+                anyUpdate.copy(paidAt = LocalDateTime(2026, Month.AUGUST, 12, 0, 0)),
+            )
         }
 
         assertEquals(ValidationCode.DateInTheFuture, ex.code)

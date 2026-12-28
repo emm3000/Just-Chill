@@ -18,12 +18,12 @@ import com.emm.justchill.feature.loan.editor.EditorWriting
 import com.emm.justchill.feature.loan.editor.message
 import com.emm.justchill.feature.loan.toRosaPaymentPage
 import com.emm.justchill.feature.loan.today
-import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.Test
 
 private const val SAVE: String = "Guardar cambios"
 private const val PUT_BACK: String = "Dejar como estaba"
@@ -58,7 +58,12 @@ class EditPaymentFitsTheWindowTest {
         show(changed.copy(edits = PaymentEdits()))
 
         window.assertWholeInBothThemes(
-            "Maximiliano te pagó", "Borrar", "S/\u00A09,999,999.99", "Efectivo", "Domingo 20 de diciembre", "Sin nota",
+            "Maximiliano te pagó",
+            "Borrar",
+            "S/\u00A09,999,999.99",
+            "Efectivo",
+            "Domingo 20 de diciembre",
+            "Sin nota",
         )
     }
 
@@ -131,7 +136,12 @@ class EditPaymentFitsTheWindowTest {
     @Test
     fun `nothing is cut on a page with nothing to edit`() {
         show(EditPaymentPage.Gone)
-        window.assertWholeInBothThemes("Pago", "Este pago ya no está", "Lo borraste, o trajiste una copia que no lo tenía.", "Volver")
+        window.assertWholeInBothThemes(
+            "Pago",
+            "Este pago ya no está",
+            "Lo borraste, o trajiste una copia que no lo tenía.",
+            "Volver",
+        )
 
         listOf(false, true).forEach { isRetrying: Boolean ->
             turnTo(EditPaymentPage.Unreadable(isRetrying))

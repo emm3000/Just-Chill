@@ -17,10 +17,10 @@ import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
 import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
 import com.emm.justchill.feature.loan.AddPaymentRoute
-import com.emm.justchill.feature.loan.editloan.EditLoanViewModel
-import com.emm.justchill.feature.loan.editpayment.EditPaymentViewModel
 import com.emm.justchill.feature.loan.addloan.AddLoanViewModel
 import com.emm.justchill.feature.loan.addpayment.AddPaymentViewModel
+import com.emm.justchill.feature.loan.editloan.EditLoanViewModel
+import com.emm.justchill.feature.loan.editpayment.EditPaymentViewModel
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
