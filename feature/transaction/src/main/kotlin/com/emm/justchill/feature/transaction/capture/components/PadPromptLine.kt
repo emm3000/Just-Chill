@@ -67,7 +67,7 @@ internal fun PadPromptLine(
 
 private val PadPrompt.answersATap: Boolean
     get() = when (this) {
-        PadPrompt.AmountMissing, PadPrompt.AccountMissing, PadPrompt.SaveFailed -> true
+        PadPrompt.AmountMissing, PadPrompt.AccountMissing, PadPrompt.SaveFailed, PadPrompt.AskCategoryAgain -> true
         PadPrompt.AskAmount, PadPrompt.AskCategory -> false
     }
 
@@ -82,12 +82,17 @@ private fun PadPrompt.textFor(type: TransactionType): String = when (this) {
         TransactionType.Spend -> "¿En qué? Toca y queda guardado"
         TransactionType.Income -> "¿De dónde vino? Toca y queda guardado"
     }
+
+    PadPrompt.AskCategoryAgain -> when (type) {
+        TransactionType.Spend -> "Ya no está guardado. ¿En qué fue?"
+        TransactionType.Income -> "Ya no está guardado. ¿De dónde vino?"
+    }
 }
 
 private fun EmmColors.promptInk(prompt: PadPrompt): Color = when (prompt) {
     PadPrompt.AskAmount -> textSecondary
     PadPrompt.AmountMissing, PadPrompt.AccountMissing -> warning
-    PadPrompt.AskCategory -> textPrimary
+    PadPrompt.AskCategory, PadPrompt.AskCategoryAgain -> textPrimary
     PadPrompt.SaveFailed -> danger
 }
 

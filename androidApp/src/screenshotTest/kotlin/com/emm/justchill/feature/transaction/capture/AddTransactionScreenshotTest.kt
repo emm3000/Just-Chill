@@ -8,6 +8,7 @@ import com.android.tools.screenshot.PreviewTest
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.ui.preview.PreviewWindowEdges
 import com.emm.justchill.core.ui.theme.EmmTheme
+import kotlinx.datetime.LocalTime
 
 @PreviewTest
 @PreviewWindowEdges
@@ -69,6 +70,32 @@ internal fun AddTransactionIncomeScreenshot() {
     EmmTheme(isDark = isSystemInDarkTheme()) {
         AddTransactionScreenContent(
             state = incomeCaptureState(),
+            onIntent = {},
+            onClose = {},
+        )
+    }
+}
+
+@PreviewTest
+@PreviewSmallestPhoneLargerFont
+@Composable
+internal fun AddTransactionTakenBackScreenshot() {
+    EmmTheme(isDark = isSystemInDarkTheme()) {
+        AddTransactionScreenContent(
+            state = populatedCaptureState().copy(takenBackTime = LocalTime(hour = 14, minute = 30)),
+            onIntent = {},
+            onClose = {},
+        )
+    }
+}
+
+@PreviewTest
+@PreviewSmallestPhoneLargerFont
+@Composable
+internal fun AddTransactionTakenBackIncomeScreenshot() {
+    EmmTheme(isDark = isSystemInDarkTheme()) {
+        AddTransactionScreenContent(
+            state = incomeCaptureState().copy(takenBackTime = LocalTime(hour = 14, minute = 30)),
             onIntent = {},
             onClose = {},
         )

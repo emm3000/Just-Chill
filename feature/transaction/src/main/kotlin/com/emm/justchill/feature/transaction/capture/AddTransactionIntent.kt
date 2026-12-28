@@ -2,9 +2,11 @@ package com.emm.justchill.feature.transaction.capture
 
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.mvi.UiIntent
+import com.emm.justchill.feature.transaction.TakenBackMovement
 import kotlinx.datetime.LocalDate
 
 sealed interface AddTransactionIntent : UiIntent {
@@ -21,6 +23,8 @@ sealed interface AddTransactionIntent : UiIntent {
 
     data class OnAccountSelected(val value: Account) : IgnoredWhileSaving
 
+    data class OnAccountSuggested(val value: AccountSuggestion) : IgnoredWhileSaving
+
     data class OnCategoryPicked(val value: SelectableCategory) : IgnoredWhileSaving
 
     data class OnSheetRequested(val sheet: AddTransactionSheet) : IgnoredWhileSaving
@@ -28,6 +32,8 @@ sealed interface AddTransactionIntent : UiIntent {
     data object OnSheetDismissed : AddTransactionIntent
 
     data class OnPreselected(val accountId: String?, val type: TransactionType?) : AddTransactionIntent
+
+    data class OnTakenBack(val movement: TakenBackMovement) : AddTransactionIntent
 
     data object OnRetryClicked : AddTransactionIntent
 

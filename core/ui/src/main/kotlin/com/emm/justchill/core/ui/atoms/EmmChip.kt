@@ -63,6 +63,7 @@ fun EmmChip(
     isSelected: Boolean? = null,
     hasListArrow: Boolean = false,
     spokenLabel: String? = null,
+    spokenAction: String? = null,
     maxLines: Int = 2,
     leading: (@Composable () -> Unit)? = null,
 ) {
@@ -87,6 +88,7 @@ fun EmmChip(
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = ink),
+                onClickLabel = spokenAction,
                 role = Role.Button,
                 onClick = onClick,
             )

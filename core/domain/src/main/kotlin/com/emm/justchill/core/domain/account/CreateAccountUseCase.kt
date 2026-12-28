@@ -7,12 +7,14 @@ import kotlinx.coroutines.flow.first
 
 class CreateAccountUseCase(private val repository: AccountRepository, private val uniqueIdProvider: UniqueIdProvider) {
 
-    suspend operator fun invoke(name: String, type: AccountType = AccountType.Bank): Unit =
+    suspend operator fun invoke(name: String, type: AccountType = AccountType.Bank): AccountId =
         asDatabaseWrite { createNamed(name.trim(), type) }
 
-    private suspend fun createNamed(name: String, type: AccountType) {
+    private suspend fun createNamed(name: String, type: AccountType): AccountId {
         ensureNameIsWritten(name)
         ensureNameIsFree(name, otherAccounts = repository.all().first())
-        repository.create(AccountUpsert(accountId = AccountId(uniqueIdProvider.id), name = name, type = type))
+        val accountId = AccountId(uniqueIdProvider.id)
+        repository.create(AccountUpsert(accountId = accountId, name = name, type = type))
+        return accountId
     }
 }

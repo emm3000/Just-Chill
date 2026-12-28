@@ -33,7 +33,10 @@ import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import com.emm.justchill.feature.transaction.SplitSpendRoute
+import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.transactionRoutes
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import org.junit.Test
@@ -123,6 +126,14 @@ class RouteSerializationTest {
             preselectedAccountId = "acc-1",
             preselectedCategoryId = "cat-1",
             preselectedType = TransactionType.Income,
+            takenBack = TakenBackMovement(
+                transactionId = "tx-1",
+                type = TransactionType.Spend,
+                cents = 1_800L,
+                accountId = "acc-1",
+                occurredAt = LocalDateTime(2026, Month.DECEMBER, 27, 14, 30, 5, 123_000_000),
+                note = "Menú",
+            ),
         ),
         EditTransactionRoute(transactionId = "tx-1"),
         SplitSpendRoute(transactionId = "tx-1"),

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.account
+package com.emm.justchill.core.ui.account
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +11,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.emm.justchill.core.presentation.account.AccountSuggestion
+import com.emm.justchill.core.presentation.account.accountSuggestions
 import com.emm.justchill.core.ui.atoms.EmmChip
 import com.emm.justchill.core.ui.atoms.FailureLine
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -20,16 +22,18 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
-internal fun SuggestionChips(
+fun AccountSuggestionChips(
     suggestions: List<AccountSuggestion>,
-    add: SuggestionAddUi,
-    onIntent: (AccountsIntent) -> Unit,
+    failure: String?,
+    failureCount: Int,
+    onAdd: (AccountSuggestion) -> Unit,
+    onOther: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing.s2)) {
-        FailureLine(message = add.failure, failureCount = add.failureCount)
+        FailureLine(message = failure, failureCount = failureCount)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(spacing.s2),
             verticalArrangement = Arrangement.spacedBy(spacing.s2),
@@ -38,13 +42,13 @@ internal fun SuggestionChips(
                 AddChip(
                     label = suggestion.name,
                     spokenLabel = "Agregar ${suggestion.name}",
-                    onClick = { onIntent(AccountsIntent.SuggestionClicked(suggestion)) },
+                    onClick = { onAdd(suggestion) },
                 )
             }
             AddChip(
                 label = "Otra",
                 spokenLabel = "Agregar otra",
-                onClick = { onIntent(AccountsIntent.OtherClicked) },
+                onClick = onOther,
             )
         }
     }
@@ -68,12 +72,14 @@ private fun AddChip(label: String, spokenLabel: String, onClick: () -> Unit) {
 
 @PreviewAtom
 @Composable
-private fun SuggestionChipsPreview() {
+private fun AccountSuggestionChipsPreview() {
     EmmTheme {
-        SuggestionChips(
+        AccountSuggestionChips(
             suggestions = accountSuggestions,
-            add = SuggestionAddUi(failure = "Hubo un problema guardando tu data", failureCount = 1),
-            onIntent = {},
+            failure = "Hubo un problema guardando tu data",
+            failureCount = 1,
+            onAdd = {},
+            onOther = {},
             modifier = Modifier.background(LocalEmmColors.current.bg).padding(LocalEmmSpacing.current.s5),
         )
     }

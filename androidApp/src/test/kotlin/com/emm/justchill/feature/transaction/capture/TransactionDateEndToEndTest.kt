@@ -12,10 +12,10 @@ import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
+import com.emm.justchill.core.domain.account.CreateAccountUseCase
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.YearMonth
@@ -147,7 +147,7 @@ class TransactionDateEndToEndTest {
 
         vm.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
         vm.save85Soles()
-        assertEquals(savedIn(YearMonth(2026, Month.JUNE)), vm.effect.first())
+        assertEquals(YearMonth(2026, Month.JUNE), vm.savedMonth())
 
         assertEquals("2026-06-13T14:30:00", storedOccurredAt("tx-1"))
     }
@@ -158,7 +158,7 @@ class TransactionDateEndToEndTest {
 
         clock.instant = instantAt(LocalDate(2026, Month.AUGUST, 11), hour = 0, minute = 5)
         vm.save85Soles()
-        assertEquals(savedIn(YearMonth(2026, Month.AUGUST)), vm.effect.first())
+        assertEquals(YearMonth(2026, Month.AUGUST), vm.savedMonth())
 
         assertEquals("2026-08-11T00:05:00", storedOccurredAt("tx-1"))
     }
@@ -229,8 +229,14 @@ class TransactionDateEndToEndTest {
         onIntent(AddTransactionIntent.OnCategoryPicked(state.value.categories.single()))
     }
 
-    private fun savedIn(month: YearMonth): AddTransactionEffect =
-        AddTransactionEffect.TransactionSaved(SavedMovement(month, Money(8_500L), "Comida"))
+    private suspend fun AddTransactionViewModel.savedMonth(): YearMonth =
+        when (val exit: AddTransactionEffect = effect.first()) {
+            is AddTransactionEffect.TransactionSaved -> exit.movement.month
+        }
+
+    private val movementIds: UniqueIdProvider = object : UniqueIdProvider {
+        override val id: String get() = "tx-1"
+    }
 
     private fun addViewModel(): AddTransactionViewModel = AddTransactionViewModel(
         createTransaction = CreateTransactionUseCase(
@@ -238,9 +244,8 @@ class TransactionDateEndToEndTest {
             clock = clock,
             zone = lima,
         ),
-        uniqueIdProvider = object : UniqueIdProvider {
-            override val id: String get() = "tx-1"
-        },
+        createAccount = CreateAccountUseCase(accountRepository, movementIds),
+        uniqueIdProvider = movementIds,
         getCategoryOrder = GetCategoryOrderUseCase(
             DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined))),
             lima,

@@ -8,6 +8,7 @@ import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 private const val AMOUNT: String = "amount"
 private const val NOTE: String = "note"
@@ -17,6 +18,7 @@ private const val ACCOUNT: String = "account"
 private const val PRESELECT_CONSUMED: String = "preselectConsumed"
 private const val MOVEMENT_ID: String = "movementId"
 private const val SHEET: String = "sheet"
+private const val TAKEN_BACK_TIME: String = "takenBackTime"
 private const val SAVED_DAY_ONE: String = "savedDayOne"
 private const val SAVED_CENTS: String = "savedCents"
 private const val SAVED_CATEGORY: String = "savedCategory"
@@ -30,6 +32,7 @@ internal fun SavedStateHandle.keepDraftOf(state: AddTransactionUiState) {
     set(PRESELECT_CONSUMED, state.isPreselectConsumed)
     set(MOVEMENT_ID, state.movementId?.value)
     set(SHEET, state.openSheet?.name)
+    set(TAKEN_BACK_TIME, state.takenBackTime?.toString())
     keepSavedMovement((state.attempt as? SaveAttempt.Done)?.movement)
 }
 
@@ -48,6 +51,7 @@ internal fun AddTransactionUiState.withDraftIn(savedState: SavedStateHandle): Ad
     isPreselectConsumed = savedState.get<Boolean>(PRESELECT_CONSUMED) ?: false,
     movementId = savedState.get<String>(MOVEMENT_ID)?.let(::TransactionId),
     openSheet = savedState.get<String>(SHEET)?.let(AddTransactionSheet::valueOf),
+    takenBackTime = savedState.get<String>(TAKEN_BACK_TIME)?.let(LocalTime::parse),
     attempt = savedState.savedMovement()?.let(SaveAttempt::Done) ?: SaveAttempt.None,
 )
 
@@ -56,5 +60,6 @@ private fun SavedStateHandle.savedMovement(): SavedMovement? = get<String>(SAVED
         month = YearMonth.of(LocalDate.parse(dayOne)),
         amount = Money(checkNotNull(get<Long>(SAVED_CENTS))),
         categoryName = checkNotNull(get<String>(SAVED_CATEGORY)),
+        undoable = null,
     )
 }

@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.transaction.capture
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -43,6 +44,25 @@ class PadDetailsRowTest {
         listOf("Con qué: Yape", "Cuándo: hoy", "Nota: menú con Ana").forEach { spoken: String ->
             composeRule.onNodeWithContentDescription(spoken).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `each chip says what a press changes`() {
+        window.state = padWith("Comida", note = "menú con Ana")
+        window.show()
+
+        val actions: Map<String, String?> =
+            listOf("Con qué: Yape", "Cuándo: hoy", "Nota: menú con Ana").associateWith { spoken: String ->
+                composeRule.onNodeWithContentDescription(spoken).fetchSemanticsNode()
+                    .config[SemanticsActions.OnClick].label
+            }
+
+        val expected: Map<String, String?> = mapOf(
+            "Con qué: Yape" to "Cambiar con qué",
+            "Cuándo: hoy" to "Cambiar el día",
+            "Nota: menú con Ana" to "Cambiar la nota",
+        )
+        assertEquals(expected, actions)
     }
 
     @Test

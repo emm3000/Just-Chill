@@ -4,6 +4,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.presentation.format.balanceFormatted
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
@@ -13,6 +14,7 @@ import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
 import com.emm.justchill.feature.transaction.SplitSpendRoute
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -25,14 +27,9 @@ fun EntryProviderScope<NavKey>.transactionEntries(
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: AddTransactionViewModel = koinViewModel()
 
-        LaunchedEffect(key) {
-            vm.onIntent(
-                AddTransactionIntent.OnPreselected(
-                    accountId = key.preselectedAccountId,
-                    type = key.preselectedType,
-                ),
-            )
-        }
+        val undoRepository: TransactionUndoRepository = koinInject()
+
+        LaunchedEffect(key) { vm.onIntent(key.openingIntent()) }
 
         ResultEffect(bindings.results.createdCategory, isMine = { it.isFor(key) }) { created ->
             vm.onIntent(AddTransactionIntent.OnCategoryPicked(created.category))
@@ -41,7 +38,7 @@ fun EntryProviderScope<NavKey>.transactionEntries(
         AddTransactionScreen(
             vm = vm,
             onClose = { nav.pop() },
-            onSave = { movement -> if (nav.popToHome()) bindings.tell(movement) },
+            onSave = { movement -> if (nav.popToHome()) bindings.tell(movement, undoRepository) },
             onAddNewCategory = { categoryType -> onAddNewCategory(nav, categoryType) },
             onAddNewAccount = { onAddNewAccount(nav) },
         )
@@ -67,10 +64,22 @@ fun EntryProviderScope<NavKey>.transactionEntries(
     }
 }
 
-private fun NavHostBindings.tell(movement: SavedMovement) {
+private fun AddTransactionRoute.openingIntent(): AddTransactionIntent = if (takenBack == null) {
+    AddTransactionIntent.OnPreselected(accountId = preselectedAccountId, type = preselectedType)
+} else {
+    AddTransactionIntent.OnTakenBack(takenBack)
+}
+
+private fun NavHostBindings.tell(movement: SavedMovement, undoRepository: TransactionUndoRepository) {
+    val text: String = "Guardaste ${movement.amount.balanceFormatted()} en ${movement.categoryName}"
+    val save: UndoableSave? = movement.undoable
+
     results.savedMonth.post(movement.month)
-    showMessage(
-        text = "Guardaste ${movement.amount.balanceFormatted()} en ${movement.categoryName}",
-        tone = EmmSnackbarTone.Success,
-    )
+    if (save == null) {
+        showMessage(text = text, tone = EmmSnackbarTone.Success)
+    } else {
+        showUndoable(text = text, pageAfterUndo = AddTransactionRoute(takenBack = save.takenBack())) {
+            undoRepository.undoSave(save.transactionId, save.written)
+        }
+    }
 }

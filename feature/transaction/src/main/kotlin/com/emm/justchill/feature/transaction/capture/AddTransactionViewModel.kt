@@ -3,6 +3,7 @@ package com.emm.justchill.feature.transaction.capture
 import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
+import com.emm.justchill.core.domain.account.CreateAccountUseCase
 import com.emm.justchill.core.domain.category.CategoryOrder
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
@@ -15,10 +16,13 @@ import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
+import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
+import com.emm.justchill.core.presentation.amount.toTypedAmount
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.capture.AddTransactionIntent.IgnoredWhileSaving
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -28,6 +32,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -37,6 +42,7 @@ import kotlin.time.Clock
 @Suppress("LongParameterList")
 class AddTransactionViewModel(
     private val createTransaction: CreateTransactionUseCase,
+    private val createAccount: CreateAccountUseCase,
     private val uniqueIdProvider: UniqueIdProvider,
     private val getCategoryOrder: GetCategoryOrderUseCase,
     private val transactionStatsRepository: TransactionStatsRepository,
@@ -51,6 +57,9 @@ class AddTransactionViewModel(
 
     init {
         state.onEach(savedState::keepDraftOf).launchSafeIn(onError = { null })
+        todayFlow()
+            .onEach { today: LocalDate -> updateState { copy(today = today) } }
+            .launchSafeIn(onError = { null })
         readCatalog()
     }
 
@@ -59,7 +68,8 @@ class AddTransactionViewModel(
         when (intent) {
             is IgnoredWhileSaving -> if (!currentState.isSaving) onMovementIntent(intent)
             AddTransactionIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
-            is AddTransactionIntent.OnPreselected -> preselect(intent)
+            is AddTransactionIntent.OnPreselected -> openWith { preselecting(intent) }
+            is AddTransactionIntent.OnTakenBack -> openWith { bringingBack(intent.movement) }
             AddTransactionIntent.OnRetryClicked -> retryReading()
             AddTransactionIntent.OnResumed -> resendExit()
         }
@@ -67,36 +77,32 @@ class AddTransactionViewModel(
 
     private fun onMovementIntent(intent: IgnoredWhileSaving) {
         when (intent) {
-            is AddTransactionIntent.OnKeyPressed -> type(intent.key)
+            is AddTransactionIntent.OnKeyPressed -> updateState { typing(intent.key) }
             is AddTransactionIntent.OnNoteChange -> updateState { copy(note = intent.value) }
             is AddTransactionIntent.OnTransactionTypeChange -> updateState { copy(transactionType = intent.value) }
             is AddTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
             is AddTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.value.accountId) }
+            is AddTransactionIntent.OnAccountSuggested -> addAccount(intent.value)
             is AddTransactionIntent.OnCategoryPicked -> save(intent.value)
-            is AddTransactionIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
+            is AddTransactionIntent.OnSheetRequested -> updateState { opening(intent.sheet) }
         }
     }
 
-    private fun type(key: KeypadKey) {
-        updateState {
-            val next: TypedAmount = typed.after(key)
-            val isAnswered: Boolean = attempt is SaveAttempt.Refused && next.money != Money.Zero
-            copy(
-                typed = next,
-                attempt = if (isAnswered) SaveAttempt.None else attempt,
-                movementId = movementId.takeIf { next.money == typed.money },
-            )
-        }
+    private fun openWith(draft: AddTransactionUiState.() -> AddTransactionUiState) {
+        if (!currentState.isPreselectConsumed) updateState(draft)
     }
 
-    private fun preselect(request: AddTransactionIntent.OnPreselected) {
-        if (currentState.isPreselectConsumed) return
-        updateState {
-            copy(
-                isPreselectConsumed = true,
-                transactionType = request.type ?: transactionType,
-                accountId = request.accountId?.let(::AccountId) ?: accountId,
-            )
+    private fun addAccount(suggestion: AccountSuggestion) {
+        if (currentState.accountAdd.progress == AccountAddProgress.Adding) return
+        updateState { copy(accountAdd = accountAdd.started()) }
+        launchSafe(
+            onError = {
+                updateState { copy(accountAdd = accountAdd.failed()) }
+                null
+            },
+        ) {
+            val added: AccountId = createAccount(name = suggestion.name, type = suggestion.type)
+            updateState { paying(added) }
         }
     }
 
@@ -149,7 +155,7 @@ class AddTransactionViewModel(
     }
 
     private fun chosenMoment(): LocalDateTime {
-        val timeOfDay: LocalTime = clock.now().toLocalDateTime(zone).time
+        val timeOfDay: LocalTime = currentState.takenBackTime ?: clock.now().toLocalDateTime(zone).time
         return LocalDateTime(currentState.date ?: todayFlow.today(), timeOfDay)
     }
 
@@ -165,8 +171,14 @@ class AddTransactionViewModel(
             if (account == null) {
                 updateState { copy(attempt = ready.attemptWithoutAccount()) }
             } else {
-                createTransaction(movementId, ready.toInsert(category, account, occurredAt))
-                val movement = SavedMovement(YearMonth.of(occurredAt.date), ready.typed.money, category.name)
+                val written: TransactionInsert = ready.toInsert(category, account, occurredAt)
+                createTransaction(movementId, written)
+                val movement = SavedMovement(
+                    month = YearMonth.of(occurredAt.date),
+                    amount = written.amount,
+                    categoryName = category.name,
+                    undoable = UndoableSave(movementId, written),
+                )
                 updateState { copy(attempt = SaveAttempt.Done(movement)) }
                 sendEffect(AddTransactionEffect.TransactionSaved(movement))
             }
@@ -178,6 +190,42 @@ class AddTransactionViewModel(
         sendEffect(AddTransactionEffect.TransactionSaved(done.movement))
     }
 }
+
+private fun AddTransactionUiState.typing(key: KeypadKey): AddTransactionUiState {
+    val next: TypedAmount = typed.after(key)
+    val isAnswered: Boolean = attempt is SaveAttempt.Refused && next.money != Money.Zero
+    return copy(
+        typed = next,
+        attempt = if (isAnswered) SaveAttempt.None else attempt,
+        movementId = movementId.takeIf { next.money == typed.money },
+    )
+}
+
+private fun AddTransactionUiState.preselecting(request: AddTransactionIntent.OnPreselected): AddTransactionUiState =
+    copy(
+        isPreselectConsumed = true,
+        transactionType = request.type ?: transactionType,
+        accountId = request.accountId?.let(::AccountId) ?: accountId,
+    )
+
+private fun AddTransactionUiState.bringingBack(movement: TakenBackMovement): AddTransactionUiState = copy(
+    isPreselectConsumed = true,
+    transactionType = movement.type,
+    typed = Money(movement.cents).toTypedAmount(),
+    accountId = AccountId(movement.accountId),
+    date = movement.occurredAt.date,
+    takenBackTime = movement.occurredAt.time,
+    note = movement.note,
+)
+
+private fun AddTransactionUiState.paying(accountId: AccountId): AddTransactionUiState = copy(
+    accountId = accountId,
+    accountAdd = accountAdd.finished(),
+    openSheet = openSheet.takeIf { sheet: AddTransactionSheet? -> sheet != AddTransactionSheet.Account },
+)
+
+private fun AddTransactionUiState.opening(sheet: AddTransactionSheet): AddTransactionUiState =
+    copy(openSheet = sheet, accountAdd = accountAdd.withoutFailure())
 
 private fun AddTransactionUiState.attemptWithoutAccount(): SaveAttempt =
     if (hasNoAccounts) SaveAttempt.Refused(MissingField.Account) else SaveAttempt.Failed

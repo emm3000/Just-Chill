@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.account.DeleteAccountUseCase
 import com.emm.justchill.core.domain.account.UpdateAccountUseCase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine

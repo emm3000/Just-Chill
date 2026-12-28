@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.emm.justchill.core.ui.account.AccountSuggestionChips
 import com.emm.justchill.core.ui.atoms.IconPlate
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.ListRow
@@ -47,10 +48,12 @@ internal fun AccountsList(
             AccountRow(row = row, onClick = { onIntent(AccountsIntent.AccountClicked(row.account)) })
         }
         SectionTitle(title = "Agregar con un toque")
-        SuggestionChips(
+        AccountSuggestionChips(
             suggestions = state.suggestions,
-            add = state.suggestionAdd,
-            onIntent = onIntent,
+            failure = state.suggestionAdd.failure,
+            failureCount = state.suggestionAdd.failureCount,
+            onAdd = { suggestion -> onIntent(AccountsIntent.SuggestionClicked(suggestion)) },
+            onOther = { onIntent(AccountsIntent.OtherClicked) },
             modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s1),
         )
     }
