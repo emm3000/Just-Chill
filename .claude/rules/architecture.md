@@ -12,7 +12,7 @@ Clean Architecture across the module layout in `CLAUDE.md`. Gradle enforces the 
 | Layer | Contains |
 |---|---|
 | `:core:domain` | JVM module, pure Kotlin. Models, value objects, use cases, and the **interfaces** the outer layers implement. |
-| `:core:database` | Android library. Implementations of the domain interfaces: SQLDelight, mappers, the `SnapshotStore` over the six tables. |
+| `:core:database` | Android library. Implementations of the domain interfaces: SQLDelight, mappers, the `SnapshotStore` over the seven tables. |
 | `:core:backup` | Android library, the Ktor engine `okhttp` among its dependencies. The snapshot file and its account: DTOs, decoder, Supabase Storage, the backup cycle, auth. |
 | `:core:presentation` | Android library, Compose-free, on `androidx.lifecycle`'s `lifecycle-viewmodel` (ADR 024 Decision 2): the MVI base in `mvi/`, the error copy (`DomainException.toUserMessage()`) in `error/`, the Spanish money and date formatters in `format/`, the presentation models `SelectableCategory`, `TransactionUi`, `Catalog` and `PersonBalanceUi` with its owed-total helpers, and the category icon and colour catalog (ids, Spanish names, keywords, search) in `category/`. |
 | `:core:ui` | Compose: the navigation vocabulary (`AppRoute`, `CaptureRoute`, `BottomBarRoute`, `TabBackStacks`, `AppNavigator`, `rememberAppNavigator`, `TabReselectedEffect`, `EffectsWhenResumed`, `NavHostBindings`, `ScreenResults`, the `PlatformHostActions` interface) in `navigation/`, the design system (theme tokens, atoms, fonts), the shared sheets, the render half of the category catalog (the icon vectors and colour tokens), `TransactionRow`. |
@@ -85,7 +85,7 @@ Naming lives in `naming.md`. This is the flow. The base class is `mvi/MviViewMod
 - **A `when` helper split out of `onIntent` takes a nested sealed sub-interface, never the wide intent type with an `else`** (`onPaymentFormIntent`, `onScreenChromeIntent`): the `else` swallows a new intent forgotten in the helper.
 - **The screen is callback-driven.** `<Feature>Screen` collects `state`, hands `vm::onIntent` down to a private stateless content composable, and consumes effects in a `LaunchedEffect(vm)`. It never touches a repository or a use case.
 - **The entry wires navigation.** `<Feature>Entries.kt` registers `entry<Route>` in `AppNavHost`'s `entryProvider`, obtains an `AppNavigator` with `rememberAppNavigator(bindings.tabStacks)`, and passes host state as lambdas.
-- **ViewModels never hold literal UI copy.** A ViewModel emits an enum or another typed value (`AuthEffect.Notify(AuthMessage.ConfirmationLinkResent)`), never a Spanish string; the screen resolves it to text.
+- **ViewModels never hold literal UI copy.** A ViewModel emits an enum or another typed value (`ProfileEffect.Notify(ProfileMessage.OperationInProgress)`), never a Spanish string; the screen resolves it to text.
 - **Intents describe what the user did**, not what the ViewModel should do. Local UI state with no business meaning (an expanded section) may stay as `remember` inside the composable.
 
 ## A ViewModel is compose-free
