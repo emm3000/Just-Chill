@@ -72,6 +72,9 @@ fun LoansScreen(
             if (state.isUnreadable) {
                 item { UnreadLoansCallout(unread = "tus préstamos") }
             }
+            if (state.isOutdated) {
+                item { OutdatedLoansCallout() }
+            }
             if (state.isLoaded && state.people.isEmpty()) {
                 item {
                     EmptyMessage(

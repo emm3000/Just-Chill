@@ -43,6 +43,11 @@ class LoanPaymentFormUiTest {
         assertNull(paymentForm("-5").amountError)
     }
 
+    @Test fun an_unknown_remaining_refuses_no_amount() {
+        assertTrue(paymentForm("16001", remainingCents = null).isSaveEnabled)
+        assertNull(paymentForm("16001", remainingCents = null).amountError)
+    }
+
     @Test fun a_settled_loan_leaves_nothing_savable() {
         assertFalse(paymentForm("1", remainingCents = 0L).isSaveEnabled)
         assertEquals("El abono es mayor que lo que falta pagar", paymentForm("1", remainingCents = 0L).amountError)

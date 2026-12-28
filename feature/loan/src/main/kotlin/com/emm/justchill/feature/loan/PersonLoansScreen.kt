@@ -56,6 +56,9 @@ fun PersonLoansScreen(
 
         LazyColumn(contentPadding = PaddingValues(bottom = spacing.s6)) {
             item { PageHeader(title = state.personName, icon = Icons.Outlined.Person, iconHue = colors.slate) }
+            if (state.isOutdated) {
+                item { OutdatedLoansCallout() }
+            }
             if (state.totals != null) {
                 item { PersonProperties(totals = state.totals, modifier = Modifier.padding(top = spacing.s2)) }
             }

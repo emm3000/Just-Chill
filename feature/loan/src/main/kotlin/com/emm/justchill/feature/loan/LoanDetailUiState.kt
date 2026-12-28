@@ -14,5 +14,10 @@ data class LoanDetailUiState(
 ) : UiState {
     val isUnreadable: Boolean get() = hasReadFailed && summary == null
 
+    val isOutdated: Boolean get() = hasReadFailed && summary != null
+
     val pendingDeletePayment: LoanPaymentRowUi? get() = payments.find { it.paymentId == pendingDeletePaymentId }
+
+    fun withPayment(change: LoanPaymentFormUi.() -> LoanPaymentFormUi): LoanDetailUiState =
+        copy(payment = payment?.change())
 }

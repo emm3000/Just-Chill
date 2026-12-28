@@ -5,6 +5,8 @@ import com.emm.justchill.core.presentation.mvi.UiIntent
 import kotlinx.datetime.LocalDate
 
 sealed interface LoanDetailIntent : UiIntent {
+    data class ScreenVisibilityChanged(val isShown: Boolean) : LoanDetailIntent
+
     data object OnEditLoanClick : LoanDetailIntent
 
     data object OnDeleteLoanClick : LoanDetailIntent
