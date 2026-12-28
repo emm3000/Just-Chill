@@ -30,7 +30,6 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.transaction.list.isTextCut
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 

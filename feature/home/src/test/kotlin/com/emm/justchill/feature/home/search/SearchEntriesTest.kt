@@ -39,7 +39,6 @@ import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.home.HomeRoute
 import com.emm.justchill.feature.home.SearchRoute
-import com.emm.justchill.feature.home.TabRoute
 import com.emm.justchill.feature.home.bindingsOver
 import com.emm.justchill.feature.home.december
 import com.emm.justchill.feature.home.homeModule
@@ -72,7 +71,7 @@ class SearchEntriesTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val ledger: FakeTransactionSearchRepository = FakeTransactionSearchRepository(*manyTaxis())
-    private val backStack: NavBackStack<NavKey> = NavBackStack(TabRoute, HomeRoute, SearchRoute)
+    private val backStack: NavBackStack<NavKey> = NavBackStack(HomeRoute, SearchRoute)
     private var isPageShown: Boolean by mutableStateOf(true)
     private val graph: KoinApplication = koinApplication {
         modules(
@@ -91,7 +90,7 @@ class SearchEntriesTest {
 
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
-        assertEquals(listOf<NavKey>(TabRoute, HomeRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
     }
 
     @Test
@@ -103,7 +102,7 @@ class SearchEntriesTest {
         composeRule.onNodeWithContentDescription("Gasto S/\u00A012.00").performTouchInput { doubleClick() }
 
         assertEquals(
-            listOf<NavKey>(TabRoute, HomeRoute, SearchRoute, TransactionRoute("Taxi-2026-12-27-1200")),
+            listOf<NavKey>(HomeRoute, SearchRoute, TransactionRoute("Taxi-2026-12-27-1200")),
             backStack.toList(),
         )
     }

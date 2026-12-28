@@ -1,7 +1,8 @@
 package com.emm.justchill.shell
 
-import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -22,8 +23,8 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.feature.home.HomeRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
-import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -42,6 +43,7 @@ class ScreenResultsRecreationTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private lateinit var backDispatcher: OnBackPressedDispatcher
     private val activity = RecreatedOnLanding(composeRule)
 
     @Test
@@ -57,29 +59,30 @@ class ScreenResultsRecreationTest {
         }
 
         composeRule.waitUntilDrawn(hasText("Guardaste S/\u00A05.00 en Zapatos"))
-        monthHeader("Agosto").assertIsDisplayed()
+        composeRule.waitUntilDrawn(monthHeader("Agosto"))
         assertEquals(1, movements().size)
     }
 
     @Test
-    fun `the month of a saved movement is shown after a recreation before the list is drawn`() {
+    fun `the month of a saved movement is shown after a recreation before Inicio is drawn`() {
         openThePad()
         saveASpendOfJuly()
 
-        monthHeader("Julio").assertIsDisplayed()
+        composeRule.waitUntilDrawn(monthHeader("Julio"))
     }
 
     @Test
-    fun `the month of a saved movement is applied once, so the month picked after it stays`() {
+    fun `the month of a saved movement is applied once, so the month gone back to stays`() {
         openThePad()
         saveASpendOfJuly()
-        monthHeader("Julio").performClick()
-        composeRule.onNodeWithText("Ago").performClick()
+        composeRule.waitUntilDrawn(monthHeader("Julio"))
+        composeRule.runOnUiThread { backDispatcher.onBackPressed() }
+        composeRule.waitUntilDrawn(monthHeader("Agosto"))
 
         composeRule.tab("Cuentas").performClick()
-        composeRule.tab("Movimientos").performClick()
+        composeRule.tab("Inicio").performClick()
 
-        monthHeader("Agosto").assertIsDisplayed()
+        composeRule.waitUntilDrawn(monthHeader("Agosto"))
     }
 
     private fun movements(): List<Transaction> = runBlocking {
@@ -93,13 +96,12 @@ class ScreenResultsRecreationTest {
         composeRule.onNodeWithContentDescription("Mes anterior").performClick()
         composeRule.onNodeWithText("10").performClick()
         composeRule.waitUntilDrawn(hasContentDescription("Cuándo: 10 jul"))
-        activity.recreateBeforeDrawing(landing = SeeTransactionRoute) {
+        activity.recreateBeforeDrawing(landing = HomeRoute) {
             composeRule.onNodeWithContentDescription("Guardar S/\u00A05.00 en Comida").performClick()
         }
     }
 
-    private fun monthHeader(month: String): SemanticsNodeInteraction =
-        composeRule.onNode(hasText(month) and isHeading() and hasClickAction())
+    private fun monthHeader(month: String): SemanticsMatcher = hasText(month) and isHeading() and hasClickAction()
 
     private fun openThePad() {
         runBlocking {
@@ -108,7 +110,10 @@ class ScreenResultsRecreationTest {
                 CategoryUpsert(CategoryId("food"), "Comida", "restaurant", "catGraphite", CategoryType.Spend),
             )
         }
-        activity.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
+        activity.setContent {
+            backDispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            KoinIsolatedContext(host.app) { AppNavHost() }
+        }
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
         composeRule.waitUntilDrawn(hasText("Comida"))
     }

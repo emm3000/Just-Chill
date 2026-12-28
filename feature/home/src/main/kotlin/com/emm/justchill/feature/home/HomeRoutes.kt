@@ -1,11 +1,12 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.ui.navigation.AppRoute
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
 @Serializable
-data object HomeRoute : AppRoute
+data object HomeRoute : BottomBarRoute
 
 @Serializable
 data object SearchRoute : AppRoute

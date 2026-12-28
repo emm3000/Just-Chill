@@ -12,22 +12,23 @@ import com.emm.justchill.feature.category.CategoriesListRoute
 import com.emm.justchill.feature.category.CategoryRoute
 import com.emm.justchill.feature.category.MovementToSave
 import com.emm.justchill.feature.category.categoryEntries
+import com.emm.justchill.feature.home.HomeRoute
+import com.emm.justchill.feature.home.homeEntries
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.loan.loanEntries
 import com.emm.justchill.feature.onboarding.onboardingEntries
 import com.emm.justchill.feature.profile.BringCopyHost
+import com.emm.justchill.feature.profile.ProfileRoute
 import com.emm.justchill.feature.profile.profileEntries
 import com.emm.justchill.feature.report.reportEntries
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
 import com.emm.justchill.feature.transaction.NewCategoryRequest
-import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import com.emm.justchill.feature.transaction.capture.transactionEntries
-import com.emm.justchill.feature.transaction.list.seeTransactionsEntries
 import com.emm.justchill.feature.transaction.split.splitSpendEntries
 import kotlinx.coroutines.flow.StateFlow
 
-internal val HOME_ROUTE: SeeTransactionRoute = SeeTransactionRoute
+internal val HOME_ROUTE: HomeRoute = HomeRoute
 
 internal fun EntryProviderScope<NavKey>.appEntryGraph(
     bindings: NavHostBindings,
@@ -44,7 +45,12 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         bringCopyHost = { page -> BringCopyHost(bindings, page) },
     )
     authEntries(bindings)
-    seeTransactionsEntries(bindings)
+    homeEntries(
+        bindings = bindings,
+        onOpenSettings = { nav -> nav.selectTab(ProfileRoute) },
+        onOpenTransaction = { nav, transactionId -> nav.push(EditTransactionRoute(transactionId.value)) },
+        onBringCopy = { nav -> nav.selectTab(ProfileRoute) },
+    )
     accountEntries(bindings)
     loanEntries(bindings)
     categoryEntries(bindings)

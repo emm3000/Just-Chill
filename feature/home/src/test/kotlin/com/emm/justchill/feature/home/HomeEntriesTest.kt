@@ -37,8 +37,10 @@ import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.FakeMonthLedgerRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
+import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
+import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
@@ -73,7 +75,9 @@ class HomeEntriesTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val ledger: FakeMonthLedgerRepository = FakeMonthLedgerRepository(spend(december(27), 1_200L))
-    private val backStack: NavBackStack<NavKey> = NavBackStack(TabRoute, HomeRoute)
+    private val backStack: NavBackStack<NavKey> = NavBackStack(HomeRoute)
+    private val bindings: NavHostBindings = bindingsOver(backStack)
+    private lateinit var navigator: AppNavigator
     private var isPageShown: Boolean by mutableStateOf(true)
     private val graph: KoinApplication = koinApplication {
         modules(
@@ -98,7 +102,7 @@ class HomeEntriesTest {
 
         composeRule.onNodeWithContentDescription("Ajustes").performClick()
 
-        assertEquals(listOf<NavKey>(TabRoute, HomeRoute, SettingsRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(HomeRoute, SettingsRoute), backStack.toList())
     }
 
     @Test
@@ -107,7 +111,7 @@ class HomeEntriesTest {
 
         composeRule.onNodeWithContentDescription("Buscar").performTouchInput { doubleClick() }
 
-        assertEquals(listOf<NavKey>(TabRoute, HomeRoute, SearchRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(HomeRoute, SearchRoute), backStack.toList())
     }
 
     @Test
@@ -118,7 +122,7 @@ class HomeEntriesTest {
         composeRule.onNode(hasContentDescription("Gasto S/\u00A012.00")).performTouchInput { doubleClick() }
 
         assertEquals(
-            listOf<NavKey>(TabRoute, HomeRoute, TransactionRoute("Spend-2026-12-27-1200")),
+            listOf<NavKey>(HomeRoute, TransactionRoute("Spend-2026-12-27-1200")),
             backStack.toList(),
         )
     }
@@ -130,7 +134,7 @@ class HomeEntriesTest {
 
         composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
 
-        assertEquals(listOf<NavKey>(TabRoute, HomeRoute, CopyRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(HomeRoute, CopyRoute), backStack.toList())
     }
 
     @Test
@@ -175,6 +179,54 @@ class HomeEntriesTest {
         isPageShown = true
 
         composeRule.onNodeWithText("Gastaste", substring = true).assert(hasText("S/\u00A012.00"))
+    }
+
+    @Test
+    fun `a tap on the open tab takes the list to its top`() {
+        ledger.transactions.value = monthOfRows()
+        render()
+        pickDay("martes 15 de diciembre")
+
+        composeRule.runOnIdle { navigator.selectTab(HomeRoute) }
+
+        composeRule.onNodeWithText("Gastaste", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a movement saved in a closed month lands on that month`() {
+        ledger.transactions.value = november(1).monthRows() + december(1).monthRows()
+        render()
+
+        saveFromThePadIn(YearMonth.of(november(1)))
+
+        composeRule.onNodeWithText("Gastaste en noviembre", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a movement saved in the month shown lands on the top of the list`() {
+        ledger.transactions.value = monthOfRows()
+        render()
+        pickDay("martes 15 de diciembre")
+
+        saveFromThePadIn(YearMonth.of(december(27)))
+
+        composeRule.onNodeWithText("Gastaste", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the month of a saved movement is applied once`() {
+        ledger.transactions.value = november(1).monthRows() + december(1).monthRows()
+        render()
+        saveFromThePadIn(YearMonth.of(november(1)))
+        composeRule.onNodeWithText("Noviembre").performClick()
+        composeRule.onNode(hasContentDescription("Diciembre 2026") and hasClickAction()).performClick()
+        pickDayOfTheOpenSheet("martes 15 de diciembre")
+
+        isPageShown = false
+        composeRule.waitForIdle()
+        isPageShown = true
+
+        assertEquals(topOfTheList(), topOfDay("Martes 15"))
     }
 
     @Test
@@ -262,8 +314,20 @@ class HomeEntriesTest {
         composeRule.onNodeWithText("Diciembre").performClick()
     }
 
+    private fun saveFromThePadIn(month: YearMonth) {
+        isPageShown = false
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { bindings.results.savedMonth.post(month) }
+        isPageShown = true
+        composeRule.waitForIdle()
+    }
+
     private fun pickDay(spoken: String) {
         openMonths()
+        pickDayOfTheOpenSheet(spoken)
+    }
+
+    private fun pickDayOfTheOpenSheet(spoken: String) {
         composeRule.onNode(hasContentDescription(spoken, substring = true)).performClick()
         composeRule.waitForIdle()
     }
@@ -281,7 +345,6 @@ class HomeEntriesTest {
         composeRule.onNodeWithContentDescription(spoken).getUnclippedBoundsInRoot().top
 
     private fun render(setContent: (@Composable () -> Unit) -> Unit = composeRule::setContent) {
-        val bindings: NavHostBindings = bindingsOver(backStack)
         val resolveEntry: (NavKey) -> NavEntry<NavKey> =
             entryProvider {
                 homeEntries(
@@ -294,6 +357,7 @@ class HomeEntriesTest {
         val entry: NavEntry<NavKey> = resolveEntry(HomeRoute)
 
         setContent {
+            navigator = rememberAppNavigator(bindings.tabStacks)
             val screens: SaveableStateHolder = rememberSaveableStateHolder()
             KoinIsolatedContext(graph) {
                 EmmTheme { if (isPageShown) screens.SaveableStateProvider(HOME_SCREEN) { entry.Content() } }

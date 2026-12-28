@@ -13,10 +13,10 @@ import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.failedRead
-import com.emm.justchill.feature.transaction.list.FakeCategoryRepository
-import com.emm.justchill.feature.transaction.list.FakeTransactionRepository
-import com.emm.justchill.feature.transaction.list.categoryFixture
-import com.emm.justchill.feature.transaction.list.transactionFixture
+import com.emm.justchill.feature.transaction.FakeCategoryRepository
+import com.emm.justchill.feature.transaction.FakeTransactionRepository
+import com.emm.justchill.feature.transaction.categoryFixture
+import com.emm.justchill.feature.transaction.transactionFixture
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf

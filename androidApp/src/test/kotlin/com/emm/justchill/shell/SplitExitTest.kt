@@ -49,7 +49,7 @@ class SplitExitTest {
         splitWithAna()
 
         composeRule.waitUntilDrawn(splitDone)
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
         composeRule.tab("Reporte").performClick()
         composeRule.waitUntilDrawn(hasText("En agosto"))
         composeRule.onNode(editForm).assertDoesNotExist()
@@ -63,21 +63,21 @@ class SplitExitTest {
         splitWithAna()
 
         composeRule.waitUntilDrawn(spendGone)
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
         composeRule.tab("Reporte").performClick()
         composeRule.waitUntilDrawn(hasText("En agosto"))
         composeRule.onNode(editForm).assertDoesNotExist()
     }
 
     @Test
-    fun `a split done from Movimientos leaves its list open`() {
-        composeRule.tapOnceDrawn(hasContentDescription("Menú,", substring = true))
+    fun `a split done from Inicio leaves it open`() {
+        composeRule.openFromInicio("Menú")
         openTheSplit()
 
         splitWithAna()
 
         composeRule.waitUntilDrawn(splitDone)
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
         composeRule.onNode(editForm).assertDoesNotExist()
     }
 

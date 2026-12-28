@@ -341,12 +341,12 @@ class ShortcutLaunchTest {
     fun `a rotation does not open the pad again`() {
         launchFrom(installedShortcut("income")) { app ->
             composeRule.onNodeWithContentDescription("Cerrar").performClick()
-            composeRule.tab("Movimientos").assertIsSelected()
+            composeRule.tab("Inicio").assertIsSelected()
 
             app.recreate()
             composeRule.waitForIdle()
 
-            composeRule.tab("Movimientos").assertIsSelected()
+            composeRule.tab("Inicio").assertIsSelected()
         }
     }
 

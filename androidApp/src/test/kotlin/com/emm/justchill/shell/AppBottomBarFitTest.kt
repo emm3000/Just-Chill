@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.transaction.SeeTransactionRoute
+import com.emm.justchill.feature.home.HomeRoute
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -69,7 +69,7 @@ class AppBottomBarFitTest {
         render(fontScale = 1f)
         listOf(1f, 1.3f, 2f).forEach { scale: Float ->
             drawnFontScale = scale
-            listOf("Movimientos", "Reporte", "Cuentas", "Más").forEach { label: String ->
+            listOf("Inicio", "Reporte", "Cuentas", "Más").forEach { label: String ->
                 assertTrue(boundsOf(label).width >= 48.dp, "$label at $scale")
             }
         }
@@ -94,7 +94,7 @@ class AppBottomBarFitTest {
             CompositionLocalProvider(LocalDensity provides Density(PIXELS_PER_DP.toFloat(), drawnFontScale)) {
                 EmmTheme {
                     AppBottomBar(
-                        current = SeeTransactionRoute,
+                        current = HomeRoute,
                         profileNeedsAttention = false,
                         onSelectTab = {},
                         onAdd = {},

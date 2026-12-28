@@ -29,7 +29,6 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.transaction.capture.components.AccountSheet
-import com.emm.justchill.feature.transaction.list.isTextCut
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner

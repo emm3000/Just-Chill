@@ -37,11 +37,11 @@ internal fun HomeScreen(
     onOpenTransaction: (TransactionId) -> Unit,
     onBringCopy: () -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberListPlaceOf(state.placeKey),
 ) {
     val failure: ReadFailure? = state.failure
     val onRetry: () -> Unit = { onIntent(HomeIntent.RetryClicked) }
 
-    val listState: LazyListState = rememberListPlaceOf(state.placeKey)
     val scope: CoroutineScope = rememberCoroutineScope()
 
     BackHandler(enabled = state.isMonthClosed) { onIntent(HomeIntent.ClosedMonthLeft) }
@@ -87,7 +87,7 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun rememberListPlaceOf(placeKey: String): LazyListState = key(placeKey) { rememberLazyListState() }
+internal fun rememberListPlaceOf(placeKey: String): LazyListState = key(placeKey) { rememberLazyListState() }
 
 @Composable
 private fun UnreadPage(failure: ReadFailure?, onRetry: () -> Unit) {

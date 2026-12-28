@@ -16,6 +16,7 @@ import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeTransactionUndoRepository
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ResultSlot
@@ -23,7 +24,6 @@ import com.emm.justchill.core.ui.navigation.ScreenResults
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.transaction.AddTransactionRoute
-import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -114,9 +114,9 @@ class TransactionEntriesTest {
 
     private fun bindingsOver(route: AddTransactionRoute): NavHostBindings = NavHostBindings(
         tabStacks = TabBackStacks(
-            home = SeeTransactionRoute,
-            stacks = mapOf(SeeTransactionRoute to NavBackStack(SeeTransactionRoute, route)),
-            selectedTab = mutableStateOf(SeeTransactionRoute),
+            home = HomeTab,
+            stacks = mapOf(HomeTab to NavBackStack(HomeTab, route)),
+            selectedTab = mutableStateOf(HomeTab),
         ),
         snackbarHostState = SnackbarHostState(),
         platform = NoPlatform,
@@ -130,6 +130,8 @@ class TransactionEntriesTest {
         onUndoable = { text, _, _ -> undoables += text },
     )
 }
+
+private data object HomeTab : BottomBarRoute
 
 private class ShownPage : LifecycleOwner {
     override val lifecycle: LifecycleRegistry = LifecycleRegistry(this)
