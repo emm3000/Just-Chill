@@ -17,10 +17,12 @@ import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentUndoRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.DefaultLoanUndoRepository
+import com.emm.justchill.core.database.loan.DefaultPersonPaymentRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
 import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
+import com.emm.justchill.core.database.loan.PersonPaymentLocalDataSource
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
@@ -41,6 +43,7 @@ import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.PaymentMethod
+import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.LoanId
@@ -87,6 +90,8 @@ internal class UndoableLedger {
         DefaultTransactionRepository(TransactionLocalDataSource(ledger, clock))
     val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(ledger, clock))
     val payments: LoanPaymentRepository = DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(ledger, clock))
+    val personPayments: PersonPaymentRepository =
+        DefaultPersonPaymentRepository(PersonPaymentLocalDataSource(ledger, clock))
     val splits: SpendSplitRepository = DefaultSpendSplitRepository(SpendSplitLocalDataSource(ledger, clock))
     val snapshots: SnapshotStore = SqlDelightSnapshotStore(ledger, clock)
 

@@ -25,17 +25,7 @@ class LoanPaymentLocalDataSource(private val ledger: LedgerDatabase, private val
     }
 
     suspend fun create(loanPayment: LoanPayment) = ledger.onIo {
-        val now = clock.nowMillis()
-        loan_paymentsQueries.insert(
-            paymentId = loanPayment.id.value,
-            loanId = loanPayment.loanId.value,
-            amount = loanPayment.amount.cents,
-            method = loanPayment.method.name,
-            paidAt = loanPayment.paidAt.toOccurredAtText(),
-            note = loanPayment.note,
-            createdAt = now,
-            updatedAt = now,
-        )
+        loan_paymentsQueries.insert(loanPayment, clock.nowMillis())
     }
 
     suspend fun update(loanPayment: LoanPayment): Long = ledger.onIo {
