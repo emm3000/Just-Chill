@@ -38,7 +38,12 @@ data class PersonLoansUiState(
         loans.isEmpty() -> PersonLoansPageUi.Empty
 
         else -> PersonLoansPageUi.Loans(
-            answer = personAnswer(balances.find { it.direction == direction }?.status, inDirection, direction, today),
+            summary = personBalanceSummary(
+                balances.find { it.direction == direction }?.status,
+                inDirection,
+                direction,
+                today,
+            ),
             otherDirection = balances.find { it.direction != direction }
                 ?.toOtherDirection(isThisDirectionOpen = openStatus != null, today = today),
             events = inDirection.toEvents(today),

@@ -40,8 +40,8 @@ internal fun PersonLoansList(
                 )
             }
         }
-        item { PersonAnswer(answer = page.answer, direction = direction) }
-        if (page.answer is PersonAnswerUi.Open) {
+        item { PersonBalanceSummary(summary = page.summary, direction = direction) }
+        if (page.summary is PersonBalanceSummaryUi.Open) {
             item {
                 PersonActions(
                     direction = direction,
@@ -79,7 +79,7 @@ private fun PersonLoansListPreview() {
         Box(modifier = Modifier.background(LocalEmmColors.current.bg)) {
             PersonLoansList(
                 page = PersonLoansPageUi.Loans(
-                    answer = PersonAnswerUi.Open("S/\u00A080.00", "Desde el 3 de diciembre"),
+                    summary = PersonBalanceSummaryUi.Open("S/\u00A080.00", "Desde el 3 de diciembre"),
                     otherDirection = OtherDirectionUi("También te debe", "Desde ayer", "S/\u00A0245.00"),
                     events = listOf(
                         LoanEventUi(

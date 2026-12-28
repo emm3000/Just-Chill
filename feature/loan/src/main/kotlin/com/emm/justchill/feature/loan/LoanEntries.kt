@@ -16,6 +16,7 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.loan.loans.LoansEffect
 import com.emm.justchill.feature.loan.loans.LoansIntent
 import com.emm.justchill.feature.loan.loans.LoansScreen
@@ -106,7 +107,12 @@ private fun LoansEntry(
 
     ScreenVisibilityEffect(vm) { isShown -> if (isShown) vm.onIntent(LoansIntent.ScreenShown) }
 
-    LoansScreen(state = state, onIntent = vm::onIntent, onBack = onBack, modifier = Modifier.fillMaxSize())
+    LoansScreen(
+        state = state,
+        onIntent = rememberTapsWhenResumed(vm::onIntent),
+        onBack = onBack,
+        modifier = Modifier.fillMaxSize(),
+    )
 }
 
 @Composable
@@ -140,7 +146,12 @@ private fun PersonLoansEntry(
         onPauseOrDispose { }
     }
 
-    PersonLoansScreen(state = state, onIntent = vm::onIntent, onBack = onBack, modifier = Modifier.fillMaxSize())
+    PersonLoansScreen(
+        state = state,
+        onIntent = rememberTapsWhenResumed(vm::onIntent),
+        onBack = onBack,
+        modifier = Modifier.fillMaxSize(),
+    )
 }
 
 @Composable

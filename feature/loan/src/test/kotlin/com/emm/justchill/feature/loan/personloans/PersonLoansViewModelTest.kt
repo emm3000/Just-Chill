@@ -291,7 +291,7 @@ class PersonLoansViewModelTest {
         PersonLoansViewModel("ana torres", "Ana", direction, FakePersonLoansRepository(read), FakeTodayFlow(dates))
 
     private fun PersonLoansViewModel.progress(): String? =
-        ((state.value.page as? PersonLoansPageUi.Loans)?.answer as? PersonAnswerUi.Open)?.progress
+        ((state.value.page as? PersonLoansPageUi.Loans)?.summary as? PersonBalanceSummaryUi.Open)?.progress
 
     private fun TestScope.effectsOf(
         intent: PersonLoansIntent,

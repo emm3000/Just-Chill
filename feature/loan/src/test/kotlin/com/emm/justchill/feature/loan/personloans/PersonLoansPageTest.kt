@@ -15,8 +15,8 @@ class PersonLoansPageTest {
     @Test
     fun `what is left leads with what was already given`() {
         assertEquals(
-            PersonAnswerUi.Open("S/\u00A0245.00", "Ya te dio S/\u00A055.00 de S/\u00A0300.00"),
-            page(concertTickets, birthdayLunch).answer,
+            PersonBalanceSummaryUi.Open("S/\u00A0245.00", "Ya te dio S/\u00A055.00 de S/\u00A0300.00"),
+            page(concertTickets, birthdayLunch).summary,
         )
     }
 
@@ -25,16 +25,16 @@ class PersonLoansPageTest {
         val fares: LoanWithPayments = borrowed("fares", 8_000L, december(3), payments = listOf(3_000L to december(10)))
 
         assertEquals(
-            PersonAnswerUi.Open("S/\u00A050.00", "Ya le diste S/\u00A030.00 de S/\u00A080.00"),
-            page(fares, direction = LoanDirection.Borrowed).answer,
+            PersonBalanceSummaryUi.Open("S/\u00A050.00", "Ya le diste S/\u00A030.00 de S/\u00A080.00"),
+            page(fares, direction = LoanDirection.Borrowed).summary,
         )
     }
 
     @Test
     fun `with nothing paid it says since when`() {
         assertEquals(
-            PersonAnswerUi.Open("S/\u00A040.00", "Desde el 14 de diciembre"),
-            page(airportTaxi, direction = LoanDirection.Borrowed).answer,
+            PersonBalanceSummaryUi.Open("S/\u00A040.00", "Desde el 14 de diciembre"),
+            page(airportTaxi, direction = LoanDirection.Borrowed).summary,
         )
     }
 
@@ -47,14 +47,14 @@ class PersonLoansPageTest {
             payments = listOf(8_000L to november(9)),
         )
 
-        assertEquals("Desde el 12 de diciembre", openAnswer(paidInNovember, birthdayLunch).progress)
+        assertEquals("Desde el 12 de diciembre", openSummary(paidInNovember, birthdayLunch).progress)
     }
 
     @Test
     fun `a debt settled the day the open one began is not counted as given`() {
         val paidThatDay: LoanWithPayments = lent("old", 8_000L, november(1), payments = listOf(8_000L to december(12)))
 
-        assertEquals("Desde el 12 de diciembre", openAnswer(paidThatDay, birthdayLunch).progress)
+        assertEquals("Desde el 12 de diciembre", openSummary(paidThatDay, birthdayLunch).progress)
     }
 
     @Test
@@ -63,15 +63,15 @@ class PersonLoansPageTest {
 
         assertEquals(
             "Ya te dio S/\u00A080.00 de S/\u00A0200.00",
-            openAnswer(paidLater, birthdayLunch).progress,
+            openSummary(paidLater, birthdayLunch).progress,
         )
     }
 
     @Test
     fun `a direction with nothing left says when it was settled with its total`() {
         assertEquals(
-            PersonAnswerUi.Settled("El 20 de diciembre. Fueron S/\u00A0150.00 en total."),
-            page(paidSneakers).answer,
+            PersonBalanceSummaryUi.Settled("El 20 de diciembre. Fueron S/\u00A0150.00 en total."),
+            page(paidSneakers).summary,
         )
     }
 
@@ -80,8 +80,8 @@ class PersonLoansPageTest {
         val overpaid: LoanWithPayments = lent("over", 1_000L, december(2), payments = listOf(1_001L to december(20)))
 
         assertEquals(
-            PersonAnswerUi.Settled("El 20 de diciembre. Fueron S/\u00A010.00 en total."),
-            page(overpaid).answer,
+            PersonBalanceSummaryUi.Settled("El 20 de diciembre. Fueron S/\u00A010.00 en total."),
+            page(overpaid).summary,
         )
     }
 
@@ -89,19 +89,19 @@ class PersonLoansPageTest {
     fun `one cent left is still open`() {
         val almost: LoanWithPayments = lent("almost", 1_000L, december(2), payments = listOf(999L to december(20)))
 
-        assertEquals("S/\u00A00.01", openAnswer(almost).remaining)
+        assertEquals("S/\u00A00.01", openSummary(almost).remaining)
     }
 
     @Test
     fun `settled without a payment has no day to tell`() {
-        assertEquals(PersonAnswerUi.Settled(null), page(lent("nothing", 0L, december(2))).answer)
+        assertEquals(PersonBalanceSummaryUi.Settled(null), page(lent("nothing", 0L, december(2))).summary)
     }
 
     @Test
     fun `a new debt after everything was settled opens the direction again`() {
         val newDebt: LoanWithPayments = lent("new", 2_000L, december(27))
 
-        assertEquals(PersonAnswerUi.Open("S/\u00A020.00", "Desde ayer"), page(paidSneakers, newDebt).answer)
+        assertEquals(PersonBalanceSummaryUi.Open("S/\u00A020.00", "Desde ayer"), page(paidSneakers, newDebt).summary)
     }
 
     @Test
@@ -152,7 +152,7 @@ class PersonLoansPageTest {
     fun `a direction left without debts says so beside the other one`() {
         val page: PersonLoansPageUi.Loans = page(airportTaxi)
 
-        assertEquals(PersonAnswerUi.NothingNoted, page.answer)
+        assertEquals(PersonBalanceSummaryUi.NothingNoted, page.summary)
         assertEquals("Le debes", page.otherDirection?.title)
     }
 
@@ -289,8 +289,8 @@ class PersonLoansPageTest {
     private fun paymentLineOf(loanId: String, vararg loans: LoanWithPayments): String =
         page(*loans).events.first { it.loanId == loanId && it.key.startsWith("payment") }.secondLine
 
-    private fun openAnswer(vararg loans: LoanWithPayments): PersonAnswerUi.Open =
-        page(*loans).answer as PersonAnswerUi.Open
+    private fun openSummary(vararg loans: LoanWithPayments): PersonBalanceSummaryUi.Open =
+        page(*loans).summary as PersonBalanceSummaryUi.Open
 
     private fun page(
         vararg loans: LoanWithPayments,

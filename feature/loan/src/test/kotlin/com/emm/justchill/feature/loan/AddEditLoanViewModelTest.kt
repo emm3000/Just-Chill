@@ -99,7 +99,7 @@ class AddEditLoanViewModelTest {
         ValidationCode.TotalBelowPaid,
     )
     private val interestRefusal: String = "El interés debe estar entre 0% y 100%"
-    private val totalRefusal: String = "El nuevo total es menor de lo que ya te pagaron"
+    private val totalRefusal: String = "El nuevo total es menor de lo que ya se pagó"
 
     private fun viewModel(loanId: String? = null) = AddEditLoanViewModel(
         loanId = loanId,
@@ -171,7 +171,7 @@ class AddEditLoanViewModelTest {
             effects.filterIsInstance<AddEditLoanEffect.ShowError>().firstOrNull()
         checkNotNull(showError) { "Expected ShowError effect but got: $effects" }
         assertEquals(error.toUserMessage(), showError.message)
-        assertEquals("Escribe a quién le prestaste", showError.message)
+        assertEquals("Escribe el nombre de la persona", showError.message)
         assertFalse(showError.message.contains("required"), "must not leak the English diagnostic message")
         job.cancel()
     }

@@ -26,6 +26,7 @@ import com.emm.justchill.core.ui.atoms.JcTopBar
 import com.emm.justchill.core.ui.atoms.PageHeader
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.StickyCTA
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewRedmi15C
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -43,6 +44,7 @@ fun LoanDetailScreen(
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val summary: LoanSummaryUi? = state.summary
+    val onPageTap: (LoanDetailIntent) -> Unit = rememberTapsWhenResumed(onIntent)
 
     Column(
         modifier = modifier
@@ -57,18 +59,18 @@ fun LoanDetailScreen(
                     if (state.hasPaymentRequest) {
                         PaymentRequestBtn(
                             isEnabled = state.canSharePaymentRequest,
-                            onClick = { onIntent(LoanDetailIntent.OnPaymentRequestClick) },
+                            onClick = { onPageTap(LoanDetailIntent.OnPaymentRequestClick) },
                         )
                     }
                     IconBtn(
                         icon = Icons.Outlined.Edit,
-                        onClick = { onIntent(LoanDetailIntent.OnEditLoanClick) },
+                        onClick = { onPageTap(LoanDetailIntent.OnEditLoanClick) },
                         contentDescription = "Editar préstamo",
                     )
                     IconBtn(
                         icon = Icons.Outlined.Delete,
                         tone = IconBtnTone.Danger,
-                        onClick = { onIntent(LoanDetailIntent.OnDeleteLoanClick) },
+                        onClick = { onPageTap(LoanDetailIntent.OnDeleteLoanClick) },
                         contentDescription = "Eliminar préstamo",
                     )
                 }
@@ -93,16 +95,16 @@ fun LoanDetailScreen(
                 loanPaymentItems(
                     payments = state.payments,
                     onEditClick = { paymentId ->
-                        onIntent(LoanDetailIntent.PaymentFormIntent.OnEditPaymentClick(paymentId))
+                        onPageTap(LoanDetailIntent.PaymentFormIntent.OnEditPaymentClick(paymentId))
                     },
-                    onDeleteClick = { paymentId -> onIntent(LoanDetailIntent.OnDeletePaymentClick(paymentId)) },
+                    onDeleteClick = { paymentId -> onPageTap(LoanDetailIntent.OnDeletePaymentClick(paymentId)) },
                 )
             }
 
             StickyCTA(
                 label = "Registrar abono",
                 interaction = if (summary.isSettled) CtaInteraction.Disabled else CtaInteraction.Enabled,
-                onClick = { onIntent(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick) },
+                onClick = { onPageTap(LoanDetailIntent.PaymentFormIntent.OnAddPaymentClick) },
             )
         }
     }
