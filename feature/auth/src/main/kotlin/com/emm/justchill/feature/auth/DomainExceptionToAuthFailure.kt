@@ -5,38 +5,54 @@ import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.presentation.error.toUserMessage
 
 internal fun DomainException.toAuthFailure(by: Submitting, mode: AuthMode): AuthFailure {
-    val place: AuthFailurePlace = if (by == Submitting.Google) AuthFailurePlace.GoogleButton else place(mode)
-    val message: String = if (this is DomainException.Unauthorized) unauthorizedMessage(place).text else toUserMessage()
-    return AuthFailure(place, message)
+    if (by == Submitting.Google) return AuthFailure(AuthFailurePlace.GoogleButton, googleMessage())
+
+    return AuthFailure(place(), formMessage(mode))
 }
 
 internal fun DomainException.toResendFailure(): String =
-    if (this is DomainException.Unauthorized) AuthMessage.LinkNotSent.text else toUserMessage()
+    if (isUnexplained || validationCode == ValidationCode.Unspecified) AuthMessage.LinkNotSent.text else toUserMessage()
 
-private fun DomainException.place(mode: AuthMode): AuthFailurePlace {
-    if (this is DomainException.Unauthorized && mode == AuthMode.SignIn) return AuthFailurePlace.EmailAndPassword
+internal val DomainException.validationCode: ValidationCode?
+    get() = (this as? DomainException.ValidationError)?.code
 
-    return when ((this as? DomainException.ValidationError)?.code) {
-        ValidationCode.EmailInvalid,
-        ValidationCode.EmailAlreadyRegistered,
-        -> AuthFailurePlace.Email
+private val DomainException.isUnexplained: Boolean
+    get() = this is DomainException.Unauthorized || this is DomainException.RemoteRejected
 
-        ValidationCode.PasswordRequired,
-        ValidationCode.PasswordTooShort,
-        ValidationCode.PasswordTooWeak,
-        -> AuthFailurePlace.Password
+private fun DomainException.formMessage(mode: AuthMode): String = when {
+    isUnexplained -> mode.refusal.text
+    validationCode == ValidationCode.Unspecified -> AuthMessage.DetailsInvalid.text
+    else -> toUserMessage()
+}
 
-        else -> AuthFailurePlace.SubmitButton
+private fun DomainException.googleMessage(): String {
+    val isSaidAsItIs: Boolean = when (validationCode) {
+        null -> !isUnexplained
+
+        ValidationCode.GoogleTokenInvalid,
+        ValidationCode.TooManyAttempts,
+        -> true
+
+        else -> false
     }
+    return if (isSaidAsItIs) toUserMessage() else AuthMessage.GoogleSignInFailed.text
 }
 
-private fun unauthorizedMessage(place: AuthFailurePlace): AuthMessage = when (place) {
-    AuthFailurePlace.GoogleButton -> AuthMessage.GoogleSignInFailed
+private fun DomainException.place(): AuthFailurePlace = when (validationCode) {
+    ValidationCode.EmailInvalid -> AuthFailurePlace.Email
 
-    AuthFailurePlace.EmailAndPassword -> AuthMessage.EmailAndPasswordMismatch
+    ValidationCode.PasswordRequired,
+    ValidationCode.PasswordTooShort,
+    ValidationCode.PasswordTooWeak,
+    -> AuthFailurePlace.Password
 
-    AuthFailurePlace.Email,
-    AuthFailurePlace.Password,
-    AuthFailurePlace.SubmitButton,
-    -> AuthMessage.AccountNotCreated
+    ValidationCode.CredentialsMismatch -> AuthFailurePlace.EmailAndPassword
+
+    else -> AuthFailurePlace.SubmitButton
 }
+
+private val AuthMode.refusal: AuthMessage
+    get() = when (this) {
+        AuthMode.SignIn -> AuthMessage.SignInRefused
+        AuthMode.SignUp -> AuthMessage.AccountNotCreated
+    }

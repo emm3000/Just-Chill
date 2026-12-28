@@ -50,18 +50,4 @@ class AuthUiTextTest {
         assertTrue(byEmail.isSubmittingEmail)
         assertFalse(byGoogle.isSubmittingEmail)
     }
-
-    @Test
-    fun `the resend link rests during the call and the cooldown`() {
-        val ready: AuthUiState.CheckEmail = AuthUiState.CheckEmail(email = "qa@example.com")
-        val resending: AuthUiState.CheckEmail = ready.copy(isResending = true)
-        val coolingDown: AuthUiState.CheckEmail = ready.copy(canResend = false)
-
-        assertTrue(ready.isResendEnabled)
-        assertFalse(resending.isResendEnabled)
-        assertFalse(coolingDown.isResendEnabled)
-        assertEquals("Enviar otra vez", ready.resendLabel)
-        assertEquals("Enviando…", resending.resendLabel)
-        assertEquals("Enviar otra vez", coolingDown.resendLabel)
-    }
 }

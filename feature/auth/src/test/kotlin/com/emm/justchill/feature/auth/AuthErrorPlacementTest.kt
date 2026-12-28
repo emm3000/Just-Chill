@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -48,6 +49,8 @@ class AuthErrorPlacementTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private var window: Window by mutableStateOf(Window(size = CLOSED_KEYBOARD, fontScale = 1f))
+    private var refusal: DomainException =
+        DomainException.ValidationError("refused", ValidationCode.TooManyAttempts)
 
     @Test
     fun `a failure sits whole right above the submit button in every window`() {
@@ -98,6 +101,65 @@ class AuthErrorPlacementTest {
     }
 
     @Test
+    fun `the longest refused sign-up sits whole right above its button in every window`() {
+        refusal = DomainException.RemoteRejected("rejected", statusCode = 422, cause = IllegalStateException("boom"))
+        renderScreen()
+
+        WINDOWS.forEach { shown: Window ->
+            window = shown
+            composeRule.onNodeWithText("No tengo cuenta").performClick()
+            fillFields()
+            val button: SemanticsNodeInteraction = composeRule.onNodeWithText("Crear cuenta")
+            button.performClick()
+
+            val message: SemanticsNode =
+                composeRule.onNodeWithText(AuthMessage.AccountNotCreated.text, useUnmergedTree = true)
+                    .assertIsDisplayed()
+                    .fetchSemanticsNode()
+            val gap: Float = button.fetchSemanticsNode().boundsInRoot.top - message.boundsInRoot.bottom
+
+            assertEquals(message.size.height.toFloat(), message.boundsInRoot.height, 1f, "$shown: message cut")
+            assertTrue(gap in 0f..NEAR_THE_BUTTON_PX, "$shown: gap $gap")
+        }
+    }
+
+    @Test
+    fun `a Google failure sits whole right under its button up to font scale 1,3`() {
+        renderScreen()
+
+        WINDOWS.filter { it.fontScale <= LARGEST_PROMISED_FONT_SCALE }.forEach { shown: Window ->
+            window = shown
+            val google: SemanticsNodeInteraction = composeRule.onNodeWithText("Continuar con Google")
+            google.performScrollTo().performClick()
+
+            val message: SemanticsNode =
+                composeRule.onNodeWithText(AuthMessage.GoogleAccountUnavailable.text, useUnmergedTree = true)
+                    .assertIsDisplayed()
+                    .fetchSemanticsNode()
+            val button: SemanticsNode = google.fetchSemanticsNode()
+            val gap: Float = message.positionInRoot.y - button.positionInRoot.y - button.size.height
+
+            assertEquals(message.size.height.toFloat(), message.boundsInRoot.height, 1f, "$shown: message cut")
+            assertTrue(gap in 0f..NEAR_THE_BUTTON_PX, "$shown: gap $gap")
+        }
+    }
+
+    @Test
+    fun `the regions that announce a failure stand before it is there`() {
+        renderScreen()
+
+        val emptyRegions: SemanticsMatcher =
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite) and
+                SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
+        val submitArea: Rect = submitButton().fetchSemanticsNode().boundsInRoot
+        val google: Rect = composeRule.onNodeWithText("Continuar con Google").fetchSemanticsNode().boundsInRoot
+        val tops: List<Float> = composeRule.onAllNodes(emptyRegions).fetchSemanticsNodes().map { it.positionInRoot.y }
+
+        assertTrue(tops.any { it in google.bottom..google.bottom + NEAR_THE_BUTTON_PX }, "Google $google, $tops")
+        assertTrue(tops.any { it in submitArea.top - 2 * NEAR_THE_BUTTON_PX..submitArea.top }, "$submitArea, $tops")
+    }
+
+    @Test
     fun `a failure is announced when it shows`() {
         renderScreen()
 
@@ -118,10 +180,14 @@ class AuthErrorPlacementTest {
         message().assertIsDisplayed()
     }
 
-    private fun submitRefused() {
+    private fun fillFields() {
         emailField().performTextInput("ana@ejemplo.com")
         passwordField().performScrollTo().performClick()
         passwordField().performTextInput("clave-segura-1")
+    }
+
+    private fun submitRefused() {
+        fillFields()
         submitButton().performClick()
         composeRule.waitForIdle()
     }
@@ -150,16 +216,13 @@ class AuthErrorPlacementTest {
         }
     }
 
-    private fun refusedViewModel(): AuthViewModel {
-        val longestRefusal: DomainException =
-            DomainException.RemoteRejected("rejected", statusCode = 500, cause = IllegalStateException("boom"))
-        return buildAuthViewModel(RefusingAuthRepository(longestRefusal))
-    }
+    private fun refusedViewModel(): AuthViewModel =
+        buildAuthViewModel(RefusingAuthRepository(refusal), answerGoogle = { GoogleSignInResult.NoCredentials })
 
     private data class Window(val size: DpSize, val fontScale: Float)
 
     private companion object {
-        const val REFUSED: String = "El servidor rechazó la operación — vuelve a intentar más tarde"
+        const val REFUSED: String = "Van muchos intentos seguidos. Espera unos minutos y vuelve a intentar"
         const val LONGER_THAN_A_NOTICE_MILLIS: Long = 60_000L
         const val NEAR_THE_BUTTON_PX: Float = 16f
         const val LARGEST_PROMISED_FONT_SCALE: Float = 1.3f

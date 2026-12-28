@@ -146,24 +146,17 @@ internal fun UserInfo.toDomain(): AuthUser = AuthUser(userId = id, email = email
 
 private val VALIDATION_AUTH_CODES: Map<AuthErrorCode, ValidationCode> = mapOf(
     AuthErrorCode.WeakPassword to ValidationCode.PasswordTooWeak,
-    AuthErrorCode.EmailExists to ValidationCode.EmailAlreadyRegistered,
-    AuthErrorCode.UserAlreadyExists to ValidationCode.EmailAlreadyRegistered,
     AuthErrorCode.EmailAddressInvalid to ValidationCode.EmailInvalid,
     AuthErrorCode.ValidationFailed to ValidationCode.Unspecified,
     AuthErrorCode.SamePassword to ValidationCode.PasswordUnchanged,
+    AuthErrorCode.EmailNotConfirmed to ValidationCode.EmailNotConfirmed,
+    AuthErrorCode.InvalidCredentials to ValidationCode.CredentialsMismatch,
+    AuthErrorCode.UserBanned to ValidationCode.CredentialsMismatch,
+    AuthErrorCode.OverRequestRateLimit to ValidationCode.TooManyAttempts,
 )
 
 internal fun Throwable.toAuthDomainException(): DomainException = when (this) {
-    is AuthRestException -> VALIDATION_AUTH_CODES[errorCode]?.let { validationCode ->
-        DomainException.ValidationError(
-            message = errorDescription,
-            code = validationCode,
-            cause = this,
-        )
-    } ?: DomainException.Unauthorized(
-        message = "Authentication error: $errorDescription",
-        cause = this,
-    )
+    is AuthRestException -> toRefusal()
 
     is UnauthorizedRestException -> DomainException.Unauthorized(
         message = description ?: "Unauthorized",
@@ -175,11 +168,7 @@ internal fun Throwable.toAuthDomainException(): DomainException = when (this) {
         cause = this,
     )
 
-    is RestException -> DomainException.RemoteRejected(
-        message = "The auth server rejected the request: HTTP $statusCode: $error.",
-        statusCode = statusCode,
-        cause = this,
-    )
+    is RestException -> toRejection()
 
     is TokenExpiredException,
     is HttpRequestException,
@@ -188,3 +177,14 @@ internal fun Throwable.toAuthDomainException(): DomainException = when (this) {
 
     else -> DomainException.Unknown(this)
 }
+
+private fun AuthRestException.toRefusal(): DomainException {
+    val validationCode: ValidationCode = VALIDATION_AUTH_CODES[errorCode] ?: return toRejection()
+    return DomainException.ValidationError(message = errorDescription, code = validationCode, cause = this)
+}
+
+private fun RestException.toRejection(): DomainException = DomainException.RemoteRejected(
+    message = "The auth server rejected the request: HTTP $statusCode: $error.",
+    statusCode = statusCode,
+    cause = this,
+)

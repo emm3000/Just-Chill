@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -50,11 +51,12 @@ class CheckEmailStepTest {
     }
 
     @Test
-    fun `a link being sent is announced as a disabled button`() {
+    fun `a link being sent keeps the word of its button`() {
         state = waiting.copy(isResending = true)
         renderStep()
 
-        composeRule.onNodeWithText("Enviando…").assertIsNotEnabled()
+        composeRule.onNodeWithText(RESEND).assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "En curso"))
     }
 
     @Test
@@ -78,6 +80,17 @@ class CheckEmailStepTest {
 
         composeRule.onNodeWithContentDescription(SENT_AGAIN)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
+
+    @Test
+    fun `the regions that announce a resend stand before they have words`() {
+        renderStep()
+
+        val emptyRegions: SemanticsMatcher =
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite) and
+                SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
+
+        composeRule.onAllNodes(emptyRegions).assertCountEquals(2)
     }
 
     @Test
