@@ -48,14 +48,17 @@ Stored in basis points. `percentTextToBps` deliberately does not clamp: `MAX_INT
 
 ## Payments
 
-- The sheet's amount ceiling is the loan's remaining; while editing a payment it is remaining **plus** that payment's own amount, because the edit replaces it rather than adding to it.
+- The sheet's amount ceiling is the loan's remaining; while editing a payment it is remaining **plus** that payment's own amount, because the edit replaces it rather than adding to it. While the page is outdated the sheet has no ceiling (`remainingCents` is null), and the use case is what refuses.
 - Every confirm intent is idempotent while in flight. `OnDeleteLoanConfirm`, `OnDeletePaymentConfirm`, `OnPaymentConfirm` and `Save` dispatched twice before the first resolves call their use case once.
 - A loan that disappears from `byId` emits `LoanDeleted`, never a blank page, and a soft delete that re-emits null emits it only once.
-- Remaining follows the repository flow after a payment edit or delete; nothing refreshes by hand.
+- Remaining follows the repository flow after a payment edit or delete; only after a failed read does the write start the read again.
+- A payment that fails to save is `LoanPaymentFormUi.failureMessage`, drawn in the sheet, because the page's snackbar is behind it; a new try and any edit clear it, and with no sheet open it is `ShowError`. `failureCount` makes the same words twice two announcements: a retry can fail within one frame, and TalkBack would hear no change.
+- A read that fails under the payment sheet is not the form's: the ViewModel keeps it, and the page says it once, as `ShowReadError`, when the sheet closes, unless a new read has started first.
 
 ## Pages
 
 - `isLoaded` is false until the read succeeds, and only then can Préstamos or a person's page say it is empty. `PersonLoansRoute` carries the name, so the page has its title before the read. A loan's `summary` is null until it is read, and until then the page is its bar alone. On the three pages `isUnreadable` is a read that failed with nothing loaded, and adds `UnreadLoansCallout`.
+- `isOutdated` is a read that failed on a page that was loaded, and draws `OutdatedLoansCallout` between the title and the figures. The three pages read again on return (`ScreenVisibilityChanged`), a loan's page also after a payment is written, only if the last read failed and none is running. A new read drops `untoldReadFailure`: it tells its own failure. A read that fails while the page is hidden sends no message: the notice alone tells it.
 - `LoanSummaryUi.title` is the note up to `LONGEST_NOTE_AS_TITLE`, else "Préstamo a" and the name; `showsPerson` and `showsNote` say which property carries the other.
 - A person's "Total a pagar" sums `Loan.totalDue` and shows only when it differs from what was lent. Without it, Te debe, Prestado and Pagado do not add up once a loan has interest.
 
