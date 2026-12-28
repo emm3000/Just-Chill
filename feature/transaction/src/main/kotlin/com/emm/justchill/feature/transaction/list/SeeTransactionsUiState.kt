@@ -44,6 +44,12 @@ enum class ListDisplayState {
     Content,
 }
 
+enum class FilterCategoriesState {
+    Reading,
+    Unreadable,
+    Ready,
+}
+
 data class SeeTransactionsUiState(
     val month: YearMonth,
     val days: List<DayGroup> = emptyList(),
@@ -97,8 +103,12 @@ data class SeeTransactionsUiState(
     val hasRowsReadFailed: Boolean
         get() = failedSubject == askedSubject
 
-    val hasUnreadableCategories: Boolean
-        get() = hasCategoryReadFailed && !hasReadCategories
+    val filterCategoriesState: FilterCategoriesState
+        get() = when {
+            hasReadCategories -> FilterCategoriesState.Ready
+            hasCategoryReadFailed -> FilterCategoriesState.Unreadable
+            else -> FilterCategoriesState.Reading
+        }
 
     private val hasReadRows: Boolean
         get() = rowsSubject == askedSubject

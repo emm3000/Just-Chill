@@ -103,13 +103,13 @@ class SeeTransactionsUiStateTest {
     }
 
     @Test fun a_filter_that_matches_nothing_in_a_stocked_ledger_is_no_search_results() {
-        val state = emptyMonth.copy(query = "café")
+        val state: SeeTransactionsUiState = emptyMonth.copy(query = "café")
 
         assertEquals(ListDisplayState.NoSearchResults, state.listDisplayState)
     }
 
     @Test fun a_category_filter_alone_is_enough_to_reach_no_search_results() {
-        val state = emptyMonth.copy(activeCategory = food)
+        val state: SeeTransactionsUiState = emptyMonth.copy(activeCategory = food)
 
         assertEquals(ListDisplayState.NoSearchResults, state.listDisplayState)
     }
@@ -163,7 +163,11 @@ class SeeTransactionsUiStateTest {
     @Test fun `categories read once stay readable after a later failure`() {
         val state: SeeTransactionsUiState = emptyMonth.copy(hasReadCategories = true, hasCategoryReadFailed = true)
 
-        assertFalse(state.hasUnreadableCategories)
+        assertEquals(FilterCategoriesState.Ready, state.filterCategoriesState)
+    }
+
+    @Test fun `categories not read yet are not unreadable`() {
+        assertEquals(FilterCategoriesState.Reading, emptyMonth.filterCategoriesState)
     }
 
     @Test fun rows_render_as_content() {
