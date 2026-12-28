@@ -3,7 +3,9 @@ package com.emm.justchill.core.presentation.mvi
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -15,6 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
@@ -172,6 +175,28 @@ class MviViewModelTest {
         assertSame(failure, unknown.cause, "the original throwable must survive as the cause")
     }
 
+    @Test
+    fun `an effect whose collector is cancelled before it resumes waits for the next collector`() = runTest {
+        val viewModel = FunnelViewModel()
+        val failure = DomainException.NotFound("Transaction")
+        val screen = HandRunDispatcher()
+        val heardByTheFirst: MutableList<TestEffect> = mutableListOf<TestEffect>()
+        val firstCollector: Job = launch(screen) {
+            viewModel.effect.collect { heardByTheFirst += it }
+        }
+        screen.runQueued()
+
+        viewModel.runSafe { throw failure }
+        runCurrent()
+        firstCollector.cancel()
+        screen.runQueued()
+        val effects: List<TestEffect> = collectEffects(viewModel)
+        drainForegroundThenBackground()
+
+        assertEquals(emptyList(), heardByTheFirst, "the first collector must be gone before it hears the effect")
+        assertSame(failure, effects.singleOrNull()?.error, "the effect must reach the next collector, once")
+    }
+
     private fun TestScope.collectEffects(viewModel: FunnelViewModel): List<TestEffect> {
         val effects: MutableList<TestEffect> = mutableListOf<TestEffect>()
         backgroundScope.launch { viewModel.effect.collect { effects += it } }
@@ -190,6 +215,19 @@ private object TestState : UiState
 private object TestIntent : UiIntent
 
 private class TestEffect(val error: DomainException) : UiEffect
+
+private class HandRunDispatcher : CoroutineDispatcher() {
+
+    private val queued: ArrayDeque<Runnable> = ArrayDeque<Runnable>()
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        queued += block
+    }
+
+    fun runQueued() {
+        while (queued.isNotEmpty()) queued.removeFirst().run()
+    }
+}
 
 private class FunnelViewModel : MviViewModel<TestState, TestIntent, TestEffect>(TestState) {
 

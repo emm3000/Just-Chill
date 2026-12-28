@@ -25,7 +25,7 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(protected v
     private val _state: MutableStateFlow<S> = MutableStateFlow(initialState)
     val state: StateFlow<S> = _state.asStateFlow()
 
-    private val _effect: Channel<E> = Channel(Channel.BUFFERED)
+    private val _effect: Channel<E> = Channel(Channel.BUFFERED, onUndeliveredElement = ::sendEffect)
     val effect: Flow<E> = _effect.receiveAsFlow()
 
     protected val currentState: S get() = _state.value
