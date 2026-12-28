@@ -12,6 +12,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -74,13 +75,51 @@ class LoanUndoTest {
     }
 
     @Test
+    fun `a debt written again keeps whose it is`() = runTest {
+        ledger.execute("UPDATE loans SET userId = 'owner'")
+        ledger.loans.create(anasLoan.copy(note = "Otra nota"))
+
+        assertEquals(listOf("owner"), ledger.liveIds("loans", "userId"))
+    }
+
+    @Test
+    fun `a debt written again owes a backup`() = runTest {
+        val before: Long? = ledger.snapshots.latestLocalChangeAt()
+        ledger.advance(1.seconds)
+
+        ledger.loans.create(anasLoan.copy(note = "Otra nota"))
+
+        assertNotEquals(before, ledger.snapshots.latestLocalChangeAt())
+    }
+
+    @Test
+    fun `an edited debt is not written again`() = runTest {
+        ledger.advance(1.seconds)
+        ledger.loans.update(anasLoan.copy(principal = Money(8_000L), totalDue = Money(8_000L), note = "Editada"))
+
+        assertNotWrittenAgain()
+    }
+
+    @Test
+    fun `a deleted debt does not come back when it is written again`() = runTest {
+        ledger.loans.delete(anasLoan.id)
+
+        assertNotWrittenAgain()
+    }
+
+    @Test
     fun `a debt with a payment is not written again`() = runTest {
         ledger.payments.create(firstPayment)
-        val before: Map<String, List<String>> = ledger.rows()
 
-        assertFailsWith<DomainException> { ledger.loans.create(anasLoan.copy(principal = Money(1L))) }
+        assertNotWrittenAgain()
+    }
 
-        assertEquals(before, ledger.rows())
+    @Test
+    fun `a debt whose payment was deleted is not written again`() = runTest {
+        ledger.payments.create(firstPayment)
+        ledger.payments.delete(firstPayment.id)
+
+        assertNotWrittenAgain()
     }
 
     @Test
@@ -256,5 +295,15 @@ class LoanUndoTest {
         ledger.execute(
             "CREATE TRIGGER refuse_payments BEFORE UPDATE ON loan_payments BEGIN SELECT RAISE(ABORT, 'refused'); END",
         )
+    }
+
+    private suspend fun assertNotWrittenAgain() {
+        val before: Map<String, List<String>> = ledger.rows()
+
+        val refusal: DomainException.ValidationError =
+            assertFailsWith<DomainException.ValidationError> { ledger.loans.create(anasLoan) }
+
+        assertEquals(ValidationCode.LoanAlreadyNoted, refusal.code)
+        assertEquals(before, ledger.rows())
     }
 }

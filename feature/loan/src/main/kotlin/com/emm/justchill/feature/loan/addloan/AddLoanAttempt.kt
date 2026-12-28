@@ -10,5 +10,7 @@ sealed interface AddLoanAttempt {
 
     data object Failed : AddLoanAttempt
 
+    data object AlreadyNoted : AddLoanAttempt
+
     data class Done(val loan: SavedLoan) : AddLoanAttempt
 }

@@ -6,6 +6,7 @@ import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -28,6 +29,9 @@ internal class HeldLoanRepository : LoanRepository {
         if (refusals > 0) {
             refusals--
             throw DomainException.Busy("locked")
+        }
+        if (rows[loan.id] != written.lastOrNull { it.id == loan.id }) {
+            throw DomainException.ValidationError("already noted", ValidationCode.LoanAlreadyNoted)
         }
         written += loan
         rows[loan.id] = loan

@@ -64,13 +64,16 @@ internal fun AddLoanPromptLine(
 
 private val AddLoanPrompt.answersATap: Boolean
     get() = when (this) {
-        AddLoanPrompt.AmountMissing, AddLoanPrompt.SaveFailed, AddLoanPrompt.AskPersonAgain -> true
+        AddLoanPrompt.AmountMissing, AddLoanPrompt.SaveFailed, AddLoanPrompt.AlreadyNoted,
+        AddLoanPrompt.AskPersonAgain,
+        -> true
+
         AddLoanPrompt.AskAmount, AddLoanPrompt.AskPerson -> false
     }
 
 private fun EmmColors.promptInk(prompt: AddLoanPrompt): Color = when (prompt) {
     AddLoanPrompt.AskAmount -> textSecondary
-    AddLoanPrompt.AmountMissing -> warning
+    AddLoanPrompt.AmountMissing, AddLoanPrompt.AlreadyNoted -> warning
     AddLoanPrompt.AskPerson, AddLoanPrompt.AskPersonAgain -> textPrimary
     AddLoanPrompt.SaveFailed -> danger
 }

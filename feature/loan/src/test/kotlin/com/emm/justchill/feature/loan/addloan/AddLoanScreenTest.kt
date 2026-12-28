@@ -33,7 +33,10 @@ class AddLoanScreenTest {
 
     private val window: AddLoanWindow = AddLoanWindow(composeRule)
 
-    private val takenBackFromLuis: TakenBackDebt = TakenBackDebt(personName = "Luis", time = LocalTime(12, 0))
+    private val takenBackFromLuis: TakenBackPersonAndHour = TakenBackPersonAndHour(
+        personName = "Luis",
+        time = LocalTime(12, 0),
+    )
 
     private val isLiveRegion: SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
@@ -87,7 +90,7 @@ class AddLoanScreenTest {
         )
 
         questions.forEach { (direction: LoanDirection, words: List<String>) ->
-            val shown: List<String> = listOf(null, takenBackFromLuis).map { takenBack: TakenBackDebt? ->
+            val shown: List<String> = listOf(null, takenBackFromLuis).map { takenBack: TakenBackPersonAndHour? ->
                 window.state = window.state.copy(direction = direction, takenBack = takenBack)
                 composeRule.waitForIdle()
                 window.texts().single { text: String -> "¿" in text }
@@ -224,6 +227,33 @@ class AddLoanScreenTest {
         composeRule.onNode(
             SemanticsMatcher.expectValue(SemanticsProperties.Error, "No se guardó. Prueba otra vez"),
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a debt that was already noted is told beside the new name`() {
+        window.state = window.state.copy(
+            openSheet = AddLoanSheet.OtherPerson,
+            otherPersonName = "Beto",
+            attempt = AddLoanAttempt.AlreadyNoted,
+            attemptCount = 1,
+        )
+        window.show()
+
+        composeRule.onNode(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.Error,
+                "Ya la habías anotado. Guarda otra vez para anotar otra",
+            ),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a debt that was already noted is read aloud`() {
+        window.state = window.state.copy(attempt = AddLoanAttempt.AlreadyNoted, attemptCount = 1)
+        window.show()
+
+        composeRule.onNode(hasContentDescription("Ya la habías anotado. Toca para anotar otra") and isLiveRegion)
+            .assertIsDisplayed()
     }
 
     @Test
