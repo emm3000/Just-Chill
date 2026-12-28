@@ -77,7 +77,7 @@ class AccountsViewModel(
         .launchSafeIn(
             onError = { error: DomainException ->
                 updateState { copy(hasReadFailed = true) }
-                tellOrKeepReadFailure(error.toUserMessage())
+                if (isShown) tellOrKeepReadFailure(error.toUserMessage())
                 null
             },
         )
@@ -98,13 +98,12 @@ class AccountsViewModel(
         .launchSafeIn(
             onError = { error: DomainException ->
                 updateState { copy(loans = loans.copy(hasReadFailed = true)) }
-                tellOrKeepReadFailure(error.toUserMessage())
+                if (isShown) tellOrKeepReadFailure(error.toUserMessage())
                 null
             },
         )
 
     private fun tellOrKeepReadFailure(message: String) {
-        if (!isShown) return
         if (currentState.edit != null) {
             untoldReadFailures += message
             return
