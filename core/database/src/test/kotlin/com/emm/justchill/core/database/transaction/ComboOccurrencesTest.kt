@@ -2,11 +2,13 @@ package com.emm.justchill.core.database.transaction
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.ComboOccurrence
 import com.emm.justchill.core.domain.transaction.TransactionType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -24,7 +26,9 @@ class ComboOccurrencesTest {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
         val db = JustChillDatabase(driver)
-        repository = DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(db.transactionsQueries))
+        repository = DefaultTransactionStatsRepository(
+            TransactionStatsLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined)),
+        )
         exec("PRAGMA foreign_keys=ON")
         exec(
             "INSERT INTO accounts(accountId, name, type, currency, updatedAt, createdAt) " +

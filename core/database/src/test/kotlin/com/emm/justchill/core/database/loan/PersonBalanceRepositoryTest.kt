@@ -2,18 +2,27 @@ package com.emm.justchill.core.database.loan
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.LoanWithLastPayment
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceStatus
+import com.emm.justchill.core.domain.loan.balancesByPersonAndDirection
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -23,9 +32,12 @@ import kotlinx.datetime.atTime
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.Executors
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+private const val IO_THREAD: String = "ledger-io"
 
 class PersonBalanceRepositoryTest {
 
@@ -49,10 +61,10 @@ class PersonBalanceRepositoryTest {
     fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
-        val database = JustChillDatabase(driver)
-        loans = DefaultLoanRepository(LoanLocalDataSource(database, phoneClock))
-        payments = DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, phoneClock))
-        balances = DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(database))
+        val ledger = LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined)
+        loans = DefaultLoanRepository(LoanLocalDataSource(ledger, phoneClock))
+        payments = DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(ledger, phoneClock))
+        balances = DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(ledger))
     }
 
     @After
@@ -108,6 +120,28 @@ class PersonBalanceRepositoryTest {
         loans.delete(borrowedFromAna.id)
 
         assertEquals(listOf(LoanDirection.Lent), balances.balancesInBothDirections().first().map { it.direction })
+    }
+
+    @Test
+    fun `the loans are grouped by person on the dispatcher of the ledger`() = runTest {
+        val io: ExecutorCoroutineDispatcher =
+            Executors.newSingleThreadExecutor { work: Runnable -> Thread(work, IO_THREAD) }.asCoroutineDispatcher()
+        val onIo = LedgerDatabase(JustChillDatabase(driver), io)
+        val groupedOn: MutableList<String> = mutableListOf()
+        mockkStatic(List<LoanWithLastPayment>::balancesByPersonAndDirection)
+        every { any<List<LoanWithLastPayment>>().balancesByPersonAndDirection() } answers {
+            groupedOn += Thread.currentThread().name
+            emptyList()
+        }
+
+        try {
+            DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(onIo)).balancesInBothDirections().first()
+        } finally {
+            unmockkStatic(List<LoanWithLastPayment>::balancesByPersonAndDirection)
+            io.close()
+        }
+
+        assertEquals(IO_THREAD, groupedOn.single().substringBefore(" @"))
     }
 
     private suspend fun onlyStatus(): PersonBalanceStatus = balances.balancesInBothDirections().first().single().status

@@ -3,7 +3,9 @@ package com.emm.justchill.core.database.backup
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -31,7 +33,7 @@ class SqlDelightSnapshotStoreWatermarkTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        store = SqlDelightSnapshotStore(db = db, clock = clock)
+        store = SqlDelightSnapshotStore(ledger = LedgerDatabase(db, Dispatchers.Unconfined), clock = clock)
     }
 
     @After

@@ -2,8 +2,10 @@ package com.emm.justchill.core.database.loan
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -27,7 +29,7 @@ class PaidSoFarQueryTest {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
         db = JustChillDatabase(driver)
-        localDataSource = LoanPaymentLocalDataSource(db, clock)
+        localDataSource = LoanPaymentLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clock)
         exec(
             "INSERT INTO loans(loanId, personName, personKey, principal, interestBps, totalDue, note, lentAt, " +
                 "createdAt, updatedAt) " +

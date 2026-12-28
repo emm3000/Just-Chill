@@ -2,7 +2,9 @@ package com.emm.justchill.core.database.transaction
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.shared.CategoryId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -22,7 +24,9 @@ class CategoryUsageCountsTest {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
         val db = JustChillDatabase(driver)
-        repository = DefaultTransactionRepository(TransactionLocalDataSource(db.transactionsQueries, Clock.System))
+        repository = DefaultTransactionRepository(
+            TransactionLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), Clock.System),
+        )
         exec("PRAGMA foreign_keys=ON")
         exec(
             "INSERT INTO accounts(accountId, name, type, currency, updatedAt, createdAt) " +

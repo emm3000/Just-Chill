@@ -2,6 +2,7 @@ package com.emm.justchill.core.database.limit
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.shared.refuseInsertsInto
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.limit.RemoveMonthlyLimitUseCase
@@ -9,6 +10,7 @@ import com.emm.justchill.core.domain.limit.SetMonthlyLimitUseCase
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.error.DomainException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -47,7 +49,9 @@ class MonthlyLimitHistoryTest {
     fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
-        limits = DefaultMonthlyLimitRepository(MonthlyLimitLocalDataSource(JustChillDatabase(driver), phoneClock))
+        limits = DefaultMonthlyLimitRepository(
+            MonthlyLimitLocalDataSource(LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined), phoneClock),
+        )
         setMonthlyLimit = SetMonthlyLimitUseCase(limits, phoneClock, limaZone)
         removeMonthlyLimit = RemoveMonthlyLimitUseCase(limits, phoneClock, limaZone)
     }

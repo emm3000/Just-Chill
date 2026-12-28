@@ -3,6 +3,8 @@ package com.emm.justchill.core.database.loan
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -30,7 +32,7 @@ class LoanLocalDataSourceCascadeDeleteTest {
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         JustChillDatabase.Schema.create(driver)
         db = JustChillDatabase(driver)
-        localDataSource = LoanLocalDataSource(db, clock)
+        localDataSource = LoanLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clock)
         exec(
             "INSERT INTO loans(loanId, personName, personKey, principal, interestBps, totalDue, note, lentAt, " +
                 "createdAt, updatedAt) " +

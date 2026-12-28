@@ -19,6 +19,7 @@ import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
@@ -260,7 +261,9 @@ class MigrationV7ToV8Test {
                 }
             },
         )
-        loans = DefaultLoanRepository(LoanLocalDataSource(JustChillDatabase(driver), Clock.System))
+        loans = DefaultLoanRepository(
+            LoanLocalDataSource(LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined), Clock.System),
+        )
         rowsV7.forEach { row: String -> driver.execute(null, row, 0) }
     }
 

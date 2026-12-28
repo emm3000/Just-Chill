@@ -1,8 +1,9 @@
 package com.emm.justchill.core.database.backup
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToOne
+import app.cash.sqldelight.Query
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LatestLocalChange
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.asEntity
 import com.emm.justchill.core.database.account.asExternalModel
 import com.emm.justchill.core.database.category.asEntity
@@ -14,7 +15,6 @@ import com.emm.justchill.core.database.loan.asExternalModel
 import com.emm.justchill.core.database.recurring.asEntity
 import com.emm.justchill.core.database.recurring.asExternalModel
 import com.emm.justchill.core.database.shared.catchAsDomainException
-import com.emm.justchill.core.database.shared.ioDispatcher
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
@@ -25,34 +25,25 @@ import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
-class SqlDelightSnapshotStore(private val db: JustChillDatabase, private val clock: Clock) : SnapshotStore {
+class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val clock: Clock) : SnapshotStore {
 
     override suspend fun export(): LocalSnapshot = safeDbRead {
-        withContext(ioDispatcher) {
-            db.transactionWithResult { db.readLive() }
-        }
+        ledger.onIo { transactionWithResult { readLive() } }
     }
 
     override suspend fun restore(snapshot: LocalSnapshot): ImportStats = safeDbWrite {
-        withContext(ioDispatcher) {
-            db.replaceWith(snapshot, clock.nowMillis())
-        }
+        ledger.onIo { replaceWith(snapshot, clock.nowMillis()) }
     }
 
     override suspend fun latestLocalChangeAt(): Long? = safeDbRead {
-        withContext(ioDispatcher) {
-            db.backupQueries.latestLocalChange().executeAsOne().updatedAt
-        }
+        ledger.onIo { backupQueries.latestLocalChange().executeAsOne().updatedAt }
     }
 
-    override fun observeLatestLocalChangeAt(): Flow<Long?> = db.backupQueries.latestLocalChange()
-        .asFlow()
-        .mapToOne(ioDispatcher)
-        .map { row -> row.updatedAt }
+    override fun observeLatestLocalChangeAt(): Flow<Long?> = ledger.observe(
+        { backupQueries.latestLocalChange() },
+    ) { rows: Query<LatestLocalChange> -> rows.executeAsOne().updatedAt }
         .catchAsDomainException()
 }
 

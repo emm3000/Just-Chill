@@ -2,9 +2,11 @@ package com.emm.justchill.core.database.loan
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -31,7 +33,7 @@ class LoanLocalDataSourceTest {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
         db = JustChillDatabase(driver)
-        localDataSource = LoanLocalDataSource(db, clock)
+        localDataSource = LoanLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clock)
     }
 
     @After

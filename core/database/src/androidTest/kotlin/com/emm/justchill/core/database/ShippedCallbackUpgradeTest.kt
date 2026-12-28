@@ -15,6 +15,7 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
@@ -179,7 +180,9 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
     @Test
     fun an_old_database_reads_its_debt_as_lent() = runBlocking {
         assumeTrue(writtenVersion >= FIRST_VERSION_WITH_LOANS)
-        val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, Clock.System))
+        val loans: LoanRepository = DefaultLoanRepository(
+            LoanLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), Clock.System),
+        )
 
         val expected = Loan(
             id = LoanId("L0"),

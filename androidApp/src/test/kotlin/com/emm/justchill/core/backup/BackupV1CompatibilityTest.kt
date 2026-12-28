@@ -3,11 +3,13 @@ package com.emm.justchill.core.backup
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.inMemorySqliteDriver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -33,7 +35,7 @@ class BackupV1CompatibilityTest {
         db = JustChillDatabase(driver)
         repository = DefaultBackupRepository(
             SqlDelightSnapshotStore(
-                db = db,
+                ledger = LedgerDatabase(db, Dispatchers.Unconfined),
                 clock = object : Clock {
                     override fun now(): Instant = Instant.parse("2026-08-11T15:04:05Z")
                 },

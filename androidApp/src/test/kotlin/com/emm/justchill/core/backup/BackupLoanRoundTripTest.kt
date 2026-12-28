@@ -2,6 +2,7 @@ package com.emm.justchill.core.backup
 
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.Loan_payments
 import com.emm.justchill.core.database.Loans
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
@@ -12,6 +13,7 @@ import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.inMemorySqliteDriver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.Json
@@ -38,7 +40,7 @@ class BackupLoanRoundTripTest {
         db = JustChillDatabase(driver)
         repository = DefaultBackupRepository(
             SqlDelightSnapshotStore(
-                db = db,
+                ledger = LedgerDatabase(db, Dispatchers.Unconfined),
                 clock = object : Clock {
                     override fun now(): Instant = IMPORTED_AT
                 },
@@ -119,7 +121,7 @@ class BackupLoanRoundTripTest {
     @Test
     fun `a v4 backup exported after an edit carries the edited amount, not the original`() = runTest {
         val localDataSource = LoanPaymentLocalDataSource(
-            db,
+            LedgerDatabase(db, Dispatchers.Unconfined),
             clock = object : Clock {
                 override fun now(): Instant = IMPORTED_AT
             },

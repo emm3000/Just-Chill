@@ -5,11 +5,13 @@ import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.Accounts
 import com.emm.justchill.core.database.Categories
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.Recurring_movements
 import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.inMemorySqliteDriver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -37,7 +39,9 @@ class BackupRoundTripTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(SqlDelightSnapshotStore(db = db, clock = clock))
+        repository = DefaultBackupRepository(
+            SqlDelightSnapshotStore(ledger = LedgerDatabase(db, Dispatchers.Unconfined), clock = clock),
+        )
         seedFixture()
     }
 
