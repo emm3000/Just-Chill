@@ -2,12 +2,9 @@ package com.emm.justchill.shell
 
 import android.app.Application
 import android.content.Intent
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
@@ -64,8 +61,7 @@ class ShareSheetTest {
     private fun askAnaForHerLoans() {
         lendToAna()
         openApp()
-        composeRule.tab("Cuentas").performClick()
-        composeRule.tapOnceDrawn(hasText("Te deben") and hasClickAction())
+        composeRule.openDeudas()
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
         composeRule.tapOnceDrawn(hasContentDescription("Compartir mensaje para cobrar"))
     }

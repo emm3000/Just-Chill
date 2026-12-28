@@ -266,7 +266,6 @@ class AppGraphKoinTest {
 
         val EXPECTED_VIEW_MODELS: Set<String> = sortedSetOf(
             "AccountsViewModel",
-            "AddAccountViewModel",
             "AddCategoryViewModel",
             "AddEditLoanViewModel",
             "AddTransactionViewModel",

@@ -4,6 +4,8 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
+import com.emm.justchill.core.database.account.AccountMovementCountsLocalDataSource
+import com.emm.justchill.core.database.account.DefaultAccountMovementCountsRepository
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
@@ -32,6 +34,7 @@ import com.emm.justchill.core.database.transaction.DefaultTransactionUndoReposit
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionStatsLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
+import com.emm.justchill.core.domain.account.AccountMovementCountsRepository
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
@@ -95,6 +98,8 @@ class BrokenDatabaseTest {
     private val ledger = LedgerDatabase(database, Dispatchers.Unconfined)
 
     private val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(ledger, Clock.System))
+    private val accountCounts: AccountMovementCountsRepository =
+        DefaultAccountMovementCountsRepository(AccountMovementCountsLocalDataSource(ledger))
     private val categories: CategoryRepository =
         DefaultCategoryRepository(CategoryLocalDataSource(ledger, Clock.System))
     private val usages: CategoryUsageRepository =
@@ -156,6 +161,7 @@ class BrokenDatabaseTest {
         "accounts.all" to { accounts.all().first() },
         "accounts.find" to { accounts.find(accountId) },
         "accounts.default" to { accounts.default().first() },
+        "accountCounts.movementCounts" to { accountCounts.movementCounts().first() },
         "categories.all" to { categories.all().first() },
         "categories.count" to { categories.count() },
         "usages.usagesOf" to {

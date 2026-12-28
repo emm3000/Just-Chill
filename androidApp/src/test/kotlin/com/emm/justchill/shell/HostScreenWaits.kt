@@ -2,6 +2,7 @@ package com.emm.justchill.shell
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -35,6 +36,11 @@ internal fun ComposeTestRule.openTheImportPicker() {
     openTheImportWarning()
     tapOnceDrawn(hasText("Reemplazar"))
     waitForIdle()
+}
+
+internal fun ComposeContentTestRule.openDeudas() {
+    tab("Más").performClick()
+    onNodeWithText("Deudas").performScrollTo().performClick()
 }
 
 internal fun ComposeTestRule.askForAFullBackup() {

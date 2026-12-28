@@ -1,179 +1,123 @@
 package com.emm.justchill.feature.account
 
-import androidx.lifecycle.viewModelScope
 import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.account.AccountMovementCountsRepository
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.account.CreateAccountUseCase
 import com.emm.justchill.core.domain.account.DeleteAccountUseCase
 import com.emm.justchill.core.domain.account.UpdateAccountUseCase
-import com.emm.justchill.core.domain.loan.LoanRepository
-import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.time.TodayFlow
-import com.emm.justchill.core.domain.transaction.Transaction
-import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.core.presentation.error.toUserMessage
-import com.emm.justchill.core.presentation.loan.owingNames
-import com.emm.justchill.core.presentation.loan.totalOwedFormatted
-import com.emm.justchill.core.presentation.loan.totalOwedIsPositive
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 
 class AccountsViewModel(
-    accountRepository: AccountRepository,
-    transactionRepository: TransactionRepository,
-    private val loanRepository: LoanRepository,
+    private val accountRepository: AccountRepository,
+    private val movementCountsRepository: AccountMovementCountsRepository,
+    private val createAccount: CreateAccountUseCase,
     private val updateAccount: UpdateAccountUseCase,
     private val deleteAccount: DeleteAccountUseCase,
-    todayFlow: TodayFlow,
-) : MviViewModel<AccountsUiState, AccountsIntent, AccountsEffect>(
-    AccountsUiState(month = YearMonth.of(todayFlow.today())),
-) {
+) : MviViewModel<AccountsUiState, AccountsIntent, AccountsEffect>(AccountsUiState()) {
 
-    private val month: StateFlow<YearMonth> = todayFlow()
-        .map { YearMonth.of(it) }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialState.month)
-
-    private val monthSlices: Flow<AccountsMonthSlice> = month
-        .flatMapLatest { current: YearMonth ->
-            combine(
-                accountRepository.all(),
-                transactionRepository.allInRange(current.startInclusiveDay(), current.endExclusiveDay()),
-            ) { accounts: List<Account>, transactions: List<Transaction> ->
-                accountsMonthSlice(accounts, transactions, current)
-            }
-        }
-
-    private var isShown: Boolean = true
-    private var untoldReadFailures: Set<String> = emptySet()
-    private var monthRead: Job = readMonth()
-    private var loansRead: Job = readLoans()
-
-    private fun readMonth(): Job = monthSlices
-        .onEach { slice ->
-            updateState {
-                copy(
-                    month = slice.month,
-                    isLoaded = true,
-                    hasReadFailed = false,
-                    accounts = slice.accounts,
-                    monthSpent = slice.spent,
-                    monthIncome = slice.income,
-                    monthNet = slice.net,
-                    monthNetIsPositive = slice.netIsPositive,
-                )
-            }
-        }
-        .launchSafeIn(
-            onError = { error: DomainException ->
-                updateState { copy(hasReadFailed = true) }
-                if (isShown) tellOrKeepReadFailure(error.toUserMessage())
-                null
-            },
-        )
-
-    private fun readLoans(): Job = loanRepository.balancesByPerson()
-        .onEach { balances ->
-            updateState {
-                copy(
-                    loans = LoansTotalUi(
-                        isLoaded = true,
-                        totalOwed = balances.totalOwedFormatted(),
-                        totalOwedIsPositive = balances.totalOwedIsPositive(),
-                        people = balances.owingNames(),
-                    ),
-                )
-            }
-        }
-        .launchSafeIn(
-            onError = { error: DomainException ->
-                updateState { copy(loans = loans.copy(hasReadFailed = true)) }
-                if (isShown) tellOrKeepReadFailure(error.toUserMessage())
-                null
-            },
-        )
-
-    private fun tellOrKeepReadFailure(message: String) {
-        if (currentState.edit != null) {
-            untoldReadFailures += message
-            return
-        }
-        sendEffect(AccountsEffect.ShowReadError(message))
-    }
-
-    private fun onScreenVisibilityChanged(isShown: Boolean) {
-        this.isShown = isShown
-        if (isShown) readAgainWhatFailed() else untoldReadFailures = emptySet()
-    }
-
-    private fun readAgainWhatFailed() {
-        if (currentState.hasReadFailed && !monthRead.isActive) monthRead = readMonth()
-        if (currentState.loans.hasReadFailed && !loansRead.isActive) loansRead = readLoans()
-    }
+    private var accountsRead: Job = readAccounts()
 
     override fun onIntent(intent: AccountsIntent) {
         when (intent) {
-            is AccountsIntent.ScreenVisibilityChanged -> onScreenVisibilityChanged(intent.isShown)
-            is AccountsIntent.OnEditClick -> updateState { copy(edit = AccountEditUi(intent.account)) }
-            is AccountsIntent.OnEditNameChange -> updateEdit { copy(name = intent.value, failureMessage = null) }
-            AccountsIntent.OnEditDismiss -> if (currentState.edit?.isSaving == false) closeEdit()
-            AccountsIntent.OnEditConfirm -> confirmEdit()
-            is AccountsIntent.OnDeleteClick -> updateState { copy(pendingDelete = intent.account) }
-            AccountsIntent.OnDeleteDismiss -> updateState { copy(pendingDelete = null) }
-            AccountsIntent.OnDeleteConfirm -> confirmDelete()
+            AccountsIntent.ScreenShown, AccountsIntent.RetryClicked -> readAgainWhatFailed()
+            is AccountsIntent.SuggestionClicked -> addSuggested(intent.suggestion)
+            AccountsIntent.OtherClicked -> updateState { opening(AccountEditorUi()) }
+            is AccountsIntent.AccountClicked -> updateState { opening(AccountEditorUi(intent.account)) }
+            is AccountsIntent.OfTheEditor -> onEditorIntent(intent)
         }
     }
 
-    private fun updateEdit(reducer: AccountEditUi.() -> AccountEditUi) {
-        updateState { copy(edit = edit?.reducer()) }
+    private fun onEditorIntent(intent: AccountsIntent.OfTheEditor) {
+        val editor: AccountEditorUi = currentState.editor ?: return
+        if (editor.isBusy) return
+        when (intent) {
+            is AccountsIntent.NameChanged -> updateEditor { withTypedName(intent.value) }
+            is AccountsIntent.TypeSelected -> updateEditor { copy(type = intent.type) }
+            AccountsIntent.SaveClicked -> save(editor)
+            AccountsIntent.DeleteClicked -> editor.stored?.let(::delete)
+            AccountsIntent.EditorDismissed -> updateState { copy(editor = null) }
+        }
     }
 
-    private fun confirmEdit() {
-        val edit: AccountEditUi = currentState.edit ?: return
-        if (edit.isSaving) return
-        updateEdit { copy(isSaving = true, failureMessage = null) }
+    private fun readAccounts(): Job = combine(
+        accountRepository.all(),
+        movementCountsRepository.movementCounts(),
+    ) { accounts: List<Account>, counts: Map<AccountId, Int> ->
+        accounts.map { account: Account -> AccountRowUi(account, movementCount = counts[account.accountId] ?: 0) }
+    }
+        .onEach { rows: List<AccountRowUi> -> updateState { copy(page = AccountsPage.Loaded(rows)) } }
+        .launchSafeIn(
+            onError = {
+                updateState { copy(page = page.afterAFailedRead()) }
+                null
+            },
+        )
+
+    private fun readAgainWhatFailed() {
+        if (!currentState.page.hasFailedRead || accountsRead.isActive) return
+        updateState { copy(page = page.whileItRetries()) }
+        accountsRead = readAccounts()
+    }
+
+    private fun addSuggested(suggestion: AccountSuggestion) {
+        if (currentState.suggestionAdd.isAdding) return
+        updateSuggestionAdd { copy(isAdding = true, failure = null) }
         launchSafe(
             onError = { error: DomainException ->
-                updateEdit { withFailure(error.toUserMessage()) }
+                updateSuggestionAdd { afterFailure(error) }
                 null
             },
         ) {
-            updateAccount(
-                accountId = edit.account.accountId,
-                account = AccountUpsert(
-                    accountId = edit.account.accountId,
-                    name = edit.name,
-                    type = edit.account.type,
-                ),
-            )
-            closeEdit()
+            createAccount(name = suggestion.name, type = suggestion.type)
+            updateSuggestionAdd { copy(isAdding = false) }
+            sendEffect(AccountsEffect.AccountAdded)
         }
     }
 
-    private fun closeEdit() {
-        updateState { copy(edit = null) }
-        untoldReadFailures.forEach { message: String -> sendEffect(AccountsEffect.ShowReadError(message)) }
-        untoldReadFailures = emptySet()
+    private fun save(editor: AccountEditorUi) {
+        if (!editor.hasSomethingToSave) return
+        val stored: Account? = editor.stored
+        if (stored == null) {
+            writeThenClose(AccountEditorTask.Saving, AccountsEffect.AccountAdded) {
+                createAccount(name = editor.name, type = editor.type)
+            }
+        } else {
+            writeThenClose(AccountEditorTask.Saving) {
+                updateAccount(stored.accountId, AccountUpsert(stored.accountId, editor.name, editor.type))
+            }
+        }
     }
 
-    private fun confirmDelete() = launchSafe(
-        onError = { e ->
-            updateState { copy(pendingDelete = null) }
-            AccountsEffect.ShowMessage(e.toUserMessage())
-        },
-    ) {
-        val target = currentState.pendingDelete ?: return@launchSafe
-        deleteAccount(target.accountId)
-        updateState { copy(pendingDelete = null) }
+    private fun delete(stored: Account) {
+        writeThenClose(AccountEditorTask.Deleting) { deleteAccount(stored.accountId) }
+    }
+
+    private fun writeThenClose(task: AccountEditorTask, done: AccountsEffect? = null, write: suspend () -> Unit) {
+        updateEditor { copy(task = task, problem = null) }
+        launchSafe(
+            onError = { error: DomainException ->
+                updateEditor { withProblem(error.toEditorProblem()) }
+                null
+            },
+        ) {
+            write()
+            updateState { copy(editor = null) }
+            done?.let { effect: AccountsEffect -> sendEffect(effect) }
+        }
+    }
+
+    private fun updateEditor(reducer: AccountEditorUi.() -> AccountEditorUi) {
+        updateState { copy(editor = editor?.reducer()) }
+    }
+
+    private fun updateSuggestionAdd(reducer: SuggestionAddUi.() -> SuggestionAddUi) {
+        updateState { copy(suggestionAdd = suggestionAdd.reducer()) }
     }
 }

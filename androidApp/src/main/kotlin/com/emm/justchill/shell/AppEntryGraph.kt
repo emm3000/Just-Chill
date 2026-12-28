@@ -31,10 +31,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     onboardingEntries(bindings, home = HOME_ROUTE, onFirstLaunchSeen = onFirstLaunchSeen)
     authEntries(bindings)
     seeTransactionsEntries(bindings)
-    accountEntries(
-        bindings = bindings,
-        onOpenLoans = { nav -> nav.pushToTop(LoansRoute) },
-    )
+    accountEntries(bindings)
     loanEntries(bindings)
     categoryEntries(bindings)
     splitSpendEntries(bindings)
