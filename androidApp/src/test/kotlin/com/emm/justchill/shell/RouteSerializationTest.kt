@@ -23,6 +23,10 @@ import com.emm.justchill.feature.category.CategoryRoute
 import com.emm.justchill.feature.category.EditCategoryRoute
 import com.emm.justchill.feature.category.MovementToSave
 import com.emm.justchill.feature.category.categoryRoutes
+import com.emm.justchill.feature.home.HomeRoute
+import com.emm.justchill.feature.home.LimitPadRoute
+import com.emm.justchill.feature.home.SearchRoute
+import com.emm.justchill.feature.home.homeRoutes
 import com.emm.justchill.feature.loan.AddLoanRoute
 import com.emm.justchill.feature.loan.AddPaymentRoute
 import com.emm.justchill.feature.loan.EditLoanRoute
@@ -44,7 +48,6 @@ import com.emm.justchill.feature.report.ReportRoute
 import com.emm.justchill.feature.report.reportRoutes
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
-import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import com.emm.justchill.feature.transaction.SplitSpendRoute
 import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.transactionRoutes
@@ -83,7 +86,7 @@ class RouteSerializationTest {
             .toSet()
 
         assertEquals(
-            setOf(SeeTransactionRoute::class, ReportRoute::class, AccountsRoute::class, ProfileRoute::class),
+            setOf(HomeRoute::class, ReportRoute::class, AccountsRoute::class, ProfileRoute::class),
             tabRoots,
             "the bar has five slots, four of them tabs: a new BottomBarRoute swaps a tab out or it is a pushed screen",
         )
@@ -149,6 +152,7 @@ class RouteSerializationTest {
 
     private val registries: List<List<KClass<out AppRoute>>> =
         listOf(
+            homeRoutes,
             accountRoutes,
             authRoutes,
             categoryRoutes,
@@ -164,7 +168,9 @@ class RouteSerializationTest {
         PrivacyPolicyRoute,
         CloudCopyRoute,
         IdentityRoute,
-        SeeTransactionRoute,
+        HomeRoute,
+        SearchRoute,
+        LimitPadRoute,
         AccountsRoute,
         ProfileRoute,
         AuthRoute,

@@ -6,7 +6,7 @@ import com.emm.justchill.core.ledger.LedgerWrites
 import com.emm.justchill.core.testing.HandRunDispatcher
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
-import com.emm.justchill.feature.transaction.SeeTransactionRoute
+import com.emm.justchill.feature.home.HomeRoute
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -284,7 +284,7 @@ class UndoNoticeLifeTest {
     fun `the pad that sent the notice ends it when it opens again`() = runTest {
         val life: UndoNoticeLife = life()
         life.show(notice(), sentFrom = PAD)
-        life.followTopRoute(SeeTransactionRoute)
+        life.followTopRoute(HomeRoute)
         assertNotNull(life.state.value)
 
         life.followTopRoute(PAD)
@@ -554,7 +554,7 @@ class UndoNoticeLifeTest {
     private fun TestScope.life(): UndoNoticeLife = UndoNoticeLife(backgroundScope, testTimeSource, ledgerWrites)
 
     private fun UndoNoticeLife.showFromHome(notice: UndoNotice) {
-        show(notice, sentFrom = SeeTransactionRoute)
+        show(notice, sentFrom = HomeRoute)
     }
 
     private fun notice(pageAfterUndo: AddTransactionRoute? = null, work: suspend () -> Unit = {}): UndoNotice =

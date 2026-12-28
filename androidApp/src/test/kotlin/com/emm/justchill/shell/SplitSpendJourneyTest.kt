@@ -54,9 +54,7 @@ class SplitSpendJourneyTest {
     fun openTheSplitOfTheLunch() {
         runBlocking { saveTheLunch() }
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        val lunch: SemanticsMatcher = hasContentDescription("Almuerzo,", substring = true)
-        waitFor(lunch)
-        composeRule.onNode(lunch).performClick()
+        composeRule.openFromInicio("Almuerzo")
         val split: SemanticsMatcher = hasText("Repartir") and hasClickAction()
         waitFor(split)
         composeRule.onNode(split).performScrollTo().performClick()
@@ -64,14 +62,14 @@ class SplitSpendJourneyTest {
     }
 
     @Test
-    fun `a confirmed split lands on Movimientos with the reader's share`() {
+    fun `a confirmed split lands on Inicio with the reader's share`() {
         splitWithAna()
 
         waitFor(splitMessage)
-        composeRule.tab("Movimientos").assertIsDisplayed()
-        waitFor(
-            hasContentDescription("Almuerzo,", substring = true) and hasContentDescription("40.00", substring = true),
-        )
+        composeRule.tab("Inicio").assertIsDisplayed()
+        composeRule.waitUntilOnInicio("Almuerzo")
+        composeRule.onNode(movementRow("Almuerzo") and hasContentDescription("Gasto ${CURRENCY_PREFIX}40.00"))
+            .assertIsDisplayed()
     }
 
     @Test

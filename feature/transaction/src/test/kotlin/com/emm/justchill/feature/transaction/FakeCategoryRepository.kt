@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.list
+package com.emm.justchill.feature.transaction
 
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
@@ -16,12 +16,12 @@ internal class FakeCategoryRepository(vararg categories: Category) : CategoryRep
 
     override fun all(): Flow<List<Category>> = stored
 
-    override suspend fun create(categoryUpsert: CategoryUpsert): Unit = error("the list never creates a category")
+    override suspend fun create(categoryUpsert: CategoryUpsert): Unit = error("no screen here creates a category")
 
     override suspend fun count(): Long = stored.first().size.toLong()
 
     override suspend fun update(categoryId: CategoryId, categoryUpdate: CategoryUpdate): Unit =
-        error("the list never edits a category")
+        error("no screen here edits a category")
 
     override suspend fun delete(categoryId: CategoryId): Unit =
         stored.update { categories -> categories.filterNot { it.categoryId == categoryId } }

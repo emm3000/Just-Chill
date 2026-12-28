@@ -24,7 +24,6 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.home.DECEMBER
 import com.emm.justchill.feature.home.HomeRoute
 import com.emm.justchill.feature.home.LimitPadRoute
-import com.emm.justchill.feature.home.TabRoute
 import com.emm.justchill.feature.home.bindingsOver
 import com.emm.justchill.feature.home.december
 import com.emm.justchill.feature.home.homeEntries
@@ -55,7 +54,7 @@ class LimitPadEntriesTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val limits = FakeMonthlyLimits()
-    private val backStack: NavBackStack<NavKey> = NavBackStack(TabRoute, HomeRoute, LimitPadRoute)
+    private val backStack: NavBackStack<NavKey> = NavBackStack(HomeRoute, LimitPadRoute)
     private val noonInDecember: Clock = object : Clock {
         override fun now(): Instant = Instant.parse("2026-12-27T17:00:00Z")
     }
@@ -82,7 +81,7 @@ class LimitPadEntriesTest {
         composeRule.onNodeWithText("Usar este límite").performClick()
         composeRule.waitUntil(timeoutMillis = ANSWERED_WITHIN_MS) { LimitPadRoute !in backStack }
 
-        assertEquals(listOf<NavKey>(TabRoute, HomeRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
         assertEquals(listOf(MonthlyLimit(DECEMBER, Money(500L))), limits.changes)
     }
 
@@ -92,7 +91,7 @@ class LimitPadEntriesTest {
 
         composeRule.onNodeWithText("Seguir sin límite").performClick()
 
-        assertEquals(listOf<NavKey>(TabRoute, HomeRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
         assertEquals(0, limits.writes)
     }
 

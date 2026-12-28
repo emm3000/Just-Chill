@@ -2,7 +2,6 @@ package com.emm.justchill.feature.transaction
 
 import com.emm.justchill.feature.transaction.capture.AddTransactionViewModel
 import com.emm.justchill.feature.transaction.edit.EditTransactionViewModel
-import com.emm.justchill.feature.transaction.list.SeeTransactionsViewModel
 import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -11,7 +10,6 @@ import org.koin.dsl.module
 
 val transactionModule: Module = module {
     viewModelOf(::AddTransactionViewModel)
-    viewModelOf(::SeeTransactionsViewModel)
 
     viewModel { parameters ->
         EditTransactionViewModel(

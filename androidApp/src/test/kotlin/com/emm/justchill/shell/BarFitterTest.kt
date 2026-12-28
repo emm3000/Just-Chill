@@ -35,7 +35,7 @@ class BarFitterTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private lateinit var caption: TextStyle
-    private val leading: List<String> = listOf("Movimientos", "Reporte")
+    private val leading: List<String> = listOf("Inicio", "Reporte")
     private val trailing: List<String> = listOf("Cuentas", "Más")
 
     @Before

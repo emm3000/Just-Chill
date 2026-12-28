@@ -39,7 +39,7 @@ class UnreadableAccountsTest {
     @Test
     fun `coming back to the tab reads what could not be read`() {
         failToReadCuentas()
-        composeRule.tab("Movimientos").performClick()
+        composeRule.tab("Inicio").performClick()
 
         accounts.isReadable = true
         composeRule.tab("Cuentas").performClick()

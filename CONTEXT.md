@@ -64,12 +64,6 @@ _Avoid_: period, cycle, range
 Free text, a set of Categories and an optional amount range that narrow the Transaction list. Empty means everything.
 _Avoid_: search, query, criteria
 
-**View**:
-One way to arrange the Transactions of a Month, or the ones a Filter leaves: by day, by Category with
-a subtotal, or as a calendar with each day's Spend and Income. Changing the View never changes which Transactions are there or what they add up to.
-_Avoid_: tab, mode, layout, grouping
-_UI term_: "Lista", "Categorías", "Días"
-
 **Monthly limit**:
 The Amount of Spends the user wants a Month to stay under. It is optional, and it informs: it blocks
 nothing and sends nothing. A Month keeps the limit it had, whatever is chosen later.

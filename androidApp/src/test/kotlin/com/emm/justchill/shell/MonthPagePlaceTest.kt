@@ -60,7 +60,7 @@ class MonthPagePlaceTest {
         composeRule.setContent {
             KoinIsolatedContext(host.app) { AppNavHost(Modifier.requiredHeight(SHORT_WINDOW)) }
         }
-        composeRule.waitUntilDrawn(movementOf(DAYS))
+        composeRule.waitUntilDrawn(hasText("Gastaste", substring = true))
         list().performScrollToNode(movementOf(DEEP_DAY))
         assertTrue(scrolled() > 0f, "the month did not scroll, so this proves nothing")
     }
@@ -81,7 +81,7 @@ class MonthPagePlaceTest {
         val place: Float = scrolled()
 
         composeRule.tab("Cuentas").performClick()
-        composeRule.tab("Movimientos").performClick()
+        composeRule.tab("Inicio").performClick()
 
         composeRule.onNode(movementOf(DEEP_DAY)).assertIsDisplayed()
         assertEquals(place, scrolled())
@@ -93,7 +93,7 @@ class MonthPagePlaceTest {
         composeRule.onNodeWithContentDescription("5").performClick()
         composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
 
-        val dayOfTheSavedRow: SemanticsMatcher = isHeading() and hasText("Hoy, sábado 15")
+        val dayOfTheSavedRow: SemanticsMatcher = isHeading() and hasText("Hoy")
         composeRule.waitUntilDrawn(dayOfTheSavedRow)
         composeRule.onNode(dayOfTheSavedRow).assertIsDisplayed()
         assertEquals(0f, scrolled())
@@ -120,7 +120,7 @@ class MonthPagePlaceTest {
         }
     }
 
-    private fun movementOf(day: Int): SemanticsMatcher = hasContentDescription("Menú $day,", substring = true)
+    private fun movementOf(day: Int): SemanticsMatcher = movementRow("Menú $day")
 
     private fun list(): SemanticsNodeInteraction = composeRule.onNode(hasScrollToNodeAction())
 

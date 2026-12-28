@@ -4,9 +4,7 @@ import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.split.SplitSpendUseCase
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
-import com.emm.justchill.feature.transaction.list.GetLedgerGroups
 import com.emm.justchill.feature.transaction.transactionModule
-import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
@@ -18,5 +16,4 @@ val transactionWiring: Module = module {
     factoryOf(::UpdateTransactionUseCase)
     factoryOf(::SplitSpendUseCase)
     factoryOf(::GetCategoryOrderUseCase)
-    factory { GetLedgerGroups(grouping = Dispatchers.Default) }
 }

@@ -1,21 +1,20 @@
 package com.emm.justchill.shell
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
-import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.core.domain.transaction.TransactionTotals
+import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
-import com.emm.justchill.core.testing.RecoveringRead
+import com.emm.justchill.core.testing.FakeMonthLedgerRepository
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import org.junit.Rule
@@ -25,10 +24,8 @@ import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
-private const val UNREADABLE: String = "No pudimos leer tu data"
-private const val UNREAD_MONTH: String = "No pudimos leer este mes"
+private const val UNREAD_MONTH: String = "No pudimos leer tus movimientos"
 private const val LONGER_THAN_THE_RETRIES_MILLIS: Long = 10_000L
-private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 12_000L
 
 @RunWith(RobolectricTestRunner::class)
 class UnreadableMonthTest {
@@ -43,67 +40,47 @@ class UnreadableMonthTest {
         accountName = "Yape",
         category = null,
     )
-    private val rows: RecoveringRead<List<TransactionWithCategory>> = RecoveringRead(listOf(lunch))
-    private val totals: RecoveringRead<TransactionTotals> =
-        RecoveringRead(TransactionTotals(balance = Money(-1_000L), movementCount = 1L))
+    private val ledger = FakeMonthLedgerRepository(lunch)
 
     @get:Rule(order = 0)
-    val host = AppHostRule(
-        overrides = module {
-            factory<TransactionRepository> {
-                RecoveringMonthRepository(DefaultTransactionRepository(get()), rows, totals)
-            }
-        },
-    )
+    val host = AppHostRule(overrides = module { factory<MonthLedgerRepository> { ledger } })
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
     fun `coming back to the tab reads the month that could not be read`() {
-        failToReadMovimientos()
+        failToReadTheMonth()
         composeRule.tab("Cuentas").performClick()
 
-        letTheReadsSucceed()
-        composeRule.tab("Movimientos").performClick()
+        ledger.isReadable.value = true
+        composeRule.tab("Inicio").performClick()
 
-        composeRule.onNodeWithContentDescription("Menú,", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText(UNREAD_MONTH, substring = true).assertDoesNotExist()
+        assertTheMonthIsRead()
     }
 
     @Test
-    fun `two reads that fail together show one message`() {
-        failToReadMovimientos()
-
-        composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_MESSAGE_MILLIS)
-
-        composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
-        composeRule.onNodeWithText(UNREAD_MONTH, substring = true).assertIsDisplayed()
-    }
-
-    @Test
-    fun `a read error held under the pad is not repeated once the month is read`() {
-        failToReadMovimientos()
+    fun `closing the pad reads the month that could not be read`() {
+        failToReadTheMonth()
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-        composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
 
-        letTheReadsSucceed()
+        ledger.isReadable.value = true
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-        composeRule.onNodeWithContentDescription("Menú,", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
+        assertTheMonthIsRead()
     }
 
-    private fun failToReadMovimientos() {
+    private fun assertTheMonthIsRead() {
+        composeRule.waitUntilDrawn(hasText("Gastaste", substring = true))
+        composeRule.onNodeWithText(UNREAD_MONTH).assertDoesNotExist()
+    }
+
+    private fun failToReadTheMonth() {
+        ledger.isReadable.value = false
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
-            composeRule.onAllNodesWithText(UNREADABLE).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(UNREAD_MONTH).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText(UNREAD_MONTH, substring = true).assertIsDisplayed()
-    }
-
-    private fun letTheReadsSucceed() {
-        rows.isReadable = true
-        totals.isReadable = true
+        composeRule.onNodeWithText(UNREAD_MONTH).assertIsDisplayed()
     }
 }

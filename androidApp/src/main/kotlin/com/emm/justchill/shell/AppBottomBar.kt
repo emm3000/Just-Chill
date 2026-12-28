@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material3.Icon
@@ -54,16 +54,16 @@ import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.account.AccountsRoute
+import com.emm.justchill.feature.home.HomeRoute
 import com.emm.justchill.feature.profile.ProfileRoute
 import com.emm.justchill.feature.report.ReportRoute
-import com.emm.justchill.feature.transaction.SeeTransactionRoute
 
 private const val SLOTS: Int = 5
 
 private class BarTab(val route: BottomBarRoute, val label: String, val icon: ImageVector)
 
 private val LEADING_TABS: List<BarTab> = listOf(
-    BarTab(SeeTransactionRoute, "Movimientos", Icons.AutoMirrored.Outlined.ReceiptLong),
+    BarTab(HomeRoute, "Inicio", Icons.Outlined.Home),
     BarTab(ReportRoute, "Reporte", Icons.Outlined.Insights),
 )
 
@@ -255,7 +255,7 @@ private fun AddKey(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun AppBottomBarPreview() {
     EmmTheme {
-        AppBottomBar(current = SeeTransactionRoute, profileNeedsAttention = false, onSelectTab = {}, onAdd = {})
+        AppBottomBar(current = HomeRoute, profileNeedsAttention = false, onSelectTab = {}, onAdd = {})
     }
 }
 
@@ -264,6 +264,6 @@ private fun AppBottomBarPreview() {
 @Composable
 private fun AppBottomBarAttentionPreview() {
     EmmTheme {
-        AppBottomBar(current = SeeTransactionRoute, profileNeedsAttention = true, onSelectTab = {}, onAdd = {})
+        AppBottomBar(current = HomeRoute, profileNeedsAttention = true, onSelectTab = {}, onAdd = {})
     }
 }

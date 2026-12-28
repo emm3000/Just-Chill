@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.list
+package com.emm.justchill.feature.transaction
 
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private const val OUTSIDE_THE_LIST: String = "the list never asks for this"
+private const val NOT_ASKED_HERE: String = "no screen here asks for this"
 
 internal class FakeTransactionRepository(private val ledger: Flow<List<TransactionWithCategory>>) :
     TransactionRepository {
@@ -42,20 +42,20 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
         ledger.map { rows -> rows.mapNotNull { it.category?.categoryId }.groupingBy { it }.eachCount() }
 
     override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert): Unit =
-        error(OUTSIDE_THE_LIST)
+        error(NOT_ASKED_HERE)
 
     override suspend fun find(transactionId: TransactionId): Transaction? =
         ledger.first().find { row -> row.transactionId == transactionId }?.withoutCategory()
 
     override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> =
-        error(OUTSIDE_THE_LIST)
+        error(NOT_ASKED_HERE)
 
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
-        error(OUTSIDE_THE_LIST)
+        error(NOT_ASKED_HERE)
 
-    override suspend fun countLiveByAccount(accountId: AccountId): Long = error(OUTSIDE_THE_LIST)
+    override suspend fun countLiveByAccount(accountId: AccountId): Long = error(NOT_ASKED_HERE)
 
-    override suspend fun delete(transactionId: TransactionId): Unit = error(OUTSIDE_THE_LIST)
+    override suspend fun delete(transactionId: TransactionId): Unit = error(NOT_ASKED_HERE)
 
     private fun rowsWhere(isShown: (TransactionWithCategory) -> Boolean): Flow<List<TransactionWithCategory>> =
         ledger.map { rows -> rows.filter(isShown) }

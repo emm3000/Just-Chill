@@ -67,7 +67,7 @@ class TabReselectionTest {
     }
 
     @Test
-    fun `a tap on Movimientos while it is open scrolls it to the top`() = scrollsToTheTop("Movimientos")
+    fun `a tap on Inicio while it is open scrolls it to the top`() = scrollsToTheTop("Inicio")
 
     @Test
     fun `a tap on Reporte while it is open scrolls it to the top`() = scrollsToTheTop("Reporte")
@@ -82,7 +82,7 @@ class TabReselectionTest {
         composeRule.setContent {
             KoinIsolatedContext(host.app) { AppNavHost(Modifier.requiredHeight(SHORT_WINDOW)) }
         }
-        if (tab != "Movimientos") composeRule.tab(tab).performClick()
+        if (tab != "Inicio") composeRule.tab(tab).performClick()
         composeRule.waitUntilDrawn(isScrollable)
         composeRule.waitUntil { scrollRange() > 0f }
         scrollable().performTouchInput { swipeUp() }

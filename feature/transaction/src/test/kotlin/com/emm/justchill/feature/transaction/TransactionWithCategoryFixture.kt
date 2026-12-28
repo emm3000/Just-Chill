@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.list
+package com.emm.justchill.feature.transaction
 
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.shared.AccountId

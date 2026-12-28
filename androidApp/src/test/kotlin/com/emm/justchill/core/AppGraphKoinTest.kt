@@ -286,13 +286,15 @@ class AppGraphKoinTest {
             "EditCategoryViewModel",
             "EditLoanViewModel",
             "EditTransactionViewModel",
+            "HomeViewModel",
             "IdentityViewModel",
+            "LimitPadViewModel",
             "LoanDetailViewModel",
             "LoansViewModel",
             "PersonLoansViewModel",
             "ProfileViewModel",
             "ReportViewModel",
-            "SeeTransactionsViewModel",
+            "SearchViewModel",
             "SplitSpendViewModel",
         )
 

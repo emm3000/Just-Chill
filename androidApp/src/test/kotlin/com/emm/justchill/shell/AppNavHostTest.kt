@@ -101,14 +101,14 @@ class AppNavHostTest {
     }
 
     @Test
-    fun `back from a tab returns to Movimientos and leaves the app from there`() {
+    fun `back from a tab returns to Inicio and leaves the app from there`() {
         openApp()
         composeRule.tab("Reporte").performClick()
         composeRule.tab("Cuentas").performClick()
 
         composeRule.runOnUiThread { backDispatcher.onBackPressed() }
 
-        composeRule.tab("Movimientos").assertIsSelected()
+        composeRule.tab("Inicio").assertIsSelected()
         composeRule.runOnIdle { assertFalse(backDispatcher.hasEnabledCallbacks()) }
     }
 

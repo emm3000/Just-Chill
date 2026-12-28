@@ -29,6 +29,7 @@ class HomeViewModel(private val monthLedgerRepository: MonthLedgerRepository, pr
             HomeIntent.MonthTitleClicked -> updateState { copy(isMonthSheetOpen = true) }
             HomeIntent.MonthSheetDismissed -> updateState { copy(isMonthSheetOpen = false) }
             HomeIntent.ClosedMonthLeft -> showMonth(YearMonth.of(todayFlow.today()))
+            is HomeIntent.MovementSaved -> showMonth(intent.month)
             is HomeIntent.MonthPicked -> showMonth(intent.month)
             is HomeIntent.DayPicked -> leaveSheetFor(intent.day)
         }
