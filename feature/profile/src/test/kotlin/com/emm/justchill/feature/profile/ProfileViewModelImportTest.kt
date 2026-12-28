@@ -89,6 +89,7 @@ class ProfileViewModelImportTest {
         getSessionStatus = getSessionStatus,
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = mockk(),
+        themeSetting = HeldTheme(),
         appVersion = "1.0.0",
         clock = fixedClock,
     )

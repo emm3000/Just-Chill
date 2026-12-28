@@ -150,6 +150,8 @@ private fun ProfileEntry(
         onAcknowledgeBackupDestinationClick = {
             vm.onIntent(ProfileIntent.AcknowledgeBackupDestination)
         },
+        onThemeClick = { vm.onIntent(ProfileIntent.ThemeClicked) },
+        onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },
         reselections = bindings.tabStacks.reselections,
     )
 }

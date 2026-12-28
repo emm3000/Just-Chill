@@ -16,6 +16,7 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.datetime)
     api(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.material.icons.extended)
     debugImplementation(libs.androidx.ui.test.manifest)

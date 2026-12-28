@@ -1,9 +1,8 @@
 package com.emm.justchill
 
-import android.content.Context
-import android.content.res.TypedArray
-import android.graphics.Color
-import android.view.ContextThemeWrapper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -12,11 +11,9 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 @RunWith(RobolectricTestRunner::class)
 class WindowBackgroundTest {
@@ -24,43 +21,40 @@ class WindowBackgroundTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private var isDark: Boolean by mutableStateOf(true)
+    private var page: String = ""
+
     @Test
     @Config(qualifiers = "+notnight")
-    fun `the window paints the page before the first frame on a phone in light mode`() {
-        assertEquals(hex(pageBackground()), hex(windowBackground()))
+    fun `each window repeats the ground of its page on a light phone`() {
+        assertWindowsRepeatTheirPage()
     }
 
     @Test
     @Config(qualifiers = "+night")
-    fun `the window paints the page before the first frame on a phone in dark mode`() {
-        assertEquals(hex(pageBackground()), hex(windowBackground()))
+    fun `each window repeats the ground of its page on a dark phone`() {
+        assertWindowsRepeatTheirPage()
     }
 
     @Test
-    @Config(qualifiers = "+notnight")
-    fun `the status bar icons are light before the first frame on a phone in light mode`() {
-        val hasDarkIcons: Boolean =
-            themed(android.R.attr.windowLightStatusBar) { values: TypedArray -> values.getBoolean(0, true) }
-
-        assertFalse(hasDarkIcons)
-    }
-
-    private fun pageBackground(): Int {
-        var background: Int = Color.TRANSPARENT
-        composeRule.setContent {
-            EmmTheme { background = LocalEmmColors.current.bg.toArgb() }
+    @Config(sdk = [28, 35])
+    fun `the bar icons of each window can be read on its ground`() {
+        for (attribute: Int in listOf(android.R.attr.windowLightStatusBar, android.R.attr.windowLightNavigationBar)) {
+            assertEquals(false, ThemedAttribute(windowTheme(isDark = true), attribute).boolean())
+            assertEquals(true, ThemedAttribute(windowTheme(isDark = false), attribute).boolean())
         }
-        composeRule.waitForIdle()
-        return background
     }
 
-    private fun windowBackground(): Int =
-        themed(android.R.attr.windowBackground) { values: TypedArray -> values.getColor(0, Color.TRANSPARENT) }
+    private fun assertWindowsRepeatTheirPage() {
+        composeRule.setContent {
+            EmmTheme(isDark = isDark) { page = "#%08X".format(LocalEmmColors.current.bg.toArgb()) }
+        }
+        for (isPageDark: Boolean in listOf(true, false)) {
+            isDark = isPageDark
+            composeRule.waitForIdle()
 
-    private fun <T> themed(attribute: Int, read: (TypedArray) -> T): T {
-        val themed: Context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.Theme_JustChill)
-        return themed.obtainStyledAttributes(intArrayOf(attribute)).use(read)
+            val window: String = ThemedAttribute(windowTheme(isPageDark), android.R.attr.windowBackground).color()
+            assertEquals(page, window, "dark is $isPageDark")
+        }
     }
-
-    private fun hex(color: Int): String = "#%08X".format(color)
 }

@@ -25,6 +25,7 @@ val profileModule: Module = module {
             exportTransactionsCsv = get(),
             appVersion = get(named("appVersion")),
             clock = get(),
+            themeSetting = get(),
         )
     }
 }

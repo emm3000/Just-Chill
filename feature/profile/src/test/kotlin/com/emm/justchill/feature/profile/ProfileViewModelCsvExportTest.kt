@@ -91,6 +91,7 @@ class ProfileViewModelCsvExportTest {
         getSessionStatus = getSessionStatus,
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = exportTransactionsCsv,
+        themeSetting = HeldTheme(),
         appVersion = "1.0.0",
         clock = fixedClock,
     )

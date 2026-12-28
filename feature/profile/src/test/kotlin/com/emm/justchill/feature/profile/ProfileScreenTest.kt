@@ -40,6 +40,7 @@ class ProfileScreenTest {
             "Copia en la nube",
             "Guardar en un archivo",
             "Traer una copia",
+            "Tema",
             "Privacidad",
             "qa@example.com",
         )
@@ -47,7 +48,7 @@ class ProfileScreenTest {
         for (row: String in rows) press(row)
 
         assertEquals(
-            listOf("categories", "accounts", "loans", "backup", "export", "import", "privacy", "identity"),
+            listOf("categories", "accounts", "loans", "backup", "export", "import", "theme", "privacy", "identity"),
             pressed,
         )
     }
@@ -161,6 +162,7 @@ class ProfileScreenTest {
                     onSignInClick = { pressed += "sign-in" },
                     onExportClick = { pressed += "export" },
                     onImportClick = { pressed += "import" },
+                    onThemeClick = { pressed += "theme" },
                     onPrivacyClick = { pressed += "privacy" },
                     onIdentityClick = { pressed += "identity" },
                 )
