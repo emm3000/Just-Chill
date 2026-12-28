@@ -25,20 +25,7 @@ data class TransactionUi(
 
     val categoryUnlessTitle: String?
         get() = categoryName.takeUnless { name: String -> name.equals(title, ignoreCase = true) }
-
-    val spokenSummary: String
-        get() = listOfNotNull(
-            description.takeUnless { categoryLeads },
-            categoryName,
-            "${type.spokenName} $amount",
-        ).joinToString(", ")
 }
-
-private val TransactionType.spokenName: String
-    get() = when (this) {
-        TransactionType.Income -> "Ingreso"
-        TransactionType.Spend -> "Gasto"
-    }
 
 fun TransactionWithCategory.toUi(): TransactionUi {
     val formattedNumber: String = amount.format()
@@ -55,5 +42,3 @@ fun TransactionWithCategory.toUi(): TransactionUi {
         categoryColorId = category?.color,
     )
 }
-
-fun List<TransactionWithCategory>.toUi(): List<TransactionUi> = map { it.toUi() }

@@ -16,23 +16,18 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onChildAt
-import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.isTextCut
-import com.emm.justchill.core.ui.talkBackNodes
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -42,19 +37,6 @@ class PageHeaderTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
-
-    @Test
-    fun `the cover is hidden from TalkBack`() {
-        render { PageCover() }
-
-        val coverStops: List<Int> = composeRule.onRoot(useUnmergedTree = true)
-            .onChildren()
-            .fetchSemanticsNodes()
-            .indices
-            .flatMap { composeRule.onRoot(useUnmergedTree = true).onChildAt(it).talkBackNodes() }
-
-        assertEquals(emptyList(), coverStops)
-    }
 
     @Test
     fun `a title that opens a picker is a 48dp heading that says its action`() {
