@@ -20,6 +20,7 @@ internal fun RowText(
     titleDetail: String?,
     labelAbove: String?,
     secondLine: String?,
+    isSecondLineWhole: Boolean,
     isDanger: Boolean,
 ) {
     val colors: EmmColors = LocalEmmColors.current
@@ -31,7 +32,9 @@ internal fun RowText(
             titleDetail = titleDetail,
             titleColor = if (isDanger) colors.danger else colors.textPrimary,
         )
-        if (secondLine != null) SupportingText(secondLine)
+        if (secondLine != null) {
+            SupportingText(text = secondLine, maxLines = if (isSecondLineWhole) Int.MAX_VALUE else TEXT_MAX_LINES)
+        }
     }
 }
 
@@ -63,12 +66,12 @@ private fun TitleBesideDetail(title: String, titleDetail: String?, titleColor: C
 }
 
 @Composable
-private fun SupportingText(text: String) {
+private fun SupportingText(text: String, maxLines: Int = TEXT_MAX_LINES) {
     Text(
         text = text,
         style = LocalEmmType.current.bodyM,
         color = LocalEmmColors.current.textSecondary,
-        maxLines = TEXT_MAX_LINES,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
 }

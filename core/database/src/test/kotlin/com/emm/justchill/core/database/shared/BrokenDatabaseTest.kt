@@ -15,10 +15,12 @@ import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentUndoRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.DefaultLoanUndoRepository
+import com.emm.justchill.core.database.loan.DefaultPersonBalanceRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
 import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
+import com.emm.justchill.core.database.loan.PersonBalanceLocalDataSource
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
@@ -43,6 +45,7 @@ import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.PaymentMethod
+import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.LoanId
@@ -93,6 +96,8 @@ class BrokenDatabaseTest {
     private val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, Clock.System))
     private val payments: LoanPaymentRepository =
         DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, Clock.System))
+    private val personBalances: PersonBalanceRepository =
+        DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(database))
     private val transactions: TransactionRepository =
         DefaultTransactionRepository(TransactionLocalDataSource(database.transactionsQueries, Clock.System))
     private val stats: TransactionStatsRepository =
@@ -151,6 +156,7 @@ class BrokenDatabaseTest {
         "loans.balancesByPerson" to { loans.balancesByPerson().first() },
         "loans.loansWithBalance" to { loans.loansWithBalance("ana").first() },
         "loans.byId" to { loans.byId(loanId).first() },
+        "personBalances.balancesInBothDirections" to { personBalances.balancesInBothDirections().first() },
         "payments.byLoan" to { payments.byLoan(loanId).first() },
         "payments.byId" to { payments.byId(paymentId).first() },
         "payments.paidSoFar" to { payments.paidSoFar(loanId) },

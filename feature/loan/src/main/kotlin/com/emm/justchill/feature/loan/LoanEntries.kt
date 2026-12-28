@@ -17,6 +17,11 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.feature.loan.loans.LoansEffect
+import com.emm.justchill.feature.loan.loans.LoansIntent
+import com.emm.justchill.feature.loan.loans.LoansScreen
+import com.emm.justchill.feature.loan.loans.LoansUiState
+import com.emm.justchill.feature.loan.loans.LoansViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -35,7 +40,6 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
         LoansEntry(
             onNavigateToPerson = { personKey, personName -> nav.push(PersonLoansRoute(personKey, personName)) },
             onNavigateToAddLoan = { nav.push(AddEditLoanRoute()) },
-            onShowReadError = showReadError,
             onBack = { nav.pop() },
         )
     }
@@ -79,26 +83,21 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
 private fun LoansEntry(
     onNavigateToPerson: (String, String) -> Unit,
     onNavigateToAddLoan: () -> Unit,
-    onShowReadError: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val vm: LoansViewModel = koinViewModel()
-    val state by vm.state.collectAsStateWithLifecycle()
-    val currentNavigateToPerson by rememberUpdatedState(onNavigateToPerson)
-    val currentNavigateToAddLoan by rememberUpdatedState(onNavigateToAddLoan)
-    val currentShowReadError: (String) -> Unit by rememberUpdatedState(onShowReadError)
+    val state: LoansUiState by vm.state.collectAsStateWithLifecycle()
+    val currentNavigateToPerson: (String, String) -> Unit by rememberUpdatedState(onNavigateToPerson)
+    val currentNavigateToAddLoan: () -> Unit by rememberUpdatedState(onNavigateToAddLoan)
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect ->
-            when (effect) {
-                is LoansEffect.NavigateToPerson -> currentNavigateToPerson(effect.personKey, effect.personName)
-                LoansEffect.NavigateToAddLoan -> currentNavigateToAddLoan()
-                is LoansEffect.ShowError -> currentShowReadError(effect.message)
-            }
+    EffectsWhenResumed(vm.effect) { effect ->
+        when (effect) {
+            is LoansEffect.NavigateToPerson -> currentNavigateToPerson(effect.personKey, effect.personName)
+            LoansEffect.NavigateToAddLoan -> currentNavigateToAddLoan()
         }
     }
 
-    ScreenVisibilityEffect(vm) { isShown -> vm.onIntent(LoansIntent.ScreenVisibilityChanged(isShown)) }
+    ScreenVisibilityEffect(vm) { isShown -> if (isShown) vm.onIntent(LoansIntent.ScreenShown) }
 
     LoansScreen(state = state, onIntent = vm::onIntent, onBack = onBack, modifier = Modifier.fillMaxSize())
 }

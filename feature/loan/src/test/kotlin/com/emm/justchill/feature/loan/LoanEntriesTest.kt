@@ -7,12 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -25,11 +25,14 @@ import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.RegisterLoanPaymentUseCase
 import com.emm.justchill.core.domain.loan.UpdateLoanPaymentUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.time.TodayFlow
+import com.emm.justchill.core.testing.FakePersonBalanceRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
+import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
@@ -37,7 +40,9 @@ import com.emm.justchill.core.ui.navigation.ResultSlot
 import com.emm.justchill.core.ui.navigation.ScreenResults
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.loan.loans.lentToAna
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
@@ -81,6 +86,8 @@ class LoanEntriesTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val loans: FakeLoanRepository = FakeLoanRepository(unpaidLoan)
+    private val personBalances: FakePersonBalanceRepository = FakePersonBalanceRepository { flowOf(listOf(lentToAna)) }
+    private lateinit var backStack: NavBackStack<NavKey>
     private val payments: FakeLoanPaymentRepository = FakeLoanPaymentRepository()
     private val platform: RecordingPlatformHostActions = RecordingPlatformHostActions()
     private val page: PageLifecycleOwner = PageLifecycleOwner()
@@ -93,6 +100,7 @@ class LoanEntriesTest {
             module {
                 single<LoanRepository> { loans }
                 single<LoanPaymentRepository> { payments }
+                single<PersonBalanceRepository> { personBalances }
                 single<TodayFlow> { FakeTodayFlow(MutableStateFlow(LocalDate(2026, 8, 10))) }
                 single<Clock> { noonInLima }
                 single<TimeZone> { lima }
@@ -105,12 +113,66 @@ class LoanEntriesTest {
     }
 
     @Test
-    fun `coming back to Préstamos reads what could not be read`() {
-        comesBackToARepairedPage(
-            LoansRoute,
-            unread = "tus préstamos",
-            read = hasContentDescription("Ana, te debe", substring = true),
-        )
+    fun `coming back to Deudas reads what could not be read`() {
+        personBalances.read = { failedRead() }
+        render(LoansRoute)
+        waitUntilDeudasIsUnreadable()
+        isPageShown = false
+        composeRule.waitForIdle()
+
+        personBalances.read = { flowOf(listOf(lentToAna)) }
+        isPageShown = true
+
+        composeRule.onNodeWithText("Ana Torres").assertIsDisplayed()
+    }
+
+    @Test
+    fun `leaving Deudas after a failed read starts no read`() {
+        var reads: Int = 0
+        personBalances.read = {
+            reads++
+            failedRead()
+        }
+        render(LoansRoute)
+        waitUntilDeudasIsUnreadable()
+
+        isPageShown = false
+        composeRule.waitForIdle()
+        val readsOnceLeft: Int = reads
+        isPageShown = true
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(1, 2), listOf(readsOnceLeft, reads))
+    }
+
+    @Test
+    fun `pressing a person of Deudas opens that person's page`() {
+        render(LoansRoute)
+
+        composeRule.onNodeWithText("Ana Torres").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals<NavKey>(PersonLoansRoute(personKey = "ana torres", personName = "Ana Torres"), backStack.last())
+    }
+
+    @Test
+    fun `noting a debt from Deudas opens its form`() {
+        render(LoansRoute)
+
+        composeRule.onNodeWithContentDescription("Anotar una deuda").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals<NavKey>(AddEditLoanRoute(), backStack.last())
+    }
+
+    @Test
+    fun `the way back of Deudas leaves it`() {
+        render(LoansRoute)
+
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
     }
 
     @Test
@@ -155,6 +217,12 @@ class LoanEntriesTest {
     @Test
     fun `a person's message is shared again once its share sheet is left`() {
         sharesAgainAfterTheShareSheet(PersonLoansRoute(personKey = "ana", personName = "Ana"))
+    }
+
+    private fun waitUntilDeudasIsUnreadable() {
+        composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
+            composeRule.onAllNodesWithText("No pudimos leer tus deudas").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun opensOneShareSheetOnADoubleTap(route: NavKey) {
@@ -210,10 +278,11 @@ class LoanEntriesTest {
     }
 
     private fun render(route: NavKey) {
+        backStack = NavBackStack(HomeRoute, route)
         val bindings: NavHostBindings = NavHostBindings(
             tabStacks = TabBackStacks(
                 home = HomeRoute,
-                stacks = mapOf(HomeRoute to NavBackStack(HomeRoute, route)),
+                stacks = mapOf(HomeRoute to backStack),
                 selectedTab = mutableStateOf(HomeRoute),
             ),
             snackbarHostState = SnackbarHostState(),

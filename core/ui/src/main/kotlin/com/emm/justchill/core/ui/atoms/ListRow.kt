@@ -56,6 +56,7 @@ fun ListRow(
     titleDetail: String? = null,
     labelAbove: String? = null,
     secondLine: String? = null,
+    isSecondLineWhole: Boolean = false,
     isDanger: Boolean = false,
     action: LabeledAction? = null,
     under: (@Composable () -> Unit)? = null,
@@ -85,6 +86,7 @@ fun ListRow(
                         titleDetail = titleDetail,
                         labelAbove = labelAbove,
                         secondLine = secondLine,
+                        isSecondLineWhole = isSecondLineWhole,
                         isDanger = isDanger,
                     )
                     if (end is RowEnd.Amount) RowAmount(end)

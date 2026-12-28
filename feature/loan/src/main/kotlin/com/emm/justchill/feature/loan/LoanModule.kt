@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan
 
+import com.emm.justchill.feature.loan.loans.LoansViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
