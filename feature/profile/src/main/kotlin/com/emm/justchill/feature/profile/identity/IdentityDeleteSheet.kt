@@ -7,11 +7,7 @@ import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 
 @Composable
-internal fun IdentityDeleteSheet(
-    deletion: IdentityOperation.Deletion,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+internal fun IdentityDeleteSheet(deletion: IdentityOperation.Deletion, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AskSheet(
         title = "¿Eliminar tu cuenta y tus copias?",
         text = "Se borran de la nube y no se pueden recuperar. Lo que tienes en este teléfono se queda aquí.",

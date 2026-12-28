@@ -28,12 +28,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -48,6 +42,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 class ProfileViewModelTest {
 
@@ -456,26 +456,25 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `a failed backup notifies BackupFailed and never raises a session error`() =
-        runTest(testDispatcher) {
-            val vm: ProfileViewModel = buildViewModel()
-            val effects: MutableList<ProfileEffect> = mutableListOf()
-            val job: Job = launch { vm.effect.collect { effects.add(it) } }
-            advanceUntilIdle()
+    fun `a failed backup notifies BackupFailed and never raises a session error`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effects.add(it) } }
+        advanceUntilIdle()
 
-            backupEvents.emit(BackupEvent.Failed(DomainException.Unauthorized("the signed-in account changed")))
-            advanceUntilIdle()
+        backupEvents.emit(BackupEvent.Failed(DomainException.Unauthorized("the signed-in account changed")))
+        advanceUntilIdle()
 
-            assertTrue(
-                effects.any { it is ProfileEffect.Notify && it.message is ProfileMessage.BackupFailed },
-                "Expected BackupFailed notify not found in $effects",
-            )
-            assertTrue(
-                effects.none { it is ProfileEffect.ShowError },
-                "A backup failure must never become a ShowError — that is the effect toUserMessage() reads: $effects",
-            )
-            job.cancel()
-        }
+        assertTrue(
+            effects.any { it is ProfileEffect.Notify && it.message is ProfileMessage.BackupFailed },
+            "Expected BackupFailed notify not found in $effects",
+        )
+        assertTrue(
+            effects.none { it is ProfileEffect.ShowError },
+            "A backup failure must never become a ShowError — that is the effect toUserMessage() reads: $effects",
+        )
+        job.cancel()
+    }
 
     @Test
     fun `an Unauthorized backup failure is not rendered as the expired-credentials message`() =

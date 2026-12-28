@@ -19,11 +19,11 @@ import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.EarlierCopy
 import com.emm.justchill.feature.profile.cloud.momentOn
 import com.emm.justchill.feature.profile.identity.SessionUiState
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private val CLOUD_WORDS: List<String> = listOf("nube", "tu cuenta", "qa@example.com", "permiso")
 

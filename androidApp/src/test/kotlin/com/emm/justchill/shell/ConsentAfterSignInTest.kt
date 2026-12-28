@@ -40,7 +40,7 @@ class ConsentAfterSignInTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `the consent is the last step of signing in, and not now leaves it in Ajustes`() {
+    fun `not now at the last step of signing in leaves the consent in Ajustes`() {
         openSignIn()
         signIn()
 

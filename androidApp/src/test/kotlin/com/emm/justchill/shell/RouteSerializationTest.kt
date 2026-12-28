@@ -45,9 +45,6 @@ import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import com.emm.justchill.feature.transaction.SplitSpendRoute
 import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.transactionRoutes
-import kotlin.reflect.KClass
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import kotlinx.serialization.KSerializer
@@ -55,6 +52,9 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.reflect.KClass
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class RouteSerializationTest {

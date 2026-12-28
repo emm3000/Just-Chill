@@ -1,12 +1,12 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.shared.error.DomainException
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.Month
 
 class ProfileEffectOutboxTest {
 
