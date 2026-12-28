@@ -1,9 +1,7 @@
 package com.emm.justchill.feature.transaction.edit.components
 
 import androidx.compose.runtime.Composable
-import com.emm.justchill.core.domain.transaction.TransactionType
-import com.emm.justchill.core.ui.atoms.AskSheet
-import com.emm.justchill.core.ui.atoms.AskSheetTone
+import com.emm.justchill.core.ui.editor.LeaveUnsavedSheet
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.DaySheet
 import com.emm.justchill.core.ui.sheets.NoteSheet
@@ -66,24 +64,11 @@ internal fun EditorSheet(
         )
 
         EditTransactionSheet.LeaveUnsaved -> LeaveUnsavedSheet(
-            type = page.type,
+            whatIsLost = page.type.whatLeavingLoses,
             onLeave = { onIntent(EditTransactionIntent.LeaveConfirmed) },
             onStay = onDismiss,
         )
     }
-}
-
-@Composable
-private fun LeaveUnsavedSheet(type: TransactionType, onLeave: () -> Unit, onStay: () -> Unit) {
-    AskSheet(
-        title = "¿Salir sin guardar?",
-        text = type.whatLeavingLoses,
-        confirmLabel = "Salir sin guardar",
-        onConfirm = onLeave,
-        dismissLabel = "Seguir editando",
-        onDismiss = onStay,
-        tone = AskSheetTone.Danger,
-    )
 }
 
 @PreviewAtom

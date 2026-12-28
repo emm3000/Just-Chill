@@ -12,6 +12,7 @@ import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.category.CategoryIcon
 import com.emm.justchill.core.presentation.category.SelectableCategory
+import com.emm.justchill.core.presentation.format.writtenDay
 import com.emm.justchill.core.ui.atoms.CategoryTile
 import com.emm.justchill.core.ui.atoms.IconPlate
 import com.emm.justchill.core.ui.atoms.LabeledAction
@@ -26,7 +27,6 @@ import com.emm.justchill.feature.transaction.edit.EditTransactionPage
 import com.emm.justchill.feature.transaction.edit.EditTransactionSheet
 import com.emm.justchill.feature.transaction.edit.populatedEditorPage
 import com.emm.justchill.feature.transaction.edit.previewToday
-import com.emm.justchill.feature.transaction.edit.writtenDay
 import kotlinx.datetime.LocalDate
 
 @Composable
