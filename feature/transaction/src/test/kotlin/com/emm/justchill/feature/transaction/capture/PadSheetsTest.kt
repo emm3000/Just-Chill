@@ -55,6 +55,7 @@ class PadSheetsTest {
         composeRule.onNodeWithText("Guardar sin categoría").performClick()
 
         composeRule.onNodeWithText("Guardar sin categoría").assertDoesNotExist()
+        composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onNodeWithContentDescription("¿Cuánto fue?").assertIsDisplayed()
         assertEquals(emptyList(), exits)
     }
