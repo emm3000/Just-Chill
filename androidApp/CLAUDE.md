@@ -18,8 +18,8 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 ## The window
 
-- `res/values/window.xml` and `res/values-night/window.xml` hold what paints before the first frame: the background, which repeats `:core:ui`'s `bg`, and whether the bar icons are dark. `WindowBackgroundTest` compares the background with `EmmTheme`'s in each theme.
-- The manifest declares no `configChanges`, so switching the phone's theme recreates `MainActivity`; `enableEdgeToEdge` then picks the bar icons again. `isNavigationBarContrastEnforced` is off because `SystemBarStyle.auto` turns it on and draws a scrim over the bottom bar.
+- `res/values/window.xml` holds what paints before the first frame: the background, which repeats `:core:ui`'s `bg`, and whether the bar icons are dark. The app opens dark on every phone, so there is no `values-night`. `WindowBackgroundTest` compares the background with `EmmTheme`'s with the phone in light and in dark.
+- The manifest declares no `configChanges`, so switching the phone's theme recreates `MainActivity`, which still draws dark: `enableEdgeToEdge` takes `SystemBarStyle.dark` for both bars. `isNavigationBarContrastEnforced` is off so no scrim covers the bottom bar.
 
 ## The Koin graph
 
