@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.profile
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,16 +11,12 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.presentation.error.toUserMessage
-import com.emm.justchill.core.ui.atoms.EmmDialog
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.IconBtnTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
-import com.emm.justchill.core.ui.navigation.PickedBackup
-import com.emm.justchill.core.ui.navigation.ResultSlot
+import com.emm.justchill.core.ui.navigation.PickedFile
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
-import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.feature.profile.privacy.FULL_POLICY_URL
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyScreen
@@ -29,6 +24,7 @@ import com.emm.justchill.feature.profile.privacy.tryOpen
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
+private const val STORE_PAGE_URL: String = "https://play.google.com/store/apps/details?id=com.emm.justchill"
 private const val NO_BROWSER: String = "No encontramos un navegador en tu teléfono."
 
 fun EntryProviderScope<NavKey>.profileEntries(
@@ -75,6 +71,7 @@ private fun ProfileEntry(
 ) {
     val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
     val vm: ProfileViewModel = koinViewModel()
+    val uriHandler: UriHandler = LocalUriHandler.current
     val profileState by vm.state.collectAsStateWithLifecycle()
 
     DisposableEffect(vm) {
@@ -90,12 +87,15 @@ private fun ProfileEntry(
                 is ProfileEffect.ShowReadError ->
                     bindings.showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error) { false }
 
-                is ProfileEffect.ExportReady -> bindings.platform.requestExport(effect.fileName, effect.json) { saved ->
-                    vm.onIntent(ProfileIntent.ExportFinished(saved))
-                }
+                is ProfileEffect.ExportReady ->
+                    bindings.platform.requestExport(effect.fileName, effect.json) { result: FileSaveResult ->
+                        vm.onIntent(ProfileIntent.ExportFinished(result))
+                    }
+
+                ProfileEffect.PickCopy -> if (bindings.platform.supportsBackup) bindings.platform.requestImport()
 
                 is ProfileEffect.CsvReady -> bindings.platform.shareCsv(effect.fileName, effect.content) {
-                    vm.onIntent(ProfileIntent.CsvShareFailed(effect.scope))
+                    vm.onIntent(ProfileIntent.CsvShareFailed)
                 }
 
                 is ProfileEffect.Notify -> bindings.showMessage(
@@ -107,14 +107,12 @@ private fun ProfileEntry(
         }
     }
 
-    bindings.results.pickedBackup.pending?.let { backup ->
-        ImportConfirmationDialog(
-            fileName = backup.fileName,
-            onConfirm = {
-                if (bindings.results.pickedBackup.settle(backup)) vm.onIntent(ProfileIntent.ImportJson(backup.json))
-            },
-            onDismiss = { bindings.results.pickedBackup.settle(backup) },
-        )
+    val pickedFile: PickedFile? = bindings.results.pickedFile.pending
+    LaunchedEffect(vm, pickedFile) {
+        if (pickedFile != null) {
+            bindings.results.pickedFile.clear()
+            vm.onIntent(pickedFile.toIntent())
+        }
     }
 
     ProfileScreen(
@@ -124,16 +122,18 @@ private fun ProfileEntry(
         onAccountsClick = { onAccountsClick(nav) },
         onLoansClick = { onLoansClick(nav) },
         onExportClick = { vm.onIntent(ProfileIntent.ExportClicked) },
-        onBackupExportClick = {
+        onCopyExportClick = {
             vm.onIntent(ProfileIntent.DialogDismissed)
             if (bindings.platform.supportsBackup) vm.onIntent(ProfileIntent.ExportRequested)
         },
-        onCsvExportClick = { scope -> vm.onIntent(ProfileIntent.CsvExportRequested(scope)) },
+        onCsvExportClick = { vm.onIntent(ProfileIntent.CsvExportRequested) },
         onCsvFailureShow = { vm.onIntent(ProfileIntent.CsvFailureShown) },
-        onImportClick = { vm.onIntent(ProfileIntent.ImportClicked) },
-        onImportConfirm = {
+        onImportClick = { vm.onIntent(ProfileIntent.BringCopyClicked) },
+        onSaveFirstClick = { vm.onIntent(ProfileIntent.SavePhoneFirstClicked) },
+        onReplaceConfirm = { vm.onIntent(ProfileIntent.ReplaceConfirmed) },
+        onUpdateAppClick = {
             vm.onIntent(ProfileIntent.DialogDismissed)
-            if (bindings.platform.supportsBackup) bindings.platform.requestImport()
+            if (!uriHandler.tryOpen(STORE_PAGE_URL)) bindings.showMessage(NO_BROWSER, EmmSnackbarTone.Error)
         },
         onDialogDismiss = { vm.onIntent(ProfileIntent.DialogDismissed) },
         onPrivacyClick = {
@@ -156,10 +156,10 @@ private fun ProfileEntry(
     )
 }
 
-private fun ResultSlot<PickedBackup>.settle(backup: PickedBackup): Boolean {
-    val isStillOffered: Boolean = pending === backup
-    if (isStillOffered) clear()
-    return isStillOffered
+private fun PickedFile.toIntent(): ProfileIntent = when (this) {
+    is PickedFile.Text -> ProfileIntent.CopyPicked(content)
+    PickedFile.Unreadable -> ProfileIntent.FileRefused(RefusedFile.Unreadable)
+    PickedFile.TooLarge -> ProfileIntent.FileRefused(RefusedFile.TooLarge)
 }
 
 private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
@@ -183,23 +183,4 @@ private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
     ProfileMessage.BackupDone,
     is ProfileMessage.BackupVerified,
     -> EmmSnackbarTone.Success
-}
-
-@Composable
-private fun ImportConfirmationDialog(fileName: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    EmmDialog(
-        title = "¿Reemplazar tu data?",
-        confirmLabel = "Reemplazar todo",
-        onConfirm = onConfirm,
-        dismissLabel = "Cancelar",
-        onDismiss = onDismiss,
-        confirmTone = IconBtnTone.Danger,
-        content = {
-            Text(
-                text = importReplacementText(fileName),
-                style = LocalEmmType.current.bodyM,
-                color = LocalEmmColors.current.textSecondary,
-            )
-        },
-    )
 }

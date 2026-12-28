@@ -93,7 +93,7 @@ class HiddenTabTest {
         composeRule.tab("Más").performClick()
 
         composeRule.tab("Más").assertIsSelected()
-        composeRule.onNodeWithText("No pude exportar tu data. Inténtalo de nuevo.").assertIsDisplayed()
+        composeRule.onNodeWithText("No pudimos guardar tu copia. Prueba otra vez.").assertIsDisplayed()
     }
 
     @Test

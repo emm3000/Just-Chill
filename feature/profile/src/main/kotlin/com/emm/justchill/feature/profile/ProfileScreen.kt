@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
-import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -36,11 +35,13 @@ fun ProfileScreen(
     onAccountsClick: () -> Unit = {},
     onLoansClick: () -> Unit = {},
     onExportClick: () -> Unit = {},
-    onBackupExportClick: () -> Unit = {},
-    onCsvExportClick: (TransactionsCsvScope) -> Unit = {},
+    onCopyExportClick: () -> Unit = {},
+    onCsvExportClick: () -> Unit = {},
     onCsvFailureShow: () -> Unit = {},
     onImportClick: () -> Unit = {},
-    onImportConfirm: () -> Unit = {},
+    onSaveFirstClick: () -> Unit = {},
+    onReplaceConfirm: () -> Unit = {},
+    onUpdateAppClick: () -> Unit = {},
     onPrivacyClick: () -> Unit = {},
     onSignInClick: () -> Unit = {},
     onIdentityClick: () -> Unit = {},
@@ -61,21 +62,33 @@ fun ProfileScreen(
 
     TabReselectedEffect(ProfileRoute, reselections) { scrollState.animateScrollTo(0) }
 
-    when (state.dialog) {
+    when (val dialog: ProfileDialog = state.dialog) {
         ProfileDialog.None -> Unit
 
         ProfileDialog.Export -> ExportSheet(
             op = state.op,
             csvFailure = state.csvFailure,
             actions = ExportActions(
-                onBackup = onBackupExportClick,
+                onCopy = onCopyExportClick,
                 onCsv = onCsvExportClick,
                 onCsvFailureShow = onCsvFailureShow,
             ),
             onDismiss = onDialogDismiss,
         )
 
-        ProfileDialog.Import -> ImportBackupDialog(onConfirm = onImportConfirm, onDismiss = onDialogDismiss)
+        is ProfileDialog.Replace -> ReplaceSheet(
+            question = dialog.question,
+            onSaveFirst = onSaveFirstClick,
+            onConfirm = onReplaceConfirm,
+            onDismiss = onDialogDismiss,
+        )
+
+        is ProfileDialog.FileRefused -> FileRefusedSheet(
+            reason = dialog.reason,
+            onChooseAnother = onImportClick,
+            onUpdateApp = onUpdateAppClick,
+            onDismiss = onDialogDismiss,
+        )
 
         ProfileDialog.Backup -> BackupSheet(
             state = state,

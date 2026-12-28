@@ -6,31 +6,31 @@ import kotlin.test.assertEquals
 class ProfileMessageCopyTest {
 
     @Test
-    fun `a saved export confirms the data is kept`() {
-        assertEquals("Listo, tu data está guardada.", ProfileMessage.ExportDone.toText())
+    fun `a saved copy says it is kept`() {
+        assertEquals("Listo, tu copia quedó guardada.", ProfileMessage.ExportDone.toText())
     }
 
     @Test
-    fun `a failed export names the data and asks to retry`() {
-        assertEquals("No pude exportar tu data. Inténtalo de nuevo.", ProfileMessage.ExportFailed.toText())
+    fun `a copy that was not saved asks to try again`() {
+        assertEquals("No pudimos guardar tu copia. Prueba otra vez.", ProfileMessage.ExportFailed.toText())
     }
 
     @Test
-    fun `an export cut halfway says the file is not a backup`() {
+    fun `a copy cut halfway says the file is no copy`() {
         assertEquals(
-            "El archivo quedó incompleto: no es un respaldo. Exporta de nuevo.",
+            "El archivo quedó incompleto y no sirve como copia. Guárdala otra vez.",
             ProfileMessage.ExportIncomplete.toText(),
         )
     }
 
     @Test
-    fun `a failed csv export names the movements and asks to retry`() {
-        assertEquals("No pude exportar tus movimientos. Inténtalo de nuevo.", ProfileMessage.CsvExportFailed.toText())
+    fun `a table that was not built asks to try again`() {
+        assertEquals("No pudimos armar la tabla. Prueba otra vez.", ProfileMessage.CsvExportFailed.toText())
     }
 
     @Test
-    fun `a failed import suspects a damaged file`() {
-        assertEquals("No pude importar el archivo — capaz está dañado.", ProfileMessage.ImportFailed.toText())
+    fun `a copy that could not be brought says nothing changed`() {
+        assertEquals("No pudimos traer la copia. Lo de este teléfono no cambió.", ProfileMessage.ImportFailed.toText())
     }
 
     @Test

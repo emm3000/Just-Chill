@@ -9,7 +9,9 @@ val profileModule: Module = module {
     viewModel {
         ProfileViewModel(
             backupRepository = get(),
-            importData = get(),
+            fileReader = get(),
+            previewRestore = get(),
+            restoreSnapshot = get(),
             signOut = get(),
             deleteUserAccount = get(),
             backupController = get(),

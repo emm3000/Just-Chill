@@ -27,7 +27,7 @@ class BackupRoundTripTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var db: JustChillDatabase
-    private lateinit var repository: DefaultBackupRepository
+    private lateinit var repository: FileCopies
 
     private val clock = object : Clock {
         override fun now(): Instant = IMPORTED_AT
@@ -39,7 +39,7 @@ class BackupRoundTripTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(
+        repository = FileCopies(
             SqlDelightSnapshotStore(ledger = LedgerDatabase(db, Dispatchers.Unconfined), clock = clock),
         )
         seedFixture()
@@ -326,13 +326,13 @@ class BackupRoundTripTest {
     private suspend fun roundTrip(): ImportStats {
         val json = repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION)
         wipePhysically()
-        return repository.importFromJson(json)
+        return repository.restore(json)
     }
 
     private suspend fun roundTripOnPopulatedDb(): ImportStats {
         val json = repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION)
         staleTheLiveRows()
-        return repository.importFromJson(json)
+        return repository.restore(json)
     }
 
     private fun wipePhysically() {

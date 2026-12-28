@@ -19,9 +19,11 @@ import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
-import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
+import com.emm.justchill.core.domain.shared.backup.SnapshotFile
+import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
@@ -64,7 +66,6 @@ class ProfileViewModelTest {
     private val backupRepository: BackupRepository = mockk {
         every { observeLatestLocalChangeAt() } returns flowOf(null)
     }
-    private val importData: ImportDataUseCase = mockk(relaxed = true)
     private val signOut: SignOutUseCase = mockk(relaxed = true)
     private val deleteUserAccount: DeleteUserAccountUseCase = mockk(relaxed = true)
 
@@ -105,11 +106,14 @@ class ProfileViewModelTest {
     private fun buildViewModel(
         backupAvailability: BackupAvailability = FakeBackupAvailability(isAvailable = false),
         themeSetting: ThemeSetting = HeldTheme(),
+        fileReader: SnapshotFileReader = SnapshotFileReader { SnapshotFile.NotACopy },
     ): ProfileViewModel {
         every { getSessionStatus.invoke() } returns sessionFlow
         return ProfileViewModel(
             backupRepository = backupRepository,
-            importData = importData,
+            fileReader = fileReader,
+            previewRestore = mockk(),
+            restoreSnapshot = mockk(),
             signOut = signOut,
             deleteUserAccount = deleteUserAccount,
             backupController = backupController,
@@ -283,7 +287,7 @@ class ProfileViewModelTest {
     fun `a saved ExportFinished tells the user the export is done`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = buildViewModel()
 
-        val messages: List<ProfileMessage> = notifiedBy(vm, ProfileIntent.ExportFinished(saved = true))
+        val messages: List<ProfileMessage> = notifiedBy(vm, ProfileIntent.ExportFinished(FileSaveResult.Saved))
 
         assertEquals(listOf(ProfileMessage.ExportDone), messages)
     }
@@ -292,7 +296,7 @@ class ProfileViewModelTest {
     fun `a failed ExportFinished tells the user the export failed`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = buildViewModel()
 
-        val messages: List<ProfileMessage> = notifiedBy(vm, ProfileIntent.ExportFinished(saved = false))
+        val messages: List<ProfileMessage> = notifiedBy(vm, ProfileIntent.ExportFinished(FileSaveResult.Failed))
 
         assertEquals(listOf(ProfileMessage.ExportFailed), messages)
     }
@@ -365,35 +369,34 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `ExportRequested while import in flight is a no-op that reports OperationInProgress`() =
-        runTest(testDispatcher) {
-            val gate: CompletableDeferred<Unit> = CompletableDeferred()
-            coEvery { importData(any()) } coAnswers {
+    fun `ExportRequested while a file is read is a no-op that reports OperationInProgress`() = runTest(testDispatcher) {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        val vm: ProfileViewModel = buildViewModel(
+            fileReader = {
                 gate.await()
                 error("unreachable")
-            }
+            },
+        )
 
-            val vm: ProfileViewModel = buildViewModel()
+        vm.onIntent(ProfileIntent.CopyPicked("{}"))
+        advanceUntilIdle()
 
-            vm.onIntent(ProfileIntent.ImportJson("{}"))
-            advanceUntilIdle()
+        assertEquals(ProfileOp.Importing, vm.state.value.op)
 
-            assertEquals(ProfileOp.Importing, vm.state.value.op)
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        val job: Job = launch { vm.effect.collect { effects.add(it) } }
 
-            val effects: MutableList<ProfileEffect> = mutableListOf()
-            val job: Job = launch { vm.effect.collect { effects.add(it) } }
+        vm.onIntent(ProfileIntent.ExportRequested)
+        advanceUntilIdle()
 
-            vm.onIntent(ProfileIntent.ExportRequested)
-            advanceUntilIdle()
+        assertTrue(
+            effects.singleOrNull() == ProfileEffect.Notify(ProfileMessage.OperationInProgress),
+            "Expected exactly one OperationInProgress notify, got: $effects",
+        )
 
-            assertTrue(
-                effects.singleOrNull() == ProfileEffect.Notify(ProfileMessage.OperationInProgress),
-                "Expected exactly one OperationInProgress notify, got: $effects",
-            )
-
-            gate.cancel()
-            job.cancel()
-        }
+        gate.cancel()
+        job.cancel()
+    }
 
     @Test
     fun `ExportRequested re-fire while in flight emits OperationInProgress and does not re-invoke`() =
@@ -887,20 +890,6 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `the import dialog opens and closes through intents`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(ProfileIntent.ImportClicked)
-        advanceUntilIdle()
-        assertEquals(ProfileDialog.Import, vm.state.value.dialog)
-
-        vm.onIntent(ProfileIntent.DialogDismissed)
-        advanceUntilIdle()
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
-    }
-
-    @Test
     fun `confirming the account deletion closes its dialog`() = runTest(testDispatcher) {
         coEvery { deleteUserAccount.invoke() } returns Unit
         val vm: ProfileViewModel = buildViewModel()
@@ -937,7 +926,7 @@ class ProfileViewModelTest {
     fun `nothing opens over a running operation`() = runTest(testDispatcher) {
         val openings: List<ProfileIntent> = listOf(
             ProfileIntent.ExportClicked,
-            ProfileIntent.ImportClicked,
+            ProfileIntent.BringCopyClicked,
             ProfileIntent.BackupClicked,
             ProfileIntent.IdentityClicked,
             ProfileIntent.DeleteAccountClicked,

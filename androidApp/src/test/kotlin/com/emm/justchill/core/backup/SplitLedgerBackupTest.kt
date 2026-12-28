@@ -101,12 +101,12 @@ class SplitLedgerBackupTest {
     fun `a split ledger comes back from its file as it was`() = runTest {
         splitTheLunch()
         val split: LocalSnapshot = store.export()
-        val backup: DefaultBackupRepository = DefaultBackupRepository(store)
+        val backup: FileCopies = FileCopies(store)
         val file: String = backup.exportToJson(exportedAt = lastBackupAt, appVersion = "3.0.0")
         driver.execute(null, "DELETE FROM loans", 0)
         driver.execute(null, "DELETE FROM transactions", 0)
 
-        backup.importFromJson(file)
+        backup.restore(file)
 
         val restored: LocalSnapshot = store.export()
         assertEquals(split, restored)

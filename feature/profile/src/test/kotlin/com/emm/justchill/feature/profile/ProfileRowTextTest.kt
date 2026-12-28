@@ -72,13 +72,4 @@ class ProfileRowTextTest {
 
         assertEquals("Yape", state.accountsLine)
     }
-
-    @Test
-    fun `the warning before replacing the ledger speaks of no session and no other phone`() {
-        assertEquals(
-            "Tus movimientos, categorías y cuentas quedan tal cual el archivo. " +
-                "Lo que no esté ahí se borra. No se puede deshacer.",
-            IMPORT_WARNING,
-        )
-    }
 }

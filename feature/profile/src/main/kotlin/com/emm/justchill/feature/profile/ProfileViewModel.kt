@@ -21,14 +21,16 @@ import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
-import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
-import com.emm.justchill.core.domain.shared.backup.ImportStats
+import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
+import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
+import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.domain.shared.backup.toBackupFailureReason
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.core.presentation.theme.ThemeChoice
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -48,7 +51,9 @@ import kotlin.time.Clock
 @Suppress("LongParameterList")
 class ProfileViewModel(
     private val backupRepository: BackupRepository,
-    private val importData: ImportDataUseCase,
+    fileReader: SnapshotFileReader,
+    previewRestore: PreviewRestoreUseCase,
+    restoreSnapshot: RestoreSnapshotUseCase,
     private val signOut: SignOutUseCase,
     private val deleteUserAccount: DeleteUserAccountUseCase,
     private val backupController: BackupController,
@@ -73,6 +78,15 @@ class ProfileViewModel(
     ),
 ) {
     private val outbox = ProfileEffectOutbox(send = ::sendEffect)
+
+    private val copyReplacement = CopyReplacement(
+        fileReader = fileReader,
+        previewRestore = previewRestore,
+        restoreSnapshot = restoreSnapshot,
+        today = todayFlow::today,
+        show = { dialog: ProfileDialog -> updateState { withDialog(dialog) } },
+        tell = { message: ProfileMessage -> outbox.post(ProfileEffect.Notify(message)) },
+    )
 
     private val onDomainError: (DomainException) -> ProfileEffect = ProfileEffect::ShowError
 
@@ -157,13 +171,13 @@ class ProfileViewModel(
                 }
             }
 
-            ProfileIntent.ExportRequested -> exportRequested()
+            ProfileIntent.ExportRequested -> launchOp(ProfileOp.Exporting, onDomainError) { prepareExport() }
 
             is ProfileIntent.CsvExport -> onCsvExportIntent(intent)
 
-            is ProfileIntent.ExportFinished -> exportFinished(intent.saved)
+            is ProfileIntent.ExportFinished -> exportFinished(intent.result)
 
-            is ProfileIntent.ImportJson -> importFromJson(intent.json)
+            is ProfileIntent.Replacement -> onReplacementIntent(intent)
 
             is ProfileIntent.DialogChange -> changeDialog(intent.dialog)
 
@@ -174,7 +188,14 @@ class ProfileViewModel(
     private fun closeDialogAndRun(action: ProfileIntent.ActionOfADialog) {
         updateState { copy(dialog = ProfileDialog.None) }
         when (action) {
-            ProfileIntent.BackUpNow -> backUpNow()
+            ProfileIntent.BackUpNow -> {
+                val refusal: ProfileMessage? = currentState.backUpRefusal()
+                if (refusal == null) {
+                    backupController.requestBackup(manual = true)
+                } else {
+                    outbox.post(ProfileEffect.Notify(refusal))
+                }
+            }
 
             ProfileIntent.VerifyBackup -> verifyBackup()
 
@@ -196,22 +217,9 @@ class ProfileViewModel(
 
     private fun changeDialog(dialog: ProfileDialog) {
         val isRefused: Boolean = dialog != ProfileDialog.None && currentState.op != ProfileOp.None
+        copyReplacement.letGo()
         updateStateThenTellCsvFailureWithNoSheet { withDialog(if (isRefused) ProfileDialog.None else dialog) }
         if (isRefused) outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
-    }
-
-    private fun backUpNow() {
-        val refusal: ProfileMessage? = when {
-            currentState.op != ProfileOp.None -> ProfileMessage.OperationInProgress
-            currentState.session !is SessionUiState.SignedIn -> ProfileMessage.BackupNeedsAccount
-            currentState.backupRow == BackupRowUi.DisclosurePending -> ProfileMessage.BackupNeedsDisclosure
-            else -> null
-        }
-        if (refusal == null) {
-            backupController.requestBackup(manual = true)
-        } else {
-            outbox.post(ProfileEffect.Notify(refusal))
-        }
     }
 
     private fun verifyBackup() {
@@ -236,13 +244,23 @@ class ProfileViewModel(
         }
     }
 
-    private fun launchOp(op: ProfileOp, onError: (DomainException) -> ProfileEffect?, block: suspend () -> Unit) {
-        if (currentState.op != ProfileOp.None) {
+    private fun launchOp(
+        op: ProfileOp,
+        onError: (DomainException) -> ProfileEffect?,
+        canWaitItsTurn: Boolean = false,
+        block: suspend () -> Unit,
+    ) {
+        if (currentState.op != ProfileOp.None && !canWaitItsTurn) {
             outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
             return
         }
-        updateState { copy(op = op) }
+        val startsNow: Boolean = currentState.op == ProfileOp.None
+        if (startsNow) updateState { copy(op = op) }
         launchSafe(onError = onError) {
+            if (!startsNow) {
+                while (currentState.op != ProfileOp.None) state.first { it.op == ProfileOp.None }
+                updateState { copy(op = op) }
+            }
             try {
                 block()
             } finally {
@@ -251,41 +269,56 @@ class ProfileViewModel(
         }
     }
 
-    private fun exportRequested() = launchOp(
-        op = ProfileOp.Exporting,
-        onError = onDomainError,
-    ) {
+    private suspend fun prepareExport() {
         val json: String = backupRepository.exportToJson(
             exportedAt = clock.now().toEpochMilliseconds(),
             appVersion = appVersion,
         )
-        outbox.post(ProfileEffect.ExportReady(fileName = backupFileName(todayFlow.today()), json = json))
+        if (!outbox.isShown && currentState.questionAt(ReplaceStep.SavingFirst) != null) {
+            updateState { askingAgain(ReplaceFailure.SaveFailed) }
+        } else {
+            outbox.post(ProfileEffect.ExportReady(fileName = backupFileName(todayFlow.today()), json = json))
+        }
     }
 
-    private fun exportFinished(saved: Boolean) {
-        if (saved) {
+    private fun exportFinished(result: FileSaveResult) {
+        if (result == FileSaveResult.Saved) {
             localExportHistory.recordExport()
             updateState { copy(lastExport = localExportHistory.toLastExportUi(todayFlow.today())) }
         }
-        outbox.post(ProfileEffect.Notify(if (saved) ProfileMessage.ExportDone else ProfileMessage.ExportFailed))
+        val question: ReplaceQuestion? = currentState.questionAt(ReplaceStep.SavingFirst)
+        if (question == null) {
+            result.toProfileMessage()?.let { message -> outbox.post(ProfileEffect.Notify(message)) }
+            return
+        }
+        launchOp(
+            op = ProfileOp.Importing,
+            onError = {
+                updateState { askingAgain(result.toReplaceFailure() ?: ReplaceFailure.PhoneNotRead) }
+                null
+            },
+            canWaitItsTurn = true,
+        ) {
+            copyReplacement.askAfterSaving(question, result)
+        }
     }
 
     private fun onCsvExportIntent(intent: ProfileIntent.CsvExport) {
         when (intent) {
-            is ProfileIntent.CsvExportRequested -> launchOp(
+            ProfileIntent.CsvExportRequested -> launchOp(
                 op = ProfileOp.Exporting,
                 onError = {
-                    updateStateThenTellCsvFailureWithNoSheet { withCsvFailure(intent.scope) }
+                    updateStateThenTellCsvFailureWithNoSheet { withCsvFailure() }
                     null
                 },
             ) {
                 updateState { copy(csvFailure = null) }
-                val csv: TransactionsCsv = exportTransactionsCsv(intent.scope)
+                val csv: TransactionsCsv = exportTransactionsCsv()
                 updateStateThenTellCsvFailureWithNoSheet { withDialog(ProfileDialog.None) }
-                outbox.post(ProfileEffect.CsvReady(intent.scope, csv.fileName, csv.content))
+                outbox.post(ProfileEffect.CsvReady(csv.fileName, csv.content))
             }
 
-            is ProfileIntent.CsvShareFailed -> updateStateThenTellCsvFailureWithNoSheet { withCsvFailure(intent.scope) }
+            ProfileIntent.CsvShareFailed -> updateStateThenTellCsvFailureWithNoSheet { withCsvFailure() }
 
             ProfileIntent.CsvFailureShown -> updateState { copy(csvFailure = csvFailure?.copy(isShown = true)) }
         }
@@ -298,26 +331,46 @@ class ProfileViewModel(
         outbox.post(ProfileEffect.Notify(ProfileMessage.CsvExportFailed))
     }
 
-    private fun importFromJson(json: String) = launchOp(
-        op = ProfileOp.Importing,
-        onError = { e ->
-            when (e) {
-                is DomainException.ValidationError -> ProfileEffect.ShowError(e)
-                else -> ProfileEffect.Notify(ProfileMessage.ImportFailed)
+    private fun onReplacementIntent(intent: ProfileIntent.Replacement) {
+        when (intent) {
+            ProfileIntent.BringCopyClicked -> {
+                changeDialog(ProfileDialog.None)
+                val isBusy: Boolean = currentState.op != ProfileOp.None
+                outbox.post(
+                    if (isBusy) ProfileEffect.Notify(ProfileMessage.OperationInProgress) else ProfileEffect.PickCopy,
+                )
             }
-        },
-    ) {
-        val stats: ImportStats = importData(json)
-        outbox.post(
-            ProfileEffect.Notify(
-                ProfileMessage.ImportDone(
-                    transactions = stats.transactions,
-                    recurring = stats.recurring,
-                    loans = stats.loans,
-                    loanPayments = stats.loanPayments,
-                ),
-            ),
-        )
+
+            is ProfileIntent.CopyPicked -> launchOp(
+                op = ProfileOp.Importing,
+                onError = { ProfileEffect.Notify(ProfileMessage.ImportFailed) },
+                canWaitItsTurn = true,
+            ) {
+                copyReplacement.open(intent.text)
+            }
+
+            is ProfileIntent.FileRefused -> updateState { withDialog(ProfileDialog.FileRefused(intent.reason)) }
+
+            is ProfileIntent.AnswerToTheQuestion -> onAnswer(intent)
+        }
+    }
+
+    private fun onAnswer(intent: ProfileIntent.AnswerToTheQuestion) {
+        val question: ReplaceQuestion = currentState.questionAt(ReplaceStep.Asking) ?: return
+        updateState { withDialog(ProfileDialog.Replace(question.leavingFor(intent.step))) }
+        launchOp(
+            op = intent.op,
+            onError = {
+                updateState { askingAgain(intent.failure) }
+                null
+            },
+            canWaitItsTurn = true,
+        ) {
+            when (intent) {
+                ProfileIntent.SavePhoneFirstClicked -> prepareExport()
+                ProfileIntent.ReplaceConfirmed -> copyReplacement.confirm(question)
+            }
+        }
     }
 }
 

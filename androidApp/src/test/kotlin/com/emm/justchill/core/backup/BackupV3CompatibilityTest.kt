@@ -27,7 +27,7 @@ class BackupV3CompatibilityTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var db: JustChillDatabase
-    private lateinit var repository: DefaultBackupRepository
+    private lateinit var repository: FileCopies
 
     @Before
     fun setUp() {
@@ -35,7 +35,7 @@ class BackupV3CompatibilityTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(
+        repository = FileCopies(
             SqlDelightSnapshotStore(
                 ledger = LedgerDatabase(db, Dispatchers.Unconfined),
                 clock = object : Clock {
@@ -130,8 +130,8 @@ class BackupV3CompatibilityTest {
 
     @Test
     fun `a version 3 file with no recurringMovements key is refused as corrupt, not read as none`() = runTest {
-        val ex = assertFailsWith<DomainException.ValidationError> {
-            repository.importFromJson(V3_BACKUP_WITHOUT_RECURRING)
+        val ex: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
+            repository.restore(V3_BACKUP_WITHOUT_RECURRING)
         }
 
         assertEquals(ValidationCode.BackupFileInvalid, ex.code)
@@ -139,7 +139,7 @@ class BackupV3CompatibilityTest {
 
     @Test
     fun `a version 3 file still restores the three tables the older versions carried`() = runTest {
-        val stats = repository.importFromJson(V3_BACKUP)
+        val stats: ImportStats = repository.restore(V3_BACKUP)
 
         assertEquals(
             ImportStats(
@@ -160,7 +160,7 @@ class BackupV3CompatibilityTest {
 
     @Test
     fun `importing a version 3 file replaces the templates on the device`() = runTest {
-        repository.importFromJson(V3_BACKUP)
+        repository.restore(V3_BACKUP)
         exec(
             "INSERT INTO recurring_movements(id, name, type, amount, description, categoryId, " +
                 "accountId, dayOfMonth, isActive, lastConfirmedPeriod, createdAt, updatedAt) " +
@@ -168,7 +168,7 @@ class BackupV3CompatibilityTest {
                 "'2026-06', 1780000000000, 1780000000000)",
         )
 
-        repository.importFromJson(V3_BACKUP)
+        repository.restore(V3_BACKUP)
 
         assertEquals(3, rawCount("SELECT COUNT(*) FROM recurring_movements"), "a row was deleted outright")
         assertEquals(
@@ -188,10 +188,10 @@ class BackupV3CompatibilityTest {
 
     @Test
     fun `a version 3 file carrying no templates still sweeps the ones on the device`() = runTest {
-        repository.importFromJson(V3_BACKUP)
+        repository.restore(V3_BACKUP)
         assertEquals(2, rawCount("SELECT COUNT(*) FROM recurring_movements WHERE deletedAt IS NULL"))
 
-        repository.importFromJson(V3_BACKUP_EMPTY_RECURRING)
+        repository.restore(V3_BACKUP_EMPTY_RECURRING)
 
         assertEquals(2, rawCount("SELECT COUNT(*) FROM recurring_movements"), "a row was deleted outright")
         assertEquals(

@@ -1,6 +1,7 @@
 package com.emm.justchill.core.domain.shared.backup.preview
 
 import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
@@ -9,7 +10,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
@@ -18,6 +19,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -28,14 +30,20 @@ class PreviewRestoreUseCaseTest {
 
     @Test
     fun `the last second of a day in Lima is still that day`() = runTest {
-        assertEquals(LocalDate(2026, Month.DECEMBER, 27), preview(emptyLedger, emptyLedger).copyDay)
+        assertEquals(
+            LocalDateTime(2026, Month.DECEMBER, 27, 23, 59, 59),
+            preview(emptyLedger, emptyLedger).copyTakenAt,
+        )
     }
 
     @Test
     fun `midnight in Lima is the next day`() = runTest {
         val midnight: Instant = Instant.parse("2026-12-28T05:00:00Z")
 
-        assertEquals(LocalDate(2026, Month.DECEMBER, 28), preview(emptyLedger, emptyLedger, midnight).copyDay)
+        assertEquals(
+            LocalDateTime(2026, Month.DECEMBER, 28, 0, 0),
+            preview(emptyLedger, emptyLedger, midnight).copyTakenAt,
+        )
     }
 
     @Test
@@ -104,6 +112,17 @@ class PreviewRestoreUseCaseTest {
     }
 
     @Test
+    fun `the payments of a debt that is lost too are not counted among those of debts that stay`() = runTest {
+        val phone: LocalSnapshot = emptyLedger.copy(
+            loans = listOf(debt("both"), debt("here")),
+            loanPayments = listOf(payment("a", "both"), payment("b", "here"), payment("c", "here")),
+        )
+        val copy: LocalSnapshot = emptyLedger.copy(loans = listOf(debt("both")))
+
+        assertEquals(1, preview(phone, copy).onlyOnPhone.paymentsOfDebtsThatStay)
+    }
+
+    @Test
     fun `a payment the copy holds without its debt is only here`() = runTest {
         val phone: LocalSnapshot =
             emptyLedger.copy(loans = listOf(debt("ana")), loanPayments = listOf(payment("paid", "ana")))
@@ -125,7 +144,7 @@ class PreviewRestoreUseCaseTest {
         val result: RestorePreview =
             preview(debtsBothWays, emptyLedger.copy(loanDirections = setOf(LoanDirection.Lent)))
 
-        assertEquals(LeftAlone(lentDebts = 0, borrowedDebts = 2, monthsWithLimit = 0), result.leftAlone)
+        assertEquals(LeftAlone(lentDebts = 0, borrowedDebts = 2, monthsThatSetLimit = 0), result.leftAlone)
     }
 
     @Test
@@ -139,20 +158,20 @@ class PreviewRestoreUseCaseTest {
     fun `a copy older than the debts leaves both directions alone`() = runTest {
         val result: RestorePreview = preview(debtsBothWays, emptyLedger.copy(loanDirections = emptySet()))
 
-        assertEquals(LeftAlone(lentDebts = 1, borrowedDebts = 2, monthsWithLimit = 0), result.leftAlone)
+        assertEquals(LeftAlone(lentDebts = 1, borrowedDebts = 2, monthsThatSetLimit = 0), result.leftAlone)
     }
 
     @Test
     fun `a copy of both directions leaves no debt alone`() = runTest {
         assertEquals(
-            LeftAlone(lentDebts = 0, borrowedDebts = 0, monthsWithLimit = 0),
+            LeftAlone(lentDebts = 0, borrowedDebts = 0, monthsThatSetLimit = 0),
             preview(debtsBothWays, emptyLedger).leftAlone,
         )
     }
 
     @Test
     fun `a limit the copy lacks is only here`() = runTest {
-        assertEquals(1, preview(ledgerWithLimit, emptyLedger).onlyOnPhone.monthsWithLimit)
+        assertEquals(1, preview(ledgerWithLimit, emptyLedger).onlyOnPhone.monthsThatSetLimit)
     }
 
     @Test
@@ -160,7 +179,7 @@ class PreviewRestoreUseCaseTest {
         val copy: LocalSnapshot =
             emptyLedger.copy(monthlyLimits = listOf(limitFrom(Month.DECEMBER, amount = null)))
 
-        assertEquals(1, preview(ledgerWithLimit, copy).onlyOnPhone.monthsWithLimit)
+        assertEquals(1, preview(ledgerWithLimit, copy).onlyOnPhone.monthsThatSetLimit)
     }
 
     @Test
@@ -168,7 +187,7 @@ class PreviewRestoreUseCaseTest {
         val copy: LocalSnapshot =
             emptyLedger.copy(monthlyLimits = listOf(limitFrom(Month.DECEMBER, amount = Money(200_000L))))
 
-        assertEquals(0, preview(ledgerWithLimit, copy).onlyOnPhone.monthsWithLimit)
+        assertEquals(0, preview(ledgerWithLimit, copy).onlyOnPhone.monthsThatSetLimit)
     }
 
     @Test
@@ -176,22 +195,64 @@ class PreviewRestoreUseCaseTest {
         val phone: LocalSnapshot =
             emptyLedger.copy(monthlyLimits = listOf(limitFrom(Month.DECEMBER, amount = null)))
 
-        assertEquals(0, preview(phone, emptyLedger).onlyOnPhone.monthsWithLimit)
+        assertEquals(0, preview(phone, emptyLedger).onlyOnPhone.monthsThatSetLimit)
     }
 
     @Test
     fun `a copy older than the limit takes none`() = runTest {
-        assertEquals(0, preview(ledgerWithLimit, emptyLedger.copy(monthlyLimits = null)).onlyOnPhone.monthsWithLimit)
+        assertEquals(0, preview(ledgerWithLimit, emptyLedger.copy(monthlyLimits = null)).onlyOnPhone.monthsThatSetLimit)
     }
 
     @Test
     fun `a copy older than the limit leaves it alone`() = runTest {
-        assertEquals(1, preview(ledgerWithLimit, emptyLedger.copy(monthlyLimits = null)).leftAlone.monthsWithLimit)
+        assertEquals(1, preview(ledgerWithLimit, emptyLedger.copy(monthlyLimits = null)).leftAlone.monthsThatSetLimit)
     }
 
     @Test
     fun `a copy with an empty limits section leaves no limit alone`() = runTest {
-        assertEquals(0, preview(ledgerWithLimit, emptyLedger).leftAlone.monthsWithLimit)
+        assertEquals(0, preview(ledgerWithLimit, emptyLedger).leftAlone.monthsThatSetLimit)
+    }
+
+    @Test
+    fun `a limit in force that the copy removed in a later month is only here`() = runTest {
+        val november: MonthlyLimit = limitFrom(Month.NOVEMBER)
+        val phone: LocalSnapshot = emptyLedger.copy(monthlyLimits = listOf(november))
+        val copy: LocalSnapshot =
+            emptyLedger.copy(monthlyLimits = listOf(limitFrom(Month.DECEMBER, amount = null), november))
+
+        val lost: OnlyOnPhone = preview(phone, copy).onlyOnPhone
+
+        assertEquals(Money(150_000L), lost.limitInForce)
+        assertEquals(0, lost.monthsThatSetLimit)
+    }
+
+    @Test
+    fun `a limit in force that the copy has at another amount is only here`() = runTest {
+        val copy: LocalSnapshot =
+            emptyLedger.copy(monthlyLimits = listOf(limitFrom(Month.DECEMBER, amount = Money(200_000L))))
+
+        assertEquals(Money(150_000L), preview(ledgerWithLimit, copy).onlyOnPhone.limitInForce)
+    }
+
+    @Test
+    fun `a limit in force that the copy set in another month is not only here`() = runTest {
+        val copy: LocalSnapshot = emptyLedger.copy(monthlyLimits = listOf(limitFrom(Month.NOVEMBER)))
+
+        assertNull(preview(ledgerWithLimit, copy).onlyOnPhone.limitInForce)
+    }
+
+    @Test
+    fun `a limit removed here is not in force`() = runTest {
+        val phone: LocalSnapshot = emptyLedger.copy(
+            monthlyLimits = listOf(limitFrom(Month.DECEMBER, amount = null), limitFrom(Month.NOVEMBER)),
+        )
+
+        assertNull(preview(phone, emptyLedger).onlyOnPhone.limitInForce)
+    }
+
+    @Test
+    fun `a copy older than the limit does not take the one in force`() = runTest {
+        assertNull(preview(ledgerWithLimit, emptyLedger.copy(monthlyLimits = null)).onlyOnPhone.limitInForce)
     }
 
     @Test

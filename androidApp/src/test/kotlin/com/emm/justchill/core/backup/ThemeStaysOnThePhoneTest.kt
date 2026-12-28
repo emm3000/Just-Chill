@@ -1,7 +1,7 @@
 package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
-import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
+import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.preferences.ThemePreference
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.shell.AppHostRule
@@ -38,7 +38,7 @@ class ThemeStaysOnThePhoneTest {
         val madeInDark: String = export()
         theme.choose(ThemeChoice.Light)
 
-        runBlocking { host.get<ImportDataUseCase>()(madeInDark) }
+        runBlocking { FileCopies(host.get<SnapshotStore>()).restore(madeInDark) }
 
         assertEquals(ThemeChoice.Light, theme.choice.value)
         assertEquals(ThemeChoice.Light, ThemePreference(host.get<Settings>()).choice.value)

@@ -1,8 +1,5 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
+data class CsvExportFailureUi(val isShown: Boolean)
 
-data class CsvExportFailureUi(val scope: TransactionsCsvScope, val isShown: Boolean)
-
-internal fun ProfileUiState.withCsvFailure(scope: TransactionsCsvScope): ProfileUiState =
-    copy(csvFailure = CsvExportFailureUi(scope, isShown = false))
+internal fun ProfileUiState.withCsvFailure(): ProfileUiState = copy(csvFailure = CsvExportFailureUi(isShown = false))

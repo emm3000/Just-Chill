@@ -1,18 +1,15 @@
 package com.emm.justchill.feature.profile
 
-internal fun importDoneText(transactions: Int, recurring: Int, loans: Int, loanPayments: Int): String {
-    val clauses: List<String> = buildList {
-        add(countClause(transactions, "movimiento", "movimientos"))
-        if (recurring > 0) add(countClause(recurring, "recurrente", "recurrentes"))
-        if (loans > 0) add(countClause(loans, "préstamo", "préstamos"))
-        if (loanPayments > 0) add(countClause(loanPayments, "abono", "abonos"))
-    }
-    val participle: String = if (clauses.size == 1 && transactions == 1) "importado" else "importados"
-    return "Listo — ${joinedClauses(clauses)} $participle."
+import com.emm.justchill.core.presentation.format.SpanishDateFormat
+import kotlinx.datetime.LocalDate
+
+internal fun importDoneText(done: ProfileMessage.ImportDone): String {
+    val landed: List<String> = countClauses(done.movements to MOVEMENTS, done.debts to DEBTS)
+    val opening: String = "Volvió tu copia del ${dayText(done.copyDay, done.today)}"
+    return if (landed.isEmpty()) opening else "$opening, con ${joinedClauses(landed)}"
 }
 
-internal fun countClause(count: Int, singular: String, plural: String): String =
-    if (count == 1) "1 $singular" else "$count $plural"
-
-private fun joinedClauses(clauses: List<String>): String =
-    if (clauses.size <= 1) clauses.joinToString() else "${clauses.dropLast(1).joinToString(", ")} y ${clauses.last()}"
+private fun dayText(day: LocalDate, today: LocalDate): String {
+    val dayAndMonth: String = "${day.day} de ${SpanishDateFormat.fullMonth(day.month)}"
+    return if (day.year == today.year) dayAndMonth else "$dayAndMonth de ${day.year}"
+}

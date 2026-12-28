@@ -62,11 +62,11 @@ class ScreenResultsTest {
     @Test
     fun `the file picked to import never enters saved state`() {
         val restoration: StateRestorationTester = renderResults()
-        composeRule.runOnIdle { results.pickedBackup.post(PickedBackup("backup.json", "{}")) }
+        composeRule.runOnIdle { results.pickedFile.post(PickedFile.Text("{}")) }
 
         restoration.emulateSavedInstanceStateRestore()
 
-        assertNull(results.pickedBackup.pending)
+        assertNull(results.pickedFile.pending)
     }
 
     @Test

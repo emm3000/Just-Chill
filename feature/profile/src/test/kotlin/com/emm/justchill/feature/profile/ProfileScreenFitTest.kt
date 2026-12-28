@@ -7,8 +7,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
+import com.emm.justchill.core.domain.shared.backup.preview.LedgerFigures
+import com.emm.justchill.core.domain.shared.backup.preview.LeftAlone
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -63,6 +66,30 @@ class ProfileScreenFitTest {
     }
 
     @Test
+    fun `no text of the files is cut or broken on a small phone with large letters`() {
+        val dialogs: List<ProfileDialog> = RefusedFile.entries.map(ProfileDialog::FileRefused) +
+            everyQuestion().map(ProfileDialog::Replace)
+        val exports: List<ProfileUiState> = listOf(null, CsvExportFailureUi(isShown = true))
+            .map { failure: CsvExportFailureUi? -> filled.copy(dialog = ProfileDialog.Export, csvFailure = failure) }
+
+        assertEveryStateIsWhole(exports + dialogs.map { dialog: ProfileDialog -> filled.copy(dialog = dialog) })
+    }
+
+    @Test
+    fun `replacing can be answered without scrolling on a small phone with large letters`() {
+        render(LARGE_FONT_SCALE)
+        for (question: ReplaceQuestion in everyQuestion()) {
+            drawn = filled.copy(dialog = ProfileDialog.Replace(question)) to true
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
+            question.failure?.let { failure: ReplaceFailure ->
+                composeRule.onNodeWithContentDescription(failure.toText()).assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
     fun `the permission can be given without scrolling on a small phone with large letters`() {
         render(LARGE_FONT_SCALE)
         drawn = withCloudBackup.copy(
@@ -94,6 +121,22 @@ class ProfileScreenFitTest {
                 WithFontScale(fontScale, isDark) { ProfileScreen(state = state, appVersion = "2.7.0") }
             }
         }
+    }
+
+    private fun everyQuestion(): List<ReplaceQuestion> {
+        val fullest: ReplaceQuestion = questionOf(
+            onlyOnPhone = fullLoss,
+            leftAlone = LeftAlone(lentDebts = 0, borrowedDebts = 12, monthsThatSetLimit = 3),
+            phone = LedgerFigures(movements = 123_456, debts = 1_234),
+            copy = LedgerFigures(movements = 99_999, debts = 1),
+        )
+        return listOf(
+            questionOf(),
+            fullest,
+            fullest.copy(hasSavedPhoneFirst = true),
+            fullest.copy(step = ReplaceStep.SavingFirst),
+            fullest.copy(step = ReplaceStep.Replacing),
+        ) + ReplaceFailure.entries.map(fullest::askingAgain)
     }
 
     private fun everyBackupRow(): List<BackupRowUi> = listOf(

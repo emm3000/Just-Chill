@@ -1,19 +1,13 @@
 package com.emm.justchill.core.domain.transaction
 
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.YearMonth
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.number
 import kotlinx.datetime.todayIn
 import kotlin.math.absoluteValue
 import kotlin.time.Clock
-
-enum class TransactionsCsvScope { CurrentMonth, Everything }
 
 data class TransactionsCsv(val fileName: String, val content: String)
 
@@ -23,22 +17,11 @@ class ExportTransactionsCsvUseCase(
     private val zone: TimeZone,
     private val formatting: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(scope: TransactionsCsvScope): TransactionsCsv {
-        val today: LocalDate = clock.todayIn(zone)
-        val movements: List<TransactionWithCategory> = movementsIn(scope, today).first()
+    suspend operator fun invoke(): TransactionsCsv {
+        val movements: List<TransactionWithCategory> = transactionRepository.fetchAllWithCategory().first()
         val content: String = withContext(formatting) { movements.toCsv() }
-        return TransactionsCsv(fileName = fileNameFor(scope, today), content = content)
+        return TransactionsCsv(fileName = "justchill-movimientos-${clock.todayIn(zone)}.csv", content = content)
     }
-
-    private fun movementsIn(scope: TransactionsCsvScope, today: LocalDate): Flow<List<TransactionWithCategory>> =
-        when (scope) {
-            TransactionsCsvScope.CurrentMonth -> {
-                val month: YearMonth = YearMonth.of(today)
-                transactionRepository.fetchAllWithCategoryInRange(month.startInclusiveDay(), month.endExclusiveDay())
-            }
-
-            TransactionsCsvScope.Everything -> transactionRepository.fetchAllWithCategory()
-        }
 }
 
 private const val BYTE_ORDER_MARK: String = "\uFEFF"
@@ -48,15 +31,6 @@ private const val QUOTE: String = "\""
 private const val CENTS_PER_SOL: Long = 100L
 private val HEADER: List<String> = listOf("fecha", "tipo", "monto", "cuenta", "categoría", "nota")
 private val CHARACTERS_THAT_FORCE_QUOTING: CharArray = charArrayOf(',', '"', '\r', '\n')
-
-private fun fileNameFor(scope: TransactionsCsvScope, today: LocalDate): String {
-    val month: YearMonth = YearMonth.of(today)
-    val suffix: String = when (scope) {
-        TransactionsCsvScope.CurrentMonth -> "${month.year}-${month.month.number.toString().padStart(2, '0')}"
-        TransactionsCsvScope.Everything -> "todo-$today"
-    }
-    return "justchill-movimientos-$suffix.csv"
-}
 
 private fun List<TransactionWithCategory>.toCsv(): String {
     val rows: List<List<String>> = sortedWith(compareBy({ it.occurredAt }, { it.transactionId.value }))

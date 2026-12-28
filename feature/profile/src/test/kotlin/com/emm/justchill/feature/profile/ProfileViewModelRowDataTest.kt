@@ -17,9 +17,9 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
-import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -96,7 +96,9 @@ class ProfileViewModelRowDataTest {
 
     private fun buildViewModel() = ProfileViewModel(
         backupRepository = backupRepository,
-        importData = mockk<ImportDataUseCase>(relaxed = true),
+        fileReader = mockk(),
+        previewRestore = mockk(),
+        restoreSnapshot = mockk(),
         signOut = mockk<SignOutUseCase>(relaxed = true),
         deleteUserAccount = mockk<DeleteUserAccountUseCase>(relaxed = true),
         backupController = backupController,
@@ -281,7 +283,7 @@ class ProfileViewModelRowDataTest {
         assertEquals(LastExportUi.Never, vm.state.value.lastExport)
 
         every { localExportHistory.daysSinceLastExport(any()) } returns 0
-        vm.onIntent(ProfileIntent.ExportFinished(saved = true))
+        vm.onIntent(ProfileIntent.ExportFinished(FileSaveResult.Saved))
         advanceUntilIdle()
 
         verify { localExportHistory.recordExport() }
@@ -293,7 +295,7 @@ class ProfileViewModelRowDataTest {
         val vm: ProfileViewModel = buildViewModel()
         advanceUntilIdle()
 
-        vm.onIntent(ProfileIntent.ExportFinished(saved = false))
+        vm.onIntent(ProfileIntent.ExportFinished(FileSaveResult.Failed))
         advanceUntilIdle()
 
         verify(exactly = 0) { localExportHistory.recordExport() }

@@ -39,7 +39,7 @@ class BackupMonthlyLimitTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var limits: MonthlyLimitRepository
-    private lateinit var backups: DefaultBackupRepository
+    private lateinit var backups: FileCopies
 
     @Before
     fun setUp() {
@@ -49,7 +49,7 @@ class BackupMonthlyLimitTest {
         limits = DefaultMonthlyLimitRepository(
             MonthlyLimitLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
         )
-        backups = DefaultBackupRepository(
+        backups = FileCopies(
             SqlDelightSnapshotStore(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
         )
     }
@@ -83,7 +83,7 @@ class BackupMonthlyLimitTest {
     fun `a version 5 file replaces the limits on the device`() = runTest {
         limits.replaceFromMonthOn(MonthlyLimit(october, DEVICE_LIMIT))
 
-        backups.importFromJson(V5_FILE)
+        backups.restore(V5_FILE)
 
         assertEquals(listOf(null, FILE_LIMIT, null), listOf(limitOf(october), limitOf(november), limitOf(december)))
     }
@@ -92,7 +92,7 @@ class BackupMonthlyLimitTest {
     fun `a version 5 file with an empty section empties the limits on the device`() = runTest {
         limits.replaceFromMonthOn(MonthlyLimit(october, DEVICE_LIMIT))
 
-        backups.importFromJson(v5File(limits = "[]"))
+        backups.restore(v5File(limits = "[]"))
 
         assertNull(limitOf(december))
     }
@@ -131,7 +131,7 @@ class BackupMonthlyLimitTest {
 
     @Test
     fun `a limit whose month cannot be read is left out of the count`() = runTest {
-        val stats: ImportStats = backups.importFromJson(
+        val stats: ImportStats = backups.restore(
             v5File(limits = """[{"month":"2026-13","amountCents":100},{"month":"2026-11","amountCents":200}]"""),
         )
 
@@ -142,7 +142,7 @@ class BackupMonthlyLimitTest {
         limits.replaceFromMonthOn(MonthlyLimit(october, DEVICE_LIMIT))
         limits.replaceFromMonthOn(MonthlyLimit(december, amount = null))
 
-        val stats: ImportStats = backups.importFromJson(file)
+        val stats: ImportStats = backups.restore(file)
 
         assertEquals(0, stats.monthlyLimits)
         assertEquals(
@@ -152,7 +152,7 @@ class BackupMonthlyLimitTest {
     }
 
     private suspend fun refusalOf(file: String): ValidationCode =
-        assertFailsWith<DomainException.ValidationError> { backups.importFromJson(file) }.code
+        assertFailsWith<DomainException.ValidationError> { backups.restore(file) }.code
 
     private suspend fun limitOf(month: YearMonth): Money? = limits.inForceIn(month).first()
 

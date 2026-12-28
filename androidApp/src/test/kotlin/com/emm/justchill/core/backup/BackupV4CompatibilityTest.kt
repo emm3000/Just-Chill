@@ -24,7 +24,7 @@ class BackupV4CompatibilityTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var db: JustChillDatabase
-    private lateinit var repository: DefaultBackupRepository
+    private lateinit var repository: FileCopies
 
     @Before
     fun setUp() {
@@ -32,7 +32,7 @@ class BackupV4CompatibilityTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(
+        repository = FileCopies(
             SqlDelightSnapshotStore(
                 ledger = LedgerDatabase(db, Dispatchers.Unconfined),
                 clock = object : Clock {
@@ -66,8 +66,8 @@ class BackupV4CompatibilityTest {
 
     @Test
     fun `a version 4 file with no loans key is refused as corrupt, not read as none`() = runTest {
-        val ex = assertFailsWith<DomainException.ValidationError> {
-            repository.importFromJson(V4_BACKUP_WITHOUT_LOANS)
+        val ex: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
+            repository.restore(V4_BACKUP_WITHOUT_LOANS)
         }
 
         assertEquals(ValidationCode.BackupFileInvalid, ex.code)
@@ -75,7 +75,7 @@ class BackupV4CompatibilityTest {
 
     @Test
     fun `a version 4 file restores the loans and the payments it carries`() = runTest {
-        val stats = repository.importFromJson(V4_BACKUP)
+        val stats: ImportStats = repository.restore(V4_BACKUP)
 
         assertEquals(
             ImportStats(
@@ -95,7 +95,7 @@ class BackupV4CompatibilityTest {
 
     @Test
     fun `every loan field the version 4 file carries lands in the row`() = runTest {
-        repository.importFromJson(V4_BACKUP)
+        repository.restore(V4_BACKUP)
 
         val loan = db.loansQueries.byId("loan-1").executeAsOne()
         assertEquals("Andrés Muñoz", loan.personName)
@@ -109,7 +109,7 @@ class BackupV4CompatibilityTest {
 
     @Test
     fun `every payment field the version 4 file carries lands in the row`() = runTest {
-        repository.importFromJson(V4_BACKUP)
+        repository.restore(V4_BACKUP)
 
         val payment = db.loan_paymentsQueries.byLoan("loan-1").executeAsOne()
         assertEquals("pay-1", payment.paymentId)
@@ -121,7 +121,7 @@ class BackupV4CompatibilityTest {
 
     @Test
     fun `a restored loan comes back unclaimed and Pending, stamped by the importing clock`() = runTest {
-        repository.importFromJson(V4_BACKUP)
+        repository.restore(V4_BACKUP)
 
         val loan = db.loansQueries.byId("loan-1").executeAsOne()
         assertEquals(null, loan.userId)
@@ -132,7 +132,7 @@ class BackupV4CompatibilityTest {
 
     @Test
     fun `a payment the app cannot read is dropped and the reported count says so`() = runTest {
-        val stats = repository.importFromJson(V4_BACKUP_WITH_UNREADABLE_PAYMENTS)
+        val stats: ImportStats = repository.restore(V4_BACKUP_WITH_UNREADABLE_PAYMENTS)
 
         assertEquals(1, stats.loans)
         assertEquals(1, stats.loanPayments)
@@ -144,7 +144,7 @@ class BackupV4CompatibilityTest {
 
     @Test
     fun `a payment whose loan the file never carried is dropped, not left to abort the restore`() = runTest {
-        val stats = repository.importFromJson(V4_BACKUP_WITH_ORPHAN_PAYMENT)
+        val stats: ImportStats = repository.restore(V4_BACKUP_WITH_ORPHAN_PAYMENT)
 
         assertEquals(1, stats.loans)
         assertEquals(0, stats.loanPayments)
@@ -155,7 +155,7 @@ class BackupV4CompatibilityTest {
     fun `a version 4 file tombstones the loans the device holds and leaves only its own live`() = runTest {
         seedLocalLoan(loanId = "loan-on-device", paymentId = "pay-on-device")
 
-        repository.importFromJson(V4_BACKUP)
+        repository.restore(V4_BACKUP)
 
         assertEquals(3, rawCount("SELECT COUNT(*) FROM loans"), "a row was deleted outright")
         assertEquals(

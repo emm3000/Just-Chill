@@ -1,0 +1,135 @@
+package com.emm.justchill.feature.profile
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.emm.justchill.core.domain.shared.backup.preview.LedgerFigures
+import com.emm.justchill.core.ui.theme.EmmTheme
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+private const val SAVE_FIRST: String = "Guardar antes en un archivo"
+
+@RunWith(RobolectricTestRunner::class)
+class ReplaceSheetTest {
+
+    @get:Rule
+    val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private var dialog: ProfileDialog by mutableStateOf(ProfileDialog.Replace(questionOf()))
+    private var taps: List<String> = emptyList()
+
+    @Test
+    fun `each side is heard with its own figures`() {
+        render()
+
+        composeRule.onNode(hasText("La copia") and hasText("15 dic, 21:40") and hasText("399") and hasText("4"))
+            .assertExists()
+        composeRule.onNode(hasText("Este teléfono") and hasText("Ahora") and hasText("412") and hasText("5"))
+            .assertExists()
+    }
+
+    @Test
+    fun `debts are left out only when neither side has one`() {
+        render()
+        val none = LedgerFigures(movements = 3, debts = 0)
+        val one = LedgerFigures(movements = 3, debts = 1)
+
+        dialog = ProfileDialog.Replace(questionOf(phone = one, copy = none))
+        composeRule.onNodeWithText("deudas").assertExists()
+        composeRule.onNodeWithText("deuda").assertExists()
+
+        dialog = ProfileDialog.Replace(questionOf(phone = none, copy = none))
+        composeRule.onAllNodesWithText("movimientos").assertCountEquals(2)
+        composeRule.onAllNodesWithText("deudas").assertCountEquals(0)
+    }
+
+    @Test
+    fun `each answer does its own thing`() {
+        render()
+
+        composeRule.onNodeWithText(SAVE_FIRST).performScrollTo().performClick()
+        composeRule.onNodeWithText("Reemplazar todo").performClick()
+        composeRule.onNodeWithText("Cancelar").performClick()
+
+        assertEquals(listOf("save", "replace", "dismiss"), taps)
+    }
+
+    @Test
+    fun `nothing can be tapped while the ledger is replaced`() {
+        render()
+        composeRule.onNodeWithText("Cancelar").assertIsEnabled()
+
+        dialog = ProfileDialog.Replace(questionOf().copy(step = ReplaceStep.Replacing))
+
+        composeRule.onNodeWithText("Cancelar").assertIsNotEnabled()
+        composeRule.onNodeWithText(SAVE_FIRST).assertHasNoClickAction()
+    }
+
+    @Test
+    fun `a saved file says so in its row`() {
+        dialog = ProfileDialog.Replace(questionOf().copy(hasSavedPhoneFirst = true))
+        render()
+
+        composeRule.onNodeWithText("Listo, ya guardaste lo de ahora").assertExists()
+    }
+
+    @Test
+    fun `a refused file offers another one`() {
+        for (reason: RefusedFile in RefusedFile.entries - RefusedFile.FromANewerApp) {
+            taps = emptyList()
+            dialog = ProfileDialog.FileRefused(reason)
+            if (reason == RefusedFile.entries.first()) render()
+
+            composeRule.onNodeWithText("Elegir otro archivo").performClick()
+
+            assertEquals(listOf("import"), taps, "$reason")
+        }
+    }
+
+    @Test
+    fun `a copy of a newer app offers the update`() {
+        dialog = ProfileDialog.FileRefused(RefusedFile.FromANewerApp)
+        render()
+
+        composeRule.onNodeWithText("Actualizar JustChill").performClick()
+
+        assertEquals(listOf("update"), taps)
+    }
+
+    @Test
+    fun `every refusal says the phone did not change`() {
+        for (reason: RefusedFile in RefusedFile.entries) {
+            assertEquals(true, reason.explanation().endsWith("Lo que tienes en este teléfono no cambió."), "$reason")
+        }
+    }
+
+    private fun render() {
+        composeRule.setContent {
+            EmmTheme {
+                ProfileScreen(
+                    state = ProfileUiState(dialog = dialog),
+                    onImportClick = { taps += "import" },
+                    onSaveFirstClick = { taps += "save" },
+                    onReplaceConfirm = { taps += "replace" },
+                    onUpdateAppClick = { taps += "update" },
+                    onDialogDismiss = { taps += "dismiss" },
+                )
+            }
+        }
+    }
+}

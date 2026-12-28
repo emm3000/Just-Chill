@@ -8,7 +8,6 @@ import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
-import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -46,14 +45,14 @@ class ProfileViewModelCsvExportTest {
     @get:Rule
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(testDispatcher)
 
-    private val monthCsv = TransactionsCsv(
-        fileName = "justchill-movimientos-2026-09.csv",
+    private val csv = TransactionsCsv(
+        fileName = "justchill-movimientos-2026-09-25.csv",
         content = "\uFEFFfecha,tipo,monto,cuenta,categoría,nota\r\n2026-09-25,Gasto,12.50,Efectivo,Comida,menú\r\n",
     )
     private val unreadableLedger: DomainException =
         DomainException.DatabaseReadError(IllegalStateException("database closed"))
     private val exportTransactionsCsv: ExportTransactionsCsvUseCase = mockk {
-        coEvery { this@mockk.invoke(TransactionsCsvScope.CurrentMonth) } returns monthCsv
+        coEvery { this@mockk.invoke() } returns csv
     }
     private val localExportHistory: ExportHistory = mockk(relaxed = true) {
         every { daysSinceLastExport(any()) } returns null
@@ -77,7 +76,9 @@ class ProfileViewModelCsvExportTest {
         backupRepository = mockk(relaxed = true) {
             every { observeLatestLocalChangeAt() } returns flowOf(null)
         },
-        importData = mockk(relaxed = true),
+        fileReader = mockk(),
+        previewRestore = mockk(),
+        restoreSnapshot = mockk(),
         signOut = mockk(relaxed = true),
         deleteUserAccount = mockk(relaxed = true),
         backupController = backupController,
@@ -109,18 +110,18 @@ class ProfileViewModelCsvExportTest {
     }
 
     @Test
-    fun `a CSV row emits one effect carrying the file name and the content`() = runTest(testDispatcher) {
+    fun `the table row emits one effect carrying the file name and the content`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)
         vm.onIntent(ProfileIntent.ExportClicked)
 
-        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.CurrentMonth))
+        vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
 
         assertEquals(
             listOf<ProfileEffect>(
-                ProfileEffect.CsvReady(TransactionsCsvScope.CurrentMonth, monthCsv.fileName, monthCsv.content),
+                ProfileEffect.CsvReady(csv.fileName, csv.content),
             ),
             effects,
         )
@@ -135,12 +136,12 @@ class ProfileViewModelCsvExportTest {
         backgroundScope.launch { vm.effect.collect {} }
         vm.onIntent(ProfileIntent.ExportClicked)
 
-        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.CurrentMonth))
+        vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
 
         assertTrue(states.any { it.op == ProfileOp.Exporting })
         assertEquals(ProfileOp.None, states.last().op)
-        assertTrue(states.none { it.toString().contains(monthCsv.content) })
+        assertTrue(states.none { it.toString().contains(csv.content) })
     }
 
     @Test
@@ -148,10 +149,10 @@ class ProfileViewModelCsvExportTest {
         val vm: ProfileViewModel = buildViewModel()
         val recording: Job = recordEffects(vm, mutableListOf())
 
-        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.CurrentMonth))
+        vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { exportTransactionsCsv(TransactionsCsvScope.CurrentMonth) }
+        coVerify(exactly = 1) { exportTransactionsCsv() }
         verify(exactly = 0) { localExportHistory.recordExport() }
         recording.cancel()
     }
@@ -162,7 +163,7 @@ class ProfileViewModelCsvExportTest {
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)
 
-        vm.onIntent(ProfileIntent.CsvShareFailed(TransactionsCsvScope.CurrentMonth))
+        vm.onIntent(ProfileIntent.CsvShareFailed)
         advanceUntilIdle()
 
         assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.CsvExportFailed)), effects)
@@ -171,13 +172,13 @@ class ProfileViewModelCsvExportTest {
 
     @Test
     fun `a CSV that could not be built tells the user the same way`() = runTest(testDispatcher) {
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.Everything) } throws
+        coEvery { exportTransactionsCsv() } throws
             DomainException.DatabaseError(IllegalStateException("database closed"))
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)
 
-        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.Everything))
+        vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
 
         assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.CsvExportFailed)), effects)
@@ -188,43 +189,41 @@ class ProfileViewModelCsvExportTest {
     @Test
     fun `the sheet stays open and busy while the CSV is being built`() = runTest(testDispatcher) {
         val gate: CompletableDeferred<TransactionsCsv> = CompletableDeferred()
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.CurrentMonth) } coAnswers { gate.await() }
+        coEvery { exportTransactionsCsv() } coAnswers { gate.await() }
         val vm: ProfileViewModel = buildViewModel()
         val recording: Job = recordEffects(vm, mutableListOf())
         vm.onIntent(ProfileIntent.ExportClicked)
 
-        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.CurrentMonth))
+        vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
 
         assertEquals(ProfileDialog.Export, vm.state.value.dialog)
         assertEquals(ProfileOp.Exporting, vm.state.value.op)
-        gate.complete(monthCsv)
+        gate.complete(csv)
         advanceUntilIdle()
         recording.cancel()
     }
 
     @Test
-    fun `a CSV that cannot be built under the open sheet fails on its own row`() = runTest(testDispatcher) {
-        for (scope: TransactionsCsvScope in TransactionsCsvScope.entries) {
-            coEvery { exportTransactionsCsv(scope) } throws unreadableLedger
-            val vm: ProfileViewModel = buildViewModel()
+    fun `a CSV that cannot be built under the open sheet fails in the sheet`() = runTest(testDispatcher) {
+        coEvery { exportTransactionsCsv() } throws unreadableLedger
+        val vm: ProfileViewModel = buildViewModel()
 
-            vm.exportFromTheSheet(scope)
-            advanceUntilIdle()
+        vm.exportFromTheSheet()
+        advanceUntilIdle()
 
-            assertEquals(CsvExportFailureUi(scope, isShown = false), vm.state.value.csvFailure)
-        }
+        assertEquals(CsvExportFailureUi(isShown = false), vm.state.value.csvFailure)
     }
 
     @Test
     fun `a failure shown in the sheet is not told again on the page behind it`() = runTest(testDispatcher) {
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.Everything) } throws unreadableLedger
+        coEvery { exportTransactionsCsv() } throws unreadableLedger
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)
-        vm.exportFromTheSheet(TransactionsCsvScope.Everything)
+        vm.exportFromTheSheet()
         advanceUntilIdle()
-        assertEquals(TransactionsCsvScope.Everything, vm.state.value.csvFailure?.scope)
+        assertEquals(CsvExportFailureUi(isShown = false), vm.state.value.csvFailure)
 
         vm.onIntent(ProfileIntent.CsvFailureShown)
         vm.onIntent(ProfileIntent.DialogDismissed)
@@ -236,11 +235,11 @@ class ProfileViewModelCsvExportTest {
 
     @Test
     fun `a failure the closing sheet never showed is told once on the page`() = runTest(testDispatcher) {
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.Everything) } throws unreadableLedger
+        coEvery { exportTransactionsCsv() } throws unreadableLedger
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)
-        vm.exportFromTheSheet(TransactionsCsvScope.Everything)
+        vm.exportFromTheSheet()
         advanceUntilIdle()
         assertEquals(emptyList(), effects)
 
@@ -254,11 +253,11 @@ class ProfileViewModelCsvExportTest {
     @Test
     fun `a CSV that fails once its sheet is closed is told once on the page`() = runTest(testDispatcher) {
         val gate: CompletableDeferred<TransactionsCsv> = CompletableDeferred()
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.CurrentMonth) } coAnswers { gate.await() }
+        coEvery { exportTransactionsCsv() } coAnswers { gate.await() }
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)
-        vm.exportFromTheSheet(TransactionsCsvScope.CurrentMonth)
+        vm.exportFromTheSheet()
         advanceUntilIdle()
 
         vm.onIntent(ProfileIntent.DialogDismissed)
@@ -276,12 +275,12 @@ class ProfileViewModelCsvExportTest {
 
     @Test
     fun `a CSV that fails with its sheet closed while Más is hidden is told on return`() = runTest(testDispatcher) {
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.Everything) } throws unreadableLedger
+        coEvery { exportTransactionsCsv() } throws unreadableLedger
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)
         vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
-        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.Everything))
+        vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
         val toldWhileHidden: List<ProfileEffect> = effects.toList()
 
@@ -295,14 +294,14 @@ class ProfileViewModelCsvExportTest {
 
     @Test
     fun `a new try takes the last failure out of the sheet`() = runTest(testDispatcher) {
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.Everything) } throws unreadableLedger
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.CurrentMonth) } coAnswers { awaitCancellation() }
+        coEvery { exportTransactionsCsv() } throws unreadableLedger
         val vm: ProfileViewModel = buildViewModel()
-        vm.exportFromTheSheet(TransactionsCsvScope.Everything)
+        vm.exportFromTheSheet()
         advanceUntilIdle()
-        assertEquals(TransactionsCsvScope.Everything, vm.state.value.csvFailure?.scope)
+        assertEquals(CsvExportFailureUi(isShown = false), vm.state.value.csvFailure)
+        coEvery { exportTransactionsCsv() } coAnswers { awaitCancellation() }
 
-        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.CurrentMonth))
+        vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
 
         assertNull(vm.state.value.csvFailure)
@@ -310,36 +309,36 @@ class ProfileViewModelCsvExportTest {
 
     @Test
     fun `a second failure is one the sheet has yet to show`() = runTest(testDispatcher) {
-        coEvery { exportTransactionsCsv(TransactionsCsvScope.Everything) } throws unreadableLedger
+        coEvery { exportTransactionsCsv() } throws unreadableLedger
         val vm: ProfileViewModel = buildViewModel()
-        vm.exportFromTheSheet(TransactionsCsvScope.Everything)
+        vm.exportFromTheSheet()
         advanceUntilIdle()
         vm.onIntent(ProfileIntent.CsvFailureShown)
         assertEquals(true, vm.state.value.csvFailure?.isShown)
 
-        vm.onIntent(ProfileIntent.CsvExportRequested(TransactionsCsvScope.Everything))
+        vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
 
         assertEquals(false, vm.state.value.csvFailure?.isShown)
     }
 
     @Test
-    fun `a file that cannot be shared fails on its row when the sheet is open again`() = runTest(testDispatcher) {
+    fun `a file that cannot be shared fails in the sheet when the sheet is open again`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)
         vm.onIntent(ProfileIntent.ExportClicked)
 
-        vm.onIntent(ProfileIntent.CsvShareFailed(TransactionsCsvScope.CurrentMonth))
+        vm.onIntent(ProfileIntent.CsvShareFailed)
         advanceUntilIdle()
 
-        assertEquals(CsvExportFailureUi(TransactionsCsvScope.CurrentMonth, isShown = false), vm.state.value.csvFailure)
+        assertEquals(CsvExportFailureUi(isShown = false), vm.state.value.csvFailure)
         assertEquals(emptyList(), effects)
         recording.cancel()
     }
 
-    private fun ProfileViewModel.exportFromTheSheet(scope: TransactionsCsvScope) {
+    private fun ProfileViewModel.exportFromTheSheet() {
         onIntent(ProfileIntent.ExportClicked)
-        onIntent(ProfileIntent.CsvExportRequested(scope))
+        onIntent(ProfileIntent.CsvExportRequested)
     }
 }

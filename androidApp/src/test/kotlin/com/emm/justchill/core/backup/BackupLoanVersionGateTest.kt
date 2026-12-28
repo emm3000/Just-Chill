@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
+import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.inMemorySqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -19,7 +20,7 @@ class BackupLoanVersionGateTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var db: JustChillDatabase
-    private lateinit var repository: DefaultBackupRepository
+    private lateinit var repository: FileCopies
 
     @Before
     fun setUp() {
@@ -27,7 +28,7 @@ class BackupLoanVersionGateTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(
+        repository = FileCopies(
             SqlDelightSnapshotStore(
                 ledger = LedgerDatabase(db, Dispatchers.Unconfined),
                 clock = object : Clock {
@@ -59,7 +60,7 @@ class BackupLoanVersionGateTest {
     }
 
     private suspend fun assertLoanLedgerSurvives(json: String) {
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(0, stats.loans, "the file carries no loans, so none were restored")
         assertEquals(0, stats.loanPayments, "the file carries no payments, so none were restored")

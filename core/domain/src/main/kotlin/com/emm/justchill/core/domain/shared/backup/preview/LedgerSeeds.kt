@@ -13,7 +13,7 @@ class LedgerSeeds(private val generations: List<LedgerSeed>) {
         val rowsAsTheyAre = LedgerSeed(ledger.accounts.toSet(), ledger.categories.toSet())
         return ledger.transactions.isEmpty() &&
             ledger.loans.isEmpty() &&
-            ledger.monthsWithLimit().isEmpty() &&
+            ledger.monthsThatSetLimit().isEmpty() &&
             rowsAsTheyAre in generations
     }
 

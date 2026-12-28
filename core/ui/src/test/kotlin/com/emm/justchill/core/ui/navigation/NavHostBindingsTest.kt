@@ -3,6 +3,7 @@ package com.emm.justchill.core.ui.navigation
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +30,7 @@ class NavHostBindingsTest {
         results = ScreenResults(
             createdCategory = ResultSlot(mutableStateOf(null)),
             savedMonth = ResultSlot(mutableStateOf(null)),
-            pickedBackup = ResultSlot(mutableStateOf(null)),
+            pickedFile = ResultSlot(mutableStateOf(null)),
         ),
         onMessage = { _, _, _ -> },
         onUndoable = { text, pageAfterUndo, undo -> sent += SentUndoable(text, pageAfterUndo, undo) },
@@ -53,7 +54,7 @@ private object SilentPlatformHostActions : PlatformHostActions {
     override val supportsBackup: Boolean = false
     override val onShareText: (title: String, text: String) -> Unit = { _, _ -> }
     override val onOpenEmailApp: () -> Unit = { }
-    override val requestExport: (fileName: String, json: String, onResult: (saved: Boolean) -> Unit) -> Unit =
+    override val requestExport: (fileName: String, json: String, onResult: (FileSaveResult) -> Unit) -> Unit =
         { _, _, _ -> }
     override val requestImport: () -> Unit = { }
     override val shareCsv: (fileName: String, content: String, onFailed: () -> Unit) -> Unit = { _, _, _ -> }

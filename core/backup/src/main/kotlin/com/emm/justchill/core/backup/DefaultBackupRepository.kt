@@ -1,13 +1,10 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.backup.shared.ioDispatcher
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
-import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -22,11 +19,6 @@ class DefaultBackupRepository(private val store: SnapshotStore) : BackupReposito
     override suspend fun exportToJson(exportedAt: Long, appVersion: String): String {
         val payload: ExportPayloadDto = store.export().toPayload(exportedAt, appVersion)
         return encodeAsDomainException { exportJson.encodeToString(payload) }
-    }
-
-    override suspend fun importFromJson(json: String): ImportStats {
-        val snapshot: LocalSnapshot = withContext(ioDispatcher) { decodeBackupPayload(json).toLocalSnapshot() }
-        return store.restore(snapshot).stats
     }
 
     override suspend fun latestLocalChangeAt(): Long? = store.latestLocalChangeAt()

@@ -10,6 +10,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import com.emm.justchill.core.domain.shared.backup.RestoreOutcome
 import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
@@ -63,9 +64,9 @@ class RestoreCloudSnapshotUseCaseTest {
 
     @Test
     fun `a confirmed snapshot replaces the ledger`() = runTest {
-        val outcome: CloudRestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed = preview(SNAPSHOT))
+        val outcome: RestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed = preview(SNAPSHOT))
 
-        assertEquals(CloudRestoreOutcome.Restored(STATS), outcome)
+        assertEquals(RestoreOutcome.Restored(STATS), outcome)
         assertEquals(SNAPSHOT.datedSnapshot.content, phone.ledger)
     }
 
@@ -112,9 +113,9 @@ class RestoreCloudSnapshotUseCaseTest {
         phone.ledger = phone.ledger.copy(transactions = phone.ledger.transactions + movement("just-saved"))
         val before: LocalSnapshot = phone.ledger
 
-        val outcome: CloudRestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed)
+        val outcome: RestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed)
 
-        assertEquals(2, assertIs<CloudRestoreOutcome.PhoneChanged>(outcome).preview.onlyOnPhone.movements)
+        assertEquals(2, assertIs<RestoreOutcome.PhoneChanged>(outcome).preview.onlyOnPhone.movements)
         assertEquals(before, phone.ledger)
         assertEquals(emptyMap(), marks)
     }
@@ -124,9 +125,9 @@ class RestoreCloudSnapshotUseCaseTest {
         val confirmed: RestorePreview = preview(SNAPSHOT)
         phone.savedJustBefore = movement("just-saved")
 
-        val outcome: CloudRestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed)
+        val outcome: RestoreOutcome = restoreCloudSnapshot(SNAPSHOT, confirmed)
 
-        assertEquals(2, assertIs<CloudRestoreOutcome.PhoneChanged>(outcome).preview.onlyOnPhone.movements)
+        assertEquals(2, assertIs<RestoreOutcome.PhoneChanged>(outcome).preview.onlyOnPhone.movements)
         assertEquals(emptyMap(), marks)
     }
 
@@ -184,7 +185,7 @@ class RestoreCloudSnapshotUseCaseTest {
         val uploading: CompletableDeferred<Unit> = CompletableDeferred()
         launch { mutex.withLock { uploading.await() } }
         runCurrent()
-        val restore: Deferred<Result<CloudRestoreOutcome>> =
+        val restore: Deferred<Result<RestoreOutcome>> =
             async { runCatching { restoreCloudSnapshot(SNAPSHOT, confirmed) } }
         runCurrent()
 

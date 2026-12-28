@@ -17,7 +17,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupStaleness
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
-import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.FakeBackupAvailability
@@ -68,7 +67,6 @@ class ProfileViewModelBackupRowTest {
         every { observeLatestLocalChangeAt() } returns latestLocalChangeFlow
         coEvery { latestLocalChangeAt() } coAnswers { latestLocalChangeFlow.value }
     }
-    private val importData: ImportDataUseCase = mockk(relaxed = true)
     private val signOut: SignOutUseCase = mockk(relaxed = true)
     private val deleteUserAccount: DeleteUserAccountUseCase = mockk(relaxed = true)
 
@@ -108,7 +106,9 @@ class ProfileViewModelBackupRowTest {
         every { getSessionStatus.invoke() } returns sessionFlow
         return ProfileViewModel(
             backupRepository = backupRepository,
-            importData = importData,
+            fileReader = mockk(),
+            previewRestore = mockk(),
+            restoreSnapshot = mockk(),
             signOut = signOut,
             deleteUserAccount = deleteUserAccount,
             backupController = backupController,

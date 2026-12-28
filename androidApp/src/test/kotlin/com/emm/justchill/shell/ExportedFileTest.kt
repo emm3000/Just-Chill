@@ -6,7 +6,8 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.emm.justchill.core.backup.decodeBackupPayloadOrNull
-import com.emm.justchill.core.ui.navigation.PickedBackup
+import com.emm.justchill.core.presentation.file.FileSaveResult
+import com.emm.justchill.core.ui.navigation.PickedFile
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ResultSlot
 import org.junit.Rule
@@ -20,8 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-private const val EXPORT_FAILED: String = "No pude exportar tu data. Inténtalo de nuevo."
-private const val EXPORT_INCOMPLETE: String = "El archivo quedó incompleto: no es un respaldo. Exporta de nuevo."
+private const val EXPORT_FAILED: String = "No pudimos guardar tu copia. Prueba otra vez."
 
 @RunWith(RobolectricTestRunner::class)
 class ExportedFileTest {
@@ -31,9 +31,8 @@ class ExportedFileTest {
 
     private val restoration = StateRestorationTester(composeRule)
     private val documentPicker = DocumentPicker()
-    private val pickedBackup: ResultSlot<PickedBackup> = ResultSlot(mutableStateOf(null))
     private val target: Uri = Uri.parse("content://cloud/yesterday")
-    private val saved: MutableList<Boolean> = mutableListOf()
+    private val saved: MutableList<FileSaveResult> = mutableListOf()
     private val messages: MutableList<String> = mutableListOf()
     private val backup: String =
         checkNotNull(javaClass.getResource("/backup/snapshot-v4-trunk.json")).readText()
@@ -47,7 +46,7 @@ class ExportedFileTest {
         composeRule.runOnUiThread { documentPicker.saveOver(target) }
         composeRule.waitUntil { saved.isNotEmpty() }
 
-        assertEquals(listOf(true), saved)
+        assertEquals(listOf(FileSaveResult.Saved), saved)
         assertNotNull(decodeBackupPayloadOrNull(checkNotNull(documentPicker.files.textOf(target))))
         assertEquals(backup, documentPicker.files.textOf(target))
     }
@@ -66,7 +65,7 @@ class ExportedFileTest {
     }
 
     @Test
-    fun `an export cut halfway says the file is not a backup`() {
+    fun `an export cut halfway leaves no file`() {
         documentPicker.files.hold(target, text = backup)
         val write = HeldWrite(documentPicker.files.truncated(target))
         documentPicker.openForWriting(target) { write }
@@ -75,13 +74,12 @@ class ExportedFileTest {
         composeRule.runOnUiThread { documentPicker.saveOver(target) }
         composeRule.waitForIdle()
         write.awaitHalf()
-        val saidMeanwhile: List<String> = messages.toList()
+        val savedMeanwhile: List<FileSaveResult> = saved.toList()
         write.breakIt()
         waitForTheOutcome()
 
-        assertNull(decodeBackupPayloadOrNull(checkNotNull(documentPicker.files.textOf(target))))
-        assertEquals(listOf(emptyList(), listOf(EXPORT_INCOMPLETE)), listOf(saidMeanwhile, messages))
-        assertEquals(emptyList(), saved)
+        assertNull(documentPicker.files.textOf(target))
+        assertEquals(listOf(emptyList(), listOf(FileSaveResult.Incomplete)), listOf(savedMeanwhile, saved))
     }
 
     @Test
@@ -100,8 +98,8 @@ class ExportedFileTest {
         composeRule.runOnUiThread { documentPicker.saveOver(target) }
         waitForTheOutcome()
 
-        assertEquals(listOf(EXPORT_INCOMPLETE), messages)
-        assertEquals(emptyList(), saved)
+        assertEquals(listOf(FileSaveResult.Incomplete), saved)
+        assertNull(documentPicker.files.textOf(target))
     }
 
     @Test
@@ -113,8 +111,20 @@ class ExportedFileTest {
         composeRule.runOnUiThread { documentPicker.saveOver(target) }
         waitForTheOutcome()
 
-        assertEquals(listOf(false), saved)
-        assertEquals(emptyList(), messages)
+        assertEquals(listOf(FileSaveResult.Failed), saved)
+        assertEquals(backup, documentPicker.files.textOf(target))
+    }
+
+    @Test
+    fun `an export lost with the process takes away the empty file it made`() {
+        documentPicker.files.hold(target, text = "")
+        askForAnExport()
+
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.runOnUiThread { documentPicker.saveOver(target) }
+        composeRule.waitUntil { messages.isNotEmpty() }
+
+        assertNull(documentPicker.files.textOf(target))
     }
 
     private fun waitForTheOutcome() {
@@ -122,18 +132,17 @@ class ExportedFileTest {
     }
 
     private fun askForAnExport() {
+        val pickedFile: ResultSlot<PickedFile> = ResultSlot(mutableStateOf(null))
         restoration.setContent {
             documentPicker.Provide {
                 platform = rememberPlatformHostActions(
                     showMessage = { text, _ -> messages += text },
-                    showReadError = messages::add,
-                    withdrawReadError = {},
-                    pickedBackup = pickedBackup,
+                    pickedFile = pickedFile,
                     io = ThreadPerTaskDispatcher,
                 )
             }
         }
-        composeRule.runOnIdle { platform.requestExport("backup.json", backup) { isSaved -> saved += isSaved } }
+        composeRule.runOnIdle { platform.requestExport("backup.json", backup) { result -> saved += result } }
         composeRule.waitForIdle()
     }
 }
