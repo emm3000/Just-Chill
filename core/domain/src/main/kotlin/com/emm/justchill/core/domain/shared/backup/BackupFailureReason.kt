@@ -52,6 +52,7 @@ fun DomainException.toBackupFailureReason(): BackupFailureReason = when (this) {
 
     is DomainException.BackupsNotErased,
     is DomainException.NotFound,
+    is DomainException.UndoRefused,
     is DomainException.Unknown,
     -> BackupFailureReason.Unknown
 }

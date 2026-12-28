@@ -7,6 +7,7 @@ enum class ValidationCode {
     AmountMustBePositive,
     DateInTheFuture,
     AccountHasTransactions,
+    LastAccount,
     EmailInvalid,
     EmailAlreadyRegistered,
     PasswordRequired,

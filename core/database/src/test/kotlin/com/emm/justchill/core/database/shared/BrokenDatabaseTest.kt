@@ -12,15 +12,21 @@ import com.emm.justchill.core.database.category.DefaultCategoryUsageRepository
 import com.emm.justchill.core.database.limit.DefaultMonthlyLimitRepository
 import com.emm.justchill.core.database.limit.MonthlyLimitLocalDataSource
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
+import com.emm.justchill.core.database.loan.DefaultLoanPaymentUndoRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
+import com.emm.justchill.core.database.loan.DefaultLoanUndoRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
+import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
+import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
+import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionStatsLocalDataSource
+import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
@@ -33,7 +39,9 @@ import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
+import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
@@ -53,6 +61,7 @@ import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -88,6 +97,12 @@ class BrokenDatabaseTest {
         DefaultTransactionRepository(TransactionLocalDataSource(database.transactionsQueries, Clock.System))
     private val stats: TransactionStatsRepository =
         DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(database.transactionsQueries))
+    private val transactionUndo: TransactionUndoRepository =
+        DefaultTransactionUndoRepository(TransactionUndoLocalDataSource(database, Clock.System))
+    private val loanUndo: LoanUndoRepository =
+        DefaultLoanUndoRepository(LoanUndoLocalDataSource(database, Clock.System))
+    private val paymentUndo: LoanPaymentUndoRepository =
+        DefaultLoanPaymentUndoRepository(LoanPaymentUndoLocalDataSource(database, Clock.System))
     private val splits: SpendSplitRepository =
         DefaultSpendSplitRepository(SpendSplitLocalDataSource(database, Clock.System))
     private val limits: MonthlyLimitRepository =
@@ -179,6 +194,12 @@ class BrokenDatabaseTest {
         "transactions.create" to { transactions.create(transactionId, insert) },
         "transactions.update" to { transactions.update(transactionId, update) },
         "transactions.delete" to { transactions.delete(transactionId) },
+        "transactionUndo.undoSave" to { transactionUndo.undoSave(transactionId, insert) },
+        "transactionUndo.deleteWithUndo" to { transactionUndo.deleteWithUndo(transactionId) },
+        "loanUndo.undoSave" to { loanUndo.undoSave(loan) },
+        "loanUndo.deleteWithUndo" to { loanUndo.deleteWithUndo(loanId) },
+        "paymentUndo.undoSave" to { paymentUndo.undoSave(listOf(payment)) },
+        "paymentUndo.deleteWithUndo" to { paymentUndo.deleteWithUndo(paymentId) },
         "splits.split" to { splits.split(spend, Money(100L), listOf(loan)) },
         "limits.replaceFromMonthOn" to { limits.replaceFromMonthOn(MonthlyLimit(december, Money(100L))) },
         "snapshots.restore" to { snapshots.restore(snapshot) },

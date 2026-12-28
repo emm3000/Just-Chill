@@ -8,6 +8,8 @@ import com.emm.justchill.core.database.shared.ioDispatcher
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.account.ensureNotLastAccount
+import com.emm.justchill.core.domain.shared.AccountId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -47,9 +49,12 @@ class AccountLocalDataSource(private val emmDatabase: JustChillDatabase, private
         )
     }
 
-    suspend fun softDelete(accountId: String) = withContext(ioDispatcher) {
-        val now = clock.nowMillis()
-        aq.softDelete(deletedAt = now, updatedAt = now, accountId = accountId)
+    suspend fun softDelete(accountId: String): Unit = withContext(ioDispatcher) {
+        val now: Long = clock.nowMillis()
+        emmDatabase.transaction {
+            ensureNotLastAccount(AccountId(accountId), aq.all().executeAsList().asEntity().asExternalModel())
+            aq.softDelete(deletedAt = now, updatedAt = now, accountId = accountId)
+        }
     }
 
     suspend fun update(accountId: String, account: AccountUpsert): Long = withContext(ioDispatcher) {

@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.error.asDatabaseWrite
 import com.emm.justchill.core.domain.transaction.TransactionRepository
+import kotlinx.coroutines.flow.first
 
 class DeleteAccountUseCase(
     private val repository: AccountRepository,
@@ -14,6 +15,7 @@ class DeleteAccountUseCase(
     suspend operator fun invoke(accountId: AccountId): Unit = asDatabaseWrite { deleteUnused(accountId) }
 
     private suspend fun deleteUnused(accountId: AccountId) {
+        ensureNotLastAccount(accountId, repository.all().first())
         val liveTransactions: Long = transactionRepository.countLiveByAccount(accountId)
         if (liveTransactions > 0) {
             throw DomainException.ValidationError(

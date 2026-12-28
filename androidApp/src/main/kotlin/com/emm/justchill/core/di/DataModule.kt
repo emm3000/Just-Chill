@@ -15,22 +15,30 @@ import com.emm.justchill.core.database.category.DefaultCategoryUsageRepository
 import com.emm.justchill.core.database.limit.DefaultMonthlyLimitRepository
 import com.emm.justchill.core.database.limit.MonthlyLimitLocalDataSource
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
+import com.emm.justchill.core.database.loan.DefaultLoanPaymentUndoRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
+import com.emm.justchill.core.database.loan.DefaultLoanUndoRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
+import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
+import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
 import com.emm.justchill.core.database.provideTransactionQueries
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
+import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionStatsLocalDataSource
+import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryUsageRepository
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
+import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
@@ -40,6 +48,7 @@ import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.split.SpendSplitRepository
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.preferences.AppPreferences
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
@@ -53,20 +62,26 @@ val dataModule: Module = module {
     factoryOf(::CategoryLocalDataSource)
     factoryOf(::CategoryUsageLocalDataSource)
     factoryOf(::TransactionLocalDataSource)
+    factoryOf(::TransactionUndoLocalDataSource)
     factoryOf(::TransactionStatsLocalDataSource)
     factoryOf(::AccountLocalDataSource)
     factoryOf(::LoanLocalDataSource)
+    factoryOf(::LoanUndoLocalDataSource)
     factoryOf(::LoanPaymentLocalDataSource)
+    factoryOf(::LoanPaymentUndoLocalDataSource)
     factoryOf(::SpendSplitLocalDataSource)
     factoryOf(::MonthlyLimitLocalDataSource)
 
     factoryOf(::DefaultTransactionRepository) { bind<TransactionRepository>() }
+    factoryOf(::DefaultTransactionUndoRepository) { bind<TransactionUndoRepository>() }
     factoryOf(::DefaultTransactionStatsRepository) { bind<TransactionStatsRepository>() }
     factoryOf(::DefaultCategoryRepository) { bind<CategoryRepository>() }
     factoryOf(::DefaultCategoryUsageRepository) { bind<CategoryUsageRepository>() }
     factoryOf(::DefaultAccountRepository) { bind<AccountRepository>() }
     factoryOf(::DefaultLoanRepository) { bind<LoanRepository>() }
+    factoryOf(::DefaultLoanUndoRepository) { bind<LoanUndoRepository>() }
     factoryOf(::DefaultLoanPaymentRepository) { bind<LoanPaymentRepository>() }
+    factoryOf(::DefaultLoanPaymentUndoRepository) { bind<LoanPaymentUndoRepository>() }
     factoryOf(::DefaultSpendSplitRepository) { bind<SpendSplitRepository>() }
     factoryOf(::DefaultMonthlyLimitRepository) { bind<MonthlyLimitRepository>() }
     factoryOf(::SqlDelightSnapshotStore) { bind<SnapshotStore>() }
