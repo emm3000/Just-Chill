@@ -2,7 +2,6 @@ package com.emm.justchill.feature.auth
 
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,7 +105,7 @@ class AuthFieldKeyboardTest {
                         state = AuthUiState.Form(mode = mode),
                         onIntent = { intent -> intents.add(intent) },
                         showGoogleSignIn = true,
-                        snackbarHostState = SnackbarHostState(),
+                        onBack = {},
                     )
                 }
             }

@@ -1,21 +1,28 @@
 package com.emm.justchill.feature.auth
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.emm.justchill.core.ui.atoms.FilledCta
-import com.emm.justchill.core.ui.atoms.OutlinedCta
-import com.emm.justchill.core.ui.atoms.PageHeader
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.emm.justchill.core.ui.atoms.BackBtn
+import com.emm.justchill.core.ui.atoms.FailureLine
+import com.emm.justchill.core.ui.atoms.MainButton
+import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmType
@@ -27,56 +34,86 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 internal fun CheckEmailStep(
     state: AuthUiState.CheckEmail,
     onIntent: (AuthIntent) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors: EmmColors = LocalEmmColors.current
+    val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-    ) {
-        PageHeader(title = "Revisa tu correo", icon = Icons.Outlined.MailOutline)
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = spacing.s5)) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(spacing.s6),
-            modifier = Modifier.padding(horizontal = spacing.s4, vertical = spacing.s2),
+            verticalArrangement = Arrangement.spacedBy(spacing.s4),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
         ) {
-            SentLinkText(email = state.email)
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.s3)) {
-                FilledCta(label = "Abrir mi correo", onClick = { onIntent(AuthIntent.OpenEmailApp) })
-                OutlinedCta(label = "Volver a iniciar sesión", onClick = { onIntent(AuthIntent.BackToSignIn) })
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.s1),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
+            BackBtn(onClick = onBack, modifier = Modifier.padding(top = spacing.s2))
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.s2)) {
                 Text(
-                    text = "¿No te llegó?",
-                    style = LocalEmmType.current.bodyM,
-                    color = LocalEmmColors.current.textSecondary,
+                    text = "Revisa tu correo",
+                    style = type.headlineL,
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() },
                 )
-                AuthTextAction(
-                    label = state.resendLabel,
-                    onClick = { onIntent(AuthIntent.ResendEmail) },
-                    enabled = state.isResendEnabled,
-                )
+                Text(text = state.explanation, style = type.bodyL, color = colors.textSecondary)
             }
+            ResendLink(state = state, onIntent = onIntent)
         }
+        MainButton(
+            label = "Abrir mi correo",
+            onClick = { onIntent(AuthIntent.OpenEmailApp) },
+            modifier = Modifier.padding(top = spacing.s2),
+        )
+        QuietButton(
+            label = "Entrar",
+            onClick = { onIntent(AuthIntent.BackToSignIn) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = spacing.s1),
+        )
     }
 }
 
 @Composable
-private fun SentLinkText(email: String) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
+private fun ResendLink(state: AuthUiState.CheckEmail, onIntent: (AuthIntent) -> Unit) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s1)) {
-        Text(text = "Te mandamos un enlace a", style = type.bodyL, color = colors.textSecondary)
-        Text(text = email, style = type.titleM, color = colors.textPrimary)
-        Text(
-            text = "Ábrelo para confirmar tu cuenta y vuelve acá.",
-            style = type.bodyL,
-            color = colors.textSecondary,
+    Column {
+        Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = spacing.s12)) {
+            if (state.resentNotice == null) {
+                QuietButton(
+                    label = state.resendLabel,
+                    isEnabled = state.isResendEnabled,
+                    isUnderlined = true,
+                    onClick = { onIntent(AuthIntent.ResendEmail) },
+                    modifier = Modifier.offset(x = -spacing.s4),
+                )
+            }
+            ResentNotice(notice = state.resentNotice)
+        }
+        FailureLine(
+            message = state.resendFailure,
+            failureCount = state.failureCount,
+            modifier = Modifier.broughtIntoViewOnFailure(state.resendFailure, state.failureCount),
         )
+    }
+}
+
+@Composable
+private fun ResentNotice(notice: String?) {
+    Box(
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+            if (notice != null) contentDescription = notice
+        },
+    ) {
+        if (notice != null) {
+            Text(
+                text = notice,
+                style = LocalEmmType.current.titleM,
+                color = LocalEmmColors.current.textSecondary,
+                modifier = Modifier.semantics { hideFromAccessibility() },
+            )
+        }
     }
 }

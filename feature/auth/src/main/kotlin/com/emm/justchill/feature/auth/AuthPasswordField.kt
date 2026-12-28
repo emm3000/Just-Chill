@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,10 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import com.emm.justchill.core.ui.atoms.EmmTextField
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -39,50 +42,53 @@ internal fun AuthPasswordField(
     onSubmit: () -> Unit,
     autofillHint: ContentType,
     error: String?,
+    failureCount: Int,
     modifier: Modifier = Modifier,
 ) {
-    var passwordVisibleUntilRecreated: Boolean by remember { mutableStateOf(false) }
+    var isShownUntilRecreated: Boolean by remember { mutableStateOf(false) }
 
-    AuthField(
+    EmmTextField(
         label = "Contraseña",
         value = password,
         onValueChange = onPasswordChange,
         placeholder = "Mínimo 8 caracteres",
+        error = error,
+        failureCount = failureCount,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-        autofillHint = autofillHint,
-        error = error,
-        modifier = modifier,
-        visualTransformation = if (passwordVisibleUntilRecreated) {
+        visualTransformation = if (isShownUntilRecreated) {
             VisualTransformation.None
         } else {
             PasswordVisualTransformation()
         },
         trailing = {
             PasswordVisibilityToggle(
-                passwordVisible = passwordVisibleUntilRecreated,
-                onToggle = { passwordVisibleUntilRecreated = !passwordVisibleUntilRecreated },
+                isPasswordShown = isShownUntilRecreated,
+                onToggle = { isShownUntilRecreated = !isShownUntilRecreated },
             )
         },
+        modifier = modifier
+            .broughtIntoViewOnFailure(error, failureCount)
+            .semantics { contentType = autofillHint },
     )
 }
 
 @Composable
-private fun PasswordVisibilityToggle(passwordVisible: Boolean, onToggle: () -> Unit) {
+private fun PasswordVisibilityToggle(isPasswordShown: Boolean, onToggle: () -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(spacing.s12)
-            .clip(LocalEmmRadii.current.rS)
+            .clip(LocalEmmRadii.current.rFull)
             .clickable(role = Role.Button, onClick = onToggle),
     ) {
         Icon(
-            imageVector = if (passwordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-            contentDescription = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña",
+            imageVector = if (isPasswordShown) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+            contentDescription = if (isPasswordShown) "Ocultar la contraseña" else "Mostrar la contraseña",
             tint = LocalEmmColors.current.textSecondary,
-            modifier = Modifier.size(spacing.s5),
+            modifier = Modifier.size(spacing.s6),
         )
     }
 }
@@ -91,17 +97,14 @@ private fun PasswordVisibilityToggle(passwordVisible: Boolean, onToggle: () -> U
 @Composable
 private fun AuthPasswordFieldPreview() {
     EmmTheme {
-        Box(
-            modifier = Modifier
-                .background(LocalEmmColors.current.bg)
-                .padding(LocalEmmSpacing.current.s4),
-        ) {
+        Box(modifier = Modifier.background(LocalEmmColors.current.bg).padding(LocalEmmSpacing.current.s5)) {
             AuthPasswordField(
                 password = "",
                 onPasswordChange = {},
                 onSubmit = {},
                 autofillHint = ContentType.Password,
                 error = "Ingresa tu contraseña",
+                failureCount = 1,
             )
         }
     }

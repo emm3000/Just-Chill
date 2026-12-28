@@ -8,18 +8,12 @@ import kotlin.test.assertTrue
 class AuthUiTextTest {
 
     @Test
-    fun `every auth step sits under the account title`() {
-        assertEquals("Tu cuenta", AuthUiState.Form().title)
-        assertEquals("Tu cuenta", AuthUiState.CheckEmail(email = "qa@example.com").title)
-    }
-
-    @Test
     fun `the sign-in form asks to sign in and offers the sign-up`() {
         val signIn: AuthUiState.Form = AuthUiState.Form(mode = AuthMode.SignIn)
 
-        assertEquals("Inicia sesión", signIn.heading)
-        assertEquals("Iniciar sesión", signIn.submitLabel)
-        assertEquals("¿No tienes cuenta? Créala", signIn.toggleLabel)
+        assertEquals("Entra a tu cuenta", signIn.heading)
+        assertEquals("Entrar", signIn.submitLabel)
+        assertEquals("No tengo cuenta", signIn.toggleLabel)
     }
 
     @Test
@@ -28,7 +22,7 @@ class AuthUiTextTest {
 
         assertEquals("Crea tu cuenta", signUp.heading)
         assertEquals("Crear cuenta", signUp.submitLabel)
-        assertEquals("¿Ya tienes cuenta? Inicia sesión", signUp.toggleLabel)
+        assertEquals("Ya tengo cuenta", signUp.toggleLabel)
     }
 
     @Test
@@ -66,15 +60,8 @@ class AuthUiTextTest {
         assertTrue(ready.isResendEnabled)
         assertFalse(resending.isResendEnabled)
         assertFalse(coolingDown.isResendEnabled)
-        assertEquals("Reenviar enlace", ready.resendLabel)
-        assertEquals("Reenviando…", resending.resendLabel)
-        assertEquals("Reenviar enlace", coolingDown.resendLabel)
-    }
-
-    @Test
-    fun `each auth message reads as its notice`() {
-        assertEquals("No encontramos una cuenta de Google en este teléfono.", AuthMessage.GoogleAccountUnavailable.text)
-        assertEquals("No se pudo iniciar sesión con Google.", AuthMessage.GoogleSignInFailed.text)
-        assertEquals("Listo, te reenviamos el enlace.", AuthMessage.ConfirmationLinkResent.text)
+        assertEquals("Enviar otra vez", ready.resendLabel)
+        assertEquals("Enviando…", resending.resendLabel)
+        assertEquals("Enviar otra vez", coolingDown.resendLabel)
     }
 }
