@@ -107,6 +107,15 @@ class IdentityScreenTest {
     }
 
     @Test
+    fun `a sign-out under way shows in its row`() {
+        render()
+        draw(signedIn.copy(operation = IdentityOperation.SigningOut))
+
+        composeRule.onNodeWithText("Cerrando sesión…").assertIsDisplayed()
+        composeRule.onNodeWithText("Tus datos siguen aquí, pero ya no se copian").assertDoesNotExist()
+    }
+
+    @Test
     fun `a failed deletion can be answered without scrolling on a small phone with large letters`() {
         render()
         draw(states.last())
