@@ -1,11 +1,10 @@
 package com.emm.justchill.feature.report
 
-import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.domain.shared.Money
 
-internal fun barFraction(cents: Long, tallestCents: Long): Float =
-    if (tallestCents == 0L) 0f else cents.toFloat() / tallestCents.toFloat()
+private const val SMALLEST_VISIBLE_FRACTION: Float = 0.03f
 
-internal fun List<MonthlyBarItem>.barFractions(type: TransactionType): List<Float> {
-    val tallestCents: Long = maxOfOrNull { item -> item.amount(type) } ?: 0L
-    return map { item -> barFraction(item.amount(type), tallestCents) }
+internal fun barFraction(amount: Money, largest: Money): Float {
+    if (amount.cents <= 0L) return 0f
+    return (amount.cents.toFloat() / largest.cents.toFloat()).coerceIn(SMALLEST_VISIBLE_FRACTION, 1f)
 }

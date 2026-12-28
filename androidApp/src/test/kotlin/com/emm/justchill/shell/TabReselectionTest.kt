@@ -44,6 +44,9 @@ class TabReselectionTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private val isScrollable: SemanticsMatcher =
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+
     @Before
     fun fillEveryTabPastTheWindow(): Unit = runBlocking {
         repeat(ROWS) { row ->
@@ -80,6 +83,7 @@ class TabReselectionTest {
             KoinIsolatedContext(host.app) { AppNavHost(Modifier.requiredHeight(SHORT_WINDOW)) }
         }
         if (tab != "Movimientos") composeRule.tab(tab).performClick()
+        composeRule.waitUntilDrawn(isScrollable)
         composeRule.waitUntil { scrollRange() > 0f }
         scrollable().performTouchInput { swipeUp() }
         assertTrue(scrolled() > 0f, "$tab did not scroll, so this proves nothing")
@@ -89,8 +93,7 @@ class TabReselectionTest {
         assertEquals(0f, scrolled())
     }
 
-    private fun scrollable(): SemanticsNodeInteraction =
-        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+    private fun scrollable(): SemanticsNodeInteraction = composeRule.onNode(isScrollable)
 
     private fun scrollRange(): Float =
         scrollable().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].maxValue()

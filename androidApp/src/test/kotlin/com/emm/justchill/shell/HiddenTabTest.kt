@@ -24,7 +24,6 @@ import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
@@ -48,7 +47,6 @@ class HiddenTabTest {
     val host = AppHostRule(
         overrides = module {
             factory<BackupRepository> { backupRepository }
-            factory<TransactionStatsRepository> { UnreadableTransactionStatsRepository() }
         },
     )
 
@@ -112,12 +110,12 @@ class HiddenTabTest {
     }
 
     @Test
-    fun `a report shared under an error message opens the share sheet at once and never on the next visit`() {
+    fun `a shared report opens the share sheet at once and never on the next visit`() {
+        host.saveASpend()
         openApp()
         composeRule.tab("Reporte").performClick()
-        composeRule.onNodeWithText("No pudimos leer tu data").assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription("Compartir reporte").performClick()
+        composeRule.tapOnceDrawn(hasContentDescription("Compartir el resumen"))
         composeRule.waitForIdle()
         val openedOnTheTap: List<String?> = openedScreens()
         composeRule.tab("Cuentas").performClick()

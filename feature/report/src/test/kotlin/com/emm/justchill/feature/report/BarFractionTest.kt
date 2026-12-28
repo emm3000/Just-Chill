@@ -1,35 +1,28 @@
 package com.emm.justchill.feature.report
 
-import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.domain.shared.Money
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BarFractionTest {
 
-    private val months: List<MonthlyBarItem> = listOf(
-        month(incomeAmount = 400_00L, expenseAmount = 100_00L),
-        month(incomeAmount = 200_00L, expenseAmount = 50_00L),
-    )
-
     @Test
-    fun `a month's bar scales against the tallest month of its own type`() {
-        assertEquals(listOf(1f, 0.5f), months.barFractions(TransactionType.Spend))
+    fun `a bar is drawn to the scale of the largest amount`() {
+        assertEquals(0.25f, barFraction(Money(800L), largest = Money(3_200L)))
     }
 
     @Test
-    fun `a window with no amounts draws no bar`() {
-        val emptyMonth: MonthlyBarItem = month(incomeAmount = 0L, expenseAmount = 0L)
-
-        assertEquals(listOf(0f), listOf(emptyMonth).barFractions(TransactionType.Spend))
+    fun `one cent beside a fortune still has a bar`() {
+        assertEquals(0.03f, barFraction(Money(1L), largest = Money(999_999_999L)))
     }
 
-    private fun month(incomeAmount: Long, expenseAmount: Long): MonthlyBarItem = MonthlyBarItem(
-        monthName = "Noviembre",
-        monthShortLabel = "Nov",
-        isCurrentMonth = false,
-        incomeAmount = incomeAmount,
-        expenseAmount = expenseAmount,
-        incomeFormatted = "",
-        expenseFormatted = "",
-    )
+    @Test
+    fun `nothing has no bar`() {
+        assertEquals(0f, barFraction(Money.Zero, largest = Money(3_200L)))
+    }
+
+    @Test
+    fun `nothing beside nothing has no bar`() {
+        assertEquals(0f, barFraction(Money.Zero, largest = Money.Zero))
+    }
 }

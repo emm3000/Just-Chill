@@ -1,0 +1,75 @@
+package com.emm.justchill.feature.report
+
+import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.transaction.Transaction
+import com.emm.justchill.core.domain.transaction.TransactionFilter
+import com.emm.justchill.core.domain.transaction.TransactionInsert
+import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionTotals
+import com.emm.justchill.core.domain.transaction.TransactionUpdate
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
+import com.emm.justchill.core.testing.failedRead
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+
+internal class FakeLedger : TransactionRepository {
+
+    var movements: List<TransactionWithCategory> = emptyList()
+    var isReadable: Boolean = true
+    var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+
+    private fun <T> read(rows: () -> T): Flow<T> = flow {
+        val gateOfThisRead: CompletableDeferred<Unit> = gate
+        gateOfThisRead.await()
+        if (!isReadable) emitAll(failedRead())
+        emit(rows())
+    }
+
+    private fun between(startInclusive: String, endExclusive: String): List<TransactionWithCategory> =
+        movements.filter { it.occurredAt.toString() >= startInclusive && it.occurredAt.toString() < endExclusive }
+
+    override fun fetchAllWithCategoryInRange(
+        startInclusive: String,
+        endExclusive: String,
+    ): Flow<List<TransactionWithCategory>> = read { between(startInclusive, endExclusive) }
+
+    override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> = read {
+        between(startInclusive, endExclusive).map { movement: TransactionWithCategory ->
+            Transaction(
+                transactionId = movement.transactionId,
+                type = movement.type,
+                amount = movement.amount,
+                description = movement.description,
+                occurredAt = movement.occurredAt,
+                accountId = movement.accountId,
+                categoryId = movement.category?.categoryId,
+            )
+        }
+    }
+
+    override fun observeTotals(): Flow<TransactionTotals> =
+        read { TransactionTotals(balance = Money.Zero, movementCount = movements.size.toLong()) }
+
+    override fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>> = notNeeded()
+
+    override fun observeCategoryUsageCounts(): Flow<Map<CategoryId, Int>> = notNeeded()
+
+    override fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>> = notNeeded()
+
+    override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert): Unit = notNeeded()
+
+    override suspend fun find(transactionId: TransactionId): Transaction? = notNeeded()
+
+    override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit = notNeeded()
+
+    override suspend fun countLiveByAccount(accountId: AccountId): Long = notNeeded()
+
+    override suspend fun delete(transactionId: TransactionId): Unit = notNeeded()
+
+    private fun notNeeded(): Nothing = error("The report never asks for this")
+}

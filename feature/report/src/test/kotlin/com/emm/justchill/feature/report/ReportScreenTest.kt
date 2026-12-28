@@ -1,0 +1,295 @@
+package com.emm.justchill.feature.report
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpRect
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.ui.theme.EmmTheme
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+private const val SHARE: String = "Compartir el resumen"
+private const val FAILED: String = "No pudimos leer este mes"
+private const val EMPTY_LEDGER: String = "Aún no hay qué resumir"
+private const val RETRY: String = "Reintentar"
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h640dp-xxhdpi")
+class ReportScreenTest {
+
+    @get:Rule
+    val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private val intents: MutableList<ReportIntent> = mutableListOf()
+    private var state: ReportUiState by mutableStateOf(ReportUiState(month = december, currentMonth = december))
+    private var isDark: Boolean by mutableStateOf(true)
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of the current month is whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(ReportPage.Loaded(decemberReport), expected = "S/\u00A01,157.50")
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of a closed month is whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(ReportPage.Loaded(novemberReport), expected = checkNotNull(novemberReport.closingText))
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of a month with nothing noted is whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(ReportPage.Loaded(emptyDecemberReport), expected = emptyDecemberReport.emptyMonthTitle)
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of an empty ledger is whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(ReportPage.EmptyLedger, expected = EMPTY_LEDGER)
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of a failure is whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(ReportPage.Failed, expected = FAILED)
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of an outdated month is whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(
+            ReportPage.Loaded(decemberReport, isOutdated = true),
+            expected = "No pudimos volver a leer este mes.",
+        )
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `the largest amounts are whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(ReportPage.Loaded(fortuneReport()), expected = "S/\u00A09,999,999.99")
+    }
+
+    @Test
+    fun `months whose figures fit stand side by side`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        assertEquals(monthBounds("Julio").top, monthBounds("Diciembre").top)
+    }
+
+    @Test
+    fun `months whose figures do not fit go one under the other`() {
+        render(ReportPage.Loaded(fortuneReport()))
+
+        assertEquals(monthBounds("Julio").left, monthBounds("Diciembre").left)
+        assertTrue(monthBounds("Julio").bottom <= monthBounds("Agosto").top)
+    }
+
+    @Test
+    fun `a bar of a month is read with its exact amount`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        composeRule.onNodeWithContentDescription("Diciembre: gastaste S/\u00A01,157.50").assertExists()
+    }
+
+    @Test
+    fun `what came in is read in one stop`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        composeRule.onNode(hasText("Entró") and hasText("+S/\u00A03,200.00")).assertExists()
+    }
+
+    @Test
+    fun `a category is read in one stop`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        composeRule.onNode(hasText("Comida") and hasText("65\u00A0%") and hasText("S/\u00A0752.50")).assertExists()
+    }
+
+    @Test
+    fun `an account is read in one stop`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        composeRule.onNode(hasText("Yape") and hasText("17 movimientos") and hasText("S/\u00A0757.50")).assertExists()
+    }
+
+    @Test
+    fun `only the header can be pressed`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        val pressable: SemanticsMatcher = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
+        assertEquals(2, composeRule.onAllNodes(pressable).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `an empty month leaves out what came in`() {
+        render(ReportPage.Loaded(decemberReport))
+        composeRule.onNode(hasText("Entró")).assertExists()
+
+        show(ReportPage.Loaded(emptyDecemberReport))
+
+        composeRule.onNode(hasText("Entró")).assertDoesNotExist()
+        composeRule.onNodeWithText("Aún no hay nada en diciembre").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the last account scrolls into view`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        composeRule.onNode(hasText("Efectivo")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failure offers no figure to share`() {
+        render(ReportPage.Loaded(decemberReport))
+        composeRule.onNodeWithContentDescription(SHARE).assertExists()
+
+        show(ReportPage.Failed)
+
+        composeRule.onNodeWithContentDescription(SHARE).assertDoesNotExist()
+        composeRule.onNode(hasText("S/", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `an empty ledger has nothing to share`() {
+        render(ReportPage.Loaded(decemberReport))
+        composeRule.onNodeWithContentDescription(SHARE).assertExists()
+
+        show(ReportPage.EmptyLedger)
+
+        composeRule.onNodeWithContentDescription(SHARE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the button of a failure asks to read again`() {
+        render(ReportPage.Failed)
+
+        composeRule.onNodeWithText(RETRY).performClick()
+
+        assertEquals(listOf<ReportIntent>(ReportIntent.RetryClicked), intents)
+    }
+
+    @Test
+    fun `an outdated month keeps its figures beside the way to read again`() {
+        render(ReportPage.Loaded(decemberReport, isOutdated = true))
+
+        composeRule.onNode(hasText("Gastaste") and hasText("S/\u00A01,157.50")).assertExists()
+        composeRule.onNodeWithText(RETRY).performClick()
+
+        assertEquals(listOf<ReportIntent>(ReportIntent.RetryClicked), intents)
+    }
+
+    @Test
+    fun `a failure being retried asks once`() {
+        render(ReportPage.Failed)
+
+        assertRetryAsksOnce()
+    }
+
+    @Test
+    fun `an outdated month being retried asks once`() {
+        render(ReportPage.Loaded(decemberReport, isOutdated = true))
+
+        assertRetryAsksOnce()
+    }
+
+    @Test
+    fun `the title opens the months`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        composeRule.onNode(hasText("Diciembre") and hasClickAction()).performClick()
+
+        assertEquals(listOf<ReportIntent>(ReportIntent.MonthTitleClicked), intents)
+    }
+
+    @Test
+    fun `the header button shares the month`() {
+        render(ReportPage.Loaded(decemberReport))
+
+        composeRule.onNodeWithContentDescription(SHARE).performClick()
+
+        assertEquals(listOf<ReportIntent>(ReportIntent.ShareClicked), intents)
+    }
+
+    private fun assertRetryAsksOnce() {
+        val retryCenter: Offset = composeRule.onNodeWithText(RETRY).fetchSemanticsNode().boundsInRoot.center
+        composeRule.onNodeWithText(RETRY).performClick()
+        state = state.copy(isRetrying = true)
+        composeRule.waitForIdle()
+
+        composeRule.onRoot().performTouchInput { click(retryCenter) }
+
+        assertEquals(listOf<ReportIntent>(ReportIntent.RetryClicked), intents)
+    }
+
+    private fun assertEveryWordIsWhole(page: ReportPage, expected: String) {
+        render(page)
+        listOf(true, false).forEach { dark: Boolean ->
+            isDark = dark
+            composeRule.waitForIdle()
+            val texts: List<TextLayoutResult> = composeRule.everyDrawnText()
+            assertTrue(texts.any { text: TextLayoutResult -> text.words == expected }, "$expected is not drawn")
+            assertEquals(emptyList(), texts.filter { it.isCut() || it.isWordBroken() }.map { it.words })
+        }
+    }
+
+    private fun fortuneReport(): MonthReportUi {
+        val fortune = Money(999_999_999L)
+        val underOnePercentOfIt = Money(9_999_999L)
+        return novemberReport.copy(
+            month = december,
+            spend = fortune,
+            income = fortune,
+            differenceWithMonthBefore = fortune,
+            categories = decemberReport.categories.map { category: CategorySpendUi ->
+                category.copy(spend = if (category.wholePercent == 0) underOnePercentOfIt else fortune)
+            },
+            accounts = decemberReport.accounts.map { it.copy(spend = fortune) },
+            lastMonths = decemberReport.lastMonths.map { it.copy(spend = fortune) },
+        )
+    }
+
+    private fun monthBounds(name: String): DpRect =
+        composeRule.onNodeWithContentDescription("$name: gastaste", substring = true).getUnclippedBoundsInRoot()
+
+    private fun show(page: ReportPage) {
+        state = state.copy(page = page)
+        composeRule.waitForIdle()
+    }
+
+    private fun render(page: ReportPage) {
+        val month: YearMonth = (page as? ReportPage.Loaded)?.report?.month ?: december
+        state = state.copy(month = month, page = page)
+        composeRule.setContent {
+            EmmTheme(isDark = isDark) {
+                ReportContent(state = state, onIntent = { intent: ReportIntent -> intents += intent })
+            }
+        }
+        composeRule.waitForIdle()
+    }
+}
