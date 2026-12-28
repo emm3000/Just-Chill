@@ -16,13 +16,15 @@ class HomeRoutesTest {
         val serializer: KSerializer<NavBackStack<NavKey>> =
             NavBackStackSerializer(elementSerializer = NavKeySerializer())
 
-        val saved: String = Json.encodeToString(serializer, NavBackStack<NavKey>(HomeRoute, SearchRoute))
+        val pages: List<NavKey> = listOf(HomeRoute, SearchRoute, LimitPadRoute)
 
-        assertEquals(listOf<NavKey>(HomeRoute, SearchRoute), Json.decodeFromString(serializer, saved).toList())
+        val saved: String = Json.encodeToString(serializer, NavBackStack<NavKey>(*pages.toTypedArray()))
+
+        assertEquals(pages, Json.decodeFromString(serializer, saved).toList())
     }
 
     @Test
     fun `the registry holds the pages`() {
-        assertEquals(listOf(HomeRoute::class, SearchRoute::class), homeRoutes)
+        assertEquals(listOf(HomeRoute::class, SearchRoute::class, LimitPadRoute::class), homeRoutes)
     }
 }
