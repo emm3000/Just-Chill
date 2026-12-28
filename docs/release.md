@@ -5,9 +5,9 @@ person actually promotes in Play Console. Nothing on this page is optional.
 
 ## Before the tag
 
-- **Gate and build.** Run `/release`'s own pre-flight, `./gradlew qualityGate lintProdRelease`,
-  before tagging. `qualityGate` has exactly one definition, in `build-logic` — don't hand-write a
-  substitute task list here.
+- **Gate and build.** Run `/release`'s own pre-flight in a turn,
+  `scripts/justchill-turn ./gradlew qualityGate lintProdRelease`, before tagging. `qualityGate` has
+  exactly one definition, in `build-logic` — don't hand-write a substitute task list here.
 - **QA passes**, on a real device:
   - clean install
   - a week of offline-first use
