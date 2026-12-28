@@ -14,15 +14,15 @@ class UpdateCategoryUseCase(private val repository: CategoryRepository) {
             throw DomainException.ValidationError("Name cannot be empty", ValidationCode.NameRequired)
         }
         asDatabaseWrite {
-            refuseTakenName(categoryId, trimmed)
+            ensureNameCanChange(categoryId, trimmed)
             repository.update(categoryId, categoryUpdate.copy(name = trimmed))
         }
     }
 
-    private suspend fun refuseTakenName(categoryId: CategoryId, name: String) {
+    private suspend fun ensureNameCanChange(categoryId: CategoryId, name: String) {
         val categories: List<Category> = repository.all().first()
         val edited: Category = categories.firstOrNull { category: Category -> category.categoryId == categoryId }
             ?: throw DomainException.NotFound("Category")
-        if (!edited.isNamed(name)) categories.refuseRepeatedName(name, edited.categoryType)
+        if (!edited.isNamed(name)) ensureNameIsUsable(name, edited.categoryType, categories)
     }
 }

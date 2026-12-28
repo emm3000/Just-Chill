@@ -34,6 +34,43 @@ class CategoryNameTest {
     }
 
     @Test
+    fun `a name with ñ does not repeat one with n`() = runTest {
+        repository.stored = listOf(category(id = "gray", name = "Cana"))
+
+        create("Caña")
+
+        assertEquals("Caña", repository.lastCreated?.name)
+    }
+
+    @Test
+    fun `a name with ñ repeats itself whatever its case`() = runTest {
+        repository.stored = listOf(category(id = "cane", name = "Caña"))
+
+        assertEquals(ValidationCode.CategoryNameTaken, refusalOf { create("CAÑA") })
+    }
+
+    @Test
+    fun `no new category takes the name of what has none`() = runTest {
+        assertEquals(ValidationCode.CategoryNameReserved, refusalOf { create(" SIN CATEGORIA ") })
+        assertNull(repository.lastCreated)
+    }
+
+    @Test
+    fun `no edit takes the name of what has none`() = runTest {
+        assertEquals(ValidationCode.CategoryNameReserved, refusalOf { rename(food, "Sin categoría") })
+        assertNull(repository.lastUpdate)
+    }
+
+    @Test
+    fun `a category already named like what has none can change its look`() = runTest {
+        repository.stored = listOf(food.copy(name = "Sin categoría"))
+
+        updateCategory(food.categoryId, CategoryUpdate(name = "Sin categoría", icon = "pizza", color = "red"))
+
+        assertEquals("pizza", repository.lastUpdate?.icon)
+    }
+
+    @Test
     fun `a new category can take a name of the other type`() = runTest {
         create("Ventas")
 

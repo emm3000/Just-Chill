@@ -4,6 +4,7 @@ enum class ValidationCode {
     NameRequired,
     AccountNameTaken,
     CategoryNameTaken,
+    CategoryNameReserved,
     AccountRequired,
     AmountRequired,
     AmountMustBePositive,
