@@ -4,6 +4,8 @@ sealed class DomainException(message: String, cause: Throwable? = null) : Except
 
     class NotFound(entity: String) : DomainException("$entity not found")
 
+    class UndoRefused(entity: String) : DomainException("$entity is no longer as the notice left it")
+
     class ValidationError(
         message: String,
         val code: ValidationCode = ValidationCode.Unspecified,

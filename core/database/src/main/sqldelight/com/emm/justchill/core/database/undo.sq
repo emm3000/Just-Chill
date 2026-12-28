@@ -1,0 +1,50 @@
+-- No CREATE TABLE here, as in backup.sq: these are the reads and writes that take back what was
+-- just saved or deleted (ADR 028 Decision 4). Unlike every other read of the app, the ones below
+-- return deleted rows too: a deleted row is what they compare.
+
+transactionRow:
+SELECT * FROM transactions WHERE transactionId = ?;
+
+accountRow:
+SELECT * FROM accounts WHERE accountId = ?;
+
+categoryRow:
+SELECT * FROM categories WHERE categoryId = ?;
+
+loanRow:
+SELECT * FROM loans WHERE loanId = ?;
+
+loanPaymentRow:
+SELECT * FROM loan_payments WHERE paymentId = ?;
+
+loanPaymentRowsOfLoan:
+SELECT * FROM loan_payments WHERE loanId = ? ORDER BY paymentId;
+
+bringBackTransaction:
+UPDATE transactions SET deletedAt = NULL, updatedAt = ?, syncState = 'Pending' WHERE transactionId = ?;
+
+bringBackLoan:
+UPDATE loans SET deletedAt = NULL, updatedAt = ?, syncState = 'Pending' WHERE loanId = ?;
+
+bringBackLoanPayment:
+UPDATE loan_payments SET deletedAt = NULL, updatedAt = ?, syncState = 'Pending' WHERE paymentId = ?;
+
+-- Differs after any write to the seven tables, because each one stamps `updatedAt` and no row is
+-- ever removed. It is a sum and not the maximum that backup.sq reads: with the clock moved back, a
+-- new stamp is lower than one already stored and the maximum would not move.
+ledgerStamp:
+SELECT CAST(COALESCE(SUM(stamp), 0) AS INTEGER) FROM (
+    SELECT SUM(updatedAt) AS stamp FROM accounts
+    UNION ALL
+    SELECT SUM(updatedAt) AS stamp FROM categories
+    UNION ALL
+    SELECT SUM(updatedAt) AS stamp FROM transactions
+    UNION ALL
+    SELECT SUM(updatedAt) AS stamp FROM recurring_movements
+    UNION ALL
+    SELECT SUM(updatedAt) AS stamp FROM loans
+    UNION ALL
+    SELECT SUM(updatedAt) AS stamp FROM loan_payments
+    UNION ALL
+    SELECT SUM(updatedAt) AS stamp FROM monthly_limits
+);

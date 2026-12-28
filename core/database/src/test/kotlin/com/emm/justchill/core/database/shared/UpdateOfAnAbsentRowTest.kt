@@ -1,5 +1,7 @@
 package com.emm.justchill.core.database.shared
 
+import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -41,6 +43,7 @@ class UpdateOfAnAbsentRowTest {
     @Test
     fun `editing a deleted account fails`() = runTest {
         ledger.save()
+        ledger.accounts.create(AccountUpsert(AccountId("cash"), "Efectivo"))
         ledger.accounts.delete(ledger.account.accountId)
 
         assertFailsWith<DomainException.NotFound> {

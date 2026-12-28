@@ -12,6 +12,7 @@ private const val MAX_INTEREST_PERCENT = MAX_INTEREST_BPS / BPS_PER_PERCENT
 
 fun DomainException.toUserMessage(): String = when (this) {
     is DomainException.NotFound -> "No encontré eso"
+    is DomainException.UndoRefused -> "Esto cambió después. Ya no se puede deshacer"
     is DomainException.ValidationError -> code.toUserMessage()
     is DomainException.DatabaseError -> "Hubo un problema guardando tu data"
     is DomainException.DatabaseReadError -> "No pudimos leer tu data"
@@ -32,6 +33,7 @@ fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.AmountMustBePositive -> "El monto debe ser mayor a cero"
     ValidationCode.DateInTheFuture -> "No puedes registrar un movimiento con fecha futura"
     ValidationCode.AccountHasTransactions -> "Esta cuenta tiene movimientos. Bórralos o muévelos antes de eliminarla"
+    ValidationCode.LastAccount -> "Es tu única cuenta. Crea otra antes de eliminar esta"
     ValidationCode.EmailInvalid -> "Revisa el correo — no parece válido"
     ValidationCode.EmailAlreadyRegistered -> "Ese correo ya tiene una cuenta. Inicia sesión"
     ValidationCode.PasswordRequired -> "Ingresa tu contraseña"

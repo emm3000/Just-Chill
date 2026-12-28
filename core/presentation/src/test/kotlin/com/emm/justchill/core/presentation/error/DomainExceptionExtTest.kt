@@ -43,6 +43,22 @@ class DomainExceptionExtTest {
     }
 
     @Test
+    fun `the last account says what to do before deleting it`() {
+        assertEquals(
+            "Es tu única cuenta. Crea otra antes de eliminar esta",
+            ValidationCode.LastAccount.toUserMessage(),
+        )
+    }
+
+    @Test
+    fun `a refused undo says that things changed`() {
+        assertEquals(
+            "Esto cambió después. Ya no se puede deshacer",
+            DomainException.UndoRefused("Loan").toUserMessage(),
+        )
+    }
+
+    @Test
     fun `an untagged validation error falls back to the generic message`() {
         val untagged = DomainException.ValidationError(diagnosticMessage)
         val explicit = DomainException.ValidationError(diagnosticMessage, ValidationCode.Unspecified)

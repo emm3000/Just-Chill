@@ -268,6 +268,7 @@ class DeleteUseCasesE2ETest {
     @Test
     fun deleteAccount_withLiveRecurringTemplateAndNoTransactions_succeeds() = runTest {
         val accountId: AccountId = insertAccount("A6")
+        insertAccount("A6-kept")
         val categoryId: CategoryId = insertCategory("C6")
         insertRecurring("REC6", accountId, categoryId)
 
@@ -282,6 +283,7 @@ class DeleteUseCasesE2ETest {
     @Test
     fun deleteAccount_withOnlyTombstonedTransactions_succeeds() = runTest {
         val accountId = insertAccount("A7")
+        insertAccount("A7-kept")
         val categoryId = insertCategory("C7")
         val txId = insertTransaction("TX7", accountId, categoryId)
 
