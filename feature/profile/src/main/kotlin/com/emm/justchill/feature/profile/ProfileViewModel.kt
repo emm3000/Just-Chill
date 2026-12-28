@@ -30,6 +30,7 @@ import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
+import com.emm.justchill.core.presentation.theme.ThemeChoice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -62,10 +63,12 @@ class ProfileViewModel(
     private val exportTransactionsCsv: ExportTransactionsCsvUseCase,
     private val appVersion: String,
     private val clock: Clock,
+    private val themeSetting: ThemeSetting,
 ) : MviViewModel<ProfileUiState, ProfileIntent, ProfileEffect>(
     ProfileUiState(
         lastExport = localExportHistory.toLastExportUi(todayFlow.today()),
         isCloudBackupAvailable = backupAvailability.isAvailable,
+        theme = themeSetting.choice.value,
     ),
 ) {
     private val outbox = ProfileEffectOutbox(send = ::sendEffect)
@@ -105,6 +108,10 @@ class ProfileViewModel(
     init {
         todayDates
             .onEach { today -> updateState { copy(lastExport = localExportHistory.toLastExportUi(today)) } }
+            .launchSafeIn(onError = onDomainError)
+
+        themeSetting.choice
+            .onEach { choice: ThemeChoice -> updateState { copy(theme = choice) } }
             .launchSafeIn(onError = onDomainError)
 
         getSessionStatus()
@@ -169,6 +176,8 @@ class ProfileViewModel(
             ProfileIntent.BackUpNow -> backUpNow()
 
             ProfileIntent.VerifyBackup -> verifyBackup()
+
+            is ProfileIntent.ThemeChosen -> themeSetting.choose(action.choice)
 
             ProfileIntent.AcknowledgeBackupDestination ->
                 backupController.acknowledgeDestination(requestCycle = currentState.op == ProfileOp.None)

@@ -51,8 +51,13 @@ import org.koin.core.qualifier.named
 private const val UNDO_FAILED_WITHOUT_NOTICE: String = "No se pudo deshacer"
 
 @Composable
-fun AppNavHost(modifier: Modifier = Modifier, shortcut: ShortcutIntent = ShortcutIntent(), shortcutRequestId: Int = 0) {
-    EmmTheme {
+fun AppNavHost(
+    modifier: Modifier = Modifier,
+    isDark: Boolean = true,
+    shortcut: ShortcutIntent = ShortcutIntent(),
+    shortcutRequestId: Int = 0,
+) {
+    EmmTheme(isDark = isDark) {
         val colors: EmmColors = LocalEmmColors.current
         val appPrefs: AppPreferences = koinInject()
         val appVersion: String = koinInject(named("appVersion"))

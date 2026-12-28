@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- ic_launcher_foreground in ink, because lime does not reach 3:1 on the light ground. -->
+    <group
+        android:scaleX="0.4896"
+        android:scaleY="0.4896"
+        android:translateX="29.52"
+        android:translateY="29.52">
+        <path
+            android:pathData="M16,69H56Q72,69 75.5,54"
+            android:strokeWidth="13"
+            android:strokeColor="#14160F"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#14160F"
+            android:pathData="M72.5,34a9.5,9.5 0,1 1,19 0a9.5,9.5 0,1 1,-19 0z" />
+    </group>
+</vector>

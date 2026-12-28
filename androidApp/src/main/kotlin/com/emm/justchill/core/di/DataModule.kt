@@ -54,6 +54,7 @@ import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.preferences.AppPreferences
+import com.emm.justchill.core.preferences.ThemePreference
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
@@ -62,6 +63,7 @@ import org.koin.dsl.module
 val dataModule: Module = module {
     single { provideTransactionQueries(get()) }
     single { AppPreferences(get()) }
+    single { ThemePreference(get()) }
 
     factoryOf(::CategoryLocalDataSource)
     factoryOf(::CategoryUsageLocalDataSource)

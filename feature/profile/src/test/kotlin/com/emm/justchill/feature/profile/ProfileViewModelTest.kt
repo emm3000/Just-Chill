@@ -21,6 +21,7 @@ import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -102,6 +103,7 @@ class ProfileViewModelTest {
 
     private fun buildViewModel(
         backupAvailability: BackupAvailability = FakeBackupAvailability(isAvailable = false),
+        themeSetting: ThemeSetting = HeldTheme(),
     ): ProfileViewModel {
         every { getSessionStatus.invoke() } returns sessionFlow
         return ProfileViewModel(
@@ -120,6 +122,7 @@ class ProfileViewModelTest {
             getSessionStatus = getSessionStatus,
             backupAvailability = backupAvailability,
             exportTransactionsCsv = mockk(),
+            themeSetting = themeSetting,
             appVersion = "1.0.0",
             clock = fixedClock,
         )
@@ -937,6 +940,7 @@ class ProfileViewModelTest {
             ProfileIntent.BackupClicked,
             ProfileIntent.IdentityClicked,
             ProfileIntent.DeleteAccountClicked,
+            ProfileIntent.ThemeClicked,
         )
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
@@ -992,6 +996,39 @@ class ProfileViewModelTest {
 
             assertEquals(ProfileDialog.None, vm.state.value.dialog, "$opening")
         }
+    }
+
+    @Test
+    fun `the page opens knowing the theme chosen`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel(themeSetting = HeldTheme(ThemeChoice.Phone))
+
+        assertEquals(ThemeChoice.Phone, vm.state.value.theme)
+    }
+
+    @Test
+    fun `choosing a theme keeps it and closes its sheet`() = runTest(testDispatcher) {
+        val themeSetting = HeldTheme()
+        val vm: ProfileViewModel = buildViewModel(themeSetting = themeSetting)
+        vm.onIntent(ProfileIntent.ThemeClicked)
+        assertEquals(ProfileDialog.Theme, vm.state.value.dialog)
+
+        vm.onIntent(ProfileIntent.ThemeChosen(ThemeChoice.Light))
+        advanceUntilIdle()
+
+        assertEquals(ThemeChoice.Light, themeSetting.choice.value)
+        assertEquals(ThemeChoice.Light, vm.state.value.theme)
+        assertEquals(ProfileDialog.None, vm.state.value.dialog)
+    }
+
+    @Test
+    fun `a session that ends leaves the theme sheet open`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel()
+        vm.onIntent(ProfileIntent.ThemeClicked)
+
+        sessionFlow.emit(SessionStatus.NotAuthenticated)
+        advanceUntilIdle()
+
+        assertEquals(ProfileDialog.Theme, vm.state.value.dialog)
     }
 
     @Test

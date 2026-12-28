@@ -2,6 +2,7 @@ package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.presentation.mvi.UiState
+import com.emm.justchill.core.presentation.theme.ThemeChoice
 
 sealed interface SessionUiState {
     data object Initializing : SessionUiState
@@ -69,7 +70,7 @@ fun BackupRowUi.severity(): BackupRowSeverity = when (this) {
 
 enum class ProfileOp { None, Exporting, Importing, DeletingAccount, SigningOut, BackingUp, VerifyingBackup }
 
-enum class ProfileDialog { None, DeleteAccount, Import, Export, Backup, Identity }
+enum class ProfileDialog { None, DeleteAccount, Import, Export, Backup, Identity, Theme }
 
 data class ProfileUiState(
     val op: ProfileOp = ProfileOp.None,
@@ -83,6 +84,7 @@ data class ProfileUiState(
     val session: SessionUiState = SessionUiState.Initializing,
     val backupRow: BackupRowUi = BackupRowUi.NeedsAccount,
     val isCloudBackupAvailable: Boolean = false,
+    val theme: ThemeChoice = ThemeChoice.Dark,
 ) : UiState {
 
     val categoriesLine: String?
@@ -194,6 +196,7 @@ private fun ProfileDialog.needsSession(): Boolean = when (this) {
     ProfileDialog.None,
     ProfileDialog.Import,
     ProfileDialog.Export,
+    ProfileDialog.Theme,
     -> false
 }
 

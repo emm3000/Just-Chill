@@ -13,7 +13,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun SheetTitle(text: String, modifier: Modifier = Modifier) {
+fun SheetTitle(text: String, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Text(

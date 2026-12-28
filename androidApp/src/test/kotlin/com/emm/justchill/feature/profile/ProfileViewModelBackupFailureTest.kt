@@ -24,10 +24,12 @@ import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.preferences.ThemePreference
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.toText
+import com.russhwolf.settings.MapSettings
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -260,6 +262,7 @@ class ProfileViewModelBackupFailureTest {
         getSessionStatus = getSessionStatus,
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = mockk(),
+        themeSetting = ThemePreference(MapSettings()),
         appVersion = APP_VERSION,
         clock = object : Clock {
             override fun now(): Instant = NOW

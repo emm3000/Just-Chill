@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
+import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
@@ -51,6 +52,8 @@ fun ProfileScreen(
     onBackUpNowClick: () -> Unit = {},
     onVerifyBackupClick: () -> Unit = {},
     onAcknowledgeBackupDestinationClick: () -> Unit = {},
+    onThemeClick: () -> Unit = {},
+    onThemeChoose: (ThemeChoice) -> Unit = {},
     reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -89,6 +92,8 @@ fun ProfileScreen(
             onDismiss = onDialogDismiss,
         )
 
+        ProfileDialog.Theme -> ThemeSheet(chosen = state.theme, onChoose = onThemeChoose, onDismiss = onDialogDismiss)
+
         ProfileDialog.DeleteAccount ->
             DeleteAccountDialog(onConfirm = onDeleteAccountConfirm, onDismiss = onDialogDismiss)
     }
@@ -120,7 +125,7 @@ fun ProfileScreen(
             onExportClick = onExportClick,
             onImportClick = onImportClick,
         )
-        AppSection(onPrivacyClick = onPrivacyClick)
+        AppSection(theme = state.theme, onThemeClick = onThemeClick, onPrivacyClick = onPrivacyClick)
         if (state.hasIdentitySection) IdentitySection(state = state, onIdentityClick = onIdentityClick)
         AppVersion(appVersion)
     }

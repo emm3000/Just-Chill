@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
+import com.emm.justchill.core.ui.theme.DialogWindowTheme
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -57,6 +58,7 @@ fun EmmDialog(
     val type: EmmType = LocalEmmType.current
 
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+        DialogWindowTheme()
         Column(
             modifier = modifier
                 .fillMaxWidth()

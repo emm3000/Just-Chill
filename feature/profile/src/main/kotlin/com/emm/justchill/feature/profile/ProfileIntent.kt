@@ -2,6 +2,7 @@ package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.presentation.mvi.UiIntent
+import com.emm.justchill.core.presentation.theme.ThemeChoice
 
 sealed interface ProfileIntent : UiIntent {
 
@@ -28,6 +29,12 @@ sealed interface ProfileIntent : UiIntent {
     data object VerifyBackup : ActionOfADialog
 
     data object AcknowledgeBackupDestination : ActionOfADialog
+
+    data class ThemeChosen(val choice: ThemeChoice) : ActionOfADialog
+
+    data object ThemeClicked : DialogChange {
+        override val dialog: ProfileDialog = ProfileDialog.Theme
+    }
 
     data object ExportClicked : DialogChange {
         override val dialog: ProfileDialog = ProfileDialog.Export

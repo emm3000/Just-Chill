@@ -120,6 +120,7 @@ class ProfileViewModelBackupRowTest {
             getSessionStatus = getSessionStatus,
             backupAvailability = FakeBackupAvailability(isAvailable = isCloudBackupAvailable),
             exportTransactionsCsv = mockk(),
+            themeSetting = HeldTheme(),
             appVersion = "1.0.0",
             clock = fixedClock,
         )

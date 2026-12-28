@@ -9,9 +9,11 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
+import com.emm.justchill.core.presentation.theme.ThemeChoice
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
@@ -36,6 +38,7 @@ class ProfileScreenFitTest {
         ProfileUiState(session = SessionUiState.SignedOut, hasCategoryReadFailed = true, hasAccountReadFailed = true),
         withCloudBackup.copy(session = SessionUiState.SignedOut),
         withCloudBackup.copy(session = SessionUiState.Initializing),
+        filled.copy(theme = ThemeChoice.Phone),
     ) + everyBackupRow().map { row: BackupRowUi -> withCloudBackup.copy(backupRow = row) } +
         ProfileOp.entries.map { op: ProfileOp -> withCloudBackup.copy(op = op, backupRow = BackupRowUi.UpToDate(0)) }
 
@@ -51,7 +54,10 @@ class ProfileScreenFitTest {
         val sheets: List<ProfileUiState> =
             everyBackupRow().map { row: BackupRowUi ->
                 withCloudBackup.copy(backupRow = row, dialog = ProfileDialog.Backup)
-            } + withCloudBackup.copy(dialog = ProfileDialog.Identity)
+            } + withCloudBackup.copy(dialog = ProfileDialog.Identity) +
+                ThemeChoice.entries.map { theme: ThemeChoice ->
+                    filled.copy(theme = theme, dialog = ProfileDialog.Theme)
+                }
 
         assertEveryStateIsWhole(sheets)
     }
@@ -81,6 +87,7 @@ class ProfileScreenFitTest {
     }
 
     private fun render(fontScale: Float) {
+        RuntimeEnvironment.setFontScale(fontScale)
         composeRule.setContent {
             val (state: ProfileUiState, isDark: Boolean) = drawn
             key(drawn) {
