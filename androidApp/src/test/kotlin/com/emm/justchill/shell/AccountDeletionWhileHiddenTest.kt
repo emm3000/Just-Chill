@@ -11,8 +11,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.auth.AuthRepository
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -46,6 +48,7 @@ class AccountDeletionWhileHiddenTest {
     val host = AppHostRule(
         overrides = module {
             factory<AuthRepository> { SignedInAuthRepository() }
+            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = true) }
             factory<BackupEraser> { eraser }
         },
     )
