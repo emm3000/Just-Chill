@@ -16,19 +16,21 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @Stable
-internal class TypedText(startingText: String, startingSelection: TextRange) {
+class TypedText internal constructor(startingText: String, startingSelection: TextRange) {
 
-    val state: TextFieldState = TextFieldState(startingText, startingSelection)
+    internal val state: TextFieldState = TextFieldState(startingText, startingSelection)
 
-    var canChange: (from: String, to: String) -> Boolean = { _, _ -> true }
+    internal var canChange: (from: String, to: String) -> Boolean = { _, _ -> true }
 
-    var onTextChange: (String) -> Unit = {}
+    internal var onTextChange: (String) -> Unit = {}
+
+    internal var onRefuse: (String) -> Unit = {}
 
     private var toldText: String = startingText
 
     private val refusedTexts: Channel<String> = Channel(Channel.CONFLATED)
 
-    val refusal: InputTransformation = InputTransformation {
+    internal val refusal: InputTransformation = InputTransformation {
         val from: String = originalText.toString()
         val to: String = toString()
         if (to != from && !canChange(from, to)) {
@@ -37,42 +39,50 @@ internal class TypedText(startingText: String, startingSelection: TextRange) {
         }
     }
 
-    fun tell() {
-        val text: String = state.text.toString()
-        if (text == toldText) return
-        toldText = text
-        onTextChange(text)
-    }
+    val text: String
+        get() = state.text.toString()
 
-    suspend fun tellEveryChange(): Unit = coroutineScope {
+    internal suspend fun tellEveryChange(): Unit = coroutineScope {
         launch {
             for (refused: String in refusedTexts) {
                 tell()
-                onTextChange(refused)
+                onRefuse(refused)
             }
         }
-        snapshotFlow { state.text.toString() }.collect { tell() }
+        snapshotFlow { text }.collect { tell() }
+    }
+
+    private fun tell() {
+        val current: String = text
+        if (current == toldText) return
+        toldText = current
+        onTextChange(current)
     }
 }
 
 @Composable
-internal fun rememberTypedText(
+fun rememberTypedText(
+    recordId: String,
     startingText: String,
-    canChange: (from: String, to: String) -> Boolean,
     onTextChange: (String) -> Unit,
+    canChange: (from: String, to: String) -> Boolean = { _, _ -> true },
+    onRefuse: (String) -> Unit = {},
 ): TypedText {
-    val typed: TypedText = rememberSaveable(saver = selectionSaver(startingText)) {
+    val typed: TypedText = rememberSaveable(recordId, saver = selectionSaver(recordId, startingText)) {
         TypedText(startingText, TextRange(startingText.length))
     }
     SideEffect {
         typed.canChange = canChange
         typed.onTextChange = onTextChange
+        typed.onRefuse = onRefuse
     }
     LaunchedEffect(typed) { typed.tellEveryChange() }
     return typed
 }
 
-private fun selectionSaver(startingText: String): Saver<TypedText, Any> = listSaver(
-    save = { typed: TypedText -> listOf(typed.state.selection.start, typed.state.selection.end) },
-    restore = { (start: Int, end: Int) -> TypedText(startingText, TextRange(start, end)) },
+private fun selectionSaver(recordId: String, startingText: String): Saver<TypedText, Any> = listSaver(
+    save = { typed: TypedText -> listOf(recordId, typed.state.selection.start, typed.state.selection.end) },
+    restore = { (savedId: Any, start: Any, end: Any) ->
+        if (savedId == recordId) TypedText(startingText, TextRange(start as Int, end as Int)) else null
+    },
 )

@@ -49,25 +49,32 @@ class AccountsUiStateTest {
 
     @Test
     fun `a name of thirty letters fits`() {
-        val typed: AccountEditorUi = AccountEditorUi().withTypedName("a".repeat(30))
-
-        assertEquals(30, typed.name.length)
-        assertEquals(null, typed.problem)
+        assertTrue(AccountEditorUi().canChangeName(from = "a".repeat(29), to = "a".repeat(30)))
     }
 
     @Test
-    fun `a name of thirty one letters is left out with its reason`() {
-        val typed: AccountEditorUi = AccountEditorUi(name = "Caja").withTypedName("a".repeat(31))
-
-        assertEquals("Caja", typed.name)
-        assertEquals(AccountEditorProblem.NameTooLong, typed.problem)
+    fun `a name of thirty one letters does not fit`() {
+        assertFalse(AccountEditorUi().canChangeName(from = "a".repeat(30), to = "a".repeat(31)))
     }
 
     @Test
     fun `a longer name from an old copy can be shortened`() {
+        assertTrue(AccountEditorUi().canChangeName(from = "a".repeat(50), to = "a".repeat(49)))
+    }
+
+    @Test
+    fun `a longer name from an old copy can be saved as it is`() {
         val old: Account = Account(AccountId("old"), "a".repeat(50))
 
-        assertEquals("a".repeat(49), AccountEditorUi(old).withTypedName("a".repeat(49)).name)
+        assertTrue(AccountEditorUi(old).hasNameThatFits)
+        assertFalse(AccountEditorUi(old).withTypedName("a".repeat(51)).hasNameThatFits)
+    }
+
+    @Test
+    fun `a name told again keeps its problem`() {
+        val taken: AccountEditorUi = AccountEditorUi(name = "Yape").withProblem(AccountEditorProblem.NameTaken)
+
+        assertEquals(AccountEditorProblem.NameTaken, taken.withTypedName("Yape").problem)
     }
 
     private fun editing(account: Account, state: AccountsUiState): AccountsUiState =

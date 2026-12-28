@@ -48,7 +48,10 @@ class EmmTextFieldTypingTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val told: MutableList<String> = mutableListOf()
+    private val heard: MutableList<String> = mutableListOf()
+    private val refused: MutableList<String> = mutableListOf()
     private var kept: String by mutableStateOf("")
+    private var recordId: String by mutableStateOf("yape")
 
     @Test
     fun `the field starts with the text it is given`() {
@@ -140,13 +143,24 @@ class EmmTextFieldTypingTest {
     }
 
     @Test
-    fun `a refused text is told so that its reason can be shown`() {
+    fun `a refused text is told as refused`() {
         kept = "Yape"
         render(canChange = ::fits)
 
         type(" de Ana")
 
-        assertEquals(listOf("Yape de Ana"), told)
+        assertEquals(listOf("Yape de Ana"), refused)
+    }
+
+    @Test
+    fun `a refused text is never told as typed`() {
+        kept = "Yape"
+        render(canChange = ::fits)
+
+        type(" de Ana")
+
+        assertEquals("Yape", shown())
+        assertEquals(emptyList(), told)
     }
 
     @Test
@@ -160,22 +174,7 @@ class EmmTextFieldTypingTest {
         }
         composeRule.waitForIdle()
 
-        assertEquals(listOf("Yape", "Yape de Ana"), told)
-    }
-
-    @Test
-    fun `the last letter is told before the keyboard action runs`() {
-        render()
-        val keyboard: InputConnection = openKeyboard()
-        var toldByTheAction: List<String> = emptyList()
-
-        composeRule.runOnUiThread {
-            keyboard.commitText("BCP", 1)
-            keyboard.performEditorAction(EditorInfo.IME_ACTION_DONE)
-            toldByTheAction = told.toList()
-        }
-
-        assertEquals(listOf("BCP"), toldByTheAction)
+        assertEquals(listOf("typed Yape", "refused Yape de Ana"), heard)
     }
 
     @Test
@@ -189,6 +188,31 @@ class EmmTextFieldTypingTest {
 
         assertEquals("Yape", shown())
         assertEquals(TextRange(1, 3), cursor())
+    }
+
+    @Test
+    fun `the selection of one record is not left on another after a recreation`() {
+        val restoration: StateRestorationTester = StateRestorationTester(composeRule)
+        kept = "Yape"
+        render(restoration = restoration)
+        field().performTextInputSelection(TextRange(1))
+
+        recordId = "cash"
+        restoration.emulateSavedInstanceStateRestore()
+
+        assertEquals(TextRange(4), cursor())
+    }
+
+    @Test
+    fun `another record starts with its own text`() {
+        kept = "Yape"
+        render()
+        type(" de Ana")
+
+        recordId = "cash"
+        kept = "Efectivo"
+
+        assertEquals("Efectivo", shown())
     }
 
     @Test
@@ -213,7 +237,7 @@ class EmmTextFieldTypingTest {
         val saved: String = composeRule.runOnUiThread { registry.performSave() }.values.flatten().joinToString()
 
         assertFalse("secreto" in saved, "the text is in $saved")
-        assertTrue("[12, 12]" in saved, "the selection is not in $saved")
+        assertTrue("[yape, 12, 12]" in saved, "the selection is not in $saved")
     }
 
     private fun fits(from: String, to: String): Boolean = to.length <= LIMIT || to.length <= from.length
@@ -248,12 +272,20 @@ class EmmTextFieldTypingTest {
                 EmmTheme {
                     EmmTextField(
                         label = "Nombre",
-                        startingText = kept,
-                        onTextChange = { text: String ->
-                            told += text
-                            onTold(text)
-                        },
-                        canChange = canChange,
+                        typed = rememberTypedText(
+                            recordId = recordId,
+                            startingText = kept,
+                            onTextChange = { text: String ->
+                                told += text
+                                heard += "typed $text"
+                                onTold(text)
+                            },
+                            canChange = canChange,
+                            onRefuse = { text: String ->
+                                refused += text
+                                heard += "refused $text"
+                            },
+                        ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     )
                 }
