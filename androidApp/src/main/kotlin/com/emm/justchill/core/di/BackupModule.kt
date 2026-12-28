@@ -11,9 +11,12 @@ import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
+import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
+import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.lifecycle.backgroundEvents
 import com.emm.justchill.core.lifecycle.resumeEvents
 import io.github.jan.supabase.SupabaseClient
+import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
@@ -24,6 +27,10 @@ import org.koin.dsl.module
 
 val backupModule: Module = module {
     factoryOf(::ImportDataUseCase)
+
+    factory { PreviewRestoreUseCase(get(), get(), get(), comparing = Dispatchers.Default) }
+
+    factoryOf(::CheckUntouchedLedgerUseCase)
 
     factoryOf(::GetBackupStalenessUseCase)
 

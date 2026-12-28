@@ -5,6 +5,7 @@ import com.emm.justchill.core.backup.DefaultBackupPruner
 import com.emm.justchill.core.backup.DefaultBackupRepository
 import com.emm.justchill.core.backup.DefaultBackupUploader
 import com.emm.justchill.core.backup.DefaultBackupVerifier
+import com.emm.justchill.core.backup.DefaultSnapshotReader
 import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
@@ -23,6 +24,7 @@ import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
 import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
 import com.emm.justchill.core.database.provideTransactionQueries
+import com.emm.justchill.core.database.seed.shippedLedgerSeeds
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
@@ -44,6 +46,8 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
+import com.emm.justchill.core.domain.shared.backup.LiveLedger
+import com.emm.justchill.core.domain.shared.backup.SnapshotReader
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.split.SpendSplitRepository
 import com.emm.justchill.core.domain.transaction.TransactionRepository
@@ -84,7 +88,12 @@ val dataModule: Module = module {
     factoryOf(::DefaultLoanPaymentUndoRepository) { bind<LoanPaymentUndoRepository>() }
     factoryOf(::DefaultSpendSplitRepository) { bind<SpendSplitRepository>() }
     factoryOf(::DefaultMonthlyLimitRepository) { bind<MonthlyLimitRepository>() }
-    factoryOf(::SqlDelightSnapshotStore) { bind<SnapshotStore>() }
+    factoryOf(::SqlDelightSnapshotStore) {
+        bind<SnapshotStore>()
+        bind<LiveLedger>()
+    }
+    factoryOf(::DefaultSnapshotReader) { bind<SnapshotReader>() }
+    single { shippedLedgerSeeds() }
     factoryOf(::DefaultBackupRepository) { bind<BackupRepository>() }
 
     factory<BackupUploader> { DefaultBackupUploader(get()) }

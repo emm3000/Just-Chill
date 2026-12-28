@@ -213,7 +213,7 @@ class BackupV3CompatibilityTest {
         parameters = 0,
     ).value ?: 0L
 
-    private companion object {
+    internal companion object {
 
         val importJson = Json { ignoreUnknownKeys = true }
 

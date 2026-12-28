@@ -41,10 +41,7 @@ fun decodeBackupPayload(json: String): DecodedBackup {
             importJson.decodeFromJsonElement<ExportPayloadV1Dto>(root).toCurrent()
         }
 
-        else -> throw DomainException.ValidationError(
-            "Unsupported file version.",
-            ValidationCode.BackupVersionUnsupported,
-        )
+        else -> throw unknownVersion(declaredVersion)
     }
     return DecodedBackup(declaredVersion = declaredVersion, payload = payload)
 }
@@ -59,6 +56,11 @@ fun decodeBackupPayloadOrNull(json: String): DecodedBackup? = try {
 private fun schemaVersionOf(root: JsonObject): Int {
     val declared = root[SCHEMA_VERSION_KEY] ?: return BACKUP_SCHEMA_VERSION_V1
     return parse { declared.jsonPrimitive.intOrNull } ?: throw invalidFile(cause = null)
+}
+
+private fun unknownVersion(declaredVersion: Int): DomainException {
+    if (declaredVersion < BACKUP_SCHEMA_VERSION) return invalidFile(cause = null)
+    return DomainException.ValidationError("Unsupported file version.", ValidationCode.BackupVersionUnsupported)
 }
 
 private inline fun <T> parse(block: () -> T): T = try {
