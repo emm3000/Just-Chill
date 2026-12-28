@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -112,7 +113,7 @@ class PadExitTest {
     fun `a save right after an error leaves the pad while the message is still up`() {
         val snackbarHostState = SnackbarHostState()
         val createTransaction: CreateTransactionUseCase = mockk {
-            coEvery { this@mockk.invoke(any()) } throws DomainException.Busy("locked") andThen Unit
+            coEvery { this@mockk.invoke(any()) } throws DomainException.Busy("locked") andThen TransactionId("tx-1")
         }
         val vm: AddTransactionViewModel = padViewModel(createTransaction)
         var saves: Int = 0

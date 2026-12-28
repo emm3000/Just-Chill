@@ -1,6 +1,7 @@
 package com.emm.justchill.core.database.transaction
 
 import com.emm.justchill.core.database.shared.catchAsDomainException
+import com.emm.justchill.core.database.shared.ensureRowChanged
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.shared.AccountId
@@ -18,9 +19,10 @@ import kotlinx.coroutines.flow.map
 
 class DefaultTransactionRepository(private val localDataSource: TransactionLocalDataSource) : TransactionRepository {
 
-    override suspend fun create(transactionInsert: TransactionInsert): Unit = safeDbWrite {
-        localDataSource.create(transactionInsert)
-    }
+    override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert): Unit =
+        safeDbWrite {
+            localDataSource.create(transactionId.value, transactionInsert)
+        }
 
     override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> =
         localDataSource.byDateRange(startInclusive, endExclusive).catchAsDomainException()
@@ -47,7 +49,7 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
 
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
         safeDbWrite {
-            localDataSource.update(transactionId.value, transactionUpdate)
+            ensureRowChanged(localDataSource.update(transactionId.value, transactionUpdate), entity = "Transaction")
         }
 
     override suspend fun countLiveByAccount(accountId: AccountId): Long = safeDbRead {

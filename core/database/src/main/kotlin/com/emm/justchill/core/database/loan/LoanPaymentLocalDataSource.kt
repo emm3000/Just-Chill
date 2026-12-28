@@ -48,7 +48,7 @@ class LoanPaymentLocalDataSource(private val emmDatabase: JustChillDatabase, pri
         )
     }
 
-    suspend fun update(loanPayment: LoanPayment) = withContext(ioDispatcher) {
+    suspend fun update(loanPayment: LoanPayment): Long = withContext(ioDispatcher) {
         lpq.update(
             amount = loanPayment.amount.cents,
             method = loanPayment.method.name,
@@ -56,7 +56,7 @@ class LoanPaymentLocalDataSource(private val emmDatabase: JustChillDatabase, pri
             note = loanPayment.note,
             updatedAt = clock.nowMillis(),
             paymentId = loanPayment.id.value,
-        )
+        ).value
     }
 
     suspend fun softDelete(paymentId: String) = withContext(ioDispatcher) {

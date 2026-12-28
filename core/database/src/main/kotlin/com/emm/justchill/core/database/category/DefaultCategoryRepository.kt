@@ -1,6 +1,7 @@
 package com.emm.justchill.core.database.category
 
 import com.emm.justchill.core.database.shared.catchAsDomainException
+import com.emm.justchill.core.database.shared.ensureRowChanged
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.category.Category
@@ -18,7 +19,7 @@ class DefaultCategoryRepository(private val localDataSource: CategoryLocalDataSo
     }
 
     override suspend fun update(categoryId: CategoryId, categoryUpsert: CategoryUpsert): Unit = safeDbWrite {
-        localDataSource.update(categoryId.value, categoryUpsert)
+        ensureRowChanged(localDataSource.update(categoryId.value, categoryUpsert), entity = "Category")
     }
 
     override suspend fun delete(categoryId: CategoryId): Unit = safeDbWrite {

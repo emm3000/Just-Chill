@@ -23,7 +23,6 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
 import kotlinx.coroutines.test.runTest
@@ -80,8 +79,8 @@ class FreshRowInstantTest {
     @Test
     fun `a new movement is not born edited`() = runTest {
         TransactionLocalDataSource(db.transactionsQueries, clockMovingOnEveryRead).create(
-            TransactionInsert(
-                id = TransactionId("transaction-1"),
+            transactionId = "transaction-1",
+            transactionInsert = TransactionInsert(
                 type = TransactionType.Spend,
                 amount = Money(4_550L),
                 description = "Almuerzo",

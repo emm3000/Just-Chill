@@ -25,6 +25,7 @@ import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -156,6 +157,7 @@ class AppNavHostTest {
         val account = AccountUpsert(AccountId("yape"), "Yape")
         host.get<AccountRepository>().create(account)
         host.get<TransactionRepository>().create(
+            TransactionId("menu"),
             TransactionInsert(
                 type = TransactionType.Spend,
                 amount = amount,

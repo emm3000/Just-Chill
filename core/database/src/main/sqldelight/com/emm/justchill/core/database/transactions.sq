@@ -150,7 +150,7 @@ SELECT * FROM transactions WHERE transactionId = ? AND deletedAt IS NULL;
 update:
 UPDATE transactions
 SET type = ?, amount = ?, description = ?, occurredAt = ?, accountId = ?, categoryId = ?, updatedAt = ?, syncState = 'Pending'
-WHERE transactionId = ?;
+WHERE transactionId = ? AND deletedAt IS NULL;
 
 updateAmount:
 UPDATE transactions SET amount = ?, updatedAt = ?, syncState = 'Pending' WHERE transactionId = ?;

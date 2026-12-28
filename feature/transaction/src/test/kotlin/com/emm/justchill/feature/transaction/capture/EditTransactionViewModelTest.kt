@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
 import com.emm.justchill.core.domain.transaction.GetTopUsedCategoryIdsUseCase
 import com.emm.justchill.core.domain.transaction.Transaction
@@ -25,9 +26,11 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -593,5 +596,20 @@ class EditTransactionViewModelTest {
 
         assertEquals(before.categorySelected, vm.state.value.categorySelected)
         assertTrue(vm.state.value.categories.all { it.categoryType == CategoryType.Spend })
+    }
+
+    @Test
+    fun `saving a movement that is no longer stored says it was not found`() = runTest(testDispatcher) {
+        coEvery { updateTransaction.invoke(any(), any()) } throws DomainException.NotFound("Transaction")
+        val vm: EditTransactionViewModel = buildViewModel()
+        val effects: MutableList<EditTransactionEffect> = mutableListOf()
+        val collector: Job = launch { vm.effect.collect { effect: EditTransactionEffect -> effects += effect } }
+        advanceUntilIdle()
+
+        vm.onIntent(EditTransactionIntent.OnSave)
+        advanceUntilIdle()
+        collector.cancel()
+
+        assertEquals(listOf<EditTransactionEffect>(EditTransactionEffect.ShowError("No encontré eso")), effects)
     }
 }

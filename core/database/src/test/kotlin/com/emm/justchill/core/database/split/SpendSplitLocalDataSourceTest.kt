@@ -51,7 +51,7 @@ class SpendSplitLocalDataSourceTest {
                 "VALUES ('yape', 'Yape', 'Wallet', 'PEN', 1, 1)",
             0,
         )
-        runBlocking { transactions.create(lunchInsert) }
+        runBlocking { transactions.create(lunch.transactionId.value, lunchInsert) }
         clock.instant = splitAt
     }
 
@@ -220,7 +220,6 @@ class SpendSplitLocalDataSourceTest {
             categoryId = null,
         )
         val lunchInsert: TransactionInsert = TransactionInsert(
-            id = lunch.transactionId,
             type = lunch.type,
             amount = lunch.amount,
             description = lunch.description,

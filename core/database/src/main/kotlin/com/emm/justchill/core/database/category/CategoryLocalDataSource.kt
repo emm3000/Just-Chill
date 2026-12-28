@@ -41,12 +41,12 @@ class CategoryLocalDataSource(private val emmDatabase: JustChillDatabase, privat
         )
     }
 
-    suspend fun update(categoryId: String, categoryUpsert: CategoryUpsert) = withContext(ioDispatcher) {
+    suspend fun update(categoryId: String, categoryUpsert: CategoryUpsert): Long = withContext(ioDispatcher) {
         cq.updateValues(
             name = categoryUpsert.name,
             categoryId = categoryId,
             updatedAt = clock.nowMillis(),
-        )
+        ).value
     }
 
     suspend fun softDelete(categoryId: String) = withContext(ioDispatcher) {

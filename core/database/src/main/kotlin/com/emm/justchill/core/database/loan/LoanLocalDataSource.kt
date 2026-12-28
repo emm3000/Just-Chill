@@ -40,7 +40,7 @@ class LoanLocalDataSource(private val emmDatabase: JustChillDatabase, private va
         lq.insert(loan, clock.nowMillis())
     }
 
-    suspend fun update(loan: Loan) = withContext(ioDispatcher) {
+    suspend fun update(loan: Loan): Long = withContext(ioDispatcher) {
         lq.updateValues(
             personName = loan.personName,
             personKey = loan.personKey,
@@ -51,7 +51,7 @@ class LoanLocalDataSource(private val emmDatabase: JustChillDatabase, private va
             lentAt = loan.lentAt.toOccurredAtText(),
             updatedAt = clock.nowMillis(),
             loanId = loan.id.value,
-        )
+        ).value
     }
 
     suspend fun softDelete(loanId: String) = withContext(ioDispatcher) {

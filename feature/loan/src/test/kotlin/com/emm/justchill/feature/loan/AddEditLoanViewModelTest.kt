@@ -282,6 +282,21 @@ class AddEditLoanViewModelTest {
     }
 
     @Test
+    fun `an edit of a loan that is no longer stored can be saved again`() = runTest {
+        every { loanRepository.byId(LoanId("loan-1")) } returns flowOf(storedLoan)
+        coEvery { updateLoan(any(), any()) } throws DomainException.NotFound("Loan")
+        val vm: AddEditLoanViewModel = viewModel(loanId = "loan-1")
+        advanceUntilIdle()
+
+        vm.onIntent(AddEditLoanIntent.Save)
+        advanceUntilIdle()
+        vm.onIntent(AddEditLoanIntent.Save)
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { updateLoan(LoanId("loan-1"), any()) }
+    }
+
+    @Test
     fun `a null loanId calls CreateLoanUseCase and never UpdateLoanUseCase`() = runTest {
         val vm: AddEditLoanViewModel = viewModel(loanId = null)
 

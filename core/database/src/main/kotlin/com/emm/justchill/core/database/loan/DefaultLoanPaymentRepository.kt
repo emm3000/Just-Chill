@@ -1,6 +1,7 @@
 package com.emm.justchill.core.database.loan
 
 import com.emm.justchill.core.database.shared.catchAsDomainException
+import com.emm.justchill.core.database.shared.ensureRowChanged
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.loan.LoanPayment
@@ -27,7 +28,7 @@ class DefaultLoanPaymentRepository(private val localDataSource: LoanPaymentLocal
     }
 
     override suspend fun update(loanPayment: LoanPayment): Unit = safeDbWrite {
-        localDataSource.update(loanPayment)
+        ensureRowChanged(localDataSource.update(loanPayment), entity = "LoanPayment")
     }
 
     override suspend fun delete(loanPaymentId: LoanPaymentId): Unit = safeDbWrite {

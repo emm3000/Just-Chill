@@ -26,10 +26,10 @@ import kotlin.time.Clock
 
 class TransactionLocalDataSource(private val tq: TransactionsQueries, private val clock: Clock) {
 
-    suspend fun create(transactionInsert: TransactionInsert) = withContext(ioDispatcher) {
+    suspend fun create(transactionId: String, transactionInsert: TransactionInsert): Unit = withContext(ioDispatcher) {
         val now = clock.nowMillis()
         tq.insert(
-            transactionId = transactionInsert.id.value,
+            transactionId = transactionId,
             type = transactionInsert.type.name,
             amount = transactionInsert.amount.cents,
             description = transactionInsert.description,
@@ -39,7 +39,6 @@ class TransactionLocalDataSource(private val tq: TransactionsQueries, private va
             updatedAt = now,
             createdAt = now,
         )
-        Unit
     }
 
     fun completeTransactions(): Flow<List<TransactionWithCategoryEntity>> = tq.completeTransactions()
@@ -111,7 +110,7 @@ class TransactionLocalDataSource(private val tq: TransactionsQueries, private va
     fun find(transactionId: String): Transaction? =
         tq.find(transactionId).executeAsOneOrNull()?.asEntity()?.asExternalModelOrNull()
 
-    suspend fun update(transactionId: String, transactionUpdate: TransactionUpdate) = withContext(ioDispatcher) {
+    suspend fun update(transactionId: String, transactionUpdate: TransactionUpdate): Long = withContext(ioDispatcher) {
         tq.update(
             type = transactionUpdate.type.name,
             amount = transactionUpdate.amount.cents,
@@ -121,7 +120,7 @@ class TransactionLocalDataSource(private val tq: TransactionsQueries, private va
             accountId = transactionUpdate.accountId.value,
             categoryId = transactionUpdate.categoryId?.value,
             updatedAt = clock.nowMillis(),
-        )
+        ).value
     }
 }
 

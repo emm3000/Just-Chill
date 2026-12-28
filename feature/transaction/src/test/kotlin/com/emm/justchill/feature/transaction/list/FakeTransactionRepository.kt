@@ -39,7 +39,8 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
     override fun observeCategoryUsageCounts(): Flow<Map<CategoryId, Int>> =
         ledger.map { rows -> rows.mapNotNull { it.category?.categoryId }.groupingBy { it }.eachCount() }
 
-    override suspend fun create(transactionInsert: TransactionInsert): Unit = error(OUTSIDE_THE_LIST)
+    override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert): Unit =
+        error(OUTSIDE_THE_LIST)
 
     override suspend fun find(transactionId: TransactionId): Transaction? =
         ledger.first().find { row -> row.transactionId == transactionId }?.withoutCategory()

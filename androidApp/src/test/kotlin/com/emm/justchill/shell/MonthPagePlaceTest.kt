@@ -23,6 +23,7 @@ import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -101,6 +102,7 @@ class MonthPagePlaceTest {
         host.get<AccountRepository>().create(account)
         (1..DAYS).forEach { day: Int ->
             host.get<TransactionRepository>().create(
+                TransactionId("menu-$day"),
                 TransactionInsert(
                     type = TransactionType.Spend,
                     amount = Money(1_000L),

@@ -1,6 +1,7 @@
 package com.emm.justchill.core.database.account
 
 import com.emm.justchill.core.database.shared.catchAsDomainException
+import com.emm.justchill.core.database.shared.ensureRowChanged
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.account.Account
@@ -28,6 +29,6 @@ class DefaultAccountRepository(private val localDataSource: AccountLocalDataSour
     }
 
     override suspend fun update(accountId: AccountId, account: AccountUpsert): Unit = safeDbWrite {
-        localDataSource.update(accountId.value, account)
+        ensureRowChanged(localDataSource.update(accountId.value, account), entity = "Account")
     }
 }

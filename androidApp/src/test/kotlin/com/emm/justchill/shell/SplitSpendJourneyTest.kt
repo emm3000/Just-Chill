@@ -113,8 +113,8 @@ class SplitSpendJourneyTest {
     private suspend fun saveTheLunch() {
         host.get<AccountRepository>().create(AccountUpsert(accountId, "Yape"))
         host.get<TransactionRepository>().create(
+            lunchId,
             TransactionInsert(
-                id = lunchId,
                 type = TransactionType.Spend,
                 amount = Money(8_000L),
                 description = "Almuerzo",

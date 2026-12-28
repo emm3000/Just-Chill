@@ -52,13 +52,13 @@ class AccountLocalDataSource(private val emmDatabase: JustChillDatabase, private
         aq.softDelete(deletedAt = now, updatedAt = now, accountId = accountId)
     }
 
-    suspend fun update(accountId: String, account: AccountUpsert) = withContext(ioDispatcher) {
+    suspend fun update(accountId: String, account: AccountUpsert): Long = withContext(ioDispatcher) {
         aq.update(
             name = account.name,
             type = account.type.name,
             updatedAt = clock.nowMillis(),
             accountId = accountId,
-        )
+        ).value
     }
 
     suspend fun getBalance(accountId: String): Long = withContext(ioDispatcher) {
