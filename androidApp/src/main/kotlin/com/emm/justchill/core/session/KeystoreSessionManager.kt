@@ -10,6 +10,7 @@ import io.github.jan.supabase.auth.user.UserSession
 import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.AEADBadTagException
+import kotlin.reflect.KClass
 
 internal const val ENCRYPTED_SESSION_KEY = "session_encrypted"
 
@@ -25,7 +26,7 @@ internal class KeystoreSessionManager(
 
     private val storeLock = Any()
 
-    private val warnedOnce: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val warnedOnce: MutableSet<Pair<String, KClass<out Throwable>?>> = ConcurrentHashMap.newKeySet()
 
     override suspend fun saveSession(session: UserSession) {
         runCatching { synchronized(storeLock) { writeEncrypted(sessionJson.encodeToString(session)) } }
@@ -74,7 +75,7 @@ internal class KeystoreSessionManager(
     }
 
     private fun warnOnce(message: String, cause: Throwable? = null) {
-        if (warnedOnce.add(message)) diagnostics.warn(message, cause)
+        if (warnedOnce.add(message to cause?.let { it::class })) diagnostics.warn(message, cause)
     }
 
     private fun adoptLegacySession(): String? {
