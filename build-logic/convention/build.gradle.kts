@@ -26,8 +26,28 @@ dependencies {
     testImplementation(gradleTestKit())
 }
 
+abstract class RepositoryRoot : CommandLineArgumentProvider {
+
+    @get:Internal
+    abstract val directory: DirectoryProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val filesRead: ConfigurableFileCollection
+
+    override fun asArguments(): Iterable<String> =
+        listOf("-Djustchill.rootDir=${directory.get().asFile.absolutePath}")
+}
+
 tasks.withType<Test>().configureEach {
-    systemProperty("justchill.rootDir", rootDir.parentFile.absolutePath)
+    val repository: File = rootDir.parentFile
+    jvmArgumentProviders += objects.newInstance<RepositoryRoot>().apply {
+        directory = repository
+        filesRead.from(
+            File(repository, "gradle/libs.versions.toml"),
+            File(repository, "config/detekt/detekt.yml"),
+        )
+    }
 }
 
 gradlePlugin {
