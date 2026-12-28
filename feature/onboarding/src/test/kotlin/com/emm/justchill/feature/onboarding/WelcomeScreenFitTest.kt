@@ -17,12 +17,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -35,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -75,12 +74,13 @@ class WelcomeScreenFitTest {
 
     @Test
     fun `everything is seen without scrolling between the bars of a small phone`() {
-        inEveryState(smallPhoneBetweenItsBars) {
-            composeRule.onNodeWithText("JustChill").assertIsDisplayed()
-            composeRule.onNodeWithText("Anota lo que gastas y relájate").assertIsDisplayed()
-            composeRule.onNodeWithText("Escribe cuánto fue, toca en qué, y listo.").assertIsDisplayed()
-            composeRule.onNodeWithText("Anotar mi primer gasto").assertIsDisplayed()
-            composeRule.onNodeWithText("Sin cuenta ni anuncios. Funciona sin internet.").assertIsDisplayed()
+        inEveryState(smallPhoneBetweenItsBars) { name: String ->
+            val texts: List<SemanticsNode> = textNodes()
+
+            assertEquals(6, texts.size, name)
+            texts.forEach { text: SemanticsNode ->
+                assertEquals(text.size.height, text.boundsInRoot.height.roundToInt(), "$name: ${text.config}")
+            }
         }
     }
 
@@ -132,14 +132,15 @@ class WelcomeScreenFitTest {
         assertEquals(2, grounds.size)
     }
 
-    private fun textLayouts(): List<TextLayoutResult> = composeRule
+    private fun textNodes(): List<SemanticsNode> = composeRule
         .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
         .fetchSemanticsNodes()
-        .map { node: SemanticsNode ->
-            val layouts: MutableList<TextLayoutResult> = mutableListOf()
-            val _: Boolean? = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-            layouts.single()
-        }
+
+    private fun textLayouts(): List<TextLayoutResult> = textNodes().map { node: SemanticsNode ->
+        val layouts: MutableList<TextLayoutResult> = mutableListOf()
+        val _: Boolean? = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        layouts.single()
+    }
 
     private fun render() {
         composeRule.setContent {
