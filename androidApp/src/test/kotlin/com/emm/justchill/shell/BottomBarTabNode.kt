@@ -6,7 +6,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.ComposeTestRule
 
-internal fun ComposeTestRule.tab(label: String): SemanticsNodeInteraction {
-    val isTheTab: SemanticsMatcher = hasContentDescription(label) and isSelectable()
-    return onNode(isTheTab)
-}
+internal fun ComposeTestRule.tab(label: String): SemanticsNodeInteraction = onNode(isTab(label))
+
+internal fun isTab(label: String): SemanticsMatcher = hasContentDescription(label) and isSelectable()
