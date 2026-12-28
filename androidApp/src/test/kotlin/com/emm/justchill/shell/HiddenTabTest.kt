@@ -8,13 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
@@ -62,15 +62,17 @@ class HiddenTabTest {
         val loan: Loan = lendToAna()
         openApp()
         composeRule.tab("Cuentas").performClick()
-        composeRule.onNode(hasText("Te deben") and hasClickAction()).performClick()
-        composeRule.onNodeWithContentDescription("Ana, te debe", substring = true).performClick()
-        composeRule.onNode(hasText("Prestado", substring = true) and hasClickAction()).performClick()
+        composeRule.tapOnceDrawn(hasText("Te deben") and hasClickAction())
+        composeRule.tapOnceDrawn(hasContentDescription("Ana, te debe", substring = true))
+        composeRule.tapOnceDrawn(hasText("Prestado", substring = true) and hasClickAction())
+        composeRule.waitUntilDrawn(hasContentDescription("Editar préstamo"))
         composeRule.onNodeWithContentDescription("Editar préstamo").assertIsDisplayed()
         leaveThroughThePad()
 
         runBlocking { host.get<DeleteLoanUseCase>()(loan.id) }
         composeRule.tab("Cuentas").performClick()
 
+        composeRule.waitUntilDrawn(hasText("Sin préstamos con Ana"))
         composeRule.onNodeWithContentDescription("Editar préstamo").assertDoesNotExist()
     }
 
@@ -78,7 +80,7 @@ class HiddenTabTest {
     fun `an export that finishes while its tab is hidden says it was not saved`() {
         openApp()
         composeRule.tab("Más").performClick()
-        askForAnExport()
+        composeRule.askForAFullBackup()
         composeRule.tab("Cuentas").performClick()
         composeRule.waitForIdle()
 
@@ -93,11 +95,11 @@ class HiddenTabTest {
     fun `an export retried under an error message opens the picker at once and never on the next visit`() {
         openApp()
         composeRule.tab("Más").performClick()
-        askForAnExport()
+        composeRule.askForAFullBackup()
         backupRepository.failExport(DomainException.DatabaseReadError(IllegalStateException("disk I/O error")))
         composeRule.onNodeWithText("No pudimos leer tu data").assertIsDisplayed()
 
-        askForAnExport()
+        composeRule.askForAFullBackup()
         backupRepository.finishExport("{}")
         composeRule.waitForIdle()
         val openedOnTheRetry: List<String?> = openedScreens()
@@ -124,12 +126,6 @@ class HiddenTabTest {
 
         assertEquals(listOf<String?>(Intent.ACTION_CHOOSER), openedOnTheTap)
         assertEquals(emptyList(), openedScreens(), "Nothing may open unprompted when the tab comes back")
-    }
-
-    private fun askForAnExport() {
-        composeRule.onNodeWithText("Exportar mi data").performScrollTo().performClick()
-        composeRule.onNodeWithText("Respaldo completo").performClick()
-        composeRule.waitForIdle()
     }
 
     private fun openedScreens(): List<String?> {

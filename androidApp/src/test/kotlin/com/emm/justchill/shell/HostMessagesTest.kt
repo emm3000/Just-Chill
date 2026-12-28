@@ -1,13 +1,12 @@
 package com.emm.justchill.shell
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
@@ -85,8 +84,7 @@ class HostMessagesTest {
     fun `an import that fails after the pad opened leaves its save button uncovered and is read after it`() {
         openApp()
         composeRule.tab("Más").performClick()
-        composeRule.onNodeWithText("Importar respaldo").performScrollTo().performClick()
-        composeRule.onNodeWithText("Reemplazar").performClick()
+        composeRule.openTheImportPicker()
         openThePad()
 
         composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { documentPicker.pickUnreadable() }
@@ -126,7 +124,7 @@ class HostMessagesTest {
     fun `the error of a form leaves with its form instead of covering the pad`() {
         openApp()
         composeRule.tab("Cuentas").performClick()
-        composeRule.onNodeWithText("Crear cuenta").performClick()
+        composeRule.tapOnceDrawn(hasText("Crear cuenta"))
         composeRule.onNodeWithText("Yape").performClick()
         composeRule.onNodeWithText("Crear cuenta").performClick()
         composeRule.onNodeWithText(UNSAVED).assertIsDisplayed()
@@ -159,22 +157,21 @@ class HostMessagesTest {
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
         composeRule.onNodeWithText("Crear «Zapatos»").performClick()
 
-        composeRule.waitUntil { composeRule.onAllNodesWithText(CATEGORY_CREATED).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntilDrawn(hasText(CATEGORY_CREATED))
         composeRule.mainClock.advanceTimeBy(1_000L)
 
         composeRule.onNodeWithText(CATEGORY_CREATED).assertIsDisplayed()
     }
 
     private fun failAnExport() {
-        composeRule.onNodeWithText("Exportar mi data").performScrollTo().performClick()
-        composeRule.onNodeWithText("Respaldo completo").performClick()
-        composeRule.waitForIdle()
+        composeRule.askForAFullBackup()
         backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))
         composeRule.waitForIdle()
     }
 
     private fun openThePad() {
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+        composeRule.waitUntilDrawn(hasText("Crea una cuenta primero"))
         composeRule.onNodeWithText("Crea una cuenta primero").assertIsDisplayed()
     }
 

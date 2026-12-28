@@ -4,6 +4,7 @@ import android.net.Uri
 import java.io.InputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
 internal class HeldDocument(id: String, private val json: String?, val name: String? = null) {
@@ -12,10 +13,12 @@ internal class HeldDocument(id: String, private val json: String?, val name: Str
 
     private val reader: CompletableFuture<Thread> = CompletableFuture()
     private val released: CountDownLatch = CountDownLatch(1)
+    private val endedReads: Semaphore = Semaphore(0)
 
     fun open(): InputStream {
         reader.complete(Thread.currentThread())
         check(released.await(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "The test never let the read of $uri end" }
+        if (json == null) endRead()
         return checkNotNull(json) { "The provider lost $uri" }.byteInputStream()
     }
 
@@ -23,8 +26,17 @@ internal class HeldDocument(id: String, private val json: String?, val name: Str
         reader.get(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     }
 
+    fun endRead() {
+        endedReads.release()
+    }
+
     fun release() {
         released.countDown()
+    }
+
+    fun releaseAndAwaitItsReads(count: Int) {
+        release()
+        check(endedReads.tryAcquire(count, READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "A read of $uri never ended" }
     }
 
     fun releaseAndAwaitItsThread() {

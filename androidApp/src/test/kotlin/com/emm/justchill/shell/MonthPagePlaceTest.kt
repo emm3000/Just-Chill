@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -56,7 +57,7 @@ class MonthPagePlaceTest {
         composeRule.setContent {
             KoinIsolatedContext(host.app) { AppNavHost(Modifier.requiredHeight(SHORT_WINDOW)) }
         }
-        composeRule.waitUntil { composeRule.onAllNodes(movementOf(DAYS)).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntilDrawn(movementOf(DAYS))
         list().performScrollToNode(movementOf(DEEP_DAY))
         assertTrue(scrolled() > 0f, "the month did not scroll, so this proves nothing")
     }
@@ -87,10 +88,10 @@ class MonthPagePlaceTest {
     fun `a movement saved from a month scrolled down is on screen after the save`() {
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
         composeRule.onNodeWithText("5").performClick()
-        composeRule.onNodeWithText("Anotar gasto").performClick()
+        composeRule.tapOnceDrawn(hasText("Anotar gasto") and isEnabled())
 
         val dayOfTheSavedRow: SemanticsMatcher = isHeading() and hasText("Hoy, sábado 15")
-        composeRule.waitUntil { composeRule.onAllNodes(dayOfTheSavedRow).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntilDrawn(dayOfTheSavedRow)
         composeRule.onNode(dayOfTheSavedRow).assertIsDisplayed()
         assertEquals(0f, scrolled())
     }

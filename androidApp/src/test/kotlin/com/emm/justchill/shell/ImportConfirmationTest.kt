@@ -2,12 +2,11 @@ package com.emm.justchill.shell
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
 import org.junit.Rule
@@ -43,7 +42,7 @@ class ImportConfirmationTest {
         openApp()
         offerTheFirstUnderAnOpenPicker()
         composeRule.runOnUiThread { documentPicker.pick(second) }
-        second.release()
+        composeRule.finishReading(second)
         waitForTheDialogOf("second.json")
 
         composeRule.onNodeWithText("Reemplazar todo").performClick()
@@ -56,15 +55,15 @@ class ImportConfirmationTest {
     fun `the error of an older file leaves when a newer one is picked`() {
         val broken = HeldDocument(id = "msf:0", json = null)
         openApp()
-        openTheImportPicker()
+        composeRule.openTheImportPicker()
         composeRule.runOnUiThread { documentPicker.pick(broken) }
         composeRule.waitForIdle()
-        openTheImportPicker()
-        broken.release()
-        composeRule.waitUntil { composeRule.onAllNodesWithText(IMPORT_FAILED).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.openTheImportPicker()
+        composeRule.finishReading(broken)
+        composeRule.waitUntilDrawn(hasText(IMPORT_FAILED))
 
         composeRule.runOnUiThread { documentPicker.pick(second) }
-        second.release()
+        composeRule.finishReading(second)
         waitForTheDialogOf("second.json")
 
         composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()
@@ -99,7 +98,7 @@ class ImportConfirmationTest {
         openApp()
         failTheConfirmedImportUnderAnOpenPicker()
         composeRule.waitUntilTheHostReceivesAReadError { documentPicker.pickUnreadable() }
-        openTheImportPicker()
+        composeRule.openTheImportPicker()
 
         pickTheSecondAndCancelIt()
 
@@ -132,7 +131,7 @@ class ImportConfirmationTest {
             documentPicker.pick(second)
             confirm()
         }
-        second.release()
+        composeRule.finishReading(second)
         waitForTheDialogOf("second.json")
 
         assertEquals(emptyList(), backupRepository.imported)
@@ -140,29 +139,27 @@ class ImportConfirmationTest {
 
     private fun failTheConfirmedImportUnderAnOpenPicker() {
         backupRepository.holdTheNextImport()
-        openTheImportPicker()
+        composeRule.openTheImportPicker()
         composeRule.runOnUiThread { documentPicker.pick(first) }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Importar respaldo").performScrollTo().performClick()
-        first.release()
+        composeRule.openTheImportWarning()
+        composeRule.finishReading(first)
         waitForTheDialogOf("first.json")
         composeRule.onNodeWithText("Reemplazar todo").performClick()
-        composeRule.onNodeWithText("Reemplazar").performClick()
+        composeRule.tapOnceDrawn(hasText("Reemplazar"))
         backupRepository.failImport(DomainException.DatabaseError(IllegalStateException("disk I/O error")))
         composeRule.waitForIdle()
     }
 
     private fun pickTheSecondAndCancelIt() {
         composeRule.runOnUiThread { documentPicker.pick(second) }
-        second.release()
+        composeRule.finishReading(second)
         waitForTheDialogOf("second.json")
         composeRule.onNodeWithText("Cancelar").performClick()
     }
 
     private fun failAnExport() {
-        composeRule.onNodeWithText("Exportar mi data").performScrollTo().performClick()
-        composeRule.onNodeWithText("Respaldo completo").performClick()
-        composeRule.waitForIdle()
+        composeRule.askForAFullBackup()
         backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))
         composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
     }
@@ -172,29 +169,21 @@ class ImportConfirmationTest {
     )
 
     private fun offerTheFirstUnderAnOpenPicker() {
-        openTheImportPicker()
+        composeRule.openTheImportPicker()
         composeRule.runOnUiThread { documentPicker.pick(first) }
         composeRule.waitForIdle()
-        openTheImportPicker()
-        first.release()
+        composeRule.openTheImportPicker()
+        composeRule.finishReading(first)
         waitForTheDialogOf("first.json")
     }
 
     private fun waitForTheDialogOf(name: String) {
-        composeRule.waitUntil {
-            composeRule.onAllNodesWithText("«$name»", substring = true).fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.waitUntilDrawn(hasText("«$name»", substring = true))
         composeRule.onNodeWithText("«$name»", substring = true).assertIsDisplayed()
     }
 
     private fun openApp() {
         composeRule.setContent { KoinIsolatedContext(host.app) { documentPicker.Provide { AppNavHost() } } }
         composeRule.tab("Más").performClick()
-    }
-
-    private fun openTheImportPicker() {
-        composeRule.onNodeWithText("Importar respaldo").performScrollTo().performClick()
-        composeRule.onNodeWithText("Reemplazar").performClick()
-        composeRule.waitForIdle()
     }
 }

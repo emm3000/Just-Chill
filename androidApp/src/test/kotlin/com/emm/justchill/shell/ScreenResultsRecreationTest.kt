@@ -4,10 +4,10 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -82,6 +82,7 @@ class ScreenResultsRecreationTest {
         composeRule.onNodeWithContentDescription("Mes anterior").performClick()
         composeRule.onNodeWithText("10").performClick()
         composeRule.onNodeWithText("Confirmar", substring = true).performClick()
+        composeRule.waitUntilDrawn(hasText("Anotar gasto") and isEnabled())
         activity.recreateBeforeDrawing(landing = SeeTransactionRoute) {
             composeRule.onNodeWithText("Anotar gasto").performClick()
         }
@@ -99,6 +100,6 @@ class ScreenResultsRecreationTest {
         }
         activity.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-        composeRule.waitUntil { composeRule.onAllNodesWithText("Comida").fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntilDrawn(hasText("Comida"))
     }
 }

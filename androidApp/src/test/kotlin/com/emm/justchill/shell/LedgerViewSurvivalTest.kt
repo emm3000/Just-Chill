@@ -53,9 +53,9 @@ class LedgerViewSurvivalTest {
     fun chooseTheCategories() {
         runBlocking { saveAMovement() }
         showTheApp()
-        waitFor(movement)
+        composeRule.waitUntilDrawn(movement)
         composeRule.onNodeWithText("Categorías").performClick()
-        waitFor(uncategorized)
+        composeRule.waitUntilDrawn(uncategorized)
     }
 
     @Test
@@ -131,11 +131,7 @@ class LedgerViewSurvivalTest {
 
     private fun chooseTheDays() {
         composeRule.onNodeWithText("Días").performClick()
-        waitFor(day)
-    }
-
-    private fun waitFor(node: SemanticsMatcher) {
-        composeRule.waitUntil { composeRule.onAllNodes(node).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntilDrawn(day)
     }
 
     private suspend fun saveAMovement() {

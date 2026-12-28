@@ -37,12 +37,6 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides this, content)
     }
 
-    fun pickReadable(json: String) {
-        shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
-            .registerInputStreamSupplier(DOCUMENT) { json.byteInputStream() }
-        pick()
-    }
-
     fun pickUnreadable() {
         shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
             .registerInputStreamSupplier(DOCUMENT) { error("The cloud file could not be read") }
@@ -52,7 +46,7 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
     fun pick(document: HeldDocument) {
         shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
             .registerInputStreamSupplier(document.uri, document::open)
-        files.name(document.uri, document.name)
+        files.name(document.uri, document.name, onRead = document::endRead)
         pick(document.uri)
     }
 
