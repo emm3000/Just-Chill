@@ -15,6 +15,7 @@ Categories: the list with its edit and delete dialogs, the create screen with th
 
 - `AddCategoryViewModel` takes `initialType` and `initialName` as Koin parameters, so it is a `viewModel { parameters -> }` block, never `viewModelOf`. The entry passes them with `parametersOf(key.initialType, key.initialName)`.
 - Saving with `propagateToTransaction` calls `AppNavigator.popToCapture()`, which pops to whatever implements `:core:ui`'s `CaptureRoute` and returns it. The feature never names a transaction route, and the created category reaches the capture screen through `bindings.results.createdCategory`, addressed to that route, not through the back stack.
+- A form opened to capture a movement (`propagateToTransaction`) hides "Tipo" (`isTypeFixed`): a category of the other type would not go to that movement.
 - Write `""`, never a `String.Empty` extension; that one is gone.
 - The edit dialog (`EditCategoryDialog.kt`) and the delete one (`CategoriesScreen.kt`) are built on `:core:ui`'s `EmmDialog` atom (#194), general enough for another feature's confirmation dialog to reuse.
 - `CategoriesUiState.isLoaded` is false until the categories and their counts are read. Until then the page is its bar alone, or its bar and `UnreadCategoriesCallout` once the read has failed (`isUnreadable`).

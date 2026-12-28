@@ -5,6 +5,10 @@ Test-fixture module, a Kotlin JVM library (`justchill.jvm.library`, ADR 025 Deci
 - `FakeTodayFlow` — a controllable `TodayFlow`; use in place of `ClockTodayFlow`, whose self-rescheduling `delay` hangs `runTest`.
 - `RecoveringRead` — a read that fails until `isReadable` is set and counts its `attempts`; use it for a page that reads again after a failure.
 - `FakeBackupAvailability` — a fixed `BackupAvailability`; pass `true` or `false` to pin the snapshot backup door.
+- `FakePersonBalanceRepository` — a `PersonBalanceRepository` over a `read` the test can replace.
+- `FakePersonPaymentRepository` — keeps the `LoanBalance`s it is given in `balances`, which a test can change under an open pad. A save lowers what is left and is recorded in `savedTogether`; one whose shown Loans differ from the stored ones is refused with `LoansChangedMeanwhile`. `brokenRead` replaces the read and `refusal` fails the save.
+- `FakeTransactionUndoRepository`, `FakeLoanUndoRepository`, `FakeLoanPaymentUndoRepository` — keep what was taken back in `undoneSaves` and the last deletion's `RecordingUndo` of each id in `undoOfDeletes`. They refuse a second undo, and a second deletion of what is still deleted. They fail with `refusal` when it is set.
+- `FakeLiveLedger` — a `LiveLedger` whose `ledger` the test sets. `FakeSnapshotReader` gives one `DatedSnapshot`, or its `failure` when set.
 - `NoOpDiagnosticsLogger` — a `DiagnosticsLogger` that drops every warning, for a graph that must resolve one and never asserts on logs.
 - `ReadFixtures.kt` — `unfinishedRead()`, `failedRead()` and `readThatFailsAfter(first)`: the flow of a read that never ends, one that fails, and one that fails after its first value.
 - `MainDispatcherRule` — a JUnit4 `TestWatcher` that swaps the main dispatcher for tests touching `viewModelScope`. JUnit4 is an `api` dependency for it.

@@ -35,7 +35,7 @@ _Avoid_: timestamp, created at, date, instant
 
 **Account**:
 A named place money sits: bank, cash, credit card, investment or wallet. It has no opening balance,
-so it has no lifetime balance; every per-Account figure is a Net for one Month.
+so it has no lifetime balance; an amount per Account is always for one Month.
 _Avoid_: wallet (as the generic), balance, user account (see Identity)
 _UI term_: "Con qué pagas" for the list, "Con qué" on a Spend, "Dónde entró" on an Income. "Cuenta" is
 the Identity on screen
@@ -57,8 +57,8 @@ _Avoid_: calculator, add screen, entry form, capture form
 _UI term_: "Anotar"
 
 **Frequent combo**:
-An Account, a Category and a Transaction type the user records together often, used to preselect
-the amount pad's account and category.
+An Account, a Category and a Transaction type the user records together often, offered as a launcher
+shortcut that opens the amount pad on that type and Account.
 _Avoid_: favourite, preset, template, quick add
 
 **Month**:

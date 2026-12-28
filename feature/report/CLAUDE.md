@@ -1,22 +1,24 @@
 # :feature:report — CLAUDE.md
 
-The tab Reporte, one month at a time (ADR 015, ADR 028): what was spent, the difference with the month before, what came in, the categories, the last six months and the accounts. `ReportViewModel` with its `UiState` / `Intent` / `Effect`, `ReportScreen` and its `components/`, `ReportRoute`, `reportRoutes` and `reportEntries`, in one source set under `com.emm.justchill.feature.report`. `MonthReportMapper.kt` turns the rows into `MonthReportUi`, `MonthReportTexts.kt` writes its sentences and `ReportShareText.kt` the shared text. `reportModule` in `di/` binds the ViewModel, and `:androidApp` binds nothing for it. The transaction list is another feature's: before adding a section, find its owner.
+The tab Reporte, one month at a time (ADR 015, ADR 028): what was spent, the difference with the month before, what came in, the categories, the last six months and the accounts; and the page of one category in one month. `ReportViewModel` with its `UiState` / `Intent` / `Effect`, `ReportScreen` and its `components/`, the two routes, `reportRoutes` and `reportEntries`, in one source set under `com.emm.justchill.feature.report`; `categoryreport/` holds the category's page. `reportEntries` takes `onOpenMovement`, the push `:androidApp` supplies. `MonthReportMapper.kt` turns the rows into `MonthReportUi`, `MonthReportTexts.kt` writes its sentences and `ReportShareText.kt` the shared text. `reportModule` in `di/` binds the two ViewModels, and `:androidApp` binds nothing for them. The transaction list is another feature's: before adding a section, find its owner.
 
 `justchill.android.feature`, plus `androidx-lifecycle-runtime-compose` and `androidx-material-icons-extended`. It depends on `:core:domain`, `:core:presentation` and `:core:ui`, with `:core:testing` for its tests, and nothing else (`checkModuleBoundaries`). `compose_stability.conf` declares `com.emm.justchill.**` stable, so a `Money` or a `YearMonth` from `:core:domain` still skips recomposition.
 
 ## The figures
 
-- One read of six months gives every figure of the page, so the categories, the accounts and the shared text add up to the figure on top. `wholePercents` makes the percents add up to 100.
-- The difference of the current month stops at today's day of the month; a closed month's is whole against whole. It is null for the ledger's first month, for a month ahead of today, and while the ledger is younger than this day a month ago.
+- On the month's page one read of six months gives every amount but the limits, so the categories, the accounts and the shared text add up to the figure on top. `wholePercents` makes the percents add up to 100.
+- The difference of the current month stops at today's day of the month; a closed month's is whole against whole. It is null for the ledger's first month, for a month ahead of today, and while the ledger is younger than this day a month ago. `ComparedLedger` holds that rule for the month and for a category.
+- `MonthSpendUi.limit` is the limit in force in that month, null when it had none. `LimitRun` groups the neighbouring months that share a line and `LimitLine.kt` draws it. A category has no limit of its own.
 - The months before the first movement are left out; idle ones after it stay.
 - `BarTone` colours the bars of the months and of what came in and went out: `accent` for the calendar's current month, `textPrimary` for another month on its own page, `borderFocus` for the rest, `success` for income. A category's bar is its own ink.
 - `LastMonths` draws columns, and rows when a label is wider than its column.
 
 ## State
 
-- `ReportPage` is the whole state of the page. A failed read is `Failed`, unless the same month is on screen: that one stays `Loaded` as `Outdated`, with its timing worked out again (`MonthReportUi.asOf`). `Failed.isRetrying` and `RetryingOutdated` run from the press until the read answers.
+- `ReportPage` is the whole state of the month's page. A failed read is `Failed`, unless the same month is on screen: that one stays `Loaded` as `Outdated`, with its timing worked out again (`MonthReportUi.asOf`). `Failed.isRetrying` and `RetryingOutdated` run from the press until the read answers.
 - `requestedMonth` holds what was asked for: a newer request cancels the older read.
 - The report is loaded, not collected, and the ViewModel outlives a visit to another tab: `ReportIntent.ScreenShown`, sent each time the screen is shown, reads it again and is also the first load. Without it a movement saved from another tab is missing here.
+- A category's page is collected, not loaded: Deshacer can bring a movement back while it is on screen. `ScreenShown` and `RetryClicked` start its read again only when it stopped.
 - A midnight rollover reads again and never moves the month (`ReportViewModelTest`).
 - Sharing goes out through `bindings.platform.onShareText`, collected with `EffectsWhenResumed`.
 
@@ -24,4 +26,4 @@ The tab Reporte, one month at a time (ADR 015, ADR 028): what was spent, the dif
 
 `./gradlew :feature:report:testDebugUnitTest`. `MainDispatcherRule` and `FakeTodayFlow` come from `:core:testing`; the real `ClockTodayFlow` hangs `runTest`, because its self-rescheduling `delay` shares the scheduler and `advanceUntilIdle()` never returns.
 
-`ReportScreenTest` and `ReportBarColorsTest` compose on `feature/loan/CLAUDE.md` "## Composition tests". The first checks that every word is whole at 360x640dp and font scale 1.3 in both themes, and what TalkBack reads for a bar, a category and an account.
+`ReportScreenTest`, `ReportBarColorsTest`, `CategoryReportScreenTest` and `LimitLineTest` compose on `feature/loan/CLAUDE.md` "## Composition tests". The first checks that every word is whole at 360x640dp and font scale 1.3 in both themes, and what TalkBack reads for a bar, a category and an account.
