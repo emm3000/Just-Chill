@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionSearch
 import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
@@ -27,8 +28,10 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
     ): Flow<List<TransactionWithCategory>> =
         rowsWhere { row -> row.occurredAt.date.toString() in startInclusive..<endExclusive }
 
-    override fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>> =
-        rowsWhere { row -> filter.keeps(row) }
+    override fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>> {
+        val search = TransactionSearch(filter.query)
+        return rowsWhere { row -> search.matches(row.description, row.amount) && filter.keeps(row) }
+    }
 
     override fun observeTotals(): Flow<TransactionTotals> =
         ledger.map { rows -> TransactionTotals.Empty.copy(movementCount = rows.size.toLong()) }
@@ -69,5 +72,5 @@ private fun TransactionFilter.keeps(row: TransactionWithCategory): Boolean {
     val hasCategory: Boolean = categoryIds.isEmpty() || row.category?.categoryId in categoryIds
     val isAboveMinimum: Boolean = minAmount?.let { row.amount.cents >= it.cents } ?: true
     val isBelowMaximum: Boolean = maxAmount?.let { row.amount.cents <= it.cents } ?: true
-    return query in row.description && hasCategory && isAboveMinimum && isBelowMaximum
+    return hasCategory && isAboveMinimum && isBelowMaximum
 }

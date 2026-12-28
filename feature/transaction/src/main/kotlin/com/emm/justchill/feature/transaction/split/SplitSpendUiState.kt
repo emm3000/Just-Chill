@@ -2,13 +2,13 @@ package com.emm.justchill.feature.transaction.split
 
 import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.loan.personKey
+import com.emm.justchill.core.domain.shared.SearchTerm
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.split.PersonShare
 import com.emm.justchill.core.domain.split.SpendSplit
 import com.emm.justchill.core.domain.split.SplitPerson
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.presentation.error.toUserMessage
-import com.emm.justchill.core.presentation.format.matchesSearch
 import com.emm.justchill.core.presentation.format.relativeDayLabel
 import com.emm.justchill.core.presentation.mvi.UiState
 import kotlinx.datetime.LocalDate
@@ -33,10 +33,13 @@ data class SplitSpendUiState(
     val dateLabel: String get() = spend?.let { relativeDayLabel(it.occurredAt.date, today) }.orEmpty()
 
     val offeredPeople: List<String>
-        get() = knownPeople
-            .map(PersonBalance::personName)
-            .filter { name: String -> !takesPart(name) && name.matchesSearch(typedName) }
-            .take(MAX_OFFERED_PEOPLE)
+        get() {
+            val term = SearchTerm(typedName)
+            return knownPeople
+                .map(PersonBalance::personName)
+                .filter { name: String -> !takesPart(name) && term.isFoundIn(name) }
+                .take(MAX_OFFERED_PEOPLE)
+        }
 
     val openShare: PersonShare? get() = split?.shares?.find { it.personName == personWithOpenShare }
 

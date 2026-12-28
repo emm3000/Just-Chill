@@ -133,4 +133,19 @@ class TransactionFilterTest {
     fun `an empty query is not an amount`() {
         assertEquals(null, TransactionFilter(query = "").amountQuery)
     }
+
+    @Test
+    fun `a number of twenty digits is not an amount`() {
+        assertEquals(null, TransactionFilter(query = "99999999999999999999").amountQuery)
+    }
+
+    @Test
+    fun `a number whose cents do not fit is not an amount`() {
+        assertEquals(null, TransactionFilter(query = "92233720368547759").amountQuery)
+    }
+
+    @Test
+    fun `the largest amount whose cents fit is an amount`() {
+        assertEquals(Money(9_223_372_036_854_775_807L), TransactionFilter(query = "92233720368547758.07").amountQuery)
+    }
 }

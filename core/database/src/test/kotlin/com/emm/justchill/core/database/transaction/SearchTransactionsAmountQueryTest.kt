@@ -66,8 +66,8 @@ class SearchTransactionsAmountQueryTest {
     }
 
     @Test
-    fun `two decimals still match by amount`() = runTest {
-        assertEquals(setOf("t-sueldo", "t-pago"), search(query = "3200.00"))
+    fun `two decimals match by amount alone`() = runTest {
+        assertEquals(setOf("t-sueldo"), search(query = "3200.00"))
     }
 
     @Test

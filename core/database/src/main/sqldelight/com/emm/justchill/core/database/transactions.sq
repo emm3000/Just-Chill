@@ -158,9 +158,10 @@ UPDATE transactions SET amount = ?, updatedAt = ?, syncState = 'Pending' WHERE t
 countLiveByAccount:
 SELECT COUNT(*) FROM transactions WHERE accountId = :accountId AND deletedAt IS NULL;
 
--- LIMIT keeps the global (cross-month) search bounded: without it this is the one query
--- left that can stream the whole table into memory. Newest rows win the cut (occurredAt DESC).
-searchTransactions:
+-- The rows a global (cross-month) search reads, newest first. The text is matched in Kotlin
+-- (TransactionSearch) because LOWER and LIKE fold neither accents nor accented capitals. No LIMIT
+-- here: it would cut before that match. The caller stops reading once it holds enough matches.
+searchCandidates:
 SELECT
     t.*,
     c.name AS categoryName,
@@ -172,16 +173,10 @@ FROM transactions t
 LEFT JOIN categories c ON t.categoryId = c.categoryId AND c.deletedAt IS NULL
 LEFT JOIN accounts a ON t.accountId = a.accountId
 WHERE t.deletedAt IS NULL
-  AND (
-    :queryEmpty = 1
-    OR LOWER(t.description) LIKE '%' || LOWER(:query) || '%'
-    OR (:amountQueryUnbounded = 0 AND t.amount = :amountQuery)
-  )
   AND (:categoryFilterEmpty = 1 OR t.categoryId IN :categoryIds)
   AND (:minUnbounded = 1 OR t.amount >= :minAmount)
   AND (:maxUnbounded = 1 OR t.amount <= :maxAmount)
-ORDER BY t.occurredAt DESC
-LIMIT :limit;
+ORDER BY t.occurredAt DESC;
 
 -- Chip ranking for the transactions tab. Counting here replaces folding the whole table in
 -- memory on every emission; soft-deleted and uncategorized rows never rank a chip.
