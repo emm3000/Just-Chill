@@ -3,6 +3,7 @@ package com.emm.justchill.shell
 import android.app.Application
 import android.content.Intent
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -63,9 +64,9 @@ class ShareSheetTest {
         lendToAna()
         openApp()
         composeRule.tab("Cuentas").performClick()
-        composeRule.onNode(hasText("Te deben") and hasClickAction()).performClick()
-        composeRule.onNodeWithContentDescription("Ana, te debe", substring = true).performClick()
-        composeRule.onNodeWithContentDescription("Compartir mensaje para cobrar").performClick()
+        composeRule.tapOnceDrawn(hasText("Te deben") and hasClickAction())
+        composeRule.tapOnceDrawn(hasContentDescription("Ana, te debe", substring = true))
+        composeRule.tapOnceDrawn(hasContentDescription("Compartir mensaje para cobrar"))
     }
 
     private fun openedShareSheet(): Intent {
