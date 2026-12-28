@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.loan.Loan
-import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
@@ -47,6 +46,8 @@ class SplitSpendJourneyTest {
 
     private val accountId: AccountId = AccountId("yape")
     private val lunchId: TransactionId = TransactionId("lunch")
+    private val splitMessage: SemanticsMatcher =
+        hasText("Tu gasto quedó en ${CURRENCY_PREFIX}40.00 y anoté 1 préstamo")
     private val lunchTime: LocalDateTime = LocalDateTime(2026, Month.AUGUST, 14, 13, 0)
 
     @Before
@@ -66,7 +67,7 @@ class SplitSpendJourneyTest {
     fun `a confirmed split lands on Movimientos with the reader's share`() {
         splitWithAna()
 
-        waitFor(hasText("Tu gasto quedó en ${CURRENCY_PREFIX}40.00 y anoté 1 préstamo"))
+        waitFor(splitMessage)
         composeRule.tab("Movimientos").assertIsDisplayed()
         waitFor(
             hasContentDescription("Almuerzo,", substring = true) and hasContentDescription("40.00", substring = true),
@@ -76,10 +77,9 @@ class SplitSpendJourneyTest {
     @Test
     fun `a confirmed split lends the other share`() {
         splitWithAna()
+        waitFor(splitMessage)
 
-        val lent: Loan = runBlocking {
-            host.get<LoanRepository>().loansWithBalance("ana").first(List<LoanBalance>::isNotEmpty)
-        }.single().loan
+        val lent: Loan = runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.single().loan
         assertEquals(Money(4_000L), lent.totalDue)
         assertEquals("Almuerzo", lent.note)
         assertEquals(lunchTime, lent.lentAt)
