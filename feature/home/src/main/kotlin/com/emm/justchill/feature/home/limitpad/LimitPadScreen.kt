@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit
+package com.emm.justchill.feature.home.limitpad
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -10,7 +10,7 @@ import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import com.emm.justchill.feature.home.limit.components.LimitPadBody
+import com.emm.justchill.feature.home.limitpad.components.LimitPadBody
 
 @Composable
 internal fun LimitPadScreen(

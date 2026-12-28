@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit
+package com.emm.justchill.feature.home.limitpad
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit
+package com.emm.justchill.feature.home.limitpad
 
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.limit
+package com.emm.justchill.feature.home.limitpad
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
