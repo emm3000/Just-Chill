@@ -8,26 +8,45 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.SectionLevel
 import com.emm.justchill.core.ui.atoms.SheetDragHandle
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import kotlinx.coroutines.flow.first
 
 internal class ExportActions(
     val onOpen: () -> Unit,
     val onBackup: () -> Unit,
     val onCsv: (TransactionsCsvScope) -> Unit,
+    val onCsvFailureShown: () -> Unit,
 )
 
 @Composable
-internal fun ExportSheet(op: ProfileOp, actions: ExportActions, onDismiss: () -> Unit) {
+internal fun ExportSheet(
+    op: ProfileOp,
+    csvFailure: CsvExportFailureUi?,
+    actions: ExportActions,
+    onDismiss: () -> Unit,
+) {
     val colors: EmmColors = LocalEmmColors.current
     val sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val idle: Boolean = op == ProfileOp.None
+    val isFailureWaiting: Boolean = csvFailure?.isShown == false
+    val shownFailureScope: TransactionsCsvScope? = csvFailure?.takeIf { failure -> failure.isShown }?.scope
+
+    LaunchedEffect(isFailureWaiting) {
+        if (isFailureWaiting) {
+            sheetState.awaitStaying()
+            actions.onCsvFailureShown()
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -44,19 +63,25 @@ internal fun ExportSheet(op: ProfileOp, actions: ExportActions, onDismiss: () ->
             enabled = idle,
             onClick = actions.onBackup,
         )
-        ProfileRow(
+        CsvExportRow(
             icon = Icons.Outlined.CalendarMonth,
             label = "Movimientos de este mes",
             meta = "CSV para Excel",
-            enabled = idle,
+            isEnabled = idle,
+            hasFailed = shownFailureScope == TransactionsCsvScope.CurrentMonth,
             onClick = { actions.onCsv(TransactionsCsvScope.CurrentMonth) },
         )
-        ProfileRow(
+        CsvExportRow(
             icon = Icons.Outlined.TableChart,
             label = "Todos los movimientos",
             meta = "CSV con todo tu historial",
-            enabled = idle,
+            isEnabled = idle,
+            hasFailed = shownFailureScope == TransactionsCsvScope.Everything,
             onClick = { actions.onCsv(TransactionsCsvScope.Everything) },
         )
     }
+}
+
+private suspend fun SheetState.awaitStaying() {
+    snapshotFlow { targetValue }.first { target -> target != SheetValue.Hidden }
 }

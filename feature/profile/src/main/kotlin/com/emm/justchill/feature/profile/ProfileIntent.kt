@@ -14,7 +14,8 @@ sealed interface ProfileIntent : UiIntent {
     data class ScreenVisibilityChanged(val isShown: Boolean) : ProfileIntent
     data object ExportRequested : ProfileIntent
     data class CsvExportRequested(val scope: TransactionsCsvScope) : CsvExport
-    data object CsvShareFailed : CsvExport
+    data class CsvShareFailed(val scope: TransactionsCsvScope) : CsvExport
+    data object CsvFailureShown : CsvExport
     data class ExportFinished(val saved: Boolean) : ProfileIntent
     data class ImportJson(val json: String) : ProfileIntent
     data object SignOut : ProfileIntent

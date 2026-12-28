@@ -22,7 +22,12 @@ internal fun DataSection(
     }
 
     if (state.dialog == ProfileDialog.Export) {
-        ExportSheet(op = state.op, actions = exportActions, onDismiss = onDialogDismiss)
+        ExportSheet(
+            op = state.op,
+            csvFailure = state.csvFailure,
+            actions = exportActions,
+            onDismiss = onDialogDismiss,
+        )
     }
 
     ProfileSection(title = "Datos") {
