@@ -111,6 +111,8 @@ class TypedAmountTest {
             "0" to 0L,
             "0." to 0L,
             "0.05" to 5L,
+            "." to 0L,
+            ".5" to 50L,
             "18" to 1_800L,
             "18." to 1_800L,
             "18.5" to 1_850L,
@@ -126,6 +128,7 @@ class TypedAmountTest {
         val shown: Map<String, String> = mapOf(
             "0" to "0",
             "0." to "0.",
+            ".5" to "0.5",
             "18" to "18",
             "18." to "18.",
             "18.5" to "18.5",
@@ -186,8 +189,8 @@ class TypedAmountTest {
     }
 
     @Test
-    fun `a text the keys cannot write is rejected`() {
-        listOf("05", ".5", "1.234", "1,250", "1.2.3", "-5", "S/ 5").forEach { text: String ->
+    fun `a text that is no amount being typed is rejected`() {
+        listOf("05", "1.234", "1,250", "1.2.3", "-5", "S/ 5").forEach { text: String ->
             assertFailsWith<IllegalArgumentException>(text) { TypedAmount(text) }
         }
     }
@@ -203,16 +206,21 @@ class TypedAmountTest {
     }
 
     @Test
-    fun `text from a keyboard is taken as the keys would write it`() {
+    fun `text from a keyboard is taken without its spare zeros`() {
         val taken: List<String?> =
             listOf("", "18", "007", "0", "00", ".5", "0.5", "10,5", "10.", "9999999.99")
                 .map { text: String -> typedAmountOrNull(text)?.text }
 
-        assertEquals(listOf("", "18", "7", "0", "0", "0.5", "0.5", "10.5", "10.", "9999999.99"), taken)
+        assertEquals(listOf("", "18", "7", "0", "0", ".5", "0.5", "10.5", "10.", "9999999.99"), taken)
     }
 
     @Test
-    fun `text that no keys could write is refused`() {
+    fun `the zero before the point can be deleted`() {
+        assertEquals(".5", typedAmountOrNull(".5")?.text)
+    }
+
+    @Test
+    fun `text that is no amount is refused`() {
         val refused: List<String> = listOf("abc", "-1", "1.234", "1.2.3", "10000000")
 
         assertEquals(emptyList(), refused.mapNotNull(::typedAmountOrNull))
