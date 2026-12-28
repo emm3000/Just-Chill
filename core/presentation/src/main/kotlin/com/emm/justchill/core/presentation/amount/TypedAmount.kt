@@ -14,12 +14,12 @@ private const val CENTS_PER_SOL: Long = 100L
 private const val POINT: Char = '.'
 private const val ZERO: String = "0"
 
-private val WRITTEN_BY_THE_KEYS: Regex = Regex("""((0|[1-9]\d*)(\.\d{0,$MAX_DECIMALS})?)?""")
+private val AMOUNT_BEING_TYPED: Regex = Regex("""(0|[1-9]\d*)?(\.\d{0,$MAX_DECIMALS})?""")
 
 data class TypedAmount(val text: String = "", val refusedKeyCount: Int = 0) {
 
     init {
-        require(WRITTEN_BY_THE_KEYS.matches(text)) { "The keys cannot write \"$text\"" }
+        require(AMOUNT_BEING_TYPED.matches(text)) { "\"$text\" is not an amount being typed" }
     }
 
     private val hasPoint: Boolean
@@ -35,7 +35,7 @@ data class TypedAmount(val text: String = "", val refusedKeyCount: Int = 0) {
         get() = if (hasPoint) decimals.length < MAX_DECIMALS else wholeDigits.length < MAX_WHOLE_DIGITS
 
     private val wholeSoles: Long
-        get() = if (text.isEmpty()) 0L else wholeDigits.toLong()
+        get() = if (wholeDigits.isEmpty()) 0L else wholeDigits.toLong()
 
     val money: Money
         get() = Money(wholeSoles * CENTS_PER_SOL + decimals.padEnd(MAX_DECIMALS, '0').toLong())
@@ -86,9 +86,9 @@ fun Money.toTypedAmount(): TypedAmount {
 
 fun typedAmountOrNull(text: String): TypedAmount? {
     val withPoint: String = text.trim().replace(',', POINT)
-    val whole: String = withPoint.substringBefore(POINT).trimStart('0')
-    val hasZeroAlone: Boolean = whole.isEmpty() && withPoint.isNotEmpty()
-    val written: String = (if (hasZeroAlone) ZERO else whole) + withPoint.dropWhile { char: Char -> char != POINT }
-    val fits: Boolean = whole.length <= MAX_WHOLE_DIGITS && WRITTEN_BY_THE_KEYS.matches(written)
+    val wholeAsTyped: String = withPoint.substringBefore(POINT)
+    val whole: String = wholeAsTyped.trimStart('0').ifEmpty { wholeAsTyped.take(1) }
+    val written: String = whole + withPoint.removePrefix(wholeAsTyped)
+    val fits: Boolean = whole.length <= MAX_WHOLE_DIGITS && AMOUNT_BEING_TYPED.matches(written)
     return if (fits) TypedAmount(written) else null
 }
