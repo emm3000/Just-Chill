@@ -86,6 +86,7 @@ class OnboardingEntriesTest {
                 pickedBackup = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, _ -> },
+            onUndoable = { _, _, _ -> },
         )
         val resolveEntry: (NavKey) -> NavEntry<NavKey> = entryProvider {
             onboardingEntries(bindings, home = HomeRoute, onFirstLaunchSeen = { firstLaunchSeenWrites += 1 })

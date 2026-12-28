@@ -1,6 +1,7 @@
 package com.emm.justchill.shell
 
 import androidx.navigation3.runtime.NavKey
+import com.emm.justchill.core.ledger.LedgerWrites
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.CaptureRoute
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +25,7 @@ internal val NOTICE_TIME: Duration = 10.seconds
 internal class UndoNoticeLife(
     private val scope: CoroutineScope,
     private val timeSource: TimeSource,
-    private val ledgerWrites: StateFlow<Long>,
+    private val ledgerWrites: LedgerWrites,
 ) {
 
     private val _state: MutableStateFlow<UndoNoticeState?> = MutableStateFlow(null)
@@ -35,7 +36,7 @@ internal class UndoNoticeLife(
 
     private var timeLimit: Duration = NOTICE_TIME
     private var startedAt: TimeMark = timeSource.markNow()
-    private var writesWhenShown: Long = ledgerWrites.value
+    private var writesWhenShown: Long = ledgerWrites.count.value
     private var senderPad: CaptureRoute? = null
     private var ending: Job? = null
 
@@ -43,12 +44,12 @@ internal class UndoNoticeLife(
         get() = startedAt.elapsedNow() >= timeLimit
 
     private val hasLedgerMovedOn: Boolean
-        get() = ledgerWrites.value != writesWhenShown
+        get() = ledgerWrites.count.value != writesWhenShown
 
     fun show(notice: UndoNotice, sentFrom: NavKey) {
         senderPad = sentFrom as? CaptureRoute
-        writesWhenShown = ledgerWrites.value
-        showWithItsWholeTime(UndoNoticeState(notice))
+        writesWhenShown = ledgerWrites.count.value
+        showWithItsWholeTime(UndoNoticeState(notice, UndoProgress.Offered))
     }
 
     fun keepFor(limit: Duration) {
@@ -65,11 +66,11 @@ internal class UndoNoticeLife(
 
     fun undo(notice: UndoNotice) {
         val shown: UndoNoticeState? = _state.value
-        if (shown?.notice !== notice || shown.isUndoing) return
+        if (shown?.notice !== notice || shown.progress == UndoProgress.Undoing) return
         if (isTimeOver || hasLedgerMovedOn) return end()
         ending?.cancel()
-        _state.value = UndoNoticeState(notice, isUndoing = true)
-        scope.launch { settle(notice, isUndone = notice.tryToUndo()) }
+        _state.value = UndoNoticeState(notice, UndoProgress.Undoing)
+        scope.launch { settle(notice, isUndone = ledgerWrites.withoutCounting(notice::tryToUndo)) }
     }
 
     fun end() {
@@ -80,7 +81,7 @@ internal class UndoNoticeLife(
     private fun settle(notice: UndoNotice, isUndone: Boolean) {
         val isStillShown: Boolean = _state.value?.notice === notice
         if (!isUndone && isStillShown && !hasLedgerMovedOn) {
-            return showWithItsWholeTime(UndoNoticeState(notice, hasUndoFailed = true))
+            return showWithItsWholeTime(UndoNoticeState(notice, UndoProgress.Failed))
         }
         if (isStillShown) end()
         if (!isUndone) _effect.trySend(UndoNoticeEffect.SayUndoFailed)
@@ -101,11 +102,11 @@ internal class UndoNoticeLife(
     private fun endWhenDue() {
         ending?.cancel()
         val shown: UndoNoticeState? = _state.value
-        if (shown == null || shown.isUndoing) return
+        if (shown == null || shown.progress == UndoProgress.Undoing) return
         if (isTimeOver) return end()
         ending = scope.launch {
             withTimeoutOrNull(timeLimit - startedAt.elapsedNow()) {
-                ledgerWrites.first { writes -> writes != writesWhenShown }
+                ledgerWrites.count.first { writes -> writes != writesWhenShown }
             }
             end()
         }

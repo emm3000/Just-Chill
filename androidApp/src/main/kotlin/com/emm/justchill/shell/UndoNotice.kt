@@ -2,6 +2,8 @@ package com.emm.justchill.shell
 
 import com.emm.justchill.core.ui.navigation.AppRoute
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 internal class UndoNotice(
     val text: String,
@@ -13,8 +15,9 @@ internal class UndoNotice(
     suspend fun tryToUndo(): Boolean = try {
         undo()
         true
-    } catch (e: CancellationException) {
-        throw e
+    } catch (_: CancellationException) {
+        currentCoroutineContext().ensureActive()
+        false
     } catch (_: Exception) {
         false
     }

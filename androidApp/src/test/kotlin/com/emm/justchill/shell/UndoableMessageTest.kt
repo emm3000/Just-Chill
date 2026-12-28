@@ -9,6 +9,9 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.cash.sqldelight.db.SqlDriver
+import com.emm.justchill.core.inMemorySqliteDriver
+import com.emm.justchill.core.ledger.LedgerWrites
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -17,7 +20,6 @@ import com.emm.justchill.feature.transaction.AddTransactionRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -35,6 +37,7 @@ class UndoableMessageTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
+    private val driver: SqlDriver = inMemorySqliteDriver()
     private var life: UndoNoticeLife = newLife()
     private lateinit var tabStacks: TabBackStacks
     private lateinit var messages: HostMessages
@@ -43,6 +46,7 @@ class UndoableMessageTest {
     @After
     fun tearDown() {
         scope.cancel()
+        driver.close()
     }
 
     @Test
@@ -92,7 +96,7 @@ class UndoableMessageTest {
         composeRule.onNodeWithText(SAVED).assertDoesNotExist()
     }
 
-    private fun newLife(): UndoNoticeLife = UndoNoticeLife(scope, TimeSource.Monotonic, MutableStateFlow(0L))
+    private fun newLife(): UndoNoticeLife = UndoNoticeLife(scope, TimeSource.Monotonic, LedgerWrites(driver))
 
     private fun sendFromThePad() {
         composeRule.runOnIdle { tabStacks.currentStack.add(AddTransactionRoute()) }

@@ -3,6 +3,7 @@ package com.emm.justchill.core
 import android.content.Context
 import android.content.SharedPreferences
 import com.emm.justchill.BuildInfo
+import com.emm.justchill.core.platform.DeviceTimeSource
 import com.emm.justchill.core.session.KeystoreSessionManager
 import com.emm.justchill.core.shortcuts.ShortcutPublisher
 import com.emm.justchill.feature.transaction.capture.GetSpendShortcutCombos
@@ -20,6 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 
 class AndroidPlatformModuleTest {
 
@@ -94,6 +96,17 @@ class AndroidPlatformModuleTest {
 
             verify(exactly = 1) { context.getSharedPreferences(any(), any()) }
             verify(exactly = 1) { context.getSharedPreferences("justchill_auth", Context.MODE_PRIVATE) }
+        } finally {
+            koin.close()
+        }
+    }
+
+    @Test
+    fun `androidPlatformModule times a notice with the clock that runs while the phone sleeps`() {
+        val koin: Koin = koinApplication { modules(androidPlatformModule) }.koin
+
+        try {
+            assertSame(DeviceTimeSource, koin.get<TimeSource>())
         } finally {
             koin.close()
         }
