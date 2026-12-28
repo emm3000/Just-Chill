@@ -287,7 +287,8 @@ class ProfileViewModel(
         launchOp(
             op = ProfileOp.Importing,
             onError = {
-                updateState { askingAgain(result.toReplaceFailure() ?: ReplaceFailure.PhoneNotRead) }
+                val failure: ReplaceFailure = result.toReplaceFailure() ?: ReplaceFailure.PhoneNotRead
+                updateState { askingAgainWithPhoneNotCompared(failure) }
                 null
             },
             canWaitItsTurn = true,
@@ -356,7 +357,7 @@ class ProfileViewModel(
         launchOp(
             op = ProfileOp.Importing,
             onError = {
-                if (isUnanswered()) updateState { askingAgain(ReplaceFailure.PhoneNotRead) }
+                if (isUnanswered()) updateState { askingAgainWithPhoneNotCompared(ReplaceFailure.PhoneNotRead) }
                 null
             },
             canWaitItsTurn = true,
@@ -371,7 +372,7 @@ class ProfileViewModel(
         launchOp(
             op = intent.op,
             onError = {
-                updateState { askingAgain(intent.failure) }
+                updateState { askingAgainWithPhoneNotCompared(intent.failure) }
                 null
             },
             canWaitItsTurn = true,

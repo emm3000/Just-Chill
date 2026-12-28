@@ -1,7 +1,9 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
@@ -439,6 +441,99 @@ class ProfileViewModelReplaceTest {
         vm.leaveAndComeBack { store.readFailure = unreadableDisk }
 
         assertEquals(ReplaceFailure.PhoneNotRead, vm.question().failure)
+    }
+
+    @Test
+    fun `a saved phone that cannot be read on coming back is no longer said to be in the file`() =
+        runTest(testDispatcher) {
+            val vm: ProfileViewModel = viewModelThatAsks()
+            vm.saveFirst(FileSaveResult.Saved)
+            assertTrue(vm.question().hasSavedPhoneFirst)
+
+            vm.leaveAndComeBack { store.readFailure = unreadableDisk }
+
+            assertFalse(vm.question().hasSavedPhoneFirst)
+        }
+
+    @Test
+    fun `a saved phone that cannot be read after a second save is no longer said to be in the file`() =
+        runTest(testDispatcher) {
+            for (result: FileSaveResult in FileSaveResult.entries) {
+                store.readFailure = null
+                val vm: ProfileViewModel = viewModelThatAsks()
+                vm.saveFirst(FileSaveResult.Saved)
+                assertTrue(vm.question().hasSavedPhoneFirst, "$result")
+                vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+                advanceUntilIdle()
+                store.readFailure = unreadableDisk
+
+                vm.onIntent(ProfileIntent.ExportFinished(result))
+                advanceUntilIdle()
+
+                assertFalse(vm.question().hasSavedPhoneFirst, "$result")
+            }
+        }
+
+    @Test
+    fun `a saved phone that cannot be read by the next answer is no longer said to be in the file`() =
+        runTest(testDispatcher) {
+            val answers: List<ProfileIntent> =
+                listOf(ProfileIntent.SavePhoneFirstClicked, ProfileIntent.ReplaceConfirmed)
+
+            for (answer: ProfileIntent in answers) {
+                store.readFailure = null
+                val vm: ProfileViewModel = viewModelThatAsks()
+                vm.saveFirst(FileSaveResult.Saved)
+                assertTrue(vm.question().hasSavedPhoneFirst, "$answer")
+                store.readFailure = unreadableDisk
+
+                vm.onIntent(answer)
+                advanceUntilIdle()
+
+                assertFalse(vm.question().hasSavedPhoneFirst, "$answer")
+            }
+        }
+
+    @Test
+    fun `a second save that does not finish keeps the first one`() = runTest(testDispatcher) {
+        val unfinished: List<FileSaveResult> = FileSaveResult.entries - FileSaveResult.Saved
+
+        for (result: FileSaveResult in unfinished) {
+            val vm: ProfileViewModel = viewModelThatAsks()
+            vm.saveFirst(FileSaveResult.Saved)
+
+            vm.saveFirst(result)
+
+            assertTrue(vm.question().hasSavedPhoneFirst, "$result")
+        }
+    }
+
+    @Test
+    fun `a second save that is cancelled after an edit does not keep the first one`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+        vm.saveFirst(FileSaveResult.Saved)
+        assertTrue(vm.question().hasSavedPhoneFirst)
+        store.ledger = phoneWithAnotherAmount
+
+        vm.saveFirst(FileSaveResult.Cancelled)
+
+        assertFalse(vm.question().hasSavedPhoneFirst)
+    }
+
+    @Test
+    fun `an edit to what the copy leaves alone is asked about again too`() = runTest(testDispatcher) {
+        file = SnapshotFile.Copy(DatedSnapshot(Instant.parse("2026-12-15T21:40:00Z"), copy.copy(monthlyLimits = null)))
+        val vm: ProfileViewModel = viewModelThatAsks()
+        val withALimit: LocalSnapshot = phone.copy(
+            monthlyLimits = listOf(MonthlyLimit(YearMonth(2026, Month.DECEMBER), Money(150_000L))),
+        )
+        store.ledger = withALimit
+
+        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(withALimit, store.ledger)
+        assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
     }
 
     @Test
