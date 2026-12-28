@@ -86,11 +86,12 @@ private fun EditorFields(editor: AccountEditorUi, onIntent: (AccountsIntent) -> 
         )
         EmmTextField(
             label = "Nombre",
-            value = editor.name,
-            onValueChange = { typed: String -> onIntent(AccountsIntent.NameChanged(typed)) },
+            startingText = editor.name,
+            onTextChange = { typed: String -> onIntent(AccountsIntent.NameChanged(typed)) },
             placeholder = "Caja Arequipa",
             error = editor.problem?.nameLine(),
             failureCount = editor.failureCount,
+            canChange = editor::canChangeName,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
