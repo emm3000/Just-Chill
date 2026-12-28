@@ -13,7 +13,7 @@ The one playbook a dispatched peer session reads, beside its issue and the docs 
 
 - Work only in your worktree, `.claude/worktrees/<name>`, on a branch made there with `git fetch` and `git switch -c <branch> origin/trunk`; `git checkout trunk` fails in a worktree. The main checkout is the owner's: no git command runs in it or with `-C` against it.
 - `supabase.properties` arrives in your worktree by copy. Never commit it.
-- Use only the device your dispatch names, and scope every call to it: `adb -s <serial>`, `ANDROID_SERIAL=<serial> ./gradlew installDevDebug`. A bare `installDevDebug` installs on every connected device. Never create an AVD, seed a database into one, or install on another session's emulator.
+- Boot an emulator only when your dispatch names one (`.claude/rules/verification.md`, On a device), and scope every call to it: `adb -s <serial>`, `ANDROID_SERIAL=<serial> ./gradlew installDevDebug`. A bare `installDevDebug` installs on every connected device. Never create an AVD, seed a database into one, or install on another session's emulator.
 - An emulator that answers `error: closed` to `adb -s <serial> shell true` is hung: `adb -s <serial> emu kill`, then a cold boot with `-no-snapshot-load`, which keeps its data.
 - Stop only what you started, by PID or with `adb -s <serial> emu kill`. `pkill` and `killall` are denied because they match by name and close other sessions' programs; so is `./gradlew --stop`, because one Gradle daemon serves every checkout on the machine. Never `adb kill-server`, and never stop `netsimd`: every emulator shares both.
 - A command that can loop or grow runs as `/usr/bin/timeout -k 1 <seconds> <command>`. The Bash tool's own timeout only moves it to the background.
@@ -41,9 +41,9 @@ The one playbook a dispatched peer session reads, beside its issue and the docs 
 
 ## Screenshots
 
-A ticket that draws a screen shoots every changed screen and state on its device, `adb -s <serial> exec-out screencap -p > <file>.png`, and compares them against `.claude/rules/ui-components.md`. Each file name carries the PR head short SHA (`home-<sha>.png`); a push that changes the head means shooting again.
+For the emulator pass, and for a ticket whose dispatch names a device. Shoot each screen and state with `adb -s <serial> exec-out screencap -p > <file>.png` and compare it against `.claude/rules/ui-components.md`. Each file name carries the short SHA of the build it shows (`home-<sha>.png`): `trunk`'s in the pass, the PR head's in a ticket, where a push that changes the head means shooting again.
 
-They are published under the folder `<n>/`, the issue number, on the one orphan branch `assets`, and linked in the PR body as `https://raw.githubusercontent.com/emm3000/Just-Chill/assets/<n>/<file>`.
+They are published under the folder `<n>/`, the issue number, on the one orphan branch `assets`, and linked in the PR as `https://raw.githubusercontent.com/emm3000/Just-Chill/assets/<n>/<file>`.
 
 `assets` is append-only: each round adds one commit with a plain push. Never force it, rewrite it or delete it, and no script does, so the links outlive the ticket. The commit is built from a temporary index, which touches no working file and publishes only the images you name. `$shots` is a scratchpad folder holding only this round's images:
 
@@ -74,7 +74,7 @@ They are published under the folder `<n>/`, the issue number, on the one orphan 
 - Run the block whole, in one call. The first failed step ends it with a non-zero exit before the push: each step carries its own `|| exit 1`, because `set -e` does nothing in the Bash tool.
 - The commit has no parent only when `git ls-remote` succeeds and prints nothing: the branch does not exist yet.
 - A rejected push means another peer appended first: run the block again.
-- `git ls-tree --name-only origin/assets <n>/` lists every file the PR body links, before you open it.
+- `git ls-tree --name-only origin/assets <n>/` lists every file you link, before you link it.
 
 ## The PR
 
@@ -86,4 +86,4 @@ They are published under the folder `<n>/`, the issue number, on the one orphan 
 
 - Before the PR URL, the orchestrator hears nothing but a named blocker. Then 1-2 lines: the PR URL and the exit code of `scripts/justchill-ci`.
 - After that, one message per orchestrator message. A fix report quotes, for each blocking item, the command and the output line that shows the fix. A claim without output is not a report.
-- After the merge, shut down the emulator you booted, leave the worktree clean and say so. The orchestrator closes the cycle.
+- After the merge, shut down any emulator you booted, leave the worktree clean and say so. The orchestrator closes the cycle.

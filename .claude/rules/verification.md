@@ -12,9 +12,9 @@ Pick the evidence from the whole change: staged, unstaged and new files, or the 
 | Kotlin, a resource or a build file | `./gradlew qualityGate assembleDevDebug` before the commit; `scripts/justchill-ci` on the pushed head before the PR |
 | A use case, a mapper, a ViewModel rule | The host-test task the module's `CLAUDE.md` names, with the new rule's red run quoted |
 | A ViewModel or a `UiState` | The row above; the purity check in `architecture.md` prints nothing |
-| A repository, a data source, a Koin module | The leak check in `architecture.md` returns nothing; `./gradlew :androidApp:testDevDebugUnitTest`, which runs `AppGraphKoinTest`. A binding that suite cannot see (`androidApp/CLAUDE.md`, Testing) is opened on a device |
-| A route or the back stack | `./gradlew :androidApp:testDevDebugUnitTest`, which runs `RouteSerializationTest`; a new destination opened from the app |
-| A screen | A screenshot of each changed screen and state on the pool AVD, in light and in dark once the screen has moved to ADR 026, linked in the PR (`docs/agents/peer.md`, Screenshots) |
+| A repository, a data source, a Koin module | The leak check in `architecture.md` returns nothing; `./gradlew :androidApp:testDevDebugUnitTest`, which runs `AppGraphKoinTest`. A binding that suite cannot see (`androidApp/CLAUDE.md`, Testing) is opened in the emulator pass |
+| A route or the back stack | `./gradlew :androidApp:testDevDebugUnitTest`, which runs `RouteSerializationTest`; a new destination opened in the emulator pass |
+| A screen | In the emulator pass, a screenshot of each changed screen and state, in light and in dark once the screen has moved to ADR 026 (`docs/agents/peer.md`, Screenshots) |
 | An atom default or a theme token | The row above for every screen it changes, found with `rg`, not remembered |
 | The capture pad | `./gradlew :androidApp:validateDevDebugScreenshotTest`; a re-rendered reference is named in the PR with the reason |
 | `.sq`, `.sqm`, `databases/` | The three artifacts, the instrumented suite and the restore drill, all in `sqldelight.md` |
@@ -27,6 +27,12 @@ Pick the evidence from the whole change: staged, unstaged and new files, or the 
 | Other docs | Every fact checked against the code it describes |
 
 A diff outside the first row owes no local Gradle run before the commit. Its PR still needs `local-gate`.
+
+## On a device
+
+A ticket is code and host tests, written with no emulator. Its PR body lists, under `Not run`, each changed screen and state and every other check above that waits for the emulator pass, which the orchestrator runs once at the end (`docs/agents/multi-session.md`, The emulator pass).
+
+Three checks run on a device inside their own ticket, because the owner's data is at stake: a migration, the restore of a copy, and sign-in.
 
 ## Reporting
 
