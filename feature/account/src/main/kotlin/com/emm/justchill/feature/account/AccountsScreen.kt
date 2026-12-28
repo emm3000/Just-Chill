@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.ui.account.AccountSuggestionChips
 import com.emm.justchill.core.ui.atoms.EmptyState
 import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderExit
@@ -68,7 +69,15 @@ private fun NoAccounts(state: AccountsUiState, onIntent: (AccountsIntent) -> Uni
     EmptyState(
         title = "¿Con qué pagas?",
         text = "Agrega al menos una para poder anotar. JustChill no ve tus saldos ni entra a tu banco.",
-        action = { SuggestionChips(suggestions = state.suggestions, add = state.suggestionAdd, onIntent = onIntent) },
+        action = {
+            AccountSuggestionChips(
+                suggestions = state.suggestions,
+                failure = state.suggestionAdd.failure,
+                failureCount = state.suggestionAdd.failureCount,
+                onAdd = { suggestion -> onIntent(AccountsIntent.SuggestionClicked(suggestion)) },
+                onOther = { onIntent(AccountsIntent.OtherClicked) },
+            )
+        },
     )
 }
 

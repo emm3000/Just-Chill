@@ -19,12 +19,12 @@ import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.TwoWayControl
 import com.emm.justchill.core.ui.preview.PreviewRedmi15C
 import com.emm.justchill.core.ui.preview.PreviewWindowEdges
-import com.emm.justchill.core.ui.sheets.AccountPickerSheet
 import com.emm.justchill.core.ui.sheets.CategoryPickerSheet
-import com.emm.justchill.core.ui.sheets.DatePickerSheet
+import com.emm.justchill.core.ui.sheets.DaySheet
 import com.emm.justchill.core.ui.sheets.NoteSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.feature.transaction.capture.components.AccountSheet
 import com.emm.justchill.feature.transaction.capture.components.PadBody
 
 @Composable
@@ -117,12 +117,10 @@ private fun OpenSheet(
     val onDismiss: () -> Unit = { onIntent(AddTransactionIntent.OnSheetDismissed) }
 
     when (state.openSheet) {
-        AddTransactionSheet.Account -> AccountPickerSheet(
-            accounts = state.accounts,
-            selectedAccountId = state.accountSelected?.accountId?.value,
-            onSelect = { account -> onIntent(AddTransactionIntent.OnAccountSelected(account)) },
-            onDismiss = onDismiss,
-            onAddNew = onAddNewAccount,
+        AddTransactionSheet.Account -> AccountSheet(
+            state = state,
+            onIntent = onIntent,
+            onAddNewAccount = onAddNewAccount,
         )
 
         AddTransactionSheet.Category -> CategoryPickerSheet(
@@ -135,11 +133,10 @@ private fun OpenSheet(
             onDismiss = onDismiss,
         )
 
-        AddTransactionSheet.Day -> DatePickerSheet(
-            currentDate = state.pickerDate,
+        AddTransactionSheet.Day -> DaySheet(
+            day = state.pickerDate,
             today = state.today,
-            shortcuts = state.dateShortcuts,
-            onConfirm = { date -> onIntent(AddTransactionIntent.OnDateSelected(date)) },
+            onPick = { date -> onIntent(AddTransactionIntent.OnDateSelected(date)) },
             onDismiss = onDismiss,
         )
 

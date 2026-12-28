@@ -65,6 +65,13 @@ class AccountCreatorTest {
     }
 
     @Test
+    fun `the id that is returned is the one stored`() = runTest {
+        saveNextTo(emptyList())
+
+        assertEquals(AccountId("test-id"), accountCreator(name = "Yape"))
+    }
+
+    @Test
     fun `a name that another account has is refused whatever its capitals or the spaces around it`() = runTest {
         saveNextTo(listOf(Account(AccountId("yape"), " Yape", AccountType.Wallet)))
 

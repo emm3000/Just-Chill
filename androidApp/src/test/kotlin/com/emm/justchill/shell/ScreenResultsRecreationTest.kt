@@ -79,9 +79,9 @@ class ScreenResultsRecreationTest {
     private fun saveASpendOfJuly() {
         composeRule.onNodeWithContentDescription("5").performClick()
         composeRule.onNodeWithContentDescription("Cuándo: hoy").performClick()
+        composeRule.onNodeWithText("Elegir otro día").performClick()
         composeRule.onNodeWithContentDescription("Mes anterior").performClick()
         composeRule.onNodeWithText("10").performClick()
-        composeRule.onNodeWithText("Confirmar", substring = true).performClick()
         composeRule.waitUntilDrawn(hasContentDescription("Cuándo: 10 jul"))
         activity.recreateBeforeDrawing(landing = SeeTransactionRoute) {
             composeRule.onNodeWithContentDescription("Guardar S/\u00A05.00 en Comida").performClick()

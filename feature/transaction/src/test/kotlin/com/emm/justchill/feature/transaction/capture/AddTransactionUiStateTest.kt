@@ -7,7 +7,6 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.category.SelectableCategory
-import com.emm.justchill.core.presentation.date.dateShortcutsOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import org.junit.Test
@@ -34,11 +33,6 @@ class AddTransactionUiStateTest {
             ),
         ),
     )
-
-    @Test
-    fun `the shortcuts of the day sheet come from the shared rules`() {
-        assertEquals(dateShortcutsOf(today), loaded.dateShortcuts)
-    }
 
     @Test
     fun `a search goes through the shared accent-free match`() {

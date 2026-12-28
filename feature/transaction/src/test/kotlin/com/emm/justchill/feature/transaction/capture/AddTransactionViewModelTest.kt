@@ -328,7 +328,7 @@ class AddTransactionViewModelTest {
         pad.tap(food)
         advanceUntilIdle()
 
-        assertEquals(listOf(savedInJune), exits)
+        assertEquals(listOf<AddTransactionEffect>(savedInJune), exits)
     }
 
     @Test
@@ -342,7 +342,7 @@ class AddTransactionViewModelTest {
         pad.onIntent(AddTransactionIntent.OnResumed)
         advanceUntilIdle()
 
-        assertEquals(listOf(savedInJune, savedInJune), exits)
+        assertEquals(listOf<AddTransactionEffect>(savedInJune, savedInJune), exits)
     }
 
     @Test
@@ -466,7 +466,8 @@ class AddTransactionViewModelTest {
         reopened.onIntent(AddTransactionIntent.OnResumed)
         advanceUntilIdle()
 
-        assertEquals(listOf(savedInJune), exits)
+        val savedBeforeDying: SavedMovement = savedInJune.movement.copy(undoable = null)
+        assertEquals(listOf<AddTransactionEffect>(AddTransactionEffect.TransactionSaved(savedBeforeDying)), exits)
     }
 
     @Test
@@ -528,8 +529,24 @@ class AddTransactionViewModelTest {
         assertNull(pad.state.value.openSheet)
     }
 
-    private val savedInJune: AddTransactionEffect =
-        AddTransactionEffect.TransactionSaved(SavedMovement(YearMonth(2026, Month.JUNE), Money(1_800L), "Comida"))
+    private val savedInJune = AddTransactionEffect.TransactionSaved(
+        SavedMovement(
+            month = YearMonth(2026, Month.JUNE),
+            amount = Money(1_800L),
+            categoryName = "Comida",
+            undoable = UndoableSave(
+                transactionId = TransactionId("movement-1"),
+                written = TransactionInsert(
+                    type = TransactionType.Spend,
+                    amount = Money(1_800L),
+                    description = "",
+                    categoryId = food.categoryId,
+                    occurredAt = LocalDateTime(2026, Month.JUNE, 13, 14, 30),
+                    accountId = yape.accountId,
+                ),
+            ),
+        ),
+    )
 
     private fun TestScope.exitsOf(pad: AddTransactionViewModel): List<AddTransactionEffect> {
         val exits: MutableList<AddTransactionEffect> = mutableListOf()

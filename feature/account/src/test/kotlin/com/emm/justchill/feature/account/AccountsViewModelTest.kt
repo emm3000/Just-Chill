@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.account.DeleteAccountUseCase
 import com.emm.justchill.core.domain.account.UpdateAccountUseCase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch

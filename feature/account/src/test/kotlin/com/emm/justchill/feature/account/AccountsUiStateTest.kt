@@ -3,6 +3,7 @@ package com.emm.justchill.feature.account
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.presentation.account.AccountSuggestion
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

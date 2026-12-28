@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.account
 
-import com.emm.justchill.core.domain.account.Account
-import com.emm.justchill.core.domain.account.hasOneNamed
+import com.emm.justchill.core.presentation.account.AccountSuggestion
+import com.emm.justchill.core.presentation.account.suggestionsMissingFrom
 import com.emm.justchill.core.presentation.mvi.UiState
 
 data class AccountsUiState(
@@ -13,12 +13,7 @@ data class AccountsUiState(
     private val rows: List<AccountRowUi> get() = (page as? AccountsPage.Loaded)?.accounts.orEmpty()
 
     val suggestions: List<AccountSuggestion>
-        get() {
-            val accounts: List<Account> = rows.map(AccountRowUi::account)
-            return accountSuggestions.filterNot { suggestion: AccountSuggestion ->
-                accounts.hasOneNamed(suggestion.name)
-            }
-        }
+        get() = suggestionsMissingFrom(rows.map(AccountRowUi::account))
 
     val deletion: AccountDeletion?
         get() {

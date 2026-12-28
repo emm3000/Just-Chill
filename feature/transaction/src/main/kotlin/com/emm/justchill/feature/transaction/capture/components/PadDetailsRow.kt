@@ -45,6 +45,7 @@ internal fun PadDetailsRow(
             DetailChip(
                 label = accountLabel,
                 spokenLabel = if (account == null) NEW_ACCOUNT else "Con qué: $accountLabel",
+                spokenAction = if (account == null) null else "Cambiar con qué",
                 icon = account?.type?.icon ?: Icons.Rounded.Add,
                 width = fit.account,
                 hasDrawing = fit.hasDrawings,
@@ -54,6 +55,7 @@ internal fun PadDetailsRow(
             DetailChip(
                 label = state.dateLabel,
                 spokenLabel = "Cuándo: ${state.dateLabel.replaceFirstChar(Char::lowercase)}",
+                spokenAction = "Cambiar el día",
                 icon = Icons.Rounded.CalendarToday,
                 width = fit.day,
                 hasDrawing = fit.hasDrawings,
@@ -62,6 +64,7 @@ internal fun PadDetailsRow(
             DetailChip(
                 label = noteLabel,
                 spokenLabel = if (state.note.isBlank()) "Agregar una nota" else "Nota: ${state.note}",
+                spokenAction = if (state.note.isBlank()) null else "Cambiar la nota",
                 icon = Icons.Rounded.EditNote,
                 width = fit.note,
                 hasDrawing = fit.hasDrawings,
@@ -96,6 +99,7 @@ private fun rememberDetailsFit(rowWidth: Int, account: String, day: String, note
 private fun DetailChip(
     label: String,
     spokenLabel: String,
+    spokenAction: String?,
     icon: ImageVector,
     width: Int,
     hasDrawing: Boolean,
@@ -106,6 +110,7 @@ private fun DetailChip(
         label = label,
         onClick = onClick,
         spokenLabel = spokenLabel,
+        spokenAction = spokenAction,
         maxLines = maxLines,
         modifier = Modifier.widthIn(max = with(LocalDensity.current) { width.toDp() }),
         leading = if (hasDrawing) ({ DetailIcon(icon) }) else null,

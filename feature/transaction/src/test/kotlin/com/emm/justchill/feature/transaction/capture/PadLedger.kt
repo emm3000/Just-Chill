@@ -2,6 +2,7 @@ package com.emm.justchill.feature.transaction.capture
 
 import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.account.CreateAccountUseCase
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
@@ -28,11 +29,13 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
 
     val accounts: MutableStateFlow<List<Account>> = MutableStateFlow(accounts)
     val categories: PadCategoryUsages = PadCategoryUsages(food, transport, salary)
+    val storedAccounts: PadAccounts = PadAccounts(this.accounts)
     val transactions: PadTransactions = PadTransactions()
     var lastUsedAccountId: AccountId? = null
     val savedState: SavedStateHandle = SavedStateHandle()
 
-    private val ids: PadIds = PadIds()
+    private val ids: PadIds = PadIds("movement")
+    private val accountIds: PadIds = PadIds("account")
     private val zone: TimeZone = TimeZone.UTC
     private val days: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))
     private var now: LocalDateTime = LocalDateTime(2026, Month.AUGUST, 31, 14, 30)
@@ -51,10 +54,11 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
             clock = clock,
             zone = zone,
         ),
+        createAccount = CreateAccountUseCase(storedAccounts, accountIds),
         uniqueIdProvider = ids,
         getCategoryOrder = GetCategoryOrderUseCase(categories, zone),
         transactionStatsRepository = PadStats(lastUsedAccountId),
-        accountRepository = PadAccounts(accounts),
+        accountRepository = storedAccounts,
         todayFlow = FakeTodayFlow(days),
         clock = clock,
         zone = zone,

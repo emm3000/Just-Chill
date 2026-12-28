@@ -7,14 +7,15 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.account.AccountSuggestion
+import com.emm.justchill.core.presentation.account.suggestionsMissingFrom
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.category.toSelectable
-import com.emm.justchill.core.presentation.date.DateShortcut
-import com.emm.justchill.core.presentation.date.dateShortcutsOf
 import com.emm.justchill.core.presentation.format.relativeDayLabel
 import com.emm.justchill.core.presentation.mvi.UiState
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 data class AddTransactionUiState(
     val today: LocalDate,
@@ -29,6 +30,8 @@ data class AddTransactionUiState(
     val movementId: TransactionId? = null,
     val isPreselectConsumed: Boolean = false,
     val openSheet: AddTransactionSheet? = null,
+    val takenBackTime: LocalTime? = null,
+    val accountAdd: AccountAdd = AccountAdd(),
 ) : UiState {
 
     private val loaded: PadCatalog.Loaded? get() = catalog as? PadCatalog.Loaded
@@ -37,9 +40,9 @@ data class AddTransactionUiState(
 
     val pickerDate: LocalDate get() = date ?: today
 
-    val dateShortcuts: List<DateShortcut> get() = dateShortcutsOf(today)
-
     val accounts: List<Account> get() = loaded?.accounts.orEmpty()
+
+    val accountSuggestions: List<AccountSuggestion> get() = suggestionsMissingFrom(accounts)
 
     val hasNoAccounts: Boolean get() = loaded?.accounts?.isEmpty() == true
 
@@ -67,6 +70,7 @@ data class AddTransactionUiState(
             !hasAmount -> if (attempt.lacks(MissingField.Amount)) PadPrompt.AmountMissing else PadPrompt.AskAmount
             hasNoAccounts && attempt.lacks(MissingField.Account) -> PadPrompt.AccountMissing
             attempt is SaveAttempt.Failed -> PadPrompt.SaveFailed
+            takenBackTime != null -> PadPrompt.AskCategoryAgain
             else -> PadPrompt.AskCategory
         }
 }

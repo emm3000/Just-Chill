@@ -2,6 +2,7 @@ package com.emm.justchill.feature.account
 
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
+import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.mvi.UiIntent
 
 sealed interface AccountsIntent : UiIntent {
