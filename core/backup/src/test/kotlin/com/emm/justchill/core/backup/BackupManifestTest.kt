@@ -244,6 +244,7 @@ private fun samplePayload() = ExportPayloadDto(
             totalDueCents = 52_500,
             note = "Para la mudanza",
             lentAt = "2026-08-01T09:00:00",
+            direction = LoanDirectionDto.Lent,
         ),
     ),
     loanPayments = listOf(

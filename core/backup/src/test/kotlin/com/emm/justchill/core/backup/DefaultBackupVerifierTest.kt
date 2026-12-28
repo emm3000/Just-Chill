@@ -358,6 +358,7 @@ private fun loan(index: Int) = LoanDto(
     totalDueCents = 50_000L,
     note = "",
     lentAt = "2026-08-01T09:00:00",
+    direction = LoanDirectionDto.Lent,
 )
 
 private fun loanPayment(index: Int) = LoanPaymentDto(

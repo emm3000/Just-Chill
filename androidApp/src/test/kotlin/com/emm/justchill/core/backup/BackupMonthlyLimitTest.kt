@@ -103,7 +103,7 @@ class BackupMonthlyLimitTest {
     fun `a file one version newer than the app is refused`() = runTest {
         assertEquals(
             ValidationCode.BackupVersionUnsupported,
-            refusalOf(V5_FILE.replace("\"schemaVersion\":5", "\"schemaVersion\":6")),
+            refusalOf(V5_FILE.replace("\"schemaVersion\":5", "\"schemaVersion\":7")),
         )
     }
 
@@ -111,7 +111,7 @@ class BackupMonthlyLimitTest {
     fun `a refused file leaves the limits on the device alone`() = runTest {
         limits.replaceFromMonthOn(MonthlyLimit(october, DEVICE_LIMIT))
 
-        refusalOf(V5_FILE.replace("\"schemaVersion\":5", "\"schemaVersion\":6"))
+        refusalOf(V5_FILE.replace("\"schemaVersion\":5", "\"schemaVersion\":7"))
 
         assertEquals(DEVICE_LIMIT, limitOf(october))
     }

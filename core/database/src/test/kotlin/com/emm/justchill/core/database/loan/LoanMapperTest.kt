@@ -29,6 +29,11 @@ class LoanMapperTest {
     }
 
     @Test
+    fun `asExternalModelOrNull - a direction spelled in lower case returns null`() {
+        assertNull(loanEntity(lentAt = "2026-08-10T12:00:00", direction = "lent").asExternalModelOrNull())
+    }
+
+    @Test
     fun `list asExternalModel - unparseable row is skipped, valid rows survive`() {
         val entities = listOf(
             loanEntity(loanId = "loan-good-1", lentAt = "2026-08-10T12:00:00"),
@@ -43,7 +48,7 @@ class LoanMapperTest {
         assertEquals("loan-good-2", result[1].id.value)
     }
 
-    private fun loanEntity(loanId: String = "loan-1", lentAt: String) = LoanEntity(
+    private fun loanEntity(loanId: String = "loan-1", lentAt: String, direction: String = "Lent") = LoanEntity(
         loanId = loanId,
         personName = "Ana",
         personKey = "ana",
@@ -54,5 +59,6 @@ class LoanMapperTest {
         lentAt = lentAt,
         createdAt = 0L,
         updatedAt = 0L,
+        direction = direction,
     )
 }

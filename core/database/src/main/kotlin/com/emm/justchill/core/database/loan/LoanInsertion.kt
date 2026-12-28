@@ -16,5 +16,6 @@ internal fun LoansQueries.insert(loan: Loan, now: Long) {
         lentAt = loan.lentAt.toOccurredAtText(),
         createdAt = now,
         updatedAt = now,
+        direction = loan.direction.name,
     )
 }

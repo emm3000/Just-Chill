@@ -2,7 +2,7 @@ package com.emm.justchill.core.backup
 
 import kotlinx.serialization.Serializable
 
-const val BACKUP_SCHEMA_VERSION: Int = 5
+const val BACKUP_SCHEMA_VERSION: Int = 6
 
 @Serializable
 data class ExportPayloadDto(

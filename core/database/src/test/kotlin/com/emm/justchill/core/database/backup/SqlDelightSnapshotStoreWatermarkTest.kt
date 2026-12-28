@@ -90,6 +90,30 @@ class SqlDelightSnapshotStoreWatermarkTest {
     }
 
     @Test
+    fun `a borrowed loan alone is the watermark`() = runTest {
+        insertLoan(updatedAt = 555L, direction = "Borrowed")
+
+        assertEquals(555L, store.latestLocalChangeAt())
+    }
+
+    @Test
+    fun `a payment of a borrowed loan alone is the watermark`() = runTest {
+        insertLoan(updatedAt = 1L, direction = "Borrowed")
+        insertLoanPayment(updatedAt = 666L)
+
+        assertEquals(666L, store.latestLocalChangeAt())
+    }
+
+    @Test
+    fun `deleting a borrowed loan is the watermark`() = runTest {
+        insertLoan(updatedAt = 1L, direction = "Borrowed")
+
+        db.loansQueries.softDelete(deletedAt = 888L, updatedAt = 888L, loanId = "loan-1")
+
+        assertEquals(888L, store.latestLocalChangeAt())
+    }
+
+    @Test
     fun `a row in monthly_limits alone is the watermark`() = runTest {
         insertMonthlyLimit(updatedAt = 777L)
 
@@ -211,7 +235,7 @@ class SqlDelightSnapshotStoreWatermarkTest {
         )
     }
 
-    private fun insertLoan(loanId: String = "loan-1", updatedAt: Long) {
+    private fun insertLoan(loanId: String = "loan-1", updatedAt: Long, direction: String = "Lent") {
         db.loansQueries.insert(
             loanId = loanId,
             personName = "Rosa",
@@ -223,6 +247,7 @@ class SqlDelightSnapshotStoreWatermarkTest {
             lentAt = "2026-05-23T09:33:20",
             createdAt = updatedAt,
             updatedAt = updatedAt,
+            direction = direction,
         )
     }
 

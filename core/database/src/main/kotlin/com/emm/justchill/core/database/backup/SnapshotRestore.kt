@@ -134,6 +134,7 @@ internal fun JustChillDatabase.restore(loan: Loan, now: Long) {
         lentAt = lentAt,
         createdAt = now,
         updatedAt = now,
+        direction = loan.direction.name,
     )
     loansQueries.restoreFromBackup(
         personName = loan.personName,
@@ -143,6 +144,7 @@ internal fun JustChillDatabase.restore(loan: Loan, now: Long) {
         totalDue = loan.totalDue.cents,
         note = loan.note,
         lentAt = lentAt,
+        direction = loan.direction.name,
         updatedAt = now,
         loanId = loan.id.value,
     )

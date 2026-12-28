@@ -21,6 +21,10 @@ fun decodeBackupPayload(json: String): DecodedBackup {
             importJson.decodeFromJsonElement<ExportPayloadDto>(root)
         }
 
+        BACKUP_SCHEMA_VERSION_V5 -> parse {
+            importJson.decodeFromJsonElement<ExportPayloadV5Dto>(root).toCurrent()
+        }
+
         BACKUP_SCHEMA_VERSION_V4 -> parse {
             importJson.decodeFromJsonElement<ExportPayloadV4Dto>(root).toCurrent()
         }

@@ -20,6 +20,7 @@ import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.database.transaction.asEntity
 import com.emm.justchill.core.database.transaction.asExternalModel
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
@@ -60,6 +61,7 @@ private fun JustChillDatabase.readLive(): LocalSnapshot = LocalSnapshot(
     categories = categoriesQueries.all().executeAsList().asEntity().asExternalModel(),
     transactions = transactionsQueries.all().executeAsList().asEntity().asExternalModel(),
     recurringMovements = recurring_movementsQueries.selectAllLive().executeAsList().asEntity().asExternalModel(),
+    loanDirections = LoanDirection.entries.toSet(),
     loans = loansQueries.all().executeAsList().asEntity().asExternalModel(),
     loanPayments = loan_paymentsQueries.all().executeAsList().asEntity().asExternalModel(),
     monthlyLimits = monthly_limitsQueries.all().executeAsList().asExternalModel(),
@@ -73,11 +75,9 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): I
         if (snapshot.recurringMovements != null) {
             recurring_movementsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
         }
-        if (snapshot.loanPayments != null) {
-            loan_paymentsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
-        }
-        if (snapshot.loans != null) {
-            loansQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
+        snapshot.loanDirections.forEach { direction: LoanDirection ->
+            loan_paymentsQueries.softDeleteLiveInDirection(now, now, direction.name)
+            loansQueries.softDeleteLiveInDirection(now, now, direction.name)
         }
         if (snapshot.monthlyLimits != null) {
             monthly_limitsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
@@ -89,8 +89,8 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): I
         snapshot.categories.forEach { category -> restore(category, now) }
         snapshot.transactions.forEach { transaction -> restore(transaction, now) }
         restoredTemplates = snapshot.recurringMovements?.count { template -> restore(template, now) } ?: 0
-        snapshot.loans?.forEach { loan -> restore(loan, now) }
-        restoredLoanPayments = snapshot.loanPayments?.count { payment -> restore(payment, now) } ?: 0
+        snapshot.loans.forEach { loan -> restore(loan, now) }
+        restoredLoanPayments = snapshot.loanPayments.count { payment -> restore(payment, now) }
         snapshot.monthlyLimits?.forEach { limit -> monthly_limitsQueries.save(limit, now) }
     }
 
@@ -99,7 +99,7 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): I
         categories = snapshot.categories.size,
         transactions = snapshot.transactions.size,
         recurring = restoredTemplates,
-        loans = snapshot.loans?.size ?: 0,
+        loans = snapshot.loans.size,
         loanPayments = restoredLoanPayments,
         monthlyLimits = snapshot.monthlyLimits?.size ?: 0,
     )

@@ -1,6 +1,7 @@
 package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.backup.shared.ioDispatcher
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
@@ -48,7 +49,7 @@ private fun LocalSnapshot.toPayload(exportedAt: Long, appVersion: String): Expor
         if (dto.categoryId != null && dto.categoryId !in liveCategoryIds) dto.copy(categoryId = null) else dto
     }
 
-    val exportedLoans: List<LoanDto> = loans.orEmpty().map { loan -> loan.toDto() }
+    val exportedLoans: List<LoanDto> = loans.map { loan -> loan.toDto() }
     val liveLoanIds: Set<String> = exportedLoans.mapTo(mutableSetOf()) { it.loanId }
 
     return ExportPayloadDto(
@@ -59,15 +60,13 @@ private fun LocalSnapshot.toPayload(exportedAt: Long, appVersion: String): Expor
         transactions = exportedTransactions,
         recurringMovements = exportedRecurring,
         loans = exportedLoans,
-        loanPayments = loanPayments.orEmpty().map { payment -> payment.toDto() }
-            .filter { it.loanId in liveLoanIds },
+        loanPayments = loanPayments.map { payment -> payment.toDto() }.filter { it.loanId in liveLoanIds },
         monthlyLimits = monthlyLimits.orEmpty().map { limit -> limit.toDto() },
     )
 }
 
 private fun DecodedBackup.toLocalSnapshot(): LocalSnapshot {
     val hasRecurring: Boolean = declaredVersion >= BACKUP_RECURRING_SINCE_VERSION
-    val hasLoans: Boolean = declaredVersion >= BACKUP_LOANS_SINCE_VERSION
     val hasMonthlyLimits: Boolean = declaredVersion >= BACKUP_MONTHLY_LIMITS_SINCE_VERSION
     return LocalSnapshot(
         accounts = payload.accounts.map(AccountDto::toEntity),
@@ -75,11 +74,18 @@ private fun DecodedBackup.toLocalSnapshot(): LocalSnapshot {
         transactions = payload.transactions.mapNotNull(TransactionDto::toEntityOrNull),
         recurringMovements = payload.recurringMovements.mapNotNull(RecurringMovementDto::toEntityOrNull)
             .takeIf { hasRecurring },
-        loans = payload.loans.mapNotNull(LoanDto::toEntityOrNull).takeIf { hasLoans },
-        loanPayments = payload.loanPayments.mapNotNull(LoanPaymentDto::toEntityOrNull).takeIf { hasLoans },
+        loanDirections = loanDirectionsCarriedBy(declaredVersion),
+        loans = payload.loans.mapNotNull(LoanDto::toEntityOrNull),
+        loanPayments = payload.loanPayments.mapNotNull(LoanPaymentDto::toEntityOrNull),
         monthlyLimits = payload.monthlyLimits.mapNotNull(MonthlyLimitDto::toEntityOrNull)
             .takeIf { hasMonthlyLimits },
     )
+}
+
+private fun loanDirectionsCarriedBy(version: Int): Set<LoanDirection> = when {
+    version >= BACKUP_BORROWED_LOANS_SINCE_VERSION -> setOf(LoanDirection.Lent, LoanDirection.Borrowed)
+    version >= BACKUP_LOANS_SINCE_VERSION -> setOf(LoanDirection.Lent)
+    else -> emptySet()
 }
 
 internal inline fun <T> encodeAsDomainException(block: () -> T): T = try {

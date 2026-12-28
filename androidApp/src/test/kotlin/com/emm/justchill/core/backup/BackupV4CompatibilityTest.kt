@@ -190,6 +190,7 @@ class BackupV4CompatibilityTest {
             lentAt = "2026-07-01T10:00:00",
             createdAt = SEEDED_AT,
             updatedAt = SEEDED_AT,
+            direction = "Lent",
         )
         db.loan_paymentsQueries.insert(
             paymentId = paymentId,

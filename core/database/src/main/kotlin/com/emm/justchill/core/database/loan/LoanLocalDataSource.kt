@@ -10,6 +10,7 @@ import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.toOccurredAtText
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.PersonBalance
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -26,12 +27,13 @@ class LoanLocalDataSource(private val emmDatabase: JustChillDatabase, private va
         .mapToOneOrNull(ioDispatcher)
         .map { row -> row?.asEntity()?.asExternalModelOrNull() }
 
-    fun loansWithBalance(personKey: String): Flow<List<LoanBalance>> = lq.loansWithBalance(personKey)
+    fun loansWithBalance(personKey: String): Flow<List<LoanBalance>> = lq
+        .loansWithBalance(personKey, LoanDirection.Lent.name)
         .asFlow()
         .mapToList(ioDispatcher)
         .map { list -> list.asLoanBalances() }
 
-    fun balancesByPerson(): Flow<List<PersonBalance>> = lq.balancesByPerson()
+    fun balancesByPerson(): Flow<List<PersonBalance>> = lq.balancesByPerson(LoanDirection.Lent.name)
         .asFlow()
         .mapToList(ioDispatcher)
         .map { list -> list.map { it.asExternalModel() } }

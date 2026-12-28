@@ -7,7 +7,20 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import com.emm.justchill.core.database.loan.DefaultLoanRepository
+import com.emm.justchill.core.database.loan.LoanLocalDataSource
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanBalance
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.Money
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +30,7 @@ import java.io.InputStream
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.time.Clock
 
 @RunWith(Parameterized::class)
 class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
@@ -154,12 +168,31 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
         insertLoan()
         insertPayment(loanId = "L1")
 
-        val loan: LoansWithBalance = database.loansQueries.loansWithBalance("ana").executeAsOne()
+        val loan: LoansWithBalance = database.loansQueries.loansWithBalance("ana", "Lent").executeAsOne()
         assertEquals("L1", loan.loanId)
         assertEquals("Ana", loan.personName)
         assertEquals(11_000L, loan.totalDue)
         assertEquals(4_000L, loan.paidSoFar)
         assertEquals(listOf("P1"), database.loan_paymentsQueries.byLoan("L1").executeAsList().map { it.paymentId })
+    }
+
+    @Test
+    fun an_old_database_reads_its_debt_as_lent() = runBlocking {
+        assumeTrue(writtenVersion >= FIRST_VERSION_WITH_LOANS)
+        val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, Clock.System))
+
+        val expected = Loan(
+            id = LoanId("L0"),
+            personName = "Rosa",
+            personKey = "rosa",
+            principal = Money(30_000L),
+            interestBps = 0,
+            totalDue = Money(30_000L),
+            note = "",
+            lentAt = LocalDateTime(2026, Month.AUGUST, 20, 9, 30),
+            direction = LoanDirection.Lent,
+        )
+        assertEquals(listOf(LoanBalance(expected, Money.Zero)), loans.loansWithBalance("rosa").first())
     }
 
     @Test
@@ -197,6 +230,7 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
         snapshot.use { input -> file.outputStream().use(input::copyTo) }
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { old: SQLiteDatabase ->
             oldRows().forEach(old::execSQL)
+            if (writtenVersion >= FIRST_VERSION_WITH_LOANS) old.execSQL(OLD_DEBT)
             old.version = writtenVersion
         }
     }
@@ -274,6 +308,7 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
             lentAt = "2026-08-10T12:00:00",
             createdAt = 3_000L,
             updatedAt = 3_000L,
+            direction = "Lent",
         )
     }
 
@@ -293,6 +328,11 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
     companion object {
         private const val OLDEST_SNAPSHOT_VERSION: Int = 3
         private const val INSTANT_DATES_VERSION: Int = 3
+        private const val FIRST_VERSION_WITH_LOANS: Int = 6
+        private const val OLD_DEBT: String = """
+            INSERT INTO loans(loanId, personName, personKey, principal, totalDue, lentAt, createdAt, updatedAt)
+            VALUES ('L0', 'Rosa', 'rosa', 30000, 30000, '2026-08-20T09:30:00', 1000, 2000)
+            """
 
         @JvmStatic
         @Parameterized.Parameters(name = "from version {0}")
