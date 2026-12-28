@@ -5,13 +5,16 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -260,6 +263,16 @@ class PreviewRestoreUseCaseTest {
         assertNotEquals(shown, previewRestore(copy))
     }
 
+    @Test
+    fun `the two sides are compared on the dispatcher it was given`() = runTest {
+        val background = RecordingDispatcher()
+        val previewRestore = PreviewRestoreUseCase({ emptyLedger }, twoSeeds, lima, background)
+
+        previewRestore(DatedSnapshot(exportedAt, emptyLedger))
+
+        assertTrue(background.hasRun)
+    }
+
     private suspend fun preview(
         phone: LocalSnapshot,
         copy: LocalSnapshot,
@@ -277,5 +290,16 @@ class PreviewRestoreUseCaseTest {
             loanPayments = listOf(payment("of-lent", "lent"), payment("of-borrowed", "borrowed-1")),
         )
         val ledgerWithLimit: LocalSnapshot = emptyLedger.copy(monthlyLimits = listOf(limitFrom(Month.DECEMBER)))
+    }
+}
+
+private class RecordingDispatcher : CoroutineDispatcher() {
+
+    var hasRun: Boolean = false
+        private set
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        hasRun = true
+        block.run()
     }
 }
