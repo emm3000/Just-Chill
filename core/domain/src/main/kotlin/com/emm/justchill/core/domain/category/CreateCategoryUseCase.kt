@@ -16,7 +16,7 @@ class CreateCategoryUseCase(private val repository: CategoryRepository, private 
         }
         val categoryId = CategoryId(idProvider.id)
         asDatabaseWrite {
-            repository.all().first().refuseRepeatedName(trimmed, categoryType)
+            ensureNameIsUsable(trimmed, categoryType, categories = repository.all().first())
             repository.create(
                 CategoryUpsert(
                     categoryId = categoryId,
