@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.domain.transaction.TransactionType
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,19 +25,19 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1000dp-h1000dp-mdpi")
-class CapturePadNoteTest {
+class CapturePageNoteTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val intents: MutableList<AddTransactionIntent> = mutableListOf()
+    private val intents: MutableList<EditTransactionIntent> = mutableListOf()
 
     @Test
     fun `the keypad makes room for the keyboard while a note is typed`() {
         show(note = "Pan", isNoteFocused = true, isKeyboardOpen = true)
 
         composeRule.onNodeWithText("7").assertDoesNotExist()
-        composeRule.onNodeWithText("Anotar gasto").assertIsDisplayed()
+        composeRule.onNodeWithText("Guardar cambios").assertIsDisplayed()
     }
 
     @Test
@@ -59,13 +60,13 @@ class CapturePadNoteTest {
 
         composeRule.onNode(hasSetTextAction()).performClick()
 
-        assertEquals(AddTransactionIntent.OnNoteFocusChange(isFocused = true), intents.last())
+        assertEquals(EditTransactionIntent.OnNoteFocusChange(isFocused = true), intents.last())
     }
 
     @Test
     fun `closing the keyboard leaves the note`() {
         var keyboardHeight: Dp by mutableStateOf(260.dp)
-        composeRule.showPad(
+        composeRule.showEditor(
             width = 360,
             height = 728,
             fontScale = 1f,
@@ -78,7 +79,7 @@ class CapturePadNoteTest {
         keyboardHeight = 0.dp
         composeRule.waitForIdle()
 
-        assertEquals(listOf<AddTransactionIntent>(AddTransactionIntent.OnNoteFocusChange(isFocused = false)), intents)
+        assertEquals(listOf<EditTransactionIntent>(EditTransactionIntent.OnNoteFocusChange(isFocused = false)), intents)
     }
 
     @Test
@@ -90,7 +91,7 @@ class CapturePadNoteTest {
         composeRule.onNode(hasSetTextAction()).performImeAction()
         composeRule.waitForIdle()
 
-        assertEquals(listOf<AddTransactionIntent>(AddTransactionIntent.OnNoteFocusChange(isFocused = false)), intents)
+        assertEquals(listOf<EditTransactionIntent>(EditTransactionIntent.OnNoteFocusChange(isFocused = false)), intents)
     }
 
     @Test
@@ -119,12 +120,12 @@ class CapturePadNoteTest {
     }
 
     private fun typedNotes(): List<String> =
-        intents.filterIsInstance<AddTransactionIntent.OnDescriptionChange>().map { it.value }
+        intents.filterIsInstance<EditTransactionIntent.OnDescriptionChange>().map { it.value }
 
     private fun show(note: String, isNoteFocused: Boolean, isKeyboardOpen: Boolean) {
-        val state: AddTransactionUiState =
-            populatedCaptureState().copy(description = note, isNoteFocused = isNoteFocused)
-        composeRule.showPad(
+        val state: EditTransactionUiState =
+            savedMovement(TransactionType.Spend).copy(description = note, isNoteFocused = isNoteFocused)
+        composeRule.showEditor(
             width = 360,
             height = if (isKeyboardOpen) 308 else 728,
             fontScale = 1f,

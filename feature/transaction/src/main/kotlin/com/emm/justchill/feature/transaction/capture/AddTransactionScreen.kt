@@ -31,17 +31,17 @@ import com.emm.justchill.feature.transaction.capture.components.PadBody
 fun AddTransactionScreen(
     vm: AddTransactionViewModel,
     onClose: () -> Unit,
-    onSaved: (SavedMovement) -> Unit,
+    onSave: (SavedMovement) -> Unit,
     onAddNewCategory: (CategoryType) -> Unit = {},
     onAddNewAccount: () -> Unit = {},
 ) {
     val state: AddTransactionUiState by vm.state.collectAsStateWithLifecycle()
-    val currentOnSaved: (SavedMovement) -> Unit by rememberUpdatedState(onSaved)
+    val currentOnSave: (SavedMovement) -> Unit by rememberUpdatedState(onSave)
 
     LaunchedEffect(vm) {
         vm.effect.collect { effect: AddTransactionEffect ->
             when (effect) {
-                is AddTransactionEffect.TransactionSaved -> currentOnSaved(effect.movement)
+                is AddTransactionEffect.TransactionSaved -> currentOnSave(effect.movement)
             }
         }
     }

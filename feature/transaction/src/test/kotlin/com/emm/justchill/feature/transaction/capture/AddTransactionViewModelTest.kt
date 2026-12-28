@@ -1,60 +1,30 @@
 package com.emm.justchill.feature.transaction.capture
 
-import androidx.lifecycle.ViewModelStore
 import com.emm.justchill.core.domain.account.Account
-import com.emm.justchill.core.domain.account.AccountRepository
-import com.emm.justchill.core.domain.category.Category
-import com.emm.justchill.core.domain.category.CategoryRepository
-import com.emm.justchill.core.domain.category.CategoryType
-import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
-import com.emm.justchill.core.domain.transaction.FrequentCombo
-import com.emm.justchill.core.domain.transaction.GetFrequentCombosUseCase
-import com.emm.justchill.core.domain.transaction.GetTopUsedCategoryIdsUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
-import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.testing.MainDispatcherRule
-import io.mockk.CapturingSlot
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.TimeZoneContext
-import kotlinx.datetime.TransitionHandler
-import kotlinx.datetime.toInstant
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 class AddTransactionViewModelTest {
 
@@ -63,1044 +33,469 @@ class AddTransactionViewModelTest {
     @get:Rule
     val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(testDispatcher)
 
-    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
-    private val today: LocalDate = LocalDate(2026, Month.AUGUST, 10)
-    private val tomorrow: LocalDate = LocalDate(2026, Month.AUGUST, 11)
-    private val augustSaved: YearMonth = YearMonth(2026, Month.AUGUST)
+    private val ledger: PadLedger = PadLedger()
 
-    private class MovableClock(var instant: Instant) : Clock {
-        override fun now(): Instant = instant
-    }
+    private val writtenCategories: List<CategoryId?>
+        get() = ledger.transactions.written.map(TransactionInsert::categoryId)
 
-    private fun instantAt(date: LocalDate, hour: Int, minute: Int): Instant = Instant.fromEpochMilliseconds(
-        LocalDateTime(date, LocalTime(hour, minute))
-            .toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
-            .toEpochMilliseconds(),
-    )
+    @Test
+    fun `a tap on a category writes what was typed`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnNoteChange("Menú"))
+        pad.press("18.5")
+        pad.tap(food)
+        advanceUntilIdle()
 
-    private val fixedClock = MovableClock(instantAt(today, hour = 14, minute = 30))
-    private val todayDates: MutableStateFlow<LocalDate> = MutableStateFlow(today)
-
-    private fun moveClockAndTodayInto(date: LocalDate, hour: Int, minute: Int) {
-        fixedClock.instant = instantAt(date, hour, minute)
-        todayDates.value = date
-    }
-
-    private val account1 = Account(AccountId("yape"), "Yape")
-    private val account2 = Account(AccountId("bcp"), "BCP")
-
-    private val category1 = Category(
-        categoryId = CategoryId("food"),
-        name = "Comida",
-        icon = "food",
-        color = "blue",
-        categoryType = CategoryType.Spend,
-    )
-    private val category2 = Category(
-        categoryId = CategoryId("salary"),
-        name = "Sueldo",
-        icon = "money",
-        color = "green",
-        categoryType = CategoryType.Income,
-    )
-
-    private val defaultIncomeCategory = Category(
-        categoryId = CategoryId("bonus"),
-        name = "Bono",
-        icon = "gift",
-        color = "purple",
-        categoryType = CategoryType.Income,
-    )
-
-    private val accountRepository: AccountRepository = mockk {
-        every { all() } returns flowOf(listOf(account1, account2), listOf(account1, account2))
-    }
-
-    private val categoryRepository: CategoryRepository = mockk {
-        every { all() } returns flowOf(
-            listOf(category1, defaultIncomeCategory, category2),
-            listOf(category1, defaultIncomeCategory, category2),
+        val expected = TransactionInsert(
+            type = TransactionType.Spend,
+            description = "Menú",
+            occurredAt = LocalDateTime(2026, Month.AUGUST, 31, 14, 30),
+            amount = Money(1_850L),
+            categoryId = food.categoryId,
+            accountId = yape.accountId,
         )
-    }
-
-    private val createTransaction: CreateTransactionUseCase = mockk(relaxed = true)
-    private val getTopUsedCategoryIds: GetTopUsedCategoryIdsUseCase = getTopUsedCategoryIdsWithNoHistory()
-    private val getFrequentCombos: GetFrequentCombosUseCase = getFrequentCombosWithNoHistory()
-    private val transactionStatsRepository: TransactionStatsRepository = transactionStatsWithNoLastUsedAccount()
-
-    private fun buildViewModel(): AddTransactionViewModel = addTransactionViewModel(
-        todayDates = todayDates,
-        clock = fixedClock,
-        zone = lima,
-        accountRepository = accountRepository,
-        categoryRepository = categoryRepository,
-        createTransaction = createTransaction,
-        getTopUsedCategoryIds = getTopUsedCategoryIds,
-        getFrequentCombos = getFrequentCombos,
-        transactionStatsRepository = transactionStatsRepository,
-    )
-
-    @Test
-    fun `date starts unset and reads as Hoy`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        assertNull(vm.state.value.date)
-        assertEquals(today, vm.state.value.today)
-        assertEquals("Hoy", vm.state.value.dateLabel)
+        assertEquals(listOf(expected), ledger.transactions.written)
     }
 
     @Test
-    fun `initial state defaults transactionType to Spend`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
+    fun `two quick taps on one category write one movement`() = padTest { pad ->
+        pad.press("18")
+        pad.tap(food)
+        pad.tap(food)
         advanceUntilIdle()
 
-        assertEquals(TransactionType.Spend, vm.state.value.transactionType)
+        assertEquals(listOf<CategoryId?>(food.categoryId), writtenCategories)
     }
 
     @Test
-    fun `an untouched date saves as the day it is saved on, not the day the screen opened`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
+    fun `of two quick taps on two categories the first wins`() = padTest { pad ->
+        pad.press("18")
+        pad.tap(transport)
+        pad.tap(food)
         advanceUntilIdle()
 
-        moveClockAndTodayInto(tomorrow, hour = 0, minute = 5)
-
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-
-        val insert: CapturingSlot<TransactionInsert> = slot()
-        coVerify { createTransaction.invoke(capture(insert)) }
-        assertEquals(LocalDateTime(tomorrow, LocalTime(0, 5)), insert.captured.occurredAt)
+        assertEquals(listOf<CategoryId?>(transport.categoryId), writtenCategories)
     }
 
     @Test
-    fun `a picked date is not re-resolved when the clock rolls over`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
+    fun `a tap while the write runs is ignored`() = padTest { pad ->
+        ledger.transactions.gate = CompletableDeferred()
+        pad.press("18")
+        pad.tap(transport)
         advanceUntilIdle()
 
-        val picked = LocalDate(2026, Month.JUNE, 13)
-        vm.onIntent(AddTransactionIntent.OnDateSelected(picked))
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
+        pad.tap(food)
+        ledger.transactions.gate.complete(Unit)
         advanceUntilIdle()
 
-        moveClockAndTodayInto(tomorrow, hour = 0, minute = 5)
-
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-
-        val insert: CapturingSlot<TransactionInsert> = slot()
-        coVerify { createTransaction.invoke(capture(insert)) }
-        assertEquals(LocalDateTime(picked, LocalTime(0, 5)), insert.captured.occurredAt)
+        assertEquals(listOf<CategoryId?>(transport.categoryId), writtenCategories)
     }
 
     @Test
-    fun `today is TodayFlow's day, not the clock's`() = runTest(testDispatcher) {
-        val christmas = LocalDate(2026, Month.DECEMBER, 25)
-        todayDates.value = christmas
-
-        val vm: AddTransactionViewModel = buildViewModel()
+    fun `a tap after the save is ignored until the pad closes`() = padTest { pad ->
+        pad.press("18")
+        pad.tap(transport)
         advanceUntilIdle()
 
-        assertEquals(christmas, vm.state.value.today)
+        pad.tap(food)
+        advanceUntilIdle()
+
+        assertEquals(listOf<CategoryId?>(transport.categoryId), writtenCategories)
     }
 
     @Test
-    fun `an interaction re-reads the day from TodayFlow, not from the clock`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        assertEquals(today, vm.state.value.today)
+    fun `a key while the write runs does not change the amount`() = padTest { pad ->
+        ledger.transactions.gate = CompletableDeferred()
+        pad.press("18")
+        pad.tap(food)
 
-        todayDates.value = tomorrow
-        vm.onIntent(AddTransactionIntent.OnAmountChange("1"))
+        pad.press("5")
+        ledger.transactions.gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(tomorrow, vm.state.value.today)
+        assertEquals("18", pad.state.value.typed.text)
+        assertEquals(Money(1_800L), ledger.transactions.written.single().amount)
     }
 
     @Test
-    fun `an untouched date is saved as TodayFlow's day, at the clock's hour`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        todayDates.value = tomorrow
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-
-        val insert: CapturingSlot<TransactionInsert> = slot()
-        coVerify { createTransaction.invoke(capture(insert)) }
-        assertEquals(LocalDateTime(tomorrow, LocalTime(14, 30)), insert.captured.occurredAt)
-    }
-
-    @Test
-    fun `today catches up on the next interaction after midnight`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        assertEquals(today, vm.state.value.today)
-
-        moveClockAndTodayInto(tomorrow, hour = 0, minute = 5)
-        vm.onIntent(AddTransactionIntent.OnAmountChange("1"))
-        advanceUntilIdle()
-
-        assertEquals(tomorrow, vm.state.value.today)
-    }
-
-    @Test
-    fun `a date picked yesterday reads as Ayer once the day rolls over`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(AddTransactionIntent.OnDateSelected(today))
-        advanceUntilIdle()
-        assertEquals("Hoy", vm.state.value.dateLabel)
-
-        moveClockAndTodayInto(tomorrow, hour = 0, minute = 5)
-        vm.onIntent(AddTransactionIntent.OnAmountChange("1"))
-        advanceUntilIdle()
-
-        assertEquals("Ayer", vm.state.value.dateLabel)
-    }
-
-    @Test
-    fun `OnDateSelected replaces the day in the state`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
-        advanceUntilIdle()
-
-        assertEquals(LocalDate(2026, Month.JUNE, 13), vm.state.value.date)
-        assertEquals("13 jun", vm.state.value.dateLabel)
-    }
-
-    @Test
-    fun `save sends the picked day with the hour it was recorded at`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        val picked = LocalDate(2026, Month.JUNE, 13)
-        vm.onIntent(AddTransactionIntent.OnDateSelected(picked))
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        advanceUntilIdle()
-
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-
-        val insert: CapturingSlot<TransactionInsert> = slot()
-        coVerify { createTransaction.invoke(capture(insert)) }
-        assertEquals(LocalDateTime(picked, LocalTime(14, 30)), insert.captured.occurredAt)
-    }
-
-    @Test
-    fun `a save keeps the CTA saving until the pad leaves, so a second OnSave writes nothing`() =
-        runTest(testDispatcher) {
-            val vm: AddTransactionViewModel = buildViewModel()
+    fun `an amount of nothing saves nothing, however it was typed`() = padTest { pad ->
+        listOf("", "0", "0.", "0.0", "0.00").forEach { keys: String ->
+            pad.onIntent(AddTransactionIntent.OnKeyPressed(KeypadKey.DeleteAll))
+            pad.press(keys)
+            pad.tap(food)
             advanceUntilIdle()
 
-            vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-            vm.onIntent(AddTransactionIntent.OnSave)
-            advanceUntilIdle()
-            vm.onIntent(AddTransactionIntent.OnSave)
-            advanceUntilIdle()
-
-            coVerify(exactly = 1) { createTransaction.invoke(any()) }
-            assertTrue(vm.state.value.isSaving, "a lowered saving flag lets a double tap write the movement twice")
+            assertEquals(PadPrompt.AmountMissing, pad.state.value.prompt, "after \"$keys\"")
         }
-
-    @Test
-    fun `a failed save frees the CTA for another try`() = runTest(testDispatcher) {
-        coEvery { createTransaction.invoke(any()) } throws DomainException.Busy("database locked")
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-
-        assertFalse(vm.state.value.isSaving, "a saving flag left raised after a failure locks the CTA for good")
+        assertEquals(emptyList(), writtenCategories)
     }
 
     @Test
-    fun `a save emits exactly one Saved effect`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
+    fun `one cent is an amount`() = padTest { pad ->
+        pad.press("0.01")
+        pad.tap(food)
         advanceUntilIdle()
-        val effects: MutableList<AddTransactionEffect> = mutableListOf()
-        val collector: Job = launch { vm.effect.collect { effects.add(it) } }
 
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-        collector.cancel()
-
-        assertEquals(listOf<AddTransactionEffect>(AddTransactionEffect.TransactionSaved(augustSaved)), effects)
+        assertEquals(Money(1L), ledger.transactions.written.single().amount)
     }
 
     @Test
-    fun `a save with no date picked lands on TodayFlow's month`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val effects: MutableList<AddTransactionEffect> = mutableListOf()
-        val collector: Job = launch { vm.effect.collect { effects.add(it) } }
+    fun `a zero does not answer the question a tap left`() = padTest { pad ->
+        pad.tap(food)
+        pad.press("0")
 
-        todayDates.value = LocalDate(2026, Month.SEPTEMBER, 1)
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-        collector.cancel()
-
-        assertEquals(
-            listOf<AddTransactionEffect>(AddTransactionEffect.TransactionSaved(YearMonth(2026, Month.SEPTEMBER))),
-            effects,
-        )
+        assertEquals(PadPrompt.AmountMissing, pad.state.value.prompt)
     }
 
     @Test
-    fun `a save with a June date picked lands on June`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val effects: MutableList<AddTransactionEffect> = mutableListOf()
-        val collector: Job = launch { vm.effect.collect { effects.add(it) } }
+    fun `deleting the amount that answered the question asks it calmly again`() = padTest { pad ->
+        pad.tap(food)
+        pad.press("5")
+        pad.onIntent(AddTransactionIntent.OnKeyPressed(KeypadKey.DeleteLast))
 
-        vm.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-        collector.cancel()
-
-        assertEquals(
-            listOf<AddTransactionEffect>(AddTransactionEffect.TransactionSaved(YearMonth(2026, Month.JUNE))),
-            effects,
-        )
+        assertEquals(PadPrompt.AskAmount, pad.state.value.prompt)
     }
 
     @Test
-    fun `a resume after a completed save re-sends the exit with the saved month`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val effects: MutableList<AddTransactionEffect> = mutableListOf()
-        val collector: Job = launch { vm.effect.collect { effects.add(it) } }
+    fun `each refused tap counts, so it can be told again`() = padTest { pad ->
+        pad.tap(food)
+        pad.tap(food)
 
-        vm.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnResumed)
-        advanceUntilIdle()
-        collector.cancel()
-
-        val saved = AddTransactionEffect.TransactionSaved(YearMonth(2026, Month.JUNE))
-        assertEquals(listOf<AddTransactionEffect>(saved, saved), effects)
-        coVerify(exactly = 1) { createTransaction.invoke(any()) }
+        assertEquals(2, pad.state.value.attemptCount)
     }
 
     @Test
-    fun `a resume before any save sends nothing`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val effects: MutableList<AddTransactionEffect> = mutableListOf()
-        val collector: Job = launch { vm.effect.collect { effects.add(it) } }
+    fun `a failed save keeps everything typed`() = padTest { pad ->
+        ledger.transactions.refusals = 1
+        pad.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.AUGUST, 5)))
+        pad.onIntent(AddTransactionIntent.OnNoteChange("Quincena"))
+        pad.press("3200")
+        val typed: AddTransactionUiState = pad.state.value
 
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnResumed)
+        pad.tap(salary)
         advanceUntilIdle()
-        collector.cancel()
 
-        assertEquals(emptyList(), effects)
+        assertEquals(typed.copy(attempt = SaveAttempt.Failed, attemptCount = 1), pad.state.value)
+        assertEquals(PadPrompt.SaveFailed, pad.state.value.prompt)
     }
 
     @Test
-    fun `a resume while the write is still running sends nothing`() = runTest(testDispatcher) {
-        val gate: CompletableDeferred<TransactionId> = CompletableDeferred()
-        coEvery { createTransaction.invoke(any()) } coAnswers { gate.await() }
-        val vm: AddTransactionViewModel = buildViewModel()
+    fun `the same tap tries a failed save again`() = padTest { pad ->
+        ledger.transactions.refusals = 1
+        pad.press("18")
+        pad.tap(food)
         advanceUntilIdle()
-        val effects: MutableList<AddTransactionEffect> = mutableListOf()
-        val collector: Job = launch { vm.effect.collect { effects.add(it) } }
 
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
+        pad.tap(food)
         advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnResumed)
-        advanceUntilIdle()
-        val beforeTheWriteReturns: List<AddTransactionEffect> = effects.toList()
-        gate.complete(TransactionId("tx-1"))
-        advanceUntilIdle()
-        collector.cancel()
 
-        assertEquals(emptyList(), beforeTheWriteReturns)
-        assertEquals(listOf<AddTransactionEffect>(AddTransactionEffect.TransactionSaved(augustSaved)), effects)
+        assertEquals(listOf<CategoryId?>(food.categoryId), writtenCategories)
     }
 
     @Test
-    fun `a resume after a failed save sends nothing`() = runTest(testDispatcher) {
-        coEvery { createTransaction.invoke(any()) } throws DomainException.Busy("database locked")
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val effects: MutableList<AddTransactionEffect> = mutableListOf()
-        val collector: Job = launch { vm.effect.collect { effects.add(it) } }
+    fun `a change of type keeps the amount`() = padTest { pad ->
+        pad.press("18.5")
+        pad.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
 
-        vm.onIntent(AddTransactionIntent.OnAmountChange("8540"))
-        vm.onIntent(AddTransactionIntent.OnSave)
-        advanceUntilIdle()
-        val afterTheFailure: List<AddTransactionEffect> = effects.toList()
-        vm.onIntent(AddTransactionIntent.OnResumed)
-        advanceUntilIdle()
-        collector.cancel()
-
-        assertTrue(afterTheFailure.single() is AddTransactionEffect.ShowError)
-        assertEquals(afterTheFailure, effects)
+        assertEquals("18.5", pad.state.value.typed.text)
     }
 
     @Test
-    fun `a second OnSave sent before the write resolves does not call createTransaction again`() =
-        runTest(testDispatcher) {
-            val gate: CompletableDeferred<TransactionId> = CompletableDeferred()
-            coEvery { createTransaction.invoke(any()) } coAnswers { gate.await() }
+    fun `a change of type offers the categories of the new one`() = padTest { pad ->
+        assertEquals(listOf("Comida", "Transporte"), pad.state.value.categories.map(SelectableCategory::name))
 
-            val vm: AddTransactionViewModel = buildViewModel()
-            advanceUntilIdle()
+        pad.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
 
-            vm.onIntent(AddTransactionIntent.OnSave)
-            vm.onIntent(AddTransactionIntent.OnSave)
-            advanceUntilIdle()
-
-            gate.complete(TransactionId("tx-1"))
-            advanceUntilIdle()
-
-            coVerify(exactly = 1) { createTransaction.invoke(any()) }
-        }
-
-    @Test
-    fun `the top ranked combo preselects the account on init`() = runTest(testDispatcher) {
-        val combo = FrequentCombo(AccountId("bcp"), CategoryId("food"), TransactionType.Spend)
-        coEvery { getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>()) } returns listOf(combo)
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
-        assertEquals("food", vm.state.value.categorySelected?.categoryId?.value)
+        assertEquals(listOf("Sueldo"), pad.state.value.categories.map(SelectableCategory::name))
     }
 
     @Test
-    fun `a type switch preselects from the new type's top ranked combo`() = runTest(testDispatcher) {
-        val spendCombo = FrequentCombo(AccountId("yape"), CategoryId("food"), TransactionType.Spend)
-        val incomeCombo = FrequentCombo(AccountId("bcp"), CategoryId("salary"), TransactionType.Income)
-        coEvery { getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>()) } returns listOf(spendCombo)
-        coEvery { getFrequentCombos.invoke(TransactionType.Income, any<Int>(), any<Int>()) } returns listOf(incomeCombo)
-
-        val vm: AddTransactionViewModel = buildViewModel()
+    fun `a category of the other type saves nothing`() = padTest { pad ->
+        pad.press("18")
+        pad.tap(salary)
         advanceUntilIdle()
 
-        vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
-        advanceUntilIdle()
-
-        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
-        assertEquals("salary", vm.state.value.categorySelected?.categoryId?.value)
-        coVerify(atLeast = 1) { getFrequentCombos.invoke(TransactionType.Income, any<Int>(), any<Int>()) }
+        assertEquals(emptyList(), writtenCategories)
+        assertEquals(SaveAttempt.None, pad.state.value.attempt)
     }
 
     @Test
-    fun `accountSelected is last-used account on init when history exists`() = runTest(testDispatcher) {
-        coEvery { transactionStatsRepository.lastUsedAccountId() } returns AccountId("bcp")
+    fun `the order is asked for the month that starts with the pad open`() = padTest {
+        ledger.categories.monthsAsked.clear()
 
-        val vm: AddTransactionViewModel = buildViewModel()
+        ledger.moveTo(LocalDateTime(2026, Month.SEPTEMBER, 1, 0, 5))
         advanceUntilIdle()
 
-        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
+        assertEquals(setOf("2026-09-01"), ledger.categories.monthsAsked.map { it.endExclusive }.toSet())
     }
 
     @Test
-    fun `no account is offered while the last-used one is still loading`() = runTest(testDispatcher) {
-        val lastUsedAccountId = CompletableDeferred<AccountId?>()
-        coEvery { transactionStatsRepository.lastUsedAccountId() } coAnswers { lastUsedAccountId.await() }
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        assertNull(vm.state.value.accountSelected)
-
-        lastUsedAccountId.complete(AccountId("bcp"))
-        advanceUntilIdle()
-        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
-    }
-
-    @Test
-    fun `accountSelected falls back to firstOrNull when no history`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        assertEquals("yape", vm.state.value.accountSelected?.accountId?.value)
-    }
-
-    @Test
-    fun `accountSelected falls back to firstOrNull when last-used account was deleted`() = runTest(testDispatcher) {
-        coEvery { transactionStatsRepository.lastUsedAccountId() } returns AccountId("deleted-account")
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        assertEquals("yape", vm.state.value.accountSelected?.accountId?.value)
-    }
-
-    @Test
-    fun `accountSelected is null when account list is empty`() = runTest(testDispatcher) {
-        every { accountRepository.all() } returns flowOf(emptyList())
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        assertNull(vm.state.value.accountSelected)
-    }
-
-    @Test
-    fun `a category created from a Spend movement joins the Spend list`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val created = SelectableCategory(
-            categoryId = CategoryId("subscriptions"),
-            name = "Suscripciones",
-            iconId = "card",
-            categoryType = CategoryType.Spend,
-            colorId = "blue",
-        )
-
-        vm.onIntent(AddTransactionIntent.OnNewValueFromOthers(created))
-        advanceUntilIdle()
-
-        val state = vm.state.value
-        assertEquals(TransactionType.Spend, state.transactionType)
-        assertEquals(created, state.categorySelected)
-        assertEquals(created, state.categories.first(), "the new one is offered first")
-        assertTrue(
-            state.categories.all { it.categoryType == CategoryType.Spend },
-            "a Spend movement must not be offered Income categories: ${'$'}{state.categories}",
-        )
-    }
-
-    @Test
-    fun `a category of the other type is not attached to the movement`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val before = vm.state.value
-        val incomeCategory = SelectableCategory(
-            categoryId = CategoryId("salary"),
-            name = "Sueldo",
-            iconId = "money",
-            categoryType = CategoryType.Income,
-            colorId = "green",
-        )
-
-        vm.onIntent(AddTransactionIntent.OnNewValueFromOthers(incomeCategory))
-        advanceUntilIdle()
-
-        assertEquals(before.categorySelected, vm.state.value.categorySelected)
-        assertTrue(vm.state.value.categories.all { it.categoryType == CategoryType.Spend })
-    }
-
-    @Test
-    fun `OnPreselectCombo resolves once data arrives when sent before it loads`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        vm.onIntent(
-            AddTransactionIntent.OnPreselectCombo(
-                accountId = "bcp",
-                categoryId = "salary",
-                type = TransactionType.Income,
-            ),
-        )
-        advanceUntilIdle()
-
-        val state = vm.state.value
-        assertEquals(TransactionType.Income, state.transactionType)
-        assertEquals("bcp", state.accountSelected?.accountId?.value)
-        assertEquals("salary", state.categorySelected?.categoryId?.value)
-    }
-
-    @Test
-    fun `OnPreselectCombo resolves immediately when data is already loaded`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(
-            AddTransactionIntent.OnPreselectCombo(
-                accountId = "bcp",
-                categoryId = "salary",
-                type = TransactionType.Income,
-            ),
-        )
-        advanceUntilIdle()
-
-        val state = vm.state.value
-        assertEquals(TransactionType.Income, state.transactionType)
-        assertEquals("bcp", state.accountSelected?.accountId?.value)
-        assertEquals("salary", state.categorySelected?.categoryId?.value)
-    }
-
-    @Test
-    fun `OnPreselectCombo with a missing id keeps the ordinary defaults`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val defaultAccountId = vm.state.value.accountSelected?.accountId?.value
-
-        vm.onIntent(
-            AddTransactionIntent.OnPreselectCombo(
-                accountId = "deleted-account",
-                categoryId = "deleted-category",
-                type = TransactionType.Income,
-            ),
-        )
-        advanceUntilIdle()
-
-        val state = vm.state.value
-        assertEquals(
-            TransactionType.Income,
-            state.transactionType,
-            "the type still switches even when the ids do not resolve",
-        )
-        assertEquals(defaultAccountId, state.accountSelected?.accountId?.value)
-        assertEquals(defaultIncomeCategory.categoryId.value, state.categorySelected?.categoryId?.value)
-    }
-
-    @Test
-    fun `OnPreselectCombo with every field null touches nothing`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        val before = vm.state.value
-
-        vm.onIntent(AddTransactionIntent.OnPreselectCombo(accountId = null, categoryId = null, type = null))
-        advanceUntilIdle()
-
-        val state = vm.state.value
-        assertEquals(before.accountSelected, state.accountSelected)
-        assertEquals(before.categorySelected, state.categorySelected)
-        assertEquals(before.transactionType, state.transactionType)
-    }
-
-    @Test
-    fun `a repeat OnPreselectCombo does not re-apply and clobber the user's own edit`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        val request = AddTransactionIntent.OnPreselectCombo(
-            accountId = "bcp",
-            categoryId = "salary",
-            type = TransactionType.Income,
-        )
-
-        vm.onIntent(request)
-        advanceUntilIdle()
-
-        vm.onIntent(AddTransactionIntent.OnAccountSelected(account1))
-        vm.onIntent(request)
-        advanceUntilIdle()
-
-        assertEquals("yape", vm.state.value.accountSelected?.accountId?.value)
-    }
-
-    @Test
-    fun `a preselected id lands as soon as a later catalog emission carries it`() = runTest(testDispatcher) {
-        val accounts: MutableStateFlow<List<Account>> = MutableStateFlow(listOf(account1))
-        every { accountRepository.all() } returns accounts
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        vm.onIntent(AddTransactionIntent.OnPreselectCombo(accountId = "bcp", categoryId = null, type = null))
-        advanceUntilIdle()
-        assertEquals("yape", vm.state.value.accountSelected?.accountId?.value)
-
-        accounts.value = listOf(account1, account2)
-        advanceUntilIdle()
-
-        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
-    }
-
-    @Test
-    fun `the empty-account CTA condition stays false until the catalog answers`() = runTest(testDispatcher) {
-        every { accountRepository.all() } returns flowOf(emptyList())
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        assertFalse(vm.state.value.hasNoAccounts, "the empty-state CTA must not flash before the catalog answers")
-
-        advanceUntilIdle()
-
-        assertTrue(vm.state.value.hasNoAccounts)
-    }
-
-    @Test
-    fun `a category picked under Spend survives a round trip through Income`() = runTest(testDispatcher) {
-        val otherSpendCategory = Category(
-            categoryId = CategoryId("transport"),
-            name = "Transporte",
-            icon = "bus",
-            color = "red",
-            categoryType = CategoryType.Spend,
-        )
-        every { categoryRepository.all() } returns flowOf(
-            listOf(category1, otherSpendCategory, defaultIncomeCategory, category2),
-        )
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        val picked = vm.state.value.categories.first { it.categoryId == otherSpendCategory.categoryId }
-        vm.onIntent(AddTransactionIntent.OnCategorySelected(picked))
-        vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
-        advanceUntilIdle()
-        assertEquals(defaultIncomeCategory.categoryId.value, vm.state.value.categorySelected?.categoryId?.value)
-
-        vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Spend))
-        advanceUntilIdle()
-
-        assertEquals("transport", vm.state.value.categorySelected?.categoryId?.value)
-    }
-
-    @Test
-    fun `a preselect whose category id is dangling still lands the account id that resolves`() =
-        runTest(testDispatcher) {
-            val vm: AddTransactionViewModel = buildViewModel()
-
-            vm.onIntent(
-                AddTransactionIntent.OnPreselectCombo(
-                    accountId = "bcp",
-                    categoryId = "deleted-category",
-                    type = TransactionType.Income,
-                ),
-            )
-            advanceUntilIdle()
-
-            val state = vm.state.value
-            assertEquals("bcp", state.accountSelected?.accountId?.value)
-            assertEquals(defaultIncomeCategory.categoryId.value, state.categorySelected?.categoryId?.value)
-        }
-
-    @Test
-    fun `a type switch never preselects from the previous type's combos`() = runTest(testDispatcher) {
-        val spendCombo = FrequentCombo(AccountId("bcp"), CategoryId("food"), TransactionType.Spend)
-        coEvery { getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>()) } returns listOf(spendCombo)
-        coEvery {
-            getTopUsedCategoryIds.invoke(TransactionType.Spend, any<Int>(), any<Int>())
-        } returns listOf(CategoryId("food"))
-        val incomeReads = CompletableDeferred<Unit>()
-        coEvery { getTopUsedCategoryIds.invoke(TransactionType.Income, any<Int>(), any<Int>()) } coAnswers {
-            incomeReads.await()
-            emptyList()
-        }
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
-        assertEquals(listOf("food"), vm.state.value.frequentCategoryIds)
-
-        vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
+    fun `an untouched day is the day of the tap, not the one the pad opened on`() = padTest { pad ->
+        pad.press("18")
+        ledger.moveTo(LocalDateTime(2026, Month.SEPTEMBER, 1, 0, 5))
+        pad.tap(food)
         advanceUntilIdle()
 
         assertEquals(
-            "yape",
-            vm.state.value.accountSelected?.accountId?.value,
-            "a Spend combo cannot preselect an Income movement",
+            LocalDateTime(2026, Month.SEPTEMBER, 1, 0, 5),
+            ledger.transactions.written.single().occurredAt,
         )
-        assertTrue(vm.state.value.frequentCategoryIds.isEmpty())
-
-        incomeReads.complete(Unit)
-        advanceUntilIdle()
     }
 
     @Test
-    fun `a cleared screen stops init instead of running on past the cancelled last-used read`() =
+    fun `a picked day stays picked over midnight`() = padTest { pad ->
+        pad.press("18")
+        pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.AUGUST, 31)))
+        ledger.moveTo(LocalDateTime(2026, Month.SEPTEMBER, 1, 0, 5))
+        pad.tap(food)
+        advanceUntilIdle()
+
+        assertEquals(LocalDate(2026, Month.AUGUST, 31), ledger.transactions.written.single().occurredAt.date)
+        assertEquals("Ayer", pad.state.value.dateLabel)
+    }
+
+    @Test
+    fun `the last used account is the one offered`() {
+        ledger.lastUsedAccountId = bcp.accountId
+
+        padTest { pad -> assertEquals<Account?>(bcp, pad.state.value.accountSelected) }
+    }
+
+    @Test
+    fun `a deleted last used account leaves the first one`() {
+        ledger.lastUsedAccountId = bcp.accountId
+        ledger.accounts.value = listOf(yape)
+
+        padTest { pad -> assertEquals<Account?>(yape, pad.state.value.accountSelected) }
+    }
+
+    @Test
+    fun `a picked account wins over the last used one`() {
+        ledger.lastUsedAccountId = bcp.accountId
+
+        padTest { pad ->
+            pad.onIntent(AddTransactionIntent.OnAccountSelected(yape))
+
+            assertEquals<Account?>(yape, pad.state.value.accountSelected)
+        }
+    }
+
+    @Test
+    fun `without an account a tap asks for one`() {
+        ledger.accounts.value = emptyList()
+
+        padTest { pad ->
+            pad.press("18")
+            pad.tap(food)
+            advanceUntilIdle()
+
+            assertEquals(PadPrompt.AccountMissing, pad.state.value.prompt)
+            assertEquals(emptyList(), writtenCategories)
+        }
+    }
+
+    @Test
+    fun `the account created on request lets the next tap save`() {
+        ledger.accounts.value = emptyList()
+
+        padTest { pad ->
+            pad.press("18")
+            pad.tap(food)
+            advanceUntilIdle()
+
+            ledger.accounts.value = listOf(yape)
+            advanceUntilIdle()
+            assertEquals(PadPrompt.AskCategory, pad.state.value.prompt)
+
+            pad.tap(food)
+            advanceUntilIdle()
+            assertEquals(yape.accountId, ledger.transactions.written.single().accountId)
+        }
+    }
+
+    @Test
+    fun `a save leaves the pad once with what the message says`() = padTest { pad ->
+        val exits: List<AddTransactionEffect> = exitsOf(pad)
+        pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        assertEquals(listOf(savedInJune), exits)
+    }
+
+    @Test
+    fun `coming back to a pad that saved leaves it again`() = padTest { pad ->
+        val exits: List<AddTransactionEffect> = exitsOf(pad)
+        pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        pad.onIntent(AddTransactionIntent.OnResumed)
+        advanceUntilIdle()
+
+        assertEquals(listOf(savedInJune, savedInJune), exits)
+    }
+
+    @Test
+    fun `coming back while the write runs does not leave the pad`() = padTest { pad ->
+        val exits: List<AddTransactionEffect> = exitsOf(pad)
+        ledger.transactions.gate = CompletableDeferred()
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        pad.onIntent(AddTransactionIntent.OnResumed)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), exits)
+    }
+
+    @Test
+    fun `coming back after a failed save does not leave the pad`() = padTest { pad ->
+        val exits: List<AddTransactionEffect> = exitsOf(pad)
+        ledger.transactions.refusals = 1
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        pad.onIntent(AddTransactionIntent.OnResumed)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), exits)
+    }
+
+    @Test
+    fun `a shortcut opens the pad on its type with its account`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnPreselected(accountId = "bcp", type = TransactionType.Income))
+
+        assertEquals<Account?>(bcp, pad.state.value.accountSelected)
+        assertEquals(TransactionType.Income, pad.state.value.transactionType)
+    }
+
+    @Test
+    fun `a shortcut of a deleted account opens the pad on the usual one`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnPreselected(accountId = "gone", type = null))
+
+        assertEquals<Account?>(yape, pad.state.value.accountSelected)
+    }
+
+    @Test
+    fun `a shortcut told twice does not undo what was picked after it`() = padTest { pad ->
+        val shortcut = AddTransactionIntent.OnPreselected(accountId = "bcp", type = TransactionType.Income)
+        pad.onIntent(shortcut)
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(yape))
+
+        pad.onIntent(shortcut)
+
+        assertEquals<Account?>(yape, pad.state.value.accountSelected)
+    }
+
+    @Test
+    fun `what was typed survives a process death`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnPreselected(accountId = null, type = TransactionType.Income))
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.AUGUST, 5)))
+        pad.onIntent(AddTransactionIntent.OnNoteChange("Quincena"))
+        pad.onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Note))
+        pad.press("0.")
+        advanceUntilIdle()
+
+        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
+        advanceUntilIdle()
+
+        assertEquals(pad.state.value, reopened.state.value)
+    }
+
+    @Test
+    fun `a pad that died after saving leaves when it comes back`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
+        val exits: List<AddTransactionEffect> = exitsOf(reopened)
+        reopened.onIntent(AddTransactionIntent.OnResumed)
+        advanceUntilIdle()
+
+        assertEquals(listOf(savedInJune), exits)
+    }
+
+    @Test
+    fun `an unreadable catalog says so and is read again on request`() {
+        ledger.categories.isReadable.value = false
+
+        padTest { pad ->
+            assertEquals<PadCatalog>(PadCatalog.Unread(isRetrying = false), pad.state.value.catalog)
+
+            ledger.categories.isReadable.value = true
+            pad.onIntent(AddTransactionIntent.OnRetryClicked)
+            assertEquals<PadCatalog>(PadCatalog.Unread(isRetrying = true), pad.state.value.catalog)
+
+            advanceUntilIdle()
+            assertEquals(listOf("Comida", "Transporte"), pad.state.value.categories.map(SelectableCategory::name))
+        }
+    }
+
+    @Test
+    fun `a read that fails over a pad on screen keeps it`() = padTest { pad ->
+        val shown: PadCatalog = pad.state.value.catalog
+
+        ledger.categories.isReadable.value = false
+        ledger.categories.stored.value = listOf(food)
+        advanceUntilIdle()
+
+        assertEquals(shown, pad.state.value.catalog)
+    }
+
+    @Test
+    fun `a category created before the catalog is read saves once it is`() = runTest(testDispatcher) {
+        val pad: AddTransactionViewModel = ledger.openPad()
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        assertEquals(listOf<CategoryId?>(food.categoryId), writtenCategories)
+    }
+
+    @Test
+    fun `a category created over an unreadable catalog does not leave the pad saving`() {
+        ledger.categories.isReadable.value = false
+
+        padTest { pad ->
+            pad.press("18")
+            pad.tap(food)
+            advanceUntilIdle()
+
+            assertEquals<SaveAttempt>(SaveAttempt.Failed, pad.state.value.attempt)
+        }
+    }
+
+    @Test
+    fun `a sheet asked for stays open until it is dismissed`() = padTest { pad ->
+        pad.onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Day))
+        assertEquals(AddTransactionSheet.Day, pad.state.value.openSheet)
+
+        pad.onIntent(AddTransactionIntent.OnSheetDismissed)
+        assertNull(pad.state.value.openSheet)
+    }
+
+    private val savedInJune: AddTransactionEffect =
+        AddTransactionEffect.TransactionSaved(SavedMovement(YearMonth(2026, Month.JUNE), Money(1_800L), "Comida"))
+
+    private fun TestScope.exitsOf(pad: AddTransactionViewModel): List<AddTransactionEffect> {
+        val exits: MutableList<AddTransactionEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pad.effect.collect(exits::add) }
+        return exits
+    }
+
+    private fun padTest(body: suspend TestScope.(AddTransactionViewModel) -> Unit): TestResult =
         runTest(testDispatcher) {
-            var accountsRead = false
-            every { accountRepository.all() } answers {
-                accountsRead = true
-                flowOf(listOf(account1, account2))
-            }
-            var lastUsedReadReached = false
-            coEvery { transactionStatsRepository.lastUsedAccountId() } coAnswers {
-                lastUsedReadReached = true
-                awaitCancellation()
-            }
-            val store = ViewModelStore()
-
-            val vm: AddTransactionViewModel = buildViewModel()
-            store.put("addTransaction", vm)
-            runCurrent()
-            store.clear()
+            val pad: AddTransactionViewModel = ledger.openPad()
             advanceUntilIdle()
-
-            assertTrue(lastUsedReadReached)
-            assertFalse(accountsRead)
+            body(pad)
         }
-
-    @Test
-    fun `a type switch after a preselect keeps the account and never offers the other type's category`() =
-        runTest(testDispatcher) {
-            val vm: AddTransactionViewModel = buildViewModel()
-            vm.onIntent(
-                AddTransactionIntent.OnPreselectCombo(
-                    accountId = "bcp",
-                    categoryId = "salary",
-                    type = TransactionType.Income,
-                ),
-            )
-            vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Spend))
-            advanceUntilIdle()
-
-            val state = vm.state.value
-            assertEquals(TransactionType.Spend, state.transactionType)
-            assertEquals("bcp", state.accountSelected?.accountId?.value)
-            assertEquals(category1.categoryId.value, state.categorySelected?.categoryId?.value)
-        }
-
-    @Test
-    fun `the note keeps its focus in the state until it is left`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(AddTransactionIntent.OnNoteFocusChange(isFocused = true))
-        assertTrue(vm.state.value.isNoteFocused)
-
-        vm.onIntent(AddTransactionIntent.OnNoteFocusChange(isFocused = false))
-        assertFalse(vm.state.value.isNoteFocused)
-    }
-
-    @Test
-    fun `OnSheetRequested opens the requested sheet and OnSheetDismissed closes it`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        assertNull(vm.state.value.openSheet)
-
-        vm.onIntent(AddTransactionIntent.OnSheetRequested(TransactionSheet.Account))
-        advanceUntilIdle()
-        assertEquals(TransactionSheet.Account, vm.state.value.openSheet)
-
-        vm.onIntent(AddTransactionIntent.OnSheetDismissed)
-        advanceUntilIdle()
-        assertNull(vm.state.value.openSheet)
-    }
-
-    @Test
-    fun `the typed amount reaches the ranking use case`() = runTest(testDispatcher) {
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(AddTransactionIntent.OnAmountChange("5000"))
-        advanceUntilIdle()
-
-        coVerify(exactly = 1) {
-            getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>(), Money(5000L))
-        }
-    }
-
-    @Test
-    fun `the ranked first combo supplies the account and the category defaults`() = runTest(testDispatcher) {
-        coEvery { transactionStatsRepository.lastUsedAccountId() } returns AccountId("yape")
-        val ranked = FrequentCombo(AccountId("bcp"), CategoryId("food"), TransactionType.Spend)
-        coEvery {
-            getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>(), Money(5000L))
-        } returns listOf(ranked)
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("5000"))
-        advanceUntilIdle()
-
-        val state = vm.state.value
-        assertEquals("bcp", state.accountSelected?.accountId?.value, "the ranking outranks the last-used account")
-        assertEquals("food", state.categorySelected?.categoryId?.value)
-    }
-
-    @Test
-    fun `a re-rank never overwrites the account the user picked`() = runTest(testDispatcher) {
-        val smallAmountCombo = FrequentCombo(AccountId("bcp"), CategoryId("food"), TransactionType.Spend)
-        val largeAmountCombo = FrequentCombo(AccountId("yape"), CategoryId("food"), TransactionType.Spend)
-        coEvery {
-            getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>(), Money(500L))
-        } returns listOf(smallAmountCombo)
-        coEvery {
-            getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>(), Money(50000L))
-        } returns listOf(largeAmountCombo)
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("500"))
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAccountSelected(account2))
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("50000"))
-        advanceUntilIdle()
-
-        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
-    }
-
-    @Test
-    fun `a re-rank never overwrites the category the user picked`() = runTest(testDispatcher) {
-        val transport = Category(
-            categoryId = CategoryId("transport"),
-            name = "Transporte",
-            icon = "bus",
-            color = "red",
-            categoryType = CategoryType.Spend,
-        )
-        every { categoryRepository.all() } returns flowOf(
-            listOf(category1, transport, defaultIncomeCategory, category2),
-        )
-        val largeAmountCombo = FrequentCombo(AccountId("yape"), CategoryId("food"), TransactionType.Spend)
-        coEvery {
-            getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>(), Money(50000L))
-        } returns listOf(largeAmountCombo)
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("500"))
-        advanceUntilIdle()
-        val picked: SelectableCategory = vm.state.value.categories.first { it.categoryId == transport.categoryId }
-        vm.onIntent(AddTransactionIntent.OnCategorySelected(picked))
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("50000"))
-        advanceUntilIdle()
-
-        assertEquals("transport", vm.state.value.categorySelected?.categoryId?.value)
-    }
-
-    @Test
-    fun `the first digit typed reaches the ranking use case`() = runTest(testDispatcher) {
-        val queried: MutableList<Money?> = recordedComboQueries()
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("1"))
-        advanceUntilIdle()
-
-        assertEquals(listOf(null, Money(1L)), queried)
-    }
-
-    @Test
-    fun `an empty pad ranks without waiting out the debounce`() = runTest(testDispatcher) {
-        val queried: MutableList<Money?> = recordedComboQueries()
-
-        buildViewModel()
-        runCurrent()
-
-        assertEquals(listOf<Money?>(null), queried, "the screen opens on an answer, not on a timer")
-    }
-
-    @Test
-    fun `digits typed inside the debounce window issue one query, for the last amount`() = runTest(testDispatcher) {
-        val queried: MutableList<Money?> = recordedComboQueries()
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("5"))
-        advanceTimeBy(RERANK_DEBOUNCE_MILLIS / 3)
-        vm.onIntent(AddTransactionIntent.OnAmountChange("50"))
-        advanceTimeBy(RERANK_DEBOUNCE_MILLIS / 3)
-        vm.onIntent(AddTransactionIntent.OnAmountChange("500"))
-        advanceUntilIdle()
-
-        assertEquals(listOf(null, Money(500L)), queried, "three digits typed in one burst rank once, on the last one")
-    }
-
-    @Test
-    fun `a pause between digits issues the next query`() = runTest(testDispatcher) {
-        val queried: MutableList<Money?> = recordedComboQueries()
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("5"))
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("50"))
-        advanceUntilIdle()
-
-        assertEquals(listOf(null, Money(5L), Money(50L)), queried)
-    }
-
-    @Test
-    fun `a type switch re-ranks without waiting for the amount's debounce`() = runTest(testDispatcher) {
-        val queried = mutableListOf<Pair<TransactionType, Money?>>()
-        coEvery {
-            getFrequentCombos.invoke(any<TransactionType>(), any<Int>(), any<Int>(), any())
-        } coAnswers {
-            queried += arg<TransactionType>(0) to arg<Money?>(3)
-            emptyList()
-        }
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnAmountChange("500"))
-        advanceUntilIdle()
-        vm.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
-        runCurrent()
-
-        assertEquals(TransactionType.Income to Money(500L), queried.last())
-    }
-
-    @Test
-    fun `the preselection keeps the settled combo while the next amount's ranking is in flight`() =
-        runTest(testDispatcher) {
-            val typeOnlyCombo = FrequentCombo(AccountId("bcp"), CategoryId("food"), TransactionType.Spend)
-            val rankedCombo = FrequentCombo(AccountId("yape"), CategoryId("food"), TransactionType.Spend)
-            coEvery {
-                getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>())
-            } returns listOf(typeOnlyCombo)
-            val rankedReads = CompletableDeferred<Unit>()
-            coEvery {
-                getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>(), Money(50000L))
-            } coAnswers {
-                rankedReads.await()
-                listOf(rankedCombo)
-            }
-
-            val vm: AddTransactionViewModel = buildViewModel()
-            advanceUntilIdle()
-            assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
-
-            vm.onIntent(AddTransactionIntent.OnAmountChange("50000"))
-            advanceUntilIdle()
-
-            assertEquals(
-                "bcp",
-                vm.state.value.accountSelected?.accountId?.value,
-                "the pad answers with the last ranking it has until the next one lands, never with a blank",
-            )
-
-            rankedReads.complete(Unit)
-            advanceUntilIdle()
-
-            assertEquals("yape", vm.state.value.accountSelected?.accountId?.value)
-        }
-
-    @Test
-    fun `a preselected combo survives the re-rank a typed amount triggers`() = runTest(testDispatcher) {
-        val ranked = FrequentCombo(AccountId("yape"), CategoryId("food"), TransactionType.Spend)
-        coEvery {
-            getFrequentCombos.invoke(TransactionType.Spend, any<Int>(), any<Int>(), Money(50000L))
-        } returns listOf(ranked)
-
-        val vm: AddTransactionViewModel = buildViewModel()
-        vm.onIntent(
-            AddTransactionIntent.OnPreselectCombo(
-                accountId = "bcp",
-                categoryId = "food",
-                type = TransactionType.Spend,
-            ),
-        )
-        advanceUntilIdle()
-
-        vm.onIntent(AddTransactionIntent.OnAmountChange("50000"))
-        advanceUntilIdle()
-
-        assertEquals("bcp", vm.state.value.accountSelected?.accountId?.value)
-        assertTrue(vm.state.value.preselectConsumed)
-    }
-
-    private fun recordedComboQueries(): MutableList<Money?> {
-        val queried = mutableListOf<Money?>()
-        coEvery {
-            getFrequentCombos.invoke(any<TransactionType>(), any<Int>(), any<Int>(), any())
-        } coAnswers {
-            queried += arg<Money?>(3)
-            emptyList()
-        }
-        return queried
-    }
 }

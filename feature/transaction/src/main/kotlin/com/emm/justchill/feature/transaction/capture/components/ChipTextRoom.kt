@@ -34,8 +34,7 @@ internal class ChipTextRoom(
         return with(density) { maxOf(spacing.s12.roundToPx(), textHeight + spacing.s1.roundToPx()) }
     }
 
-    private fun lineWidth(text: String): Int =
-        measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+    private fun lineWidth(text: String): Int = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
 
     private fun inset(drawingSize: Dp?): Int = with(density) {
         val drawing: Int = if (drawingSize == null) 0 else drawingSize.roundToPx() + spacing.s2.roundToPx()

@@ -103,7 +103,9 @@ class AddTransactionViewModel(
             .onEach { loaded: PadCatalog.Loaded -> updateState { copy(catalog = loaded) } }
             .launchSafeIn(
                 onError = {
-                    updateState { copy(catalog = catalog as? PadCatalog.Loaded ?: PadCatalog.Unread(isRetrying = false)) }
+                    updateState {
+                        copy(catalog = catalog as? PadCatalog.Loaded ?: PadCatalog.Unread(isRetrying = false))
+                    }
                     null
                 },
             )
@@ -113,9 +115,10 @@ class AddTransactionViewModel(
         .map(YearMonth::of)
         .distinctUntilChanged()
         .flatMapLatest { month: YearMonth ->
-            combine(CategoryType.entries.map { type -> getCategoryOrder(type, month).map { type to it } }) { orders ->
-                orders.toMap()
+            val ordersByType: List<Flow<Pair<CategoryType, CategoryOrder>>> = CategoryType.entries.map { type ->
+                getCategoryOrder(type, month).map { order: CategoryOrder -> type to order }
             }
+            combine(ordersByType) { orders: Array<Pair<CategoryType, CategoryOrder>> -> orders.toMap() }
         }
 
     private fun retryReading() {
@@ -154,14 +157,11 @@ class AddTransactionViewModel(
                 updateState { copy(attempt = ready.attemptWithoutAccount()) }
             } else {
                 createTransaction(ready.toInsert(category, account, occurredAt))
-                leaveWith(SavedMovement(YearMonth.of(occurredAt.date), ready.typed.money, category.name))
+                val movement = SavedMovement(YearMonth.of(occurredAt.date), ready.typed.money, category.name)
+                updateState { copy(attempt = SaveAttempt.Done(movement)) }
+                sendEffect(AddTransactionEffect.TransactionSaved(movement))
             }
         }
-    }
-
-    private fun leaveWith(movement: SavedMovement) {
-        updateState { copy(attempt = SaveAttempt.Done(movement)) }
-        sendEffect(AddTransactionEffect.TransactionSaved(movement))
     }
 
     private fun resendExit() {

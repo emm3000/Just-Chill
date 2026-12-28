@@ -3,8 +3,8 @@ package com.emm.justchill.shell
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -40,9 +40,10 @@ class ScreenResultsRecreationTest {
     private val activity = RecreatedOnLanding(composeRule)
 
     @Test
-    fun `a category created from the pad is selected after a recreation before the pad is drawn`() {
+    fun `a category created from the pad saves what was typed after a recreation before the pad is drawn`() {
         openThePad()
-        composeRule.onNodeWithText("Comida").performClick()
+        composeRule.onNodeWithContentDescription("5").performClick()
+        composeRule.onNodeWithContentDescription("Más categorías").performClick()
         composeRule.onNodeWithText("Nueva categoría").performClick()
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
 
@@ -50,8 +51,8 @@ class ScreenResultsRecreationTest {
             composeRule.onNodeWithText("Crear «Zapatos»").performClick()
         }
 
-        composeRule.onNodeWithContentDescription("Cerrar").assertIsDisplayed()
-        composeRule.onNodeWithText("Zapatos").assertIsDisplayed()
+        composeRule.waitUntilDrawn(hasText("Guardaste S/\u00A05.00 en Zapatos"))
+        monthHeader("Agosto").assertIsDisplayed()
     }
 
     @Test
@@ -76,15 +77,14 @@ class ScreenResultsRecreationTest {
     }
 
     private fun saveASpendOfJuly() {
-        composeRule.onNodeWithText("5").performClick()
-        composeRule.onNodeWithText("00").performClick()
-        composeRule.onNodeWithText("Hoy").performClick()
+        composeRule.onNodeWithContentDescription("5").performClick()
+        composeRule.onNodeWithContentDescription("Cuándo: hoy").performClick()
         composeRule.onNodeWithContentDescription("Mes anterior").performClick()
         composeRule.onNodeWithText("10").performClick()
         composeRule.onNodeWithText("Confirmar", substring = true).performClick()
-        composeRule.waitUntilDrawn(hasText("Anotar gasto") and isEnabled())
+        composeRule.waitUntilDrawn(hasContentDescription("Cuándo: 10 jul"))
         activity.recreateBeforeDrawing(landing = SeeTransactionRoute) {
-            composeRule.onNodeWithText("Anotar gasto").performClick()
+            composeRule.onNodeWithContentDescription("Guardar S/\u00A05.00 en Comida").performClick()
         }
     }
 

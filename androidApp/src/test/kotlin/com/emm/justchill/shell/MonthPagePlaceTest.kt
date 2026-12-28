@@ -9,19 +9,21 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -88,8 +90,8 @@ class MonthPagePlaceTest {
     @Test
     fun `a movement saved from a month scrolled down is on screen after the save`() {
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-        composeRule.onNodeWithText("5").performClick()
-        composeRule.tapOnceDrawn(hasText("Anotar gasto") and isEnabled())
+        composeRule.onNodeWithContentDescription("5").performClick()
+        composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
 
         val dayOfTheSavedRow: SemanticsMatcher = isHeading() and hasText("Hoy, sábado 15")
         composeRule.waitUntilDrawn(dayOfTheSavedRow)
@@ -100,6 +102,9 @@ class MonthPagePlaceTest {
     private suspend fun fillAugust() {
         val account = AccountUpsert(AccountId("yape"), "Yape")
         host.get<AccountRepository>().create(account)
+        host.get<CategoryRepository>().create(
+            CategoryUpsert(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend),
+        )
         (1..DAYS).forEach { day: Int ->
             host.get<TransactionRepository>().create(
                 TransactionId("menu-$day"),

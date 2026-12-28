@@ -73,8 +73,11 @@ private val PadPrompt.answersATap: Boolean
 
 private fun PadPrompt.textFor(type: TransactionType): String = when (this) {
     PadPrompt.AskAmount, PadPrompt.AmountMissing -> ASK_AMOUNT
+
     PadPrompt.AccountMissing -> "Crea una cuenta primero"
+
     PadPrompt.SaveFailed -> "No se guardó. Toca la categoría otra vez"
+
     PadPrompt.AskCategory -> when (type) {
         TransactionType.Spend -> "¿En qué? Toca y queda guardado"
         TransactionType.Income -> "¿De dónde vino? Toca y queda guardado"

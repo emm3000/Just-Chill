@@ -1,0 +1,25 @@
+package com.emm.justchill.feature.transaction.capture
+
+import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.transaction.TransactionInsert
+import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.feature.transaction.list.FakeTransactionRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
+
+internal class PadTransactions : TransactionRepository by FakeTransactionRepository(flowOf(emptyList())) {
+
+    val written: MutableList<TransactionInsert> = mutableListOf()
+    var refusals: Int = 0
+    var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+
+    override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert) {
+        gate.await()
+        if (refusals > 0) {
+            refusals--
+            throw DomainException.Busy("locked")
+        }
+        written += transactionInsert
+    }
+}

@@ -20,11 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
-import com.emm.justchill.core.domain.category.CategoryRepository
-import com.emm.justchill.core.domain.category.CategoryType
-import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -129,32 +125,24 @@ class AppNavHostTest {
     }
 
     @Test
-    fun `a created category is applied once, so what is picked after it survives a visit to another screen`() {
-        runBlocking {
-            host.get<CategoryRepository>().create(
-                CategoryUpsert(CategoryId("food"), "Comida", "restaurant", "catGraphite", CategoryType.Spend),
-            )
-        }
+    fun `a created category is applied once, so a later visit to its form saves nothing`() {
+        runBlocking { host.get<AccountRepository>().create(AccountUpsert(AccountId("yape"), "Yape")) }
         openApp()
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-        openTheCategoryForm(from = "Comida")
+        openTheCategoryForm()
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
         composeRule.onNodeWithText("Crear «Zapatos»").performClick()
-        composeRule.waitUntilDrawn(hasContentDescription("Cerrar"))
         composeRule.waitUntilDrawn(hasText("Zapatos"))
-        composeRule.onNodeWithText("Zapatos").performClick()
-        composeRule.onNodeWithText("Comida").performClick()
+        composeRule.onNodeWithContentDescription("5").performClick()
 
-        openTheCategoryForm(from = "Comida")
+        openTheCategoryForm()
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
-        composeRule.onNodeWithText("Comida").assertIsDisplayed()
-        composeRule.onNodeWithText("Zapatos").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Guardar S/\u00A05.00 en Zapatos").assertIsDisplayed()
     }
 
-    private fun openTheCategoryForm(from: String) {
-        composeRule.waitUntilDrawn(hasText(from))
-        composeRule.onNodeWithText(from).performClick()
+    private fun openTheCategoryForm() {
+        composeRule.tapOnceDrawn(hasContentDescription("Más categorías"))
         composeRule.onNodeWithText("Nueva categoría").performClick()
     }
 

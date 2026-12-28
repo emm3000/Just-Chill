@@ -10,7 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
-import com.emm.justchill.core.presentation.transaction.Catalog
+import com.emm.justchill.core.domain.transaction.TransactionType
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,14 +20,19 @@ import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1000dp-h1000dp")
-class CapturePadRowsTest {
+class CapturePageRowsTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
     fun `a 680dp window shows the note with every row whole`() {
-        composeRule.showPad(width = 360, height = 680, fontScale = 1f)
+        composeRule.showEditor(
+            width = 360,
+            height = 680,
+            fontScale = 1f,
+            state = { savedMovement(TransactionType.Income).copy(description = "") },
+        )
 
         listOf("Agregar nota", "Categoría", "Cuenta", "Fecha").forEach { label: String ->
             assertWhole(label)
@@ -36,31 +41,20 @@ class CapturePadRowsTest {
 
     @Test
     fun `each row opens its own sheet with one tap`() {
-        val intents: MutableList<AddTransactionIntent> = mutableListOf()
-        composeRule.showPad(width = 360, height = 728, fontScale = 1f, onIntent = { intents += it })
+        val intents: MutableList<EditTransactionIntent> = mutableListOf()
+        composeRule.showEditor(width = 360, height = 728, fontScale = 1f, onIntent = { intents += it })
         intents.clear()
 
         listOf("Categoría", "Cuenta", "Fecha").forEach { label: String ->
             composeRule.onNodeWithText(label).performClick()
         }
 
-        val opened: List<AddTransactionIntent> = listOf(
-            AddTransactionIntent.OnSheetRequested(TransactionSheet.Category),
-            AddTransactionIntent.OnSheetRequested(TransactionSheet.Account),
-            AddTransactionIntent.OnSheetRequested(TransactionSheet.Date),
+        val opened: List<EditTransactionIntent> = listOf(
+            EditTransactionIntent.OnSheetRequested(TransactionSheet.Category),
+            EditTransactionIntent.OnSheetRequested(TransactionSheet.Account),
+            EditTransactionIntent.OnSheetRequested(TransactionSheet.Date),
         )
         assertEquals(opened, intents)
-    }
-
-    @Test
-    fun `without accounts a short window opens on the row that creates one`() {
-        val populated: AddTransactionUiState = populatedCaptureState()
-        val state: AddTransactionUiState =
-            populated.copy(catalog = Catalog.Loaded(accounts = emptyList(), categories = emptyMap()))
-
-        composeRule.showPad(width = 360, height = 568, fontScale = 1f, state = { state })
-
-        assertWhole("Crear cuenta")
     }
 
     private fun assertWhole(label: String) {

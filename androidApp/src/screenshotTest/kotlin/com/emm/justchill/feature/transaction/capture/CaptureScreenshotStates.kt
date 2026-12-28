@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.category.CategoryOrder
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.category.CategoryIcon
 import kotlinx.datetime.LocalDate
@@ -51,5 +52,44 @@ internal fun noAccountsCaptureState(): AddTransactionUiState = populatedCaptureS
         accounts = emptyList(),
         lastUsedAccountId = null,
         categoryOrders = mapOf(CategoryType.Spend to CategoryOrder(spendCategories, lastSavedFirst = emptyList())),
+    ),
+)
+
+internal fun longestCaptureState(): AddTransactionUiState = populatedCaptureState().copy(
+    typed = TypedAmount("9999999.99"),
+    note = "Menú con Ana en el mercado",
+    catalog = PadCatalog.Loaded(
+        accounts = listOf(Account(AccountId("bcp"), "BCP Sueldo", type = AccountType.Bank)),
+        lastUsedAccountId = null,
+        categoryOrders = mapOf(
+            CategoryType.Spend to CategoryOrder(
+                categories = listOf(
+                    spend("Supermercado", CategoryIcon.Groceries, "green"),
+                    spend("Transporte público", CategoryIcon.Bus, "teal"),
+                    spend("Restaurantes", CategoryIcon.Food, "orange"),
+                    spend("Taxi", CategoryIcon.Taxi, "yellow"),
+                    spend("Servicios básicos", CategoryIcon.Utilities, "yellow"),
+                ),
+                lastSavedFirst = emptyList(),
+            ),
+        ),
+    ),
+)
+
+internal fun incomeCaptureState(): AddTransactionUiState = populatedCaptureState().copy(
+    typed = TypedAmount("3200"),
+    transactionType = TransactionType.Income,
+    catalog = PadCatalog.Loaded(
+        accounts = listOf(Account(AccountId("bcp"), "BCP", type = AccountType.Bank)),
+        lastUsedAccountId = null,
+        categoryOrders = mapOf(
+            CategoryType.Income to CategoryOrder(
+                categories = listOf(
+                    spend("Sueldo", CategoryIcon.Salary, "green").copy(categoryType = CategoryType.Income),
+                    spend("Ventas", CategoryIcon.Shopping, "blue").copy(categoryType = CategoryType.Income),
+                ),
+                lastSavedFirst = emptyList(),
+            ),
+        ),
     ),
 )

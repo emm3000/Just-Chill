@@ -129,7 +129,7 @@ private fun PadChipGridPreview() {
         PadChipGrid(
             fit = ChipGridFit(populatedCaptureState().categories, rowHeight = 0, hasDrawings = true),
             rowGap = LocalEmmSpacing.current.s2,
-            amount = Money(1_800L),
+            amount = populatedCaptureState().typed.money,
             onPick = {},
             onMore = {},
         )

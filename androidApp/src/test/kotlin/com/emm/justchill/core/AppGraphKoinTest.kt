@@ -1,6 +1,7 @@
 package com.emm.justchill.core
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import app.cash.sqldelight.Transacter
 import app.cash.sqldelight.db.SqlDriver
@@ -18,6 +19,7 @@ import com.emm.justchill.feature.loan.LoanDetailViewModel
 import com.emm.justchill.feature.loan.PersonLoansViewModel
 import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
+import com.emm.justchill.feature.transaction.capture.AddTransactionViewModel
 import com.emm.justchill.feature.transaction.capture.EditTransactionViewModel
 import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
 import com.russhwolf.settings.SettingsInitializer
@@ -286,6 +288,7 @@ class AppGraphKoinTest {
         )
 
         val RUNTIME_PARAMETERS: Map<KClass<*>, ParametersDefinition> = mapOf(
+            AddTransactionViewModel::class to { parametersOf(SavedStateHandle()) },
             AddCategoryViewModel::class to { parametersOf(CategoryType.Spend, "Test Category") },
             CategoryReportViewModel::class to {
                 parametersOf(CategoryReportRoute("test-category-id", "Test Category", year = 2026, monthNumber = 12))

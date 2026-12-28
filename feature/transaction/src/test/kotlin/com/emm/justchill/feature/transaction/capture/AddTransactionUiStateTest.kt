@@ -1,62 +1,74 @@
 package com.emm.justchill.feature.transaction.capture
 
-import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.category.CategoryOrder
 import com.emm.justchill.core.domain.category.CategoryType
-import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.amount.TypedAmount
+import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.date.dateShortcutsOf
-import com.emm.justchill.core.presentation.transaction.Catalog
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class AddTransactionUiStateTest {
 
     private val today: LocalDate = LocalDate(2026, Month.AUGUST, 28)
 
-    private val wallet: Account = Account(AccountId("yape"), "Yape")
+    private val coffeeShop: Category =
+        Category(CategoryId("coffee"), "Café", "coffee", "brown", CategoryType.Spend)
+
+    private val loaded: AddTransactionUiState = AddTransactionUiState(
+        today = today,
+        typed = TypedAmount("18"),
+        catalog = PadCatalog.Loaded(
+            accounts = listOf(yape),
+            lastUsedAccountId = null,
+            categoryOrders = mapOf(
+                CategoryType.Spend to CategoryOrder(
+                    listOf(food, transport, coffeeShop),
+                    lastSavedFirst = listOf(coffeeShop),
+                ),
+            ),
+        ),
+    )
 
     @Test
-    fun `the shortcuts and the category sections come from the shared rules`() {
-        val state: AddTransactionUiState = loadedState(accounts = emptyList()).copy(
-            date = LocalDate(2026, Month.AUGUST, 10),
-            frequentUsage = FrequentUsage(TransactionType.Spend, categoryIds = listOf("coffee", "market")),
-        )
-
-        assertEquals(dateShortcutsOf(today), state.dateShortcuts)
-        assertEquals(listOf(coffee, market), state.frequentCategories)
-        assertEquals(listOf(taxi), state.otherCategories)
+    fun `the shortcuts of the day sheet come from the shared rules`() {
+        assertEquals(dateShortcutsOf(today), loaded.dateShortcuts)
     }
 
     @Test
     fun `a search goes through the shared accent-free match`() {
-        assertEquals(listOf(coffee), loadedState(accounts = emptyList()).categoriesMatching("cafe "))
+        assertEquals(listOf("Café"), loaded.categoriesMatching("cafe ").map(SelectableCategory::name))
     }
 
     @Test
-    fun `save is enabled once an amount and an account are in place`() {
-        assertTrue(loadedState(accounts = listOf(wallet)).copy(amount = "1250").isSaveEnabled)
+    fun `the last chip is the last saved category that has none`() {
+        assertEquals(listOf("Comida", "Café"), loaded.chips(2).map(SelectableCategory::name))
     }
 
     @Test
-    fun `save stays disabled while a save is in flight`() {
-        assertFalse(loadedState(accounts = listOf(wallet)).copy(amount = "1250", isSaving = true).isSaveEnabled)
+    fun `a type with no category has no chip`() {
+        val income: AddTransactionUiState =
+            loaded.copy(transactionType = TransactionType.Income)
+
+        assertEquals(emptyList(), income.chips(5))
     }
 
     @Test
-    fun `save stays disabled while a field is missing`() {
-        assertFalse(loadedState(accounts = listOf(wallet)).isSaveEnabled)
-        assertFalse(loadedState(accounts = emptyList()).copy(amount = "1250").isSaveEnabled)
+    fun `the prompt asks for the amount first`() {
+        assertEquals(PadPrompt.AskAmount, loaded.copy(typed = TypedAmount("0.")).prompt)
+        assertEquals(PadPrompt.AskCategory, loaded.prompt)
     }
 
-    private fun loadedState(accounts: List<Account>): AddTransactionUiState = AddTransactionUiState(
-        today = today,
-        catalog = Catalog.Loaded(
-            accounts = accounts,
-            categories = mapOf(CategoryType.Spend to listOf(market, taxi, coffee)),
-        ),
-    )
+    @Test
+    fun `a failed save has nothing to say once the amount is deleted`() {
+        val failed: AddTransactionUiState = loaded.copy(attempt = SaveAttempt.Failed)
+
+        assertEquals(PadPrompt.SaveFailed, failed.prompt)
+        assertEquals(PadPrompt.AskAmount, failed.copy(typed = TypedAmount()).prompt)
+    }
 }

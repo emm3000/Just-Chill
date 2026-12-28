@@ -30,8 +30,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import com.emm.justchill.core.ui.ControlOnGround
 import com.emm.justchill.core.ui.colorAt
@@ -209,6 +211,18 @@ class EmmChipTest {
         assertEquals(12f / 15f, shareOfItsSize(WIDE), absoluteTolerance = 0.02f)
     }
 
+    @Test
+    fun `a label held to one line keeps its size and ends in an ellipsis`() {
+        val label: String = "Reparaciones del hogar"
+        render(label = label, width = 140.dp, maxLines = 1, spokenLabel = "Nota: $label")
+
+        val shown: TextLayoutResult = text(label).textLayout()
+        assertEquals(1, shown.lineCount)
+        assertTrue(shown.isLineEllipsized(0))
+        assertEquals(15.sp, shown.layoutInput.style.fontSize)
+        composeRule.onNodeWithContentDescription("Nota: $label").assertExists()
+    }
+
     private fun shareOfItsSize(label: String): Float {
         val shown: Float = text(label).textLayout().multiParagraph.maxIntrinsicWidth
         width = 320.dp
@@ -235,6 +249,7 @@ class EmmChipTest {
         tone: ChipTone = ChipTone.Filled,
         isSelected: Boolean? = null,
         spokenLabel: String? = null,
+        maxLines: Int = 2,
         leading: (@Composable () -> Unit)? = null,
         hasListArrow: Boolean = false,
         width: Dp? = null,
@@ -254,6 +269,7 @@ class EmmChipTest {
                         isSelected = isSelected,
                         spokenLabel = spokenLabel,
                         hasListArrow = hasListArrow,
+                        maxLines = maxLines,
                         leading = leading,
                     )
                 }

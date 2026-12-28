@@ -45,6 +45,7 @@ internal fun PadBody(
 
     BoxWithConstraints(modifier = modifier.padding(horizontal = spacing.s5)) {
         val fit: PadFit = padFit(state)
+        val gap: Dp = with(density) { fit.gap.toDp() }
 
         Column(modifier = Modifier.fillMaxSize()) {
             TypedAmountLine(
@@ -53,11 +54,11 @@ internal fun PadBody(
                     .padding(top = spacing.s1)
                     .heightIn(max = with(density) { fit.tallestAmount.toDp() }),
             )
-            Spacer(modifier = Modifier.height(spacing.s1))
+            Spacer(modifier = Modifier.height(gap))
             if (isLoaded) {
                 PadDetailsRow(
                     state = state,
-                    onSheetRequested = { sheet -> onIntent(AddTransactionIntent.OnSheetRequested(sheet)) },
+                    onRequestSheet = { sheet -> onIntent(AddTransactionIntent.OnSheetRequested(sheet)) },
                     onAddNewAccount = onAddNewAccount,
                 )
             }
@@ -67,12 +68,12 @@ internal fun PadBody(
                 PadPromptLine(state.prompt, state.transactionType, state.attemptCount)
                 PadChipGrid(
                     fit = fit.grid,
-                    rowGap = with(density) { fit.rowGap.toDp() },
+                    rowGap = gap,
                     amount = state.typed.money,
                     onPick = { category -> onIntent(AddTransactionIntent.OnCategoryPicked(category)) },
                     onMore = { onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category)) },
                     modifier = Modifier
-                        .padding(vertical = spacing.s1)
+                        .padding(top = gap, bottom = spacing.s1)
                         .fillMaxWidth()
                         .height(with(density) { fit.gridHeight.toDp() }),
                 )
@@ -97,15 +98,15 @@ private fun BoxWithConstraintsScope.padFit(state: AddTransactionUiState): PadFit
         with(density) {
             val chipWidth: Int = (constraints.maxWidth - spacing.s2.roundToPx()) / CHIP_COLUMNS
             val detailsHeight: Int = text.heightOf(state.dateLabel, constraints.maxWidth, drawingSize = null)
-            val gaps: Int = spacing.s1.roundToPx() * 4 + spacing.s3.roundToPx()
+            val gaps: Int = spacing.s1.roundToPx() * 2 + spacing.s3.roundToPx()
             val fixedHeight: Int =
                 gaps + detailsHeight + promptHeight.roundToPx() + ShortestKeypadHeight.roundToPx()
 
             PadRoom(
                 spareHeight = constraints.maxHeight - fixedHeight,
                 shortestAmount = spacing.s10.roundToPx(),
-                tightRowGap = spacing.s1.roundToPx(),
-                looseRowGap = spacing.s2.roundToPx(),
+                tightGap = spacing.s1.roundToPx(),
+                looseGap = spacing.s2.roundToPx(),
             ).fit(
                 (MOST_ROWS downTo FEWEST_ROWS).map { rows: Int ->
                     text.gridOf(state.chips(rows * CHIP_COLUMNS - 1), chipWidth, drawingSize)

@@ -63,7 +63,7 @@ private const val UNDO: String = "Deshacer"
 private const val FAILED_WITH_ITS_BUTTON: String = "No se pudo deshacer. Prueba otra vez"
 private const val FAILED_WITHOUT_ONE: String = "No se pudo deshacer"
 private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
-private const val PAD_WITHOUT_ACCOUNTS: String = "Crea una cuenta primero"
+private const val PAD_WITHOUT_ACCOUNTS: String = "Crear cuenta"
 private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
 
 @RunWith(RobolectricTestRunner::class)
