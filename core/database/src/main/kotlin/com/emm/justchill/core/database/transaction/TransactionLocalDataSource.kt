@@ -21,6 +21,8 @@ import com.emm.justchill.core.domain.transaction.TransactionSearch
 import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
 
@@ -84,7 +86,7 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
                 )
             },
         ) { candidates: Query<SearchCandidates> ->
-            candidates.readNewestMatches(search, rowLimit).map(SearchCandidates::asEntity).toDomain()
+            readNewestMatches(candidates, search, rowLimit).map(SearchCandidates::asEntity).toDomain()
         }
     }
 
@@ -121,13 +123,15 @@ private fun TransactionSearch.matches(candidate: SearchCandidates): Boolean = ma
     categoryName = candidate.categoryName,
 )
 
-private fun Query<SearchCandidates>.readNewestMatches(
+private fun CoroutineScope.readNewestMatches(
+    candidates: Query<SearchCandidates>,
     search: TransactionSearch,
     rowLimit: Int,
-): List<SearchCandidates> = execute { cursor: SqlCursor ->
+): List<SearchCandidates> = candidates.execute { cursor: SqlCursor ->
     val matches: MutableList<SearchCandidates> = mutableListOf()
     while (matches.size < rowLimit && cursor.next().value) {
-        val candidate: SearchCandidates = mapper(cursor)
+        ensureActive()
+        val candidate: SearchCandidates = candidates.mapper(cursor)
         if (search.matches(candidate)) matches += candidate
     }
     QueryResult.Value(matches)

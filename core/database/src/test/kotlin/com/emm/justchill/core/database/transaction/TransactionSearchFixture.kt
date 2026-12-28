@@ -12,14 +12,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
 
-internal class TransactionSearchFixture {
+internal class TransactionSearchFixture(onRowRead: () -> Unit = {}) {
 
     val driver: JdbcSqliteDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
     val dataSource: TransactionLocalDataSource
 
     init {
         JustChillDatabase.Schema.create(driver)
-        val db: JustChillDatabase = JustChillDatabase(driver)
+        val db: JustChillDatabase = JustChillDatabase(RowCountingDriver(driver, onRowRead))
         dataSource = TransactionLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), Clock.System)
         exec("PRAGMA foreign_keys=ON")
         exec(
