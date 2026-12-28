@@ -6,21 +6,29 @@ import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
+import com.emm.justchill.core.database.category.CategoryUsageLocalDataSource
 import com.emm.justchill.core.database.category.DefaultCategoryRepository
+import com.emm.justchill.core.database.category.DefaultCategoryUsageRepository
+import com.emm.justchill.core.database.category.DefaultMovementCountsRepository
+import com.emm.justchill.core.database.category.MovementCountsLocalDataSource
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
+import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionStatsLocalDataSource
+import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.category.CategoryUsageRepository
+import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
@@ -36,13 +44,14 @@ import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import org.robolectric.RuntimeEnvironment
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 internal class StoredLedger {
 
@@ -62,6 +71,12 @@ internal class StoredLedger {
         DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(ledger, frozenClock))
     val transactions: TransactionRepository =
         DefaultTransactionRepository(TransactionLocalDataSource(ledger, frozenClock))
+    val transactionUndo: TransactionUndoRepository =
+        DefaultTransactionUndoRepository(TransactionUndoLocalDataSource(ledger, frozenClock))
+    val movementCounts: MovementCountsRepository =
+        DefaultMovementCountsRepository(MovementCountsLocalDataSource(ledger))
+    val categoryUsages: CategoryUsageRepository =
+        DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(ledger))
 
     val stats: TransactionStatsRepository =
         DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(ledger))

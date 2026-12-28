@@ -191,14 +191,6 @@ WHERE t.deletedAt IS NULL
   AND (:maxUnbounded = 1 OR t.amount <= :maxAmount)
 ORDER BY t.occurredAt DESC;
 
--- Chip ranking for the transactions tab. Counting here replaces folding the whole table in
--- memory on every emission; soft-deleted and uncategorized rows never rank a chip.
-countPerCategory:
-SELECT categoryId, COUNT(*) AS usageCount
-FROM transactions
-WHERE deletedAt IS NULL AND categoryId IS NOT NULL
-GROUP BY categoryId;
-
 -- The figures of the categories page: one row per live category with movements, and one row with a
 -- null id for the spends that show no category, because they have none or theirs was deleted.
 countPerLiveCategory:
@@ -239,17 +231,6 @@ restoreFromBackup:
 UPDATE transactions
 SET type = ?, amount = ?, description = ?, occurredAt = ?, categoryId = ?, accountId = ?, updatedAt = ?, deletedAt = NULL, syncState = 'Pending'
 WHERE transactionId = ?;
-
-topUsedCategoryIds:
-SELECT categoryId
-FROM transactions
-WHERE categoryId IS NOT NULL
-  AND type = :type
-  AND occurredAt >= :startInclusive
-  AND deletedAt IS NULL
-GROUP BY categoryId
-ORDER BY COUNT(*) DESC, MAX(occurredAt) DESC
-LIMIT :limit;
 
 lastUsedAccountId:
 SELECT accountId

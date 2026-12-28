@@ -7,9 +7,9 @@ import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.MonthRange
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
-import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -43,7 +43,6 @@ class SavedMovementIdTest {
 
     private val createTransaction: CreateTransactionUseCase =
         CreateTransactionUseCase(ledger.transactions, noonOfThe27th, TimeZone.UTC)
-    private val deleteTransaction: DeleteTransactionUseCase = DeleteTransactionUseCase(ledger.transactions)
 
     private val cash: AccountUpsert = AccountUpsert(AccountId("cash"), "Efectivo")
     private val coffees: CategoryUpsert =
@@ -85,7 +84,7 @@ class SavedMovementIdTest {
 
         createTransaction(TransactionId("coffee"), coffee)
         val saved: Map<String, Any?> = readTheLedger()
-        deleteTransaction(TransactionId("coffee"))
+        ledger.transactionUndo.deleteWithUndo(TransactionId("coffee"))
 
         before.forEach { (read: String, value: Any?) -> assertNotEquals(value, saved[read], read) }
         assertEquals(before, readTheLedger())
@@ -94,9 +93,11 @@ class SavedMovementIdTest {
     private suspend fun readTheLedger(): Map<String, Any?> = mapOf(
         "movements" to ledger.transactions.allInRange(START, END).first(),
         "totals" to ledger.transactions.observeTotals().first(),
-        "category counts" to ledger.transactions.observeCategoryUsageCounts().first(),
+        "category counts" to ledger.movementCounts.movementCounts().first(),
         "month by category" to ledger.transactions.fetchAllWithCategoryInRange(START, END).first(),
-        "category ranking" to ledger.stats.topUsedCategoryIds(TransactionType.Spend, START, 5),
+        "category usages" to ledger.categoryUsages
+            .usagesOf(CategoryType.Spend, MonthRange(START, END), savedBefore = Instant.DISTANT_FUTURE)
+            .first(),
         "last-used account" to ledger.stats.lastUsedAccountId(),
     )
 }

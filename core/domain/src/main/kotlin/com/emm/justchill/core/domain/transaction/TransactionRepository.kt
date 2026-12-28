@@ -1,7 +1,6 @@
 package com.emm.justchill.core.domain.transaction
 
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.TransactionId
 import kotlinx.coroutines.flow.Flow
 
@@ -19,13 +18,7 @@ interface TransactionRepository {
 
     fun observeTotals(): Flow<TransactionTotals>
 
-    fun observeCategoryUsageCounts(): Flow<Map<CategoryId, Int>>
-
     suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate)
 
     suspend fun countLiveByAccount(accountId: AccountId): Long
-
-    suspend fun delete(transactionId: TransactionId)
-
-    fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>>
 }

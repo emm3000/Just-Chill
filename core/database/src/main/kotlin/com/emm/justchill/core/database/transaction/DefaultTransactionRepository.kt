@@ -5,11 +5,8 @@ import com.emm.justchill.core.database.shared.ensureRowChanged
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.TransactionId
-import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
 import com.emm.justchill.core.domain.transaction.Transaction
-import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionTotals
@@ -38,9 +35,6 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
 
     override fun observeTotals(): Flow<TransactionTotals> = localDataSource.liveTotals().catchAsDomainException()
 
-    override fun observeCategoryUsageCounts(): Flow<Map<CategoryId, Int>> =
-        localDataSource.countPerCategory().catchAsDomainException()
-
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
         safeDbWrite {
             ensureRowChanged(localDataSource.update(transactionId.value, transactionUpdate), entity = "Transaction")
@@ -50,14 +44,7 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
         localDataSource.countLiveByAccount(accountId.value)
     }
 
-    override suspend fun delete(transactionId: TransactionId): Unit = safeDbWrite {
-        localDataSource.softDelete(transactionId.value)
-    }
-
     override suspend fun find(transactionId: TransactionId): Transaction? = safeDbRead {
         localDataSource.find(transactionId.value)
     }
-
-    override fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>> =
-        localDataSource.newestMatches(filter, rowLimit = SEARCH_RESULT_LIMIT).catchAsDomainException()
 }

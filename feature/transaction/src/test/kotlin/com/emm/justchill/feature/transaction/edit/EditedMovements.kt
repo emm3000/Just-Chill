@@ -1,12 +1,10 @@
 package com.emm.justchill.feature.transaction.edit
 
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.Transaction
-import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionTotals
@@ -83,12 +81,5 @@ internal class EditedMovements(vararg movements: Transaction) :
         endExclusive: String,
     ): Flow<List<TransactionWithCategory>> = error(OUTSIDE_THE_EDITOR)
 
-    override fun observeCategoryUsageCounts(): Flow<Map<CategoryId, Int>> = error(OUTSIDE_THE_EDITOR)
-
     override suspend fun countLiveByAccount(accountId: AccountId): Long = error(OUTSIDE_THE_EDITOR)
-
-    override suspend fun delete(transactionId: TransactionId): Unit = error(OUTSIDE_THE_EDITOR)
-
-    override fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>> =
-        error(OUTSIDE_THE_EDITOR)
 }

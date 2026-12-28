@@ -42,7 +42,7 @@ class DeleteAccountWithMovementsTest {
 
     @Test
     fun `an account whose movements were all deleted can go`() = runTest {
-        ledger.transactions.delete(lunchId)
+        ledger.transactionUndo.deleteWithUndo(lunchId)
 
         deleteAccount(yape.accountId)
 

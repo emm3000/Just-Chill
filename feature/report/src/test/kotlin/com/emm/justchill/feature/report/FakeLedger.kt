@@ -1,11 +1,9 @@
 package com.emm.justchill.feature.report
 
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.Transaction
-import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionTotals
@@ -69,10 +67,6 @@ internal class FakeLedger : TransactionRepository {
 
     override fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>> = notNeeded()
 
-    override fun observeCategoryUsageCounts(): Flow<Map<CategoryId, Int>> = notNeeded()
-
-    override fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>> = notNeeded()
-
     override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert): Unit = notNeeded()
 
     override suspend fun find(transactionId: TransactionId): Transaction? = notNeeded()
@@ -80,8 +74,6 @@ internal class FakeLedger : TransactionRepository {
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit = notNeeded()
 
     override suspend fun countLiveByAccount(accountId: AccountId): Long = notNeeded()
-
-    override suspend fun delete(transactionId: TransactionId): Unit = notNeeded()
 
     private fun notNeeded(): Nothing = error("The report never asks for this")
 }

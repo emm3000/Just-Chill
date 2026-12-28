@@ -39,7 +39,7 @@ class AccountMovementCountsTest {
 
     @Test
     fun `a deleted movement is not counted`() = runTest {
-        ledger.transactions.delete(lunchId)
+        ledger.transactionUndo.deleteWithUndo(lunchId)
 
         assertEquals(1, counts()[yape.accountId])
     }

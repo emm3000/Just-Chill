@@ -9,7 +9,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.shared.TransactionId
-import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -56,7 +56,7 @@ class SplitExitTest {
     @Test
     fun `a split of a spend that is gone leaves its category open in Resumen`() {
         openTheSplitFromItsCategory()
-        runBlocking { host.get<TransactionRepository>().delete(TransactionId("menu")) }
+        runBlocking { host.get<TransactionUndoRepository>().deleteWithUndo(TransactionId("menu")) }
 
         composeRule.waitUntilDrawn(spendGone)
         composeRule.tab("Inicio").assertIsSelected()

@@ -27,6 +27,7 @@ import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -170,7 +171,7 @@ class UndoSavedMovementTest {
         openApp()
         saveTheMenu()
 
-        runBlocking { host.get<TransactionRepository>().delete(movements().single().transactionId) }
+        runBlocking { host.get<TransactionUndoRepository>().deleteWithUndo(movements().single().transactionId) }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(UNDO).assertDoesNotExist()
