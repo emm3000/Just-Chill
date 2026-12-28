@@ -3,10 +3,12 @@ package com.emm.justchill.shell
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.inMemorySqliteDriver
 import com.emm.justchill.core.ledger.LedgerWrites
+import com.emm.justchill.core.testing.HandRunDispatcher
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -471,6 +473,27 @@ class UndoNoticeLifeTest {
 
         assertEquals(listOf<UndoNoticeEffect>(UndoNoticeEffect.SayUndoFailed), effects)
         assertNull(life.state.value)
+    }
+
+    @Test
+    fun `an effect whose screen is recreated before it hears it waits for the next one`() = runTest {
+        val life: UndoNoticeLife = life()
+        val screen = HandRunDispatcher()
+        val heardByTheFirst: MutableList<UndoNoticeEffect> = mutableListOf()
+        val firstCollector: Job = launch(screen) { life.effect.collect(heardByTheFirst::add) }
+        screen.runQueued()
+        val saved: UndoNotice = notice(pageAfterUndo = PAD)
+        life.showFromHome(saved)
+
+        life.undo(saved)
+        runCurrent()
+        firstCollector.cancel()
+        screen.runQueued()
+        val effects: List<UndoNoticeEffect> = record(life)
+        runCurrent()
+
+        assertEquals(emptyList(), heardByTheFirst)
+        assertEquals(listOf<UndoNoticeEffect>(UndoNoticeEffect.OpenPage(PAD)), effects)
     }
 
     @Test

@@ -490,7 +490,7 @@ class UnreadableLedgerViewModelTest {
         CategoryRepository by FakeCategoryRepository() {
 
         override fun all(): Flow<List<Category>> = flow {
-            emit(categories)
+            if (!lost.isCompleted) emit(categories)
             lost.await()
             emitAll(failedRead())
         }

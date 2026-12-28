@@ -10,6 +10,7 @@ import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import com.emm.justchill.core.presentation.mvi.RestartableRead
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -29,11 +30,11 @@ class ReportViewModel(
 ) {
 
     private var requestedMonth: YearMonth = currentState.month
-    private var reading: Job? = null
+    private val pageRead = RestartableRead(::readRequestedMonth)
 
     override fun onIntent(intent: ReportIntent): Unit = when (intent) {
-        ReportIntent.ScreenShown, ReportIntent.RetryClicked -> startReadingIfStopped()
-        ReportIntent.ScreenHidden -> stopReading()
+        ReportIntent.ScreenShown, ReportIntent.RetryClicked -> pageRead.restartIfStopped()
+        ReportIntent.ScreenHidden -> pageRead.stop()
         ReportIntent.ShareClicked -> shareReport()
         ReportIntent.MonthTitleClicked -> updateState { copy(isMonthSheetOpen = true) }
         ReportIntent.MonthSheetDismissed -> updateState { copy(isMonthSheetOpen = false) }
@@ -41,19 +42,14 @@ class ReportViewModel(
     }
 
     private fun selectMonth(month: YearMonth) {
-        stopReading()
+        pageRead.stop()
         requestedMonth = month
-        startReadingIfStopped()
+        pageRead.restartIfStopped()
     }
 
-    private fun stopReading() {
-        reading?.cancel()
-    }
-
-    private fun startReadingIfStopped() {
-        if (reading?.isActive == true) return
+    private fun readRequestedMonth(): Job {
         updateState { waitingFor(requestedMonth) }
-        reading = read(requestedMonth)
+        return read(requestedMonth)
     }
 
     private fun read(month: YearMonth): Job = todayFlow()

@@ -1,27 +1,27 @@
 package com.emm.justchill.core.presentation.mvi
 
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.HandRunDispatcher
 import com.emm.justchill.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 class MviViewModelTest {
 
@@ -124,6 +124,88 @@ class MviViewModelTest {
     }
 
     @Test
+    fun `a read that delivers a value after each failure outlives its retries`() = runTest {
+        val viewModel = FunnelViewModel()
+        val effects: List<TestEffect> = collectEffects(viewModel)
+        val failuresBeforeRecovering: Int = 5
+        var subscriptions: Int = 0
+
+        val job: Job = viewModel.collectSafe(
+            flow {
+                subscriptions++
+                emit(Unit)
+                if (subscriptions <= failuresBeforeRecovering) throw lockedDatabase()
+                awaitCancellation()
+            },
+        )
+        drainForegroundThenBackground()
+
+        assertEquals(failuresBeforeRecovering + 1, subscriptions, "a delivered value gives every retry back")
+        assertTrue(job.isActive, "the read must still be running")
+        assertEquals(emptyList(), effects, "a failure the retry absorbs never reaches the user")
+        job.cancel()
+    }
+
+    @Test
+    fun `the wait after a delivered value is the first one again`() = runTest {
+        val viewModel = FunnelViewModel()
+        val startTimes: MutableList<Long> = mutableListOf()
+
+        viewModel.collectSafe(
+            flow {
+                startTimes += testScheduler.currentTime
+                if (startTimes.size == 3) emit(Unit)
+                throw lockedDatabase()
+            },
+        )
+        advanceUntilIdle()
+
+        assertEquals(listOf(0L, 200L, 600L, 800L, 1_200L, 2_000L), startTimes)
+    }
+
+    @Test
+    fun `a read that stops after delivering a value reports once`() = runTest {
+        val viewModel = FunnelViewModel()
+        val effects: List<TestEffect> = collectEffects(viewModel)
+        var subscriptions: Int = 0
+
+        val job: Job = viewModel.collectSafe(
+            flow {
+                subscriptions++
+                if (subscriptions == 2) emit(Unit)
+                throw lockedDatabase()
+            },
+        )
+        drainForegroundThenBackground()
+
+        assertEquals(5, subscriptions, "three retries are owed after the value, whatever failed before it")
+        assertTrue(job.isCompleted, "the read must have stopped")
+        assertEquals(1, effects.size, "a stop is told once")
+    }
+
+    @Test
+    fun `a read that always fails right after its value waits the first delay each time`() = runTest {
+        val viewModel = FunnelViewModel()
+        val effects: List<TestEffect> = collectEffects(viewModel)
+        var subscriptions: Int = 0
+
+        val job: Job = viewModel.collectSafe(
+            flow {
+                subscriptions++
+                emit(Unit)
+                throw lockedDatabase()
+            },
+        )
+        advanceTimeBy(1.minutes)
+        val isStillRunning: Boolean = job.isActive
+        job.cancel()
+
+        assertEquals(300, subscriptions, "one read each 200 ms, and never faster")
+        assertTrue(isStillRunning, "a read that keeps delivering never stops")
+        assertEquals(emptyList(), effects, "a read that did not stop has nothing to tell")
+    }
+
+    @Test
     fun `a collector that fails once recovers on its retry, silently`() = runTest {
         val viewModel = FunnelViewModel()
         val effects: List<TestEffect> = collectEffects(viewModel)
@@ -197,6 +279,10 @@ class MviViewModelTest {
         assertSame(failure, effects.singleOrNull()?.error, "the effect must reach the next collector, once")
     }
 
+    private fun lockedDatabase(): DomainException = DomainException.DatabaseError(
+        RuntimeException("database is locked"),
+    )
+
     private fun TestScope.collectEffects(viewModel: FunnelViewModel): List<TestEffect> {
         val effects: MutableList<TestEffect> = mutableListOf<TestEffect>()
         backgroundScope.launch { viewModel.effect.collect { effects += it } }
@@ -215,19 +301,6 @@ private object TestState : UiState
 private object TestIntent : UiIntent
 
 private class TestEffect(val error: DomainException) : UiEffect
-
-private class HandRunDispatcher : CoroutineDispatcher() {
-
-    private val queued: ArrayDeque<Runnable> = ArrayDeque<Runnable>()
-
-    override fun dispatch(context: CoroutineContext, block: Runnable) {
-        queued += block
-    }
-
-    fun runQueued() {
-        while (queued.isNotEmpty()) queued.removeFirst().run()
-    }
-}
 
 private class FunnelViewModel : MviViewModel<TestState, TestIntent, TestEffect>(TestState) {
 

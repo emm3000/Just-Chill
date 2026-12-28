@@ -9,4 +9,8 @@ class RestartableRead(private val start: () -> Job) {
     fun restartIfStopped() {
         if (!running.isActive) running = start()
     }
+
+    fun stop() {
+        running.cancel()
+    }
 }

@@ -12,12 +12,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private const val COLLECTOR_RETRIES = 3L
+private const val COLLECTOR_RETRIES = 3
 private const val COLLECTOR_RETRY_BASE_DELAY_MS = 200L
 
 abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(protected val initialState: S) : ViewModel() {
@@ -44,10 +45,13 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(protected v
     protected fun <T> Flow<T>.launchSafeIn(onError: (DomainException) -> E?): Job =
         viewModelScope.launch { funnel(onError) { retryUnlessCancelled().collect() } }
 
-    private fun <T> Flow<T>.retryUnlessCancelled(): Flow<T> = retryWhen { cause, attempt ->
-        val retryable: Boolean = cause !is CancellationException && attempt < COLLECTOR_RETRIES
-        if (retryable) delay(COLLECTOR_RETRY_BASE_DELAY_MS shl attempt.toInt())
-        retryable
+    private fun <T> Flow<T>.retryUnlessCancelled(): Flow<T> {
+        var retriesSinceLastValue: Int = 0
+        return onEach { retriesSinceLastValue = 0 }.retryWhen { cause: Throwable, _: Long ->
+            val isRetryable: Boolean = cause !is CancellationException && retriesSinceLastValue < COLLECTOR_RETRIES
+            if (isRetryable) delay(COLLECTOR_RETRY_BASE_DELAY_MS shl retriesSinceLastValue++)
+            isRetryable
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")
