@@ -3,6 +3,7 @@
 Test-fixture module, a Kotlin JVM library (`justchill.jvm.library`, ADR 025 Decision 5). `com.emm.justchill.core.testing`. Depends on `:core:domain` only.
 
 - `FakeTodayFlow` — a controllable `TodayFlow`; use in place of `ClockTodayFlow`, whose self-rescheduling `delay` hangs `runTest`.
+- `RecoveringRead` — a read that fails until `isReadable` is set and counts its `attempts`; use it for a page that reads again after a failure.
 - `FakeBackupAvailability` — a fixed `BackupAvailability`; pass `true` or `false` to pin the snapshot backup door.
 - `NoOpDiagnosticsLogger` — a `DiagnosticsLogger` that drops every warning, for a graph that must resolve one and never asserts on logs.
 - `ReadFixtures.kt` — `unfinishedRead()`, `failedRead()` and `readThatFailsAfter(first)`: the flow of a read that never ends, one that fails, and one that fails after its first value.

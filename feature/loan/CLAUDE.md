@@ -55,7 +55,7 @@ Stored in basis points. `percentTextToBps` deliberately does not clamp: `MAX_INT
 
 ## Pages
 
-- `isLoaded` is false until the read succeeds, and only then can Préstamos or a person's page say it is empty. `PersonLoansRoute` carries the name, so the page has its title before the read. A loan's page has no flag: `summary` is null until it is read, and the page draws its bar alone.
+- `isLoaded` is false until the read succeeds, and only then can Préstamos or a person's page say it is empty. `PersonLoansRoute` carries the name, so the page has its title before the read. A loan's `summary` is null until it is read, and the page draws its bar alone. On the three pages `isUnreadable` is a read that failed with nothing loaded, and draws `UnreadLoansCallout`.
 - `LoanSummaryUi.title` is the note up to `LONGEST_NOTE_AS_TITLE`, else "Préstamo a" and the name; `showsPerson` and `showsNote` say which property carries the other.
 - A person's "Total a pagar" sums `Loan.totalDue` and shows only when it differs from what was lent. Without it, Te debe, Prestado and Pagado do not add up once a loan has interest.
 
