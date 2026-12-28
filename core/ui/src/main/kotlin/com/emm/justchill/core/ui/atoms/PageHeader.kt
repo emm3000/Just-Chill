@@ -61,7 +61,9 @@ fun PageHeader(
     val actionsEnd: Dp = if (actions != null) column - spacing.edgeGiveback(actionsArtwork) else column
 
     Column(modifier = modifier.fillMaxWidth()) {
-        PageOpening(hasCover = false, icon = icon, iconHue = iconHue, column = column)
+        if (icon != null) {
+            PageTile(icon = icon, hue = iconHue, modifier = Modifier.padding(start = column, bottom = spacing.s1))
+        }
         PageTitleLine(modifier = Modifier.padding(start = column, end = actionsEnd)) {
             PageTitle(title = title, action = titleAction)
             if (actions != null) {

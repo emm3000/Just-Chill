@@ -3,7 +3,6 @@ package com.emm.justchill.core.ui.atoms
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -28,31 +27,7 @@ import com.emm.justchill.core.ui.theme.TagHue
 private val PageGlyphSize: Dp = 28.dp
 
 @Composable
-fun PageOpening(
-    hasCover: Boolean,
-    icon: ImageVector?,
-    modifier: Modifier = Modifier,
-    iconHue: TagHue? = null,
-    column: Dp = LocalEmmSpacing.current.s4,
-) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val tileModifier: Modifier = Modifier.padding(start = column, bottom = spacing.s1)
-
-    when {
-        hasCover && icon != null -> Box(modifier = modifier, contentAlignment = Alignment.BottomStart) {
-            val tileOverlap: Dp = spacing.s12 / 2
-            PageCover(modifier = Modifier.padding(bottom = tileOverlap + spacing.s1))
-            PageTile(icon = icon, hue = iconHue, modifier = tileModifier)
-        }
-
-        hasCover -> PageCover(modifier = modifier)
-
-        icon != null -> PageTile(icon = icon, hue = iconHue, modifier = modifier.then(tileModifier))
-    }
-}
-
-@Composable
-private fun PageTile(icon: ImageVector, hue: TagHue?, modifier: Modifier = Modifier) {
+internal fun PageTile(icon: ImageVector, hue: TagHue?, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val shape: Shape = LocalEmmRadii.current.rM
@@ -77,8 +52,8 @@ private fun PageTile(icon: ImageVector, hue: TagHue?, modifier: Modifier = Modif
 
 @PreviewAtom
 @Composable
-private fun PageOpeningPreview() {
+private fun PageTilePreview() {
     EmmTheme {
-        PageOpening(hasCover = true, icon = Icons.Outlined.CalendarMonth)
+        PageTile(icon = Icons.Outlined.CalendarMonth, hue = null)
     }
 }

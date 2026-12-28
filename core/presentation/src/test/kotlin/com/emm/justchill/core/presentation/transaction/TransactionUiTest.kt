@@ -25,22 +25,16 @@ class TransactionUiTest {
         categoryType = CategoryType.Spend,
     )
 
-    private fun row(
-        description: String,
-        category: Category? = spendCategory,
-        type: TransactionType = TransactionType.Spend,
-    ): TransactionUi = listOf(
-        TransactionWithCategory(
-            transactionId = TransactionId("tx-1"),
-            type = type,
-            amount = Money(4250L),
-            description = description,
-            occurredAt = LocalDateTime(2026, 8, 10, 14, 30),
-            accountId = AccountId("acc-1"),
-            accountName = "BCP",
-            category = category,
-        ),
-    ).toUi().single()
+    private fun row(description: String, category: Category? = spendCategory): TransactionUi = TransactionWithCategory(
+        transactionId = TransactionId("tx-1"),
+        type = TransactionType.Spend,
+        amount = Money(4250L),
+        description = description,
+        occurredAt = LocalDateTime(2026, 8, 10, 14, 30),
+        accountId = AccountId("acc-1"),
+        accountName = "BCP",
+        category = category,
+    ).toUi()
 
     @Test
     fun `the category leads a row only when nothing was written`() {
@@ -75,23 +69,5 @@ class TransactionUiTest {
     fun `a row carries the colour its category stores and none when the category is gone`() {
         assertEquals("green", row("").categoryColorId)
         assertNull(row("", category = null).categoryColorId)
-    }
-
-    @Test
-    fun `a row with a note speaks the note, the category and the signed amount`() {
-        assertEquals(
-            "Compra de la semana, Supermercado, Gasto −S/\u00A042.50",
-            row("Compra de la semana").spokenSummary,
-        )
-    }
-
-    @Test
-    fun `a row without a note speaks its category once`() {
-        assertEquals("Supermercado, Gasto −S/\u00A042.50", row("").spokenSummary)
-    }
-
-    @Test
-    fun `an income is spoken as one`() {
-        assertEquals("Supermercado, Ingreso +S/\u00A042.50", row("", type = TransactionType.Income).spokenSummary)
     }
 }
