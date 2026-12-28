@@ -16,9 +16,11 @@ import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
 import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
+import com.emm.justchill.feature.loan.AddPaymentRoute
 import com.emm.justchill.feature.loan.EditLoanViewModel
 import com.emm.justchill.feature.loan.LoanDetailViewModel
 import com.emm.justchill.feature.loan.addloan.AddLoanViewModel
+import com.emm.justchill.feature.loan.addpayment.AddPaymentViewModel
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
@@ -275,6 +277,7 @@ class AppGraphKoinTest {
             "AccountsViewModel",
             "AddCategoryViewModel",
             "AddLoanViewModel",
+            "AddPaymentViewModel",
             "AddTransactionViewModel",
             "AuthViewModel",
             "CategoriesViewModel",
@@ -303,6 +306,9 @@ class AppGraphKoinTest {
             PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person", LoanDirection.Lent) },
             LoanDetailViewModel::class to { parametersOf("test-loan-id") },
             AddLoanViewModel::class to { parametersOf(SavedStateHandle()) },
+            AddPaymentViewModel::class to {
+                parametersOf(AddPaymentRoute("test-person-key", "Test Person", LoanDirection.Lent), SavedStateHandle())
+            },
             EditLoanViewModel::class to { parametersOf("test-loan-id") },
         )
     }

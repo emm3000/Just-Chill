@@ -8,6 +8,7 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.feature.loan.FailedRead
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.onEach
 
 class PersonLoansViewModel(
@@ -39,12 +40,12 @@ class PersonLoansViewModel(
                     personName = loans.balancesByDirection().firstOrNull()?.personName ?: personName,
                     loans = loans,
                     failedRead = null,
-                )
+                ).withoutAStaleRequest()
             }
         }
         .launchSafeIn(
             onError = {
-                updateState { copy(failedRead = FailedRead.Stopped) }
+                updateState { copy(failedRead = FailedRead.Stopped).withoutAStaleRequest() }
                 null
             },
         )
@@ -55,8 +56,22 @@ class PersonLoansViewModel(
         loansRead.restartIfStopped()
     }
 
+    private fun openPaymentRequest() {
+        updateState { copy(requestDraft = requestDraft ?: PaymentRequestDraft()).withoutAStaleRequest() }
+    }
+
+    private fun startChangingTheText() {
+        updateState { copy(requestDraft = requestDraft?.copy(typedText = requestText, isBeingChanged = true)) }
+    }
+
+    private fun copyPaymentRequest() {
+        val message: String = currentState.requestText?.takeIf(String::isNotBlank) ?: return
+        updateState { copy(requestDraft = null) }
+        sendEffect(PersonLoansEffect.CopyPaymentRequest(message))
+    }
+
     private fun sharePaymentRequest() {
-        val message: String = currentState.paymentRequest ?: return
+        val message: String = currentState.requestText?.takeIf(String::isNotBlank) ?: return
         if (isShareSheetOpen) return
         isShareSheetOpen = true
         sendEffect(PersonLoansEffect.SharePaymentRequest(message))
@@ -68,11 +83,23 @@ class PersonLoansViewModel(
 
             PersonLoansIntent.ScreenResumed -> isShareSheetOpen = false
 
-            PersonLoansIntent.PaymentRequestClicked -> sharePaymentRequest()
+            PersonLoansIntent.PaymentRequestClicked -> openPaymentRequest()
 
-            PersonLoansIntent.PaymentClicked -> currentState.oldestOpenLoanId?.let { loanId ->
-                sendEffect(PersonLoansEffect.NavigateToLoanDetail(loanId))
+            PersonLoansIntent.PaymentRequestDismissed -> updateState { copy(requestDraft = null) }
+
+            PersonLoansIntent.PaymentRequestChangeClicked -> startChangingTheText()
+
+            is PersonLoansIntent.PaymentRequestTextChanged -> updateState {
+                copy(requestDraft = requestDraft?.copy(typedText = intent.text))
             }
+
+            PersonLoansIntent.PaymentRequestSendClicked -> sharePaymentRequest()
+
+            PersonLoansIntent.PaymentRequestCopyClicked -> copyPaymentRequest()
+
+            PersonLoansIntent.PaymentClicked -> sendEffect(
+                PersonLoansEffect.NavigateToPaymentPad(currentState.personName),
+            )
 
             PersonLoansIntent.OtherDirectionClicked -> sendEffect(
                 PersonLoansEffect.NavigateToOtherDirection(currentState.personName, currentState.direction.opposite()),

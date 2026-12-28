@@ -1,5 +1,7 @@
-package com.emm.justchill.feature.loan.addloan
+package com.emm.justchill.feature.loan
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
@@ -23,6 +25,8 @@ internal class ChipTextRoom(
 ) {
 
     fun widthOf(label: String, drawingSize: Dp?): Int = lineWidth(label) + inset(drawingSize)
+
+    fun widthOfTheWidestWord(label: String): Int = label.split(Blanks).maxOf(::lineWidth) + inset(drawingSize = null)
 
     fun hasRoomForEveryWord(label: String, chipWidth: Int, drawingSize: Dp?): Boolean =
         label.split(Blanks).all { word: String -> lineWidth(word) <= chipWidth - inset(drawingSize) }

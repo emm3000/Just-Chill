@@ -1,0 +1,576 @@
+package com.emm.justchill.feature.loan.addpayment
+
+import com.emm.justchill.core.domain.loan.LoanBalance
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.LoanPayment
+import com.emm.justchill.core.domain.loan.LoansWithPerson
+import com.emm.justchill.core.domain.loan.PaymentMethod
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.LoanPaymentId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.presentation.amount.KeypadKey
+import com.emm.justchill.core.presentation.amount.KeypadKey.DeleteAll
+import com.emm.justchill.core.presentation.amount.KeypadKey.DeleteLast
+import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.core.testing.failedRead
+import com.emm.justchill.core.testing.readThatFailsAfter
+import com.emm.justchill.core.testing.unfinishedRead
+import com.emm.justchill.feature.loan.AddPaymentRoute
+import com.emm.justchill.feature.loan.TakenBackPayment
+import com.emm.justchill.feature.loan.personloans.birthdayLunch
+import com.emm.justchill.feature.loan.personloans.concertTickets
+import com.emm.justchill.feature.loan.personloans.december
+import com.emm.justchill.feature.loan.personloans.lent
+import com.emm.justchill.feature.loan.today
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestResult
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.Month
+import org.junit.Rule
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+
+private const val CONCERT: String = "concert"
+private const val LUNCH: String = "lunch"
+
+class AddPaymentViewModelTest {
+
+    private val testDispatcher: TestDispatcher = StandardTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule: MainDispatcherRule = MainDispatcherRule(testDispatcher)
+
+    private val ledger: AddPaymentLedger = AddPaymentLedger()
+
+    private val savedPayments: List<LoanPayment> get() = ledger.payments.savedTogether.flatten()
+
+    private val savedAmounts: List<Pair<String, Long>>
+        get() = savedPayments.map { payment: LoanPayment -> payment.loanId.value to payment.amount.cents }
+
+    private val decemberMorning: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 24, 9, 0, 7)
+
+    private val takenBack = TakenBackPayment(
+        paymentId = "payment-undone",
+        cents = 5_050L,
+        method = PaymentMethod.Transfer,
+        paidAt = decemberMorning,
+        note = "Yape",
+    )
+
+    @Test
+    fun `a payment reaches the oldest debt first`() = padTest { pad ->
+        pad.press("200")
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 12_500L, LUNCH to 7_500L), savedAmounts)
+    }
+
+    @Test
+    fun `a payment is written with what was chosen on the pad`() = padTest { pad ->
+        pad.onIntent(AddPaymentIntent.OnMethodSelected(PaymentMethod.Transfer))
+        pad.onIntent(AddPaymentIntent.OnNoteChange("Yape"))
+        pad.press("50.5")
+        pad.save()
+        advanceUntilIdle()
+
+        val expected = LoanPayment(
+            id = LoanPaymentId("payment-1"),
+            loanId = LoanId(CONCERT),
+            amount = Money(5_050L),
+            method = PaymentMethod.Transfer,
+            paidAt = LocalDateTime(today, LocalTime(14, 30)),
+            note = "Yape",
+        )
+        assertEquals(listOf(expected), savedPayments)
+    }
+
+    @Test
+    fun `what the reader pays never lowers what they are owed`() = runTest(testDispatcher) {
+        val pad: AddPaymentViewModel = ledger.openPad(anaIsPaid)
+        advanceUntilIdle()
+        pad.press("30")
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf("taxi" to 3_000L), savedAmounts)
+    }
+
+    @Test
+    fun `a double tap writes one payment`() = padTest { pad ->
+        pad.press("50")
+        repeat(2) { pad.save() }
+        advanceUntilIdle()
+
+        assertSavedInOneTry(pad)
+    }
+
+    @Test
+    fun `a tap while the write runs is ignored`() = padTest { pad ->
+        ledger.held.gate = CompletableDeferred()
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        pad.save()
+        ledger.held.gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertSavedInOneTry(pad)
+    }
+
+    @Test
+    fun `a tap after the save is ignored until the pad closes`() = padTest { pad ->
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        pad.save()
+        advanceUntilIdle()
+
+        assertSavedInOneTry(pad)
+    }
+
+    @Test
+    fun `nothing typed while the write runs changes the draft`() = padTest { pad ->
+        ledger.held.gate = CompletableDeferred()
+        pad.press("50")
+        pad.save()
+        val saving: AddPaymentUiState = pad.state.value
+
+        pad.press("5")
+        pad.onIntent(AddPaymentIntent.OnWholeBalancePicked)
+
+        assertIs<AddPaymentAttempt.Running>(saving.attempt)
+        assertEquals(saving, pad.state.value)
+    }
+
+    @Test
+    fun `the pad keeps saying what it saved until it closes`() = padTest { pad ->
+        pad.press("200")
+        val before: PaymentOutlook = pad.state.value.outlook
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals<PaymentOutlook>(PaymentOutlook.Leaves(Money(4_500L)), before)
+        assertEquals(before, pad.state.value.outlook)
+    }
+
+    @Test
+    fun `the whole balance settles everything`() = padTest { pad ->
+        pad.press("245")
+
+        assertEquals<PaymentOutlook>(PaymentOutlook.Leaves(Money.Zero), pad.state.value.outlook)
+        assertNotNull(pad.state.value.savablePayment)
+    }
+
+    @Test
+    fun `one cent above the balance is refused`() = padTest { pad ->
+        pad.press("245.01")
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals<PaymentOutlook>(PaymentOutlook.AboveBalance(Money(24_500L)), pad.state.value.outlook)
+        assertEquals(emptyList(), savedPayments)
+    }
+
+    @Test
+    fun `an amount of nothing saves nothing, however it was typed`() = padTest { pad ->
+        listOf("", "0", "0.", "0.00").forEach { keys: String ->
+            pad.onIntent(AddPaymentIntent.OnKeyPressed(KeypadKey.DeleteAll))
+            pad.press(keys)
+            pad.save()
+            advanceUntilIdle()
+
+            assertEquals<PaymentOutlook>(PaymentOutlook.AskAmount, pad.state.value.outlook, "after \"$keys\"")
+        }
+        assertEquals(emptyList(), savedPayments)
+    }
+
+    @Test
+    fun `one cent is an amount`() = padTest { pad ->
+        pad.press("0.01")
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 1L), savedAmounts)
+    }
+
+    @Test
+    fun `nothing is saved before the debts are read`() {
+        ledger.payments.brokenRead = unfinishedRead()
+
+        padTest { pad ->
+            pad.press("50")
+            pad.save()
+            advanceUntilIdle()
+
+            assertEquals<PaymentOutlook>(PaymentOutlook.Unknown, pad.state.value.outlook)
+            assertEquals(emptyList(), savedPayments)
+        }
+    }
+
+    @Test
+    fun `everything is typed with one tap`() = padTest { pad ->
+        pad.onIntent(AddPaymentIntent.OnWholeBalancePicked)
+
+        assertEquals("245", pad.state.value.typed.text)
+    }
+
+    @Test
+    fun `half of it is typed with one tap`() = padTest { pad ->
+        pad.onIntent(AddPaymentIntent.OnHalfPicked)
+
+        assertEquals("122.50", pad.state.value.typed.text)
+    }
+
+    @Test
+    fun `half of one cent is one cent`() {
+        ledger.payments.balances.value = listOf(lent("cent", cents = 1L, on = today).balance)
+
+        padTest { pad ->
+            pad.onIntent(AddPaymentIntent.OnHalfPicked)
+
+            assertEquals(Money(1L), pad.state.value.typed.money)
+        }
+    }
+
+    @Test
+    fun `debts that changed meanwhile keep what was typed`() = padTest { pad ->
+        pad.press("200")
+        pad.onIntent(AddPaymentIntent.OnNoteChange("Yape"))
+        changeTheDebtsDuringTheWriteOf(pad)
+
+        val refused: AddPaymentUiState = pad.state.value
+        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.LoansChanged, refused.attempt)
+        assertEquals("200" to "Yape", refused.typed.text to refused.note)
+        assertEquals(emptyList(), savedPayments)
+    }
+
+    @Test
+    fun `debts that changed meanwhile show the new shares`() = padTest { pad ->
+        pad.press("200")
+        changeTheDebtsDuringTheWriteOf(pad)
+
+        val shares: List<Long>? = pad.state.value.payment?.parts?.map { it.amount.cents }
+        assertEquals(listOf(18_000L, 2_000L), shares)
+    }
+
+    @Test
+    fun `the tap after debts changed writes the new shares`() = padTest { pad ->
+        pad.press("200")
+        changeTheDebtsDuringTheWriteOf(pad)
+
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 18_000L, LUNCH to 2_000L), savedAmounts)
+    }
+
+    @Test
+    fun `debts that changed after their read stopped are read again`() {
+        ledger.payments.brokenRead = readThatFailsAfter(
+            LoansWithPerson("ana torres", LoanDirection.Lent, listOf(concertTickets.balance)),
+        )
+
+        padTest { pad ->
+            pad.press("50")
+            ledger.payments.brokenRead = null
+            pad.save()
+            advanceUntilIdle()
+
+            assertEquals(Money(24_500L), pad.state.value.balance)
+        }
+    }
+
+    @Test
+    fun `a failed save keeps everything typed`() = padTest { pad ->
+        ledger.payments.refusal = DomainException.Busy("locked")
+        pad.onIntent(AddPaymentIntent.OnNoteChange("Yape"))
+        pad.press("50")
+        val draft: AddPaymentUiState = pad.state.value
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(
+            draft.copy(
+                attempt = AddPaymentAttempt.Failed,
+                attemptCount = 1,
+                paymentId = LoanPaymentId("payment-1"),
+            ),
+            pad.state.value,
+        )
+    }
+
+    @Test
+    fun `the same tap tries a failed save again`() = padTest { pad ->
+        ledger.payments.refusal = DomainException.Busy("locked")
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        ledger.payments.refusal = null
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
+        assertEquals(2, pad.state.value.attemptCount)
+    }
+
+    @Test
+    fun `another amount clears what the last try said`() = padTest { pad ->
+        ledger.payments.refusal = DomainException.Busy("locked")
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        pad.press("5")
+
+        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.None, pad.state.value.attempt)
+    }
+
+    @Test
+    fun `an untouched day is the day of the tap, not the one the pad opened on`() = padTest { pad ->
+        val afterMidnight: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 29, 0, 5)
+        pad.press("50")
+        ledger.moveTo(afterMidnight)
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(afterMidnight, savedPayments.single().paidAt)
+    }
+
+    @Test
+    fun `a picked day is written at the hour of the tap`() = padTest { pad ->
+        pad.onIntent(AddPaymentIntent.OnDateSelected(december(5)))
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(LocalDateTime(2026, Month.DECEMBER, 5, 14, 30), savedPayments.single().paidAt)
+    }
+
+    @Test
+    fun `a save leaves the pad once with every payment it wrote`() = padTest { pad ->
+        val exits: List<AddPaymentEffect> = exitsOf(pad)
+        pad.press("200")
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf<AddPaymentEffect>(AddPaymentEffect.PaymentSaved(savedByAna(20_000L))), exits)
+        assertEquals(2, savedPayments.size)
+    }
+
+    @Test
+    fun `coming back to a pad that saved leaves it again`() = padTest { pad ->
+        val exits: List<AddPaymentEffect> = exitsOf(pad)
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        pad.onIntent(AddPaymentIntent.OnResumed)
+        advanceUntilIdle()
+
+        assertEquals(List(2) { AddPaymentEffect.PaymentSaved(savedByAna(5_000L)) }, exits)
+    }
+
+    @Test
+    fun `coming back while the write runs does not leave the pad`() = padTest { pad ->
+        val exits: List<AddPaymentEffect> = exitsOf(pad)
+        ledger.held.gate = CompletableDeferred()
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        pad.onIntent(AddPaymentIntent.OnResumed)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), exits)
+    }
+
+    @Test
+    fun `what was typed survives a process death`() = padTest { pad ->
+        pad.onIntent(AddPaymentIntent.OnMethodSelected(PaymentMethod.Transfer))
+        pad.onIntent(AddPaymentIntent.OnDateSelected(december(5)))
+        pad.onIntent(AddPaymentIntent.OnNoteChange("Yape"))
+        pad.press("0.5")
+        pad.onIntent(AddPaymentIntent.OnSheetRequested(AddPaymentSheet.Note))
+        advanceUntilIdle()
+
+        val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
+        advanceUntilIdle()
+
+        assertEquals("0.5" to AddPaymentSheet.Note, reopened.state.value.run { typed.text to openSheet })
+        assertEquals(pad.state.value, reopened.state.value)
+    }
+
+    @Test
+    fun `a tap repeated after dying during the write leaves one payment`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+
+        reopened.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
+        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.AlreadyNoted, reopened.state.value.attempt)
+    }
+
+    @Test
+    fun `the tap after being told notes another payment on purpose`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+        reopened.save()
+        advanceUntilIdle()
+
+        reopened.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L, CONCERT to 5_000L), savedAmounts)
+    }
+
+    @Test
+    fun `an amount typed after dying during the write is another payment`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+
+        reopened.onIntent(AddPaymentIntent.OnKeyPressed(KeypadKey.DeleteLast))
+        reopened.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L, CONCERT to 500L), savedAmounts)
+    }
+
+    @Test
+    fun `a pad that died after saving leaves when it comes back`() = padTest { pad ->
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
+        val exits: List<AddPaymentEffect> = exitsOf(reopened)
+        reopened.onIntent(AddPaymentIntent.OnResumed)
+        advanceUntilIdle()
+
+        val savedBeforeDying: SavedPayment = savedByAna(5_000L).copy(undoable = emptyList())
+        assertEquals(listOf<AddPaymentEffect>(AddPaymentEffect.PaymentSaved(savedBeforeDying)), exits)
+    }
+
+    @Test
+    fun `a payment taken back brings everything it had`() = runTest(testDispatcher) {
+        val pad: AddPaymentViewModel = ledger.openPad(anaPays.copy(takenBack = takenBack))
+        advanceUntilIdle()
+
+        val shown: AddPaymentUiState = pad.state.value
+        assertEquals("50.50", shown.typed.text)
+        assertEquals(PaymentMethod.Transfer, shown.method)
+        assertEquals(decemberMorning.date, shown.date)
+        assertEquals("Yape", shown.note)
+        assertEquals(emptyList(), savedPayments)
+    }
+
+    @Test
+    fun `a payment taken back keeps its hour under a new id`() = runTest(testDispatcher) {
+        val pad: AddPaymentViewModel = ledger.openPad(anaPays.copy(takenBack = takenBack))
+        advanceUntilIdle()
+        pad.save()
+        advanceUntilIdle()
+
+        val written: LoanPayment = savedPayments.single()
+        assertEquals(LoanPaymentId("payment-1") to decemberMorning, written.id to written.paidAt)
+    }
+
+    @Test
+    fun `what changed after a payment was taken back survives a process death`() = runTest(testDispatcher) {
+        val route: AddPaymentRoute = anaPays.copy(takenBack = takenBack)
+        val pad: AddPaymentViewModel = ledger.openPad(route)
+        pad.onIntent(AddPaymentIntent.OnMethodSelected(PaymentMethod.Cash))
+        advanceUntilIdle()
+
+        val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath(route)
+        advanceUntilIdle()
+
+        assertEquals(PaymentMethod.Cash, reopened.state.value.method)
+        assertEquals(pad.state.value, reopened.state.value)
+    }
+
+    @Test
+    fun `a retry reads the unreadable debts again`() {
+        ledger.payments.brokenRead = failedRead()
+
+        padTest { pad ->
+            assertEquals<OwedLoans>(OwedLoans.Unread(isRetrying = false), pad.state.value.owed)
+
+            ledger.payments.brokenRead = null
+            pad.onIntent(AddPaymentIntent.OnRetryClicked)
+            assertEquals<OwedLoans>(OwedLoans.Unread(isRetrying = true), pad.state.value.owed)
+
+            advanceUntilIdle()
+            assertEquals(Money(24_500L), pad.state.value.balance)
+        }
+    }
+
+    @Test
+    fun `a read that fails over debts on screen keeps them`() {
+        val loans = LoansWithPerson("ana torres", LoanDirection.Lent, listOf(concertTickets.balance))
+        ledger.payments.brokenRead = readThatFailsAfter(loans)
+
+        padTest { pad -> assertEquals<OwedLoans>(OwedLoans.Loaded(loans), pad.state.value.owed) }
+    }
+
+    private fun assertSavedInOneTry(pad: AddPaymentViewModel) {
+        assertEquals(1, ledger.payments.savedTogether.size)
+        assertIs<AddPaymentAttempt.Done>(pad.state.value.attempt)
+        assertEquals(1, pad.state.value.attemptCount)
+    }
+
+    private fun savedByAna(cents: Long): SavedPayment = SavedPayment(
+        direction = LoanDirection.Lent,
+        amount = Money(cents),
+        personName = "Ana Torres",
+        undoable = savedPayments,
+    )
+
+    private fun TestScope.changeTheDebtsDuringTheWriteOf(pad: AddPaymentViewModel) {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.held.gate = gate
+        pad.save()
+        advanceUntilIdle()
+        val unpaidTickets: LoanBalance = concertTickets.balance.copy(paidSoFar = Money.Zero)
+        ledger.payments.balances.value = listOf(birthdayLunch.balance, unpaidTickets)
+        gate.complete(Unit)
+        advanceUntilIdle()
+    }
+
+    private fun TestScope.reopenedAfterDyingInTheWrite(pad: AddPaymentViewModel): AddPaymentViewModel {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.held.gate = gate
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+        val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        return reopened
+    }
+
+    private fun TestScope.exitsOf(pad: AddPaymentViewModel): List<AddPaymentEffect> {
+        val exits: MutableList<AddPaymentEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pad.effect.collect(exits::add) }
+        return exits
+    }
+
+    private fun padTest(body: suspend TestScope.(AddPaymentViewModel) -> Unit): TestResult = runTest(testDispatcher) {
+        val pad: AddPaymentViewModel = ledger.openPad()
+        advanceUntilIdle()
+        body(pad)
+    }
+}

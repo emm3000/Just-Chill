@@ -22,6 +22,10 @@ import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.feature.loan.ChipTextRoom
+import com.emm.justchill.feature.loan.padLineHeight
+import com.emm.justchill.feature.loan.rememberChipTextRoom
+import kotlinx.coroutines.flow.take
 
 private const val MOST_ROWS: Int = 5
 private const val FEWEST_ROWS: Int = 3
@@ -74,7 +78,7 @@ private fun BoxWithConstraintsScope.addLoanFit(state: AddLoanUiState): AddLoanFi
     val text: ChipTextRoom = rememberChipTextRoom()
     val initialSize: Dp = chipInitialSize
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val promptHeight: Dp = addLoanPromptHeight()
+    val promptHeight: Dp = padLineHeight()
     val density: Density = LocalDensity.current
     val people: List<String> = state.people
 

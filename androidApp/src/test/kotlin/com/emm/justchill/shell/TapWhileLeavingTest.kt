@@ -36,6 +36,7 @@ class TapWhileLeavingTest {
 
     private val rowOfAna: SemanticsMatcher = hasContentDescription("te debe", substring = true)
     private val paymentButton: SemanticsMatcher = hasText("Me pagó")
+    private val rowOfTheLoan: SemanticsMatcher = hasText(LOAN_NOTE) and hasClickAction()
     private val editButton: SemanticsMatcher = hasContentDescription("Editar préstamo")
 
     @Test
@@ -43,7 +44,7 @@ class TapWhileLeavingTest {
         openDeudasWithALoan()
         composeRule.tapOnceDrawn(rowOfAna)
 
-        assertOneBackReturnsTo(paymentButton)
+        assertOneBackReturnsTo(paymentButton, wayBack = "Cerrar")
     }
 
     @Test
@@ -51,7 +52,7 @@ class TapWhileLeavingTest {
         openDeudasWithALoan()
         composeRule.tapOnceDrawn(rowOfAna)
 
-        assertOneBackReturnsTo(hasText(LOAN_NOTE) and hasClickAction())
+        assertOneBackReturnsTo(rowOfTheLoan)
     }
 
     @Test
@@ -65,19 +66,19 @@ class TapWhileLeavingTest {
     fun `the edit button of a loan tapped twice leaves one page to go back from`() {
         openDeudasWithALoan()
         composeRule.tapOnceDrawn(rowOfAna)
-        composeRule.tapOnceDrawn(paymentButton)
+        composeRule.tapOnceDrawn(rowOfTheLoan)
 
         assertOneBackReturnsTo(editButton)
     }
 
-    private fun assertOneBackReturnsTo(target: SemanticsMatcher) {
+    private fun assertOneBackReturnsTo(target: SemanticsMatcher, wayBack: String = "Volver") {
         listOf(16L, 100L, 180L).forEach { gapMillis: Long ->
             composeRule.waitUntilDrawn(target)
             composeRule.waitForIdle()
             tapTwice(target, gapMillis)
             composeRule.onNode(target).assertDoesNotExist()
 
-            composeRule.onNode(hasContentDescription("Volver")).performClick()
+            composeRule.onNode(hasContentDescription(wayBack)).performClick()
             composeRule.waitForIdle()
 
             composeRule.onNode(target).assertIsDisplayed()

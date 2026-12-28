@@ -1,15 +1,15 @@
 package com.emm.justchill.feature.loan.personloans
 
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
+import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanWithPayments
 import com.emm.justchill.core.domain.loan.PersonBalanceStatus
 import com.emm.justchill.core.domain.loan.balancesByDirection
-import com.emm.justchill.core.presentation.format.format
-import com.emm.justchill.core.presentation.format.formatNeutral
+import com.emm.justchill.core.domain.loan.remaining
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.mvi.UiState
 import com.emm.justchill.feature.loan.FailedRead
-import com.emm.justchill.feature.loan.paymentRequestMessage
 import kotlinx.datetime.LocalDate
 
 data class PersonLoansUiState(
@@ -18,6 +18,7 @@ data class PersonLoansUiState(
     val today: LocalDate,
     val loans: List<LoanWithPayments>? = null,
     val failedRead: FailedRead? = null,
+    val requestDraft: PaymentRequestDraft? = null,
 ) : UiState {
 
     private val inDirection: List<LoanWithPayments> =
@@ -54,11 +55,14 @@ data class PersonLoansUiState(
     val paymentRequest: String?
         get() = openStatus
             ?.takeIf { direction == LoanDirection.Lent && failedRead == null }
-            ?.let { status -> paymentRequestMessage(formatNeutral(status.remaining.format()), note = null) }
+            ?.let { personPaymentRequest(personName, openLoans, today) }
 
-    val oldestOpenLoanId: String?
-        get() = inDirection.map { it.balance }
-            .filter { it.remaining.cents > 0L }
-            .minWithOrNull(compareBy({ it.loan.lentAt }, { it.loan.id.value }))
-            ?.loan?.id?.value
+    val requestText: String?
+        get() = requestDraft?.let { draft -> draft.typedText ?: paymentRequest }
+
+    private val openLoans: List<LoanBalance>
+        get() = inDirection.map(LoanWithPayments::balance).filter { it.remaining != Money.Zero }
 }
+
+internal fun PersonLoansUiState.withoutAStaleRequest(): PersonLoansUiState =
+    if (paymentRequest == null) copy(requestDraft = null) else this
