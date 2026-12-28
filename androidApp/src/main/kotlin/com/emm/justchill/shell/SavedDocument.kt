@@ -13,7 +13,7 @@ internal class SavedDocument(private val resolver: ContentResolver, private val 
     }
 
     override fun delete() {
-        runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+        val _: Result<Boolean> = runCatching { DocumentsContract.deleteDocument(resolver, uri) }
     }
 
     private fun isEmpty(): Boolean =
