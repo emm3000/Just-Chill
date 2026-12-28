@@ -120,10 +120,9 @@ class FirstUseTest {
         composeRule.finishReading(document)
         composeRule.waitUntil {
             composeRule.waitForIdle()
-            movements() == listOf("tx-1")
+            isWelcomePageSeen()
         }
-        composeRule.waitForIdle()
-        assertTrue(isWelcomePageSeen())
+        assertEquals(listOf("tx-1"), movements())
 
         composeRule.runOnUiThread { appLifecycle.currentState = Lifecycle.State.RESUMED }
 
