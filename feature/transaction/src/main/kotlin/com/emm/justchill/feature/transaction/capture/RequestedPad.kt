@@ -4,8 +4,11 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 
 internal fun AddTransactionUiState.requestedOn(type: TransactionType): AddTransactionUiState = when (attempt) {
     SaveAttempt.Running -> copy(requestedType = type)
+
     is SaveAttempt.Done -> emptiedOn(type)
-    SaveAttempt.None, SaveAttempt.Failed, is SaveAttempt.Refused -> copy(transactionType = type)
+
+    SaveAttempt.None, SaveAttempt.Failed, SaveAttempt.AlreadyNoted, is SaveAttempt.Refused ->
+        copy(transactionType = type)
 }
 
 internal fun AddTransactionUiState.emptiedOn(type: TransactionType): AddTransactionUiState = AddTransactionUiState(

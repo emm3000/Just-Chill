@@ -85,6 +85,7 @@ data class AddTransactionUiState(
             !hasAmount -> if (attempt.lacks(MissingField.Amount)) PadPrompt.AmountMissing else PadPrompt.AskAmount
             hasNoAccounts && attempt.lacks(MissingField.Account) -> PadPrompt.AccountMissing
             attempt is SaveAttempt.Failed -> PadPrompt.SaveFailed
+            attempt is SaveAttempt.AlreadyNoted -> PadPrompt.AlreadyNoted
             takenBackTime != null -> PadPrompt.AskCategoryAgain
             else -> PadPrompt.AskCategory
         }

@@ -16,6 +16,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -88,6 +89,83 @@ class TransactionUndoTest {
         ledger.transactionUndo.undoSave(lunchId, gift)
 
         assertEquals(listOf("food", "gifts", "transport"), ledger.liveIds("categories", "categoryId"))
+    }
+
+    @Test
+    fun `a movement written again leaves one that can be taken back`() = runTest {
+        ledger.advance(1.seconds)
+        val again: TransactionInsert = lunch.copy(categoryId = transport.categoryId)
+
+        ledger.transactions.create(lunchId, again)
+
+        assertEquals(transport.categoryId, ledger.transactions.find(lunchId)?.categoryId)
+        ledger.transactionUndo.undoSave(lunchId, again)
+        assertEquals(emptyList(), ledger.liveIds("transactions", "transactionId"))
+    }
+
+    @Test
+    fun `a movement written again keeps whose it is`() = runTest {
+        ledger.execute("UPDATE transactions SET userId = 'owner'")
+
+        ledger.transactions.create(lunchId, lunch.copy(description = "Cena"))
+
+        assertEquals(listOf("owner"), ledger.liveIds("transactions", "userId"))
+    }
+
+    @Test
+    fun `a movement written again owes a backup`() = runTest {
+        val before: Long? = ledger.snapshots.latestLocalChangeAt()
+        ledger.advance(1.seconds)
+
+        ledger.transactions.create(lunchId, lunch.copy(description = "Cena"))
+
+        assertNotEquals(before, ledger.snapshots.latestLocalChangeAt())
+    }
+
+    @Test
+    fun `a movement is written again in one transaction`() = runTest {
+        ledger.assertWritesInOneTransaction { ledger.transactions.create(lunchId, lunch.copy(description = "Cena")) }
+    }
+
+    @Test
+    fun `an edited movement is not written again`() = runTest {
+        ledger.advance(1.seconds)
+        ledger.transactions.update(lunchId, lunchUpdate.copy(amount = Money(2_500L)))
+
+        assertNotWrittenAgain()
+    }
+
+    @Test
+    fun `a deleted movement does not come back when it is written again`() = runTest {
+        ledger.transactions.delete(lunchId)
+
+        assertNotWrittenAgain()
+    }
+
+    @Test
+    fun `a movement whose deletion was undone is not written again`() = runTest {
+        ledger.advance(1.seconds)
+        ledger.transactionUndo.deleteWithUndo(lunchId)()
+
+        assertNotWrittenAgain()
+    }
+
+    @Test
+    fun `a split spend is not written again`() = runTest {
+        val spend: Transaction = checkNotNull(ledger.transactions.find(lunchId))
+        ledger.advance(1.seconds)
+        ledger.splits.split(spend, ownShare = Money(800L), loans = listOf(UndoableLedger.anasLoan))
+
+        assertNotWrittenAgain()
+    }
+
+    @Test
+    fun `a movement written by a restore is not written again`() = runTest {
+        val copy: LocalSnapshot = ledger.snapshots.export()
+        ledger.advance(1.seconds)
+        ledger.snapshots.replaceAllWith(copy)
+
+        assertNotWrittenAgain()
     }
 
     @Test
@@ -274,5 +352,15 @@ class TransactionUndoTest {
         val undo: Undo = ledger.transactionUndo.deleteWithUndo(lunchId)
 
         ledger.assertWritesInOneTransaction { undo() }
+    }
+
+    private suspend fun assertNotWrittenAgain() {
+        val before: Map<String, List<String>> = ledger.rows()
+
+        val refusal: DomainException.ValidationError =
+            assertFailsWith<DomainException.ValidationError> { ledger.transactions.create(lunchId, lunch) }
+
+        assertEquals(ValidationCode.MovementAlreadyNoted, refusal.code)
+        assertEquals(before, ledger.rows())
     }
 }

@@ -122,6 +122,14 @@ class PadChipsTest {
     }
 
     @Test
+    fun `a movement that was already noted is read aloud`() {
+        window.state = padWith("Comida").copy(attempt = SaveAttempt.AlreadyNoted)
+        window.show()
+
+        prompt("Ya lo habías anotado. Toca para anotar otro").assert(isLiveRegion)
+    }
+
+    @Test
     fun `the same refusal is read again on the next tap`() {
         window.state = padWith("Comida", typed = "")
             .copy(attempt = SaveAttempt.Refused(MissingField.Amount), attemptCount = 1)

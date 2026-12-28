@@ -14,6 +14,8 @@ import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.toOccurredAtText
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -29,18 +31,18 @@ import kotlin.time.Clock
 class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val clock: Clock) {
 
     suspend fun create(transactionId: String, transactionInsert: TransactionInsert): Unit = ledger.onIo {
-        val now = clock.nowMillis()
-        transactionsQueries.insert(
-            transactionId = transactionId,
-            type = transactionInsert.type.name,
-            amount = transactionInsert.amount.cents,
-            description = transactionInsert.description,
-            occurredAt = transactionInsert.occurredAt.toOccurredAtText(),
-            categoryId = transactionInsert.categoryId?.value,
-            accountId = transactionInsert.accountId.value,
-            updatedAt = now,
-            createdAt = now,
-        )
+        val now: Long = clock.nowMillis()
+        transaction {
+            val isNew: Boolean = undoQueries.transactionRow(transactionId).executeAsOneOrNull() == null
+            if (isNew) {
+                transactionsQueries.insert(transactionId, transactionInsert, now)
+            } else if (transactionsQueries.rewriteUntouched(transactionId, transactionInsert, now) == 0L) {
+                throw DomainException.ValidationError(
+                    "The movement was already noted and has changed since",
+                    ValidationCode.MovementAlreadyNoted,
+                )
+            }
+        }
     }
 
     fun completeTransactions(): Flow<List<TransactionWithCategory>> = ledger.observe(
