@@ -166,3 +166,6 @@ data class ProfileUiState(
             is LastExportUi.DaysAgo -> "Último: ${daysAgoLabel(export.days)}"
         }
 }
+
+internal fun ProfileUiState.withDialog(dialog: ProfileDialog): ProfileUiState =
+    copy(dialog = dialog, csvFailure = csvFailure?.takeUnless { failure -> failure.isShown })
