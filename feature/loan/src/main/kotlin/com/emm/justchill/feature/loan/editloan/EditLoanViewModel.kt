@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.UpdateLoanUseCase
+import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -144,7 +145,7 @@ private fun EditLoanPage.Editing.after(edit: EditLoanIntent.LoanEdit): EditLoanP
     is EditLoanIntent.OtherPersonNameChanged -> copy(otherPersonName = edit.name)
 
     EditLoanIntent.OtherPersonConfirmed ->
-        if (otherPersonName.isBlank()) this else after(EditLoanIntent.PersonPicked(people.spellingOf(otherPersonName)))
+        if (otherPersonName.isBlank()) this else after(EditLoanIntent.PersonPicked(typedPerson()))
 
     is EditLoanIntent.DayPicked -> editedTo(edits.copy(date = edit.date))
 
@@ -155,6 +156,9 @@ private fun EditLoanPage.Editing.after(edit: EditLoanIntent.LoanEdit): EditLoanP
 
     EditLoanIntent.EditsDiscarded -> editedTo(LoanEdits())
 }
+
+private fun EditLoanPage.Editing.typedPerson(): String =
+    if (personKey(otherPersonName) == stored.personKey) otherPersonName.trim() else people.spellingOf(otherPersonName)
 
 private fun EditLoanPage.Editing.editedTo(edits: LoanEdits): EditLoanPage.Editing =
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())

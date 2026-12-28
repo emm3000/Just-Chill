@@ -1,5 +1,6 @@
 package com.emm.justchill.core.domain.loan
 
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.ensureNotFutureDated
 import com.emm.justchill.core.domain.shared.ensurePositiveAmount
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -26,15 +27,15 @@ class UpdateLoanUseCase(
         ensureNotFutureDated(loanUpdate.lentAt, clock, zone)
         val existing: Loan = loanRepository.byId(shown.id).first() ?: throw DomainException.NotFound("Loan")
         ensureUnchangedSince(shown, existing)
-        val newTotalDue = totalDue(loanUpdate.principal, loanUpdate.interestBps)
-        val paidSoFar = loanPaymentRepository.paidSoFar(shown.id)
+        val newTotalDue: Money = totalDue(loanUpdate.principal, loanUpdate.interestBps)
+        val paidSoFar: Money = loanPaymentRepository.paidSoFar(shown.id)
         if (newTotalDue.cents < paidSoFar.cents) {
             throw DomainException.ValidationError(
                 "New total is below what has already been paid",
                 ValidationCode.TotalBelowPaid,
             )
         }
-        val personName = loanUpdate.personName.trim()
+        val personName: String = loanUpdate.personName.trim()
         val loan = Loan(
             id = existing.id,
             personName = personName,

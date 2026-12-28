@@ -162,6 +162,7 @@ class AddPaymentViewModel(
         launchSafe(onError = { null }) {
             if (loanPaymentRepository.byId(draftId).first() == null) return@launchSafe
             updateState { if (paymentId == draftId && attempt == AddPaymentAttempt.None) toldAsNoted() else this }
+            offerAnotherOnceTold()
         }
     }
 
@@ -178,8 +179,11 @@ private fun attemptRefusedWith(error: DomainException): AddPaymentAttempt =
         else -> AddPaymentAttempt.Failed
     }
 
-private fun AddPaymentUiState.toldAsNoted(): AddPaymentUiState =
-    copy(attempt = AddPaymentAttempt.AlreadyNoted(canNoteAnother = true), attemptCount = attemptCount + 1)
+private fun AddPaymentUiState.toldAsNoted(): AddPaymentUiState = copy(
+    attempt = AddPaymentAttempt.AlreadyNoted(canNoteAnother = false),
+    attemptCount = attemptCount + 1,
+    paymentId = null,
+)
 
 private fun AddPaymentUiState.bringingBack(payment: TakenBackPayment?): AddPaymentUiState = if (payment == null) {
     this
