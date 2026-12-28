@@ -57,7 +57,7 @@ It binds a new screen and a new file. The older features do not comply yet (`:fe
 | Domain model | `{Entity}`, no suffix, in `core/domain/.../<entity>/` | `Loan`, `Transaction` |
 | Insert / update payload | `{Entity}Insert`, `{Entity}Update` | `TransactionInsert`, `LoanUpdate` |
 | Identifier | value class `{Entity}Id` in `shared/EntityIds.kt` | `AccountId`, `LoanId` |
-| UseCase | `<Verb><Subject>UseCase`, `operator fun invoke` | `CreateLoanUseCase`, `GetSavingsRateUseCase` |
+| UseCase | `<Verb><Subject>UseCase`, `operator fun invoke` | `CreateLoanUseCase`, `SplitSpendUseCase` |
 | Repository (interface) | `{Entity}Repository` in `:core:domain` | `LoanRepository` |
 | Repository (impl) | `Default{Entity}Repository` in `:core:database` | `DefaultLoanRepository` |
 | Local model / source / mappers | `{Entity}Entity`, `{Entity}LocalDataSource`, `{entity}Mappers.kt` | `LoanLocalDataSource` |

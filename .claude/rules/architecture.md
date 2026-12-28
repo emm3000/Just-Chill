@@ -104,7 +104,7 @@ A check that names a source set by hand goes quiet when the code moves. Every ch
 
 ## Koin
 
-- A binding is registered exactly once. A feature exposes `<feature>Module` with its ViewModels only; `:androidApp`'s `wiring/<Feature>Wiring.kt` binds that feature's use cases and `includes` it, and `featureWirings` lists the seven. What no single feature owns is a module in `:androidApp`'s `core/di/`, listed in `coreModules`, and imports no Android type: a platform binding goes in `androidPlatformModule`. `appModules()` (`core/AppGraph.kt`) is `coreModules`, `featureWirings` and `androidPlatformModule`. `startKoin` is called only in `:androidApp`'s `EmmApp`.
+- A binding is registered exactly once. A feature exposes `<feature>Module` with its ViewModels only; `:androidApp`'s `wiring/<Feature>Wiring.kt` binds that feature's use cases and `includes` it. `featureWirings` lists the seven, and takes `<feature>Module` itself when there is nothing to bind, as with `reportModule`. What no single feature owns is a module in `:androidApp`'s `core/di/`, listed in `coreModules`, and imports no Android type: a platform binding goes in `androidPlatformModule`. `appModules()` (`core/AppGraph.kt`) is `coreModules`, `featureWirings` and `androidPlatformModule`. `startKoin` is called only in `:androidApp`'s `EmmApp`.
 - Every new ViewModel goes into `AppGraphKoinTest`'s `EXPECTED_VIEW_MODELS`. A binding whose only consumer is a `koinInject` / `koin.get` outside the graph owes its own test.
 
 ## Routes and the back stack
