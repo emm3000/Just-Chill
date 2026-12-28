@@ -10,7 +10,6 @@ import com.emm.justchill.core.presentation.format.formatIncome
 import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.pageTitle
-import kotlinx.datetime.LocalDate
 
 internal const val NEWEST_ONLY: String = "Solo cuenta los $SEARCH_RESULT_LIMIT movimientos más recientes."
 
@@ -34,14 +33,13 @@ internal val FoundTotals.spokenMonthTotal: String?
     get() = spend?.let { amount: Money -> "gastaste ${formatNeutral(amount.format())}" }
         ?: income?.let { amount: Money -> "entró ${formatNeutral(amount.format())}" }
 
-internal fun foundMonthTitle(
-    month: YearMonth,
-    currentMonth: YearMonth,
-    count: Int,
-    firstDayCounted: LocalDate?,
-): String {
-    val counted: String = "${month.pageTitle(currentMonth)}, ${movementCountText(count)}"
-    return if (firstDayCounted == null) counted else "$counted desde el ${firstDayCounted.day}"
+internal fun foundMonthTitle(month: YearMonth, currentMonth: YearMonth, count: Int, isCut: Boolean): String {
+    val counted: String = when {
+        !isCut -> movementCountText(count)
+        count == 1 -> "el más reciente"
+        else -> "los $count más recientes"
+    }
+    return "${month.pageTitle(currentMonth)}, $counted"
 }
 
 internal fun categoriesChipLabel(chosen: List<SelectableCategory>): String = when (chosen.size) {
