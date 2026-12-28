@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.emm.justchill.core.ui.atoms.rememberExpandedSheetState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 internal class SheetExit(val sheetState: SheetState, private val scope: CoroutineScope) {
@@ -20,12 +23,16 @@ internal class SheetExit(val sheetState: SheetState, private val scope: Coroutin
         if (isLeaving) return
         isLeaving = true
         scope.launch {
-            try {
-                sheetState.hide()
-                openPage()
-            } finally {
-                isLeaving = false
-            }
+            hideUntilTouched()
+            openPage()
+        }
+    }
+
+    private suspend fun hideUntilTouched() {
+        try {
+            sheetState.hide()
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
         }
     }
 }
