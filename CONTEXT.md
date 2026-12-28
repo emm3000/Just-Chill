@@ -174,14 +174,9 @@ _Avoid_: balance, cumulative, trend
 Income minus Spend for one Month, signed. Positive is tinted; zero or negative stays neutral.
 _Avoid_: balance, savings, profit, result
 
-**Savings rate**:
-Net as a percentage of Income over the last six Months, the current one included, rounded down to a
-whole percent, with its change in points against the six Months before. A period with no Income has
-none.
-_Avoid_: ratio, margin, saving percentage
-
 **Monthly comparison**:
-A Month's total against the previous Month's, as a percentage and an absolute Amount.
+A Month's Spend against the previous Month's, as an Amount. The current Month is compared up to the
+same day, a closed one whole against whole.
 _Avoid_: trend, delta, variation
 
 ### Backup
