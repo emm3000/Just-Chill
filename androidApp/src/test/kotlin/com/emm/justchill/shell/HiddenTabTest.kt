@@ -20,7 +20,6 @@ import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
-import com.emm.justchill.core.domain.loan.DeleteLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanInsert
@@ -61,22 +60,22 @@ class HiddenTabTest {
     private var addShortcutTaps: Int by mutableIntStateOf(0)
 
     @Test
-    fun `a loan deleted while its tab is hidden is closed when the tab comes back`() {
+    fun `a loan deleted while its tab is hidden is told when the tab comes back`() {
         val loan: Loan = lendToAna()
         createWhatThePadNeeds()
         openApp()
         composeRule.openDeudas()
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
         composeRule.tapOnceDrawn(hasText(LOAN_NOTE) and hasClickAction())
-        composeRule.waitUntilDrawn(hasContentDescription("Editar préstamo"))
-        composeRule.onNodeWithContentDescription("Editar préstamo").assertIsDisplayed()
+        composeRule.waitUntilDrawn(hasContentDescription("Borrar deuda"))
+        composeRule.onNodeWithContentDescription("Borrar deuda").assertIsDisplayed()
         leaveThroughThePad()
 
-        runBlocking { host.get<DeleteLoanUseCase>()(loan.id) }
+        runBlocking { host.get<LoanRepository>().delete(loan.id) }
         composeRule.tab("Más").performClick()
 
-        composeRule.waitUntilDrawn(hasText("No te debe nada"))
-        composeRule.onNodeWithContentDescription("Editar préstamo").assertDoesNotExist()
+        composeRule.waitUntilDrawn(hasText("Esta deuda ya no está"))
+        composeRule.onNodeWithContentDescription("Borrar deuda").assertDoesNotExist()
     }
 
     @Test

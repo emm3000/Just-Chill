@@ -1,29 +1,16 @@
 package com.emm.justchill.shell
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.domain.account.AccountRepository
-import com.emm.justchill.core.domain.loan.CreateLoanUseCase
-import com.emm.justchill.core.domain.loan.Loan
-import com.emm.justchill.core.domain.loan.LoanDirection
-import com.emm.justchill.core.domain.loan.LoanInsert
-import com.emm.justchill.core.domain.loan.LoanRepository
-import com.emm.justchill.core.domain.shared.LoanId
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
-import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -31,13 +18,10 @@ import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
-private const val LOAN_NOTE: String = "Pasajes"
 private const val UNREADABLE: String = "No pudimos leer tu data"
 private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
 private const val UNREADABLE_FILE: String = "No pudimos leer ese archivo"
 private const val CATEGORY_CREATED: String = "Categoría «Zapatos» creada"
-private const val PAGES_ABOVE_MORE: Int = 4
-private const val LONGER_THAN_THE_RETRIES_MILLIS: Long = 10_000L
 private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
 
 @RunWith(RobolectricTestRunner::class)
@@ -51,7 +35,6 @@ class HostMessagesTest {
         overrides = module {
             factory<AccountRepository> { UnwritableAccountRepository() }
             factory<BackupRepository> { backupRepository }
-            factory<LoanRepository> { UnreadablePeopleLoanRepository(DefaultLoanRepository(get())) }
         },
     )
 
@@ -126,28 +109,6 @@ class HostMessagesTest {
     }
 
     @Test
-    fun `the error of a form leaves with its form instead of covering the pad`() {
-        lendToAna()
-        openApp()
-        composeRule.openDeudas()
-        composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
-        composeRule.tapOnceDrawn(hasText(LOAN_NOTE))
-        composeRule.tapOnceDrawn(hasContentDescription("Editar préstamo"))
-        composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
-            composeRule.onAllNodesWithText(UNREADABLE).fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithText(UNREADABLE).assertIsDisplayed()
-        repeat(PAGES_ABOVE_MORE) {
-            composeRule.onNodeWithContentDescription("Volver").performClick()
-            composeRule.waitForIdle()
-        }
-
-        openThePad()
-
-        composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
-    }
-
-    @Test
     fun `the message of a created category stays up when its form closes`() {
         openApp()
         saveACategory()
@@ -156,20 +117,6 @@ class HostMessagesTest {
         composeRule.mainClock.advanceTimeBy(1_000L)
 
         composeRule.onNodeWithText(CATEGORY_CREATED).assertIsDisplayed()
-    }
-
-    private fun lendToAna(): Unit = runBlocking {
-        val _: Loan = host.get<CreateLoanUseCase>()(
-            LoanId("loan-ana"),
-            LoanInsert(
-                direction = LoanDirection.Lent,
-                personName = "Ana",
-                principal = Money(20_000L),
-                interestBps = 0,
-                note = LOAN_NOTE,
-                lentAt = LocalDateTime(2026, Month.AUGUST, 3, 9, 0),
-            ),
-        )
     }
 
     private fun saveACategory() {

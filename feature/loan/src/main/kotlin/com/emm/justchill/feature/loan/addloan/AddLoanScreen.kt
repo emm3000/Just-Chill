@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.loan.addloan
 
-import com.emm.justchill.feature.loan.InterestSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +21,7 @@ import com.emm.justchill.core.ui.sheets.DaySheet
 import com.emm.justchill.core.ui.sheets.NoteSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.feature.loan.InterestSheet
 
 @Composable
 internal fun AddLoanScreen(vm: AddLoanViewModel, onClose: () -> Unit, onSave: (SavedLoan) -> Unit) {

@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.loan.addloan
 
-import com.emm.justchill.feature.loan.percentLabel
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.runtime.Composable
@@ -11,6 +10,7 @@ import com.emm.justchill.feature.loan.PadOption
 import com.emm.justchill.feature.loan.PadOptionsRow
 import com.emm.justchill.feature.loan.dayOption
 import com.emm.justchill.feature.loan.noteOption
+import com.emm.justchill.feature.loan.percentLabel
 
 private const val NO_INTEREST: String = "Interés"
 

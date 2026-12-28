@@ -105,7 +105,7 @@ class PersonLoansViewModel(
                 PersonLoansEffect.NavigateToOtherDirection(currentState.personName, currentState.direction.opposite()),
             )
 
-            is PersonLoansIntent.LoanClicked -> sendEffect(PersonLoansEffect.NavigateToLoanDetail(intent.loanId))
+            is PersonLoansIntent.RecordClicked -> sendEffect(PersonLoansEffect.OpenRecord(intent.record))
         }
     }
 }

@@ -264,7 +264,7 @@ class PersonLoansPageTest {
         lent("noted", 9_000L, december(2), note, listOf(100L to december(20)))
 
     private fun paymentLineOf(loanId: String, vararg loans: LoanWithPayments): String =
-        page(*loans).events.first { it.loanId == loanId && it.key.startsWith("payment") }.secondLine
+        page(*loans).events.first { it.key.startsWith("payment-$loanId-") }.secondLine
 
     private fun openSummary(vararg loans: LoanWithPayments): PersonBalanceSummaryUi.Open =
         page(*loans).summary as PersonBalanceSummaryUi.Open

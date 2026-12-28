@@ -7,6 +7,8 @@ import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.SouthWest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.ui.atoms.IconPlate
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.ListRow
@@ -25,10 +27,16 @@ internal fun LoanEventRow(event: LoanEventUi, onOpen: () -> Unit, modifier: Modi
         lead = {
             IconPlate(icon = if (event.isMoneyReceived) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast)
         },
-        action = LabeledAction(label = "Ver la deuda", onClick = onOpen),
+        action = LabeledAction(label = event.record.openLabel, onClick = onOpen),
         modifier = modifier,
     )
 }
+
+private val LoanRecord.openLabel: String
+    get() = when (this) {
+        is LoanRecord.Debt -> "Ver la deuda"
+        is LoanRecord.Payment -> "Ver el pago"
+    }
 
 @PreviewAtom
 @Composable
@@ -38,7 +46,7 @@ private fun LoanEventRowPreview() {
             LoanEventRow(
                 event = LoanEventUi(
                     key = "payment-1",
-                    loanId = "1",
+                    record = LoanRecord.Payment(LoanPaymentId("1")),
                     title = "Te pagó",
                     secondLine = "Entradas al concierto · 20 dic",
                     amount = "−S/\u00A055.00",
@@ -50,7 +58,7 @@ private fun LoanEventRowPreview() {
             LoanEventRow(
                 event = LoanEventUi(
                     key = "loan-1",
-                    loanId = "1",
+                    record = LoanRecord.Debt(LoanId("1")),
                     title = "Entradas al concierto",
                     secondLine = "22 nov",
                     amount = "S/\u00A0180.00",

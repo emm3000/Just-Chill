@@ -30,7 +30,7 @@ import com.emm.justchill.feature.home.homeRoutes
 import com.emm.justchill.feature.loan.AddLoanRoute
 import com.emm.justchill.feature.loan.AddPaymentRoute
 import com.emm.justchill.feature.loan.EditLoanRoute
-import com.emm.justchill.feature.loan.LoanDetailRoute
+import com.emm.justchill.feature.loan.EditPaymentRoute
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.loan.PersonLoansRoute
 import com.emm.justchill.feature.loan.TakenBackLoan
@@ -199,7 +199,6 @@ class RouteSerializationTest {
         CategoryReportRoute(categoryId = "cat-1", categoryName = "Comida", year = 2026, monthNumber = 12),
         LoansRoute,
         PersonLoansRoute(personKey = "person-1", personName = "Ana", direction = LoanDirection.Borrowed),
-        LoanDetailRoute(loanId = "loan-1"),
         AddPaymentRoute(
             personKey = "person-1",
             personName = "Ana",
@@ -224,6 +223,7 @@ class RouteSerializationTest {
             ),
         ),
         EditLoanRoute(loanId = "loan-1"),
+        EditPaymentRoute(paymentId = "payment-1"),
     ).associateBy { it::class }
 
     private fun KClass<*>.render(): String = simpleName ?: qualifiedName ?: toString()

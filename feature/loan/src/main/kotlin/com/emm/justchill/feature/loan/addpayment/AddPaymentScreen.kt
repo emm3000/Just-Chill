@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.loan.addpayment
 
-import com.emm.justchill.feature.loan.PaymentMethodSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +19,7 @@ import com.emm.justchill.core.ui.sheets.DaySheet
 import com.emm.justchill.core.ui.sheets.NoteSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.feature.loan.PaymentMethodSheet
 import kotlinx.coroutines.flow.collect
 
 @Composable

@@ -17,12 +17,14 @@ class UpdateLoanPaymentUseCase(
     private val zone: TimeZone,
 ) {
 
-    suspend operator fun invoke(update: LoanPaymentUpdate): Unit = asDatabaseWrite { updatePayment(update) }
+    suspend operator fun invoke(shown: LoanPayment, update: LoanPaymentUpdate): Unit =
+        asDatabaseWrite { updatePayment(shown, update) }
 
-    private suspend fun updatePayment(update: LoanPaymentUpdate) {
+    private suspend fun updatePayment(shown: LoanPayment, update: LoanPaymentUpdate) {
         ensurePositiveAmount(update.amount)
         ensureNotFutureDated(update.paidAt, clock, zone)
-        val existing = requireExistingPayment(update.id)
+        val existing = requireExistingPayment(shown.id)
+        ensureUnchangedSince(shown, existing)
         val loan = loanRepository.byId(existing.loanId).first() ?: throw DomainException.NotFound("Loan")
         val paidSoFar = loanPaymentRepository.paidSoFar(loan.id)
         val remainingBeforeThis = remaining(loan.totalDue, paidSoFar - existing.amount)
@@ -33,7 +35,7 @@ class UpdateLoanPaymentUseCase(
             )
         }
         val loanPayment = LoanPayment(
-            id = update.id,
+            id = existing.id,
             loanId = existing.loanId,
             amount = update.amount,
             method = update.method,

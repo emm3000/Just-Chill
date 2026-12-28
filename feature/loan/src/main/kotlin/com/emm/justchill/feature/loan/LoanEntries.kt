@@ -18,6 +18,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
+import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
@@ -26,11 +27,14 @@ import com.emm.justchill.feature.loan.addloan.AddLoanEntry
 import com.emm.justchill.feature.loan.addloan.openAddLoanRoute
 import com.emm.justchill.feature.loan.addpayment.AddPaymentEntry
 import com.emm.justchill.feature.loan.addpayment.paymentPadFor
+import com.emm.justchill.feature.loan.editloan.EditLoanEntry
+import com.emm.justchill.feature.loan.editpayment.EditPaymentEntry
 import com.emm.justchill.feature.loan.loans.LoansEffect
 import com.emm.justchill.feature.loan.loans.LoansIntent
 import com.emm.justchill.feature.loan.loans.LoansScreen
 import com.emm.justchill.feature.loan.loans.LoansUiState
 import com.emm.justchill.feature.loan.loans.LoansViewModel
+import com.emm.justchill.feature.loan.personloans.LoanRecord
 import com.emm.justchill.feature.loan.personloans.OpenPaymentRequest
 import com.emm.justchill.feature.loan.personloans.PersonLoansEffect
 import com.emm.justchill.feature.loan.personloans.PersonLoansIntent
@@ -41,11 +45,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
-    val showError: (String) -> Unit = { message -> bindings.showMessage(message, EmmSnackbarTone.Error) }
-    val showReadError: (String) -> Unit = { message ->
-        bindings.showMessage(message, EmmSnackbarTone.Error) { false }
-    }
-
     val sharePaymentRequest: (String) -> Unit = { message ->
         bindings.platform.onShareText("Compartir mensaje", message)
     }
@@ -65,7 +64,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         PersonLoansEntry(
             person = key,
-            onNavigateToLoanDetail = { loanId -> nav.push(LoanDetailRoute(loanId)) },
+            onOpenRecord = { record -> nav.push(record.editorRoute()) },
             onNavigateToOtherDirection = { other ->
                 nav.pushToTop(PersonLoansRoute(key.personKey, other.personName, other.direction))
             },
@@ -78,31 +77,18 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
         )
     }
 
-    entry<LoanDetailRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        LoanDetailEntry(
-            loanId = key.loanId,
-            onNavigateToEditLoan = { nav.push(EditLoanRoute(key.loanId)) },
-            onSharePaymentRequest = sharePaymentRequest,
-            onShowError = showError,
-            onShowReadError = showReadError,
-            onLoanDelete = { nav.pop() },
-            onBack = { nav.pop() },
-        )
-    }
-
     entry<AddLoanRoute> { key -> AddLoanEntry(route = key, bindings = bindings) }
 
     entry<AddPaymentRoute> { key -> AddPaymentEntry(route = key, bindings = bindings) }
 
-    entry<EditLoanRoute> { key ->
-        val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        EditLoanScreen(
-            onBack = { nav.pop() },
-            snackbarHostState = bindings.snackbarHostState,
-            loanId = key.loanId,
-        )
-    }
+    entry<EditLoanRoute> { key -> EditLoanEntry(route = key, bindings = bindings) }
+
+    entry<EditPaymentRoute> { key -> EditPaymentEntry(route = key, bindings = bindings) }
+}
+
+private fun LoanRecord.editorRoute(): AppRoute = when (this) {
+    is LoanRecord.Debt -> EditLoanRoute(loanId.value)
+    is LoanRecord.Payment -> EditPaymentRoute(paymentId.value)
 }
 
 @Composable
@@ -140,7 +126,7 @@ private fun NavHostBindings.tellTheCopyWhereThePhoneDoesNot() {
 @Composable
 private fun PersonLoansEntry(
     person: PersonLoansRoute,
-    onNavigateToLoanDetail: (String) -> Unit,
+    onOpenRecord: (LoanRecord) -> Unit,
     onNavigateToOtherDirection: (PersonLoansEffect.NavigateToOtherDirection) -> Unit,
     onNavigateToPaymentPad: (String) -> Unit,
     onSharePaymentRequest: (String) -> Unit,
@@ -151,7 +137,7 @@ private fun PersonLoansEntry(
         parametersOf(person.personKey, person.personName, person.direction)
     }
     val state: PersonLoansUiState by vm.state.collectAsStateWithLifecycle()
-    val currentNavigateToLoanDetail: (String) -> Unit by rememberUpdatedState(onNavigateToLoanDetail)
+    val currentOpenRecord: (LoanRecord) -> Unit by rememberUpdatedState(onOpenRecord)
     val currentNavigateToOtherDirection: (PersonLoansEffect.NavigateToOtherDirection) -> Unit
         by rememberUpdatedState(onNavigateToOtherDirection)
     val currentNavigateToPaymentPad: (String) -> Unit by rememberUpdatedState(onNavigateToPaymentPad)
@@ -161,7 +147,7 @@ private fun PersonLoansEntry(
 
     EffectsWhenResumed(vm.effect) { effect ->
         when (effect) {
-            is PersonLoansEffect.NavigateToLoanDetail -> currentNavigateToLoanDetail(effect.loanId)
+            is PersonLoansEffect.OpenRecord -> currentOpenRecord(effect.record)
 
             is PersonLoansEffect.NavigateToOtherDirection -> currentNavigateToOtherDirection(effect)
 
@@ -189,43 +175,6 @@ private fun PersonLoansEntry(
         modifier = Modifier.fillMaxSize(),
     )
     OpenPaymentRequest(state = state, onIntent = vm::onIntent)
-}
-
-@Composable
-private fun LoanDetailEntry(
-    loanId: String,
-    onNavigateToEditLoan: () -> Unit,
-    onSharePaymentRequest: (String) -> Unit,
-    onShowError: (String) -> Unit,
-    onShowReadError: (String) -> Unit,
-    onLoanDelete: () -> Unit,
-    onBack: () -> Unit,
-) {
-    val vm: LoanDetailViewModel = koinViewModel { parametersOf(loanId) }
-    val state by vm.state.collectAsStateWithLifecycle()
-    val currentNavigateToEditLoan by rememberUpdatedState(onNavigateToEditLoan)
-    val currentSharePaymentRequest: (String) -> Unit by rememberUpdatedState(onSharePaymentRequest)
-    val currentShowError by rememberUpdatedState(onShowError)
-    val currentShowReadError: (String) -> Unit by rememberUpdatedState(onShowReadError)
-    val currentLoanDelete by rememberUpdatedState(onLoanDelete)
-
-    EffectsWhenResumed(vm.effect) { effect ->
-        when (effect) {
-            is LoanDetailEffect.ShowError -> currentShowError(effect.message)
-            is LoanDetailEffect.ShowReadError -> currentShowReadError(effect.message)
-            is LoanDetailEffect.SharePaymentRequest -> currentSharePaymentRequest(effect.message)
-            LoanDetailEffect.NavigateToEditLoan -> currentNavigateToEditLoan()
-            LoanDetailEffect.LoanDeleted -> currentLoanDelete()
-        }
-    }
-
-    ScreenVisibilityEffect(vm) { isShown -> vm.onIntent(LoanDetailIntent.ScreenVisibilityChanged(isShown)) }
-    LifecycleResumeEffect(vm) {
-        vm.onIntent(LoanDetailIntent.ScreenResumed)
-        onPauseOrDispose { }
-    }
-
-    LoanDetailScreen(state = state, onIntent = vm::onIntent, onBack = onBack, modifier = Modifier.fillMaxSize())
 }
 
 @Composable

@@ -17,9 +17,6 @@ data class PersonLoansRoute(
 ) : AppRoute
 
 @Serializable
-data class LoanDetailRoute(val loanId: String) : AppRoute
-
-@Serializable
 data class AddLoanRoute(val takenBack: TakenBackLoan? = null) : CaptureRoute
 
 @Serializable
@@ -33,11 +30,14 @@ data class AddPaymentRoute(
 @Serializable
 data class EditLoanRoute(val loanId: String) : AppRoute
 
+@Serializable
+data class EditPaymentRoute(val paymentId: String) : AppRoute
+
 val loanRoutes: List<KClass<out AppRoute>> = listOf(
     LoansRoute::class,
     PersonLoansRoute::class,
-    LoanDetailRoute::class,
     AddLoanRoute::class,
     AddPaymentRoute::class,
     EditLoanRoute::class,
+    EditPaymentRoute::class,
 )

@@ -45,7 +45,7 @@ private fun Loan.toEvent(today: LocalDate): LoanEventUi {
     val day: String = shortDay(lentAt.date, today)
     return LoanEventUi(
         key = "loan-${id.value}",
-        loanId = id.value,
+        record = LoanRecord.Debt(id),
         title = note.ifEmpty { lendingWords },
         secondLine = if (totalDue == principal) day else "$day · con interés",
         amount = amount,
@@ -58,7 +58,7 @@ private fun LoanPayment.toEvent(direction: LoanDirection, loanLabel: String?, to
     val day: String = shortDay(paidAt.date, today)
     return LoanEventUi(
         key = "payment-${id.value}",
-        loanId = loanId.value,
+        record = LoanRecord.Payment(id),
         title = when (direction) {
             LoanDirection.Lent -> "Te pagó"
             LoanDirection.Borrowed -> "Le pagaste"

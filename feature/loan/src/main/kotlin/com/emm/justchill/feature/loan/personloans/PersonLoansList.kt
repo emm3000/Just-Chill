@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.atoms.SectionTitle
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -68,7 +69,7 @@ internal fun PersonLoansList(
 private fun LazyListScope.loanEvents(events: List<LoanEventUi>, onIntent: (PersonLoansIntent) -> Unit) {
     item { SectionTitle(title = "Lo que pasó") }
     items(events, key = { event -> event.key }) { event ->
-        LoanEventRow(event = event, onOpen = { onIntent(PersonLoansIntent.LoanClicked(event.loanId)) })
+        LoanEventRow(event = event, onOpen = { onIntent(PersonLoansIntent.RecordClicked(event.record)) })
     }
 }
 
@@ -84,7 +85,7 @@ private fun PersonLoansListPreview() {
                     events = listOf(
                         LoanEventUi(
                             key = "loan-1",
-                            loanId = "1",
+                            record = LoanRecord.Debt(LoanId("1")),
                             title = "Pasajes a Ica",
                             secondLine = "3 dic",
                             amount = "S/\u00A080.00",

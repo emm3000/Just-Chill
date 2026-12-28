@@ -1,10 +1,5 @@
 package com.emm.justchill.feature.loan.addloan
 
-import com.emm.justchill.feature.loan.personchooser.gridOf
-import com.emm.justchill.feature.loan.personchooser.chipInitialSize
-import com.emm.justchill.feature.loan.personchooser.CHIP_COLUMNS
-import com.emm.justchill.feature.loan.personchooser.PersonChipPress
-import com.emm.justchill.feature.loan.personchooser.PersonChipGrid
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -29,6 +24,11 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.loan.ChipTextRoom
 import com.emm.justchill.feature.loan.padLineHeight
+import com.emm.justchill.feature.loan.personchooser.CHIP_COLUMNS
+import com.emm.justchill.feature.loan.personchooser.PersonChipGrid
+import com.emm.justchill.feature.loan.personchooser.PersonChipPress
+import com.emm.justchill.feature.loan.personchooser.chipInitialSize
+import com.emm.justchill.feature.loan.personchooser.gridOf
 import com.emm.justchill.feature.loan.rememberChipTextRoom
 import kotlinx.coroutines.flow.take
 
