@@ -2,11 +2,9 @@ package com.emm.justchill.shell
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,8 +19,9 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.navigation.PickedBackup
+import com.emm.justchill.core.ui.navigation.PickedFile
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ResultSlot
 import com.emm.justchill.feature.profile.ProfileMessage
@@ -35,27 +34,40 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-internal class PendingExport(val json: String, val onResult: (Boolean) -> Unit)
+internal class PendingExport(val json: String, val onResult: (FileSaveResult) -> Unit)
 
-internal suspend fun <D : Any> settleExportResult(
-    document: D?,
+internal suspend fun settleExportResult(
+    target: ExportTarget?,
     pending: PendingExport?,
     io: CoroutineDispatcher,
-    write: (D, String) -> ExportWrite,
-    notify: suspend (String, EmmSnackbarTone) -> Unit,
+    notifyLostExport: () -> Unit,
 ) {
-    if (document == null) return
-    if (pending != null) {
-        withContext(NonCancellable) {
-            when (withContext(io) { write(document, pending.json) }) {
-                ExportWrite.Saved -> pending.onResult(true)
-                ExportWrite.NeverOpened -> pending.onResult(false)
-                ExportWrite.Incomplete -> notify(ProfileMessage.ExportIncomplete.toText(), EmmSnackbarTone.Error)
-            }
-        }
+    if (target == null) {
+        pending?.onResult(FileSaveResult.Cancelled)
         return
     }
-    notify(ProfileMessage.ExportFailed.toText(), EmmSnackbarTone.Error)
+    withContext(NonCancellable) {
+        if (pending == null) {
+            withContext(io) { target.deleteIfEmpty() }
+            notifyLostExport()
+        } else {
+            pending.onResult(withContext(io) { target.save(pending.json) })
+        }
+    }
+}
+
+private fun ExportTarget.save(json: String): FileSaveResult = when (write(json)) {
+    ExportWrite.Saved -> FileSaveResult.Saved
+
+    ExportWrite.NeverOpened -> {
+        deleteIfEmpty()
+        FileSaveResult.Failed
+    }
+
+    ExportWrite.Incomplete -> {
+        delete()
+        FileSaveResult.Incomplete
+    }
 }
 
 internal class ImportPick(val document: Uri)
@@ -63,32 +75,23 @@ internal class ImportPick(val document: Uri)
 internal suspend fun <D : Any> settleImportResult(
     document: D,
     io: CoroutineDispatcher,
-    read: (D) -> PickedBackup?,
+    read: (D) -> PickedFile,
     isLatestPick: () -> Boolean,
-    onImport: (PickedBackup) -> Unit,
-    showReadError: (String) -> Unit,
+    onPicked: (PickedFile) -> Unit,
 ) {
-    val backup: PickedBackup? = withContext(io) { runCatching { read(document) }.getOrNull() }
-    if (!isLatestPick()) return
-    if (backup == null) {
-        showReadError(ProfileMessage.ImportFailed.toText())
-        return
-    }
-    onImport(backup)
+    val file: PickedFile = withContext(io) { read(document) }
+    if (isLatestPick()) onPicked(file)
 }
 
 @Composable
 fun rememberPlatformHostActions(
     showMessage: (String, EmmSnackbarTone) -> Unit,
-    showReadError: (String) -> Unit,
-    withdrawReadError: () -> Unit,
-    pickedBackup: ResultSlot<PickedBackup>,
+    pickedFile: ResultSlot<PickedFile>,
     io: CoroutineDispatcher,
 ): PlatformHostActions {
     val context: Context = LocalContext.current
     val scope: CoroutineScope = rememberCoroutineScope()
     val currentShowMessage: (String, EmmSnackbarTone) -> Unit by rememberUpdatedState(showMessage)
-    val currentShowReadError: (String) -> Unit by rememberUpdatedState(showReadError)
 
     var pendingExport by retain { mutableStateOf<PendingExport?>(null) }
 
@@ -101,13 +104,12 @@ fun rememberPlatformHostActions(
         pendingExport = null
         scope.launch {
             settleExportResult(
-                document = uri,
+                target = uri?.let { document -> SavedDocument(context.contentResolver, document) },
                 pending = pending,
                 io = io,
-                write = { document, json ->
-                    writeWhole(json) { context.contentResolver.openOutputStream(document, "wt") }
+                notifyLostExport = {
+                    currentShowMessage(ProfileMessage.ExportFailed.toText(), EmmSnackbarTone.Error)
                 },
-                notify = { message, tone -> currentShowMessage(message, tone) },
             )
         }
     }
@@ -116,8 +118,7 @@ fun rememberPlatformHostActions(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            pickedBackup.clear()
-            withdrawReadError()
+            pickedFile.clear()
             unreadPick = ImportPick(uri)
         }
     }
@@ -127,10 +128,9 @@ fun rememberPlatformHostActions(
             settleImportResult(
                 document = pick.document,
                 io = io,
-                read = { document -> readBackup(context.contentResolver, document) },
+                read = { document -> readPickedFile { context.contentResolver.openInputStream(document) } },
                 isLatestPick = { unreadPick === pick },
-                onImport = pickedBackup::post,
-                showReadError = { message -> currentShowReadError(message) },
+                onPicked = pickedFile::post,
             )
             if (unreadPick === pick) unreadPick = null
         }
@@ -161,13 +161,17 @@ fun rememberPlatformHostActions(
                 }
             }
 
-            override val requestExport: (String, String, (Boolean) -> Unit) -> Unit = { fileName, json, onResult ->
+            override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = {
+                    fileName,
+                    json,
+                    onResult,
+                ->
                 pendingExport = PendingExport(json, onResult)
                 exportLauncher.launch(fileName)
             }
 
             override val requestImport: () -> Unit = {
-                importLauncher.launch(arrayOf("application/json"))
+                importLauncher.launch(arrayOf(ANY_FILE))
             }
 
             override val shareCsv: (String, String, () -> Unit) -> Unit = { fileName, content, onFailed ->
@@ -180,17 +184,7 @@ fun rememberPlatformHostActions(
     }
 }
 
-private fun readBackup(resolver: ContentResolver, document: Uri): PickedBackup? {
-    val json: String = resolver.openInputStream(document)?.bufferedReader()?.use { it.readText() } ?: return null
-    return PickedBackup(fileName = displayName(resolver, document), json = json)
-}
-
-private fun displayName(resolver: ContentResolver, document: Uri): String? = runCatching {
-    resolver.query(document, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        if (cursor.moveToFirst()) cursor.getString(0) else null
-    }
-}.getOrNull()
-
+private const val ANY_FILE: String = "*/*"
 private const val CSV_MIME_TYPE: String = "text/csv"
 private const val SHARED_EXPORTS_DIR: String = "exports"
 

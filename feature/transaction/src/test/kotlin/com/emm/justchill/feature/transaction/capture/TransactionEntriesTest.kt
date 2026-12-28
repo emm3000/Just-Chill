@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeTransactionUndoRepository
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
@@ -112,7 +113,7 @@ class TransactionEntriesTest {
         results = ScreenResults(
             createdCategory = ResultSlot(mutableStateOf(null)),
             savedMonth = ResultSlot(mutableStateOf(null)),
-            pickedBackup = ResultSlot(mutableStateOf(null)),
+            pickedFile = ResultSlot(mutableStateOf(null)),
         ),
         onMessage = { text, _, _ -> messages += text },
         onUndoable = { text, _, _ -> undoables += text },
@@ -129,7 +130,7 @@ private data object NoPlatform : PlatformHostActions {
     override val supportsBackup: Boolean = false
     override val onShareText: (String, String) -> Unit = { _, _ -> }
     override val onOpenEmailApp: () -> Unit = {}
-    override val requestExport: (String, String, (Boolean) -> Unit) -> Unit = { _, _, _ -> }
+    override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = { _, _, _ -> }
     override val requestImport: () -> Unit = {}
     override val shareCsv: (String, String, () -> Unit) -> Unit = { _, _, _ -> }
 }

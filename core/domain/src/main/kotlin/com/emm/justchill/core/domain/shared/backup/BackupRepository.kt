@@ -6,8 +6,6 @@ interface BackupRepository {
 
     suspend fun exportToJson(exportedAt: Long, appVersion: String): String
 
-    suspend fun importFromJson(json: String): ImportStats
-
     suspend fun latestLocalChangeAt(): Long?
 
     fun observeLatestLocalChangeAt(): Flow<Long?>

@@ -25,7 +25,7 @@ class BackupV1CompatibilityTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var db: JustChillDatabase
-    private lateinit var repository: DefaultBackupRepository
+    private lateinit var repository: FileCopies
 
     @Before
     fun setUp() {
@@ -33,7 +33,7 @@ class BackupV1CompatibilityTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(
+        repository = FileCopies(
             SqlDelightSnapshotStore(
                 ledger = LedgerDatabase(db, Dispatchers.Unconfined),
                 clock = object : Clock {
@@ -50,7 +50,7 @@ class BackupV1CompatibilityTest {
 
     @Test
     fun `a version 1 file still restores everything it carries`() = runTest {
-        val stats = repository.importFromJson(V1_BACKUP)
+        val stats: ImportStats = repository.restore(V1_BACKUP)
 
         assertEquals(
             ImportStats(
@@ -71,7 +71,7 @@ class BackupV1CompatibilityTest {
 
     @Test
     fun `a version 1 instant becomes the Lima wall clock it was recorded at`() = runTest {
-        repository.importFromJson(V1_BACKUP)
+        repository.restore(V1_BACKUP)
 
         val tx = db.transactionsQueries.find("tx-1").executeAsOne()
         assertEquals("2025-05-23T06:33:20", tx.occurredAt)
@@ -82,14 +82,14 @@ class BackupV1CompatibilityTest {
 
     @Test
     fun `a version 1 midnight stays at midnight rather than sliding a day`() = runTest {
-        repository.importFromJson(V1_BACKUP)
+        repository.restore(V1_BACKUP)
 
         assertEquals("2025-05-23T00:00:00", db.transactionsQueries.find("tx-2").executeAsOne().occurredAt)
     }
 
     @Test
     fun `a version 1 transaction with no category restores uncategorized`() = runTest {
-        repository.importFromJson(V1_BACKUP)
+        repository.restore(V1_BACKUP)
 
         val tx = db.transactionsQueries.find("tx-3").executeAsOne()
         assertEquals(null, tx.categoryId)
@@ -100,7 +100,11 @@ class BackupV1CompatibilityTest {
     fun `a version the app has never written is still refused`() = runTest {
         val fromTheFuture = V1_BACKUP.replace("\"schemaVersion\": 1", "\"schemaVersion\": 99")
 
-        val ex = assertFailsWith<DomainException.ValidationError> { repository.importFromJson(fromTheFuture) }
+        val ex: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
+            repository.restore(
+                fromTheFuture,
+            )
+        }
 
         assertEquals(ValidationCode.BackupVersionUnsupported, ex.code)
     }
@@ -117,14 +121,14 @@ class BackupV1CompatibilityTest {
 
     @Test
     fun `importing a version 1 file leaves the recurring movements already on the device alive`() = runTest {
-        repository.importFromJson(V1_BACKUP)
+        repository.restore(V1_BACKUP)
         exec(
             "INSERT INTO recurring_movements(id, name, type, amount, description, categoryId, " +
                 "accountId, dayOfMonth, createdAt, updatedAt) " +
                 "VALUES ('rec-1', 'Alquiler', 'Spend', 120000, '', 'cat-spend', 'acc-1', 5, 1, 1)",
         )
 
-        repository.importFromJson(V1_BACKUP)
+        repository.restore(V1_BACKUP)
 
         assertEquals(1, rawCount("SELECT COUNT(*) FROM recurring_movements"), "the row was deleted outright")
         assertEquals(

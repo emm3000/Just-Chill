@@ -1,12 +1,20 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.transaction.TransactionsCsvScope
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.UiIntent
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 
 sealed interface ProfileIntent : UiIntent {
 
     sealed interface CsvExport : ProfileIntent
+
+    sealed interface Replacement : ProfileIntent
+
+    sealed interface AnswerToTheQuestion : Replacement {
+        val step: ReplaceStep
+        val op: ProfileOp
+        val failure: ReplaceFailure
+    }
 
     sealed interface DialogChange : ProfileIntent {
         val dialog: ProfileDialog
@@ -16,11 +24,25 @@ sealed interface ProfileIntent : UiIntent {
 
     data class ScreenVisibilityChanged(val isShown: Boolean) : ProfileIntent
     data object ExportRequested : ProfileIntent
-    data class CsvExportRequested(val scope: TransactionsCsvScope) : CsvExport
-    data class CsvShareFailed(val scope: TransactionsCsvScope) : CsvExport
+    data object CsvExportRequested : CsvExport
+    data object CsvShareFailed : CsvExport
     data object CsvFailureShown : CsvExport
-    data class ExportFinished(val saved: Boolean) : ProfileIntent
-    data class ImportJson(val json: String) : ProfileIntent
+    data class ExportFinished(val result: FileSaveResult) : ProfileIntent
+
+    data object BringCopyClicked : Replacement
+    data class CopyPicked(val text: String) : Replacement
+    data class FileRefused(val reason: RefusedFile) : Replacement
+    data object SavePhoneFirstClicked : AnswerToTheQuestion {
+        override val step: ReplaceStep = ReplaceStep.SavingFirst
+        override val op: ProfileOp = ProfileOp.Exporting
+        override val failure: ReplaceFailure = ReplaceFailure.SaveFailed
+    }
+    data object ReplaceConfirmed : AnswerToTheQuestion {
+        override val step: ReplaceStep = ReplaceStep.Replacing
+        override val op: ProfileOp = ProfileOp.Importing
+        override val failure: ReplaceFailure = ReplaceFailure.RestoreFailed
+    }
+
     data object SignOut : ActionOfADialog
     data object DeleteAccountConfirmed : ActionOfADialog
 
@@ -50,10 +72,6 @@ sealed interface ProfileIntent : UiIntent {
 
     data object IdentityClicked : DialogChange {
         override val dialog: ProfileDialog = ProfileDialog.Identity
-    }
-
-    data object ImportClicked : DialogChange {
-        override val dialog: ProfileDialog = ProfileDialog.Import
     }
 
     data object DialogDismissed : DialogChange {

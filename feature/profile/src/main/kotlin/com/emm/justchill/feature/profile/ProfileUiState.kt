@@ -70,8 +70,6 @@ fun BackupRowUi.severity(): BackupRowSeverity = when (this) {
 
 enum class ProfileOp { None, Exporting, Importing, DeletingAccount, SigningOut, BackingUp, VerifyingBackup }
 
-enum class ProfileDialog { None, DeleteAccount, Import, Export, Backup, Identity, Theme }
-
 data class ProfileUiState(
     val op: ProfileOp = ProfileOp.None,
     val dialog: ProfileDialog = ProfileDialog.None,
@@ -187,17 +185,19 @@ internal fun ProfileUiState.withSession(session: SessionUiState): ProfileUiState
     dialog = if (session == SessionUiState.SignedOut && dialog.needsSession()) ProfileDialog.None else dialog,
 )
 
-private fun ProfileDialog.needsSession(): Boolean = when (this) {
-    ProfileDialog.Backup,
-    ProfileDialog.Identity,
-    ProfileDialog.DeleteAccount,
-    -> true
+internal fun ProfileUiState.backUpRefusal(): ProfileMessage? = when {
+    op != ProfileOp.None -> ProfileMessage.OperationInProgress
+    session !is SessionUiState.SignedIn -> ProfileMessage.BackupNeedsAccount
+    backupRow == BackupRowUi.DisclosurePending -> ProfileMessage.BackupNeedsDisclosure
+    else -> null
+}
 
-    ProfileDialog.None,
-    ProfileDialog.Import,
-    ProfileDialog.Export,
-    ProfileDialog.Theme,
-    -> false
+internal fun ProfileUiState.questionAt(step: ReplaceStep): ReplaceQuestion? =
+    (dialog as? ProfileDialog.Replace)?.question?.takeIf { question -> question.step == step }
+
+internal fun ProfileUiState.askingAgain(failure: ReplaceFailure?): ProfileUiState = when (dialog) {
+    is ProfileDialog.Replace -> copy(dialog = ProfileDialog.Replace(dialog.question.askingAgain(failure)))
+    else -> this
 }
 
 internal fun ProfileUiState.withDialog(dialog: ProfileDialog): ProfileUiState =

@@ -3,7 +3,7 @@ package com.emm.justchill.shell
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import com.emm.justchill.core.ui.navigation.PickedBackup
+import com.emm.justchill.core.ui.navigation.PickedFile
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ResultSlot
 import org.junit.Rule
@@ -11,12 +11,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 private const val OLD_JSON: String = """{"from":"old"}"""
 private const val NEW_JSON: String = """{"from":"new"}"""
-private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
 
 @RunWith(RobolectricTestRunner::class)
 class ImportPickOrderTest {
@@ -25,7 +23,7 @@ class ImportPickOrderTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val documentPicker = DocumentPicker()
-    private val pickedBackup: ResultSlot<PickedBackup> = ResultSlot(mutableStateOf(null))
+    private val pickedFile: ResultSlot<PickedFile> = ResultSlot(mutableStateOf(null))
     private val messages: MutableList<String> = mutableListOf()
     private lateinit var platform: PlatformHostActions
 
@@ -39,11 +37,11 @@ class ImportPickOrderTest {
         finishRead(new)
         finishRead(old)
 
-        assertEquals(NEW_JSON, pickedBackup.pending?.json)
+        assertEquals(NEW_JSON, offeredText())
     }
 
     @Test
-    fun `a file that fails to read after a newer pick shows no error`() {
+    fun `a file that fails to read after a newer pick is not refused`() {
         val old = HeldDocument(id = "old", json = null)
         val new = HeldDocument(id = "new", json = NEW_JSON)
         startReading(old)
@@ -53,7 +51,7 @@ class ImportPickOrderTest {
         finishRead(new)
 
         assertEquals(emptyList(), messages)
-        assertEquals(NEW_JSON, pickedBackup.pending?.json)
+        assertEquals(NEW_JSON, offeredText())
     }
 
     @Test
@@ -62,14 +60,14 @@ class ImportPickOrderTest {
         val new = HeldDocument(id = "new", json = null)
         startReading(old)
         finishRead(old)
-        val offeredFirst: String? = pickedBackup.pending?.json
+        val offeredFirst: String? = offeredText()
 
         startReading(new)
-        val offeredMeanwhile: String? = pickedBackup.pending?.json
+        val offeredMeanwhile: PickedFile? = pickedFile.pending
         finishRead(new)
 
-        assertEquals(listOf(OLD_JSON, null, null), listOf(offeredFirst, offeredMeanwhile, pickedBackup.pending?.json))
-        assertEquals(listOf(IMPORT_FAILED), messages)
+        assertEquals(OLD_JSON, offeredFirst)
+        assertEquals(listOf(null, PickedFile.Unreadable), listOf(offeredMeanwhile, pickedFile.pending))
     }
 
     @Test
@@ -84,10 +82,10 @@ class ImportPickOrderTest {
             documentPicker.pick(new)
         }
         composeRule.waitForIdle()
-        val offeredMeanwhile: String? = pickedBackup.pending?.json
+        val offeredMeanwhile: String? = offeredText()
         finishRead(new)
 
-        assertEquals(listOf(null, NEW_JSON), listOf(offeredMeanwhile, pickedBackup.pending?.json))
+        assertEquals(listOf(null, NEW_JSON), listOf(offeredMeanwhile, offeredText()))
     }
 
     @Test
@@ -95,7 +93,7 @@ class ImportPickOrderTest {
         openThePicker()
         cancelThePicker()
 
-        assertNull(pickedBackup.pending)
+        assertNull(pickedFile.pending)
         assertEquals(emptyList(), messages)
     }
 
@@ -108,7 +106,7 @@ class ImportPickOrderTest {
         cancelThePicker()
         finishRead(first)
 
-        assertEquals(OLD_JSON, pickedBackup.pending?.json)
+        assertEquals(OLD_JSON, offeredText())
         assertEquals(emptyList(), messages)
     }
 
@@ -121,7 +119,7 @@ class ImportPickOrderTest {
         openThePicker()
         cancelThePicker()
 
-        assertEquals(OLD_JSON, pickedBackup.pending?.json)
+        assertEquals(OLD_JSON, offeredText())
         assertEquals(emptyList(), messages)
     }
 
@@ -135,31 +133,10 @@ class ImportPickOrderTest {
         finishRead(after)
         finishRead(before)
 
-        assertEquals(NEW_JSON, pickedBackup.pending?.json)
+        assertEquals(NEW_JSON, offeredText())
     }
 
-    @Test
-    fun `the name offered is the one of the file whose content is offered`() {
-        val old = HeldDocument(id = "msf:1", json = OLD_JSON, name = "old.json")
-        val new = HeldDocument(id = "msf:2", json = NEW_JSON, name = "new.json")
-        startReading(old)
-        startReading(new)
-
-        finishRead(new)
-        finishRead(old)
-
-        assertEquals("new.json", pickedBackup.pending?.fileName)
-    }
-
-    @Test
-    fun `a file whose provider gives no name is still offered`() {
-        val unnamed = HeldDocument(id = "msf:3", json = NEW_JSON, name = null)
-        startReading(unnamed)
-        finishRead(unnamed)
-
-        assertNotNull(pickedBackup.pending)
-        assertNull(pickedBackup.pending?.fileName)
-    }
+    private fun offeredText(): String? = (pickedFile.pending as? PickedFile.Text)?.content
 
     private fun startReading(document: HeldDocument) {
         openThePicker()
@@ -188,9 +165,7 @@ class ImportPickOrderTest {
             documentPicker.Provide {
                 platform = rememberPlatformHostActions(
                     showMessage = { text, _ -> messages += text },
-                    showReadError = messages::add,
-                    withdrawReadError = {},
-                    pickedBackup = pickedBackup,
+                    pickedFile = pickedFile,
                     io = ThreadPerTaskDispatcher,
                 )
             }

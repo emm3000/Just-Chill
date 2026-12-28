@@ -23,7 +23,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
-import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.lifecycle.backgroundEvents
 import com.emm.justchill.core.lifecycle.resumeEvents
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
@@ -733,8 +732,6 @@ private class FakeSnapshotLedger(private val onExport: suspend () -> Unit = {}) 
         delay(EXPORT_OUTLASTING_THE_AUTH_REACTION)
         return checkNotNull(javaClass.getResource("/backup/snapshot-v6.json")).readText()
     }
-
-    override suspend fun importFromJson(json: String): ImportStats = error("no restore in this suite")
 
     override suspend fun latestLocalChangeAt(): Long = CHANGED_AT
 

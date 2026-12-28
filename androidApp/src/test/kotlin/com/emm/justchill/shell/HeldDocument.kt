@@ -1,13 +1,14 @@
 package com.emm.justchill.shell
 
 import android.net.Uri
+import java.io.FilterInputStream
 import java.io.InputStream
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
-internal class HeldDocument(id: String, private val json: String?, val name: String? = null) {
+internal class HeldDocument(id: String, private val json: String?) {
 
     val uri: Uri = Uri.parse("content://cloud/$id")
 
@@ -19,14 +20,20 @@ internal class HeldDocument(id: String, private val json: String?, val name: Str
         reader.complete(Thread.currentThread())
         check(released.await(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "The test never let the read of $uri end" }
         if (json == null) endRead()
-        return checkNotNull(json) { "The provider lost $uri" }.byteInputStream()
+        val content: InputStream = checkNotNull(json) { "The provider lost $uri" }.byteInputStream()
+        return object : FilterInputStream(content) {
+            override fun close() {
+                super.close()
+                endRead()
+            }
+        }
     }
 
     fun awaitReadStart() {
         reader.get(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
     }
 
-    fun endRead() {
+    private fun endRead() {
         endedReads.release()
     }
 

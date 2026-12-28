@@ -1,9 +1,9 @@
 package com.emm.justchill.core.domain.shared.backup.preview
 
-import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 data class RestorePreview(
-    val copyDay: LocalDate,
+    val copyTakenAt: LocalDateTime,
     val phone: LedgerFigures,
     val copy: LedgerFigures,
     val onlyOnPhone: OnlyOnPhone,

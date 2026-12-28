@@ -12,6 +12,7 @@ import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.inMemorySqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -30,7 +31,7 @@ class BackupLoanRoundTripTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var db: JustChillDatabase
-    private lateinit var repository: DefaultBackupRepository
+    private lateinit var repository: FileCopies
 
     @Before
     fun setUp() {
@@ -38,7 +39,7 @@ class BackupLoanRoundTripTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(
+        repository = FileCopies(
             SqlDelightSnapshotStore(
                 ledger = LedgerDatabase(db, Dispatchers.Unconfined),
                 clock = object : Clock {
@@ -158,7 +159,7 @@ class BackupLoanRoundTripTest {
     fun `an import over its own export un-tombstones the rows its own sweep just tombstoned`() = runTest {
         val json = repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION)
 
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(
             listOf("loan-interest", "loan-plain"),
@@ -204,7 +205,7 @@ class BackupLoanRoundTripTest {
     private suspend fun roundTrip() {
         val json = repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION)
         wipePhysically()
-        repository.importFromJson(json)
+        repository.restore(json)
     }
 
     private suspend fun exportedPayload(): ExportPayloadDto =

@@ -1,43 +1,66 @@
 package com.emm.justchill.shell
 
-import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.feature.profile.ProfileMessage
-import com.emm.justchill.feature.profile.toText
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class ExportResultTest {
 
-    private val written: MutableList<String> = mutableListOf()
-    private val notified: MutableList<Pair<String, EmmSnackbarTone>> = mutableListOf()
+    private val results: MutableList<FileSaveResult> = mutableListOf()
+    private val pending = PendingExport(json = "{}", onResult = results::add)
+    private var lostExports: Int = 0
 
-    private suspend fun settle(document: String?, pending: PendingExport?, io: CoroutineDispatcher) {
-        settleExportResult(
-            document = document,
-            pending = pending,
-            io = io,
-            write = { target, _ ->
-                written += target
-                ExportWrite.Saved
-            },
-            notify = { message, tone -> notified += message to tone },
-        )
+    private suspend fun TestScope.settle(target: ExportTarget?, pending: PendingExport?) {
+        settleExportResult(target, pending, StandardTestDispatcher(testScheduler)) { lostExports++ }
     }
 
     @Test
-    fun `a document that arrives with no pending payload is never written and is reported as an Error`() = runTest {
-        settle(document = "orphan-document", pending = null, io = StandardTestDispatcher(testScheduler))
+    fun `a document that arrives with no pending payload is never written`() = runTest {
+        val target = FakeExportTarget { ExportWrite.Saved }
 
-        assertEquals(listOf(ProfileMessage.ExportFailed.toText() to EmmSnackbarTone.Error), notified)
-        assertTrue(written.isEmpty())
+        settle(target, pending = null)
+
+        assertEquals(1, lostExports)
+        assertEquals(listOf("deleteIfEmpty"), target.calls)
+    }
+
+    @Test
+    fun `a cancelled picker with no pending payload stays silent`() = runTest {
+        settle(target = null, pending = null)
+
+        assertEquals(0, lostExports)
+    }
+
+    @Test
+    fun `a cancelled picker says so to who asked`() = runTest {
+        settle(target = null, pending = pending)
+
+        assertEquals(listOf(FileSaveResult.Cancelled), results)
+    }
+
+    @Test
+    fun `each write leaves no file that only looks like a copy`() = runTest {
+        val callsByWrite: Map<ExportWrite, List<String>> = mapOf(
+            ExportWrite.Saved to listOf("write"),
+            ExportWrite.NeverOpened to listOf("write", "deleteIfEmpty"),
+            ExportWrite.Incomplete to listOf("write", "delete"),
+        )
+
+        for ((outcome: ExportWrite, calls: List<String>) in callsByWrite) {
+            val target = FakeExportTarget { outcome }
+            settle(target, pending)
+            assertEquals(calls, target.calls)
+        }
+
+        assertEquals(listOf(FileSaveResult.Saved, FileSaveResult.Failed, FileSaveResult.Incomplete), results)
+        assertEquals(0, lostExports)
     }
 
     @Test
@@ -45,17 +68,17 @@ class ExportResultTest {
         val writeThreads: MutableList<String> = mutableListOf()
         val resultThreads: MutableList<String> = mutableListOf()
         val callerThread: String = Thread.currentThread().name
+        val target = FakeExportTarget {
+            writeThreads += Thread.currentThread().name
+            ExportWrite.Saved
+        }
 
         ioProbe().use { io ->
             settleExportResult(
-                document = "export-document",
+                target = target,
                 pending = PendingExport(json = "{}", onResult = { resultThreads += Thread.currentThread().name }),
                 io = io,
-                write = { _, _ ->
-                    writeThreads += Thread.currentThread().name
-                    ExportWrite.Saved
-                },
-                notify = { _, _ -> },
+                notifyLostExport = {},
             )
         }
 
@@ -65,53 +88,22 @@ class ExportResultTest {
 
     @Test
     fun `a host torn down mid-write still reports the saved export`() = runTest {
-        val results: MutableList<Boolean> = mutableListOf()
         val writeStarted: CompletableDeferred<Unit> = CompletableDeferred()
-        val writeReleased: CountDownLatch = CountDownLatch(1)
+        val writeReleased = CountDownLatch(1)
+        val target = FakeExportTarget {
+            writeStarted.complete(Unit)
+            writeReleased.await()
+            ExportWrite.Saved
+        }
 
         ioProbe().use { io ->
-            val host: Job = launch {
-                settleExportResult(
-                    document = "export-document",
-                    pending = PendingExport(json = "{}", onResult = { results += it }),
-                    io = io,
-                    write = { _, _ ->
-                        writeStarted.complete(Unit)
-                        writeReleased.await()
-                        ExportWrite.Saved
-                    },
-                    notify = { _, _ -> },
-                )
-            }
+            val host: Job = launch { settleExportResult(target, pending, io, notifyLostExport = {}) }
             writeStarted.await()
             host.cancel()
             writeReleased.countDown()
             host.join()
         }
 
-        assertEquals(listOf(true), results)
-    }
-
-    @Test
-    fun `a cancelled picker with no pending payload stays silent`() = runTest {
-        settle(document = null, pending = null, io = StandardTestDispatcher(testScheduler))
-
-        assertTrue(notified.isEmpty())
-        assertTrue(written.isEmpty())
-    }
-
-    @Test
-    fun `a document with a pending payload is written and reported`() = runTest {
-        val results: MutableList<Boolean> = mutableListOf()
-
-        settle(
-            document = "export-document",
-            pending = PendingExport(json = "{}", onResult = { results += it }),
-            io = StandardTestDispatcher(testScheduler),
-        )
-
-        assertEquals(listOf("export-document"), written)
-        assertEquals(listOf(true), results)
-        assertTrue(notified.isEmpty())
+        assertEquals(listOf(FileSaveResult.Saved), results)
     }
 }

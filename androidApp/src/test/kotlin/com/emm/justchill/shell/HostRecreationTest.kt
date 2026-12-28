@@ -10,8 +10,10 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
+import com.emm.justchill.core.domain.shared.error.DomainException
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -20,9 +22,9 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private const val CONFIRM_IMPORT: String = "¿Reemplazar tu data?"
-private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
-private const val EXPORT_DONE: String = "Listo, tu data está guardada."
+private const val QUESTION: String = "¿Reemplazar todo lo de este teléfono?"
+private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
+private const val EXPORT_DONE: String = "Listo, tu copia quedó guardada."
 
 @RunWith(RobolectricTestRunner::class)
 class HostRecreationTest {
@@ -38,34 +40,39 @@ class HostRecreationTest {
         createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `the dialog of the file picked to import stays open when the activity is recreated`() {
-        val document = HeldDocument(id = "msf:1", json = "{}")
+    fun `the question about a picked file stays open when the activity is recreated`() {
+        host.saveASpend()
+        val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
         openTheImportPicker()
         composeRule.runOnUiThread { documentPicker.pick(document) }
         composeRule.finishReading(document)
-        composeRule.waitUntilDrawn(hasText(CONFIRM_IMPORT))
+        composeRule.waitUntilDrawn(hasText(QUESTION))
 
         recreate()
 
-        composeRule.onNodeWithText(CONFIRM_IMPORT).assertIsDisplayed()
+        composeRule.onNodeWithText(QUESTION).assertIsDisplayed()
     }
 
     @Test
     fun `a message held under the pad is still read when the activity is recreated meanwhile`() {
-        openTheImportPicker()
+        showTheApp()
+        composeRule.tab("Más").performClick()
+        composeRule.askForAFullBackup()
+        backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))
+        composeRule.waitUntilDrawn(hasText(UNREACHABLE))
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-        composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { documentPicker.pickUnreadable() }
 
         recreate()
-        composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()
+        composeRule.onNodeWithText(UNREACHABLE).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-        composeRule.onNodeWithText(IMPORT_FAILED).assertIsDisplayed()
+        composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
     }
 
     @Test
-    fun `a file still being read when the activity is recreated is offered once it is read`() {
-        val document = HeldDocument(id = "msf:1", json = "{}", name = "backup.json")
+    fun `a file still being read when the activity is recreated is asked about once it is read`() {
+        host.saveASpend()
+        val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
         openTheImportPicker()
         composeRule.runOnUiThread { documentPicker.pick(document) }
         composeRule.waitForIdle()
@@ -74,8 +81,30 @@ class HostRecreationTest {
         recreate()
         composeRule.finishReading(document, reads = 2)
 
-        composeRule.waitUntilDrawn(hasText(CONFIRM_IMPORT))
-        composeRule.onNodeWithText("«backup.json»", substring = true).assertIsDisplayed()
+        composeRule.waitUntilDrawn(hasText(QUESTION))
+        composeRule.onNodeWithText(QUESTION).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a file saved first comes back to the question when the activity is recreated under its picker`() {
+        host.saveASpend()
+        val file: Uri = Uri.parse("content://cloud/new")
+        val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
+        documentPicker.files.hold(file, text = "")
+        openTheImportPicker()
+        composeRule.runOnUiThread { documentPicker.pick(document) }
+        composeRule.finishReading(document)
+        composeRule.waitUntilDrawn(hasText(QUESTION))
+        composeRule.onNodeWithText("Guardar antes en un archivo").performScrollTo().performClick()
+        backupRepository.finishExport("""{"from":"phone"}""")
+        composeRule.waitForIdle()
+
+        recreate()
+        composeRule.runOnUiThread { documentPicker.saveOver(file) }
+
+        composeRule.waitUntilDrawn(hasText("Listo, ya guardaste lo de ahora"))
+        composeRule.onNodeWithText(QUESTION).assertIsDisplayed()
+        assertEquals("""{"from":"phone"}""", documentPicker.files.textOf(file))
     }
 
     @Test

@@ -8,7 +8,6 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -27,7 +26,6 @@ class ExportTransactionsCsvUseCaseTest {
     private val lastNightOfSeptemberInLima: Clock = fixedClock("2026-10-01T04:30:00Z")
 
     private val transactionRepository: TransactionRepository = mockk {
-        every { fetchAllWithCategoryInRange(any(), any()) } returns flowOf(emptyList())
         every { fetchAllWithCategory() } returns flowOf(emptyList())
     }
 
@@ -57,15 +55,10 @@ class ExportTransactionsCsvUseCaseTest {
         category = category,
     )
 
-    private suspend fun exportCurrentMonthOf(vararg movements: TransactionWithCategory): List<String> {
-        every { transactionRepository.fetchAllWithCategoryInRange(any(), any()) } returns flowOf(movements.toList())
-        val useCase = ExportTransactionsCsvUseCase(
-            transactionRepository,
-            lastNightOfSeptemberInLima,
-            lima,
-            Dispatchers.Unconfined,
-        )
-        return useCase(TransactionsCsvScope.CurrentMonth).content.removeSuffix("\r\n").split("\r\n").drop(1)
+    private suspend fun exportOf(vararg movements: TransactionWithCategory): List<String> {
+        every { transactionRepository.fetchAllWithCategory() } returns flowOf(movements.toList())
+        val useCase: ExportTransactionsCsvUseCase = exportUseCase()
+        return useCase().content.removeSuffix("\r\n").split("\r\n").drop(1)
     }
 
     private fun exportUseCase(): ExportTransactionsCsvUseCase =
@@ -76,37 +69,17 @@ class ExportTransactionsCsvUseCaseTest {
     }
 
     @Test
-    fun `an empty month yields the byte order mark and the header only`() = runTest {
-        val useCase = ExportTransactionsCsvUseCase(
-            transactionRepository,
-            lastNightOfSeptemberInLima,
-            lima,
-            Dispatchers.Unconfined,
-        )
+    fun `an empty ledger yields the byte order mark and the header only`() = runTest {
+        val useCase: ExportTransactionsCsvUseCase = exportUseCase()
 
-        val csv: TransactionsCsv = useCase(TransactionsCsvScope.CurrentMonth)
+        val csv: TransactionsCsv = useCase()
 
         assertEquals("\uFEFFfecha,tipo,monto,cuenta,categoría,nota\r\n", csv.content)
     }
 
     @Test
-    fun `the current month is the one the injected clock reads in the injected zone`() = runTest {
-        val useCase = ExportTransactionsCsvUseCase(
-            transactionRepository,
-            lastNightOfSeptemberInLima,
-            lima,
-            Dispatchers.Unconfined,
-        )
-
-        val csv: TransactionsCsv = useCase(TransactionsCsvScope.CurrentMonth)
-
-        assertEquals("justchill-movimientos-2026-09.csv", csv.fileName)
-        verify { transactionRepository.fetchAllWithCategoryInRange("2026-09-01", "2026-10-01") }
-    }
-
-    @Test
     fun `rows go oldest first and break a tie on the transaction id`() = runTest {
-        val rows: List<String> = exportCurrentMonthOf(
+        val rows: List<String> = exportOf(
             movement("tx-c", LocalDateTime(2026, Month.SEPTEMBER, 20, 9, 0), description = "tercero"),
             movement("tx-b", LocalDateTime(2026, Month.SEPTEMBER, 3, 9, 0), description = "segundo"),
             movement("tx-a", LocalDateTime(2026, Month.SEPTEMBER, 3, 9, 0), description = "primero"),
@@ -118,7 +91,7 @@ class ExportTransactionsCsvUseCaseTest {
     @Test
     fun `a row carries the ISO date, the type label, the unsigned amount, the account, the category and the note`() =
         runTest {
-            val rows: List<String> = exportCurrentMonthOf(
+            val rows: List<String> = exportOf(
                 movement(
                     id = "tx-1",
                     occurredAt = LocalDateTime(2026, Month.SEPTEMBER, 25, 18, 40),
@@ -133,7 +106,7 @@ class ExportTransactionsCsvUseCaseTest {
 
     @Test
     fun `five cents keep their leading zeros`() = runTest {
-        val rows: List<String> = exportCurrentMonthOf(
+        val rows: List<String> = exportOf(
             movement("tx-1", LocalDateTime(2026, Month.SEPTEMBER, 1, 8, 0), amount = Money(5L)),
         )
 
@@ -142,7 +115,7 @@ class ExportTransactionsCsvUseCaseTest {
 
     @Test
     fun `a movement with no category leaves the field empty`() = runTest {
-        val rows: List<String> = exportCurrentMonthOf(
+        val rows: List<String> = exportOf(
             movement("tx-1", LocalDateTime(2026, Month.SEPTEMBER, 1, 8, 0), category = null, description = "taxi"),
         )
 
@@ -151,7 +124,7 @@ class ExportTransactionsCsvUseCaseTest {
 
     @Test
     fun `a note holding a comma, a quote and a line break is quoted with its quote doubled`() = runTest {
-        every { transactionRepository.fetchAllWithCategoryInRange(any(), any()) } returns flowOf(
+        every { transactionRepository.fetchAllWithCategory() } returns flowOf(
             listOf(
                 movement(
                     id = "tx-1",
@@ -160,14 +133,9 @@ class ExportTransactionsCsvUseCaseTest {
                 ),
             ),
         )
-        val useCase = ExportTransactionsCsvUseCase(
-            transactionRepository,
-            lastNightOfSeptemberInLima,
-            lima,
-            Dispatchers.Unconfined,
-        )
+        val useCase: ExportTransactionsCsvUseCase = exportUseCase()
 
-        val csv: TransactionsCsv = useCase(TransactionsCsvScope.CurrentMonth)
+        val csv: TransactionsCsv = useCase()
 
         assertEquals(
             listOf(
@@ -181,20 +149,15 @@ class ExportTransactionsCsvUseCaseTest {
     }
 
     @Test
-    fun `everything reads every movement and names the file after the injected day`() = runTest {
+    fun `the file has the movements of every month under the day of the injected clock`() = runTest {
         every { transactionRepository.fetchAllWithCategory() } returns flowOf(
             listOf(movement("tx-1", LocalDateTime(2024, Month.JANUARY, 5, 8, 0), description = "antiguo")),
         )
-        val useCase = ExportTransactionsCsvUseCase(
-            transactionRepository,
-            lastNightOfSeptemberInLima,
-            lima,
-            Dispatchers.Unconfined,
-        )
+        val useCase: ExportTransactionsCsvUseCase = exportUseCase()
 
-        val csv: TransactionsCsv = useCase(TransactionsCsvScope.Everything)
+        val csv: TransactionsCsv = useCase()
 
-        assertEquals("justchill-movimientos-todo-2026-09-30.csv", csv.fileName)
+        assertEquals("justchill-movimientos-2026-09-30.csv", csv.fileName)
         assertEquals("2024-01-05,Gasto,1.00,Efectivo,Comida,antiguo\r\n", csv.content.substringAfter("nota\r\n"))
     }
 }

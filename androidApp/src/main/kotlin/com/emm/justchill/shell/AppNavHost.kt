@@ -85,9 +85,7 @@ fun AppNavHost(
         }
         val platform: PlatformHostActions = rememberPlatformHostActions(
             showMessage = messages::show,
-            showReadError = messages::showReadError,
-            withdrawReadError = messages::withdrawReadError,
-            pickedBackup = results.pickedBackup,
+            pickedFile = results.pickedFile,
             io = ioDispatcher,
         )
 

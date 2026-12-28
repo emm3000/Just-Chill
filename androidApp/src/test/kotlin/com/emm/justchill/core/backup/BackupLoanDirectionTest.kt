@@ -42,7 +42,7 @@ class BackupLoanDirectionTest {
     private lateinit var driver: SqlDriver
     private lateinit var loans: LoanRepository
     private lateinit var payments: LoanPaymentRepository
-    private lateinit var backups: DefaultBackupRepository
+    private lateinit var backups: FileCopies
 
     @Before
     fun setUp() {
@@ -54,7 +54,7 @@ class BackupLoanDirectionTest {
         payments = DefaultLoanPaymentRepository(
             LoanPaymentLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
         )
-        backups = DefaultBackupRepository(
+        backups = FileCopies(
             SqlDelightSnapshotStore(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
         )
     }
@@ -93,7 +93,7 @@ class BackupLoanDirectionTest {
     fun `a version 6 file replaces both directions`() = runTest {
         saveBothDirections()
 
-        backups.importFromJson(v6File(direction = "\"Borrowed\""))
+        backups.restore(v6File(direction = "\"Borrowed\""))
 
         assertEquals(
             listOf(null, null, LoanDirection.Borrowed),
@@ -142,7 +142,7 @@ class BackupLoanDirectionTest {
     private suspend fun assertBothDirectionsSurvive(file: String) {
         saveBothDirections()
 
-        backups.importFromJson(file)
+        backups.restore(file)
 
         assertEquals(listOf(LENT, BORROWED), listOf(loans.byId(LENT.id).first(), loans.byId(BORROWED.id).first()))
         assertEquals(
@@ -154,7 +154,7 @@ class BackupLoanDirectionTest {
     private suspend fun assertOnlyLentIsReplaced(file: String) {
         saveBothDirections()
 
-        backups.importFromJson(file)
+        backups.restore(file)
 
         assertEquals(
             listOf(null, LoanDirection.Borrowed, LoanDirection.Lent),
@@ -174,7 +174,7 @@ class BackupLoanDirectionTest {
     }
 
     private suspend fun refusalOf(file: String): ValidationCode =
-        assertFailsWith<DomainException.ValidationError> { backups.importFromJson(file) }.code
+        assertFailsWith<DomainException.ValidationError> { backups.restore(file) }.code
 
     private suspend fun directionOf(id: LoanId): LoanDirection? = loans.byId(id).first()?.direction
 

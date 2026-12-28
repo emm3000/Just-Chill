@@ -6,6 +6,7 @@ import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import com.emm.justchill.core.domain.shared.backup.RestoreOutcome
 import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
@@ -22,14 +23,14 @@ class RestoreCloudSnapshotUseCase(
     private val backupMarkRecorder: BackupMarkRecorder,
 ) {
 
-    suspend operator fun invoke(snapshot: VerifiedCloudSnapshot, confirmed: RestorePreview): CloudRestoreOutcome =
+    suspend operator fun invoke(snapshot: VerifiedCloudSnapshot, confirmed: RestorePreview): RestoreOutcome =
         remoteWriteMutex.withLock {
             refuseUnlessOwned(snapshot.source)
             val phone: LocalSnapshot = snapshotStore.export()
             val current: RestorePreview = previewRestore(snapshot.datedSnapshot, phone)
             val restored: RestoredLedger? = if (current == confirmed) replaceLedger(snapshot, phone, current) else null
-            if (restored != null) return@withLock CloudRestoreOutcome.Restored(restored.stats)
-            CloudRestoreOutcome.PhoneChanged(previewRestore(snapshot.datedSnapshot))
+            if (restored != null) return@withLock RestoreOutcome.Restored(restored.stats)
+            RestoreOutcome.PhoneChanged(previewRestore(snapshot.datedSnapshot))
         }
 
     private suspend fun refuseUnlessOwned(source: CloudSnapshot) {

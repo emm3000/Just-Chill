@@ -27,14 +27,8 @@ internal fun ComposeTestRule.waitUntilMoreStopsMoving() {
     waitUntil { isDrawn(hasText("Traer una copia")) && !isDrawn(hasText(BACKUP_LOADING_TITLE)) }
 }
 
-internal fun ComposeTestRule.openTheImportWarning() {
-    onNodeWithText("Traer una copia").performScrollTo().performClick()
-    waitUntilDrawn(hasText("Reemplazar"))
-}
-
 internal fun ComposeTestRule.openTheImportPicker() {
-    openTheImportWarning()
-    tapOnceDrawn(hasText("Reemplazar"))
+    onNodeWithText("Traer una copia").performScrollTo().performClick()
     waitForIdle()
 }
 
@@ -45,7 +39,7 @@ internal fun ComposeContentTestRule.openDeudas() {
 
 internal fun ComposeTestRule.askForAFullBackup() {
     onNodeWithText("Guardar en un archivo").performScrollTo().performClick()
-    tapOnceDrawn(hasText("Respaldo completo"))
+    tapOnceDrawn(hasText("Copia completa"))
     waitForIdle()
 }
 

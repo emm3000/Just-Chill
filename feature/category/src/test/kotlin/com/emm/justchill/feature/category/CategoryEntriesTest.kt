@@ -28,6 +28,7 @@ import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.CaptureRoute
 import com.emm.justchill.core.ui.navigation.CreatedCategory
@@ -64,7 +65,7 @@ private object SilentPlatformHostActions : PlatformHostActions {
     override val supportsBackup: Boolean = false
     override val onShareText: (String, String) -> Unit = { _, _ -> }
     override val onOpenEmailApp: () -> Unit = {}
-    override val requestExport: (String, String, (Boolean) -> Unit) -> Unit = { _, _, _ -> }
+    override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = { _, _, _ -> }
     override val requestImport: () -> Unit = {}
     override val shareCsv: (String, String, () -> Unit) -> Unit = { _, _, _ -> }
 }
@@ -191,7 +192,7 @@ class CategoryEntriesTest {
             results = ScreenResults(
                 createdCategory = ResultSlot(createdForPad),
                 savedMonth = ResultSlot(mutableStateOf(null)),
-                pickedBackup = ResultSlot(mutableStateOf(null)),
+                pickedFile = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { message, _, _ -> messages += message },
             onUndoable = { _, _, _ -> },

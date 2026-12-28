@@ -22,7 +22,7 @@ import kotlin.test.Test
 
 private const val UNREADABLE: String = "No pudimos leer tu data"
 private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
-private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
+private const val UNREADABLE_FILE: String = "No pudimos leer ese archivo"
 private const val CATEGORY_CREATED: String = "Categoría «Zapatos» creada"
 private const val LONGER_THAN_THE_RETRIES_MILLIS: Long = 10_000L
 private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
@@ -83,17 +83,19 @@ class HostMessagesTest {
     }
 
     @Test
-    fun `an import that fails after the pad opened leaves its save button uncovered and is read after it`() {
+    fun `a file refused while the pad is open is told once the pad closes`() {
         openApp()
         composeRule.tab("Más").performClick()
         composeRule.openTheImportPicker()
         openThePad()
 
-        composeRule.waitUntilTheHostReceives(IMPORT_FAILED) { documentPicker.pickUnreadable() }
+        composeRule.runOnUiThread { documentPicker.pickUnreadable() }
+        composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(IMPORT_FAILED).assertDoesNotExist()
+        composeRule.onNodeWithText(UNREADABLE_FILE).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
-        composeRule.onNodeWithText(IMPORT_FAILED).assertIsDisplayed()
+        composeRule.waitUntilDrawn(hasText(UNREADABLE_FILE))
+        composeRule.onNodeWithText(UNREADABLE_FILE).assertIsDisplayed()
     }
 
     @Test

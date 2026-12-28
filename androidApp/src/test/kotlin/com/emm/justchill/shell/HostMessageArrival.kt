@@ -11,10 +11,6 @@ internal fun ComposeTestRule.waitUntilTheHostReceives(text: String, send: () -> 
     waitUntilAMessageArrives(isExpected = { message -> message.text == text }, send = send)
 }
 
-internal fun ComposeTestRule.waitUntilTheHostReceivesAReadError(send: () -> Unit) {
-    waitUntilAMessageArrives(isExpected = UnreadMessage::isReadError, send = send)
-}
-
 private fun ComposeTestRule.waitUntilAMessageArrives(isExpected: (UnreadMessage) -> Boolean, send: () -> Unit) {
     var hasArrived: Boolean = false
     val observer: ObserverHandle = Snapshot.registerApplyObserver { changed, _ ->

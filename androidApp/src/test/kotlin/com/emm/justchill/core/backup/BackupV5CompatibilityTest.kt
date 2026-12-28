@@ -28,7 +28,7 @@ class BackupV5CompatibilityTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var database: JustChillDatabase
-    private lateinit var backups: DefaultBackupRepository
+    private lateinit var backups: FileCopies
 
     @Before
     fun setUp() {
@@ -36,7 +36,7 @@ class BackupV5CompatibilityTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         database = JustChillDatabase(driver)
-        backups = DefaultBackupRepository(
+        backups = FileCopies(
             SqlDelightSnapshotStore(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
         )
     }
@@ -69,7 +69,7 @@ class BackupV5CompatibilityTest {
 
     @Test
     fun `a version 5 file restores every section it carries`() = runTest {
-        val stats: ImportStats = backups.importFromJson(file)
+        val stats: ImportStats = backups.restore(file)
 
         assertEquals(
             ImportStats(
@@ -87,7 +87,7 @@ class BackupV5CompatibilityTest {
 
     @Test
     fun `every limit of a version 5 file lands in its month`() = runTest {
-        backups.importFromJson(file)
+        backups.restore(file)
 
         val rows: List<Monthly_limits> = database.monthly_limitsQueries.all().executeAsList()
         assertEquals(mapOf("2026-05" to 150_000L, "2026-07" to null), rows.associate { it.month to it.amount })
@@ -95,7 +95,7 @@ class BackupV5CompatibilityTest {
 
     @Test
     fun `every field of a version 5 loan lands in its row`() = runTest {
-        backups.importFromJson(file)
+        backups.restore(file)
 
         val restoredAt: Long = phoneClock.now().toEpochMilliseconds()
         assertEquals(

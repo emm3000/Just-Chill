@@ -13,17 +13,17 @@ fun ProfileMessage.toText(): String = when (this) {
 
     ProfileMessage.AccountDeleted -> "Cuenta eliminada. Tus datos siguen en este teléfono."
 
-    ProfileMessage.ExportDone -> "Listo, tu data está guardada."
+    ProfileMessage.ExportDone -> "Listo, tu copia quedó guardada."
 
-    ProfileMessage.ExportFailed -> "No pude exportar tu data. Inténtalo de nuevo."
+    ProfileMessage.ExportFailed -> "No pudimos guardar tu copia. Prueba otra vez."
 
-    ProfileMessage.ExportIncomplete -> "El archivo quedó incompleto: no es un respaldo. Exporta de nuevo."
+    ProfileMessage.ExportIncomplete -> "El archivo quedó incompleto y no sirve como copia. Guárdala otra vez."
 
-    ProfileMessage.CsvExportFailed -> "No pude exportar tus movimientos. Inténtalo de nuevo."
+    ProfileMessage.CsvExportFailed -> "No pudimos armar la tabla. Prueba otra vez."
 
-    is ProfileMessage.ImportDone -> importDoneText(transactions, recurring, loans, loanPayments)
+    is ProfileMessage.ImportDone -> importDoneText(this)
 
-    ProfileMessage.ImportFailed -> "No pude importar el archivo — capaz está dañado."
+    ProfileMessage.ImportFailed -> "No pudimos traer la copia. Lo de este teléfono no cambió."
 
     ProfileMessage.OperationInProgress -> "Espera a que termine la operación en curso."
 

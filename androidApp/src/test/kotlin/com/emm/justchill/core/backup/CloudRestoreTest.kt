@@ -20,9 +20,11 @@ import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupMark
+import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
-import com.emm.justchill.core.domain.shared.backup.cloud.CloudRestoreOutcome
+import com.emm.justchill.core.domain.shared.backup.RestoreOutcome
+import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshot
 import com.emm.justchill.core.domain.shared.backup.cloud.RestoreCloudSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.VerifiedCloudSnapshot
@@ -51,6 +53,7 @@ import java.util.Properties
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -97,7 +100,7 @@ class CloudRestoreTest {
     fun `what landed is told in figures`() = runTest {
         fillThePhone(PHONE)
 
-        val outcome: CloudRestoreOutcome = bringBack("snapshot-v6.json")
+        val outcome: RestoreOutcome = bringBack("snapshot-v6.json")
 
         val landed = ImportStats(
             accounts = 1,
@@ -108,7 +111,7 @@ class CloudRestoreTest {
             loanPayments = 2,
             monthlyLimits = 2,
         )
-        assertEquals(CloudRestoreOutcome.Restored(landed), outcome)
+        assertEquals(RestoreOutcome.Restored(landed), outcome)
         assertEquals(listOf(TransactionId("tx-1")), store.export().transactions.map { it.transactionId })
     }
 
@@ -177,7 +180,10 @@ class CloudRestoreTest {
         bringBack("snapshot-v6.json")
         now = Instant.parse("2026-12-28T16:00:00Z")
 
-        DefaultBackupRepository(store).importFromJson(goldenFile("snapshot-v6.json"))
+        val copy: DatedSnapshot = DefaultSnapshotReader().read(goldenFile("snapshot-v6.json"))
+        val outcome: RestoreOutcome =
+            RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store)(copy, shown = previewRestore(copy))
+        assertIs<RestoreOutcome.Restored>(outcome)
 
         assertTrue(hasLocalChange())
     }
@@ -230,7 +236,7 @@ class CloudRestoreTest {
         now = restoring
     }
 
-    private suspend fun bringBack(file: String): CloudRestoreOutcome {
+    private suspend fun bringBack(file: String): RestoreOutcome {
         val source = CloudSnapshot(
             userId = USER_ID,
             fileName = file,

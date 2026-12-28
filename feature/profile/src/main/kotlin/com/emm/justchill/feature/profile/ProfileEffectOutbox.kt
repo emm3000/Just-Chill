@@ -2,7 +2,8 @@ package com.emm.justchill.feature.profile
 
 internal class ProfileEffectOutbox(private val send: (ProfileEffect) -> Unit) {
 
-    private var isShown: Boolean = true
+    var isShown: Boolean = true
+        private set
     private var held: List<ProfileEffect> = emptyList()
 
     fun post(effect: ProfileEffect) {
@@ -28,6 +29,7 @@ internal class ProfileEffectOutbox(private val send: (ProfileEffect) -> Unit) {
 private fun ProfileEffect.whileHidden(): ProfileEffect? = when (this) {
     is ProfileEffect.ShowError -> this
     is ProfileEffect.ShowReadError -> null
+    ProfileEffect.PickCopy -> null
     is ProfileEffect.ExportReady -> ProfileEffect.Notify(ProfileMessage.ExportFailed)
     is ProfileEffect.CsvReady -> ProfileEffect.Notify(ProfileMessage.CsvExportFailed)
     is ProfileEffect.Notify -> takeIf { message.isWorthReadingLater() }

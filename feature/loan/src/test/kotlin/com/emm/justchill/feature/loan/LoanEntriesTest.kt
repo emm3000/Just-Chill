@@ -33,6 +33,7 @@ import com.emm.justchill.core.domain.loan.RegisterLoanPaymentUseCase
 import com.emm.justchill.core.domain.loan.UpdateLoanPaymentUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.time.TodayFlow
+import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakePersonBalanceRepository
 import com.emm.justchill.core.testing.FakePersonLoansRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
@@ -78,7 +79,7 @@ private class RecordingPlatformHostActions : PlatformHostActions {
     override val supportsBackup: Boolean = false
     override val onShareText: (String, String) -> Unit = { title, text -> shares += title to text }
     override val onOpenEmailApp: () -> Unit = {}
-    override val requestExport: (String, String, (Boolean) -> Unit) -> Unit = { _, _, _ -> }
+    override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = { _, _, _ -> }
     override val requestImport: () -> Unit = {}
     override val shareCsv: (String, String, () -> Unit) -> Unit = { _, _, _ -> }
 }
@@ -361,7 +362,7 @@ class LoanEntriesTest {
             results = ScreenResults(
                 createdCategory = ResultSlot(mutableStateOf(null)),
                 savedMonth = ResultSlot(mutableStateOf(null)),
-                pickedBackup = ResultSlot(mutableStateOf(null)),
+                pickedFile = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, isStillTrue -> messagesTrueOnceHeld += isStillTrue() },
             onUndoable = { _, _, _ -> },

@@ -11,7 +11,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
-import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
+import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.RestoreCloudSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
@@ -28,7 +28,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val backupModule: Module = module {
-    factoryOf(::ImportDataUseCase)
+    factoryOf(::RestoreSnapshotUseCase)
 
     factory { PreviewRestoreUseCase(get(), get(), get(), comparing = Dispatchers.Default) }
 

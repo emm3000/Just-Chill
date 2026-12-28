@@ -21,6 +21,9 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
 
     private var openRequest: Int? = null
 
+    val isOpen: Boolean
+        get() = openRequest != null
+
     override val activityResultRegistry: ActivityResultRegistry = object : ActivityResultRegistry() {
         override fun <I, O> onLaunch(
             requestCode: Int,
@@ -46,7 +49,6 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
     fun pick(document: HeldDocument) {
         shadowOf(ApplicationProvider.getApplicationContext<Context>().contentResolver)
             .registerInputStreamSupplier(document.uri, document::open)
-        files.name(document.uri, document.name, onRead = document::endRead)
         pick(document.uri)
     }
 
@@ -60,12 +62,14 @@ internal class DocumentPicker : ActivityResultRegistryOwner {
     }
 
     fun cancel() {
-        activityResultRegistry.dispatchResult(checkNotNull(openRequest), Activity.RESULT_CANCELED, null)
+        activityResultRegistry.dispatchResult(takeRequest(), Activity.RESULT_CANCELED, null)
     }
 
     private fun pick(uri: Uri = DOCUMENT) {
-        activityResultRegistry.dispatchResult(checkNotNull(openRequest), Activity.RESULT_OK, Intent().setData(uri))
+        activityResultRegistry.dispatchResult(takeRequest(), Activity.RESULT_OK, Intent().setData(uri))
     }
+
+    private fun takeRequest(): Int = checkNotNull(openRequest).also { openRequest = null }
 
     private companion object {
         val DOCUMENT: Uri = Uri.parse("content://cloud/backup.json")

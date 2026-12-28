@@ -20,7 +20,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
-import com.emm.justchill.core.domain.shared.backup.ImportDataUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
@@ -250,7 +249,9 @@ class ProfileViewModelBackupFailureTest {
 
     private fun buildViewModel(orchestrator: BackupOrchestrator): ProfileViewModel = ProfileViewModel(
         backupRepository = backupRepository,
-        importData = mockk<ImportDataUseCase>(relaxed = true),
+        fileReader = mockk(),
+        previewRestore = mockk(),
+        restoreSnapshot = mockk(),
         signOut = mockk<SignOutUseCase>(relaxed = true),
         deleteUserAccount = mockk<DeleteUserAccountUseCase>(relaxed = true),
         backupController = orchestrator,

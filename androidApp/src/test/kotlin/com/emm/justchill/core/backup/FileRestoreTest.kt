@@ -34,12 +34,12 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
-class DefaultBackupRepositoryImportTest {
+class FileRestoreTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var db: JustChillDatabase
 
-    private lateinit var repository: DefaultBackupRepository
+    private lateinit var repository: FileCopies
 
     private class TickingClock(var instant: Instant) : Clock {
         override fun now(): Instant = instant.also { instant += 1.milliseconds }
@@ -54,7 +54,7 @@ class DefaultBackupRepositoryImportTest {
         db = JustChillDatabase(driver)
         exec("PRAGMA foreign_keys=ON")
         clock.instant = FIRST_IMPORT
-        repository = DefaultBackupRepository(
+        repository = FileCopies(
             SqlDelightSnapshotStore(ledger = LedgerDatabase(db, Dispatchers.Unconfined), clock = clock),
         )
     }
@@ -68,7 +68,7 @@ class DefaultBackupRepositoryImportTest {
     fun `valid payload returns correct ImportStats`() = runTest {
         val json = buildPayloadJson(accounts = 1, categories = 2, transactions = 3)
 
-        val stats: ImportStats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(
             ImportStats(
@@ -88,7 +88,7 @@ class DefaultBackupRepositoryImportTest {
     fun `valid payload inserts all rows into the DB`() = runTest {
         val json = buildPayloadJson(accounts = 2, categories = 3, transactions = 4)
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         val accountCount = db.accountsQueries.all().executeAsList().size
         val categoryCount = db.categoriesQueries.all().executeAsList().size
@@ -103,8 +103,8 @@ class DefaultBackupRepositoryImportTest {
         val firstJson = buildPayloadJson(accounts = 2, categories = 3, transactions = 4)
         val secondJson = buildPayloadJson(accounts = 1, categories = 1, transactions = 1)
 
-        repository.importFromJson(firstJson)
-        repository.importFromJson(secondJson)
+        repository.restore(firstJson)
+        repository.restore(secondJson)
 
         val accountCount = db.accountsQueries.all().executeAsList().size
         val categoryCount = db.categoriesQueries.all().executeAsList().size
@@ -116,9 +116,9 @@ class DefaultBackupRepositoryImportTest {
 
     @Test
     fun `empty payload succeeds with ImportStats zeros and wipes the DB`() = runTest {
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
 
-        val stats = repository.importFromJson(EMPTY_PAYLOAD_JSON)
+        val stats: ImportStats = repository.restore(EMPTY_PAYLOAD_JSON)
 
         assertEquals(
             ImportStats(
@@ -142,7 +142,7 @@ class DefaultBackupRepositoryImportTest {
         val beforeAccounts = db.accountsQueries.all().executeAsList().size
 
         assertFailsWith<DomainException.ValidationError> {
-            repository.importFromJson("{ not valid json at all")
+            repository.restore("{ not valid json at all")
         }
 
         assertEquals(beforeAccounts, db.accountsQueries.all().executeAsList().size)
@@ -155,7 +155,7 @@ class DefaultBackupRepositoryImportTest {
         val beforeAccounts = db.accountsQueries.all().executeAsList().size
 
         assertFailsWith<DomainException.ValidationError> {
-            repository.importFromJson(json)
+            repository.restore(json)
         }
 
         assertEquals(beforeAccounts, db.accountsQueries.all().executeAsList().size)
@@ -170,7 +170,7 @@ class DefaultBackupRepositoryImportTest {
                 """"occurredAt":"2026-8-1 12:00","accountId":"acc-1","categoryId":null}""",
         )
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         assertEquals(0, rawCount("SELECT COUNT(*) FROM transactions WHERE transactionId = 'tx-broken'"))
         val balance = db.transactionsQueries.liveTotals().executeAsOne().balance
@@ -188,7 +188,7 @@ class DefaultBackupRepositoryImportTest {
                 """"occurredAt":"not a date at all","accountId":"acc-1","categoryId":null}""",
         )
 
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(1, stats.transactions)
     }
@@ -202,7 +202,7 @@ class DefaultBackupRepositoryImportTest {
                 """"occurredAt":"2026-05-23T09:33:20","accountId":"acc-1","categoryId":null}""",
         )
 
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(1, stats.transactions)
         assertEquals(1, db.transactionsQueries.all().executeAsList().size)
@@ -215,7 +215,7 @@ class DefaultBackupRepositoryImportTest {
                 """"occurredAt":"2026-05-23T09:33","accountId":"acc-1","categoryId":null}""",
         )
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         assertEquals("2026-05-23T09:33:00", db.transactionsQueries.find("tx-short").executeAsOne().occurredAt)
     }
@@ -232,7 +232,7 @@ class DefaultBackupRepositoryImportTest {
             ),
         )
 
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(1, stats.transactions)
         val tx = db.transactionsQueries.find("tx-mismatch").executeAsOne()
@@ -255,7 +255,7 @@ class DefaultBackupRepositoryImportTest {
             ),
         )
 
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(2, stats.transactions)
         assertNull(db.transactionsQueries.find("tx-mismatch").executeAsOne().categoryId)
@@ -272,7 +272,7 @@ class DefaultBackupRepositoryImportTest {
             ),
         )
 
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(1, stats.transactions)
         assertNull(db.transactionsQueries.find("tx-orphan").executeAsOne().categoryId)
@@ -280,7 +280,7 @@ class DefaultBackupRepositoryImportTest {
 
     @Test
     fun `a backup that redefines a category's type does not abort on the movements filed under it`() = runTest {
-        repository.importFromJson(
+        repository.restore(
             payloadWith(
                 categoriesJson = listOf(
                     """{"categoryId":"cat-1","name":"Bar","icon":"i","color":"c","categoryType":"Spend"}""",
@@ -294,7 +294,7 @@ class DefaultBackupRepositoryImportTest {
                 "VALUES ('rec-1', 'Alquiler', 'Spend', 5000, '', 'cat-1', 'acc-1', 5, 1, 1)",
         )
 
-        val stats = repository.importFromJson(
+        val stats: ImportStats = repository.restore(
             payloadWith(
                 categoriesJson = listOf(
                     """{"categoryId":"cat-1","name":"Sueldo","icon":"i","color":"c","categoryType":"Income"}""",
@@ -323,7 +323,7 @@ class DefaultBackupRepositoryImportTest {
             """"transactions":[{"transactionId":"tx-1","type":"Income","amountCents":450000,""" +
             """"description":"Sueldo","date":1748000000000,"accountId":"acc-1","categoryId":null}]}"""
 
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(1, stats.transactions)
         assertEquals("2025-05-23T06:33:20", db.transactionsQueries.find("tx-1").executeAsOne().occurredAt)
@@ -331,8 +331,8 @@ class DefaultBackupRepositoryImportTest {
 
     @Test
     fun `a file whose root is not an object is reported as corrupt, not as a raw crash`() = runTest {
-        val ex = assertFailsWith<DomainException.ValidationError> {
-            repository.importFromJson("""[{"schemaVersion":2}]""")
+        val ex: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
+            repository.restore("""[{"schemaVersion":2}]""")
         }
 
         assertEquals(ValidationCode.BackupFileInvalid, ex.code)
@@ -343,8 +343,8 @@ class DefaultBackupRepositoryImportTest {
         val json = """{"schemaVersion":3,"exportedAt":0,"appVersion":"1.0.0","accounts":"not-a-list",""" +
             """"categories":[],"transactions":[],"recurringMovements":[]}"""
 
-        val ex = assertFailsWith<DomainException.ValidationError> {
-            repository.importFromJson(json)
+        val ex: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
+            repository.restore(json)
         }
 
         assertEquals(ValidationCode.BackupFileInvalid, ex.code)
@@ -353,16 +353,17 @@ class DefaultBackupRepositoryImportTest {
     @Test
     fun `a schemaVersion that is not a number is reported as corrupt, not as an unsupported version`() = runTest {
         listOf("""{"schemaVersion":{}}""", """{"schemaVersion":[]}""", """{"schemaVersion":"dos"}""").forEach { root ->
-            val ex = assertFailsWith<DomainException.ValidationError>("root was $root") {
-                repository.importFromJson(root)
-            }
+            val ex: DomainException.ValidationError =
+                assertFailsWith<DomainException.ValidationError>("root was $root") {
+                    repository.restore(root)
+                }
             assertEquals(ValidationCode.BackupFileInvalid, ex.code, "root was $root")
         }
     }
 
     @Test
     fun `an import reads the clock once and stamps every restored row with it`() = runTest {
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
 
         val expected = FIRST_IMPORT.toEpochMilliseconds()
         assertEquals(expected, rawStamp("SELECT createdAt FROM accounts WHERE accountId = 'acc-1'"))
@@ -375,10 +376,10 @@ class DefaultBackupRepositoryImportTest {
 
     @Test
     fun `a second import stamps its own instant, and the tombstone it leaves shares it`() = runTest {
-        repository.importFromJson(buildPayloadJson(accounts = 2, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 2, categories = 1, transactions = 1))
         clock.instant = SECOND_IMPORT
 
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
 
         val second = SECOND_IMPORT.toEpochMilliseconds()
         assertEquals(second, rawStamp("SELECT deletedAt FROM accounts WHERE accountId = 'acc-2'"))
@@ -393,9 +394,9 @@ class DefaultBackupRepositoryImportTest {
 
     @Test
     fun `rows missing from the backup are tombstoned so the deletion can sync`() = runTest {
-        repository.importFromJson(buildPayloadJson(accounts = 2, categories = 2, transactions = 2))
+        repository.restore(buildPayloadJson(accounts = 2, categories = 2, transactions = 2))
 
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
 
         assertEquals(2, rawCount("SELECT COUNT(*) FROM accounts"))
         assertEquals(
@@ -410,11 +411,11 @@ class DefaultBackupRepositoryImportTest {
 
     @Test
     fun `a row that comes back in a later backup is resurrected`() = runTest {
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
-        repository.importFromJson(EMPTY_PAYLOAD_JSON)
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(EMPTY_PAYLOAD_JSON)
         assertEquals(1, rawCount("SELECT COUNT(*) FROM accounts WHERE deletedAt IS NOT NULL"))
 
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
 
         assertEquals(0, rawCount("SELECT COUNT(*) FROM accounts WHERE deletedAt IS NOT NULL"))
         assertEquals(1, db.accountsQueries.all().executeAsList().size)
@@ -423,24 +424,24 @@ class DefaultBackupRepositoryImportTest {
 
     @Test
     fun `import does not break when a recurring movement references an account`() = runTest {
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
         exec(
             "INSERT INTO recurring_movements(id, name, type, amount, description, categoryId, " +
                 "accountId, dayOfMonth, createdAt, updatedAt) " +
                 "VALUES ('rec-1', 'Alquiler', 'Spend', 5000, '', 'cat-1', 'acc-1', 5, 1, 1)",
         )
 
-        repository.importFromJson(EMPTY_PAYLOAD_JSON)
+        repository.restore(EMPTY_PAYLOAD_JSON)
 
         assertEquals(1, rawCount("SELECT COUNT(*) FROM recurring_movements WHERE id = 'rec-1'"))
     }
 
     @Test
     fun `an already claimed row keeps its userId through an import`() = runTest {
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
         exec("UPDATE accounts SET userId = 'user-1', syncState = 'Synced'")
 
-        repository.importFromJson(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
+        repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
 
         assertEquals(1, rawCount("SELECT COUNT(*) FROM accounts WHERE userId = 'user-1'"))
         assertEquals(1, rawCount("SELECT COUNT(*) FROM accounts WHERE syncState = 'Pending'"))
@@ -453,10 +454,10 @@ class DefaultBackupRepositoryImportTest {
             transactionsJson = emptyList(),
             recurringJson = listOf(template(id = "rec-1")),
         )
-        repository.importFromJson(json)
+        repository.restore(json)
         exec("UPDATE recurring_movements SET userId = 'user-1', syncState = 'Synced'")
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         assertEquals(
             1,
@@ -479,7 +480,7 @@ class DefaultBackupRepositoryImportTest {
             ),
         )
 
-        val stats = repository.importFromJson(json)
+        val stats: ImportStats = repository.restore(json)
 
         assertEquals(0, rawCount("SELECT COUNT(*) FROM recurring_movements WHERE id = 'rec-weird'"))
         assertEquals(1, rawCount("SELECT COUNT(*) FROM recurring_movements WHERE id = 'rec-ok'"))
@@ -507,7 +508,7 @@ class DefaultBackupRepositoryImportTest {
             ),
         )
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         val restored = db.recurring_movementsQueries.find("rec-1").executeAsOne()
         assertNull(restored.lastConfirmedPeriod)
@@ -543,7 +544,7 @@ class DefaultBackupRepositoryImportTest {
             ),
         )
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         val restored = db.recurring_movementsQueries.find("rec-1").executeAsOne()
         assertNull(restored.lastConfirmedPeriod)
@@ -567,7 +568,7 @@ class DefaultBackupRepositoryImportTest {
             recurringJson = listOf(template(id = "rec-1", lastConfirmedPeriod = "0999-07")),
         )
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         val restored = db.recurring_movementsQueries.find("rec-1").executeAsOne()
         assertNull(restored.lastConfirmedPeriod)
@@ -582,14 +583,14 @@ class DefaultBackupRepositoryImportTest {
             recurringJson = listOf(template(id = "rec-1", lastConfirmedPeriod = "2026-7")),
         )
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         assertEquals("2026-07", db.recurring_movementsQueries.find("rec-1").executeAsOne().lastConfirmedPeriod)
     }
 
     @Test
     fun `a template keeps the category the FILE gives it, not the one the device still held`() = runTest {
-        repository.importFromJson(
+        repository.restore(
             payloadWith(
                 categoriesJson = listOf(
                     """{"categoryId":"cat-1","name":"Bar","icon":"i","color":"c","categoryType":"Spend"}""",
@@ -598,7 +599,7 @@ class DefaultBackupRepositoryImportTest {
             ),
         )
 
-        repository.importFromJson(
+        repository.restore(
             payloadWith(
                 categoriesJson = listOf(
                     """{"categoryId":"cat-1","name":"Sueldo","icon":"i","color":"c","categoryType":"Income"}""",
@@ -621,7 +622,7 @@ class DefaultBackupRepositoryImportTest {
             recurringJson = listOf(template(id = "rec-1", type = "Income", categoryId = "cat-spend")),
         )
 
-        repository.importFromJson(json)
+        repository.restore(json)
 
         val restored = db.recurring_movementsQueries.find("rec-1").executeAsOne()
         assertNull(restored.categoryId)
@@ -669,7 +670,7 @@ class DefaultBackupRepositoryImportTest {
             updatedAt = 0L,
         )
 
-        repository.importFromJson(repository.exportToJson(exportedAt = 0L, appVersion = "1.0.0"))
+        repository.restore(repository.exportToJson(exportedAt = 0L, appVersion = "1.0.0"))
 
         return db.recurring_movementsQueries.find(template.id.value)
             .executeAsOneOrNull()

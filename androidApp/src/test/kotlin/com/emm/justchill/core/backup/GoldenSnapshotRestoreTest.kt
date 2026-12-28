@@ -23,7 +23,7 @@ class GoldenSnapshotRestoreTest {
 
     private lateinit var driver: SqlDriver
     private lateinit var db: JustChillDatabase
-    private lateinit var repository: DefaultBackupRepository
+    private lateinit var repository: FileCopies
 
     private val clock = object : Clock {
         override fun now(): Instant = Instant.parse("2026-08-14T00:00:00Z")
@@ -35,7 +35,7 @@ class GoldenSnapshotRestoreTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(
+        repository = FileCopies(
             SqlDelightSnapshotStore(ledger = LedgerDatabase(db, Dispatchers.Unconfined), clock = clock),
         )
     }
@@ -47,7 +47,7 @@ class GoldenSnapshotRestoreTest {
 
     @Test
     fun `a snapshot written before the split restores every table`() = runTest {
-        val stats: ImportStats = repository.importFromJson(snapshot(TRUNK_SNAPSHOT))
+        val stats: ImportStats = repository.restore(snapshot(TRUNK_SNAPSHOT))
 
         assertEquals(
             ImportStats(
@@ -65,7 +65,7 @@ class GoldenSnapshotRestoreTest {
 
     @Test
     fun `a snapshot of the current version restores its limits`() = runTest {
-        val stats: ImportStats = repository.importFromJson(snapshot(CURRENT_SNAPSHOT))
+        val stats: ImportStats = repository.restore(snapshot(CURRENT_SNAPSHOT))
 
         assertEquals(2, stats.monthlyLimits)
     }
@@ -74,7 +74,7 @@ class GoldenSnapshotRestoreTest {
     fun `restoring and exporting it again writes the same bytes`() = runTest {
         val original: String = snapshot(CURRENT_SNAPSHOT)
 
-        repository.importFromJson(original)
+        repository.restore(original)
 
         assertEquals(original, repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION))
     }
@@ -87,7 +87,7 @@ class GoldenSnapshotRestoreTest {
             .replace(LENT_AT, LENT_AT_WITH_DIRECTION)
             .removeSuffix("\n}") + EMPTY_LIMITS_AND_END
 
-        repository.importFromJson(original)
+        repository.restore(original)
 
         assertEquals(expected, repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION))
     }
@@ -99,7 +99,7 @@ class GoldenSnapshotRestoreTest {
             .replace(""""schemaVersion": 5""", """"schemaVersion": 6""")
             .replace(LENT_AT, LENT_AT_WITH_DIRECTION)
 
-        repository.importFromJson(original)
+        repository.restore(original)
 
         assertEquals(expected, repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION))
     }
