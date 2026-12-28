@@ -51,14 +51,12 @@ internal fun IdentityScreen(
         ListRow(
             title = state.session.identityLabel,
             secondLine = "Solo sirve para tu copia",
-            isSecondLineWhole = true,
             end = RowEnd.Bare,
             lead = { IconPlate(icon = Icons.Rounded.Mail) },
         )
         ListRow(
             title = "Cerrar sesión",
             secondLine = state.signOutLine,
-            isSecondLineWhole = true,
             end = RowEnd.Bare,
             lead = { IconPlate(icon = Icons.AutoMirrored.Rounded.Logout) },
             action = LabeledAction(label = "Cerrar sesión", onClick = { onIntent(IdentityIntent.SignOutClicked) }),
@@ -67,7 +65,6 @@ internal fun IdentityScreen(
         ListRow(
             title = "Eliminar mi cuenta",
             secondLine = "También borra tus copias de la nube",
-            isSecondLineWhole = true,
             isDanger = true,
             end = RowEnd.Bare,
             lead = { IconPlate(icon = Icons.Rounded.DeleteOutline, tint = LocalEmmColors.current.danger) },

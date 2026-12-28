@@ -111,7 +111,7 @@ class ProfileViewModel(
     private val consentAfterSignIn = ConsentAfterSignIn(
         status = state.map { it.cloudCopy },
         launch = { wait: suspend () -> Unit -> launchSafe(onError = onDomainError) { wait() } },
-        ask = { updateState { askingConsentOverThePage() } },
+        askIfMissing = { updateState { askingConsentOverThePage() } },
     )
 
     init {

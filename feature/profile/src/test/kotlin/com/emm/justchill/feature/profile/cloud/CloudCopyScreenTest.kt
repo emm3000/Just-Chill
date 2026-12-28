@@ -51,6 +51,15 @@ class CloudCopyScreenTest {
     }
 
     @Test
+    fun `where the copy stays is whole at the largest font`() {
+        render(fontScale = 2f)
+        draw(pageOf(CloudCopyStatus.Uploading))
+
+        composeRule.onNodeWithText("Dónde queda").assertExists()
+        composeRule.assertEveryTextIsWhole("the destination at the largest font")
+    }
+
+    @Test
     fun `the button of each state stays in sight on a small phone with large letters`() {
         render()
 
@@ -119,12 +128,12 @@ class CloudCopyScreenTest {
         composeRule.waitForIdle()
     }
 
-    private fun render() {
-        RuntimeEnvironment.setFontScale(LARGE_FONT_SCALE)
+    private fun render(fontScale: Float = LARGE_FONT_SCALE) {
+        RuntimeEnvironment.setFontScale(fontScale)
         composeRule.setContent {
             val (state: CloudCopyUiState, isDark: Boolean) = drawn
             key(drawn) {
-                WithFontScale(LARGE_FONT_SCALE, isDark) {
+                WithFontScale(fontScale, isDark) {
                     CloudCopyScreen(
                         state = state,
                         onBack = {},
