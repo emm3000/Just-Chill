@@ -15,6 +15,9 @@ data class MonthReportUi(
     val hasMovements: Boolean,
 ) {
 
+    val hasIncome: Boolean
+        get() = income.cents > 0L
+
     val comparedMonths: List<MonthSpendUi>
         get() {
             val hasSpend: Boolean = lastMonths.any { lastMonth: MonthSpendUi -> lastMonth.spend.cents > 0L }

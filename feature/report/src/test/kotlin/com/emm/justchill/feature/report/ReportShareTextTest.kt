@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.report
 
+import com.emm.justchill.core.domain.shared.Money
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -60,6 +61,13 @@ class ReportShareTextTest {
         val alone: MonthReportUi = emptyDecemberReport.copy(lastMonths = emptyList())
 
         assertEquals(expected, reportShareText(alone).withPlainSpaces())
+    }
+
+    @Test
+    fun `a month with nothing in is shared without what came in beside what went out`() {
+        val lines: List<String> = reportShareText(decemberReport.copy(income = Money.Zero)).withPlainSpaces().lines()
+
+        assertEquals(listOf("S/ 142.50 menos que hace un mes", "", "En qué se fue:"), lines.subList(2, 5))
     }
 
     private fun String.withPlainSpaces(): String = replace('\u00A0', ' ')

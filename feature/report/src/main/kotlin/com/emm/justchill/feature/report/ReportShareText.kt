@@ -25,13 +25,16 @@ internal fun reportShareText(report: MonthReportUi): String = listOf(
     .filter(List<String>::isNotEmpty)
     .joinToString(separator = "\n\n") { lines: List<String> -> lines.joinToString(separator = "\n") }
 
-private fun incomeAndSpendLines(report: MonthReportUi): List<String> {
-    if (!report.hasMovements) return listOf(report.emptyMonthTitle)
-    return listOfNotNull(
+private fun incomeAndSpendLines(report: MonthReportUi): List<String> = when {
+    !report.hasMovements -> listOf(report.emptyMonthTitle)
+
+    report.hasIncome -> listOfNotNull(
         "${ReportCopy.INCOME}: ${report.income.positiveMoneyFormatted()}",
         "${ReportCopy.SPEND}: ${report.spend.unsignedFormatted()}",
         report.closingText,
     )
+
+    else -> emptyList()
 }
 
 private fun <T> section(title: String, rows: List<T>, line: (T) -> String): List<String> =

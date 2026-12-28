@@ -158,6 +158,29 @@ class ReportScreenTest {
     }
 
     @Test
+    fun `a month with nothing in leaves out what came in beside what went out`() {
+        render(ReportPage.Loaded(decemberReport.copy(income = Money(1L))))
+        composeRule.onNode(hasText("Entró")).assertExists()
+        composeRule.onNode(hasText("Salió")).assertExists()
+
+        show(ReportPage.Loaded(decemberReport.copy(income = Money.Zero)))
+
+        composeRule.onNode(hasText("Entró")).assertDoesNotExist()
+        composeRule.onNode(hasText("Salió")).assertDoesNotExist()
+        composeRule.onNode(hasText("Comida")).assertExists()
+    }
+
+    @Test
+    fun `a month with money in alone keeps what went out at zero`() {
+        val onlyIncome: MonthReportUi =
+            decemberReport.copy(spend = Money.Zero, categories = emptyList(), accounts = emptyList())
+
+        render(ReportPage.Loaded(onlyIncome))
+
+        composeRule.onNode(hasText("Salió") and hasText("S/\u00A00.00")).assertExists()
+    }
+
+    @Test
     fun `the last account scrolls into view`() {
         render(ReportPage.Loaded(decemberReport))
 
