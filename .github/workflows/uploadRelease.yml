@@ -67,7 +67,7 @@ jobs:
       - name: Verify and build the release bundle
         env:
           MAPPING_UPLOAD: ${{ startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/trunk' }}
-        run: ./gradlew qualityGate lintProdRelease bundleProdRelease "-Pjustchill.crashlyticsMappingUpload=$MAPPING_UPLOAD"
+        run: ./gradlew --max-workers=4 qualityGate lintProdRelease bundleProdRelease "-Pjustchill.crashlyticsMappingUpload=$MAPPING_UPLOAD"
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v7

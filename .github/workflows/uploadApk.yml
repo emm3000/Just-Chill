@@ -44,7 +44,7 @@ jobs:
       # lintDevDebug rides in the same call rather than on the gate: it is the slowest thing the PR
       # gate used to run, and a failure here fails this job exactly as a gate task would.
       - name: Quality gate
-        run: ./gradlew qualityGate lintDevDebug
+        run: ./gradlew --max-workers=4 qualityGate lintDevDebug
 
       # The key names the jars the suites asked for, so a suite on another Android version saves a
       # new entry by itself. No jar means every suite came from the build cache: nothing to save.
@@ -97,7 +97,7 @@ jobs:
       - name: Build APKs
         env:
           MAPPING_UPLOAD: ${{ github.ref == 'refs/heads/trunk' }}
-        run: ./gradlew assembleDevDebug assembleProdRelease "-Pjustchill.crashlyticsMappingUpload=$MAPPING_UPLOAD"
+        run: ./gradlew --max-workers=4 assembleDevDebug assembleProdRelease "-Pjustchill.crashlyticsMappingUpload=$MAPPING_UPLOAD"
 
       - name: Set current date
         run: echo "date_today=$(date +'%Y-%m-%d-%H-%M-%S')" >> "$GITHUB_ENV"
