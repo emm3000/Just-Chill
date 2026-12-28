@@ -7,7 +7,6 @@ import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -26,7 +25,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.presentation.format.formatIncome
@@ -34,7 +32,6 @@ import com.emm.justchill.core.ui.isTextCut
 import com.emm.justchill.core.ui.talkBackNodes
 import com.emm.justchill.core.ui.textLayout
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.core.ui.theme.LocalEmmColors
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -76,18 +73,6 @@ class PropertyRowTest {
             .assertIsNotEnabled()
             .assertHeightIsAtLeast(48.dp)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-    }
-
-    @Test
-    fun `a disabled row steps its label down`() {
-        var disabledLabel: Color = Color.Unspecified
-        render {
-            disabledLabel = LocalEmmColors.current.textTertiary
-            ActingRow(enabled = false)
-        }
-
-        val label: TextLayoutResult = composeRule.onNodeWithText("Cuenta", useUnmergedTree = true).textLayout()
-        assertEquals(disabledLabel, label.layoutInput.style.color)
     }
 
     @Test

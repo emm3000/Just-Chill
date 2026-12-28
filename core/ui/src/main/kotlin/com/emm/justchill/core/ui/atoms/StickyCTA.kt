@@ -71,7 +71,7 @@ fun StickyCTA(
     val interactive: Boolean = interaction == CtaInteraction.Enabled
 
     val (bgColor, fgColor) = when {
-        !interactive -> colors.surface1 to colors.textTertiary
+        !interactive -> colors.surface1 to colors.textSecondary
         tone == CtaTone.Pos -> colors.success to colors.bg
         else -> colors.textPrimary to colors.bg
     }

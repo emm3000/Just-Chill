@@ -66,7 +66,7 @@ internal fun UncategorizedRow(countLabel: String) {
     CountedCategoryRow(
         name = "Sin categoría",
         icon = Icons.AutoMirrored.Outlined.HelpOutline,
-        hue = LocalEmmColors.current.graphite,
+        hue = LocalEmmColors.current.gray,
         countLabel = countLabel,
         modifier = Modifier.semantics(mergeDescendants = true) {},
     )
@@ -101,7 +101,7 @@ private fun MovementMeta(label: String) {
     Text(
         text = label,
         style = type.labelM,
-        color = colors.textTertiary,
+        color = colors.textSecondary,
     )
 }
 

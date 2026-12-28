@@ -56,7 +56,7 @@ private fun LoadedMonth(state: ReportUiState, onIntent: (ReportIntent) -> Unit, 
         Callout(
             icon = sentenceIcon(state),
             text = sentenceWithStrongTotal(state),
-            tone = CalloutTone.Terracotta,
+            tone = CalloutTone.Warning,
             modifier = Modifier.padding(horizontal = LocalEmmSpacing.current.s4),
         )
 

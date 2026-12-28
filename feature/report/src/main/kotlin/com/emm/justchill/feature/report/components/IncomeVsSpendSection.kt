@@ -95,7 +95,7 @@ private fun IncomeAndSpendBars(index: Int, item: MonthlyBarItem) {
     }
 }
 
-private fun EmmColors.hollowBarEdge(isCurrentMonth: Boolean): Color = if (isCurrentMonth) accent else textTertiary
+private fun EmmColors.hollowBarEdge(isCurrentMonth: Boolean): Color = if (isCurrentMonth) accentInk else textSecondary
 
 @Composable
 private fun BarLegend(modifier: Modifier = Modifier) {

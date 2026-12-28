@@ -38,7 +38,7 @@ internal fun AuthTextAction(
         Text(
             text = label,
             style = LocalEmmType.current.bodyM,
-            color = if (enabled) colors.textPrimary else colors.textTertiary,
+            color = if (enabled) colors.textPrimary else colors.textSecondary,
         )
     }
 }

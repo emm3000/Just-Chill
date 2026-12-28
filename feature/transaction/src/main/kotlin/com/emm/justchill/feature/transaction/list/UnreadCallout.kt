@@ -27,7 +27,7 @@ internal fun UnreadCallout(sentence: String) {
     Callout(
         icon = Icons.Outlined.ErrorOutline,
         text = AnnotatedString(sentence),
-        tone = CalloutTone.Slate,
+        tone = CalloutTone.Information,
         modifier = Modifier.padding(start = spacing.s4, end = spacing.s4, top = spacing.s4),
     )
 }

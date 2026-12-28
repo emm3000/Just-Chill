@@ -64,15 +64,26 @@ class IconCatalogTest {
     }
 
     @Test
-    fun `offers six colours in picker order, each with its Spanish name`() {
+    fun `offers ten colours in picker order, each with its Spanish name`() {
         assertEquals(
-            listOf("Pizarra", "Salvia", "Terracota", "Malva", "Ocre", "Grafito"),
+            listOf(
+                "Rojo",
+                "Naranja",
+                "Amarillo",
+                "Verde",
+                "Turquesa",
+                "Azul",
+                "Morado",
+                "Rosado",
+                "Marrón",
+                "Gris",
+            ),
             selectableColorIds.map(::colorLabel),
         )
     }
 
     @Test
     fun `a colour id outside the picker is named by its id`() {
-        assertEquals("teal", colorLabel("teal"))
+        assertEquals("chartreuse", colorLabel("chartreuse"))
     }
 }

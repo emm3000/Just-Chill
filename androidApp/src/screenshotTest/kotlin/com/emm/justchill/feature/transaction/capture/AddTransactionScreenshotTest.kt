@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.transaction.capture
 
 import android.content.res.Configuration
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
@@ -11,7 +12,7 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 @PreviewWindowEdges
 @Composable
 internal fun AddTransactionPopulatedScreenshot() {
-    EmmTheme {
+    EmmTheme(isDark = isSystemInDarkTheme()) {
         AddTransactionScreenContent(
             state = populatedCaptureState(),
             onIntent = {},
@@ -31,7 +32,7 @@ internal fun AddTransactionPopulatedScreenshot() {
 )
 @Composable
 internal fun AddTransactionNoAccountsScreenshot() {
-    EmmTheme {
+    EmmTheme(isDark = isSystemInDarkTheme()) {
         AddTransactionScreenContent(
             state = noAccountsCaptureState(),
             onIntent = {},

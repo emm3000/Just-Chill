@@ -82,7 +82,7 @@ fun LoanDetailScreen(
                 contentPadding = PaddingValues(bottom = spacing.s6),
             ) {
                 item {
-                    PageHeader(title = summary.title, icon = Icons.Outlined.Handshake, iconHue = colors.slate)
+                    PageHeader(title = summary.title, icon = Icons.Outlined.Handshake, iconHue = colors.blue)
                 }
                 if (state.isOutdated) {
                     item { OutdatedLoansCallout() }

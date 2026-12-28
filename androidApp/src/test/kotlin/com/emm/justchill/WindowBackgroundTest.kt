@@ -25,13 +25,13 @@ class WindowBackgroundTest {
 
     @Test
     @Config(qualifiers = "+notnight")
-    fun `the window paints the light page before the first frame`() {
+    fun `the window paints the page before the first frame on a phone in light mode`() {
         assertEquals(hex(pageBackground()), hex(windowBackground()))
     }
 
     @Test
     @Config(qualifiers = "+night")
-    fun `the window paints the dark page before the first frame`() {
+    fun `the window paints the page before the first frame on a phone in dark mode`() {
         assertEquals(hex(pageBackground()), hex(windowBackground()))
     }
 

@@ -41,7 +41,7 @@ internal fun EmptyMessage(icon: ImageVector, title: String, hint: String? = null
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = colors.textTertiary,
+            tint = colors.textSecondary,
             modifier = Modifier.size(spacing.s8),
         )
         Text(text = title, style = type.titleM, color = colors.textPrimary, textAlign = TextAlign.Center)

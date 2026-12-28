@@ -60,7 +60,7 @@ class BarFitterTest {
     fun `at font scale 1 the labels are at full size`() {
         val (fit: BarFit) = fitAt(1f)
 
-        assertEquals(11f, fit.labelStyle.fontSize.value)
+        assertEquals(12f, fit.labelStyle.fontSize.value)
     }
 
     @Test

@@ -3,144 +3,58 @@ package com.emm.justchill.core.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.emm.justchill.core.ui.R
-
-val InterFontFamily: FontFamily = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
-    Font(R.font.inter_bold, FontWeight.Bold),
-)
 
 const val TABULAR_FIGURES: String = "tnum"
 
+internal val AMOUNT_TRACKING: TextUnit = (-0.01).em
+
 @Immutable
 data class EmmType(
+    val amountTyped: TextStyle,
     val amountHero: TextStyle,
-    val amountL: TextStyle,
     val amountM: TextStyle,
     val amountS: TextStyle,
-
     val headlineL: TextStyle,
     val headlineM: TextStyle,
-
     val titleL: TextStyle,
     val titleM: TextStyle,
-
     val bodyL: TextStyle,
     val bodyM: TextStyle,
-
+    val action: TextStyle,
     val labelL: TextStyle,
     val labelM: TextStyle,
-
     val caption: TextStyle,
 )
 
 internal val emmType: EmmType = EmmType(
-    amountHero = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 64.sp,
-        lineHeight = 64.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = (-2.56).sp,
-        fontFeatureSettings = TABULAR_FIGURES,
-    ),
-    amountL = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 52.sp,
-        lineHeight = 52.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = (-2.08).sp,
-        fontFeatureSettings = TABULAR_FIGURES,
-    ),
-    amountM = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = (-0.3).sp,
-        fontFeatureSettings = TABULAR_FIGURES,
-    ),
-    amountS = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = 0.sp,
-        fontFeatureSettings = TABULAR_FIGURES,
-    ),
+    amountTyped = role(GabaritoFontFamily, FontWeight.W800, size = 88, line = 88).copy(letterSpacing = AMOUNT_TRACKING),
+    amountHero = role(GabaritoFontFamily, FontWeight.W800, size = 64, line = 66).copy(letterSpacing = AMOUNT_TRACKING),
+    amountM = role(GabaritoFontFamily, FontWeight.W700, size = 18, line = 22),
+    amountS = role(GabaritoFontFamily, FontWeight.W700, size = 14, line = 18),
+    headlineL = role(GabaritoFontFamily, FontWeight.W700, size = 30, line = 34),
+    headlineM = role(GabaritoFontFamily, FontWeight.W700, size = 24, line = 28),
+    titleL = role(GabaritoFontFamily, FontWeight.W700, size = 22, line = 26),
+    titleM = role(FigtreeFontFamily, FontWeight.W700, size = 16, line = 21),
+    bodyL = role(FigtreeFontFamily, FontWeight.W500, size = 16, line = 22),
+    bodyM = role(FigtreeFontFamily, FontWeight.W500, size = 14, line = 19),
+    action = role(GabaritoFontFamily, FontWeight.W700, size = 20, line = 24),
+    labelL = role(FigtreeFontFamily, FontWeight.W700, size = 15, line = 18),
+    labelM = role(FigtreeFontFamily, FontWeight.W700, size = 13, line = 16),
+    caption = role(FigtreeFontFamily, FontWeight.W700, size = 12, line = 15),
+)
 
-    headlineL = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-        fontWeight = FontWeight.W700,
-        letterSpacing = (-0.25).sp,
-    ),
-    headlineM = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        fontWeight = FontWeight.W600,
-        letterSpacing = 0.sp,
-    ),
-
-    titleL = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        fontWeight = FontWeight.W600,
-        letterSpacing = 0.sp,
-    ),
-    titleM = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        fontWeight = FontWeight.W600,
-        letterSpacing = 0.1.sp,
-    ),
-
-    bodyL = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        fontWeight = FontWeight.W400,
-        letterSpacing = 0.15.sp,
-    ),
-    bodyM = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.W400,
-        letterSpacing = 0.2.sp,
-    ),
-
-    labelL = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = 0.1.sp,
-    ),
-    labelM = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        fontWeight = FontWeight.W500,
-        letterSpacing = 0.4.sp,
-    ),
-
-    caption = TextStyle(
-        fontFamily = InterFontFamily,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        fontWeight = FontWeight.W400,
-        letterSpacing = 0.5.sp,
-    ),
+private fun role(family: FontFamily, weight: FontWeight, size: Int, line: Int): TextStyle = TextStyle(
+    fontFamily = family,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = 0.sp,
+    fontFeatureSettings = TABULAR_FIGURES,
 )
 
 val LocalEmmType = staticCompositionLocalOf<EmmType> {

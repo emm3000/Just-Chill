@@ -14,7 +14,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
 internal fun Modifier.scrollThumb(scroll: ScrollState): Modifier {
-    val color: Color = LocalEmmColors.current.textTertiary
+    val color: Color = LocalEmmColors.current.textSecondary
     val thickness: Dp = LocalEmmSpacing.current.s1 / 2
 
     return drawWithContent {

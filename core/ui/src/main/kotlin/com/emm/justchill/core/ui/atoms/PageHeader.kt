@@ -109,7 +109,7 @@ private fun PageTitle(title: String, action: LabeledAction?) {
             Icon(
                 imageVector = Icons.Outlined.KeyboardArrowDown,
                 contentDescription = null,
-                tint = colors.textTertiary,
+                tint = colors.textSecondary,
                 modifier = Modifier.size(spacing.s5),
             )
         }
@@ -167,7 +167,7 @@ private fun PageHeaderPreview() {
             ) {
                 IconBtn(icon = Icons.Outlined.Search, onClick = {}, contentDescription = "Buscar")
             }
-            PageHeader(title = "María Fernanda", icon = Icons.Outlined.Person, iconHue = colors.slate)
+            PageHeader(title = "María Fernanda", icon = Icons.Outlined.Person, iconHue = colors.blue)
             PageHeader(title = "Cuentas")
         }
     }

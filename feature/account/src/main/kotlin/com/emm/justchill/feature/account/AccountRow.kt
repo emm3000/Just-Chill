@@ -87,14 +87,14 @@ internal fun AccountRow(row: AccountMonthUi, keptMonth: YearMonth?, onEdit: () -
                     Text(
                         text = accountSubtitle(row.account.type.toLabel(), row.movementCount),
                         style = type.labelM,
-                        color = colors.textTertiary,
+                        color = colors.textSecondary,
                     )
                 },
                 caption = {
                     Text(
                         text = accountNetCaption(keptMonth),
                         style = type.labelM,
-                        color = colors.textTertiary,
+                        color = colors.textSecondary,
                     )
                 },
             )

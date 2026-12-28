@@ -62,7 +62,7 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: Str
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = null,
-                    tint = colors.textTertiary,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(spacing.s5),
                 )
                 Box(modifier = Modifier.weight(1f)) {
@@ -70,7 +70,7 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: Str
                         Text(
                             text = placeholder,
                             style = type.bodyM,
-                            color = colors.textTertiary,
+                            color = colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

@@ -26,7 +26,7 @@ fun ChevronTrailing(modifier: Modifier = Modifier) {
     Icon(
         imageVector = Icons.Outlined.ChevronRight,
         contentDescription = null,
-        tint = colors.textTertiary,
+        tint = colors.textSecondary,
         modifier = modifier.size(size),
     )
 }

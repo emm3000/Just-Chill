@@ -7,12 +7,16 @@ import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.TagHue
 
 fun EmmColors.resolvedHue(colorId: String?): TagHue = when (colorId) {
-    "blue" -> slate
-    "green", "teal" -> sage
-    "red", "brown" -> terracotta
-    "purple", "pink" -> mauve
-    "orange", "yellow" -> ochre
-    else -> graphite
+    "orange" -> orange
+    "green" -> green
+    "blue" -> blue
+    "teal" -> teal
+    "purple" -> purple
+    "red" -> red
+    "pink" -> pink
+    "yellow" -> yellow
+    "brown" -> brown
+    else -> gray
 }
 
 val SelectableCategory.resolvedIcon: ImageVector

@@ -265,7 +265,7 @@ private fun SheetCategoryRow(item: CategorySheetItem, onClick: () -> Unit) {
                 modifier = Modifier
                     .size(spacing.s6)
                     .clip(CircleShape)
-                    .background(colors.surface3),
+                    .background(colors.surface2),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Check,
@@ -362,7 +362,7 @@ private fun ClearBoundButton(label: String, onClear: () -> Unit) {
             Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = "Quitar $label",
-                tint = LocalEmmColors.current.textTertiary,
+                tint = LocalEmmColors.current.textSecondary,
                 modifier = Modifier.size(spacing.s4),
             )
         }

@@ -17,29 +17,82 @@ class EmmColorsContrastTest {
     )
 
     @Test
-    fun `every readable token clears 4 dot 5 to 1 on the page and on surface1`() {
+    fun `every readable token clears 4 dot 5 to 1 on every ground`() {
         palettes.forEach { (theme: String, colors: EmmColors) ->
             readableTokens(colors).forEach { (name: String, token: Color) ->
-                assertClears(TEXT_MINIMUM_RATIO, token, colors.bg, "$theme $name on bg")
-                assertClears(TEXT_MINIMUM_RATIO, token, colors.surface1, "$theme $name on surface1")
+                assertClearsOnEveryGround(TEXT_MINIMUM_RATIO, token, colors, "$theme $name")
             }
         }
     }
 
     @Test
-    fun `every hue's ink clears 7 dot 7 to 1 on its own ground`() {
+    fun `every hue's ink clears 4 dot 5 to 1 on each ground it is drawn on`() {
         palettes.forEach { (theme: String, colors: EmmColors) ->
             hues(colors).forEach { (name: String, hue: TagHue) ->
-                assertClears(INK_MINIMUM_RATIO, hue.ink, hue.ground, "$theme $name ink on its ground")
+                assertClears(TEXT_MINIMUM_RATIO, hue.ink, hue.ground, "$theme $name ink on its ground")
+                assertClearsOnEveryGround(TEXT_MINIMUM_RATIO, hue.ink, colors, "$theme $name ink")
             }
         }
     }
 
     @Test
-    fun `borderFocus clears 4 dot 4 to 1 on the page and 3 to 1 on surface1`() {
+    fun `borderFocus clears the 3 to 1 of an outline on every ground`() {
         palettes.forEach { (theme: String, colors: EmmColors) ->
-            assertClears(FOCUS_MINIMUM_RATIO, colors.borderFocus, colors.bg, "$theme borderFocus on bg")
-            assertClears(NON_TEXT_MINIMUM_RATIO, colors.borderFocus, colors.surface1, "$theme borderFocus on surface1")
+            assertClearsOnEveryGround(NON_TEXT_MINIMUM_RATIO, colors.borderFocus, colors, "$theme borderFocus")
+        }
+    }
+
+    @Test
+    fun `the dotted limit clears 3 to 1 over the area under the month line`() {
+        palettes.forEach { (theme: String, colors: EmmColors) ->
+            val area: Color = colors.accentArea.compositeOver(colors.bg)
+
+            assertClears(NON_TEXT_MINIMUM_RATIO, colors.borderFocus, area, "$theme borderFocus on accentArea")
+        }
+    }
+
+    @Test
+    fun `what is chosen reads at 4 dot 5 to 1`() {
+        palettes.forEach { (theme: String, colors: EmmColors) ->
+            assertClears(TEXT_MINIMUM_RATIO, colors.bg, colors.textPrimary, "$theme bg on textPrimary")
+        }
+    }
+
+    @Test
+    fun `what sits on the accent clears 4 dot 5 to 1`() {
+        palettes.forEach { (theme: String, colors: EmmColors) ->
+            assertClears(TEXT_MINIMUM_RATIO, colors.onAccent, colors.accent, "$theme onAccent on accent")
+        }
+    }
+
+    @Test
+    fun `the month line clears 4 dot 5 to 1 over the area under it`() {
+        palettes.forEach { (theme: String, colors: EmmColors) ->
+            val area: Color = colors.accentArea.compositeOver(colors.bg)
+
+            assertClears(TEXT_MINIMUM_RATIO, colors.accentInk, area, "$theme accentInk on accentArea")
+        }
+    }
+
+    @Test
+    fun `the amount being typed clears 4 dot 5 to 1 on its ground`() {
+        palettes.forEach { (theme: String, colors: EmmColors) ->
+            val ground: Color = colors.typedGround.compositeOver(colors.bg)
+
+            assertClears(TEXT_MINIMUM_RATIO, colors.typedInk, ground, "$theme typedInk on typedGround")
+        }
+    }
+
+    @Test
+    fun `a notice block reads at 4 dot 5 to 1 on the ground of its status`() {
+        palettes.forEach { (theme: String, colors: EmmColors) ->
+            val blocks: List<Pair<Color, Color>> =
+                listOf(colors.warning to colors.warningGround, colors.danger to colors.dangerGround)
+            blocks.forEach { (status: Color, ground: Color) ->
+                listOf(status, colors.textPrimary, colors.textSecondary).forEach { ink: Color ->
+                    assertClears(TEXT_MINIMUM_RATIO, ink, ground, "$theme $ink on $ground")
+                }
+            }
         }
     }
 
@@ -59,22 +112,30 @@ class EmmColorsContrastTest {
     private fun readableTokens(colors: EmmColors): Map<String, Color> = mapOf(
         "textPrimary" to colors.textPrimary,
         "textSecondary" to colors.textSecondary,
-        "textTertiary" to colors.textTertiary,
         "success" to colors.success,
         "warning" to colors.warning,
         "danger" to colors.danger,
-        "info" to colors.info,
-        "accent" to colors.accent,
+        "accentInk" to colors.accentInk,
     )
 
     private fun hues(colors: EmmColors): Map<String, TagHue> = mapOf(
-        "slate" to colors.slate,
-        "sage" to colors.sage,
-        "terracotta" to colors.terracotta,
-        "mauve" to colors.mauve,
-        "ochre" to colors.ochre,
-        "graphite" to colors.graphite,
+        "orange" to colors.orange,
+        "green" to colors.green,
+        "blue" to colors.blue,
+        "teal" to colors.teal,
+        "purple" to colors.purple,
+        "red" to colors.red,
+        "pink" to colors.pink,
+        "yellow" to colors.yellow,
+        "brown" to colors.brown,
+        "gray" to colors.gray,
     )
+
+    private fun assertClearsOnEveryGround(minimumRatio: Double, token: Color, colors: EmmColors, name: String) {
+        assertClears(minimumRatio, token, colors.bg, "$name on bg")
+        assertClears(minimumRatio, token, colors.surface1, "$name on surface1")
+        assertClears(minimumRatio, token, colors.surface2, "$name on surface2")
+    }
 
     private fun assertClears(minimumRatio: Double, foreground: Color, background: Color, pair: String) {
         val ratio: Double = contrastRatio(foreground, background)
@@ -91,8 +152,6 @@ class EmmColorsContrastTest {
 
     private companion object {
         const val TEXT_MINIMUM_RATIO: Double = 4.5
-        const val INK_MINIMUM_RATIO: Double = 7.7
-        const val FOCUS_MINIMUM_RATIO: Double = 4.4
         const val NON_TEXT_MINIMUM_RATIO: Double = 3.0
         const val LUMINANCE_OFFSET: Double = 0.05
     }

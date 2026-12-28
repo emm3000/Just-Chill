@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -42,8 +43,8 @@ class CapturePadWindowEdgesTest(private val width: Int, private val height: Int,
     @Test
     fun `the amount keeps the height of a 32sp line`() {
         var shortest: Dp = 0.dp
-        composeRule.showPad(width, height, fontScale) { amountHero, density ->
-            shortest = with(density) { (amountHero.fontSize / 2).toDp() } * INTER_LINE_BOX_EM
+        composeRule.showPad(width, height, fontScale) { _, density ->
+            shortest = with(density) { 32.sp.toDp() } * LINE_BOX_EM
         }
 
         val amount: DpRect = composeRule.onNodeWithContentDescription("Gasto de S/\u00A00.00").getBoundsInRoot()
@@ -77,7 +78,7 @@ class CapturePadWindowEdgesTest(private val width: Int, private val height: Int,
 
     companion object {
         private val TOUCH_TARGET: Dp = 48.dp
-        private const val INTER_LINE_BOX_EM: Float = 1.21f
+        private const val LINE_BOX_EM: Float = 1.2f
         private val KEY_LABELS: List<String> =
             listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "Borrar")
         private val TYPE_SEGMENTS: List<String> = listOf("Ingreso", "Gasto")

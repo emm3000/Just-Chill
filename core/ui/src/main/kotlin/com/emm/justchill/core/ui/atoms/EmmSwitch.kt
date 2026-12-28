@@ -24,9 +24,9 @@ fun emmSwitchColors(checkedColor: Color): SwitchColors {
     return SwitchDefaults.colors(
         checkedThumbColor = checkedColor,
         checkedTrackColor = checkedColor.copy(alpha = 0.3f),
-        uncheckedThumbColor = colors.textTertiary,
-        uncheckedTrackColor = colors.surface3,
-        uncheckedBorderColor = colors.textTertiary,
+        uncheckedThumbColor = colors.textSecondary,
+        uncheckedTrackColor = colors.surface2,
+        uncheckedBorderColor = colors.textSecondary,
     )
 }
 

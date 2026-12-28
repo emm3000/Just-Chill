@@ -99,7 +99,7 @@ private fun EmptyMessage(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = colors.textTertiary,
+                tint = colors.textSecondary,
                 modifier = Modifier
                     .padding(bottom = spacing.s2)
                     .size(spacing.s8),

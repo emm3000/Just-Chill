@@ -1,7 +1,6 @@
 package com.emm.justchill.core.ui.atoms
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -18,6 +17,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.core.ui.theme.emmDarkColors
 
 internal val PageCoverHeight: Dp = 124.dp
 
@@ -74,7 +75,7 @@ private val nightScene: ImageVector by lazy {
 @Composable
 fun PageCover(modifier: Modifier = Modifier) {
     Image(
-        imageVector = if (isSystemInDarkTheme()) nightScene else dayScene,
+        imageVector = if (LocalEmmColors.current == emmDarkColors) nightScene else dayScene,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier

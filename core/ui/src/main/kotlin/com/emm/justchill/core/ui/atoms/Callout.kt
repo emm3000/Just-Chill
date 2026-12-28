@@ -43,8 +43,8 @@ fun Callout(icon: ImageVector, text: AnnotatedString, tone: CalloutTone, modifie
     val style: TextStyle = LocalEmmType.current.bodyL
     val firstLineHeight: Dp = with(LocalDensity.current) { style.lineHeight.toDp() }
     val hue: TagHue = when (tone) {
-        CalloutTone.Slate -> colors.slate
-        CalloutTone.Terracotta -> colors.terracotta
+        CalloutTone.Information -> colors.blue
+        CalloutTone.Warning -> TagHue(ground = colors.warningGround, ink = colors.warning)
     }
 
     Row(
@@ -84,12 +84,12 @@ private fun CalloutPreview() {
                     withStyle(SpanStyle(fontWeight = FontWeight.W600)) { append("S/ 205.70 menos") }
                     append(" que en noviembre.")
                 },
-                tone = CalloutTone.Terracotta,
+                tone = CalloutTone.Warning,
             )
             Callout(
                 icon = Icons.Outlined.Cloud,
                 text = AnnotatedString("Tus movimientos viven en este teléfono."),
-                tone = CalloutTone.Slate,
+                tone = CalloutTone.Information,
             )
         }
     }

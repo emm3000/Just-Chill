@@ -121,7 +121,7 @@ private fun AmountInputSheetContent(
                 Text(
                     text = subtitle,
                     style = type.caption,
-                    color = colors.textTertiary,
+                    color = colors.textSecondary,
                     modifier = Modifier.padding(top = spacing.s1),
                 )
             }

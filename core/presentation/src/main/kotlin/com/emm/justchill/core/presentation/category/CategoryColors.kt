@@ -1,13 +1,18 @@
 package com.emm.justchill.core.presentation.category
 
-val selectableColorIds: List<String> = listOf("blue", "green", "red", "purple", "orange", "gray")
+val selectableColorIds: List<String> =
+    listOf("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "brown", "gray")
 
 fun colorLabel(colorId: String): String = when (colorId) {
-    "blue" -> "Pizarra"
-    "green" -> "Salvia"
-    "red" -> "Terracota"
-    "purple" -> "Malva"
-    "orange" -> "Ocre"
-    "gray" -> "Grafito"
+    "red" -> "Rojo"
+    "orange" -> "Naranja"
+    "yellow" -> "Amarillo"
+    "green" -> "Verde"
+    "teal" -> "Turquesa"
+    "blue" -> "Azul"
+    "purple" -> "Morado"
+    "pink" -> "Rosado"
+    "brown" -> "Marrón"
+    "gray" -> "Gris"
     else -> colorId
 }

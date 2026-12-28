@@ -107,7 +107,7 @@ private fun DayWithNothing(date: LocalDate, isToday: Boolean, modifier: Modifier
             Modifier
                 .padding(top = spacing.s1)
                 .size(spacing.s1)
-                .background(colors.textTertiary, CircleShape),
+                .background(colors.textSecondary, CircleShape),
         )
     }
 }
@@ -115,7 +115,7 @@ private fun DayWithNothing(date: LocalDate, isToday: Boolean, modifier: Modifier
 @Composable
 private fun DayStillToCome(date: LocalDate, modifier: Modifier = Modifier) {
     CellColumn(modifier = modifier.clearAndSetSemantics {}) {
-        DayNumber(date = date, color = LocalEmmColors.current.textTertiary, isToday = false)
+        DayNumber(date = date, color = LocalEmmColors.current.textSecondary, isToday = false)
     }
 }
 

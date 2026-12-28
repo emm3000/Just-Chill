@@ -30,7 +30,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-private const val INTER_LINE_BOX_EM: Float = 1.22f
+private const val LINE_BOX_EM: Float = 1.21f
 
 @Composable
 internal fun CaptureAmount(
@@ -70,7 +70,7 @@ internal fun CaptureAmount(
 internal fun shortestAmountHeight(): Dp = lineBoxOf(LocalEmmType.current.amountHero.fontSize / 2)
 
 @Composable
-private fun lineBoxOf(fontSize: TextUnit): Dp = with(LocalDensity.current) { fontSize.toDp() } * INTER_LINE_BOX_EM
+private fun lineBoxOf(fontSize: TextUnit): Dp = with(LocalDensity.current) { fontSize.toDp() } * LINE_BOX_EM
 
 private fun spokenAmount(money: Money, transactionType: TransactionType): String = when (transactionType) {
     TransactionType.Spend -> "Gasto de ${money.balanceFormatted()}"

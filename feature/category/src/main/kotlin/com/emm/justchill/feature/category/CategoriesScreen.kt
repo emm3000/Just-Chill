@@ -163,7 +163,7 @@ private fun EmptyState(onCreate: () -> Unit, modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Outlined.Category,
             contentDescription = null,
-            tint = colors.textTertiary,
+            tint = colors.textSecondary,
             modifier = Modifier.size(spacing.s10),
         )
         Spacer(Modifier.height(spacing.s4))

@@ -48,12 +48,12 @@ private fun CategoryIconTagPreview() {
             CategoryIconTag(
                 name = "Sin categoría",
                 icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                hue = colors.graphite,
+                hue = colors.gray,
             )
             CategoryIconTag(
                 name = "Cuidado personal, salud y seguros de la familia",
                 icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                hue = colors.sage,
+                hue = colors.green,
             )
         }
     }
