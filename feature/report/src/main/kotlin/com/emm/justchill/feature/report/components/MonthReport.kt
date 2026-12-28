@@ -28,7 +28,7 @@ internal fun MonthReport(report: MonthReportUi) {
     Column {
         SpendHero(report)
         if (report.hasMovements) {
-            IncomeAndSpendBars(report)
+            if (report.hasIncome) IncomeAndSpendBars(report)
             report.closingText?.let { text: String -> ClosingBlock(text) }
             CategorySpends(report.categories)
         } else {
