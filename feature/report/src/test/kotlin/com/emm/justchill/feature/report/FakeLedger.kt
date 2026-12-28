@@ -26,7 +26,14 @@ internal class FakeLedger : TransactionRepository {
     var isReadable: Boolean = true
     var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
+    var startedReads: Int = 0
+        private set
+
+    val openReads: Int
+        get() = stored.subscriptionCount.value
+
     private fun <T> read(rows: () -> T): Flow<T> = flow {
+        startedReads += 1
         val gateOfThisRead: CompletableDeferred<Unit> = gate
         gateOfThisRead.await()
         stored.collect {

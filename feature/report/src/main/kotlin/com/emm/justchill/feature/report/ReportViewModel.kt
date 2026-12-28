@@ -1,16 +1,21 @@
 package com.emm.justchill.feature.report
 
+import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
@@ -24,18 +29,11 @@ class ReportViewModel(
 ) {
 
     private var requestedMonth: YearMonth = currentState.month
-    private var loadJob: Job? = null
-
-    init {
-        todayFlow()
-            .drop(1)
-            .onEach { loadMonth() }
-            .launchSafeIn(onError = { null })
-    }
+    private var reading: Job? = null
 
     override fun onIntent(intent: ReportIntent): Unit = when (intent) {
-        ReportIntent.ScreenShown -> loadMonth()
-        ReportIntent.RetryClicked -> retry()
+        ReportIntent.ScreenShown, ReportIntent.RetryClicked -> startReadingIfStopped()
+        ReportIntent.ScreenHidden -> stopReading()
         ReportIntent.ShareClicked -> shareReport()
         ReportIntent.MonthTitleClicked -> updateState { copy(isMonthSheetOpen = true) }
         ReportIntent.MonthSheetDismissed -> updateState { copy(isMonthSheetOpen = false) }
@@ -43,57 +41,65 @@ class ReportViewModel(
     }
 
     private fun selectMonth(month: YearMonth) {
+        stopReading()
         requestedMonth = month
-        loadMonth()
+        startReadingIfStopped()
     }
 
-    private fun retry() {
-        updateState { copy(page = page.beingRetried()) }
-        readRequestedMonth()
+    private fun stopReading() {
+        reading?.cancel()
     }
 
-    private fun loadMonth() {
-        updateState { leavingRetry(requestedMonth) }
-        readRequestedMonth()
+    private fun startReadingIfStopped() {
+        if (reading?.isActive == true) return
+        updateState { waitingFor(requestedMonth) }
+        reading = read(requestedMonth)
     }
 
-    private fun readRequestedMonth() {
-        val month: YearMonth = requestedMonth
-        val today: LocalDate = todayFlow.today()
-        loadJob?.cancel()
-        loadJob = launchSafe(onError = { showFailure(month, today) }) {
-            val page: ReportPage = readPage(month, today)
-            updateState { copy(month = month, currentMonth = YearMonth.of(today), page = page) }
+    private fun read(month: YearMonth): Job = todayFlow()
+        .flatMapLatest { today: LocalDate ->
+            pagesOf(month, today).onEach { page: ReportPage ->
+                updateState { copy(month = month, currentMonth = YearMonth.of(today), page = page) }
+            }
+        }
+        .launchSafeIn(onError = { _: DomainException -> showFailure(month) })
+
+    private fun pagesOf(month: YearMonth, today: LocalDate): Flow<ReportPage> {
+        val window: List<YearMonth> = monthsToCompare(month)
+        return combine(
+            ledgersOrNullWhenEmpty(window, today),
+            limitsOf(window),
+            accountRepository.all(),
+        ) { ledger: ComparedLedger?, limits: Map<YearMonth, Money?>, accounts: List<Account> ->
+            if (ledger == null) return@combine ReportPage.EmptyLedger
+
+            ReportPage.Loaded(ledger.toMonthReport(month, limits, accounts))
         }
     }
 
-    private suspend fun readPage(month: YearMonth, today: LocalDate): ReportPage {
-        val window: List<YearMonth> = monthsToCompare(month)
-        val transactions: List<TransactionWithCategory> = transactionRepository
-            .fetchAllWithCategoryInRange(window.first().startInclusiveDay(), month.endExclusiveDay())
-            .first()
-        if (transactions.isEmpty() && isLedgerEmpty()) return ReportPage.EmptyLedger
+    private fun ledgersOrNullWhenEmpty(window: List<YearMonth>, today: LocalDate): Flow<ComparedLedger?> =
+        transactionRepository
+            .fetchAllWithCategoryInRange(window.first().startInclusiveDay(), window.last().endExclusiveDay())
+            .map { transactions: List<TransactionWithCategory> ->
+                if (transactions.isEmpty() && isLedgerEmpty()) return@map null
 
-        val ledger = ComparedLedger(
-            transactions = transactions,
-            notedMonths = transactionRepository.monthsSinceTheFirstMovement(window, transactions),
-            today = today,
-        )
-        val report: MonthReportUi = ledger.toMonthReport(
-            month = month,
-            limits = limitsOf(ledger.notedMonths),
-            accounts = accountRepository.all().first(),
-        )
-        return ReportPage.Loaded(report)
-    }
+                ComparedLedger(
+                    transactions = transactions,
+                    notedMonths = transactionRepository.monthsSinceTheFirstMovement(window, transactions),
+                    today = today,
+                )
+            }
 
     private suspend fun isLedgerEmpty(): Boolean = transactionRepository.observeTotals().first().movementCount == 0L
 
-    private suspend fun limitsOf(months: List<YearMonth>): Map<YearMonth, Money?> =
-        months.associateWith { month: YearMonth -> monthlyLimitRepository.inForceIn(month).first() }
+    private fun limitsOf(months: List<YearMonth>): Flow<Map<YearMonth, Money?>> = combine(
+        months.map { month: YearMonth ->
+            monthlyLimitRepository.inForceIn(month).map { limit: Money? -> month to limit }
+        },
+    ) { limits: Array<Pair<YearMonth, Money?>> -> limits.toMap() }
 
-    private fun showFailure(month: YearMonth, today: LocalDate): ReportEffect? {
-        val currentMonth: YearMonth = YearMonth.of(today)
+    private fun showFailure(month: YearMonth): ReportEffect? {
+        val currentMonth: YearMonth = YearMonth.of(todayFlow.today())
         updateState {
             copy(month = month, currentMonth = currentMonth, page = page.afterFailedRead(month, currentMonth))
         }
@@ -106,11 +112,17 @@ class ReportViewModel(
     }
 }
 
+private fun ReportUiState.waitingFor(requestedMonth: YearMonth): ReportUiState =
+    if (requestedMonth == month) copy(page = page.beingRetried()) else leavingRetry(requestedMonth)
+
 private fun ReportPage.beingRetried(): ReportPage = when (this) {
     is ReportPage.Failed -> copy(isRetrying = true)
-    is ReportPage.Loaded -> copy(freshness = ReportFreshness.RetryingOutdated)
+    is ReportPage.Loaded -> beingRetried()
     ReportPage.Loading, ReportPage.EmptyLedger -> this
 }
+
+private fun ReportPage.Loaded.beingRetried(): ReportPage.Loaded =
+    if (freshness == ReportFreshness.UpToDate) this else copy(freshness = ReportFreshness.RetryingOutdated)
 
 private fun ReportUiState.leavingRetry(requestedMonth: YearMonth): ReportUiState = when (page) {
     is ReportPage.Failed, ReportPage.Loading -> copy(month = requestedMonth, page = ReportPage.Loading)
