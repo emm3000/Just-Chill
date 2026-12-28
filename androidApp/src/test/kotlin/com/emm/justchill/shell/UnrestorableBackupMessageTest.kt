@@ -8,9 +8,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.auth.AuthRepository
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupVerification
 import com.emm.justchill.core.domain.shared.backup.BackupVerifier
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.feature.profile.ProfileMessage
 import com.emm.justchill.feature.profile.toText
 import kotlinx.coroutines.CompletableDeferred
@@ -44,6 +46,7 @@ class UnrestorableBackupMessageTest {
     val host = AppHostRule(
         overrides = module {
             factory<AuthRepository> { SignedInAuthRepository() }
+            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = true) }
             factory<BackupController> { backupController }
             factory<BackupVerifier> { verifier }
         },

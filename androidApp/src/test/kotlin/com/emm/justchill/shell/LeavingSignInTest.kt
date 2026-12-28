@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.SessionStatus
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -30,7 +32,12 @@ class LeavingSignInTest {
     private val repository = HeldSignInRepository()
 
     @get:Rule(order = 0)
-    val host = AppHostRule(overrides = module { factory<AuthRepository> { repository } })
+    val host = AppHostRule(
+        overrides = module {
+            factory<AuthRepository> { repository }
+            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = true) }
+        },
+    )
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
