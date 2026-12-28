@@ -10,7 +10,9 @@ import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
 import com.emm.justchill.core.database.category.DefaultCategoryRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
+import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
+import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.account.DeleteAccountUseCase
@@ -23,9 +25,13 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
-import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -34,11 +40,6 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
 
 @RunWith(AndroidJUnit4::class)
 class DeleteUseCasesE2ETest {
@@ -46,13 +47,13 @@ class DeleteUseCasesE2ETest {
     private lateinit var driver: AndroidSqliteDriver
     private lateinit var database: JustChillDatabase
 
-    private lateinit var deleteTransaction: DeleteTransactionUseCase
     private lateinit var deleteCategory: DeleteCategoryUseCase
     private lateinit var deleteAccount: DeleteAccountUseCase
 
     private lateinit var accountRepo: DefaultAccountRepository
     private lateinit var categoryRepo: DefaultCategoryRepository
     private lateinit var transactionRepo: DefaultTransactionRepository
+    private lateinit var transactionUndo: DefaultTransactionUndoRepository
 
     @Before
     fun setUp() {
@@ -77,7 +78,9 @@ class DeleteUseCasesE2ETest {
         categoryRepo = DefaultCategoryRepository(categoryDs)
         transactionRepo = DefaultTransactionRepository(transactionDs)
 
-        deleteTransaction = DeleteTransactionUseCase(transactionRepo)
+        transactionUndo = DefaultTransactionUndoRepository(
+            TransactionUndoLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), Clock.System),
+        )
         deleteCategory = DeleteCategoryUseCase(categoryRepo)
         deleteAccount = DeleteAccountUseCase(accountRepo, transactionRepo)
     }
@@ -203,7 +206,7 @@ class DeleteUseCasesE2ETest {
         val categoryId = insertCategory("C1")
         val txId = insertTransaction("TX1", accountId, categoryId)
 
-        deleteTransaction(txId)
+        transactionUndo.deleteWithUndo(txId)
 
         assertEquals(1L, rawTransactionCount("TX1"), "physical row must survive soft-delete")
         val deletedAt = rawTransactionDeletedAt("TX1")
@@ -236,7 +239,7 @@ class DeleteUseCasesE2ETest {
         val categoryId = insertCategory("C3")
         val txId = insertTransaction("TX3", accountId, categoryId)
 
-        deleteTransaction(txId)
+        transactionUndo.deleteWithUndo(txId)
 
         deleteCategory(categoryId)
 
@@ -294,7 +297,7 @@ class DeleteUseCasesE2ETest {
         val categoryId = insertCategory("C7")
         val txId = insertTransaction("TX7", accountId, categoryId)
 
-        deleteTransaction(txId)
+        transactionUndo.deleteWithUndo(txId)
 
         deleteAccount(accountId)
 

@@ -20,6 +20,7 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -160,7 +161,7 @@ class RepeatedSaveTest {
     }
 
     private fun deleteTheMovement(): Unit = runBlocking {
-        host.get<TransactionRepository>().delete(movements().single().transactionId)
+        host.get<TransactionUndoRepository>().deleteWithUndo(movements().single().transactionId)
     }
 
     private fun movements(): List<Transaction> = runBlocking {

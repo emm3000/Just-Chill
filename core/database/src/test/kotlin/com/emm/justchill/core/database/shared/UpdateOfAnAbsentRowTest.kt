@@ -28,7 +28,7 @@ class UpdateOfAnAbsentRowTest {
     @Test
     fun `editing a deleted movement fails`() = runTest {
         ledger.save()
-        ledger.transactions.delete(ledger.lunchId)
+        ledger.transactionUndo.deleteWithUndo(ledger.lunchId)
 
         assertFailsWith<DomainException.NotFound> { ledger.transactions.update(ledger.lunchId, ledger.lunch) }
     }

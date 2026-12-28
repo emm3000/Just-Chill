@@ -8,6 +8,7 @@ import com.emm.justchill.core.database.Loans
 import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
+import com.emm.justchill.core.database.transaction.TransactionUndoLocalDataSource
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.LoanId
@@ -40,6 +41,8 @@ class SpendSplitLocalDataSourceTest {
     private val clock: MovableClock = MovableClock(savedAt)
     private val transactions: TransactionLocalDataSource =
         TransactionLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), clock)
+    private val transactionUndo: TransactionUndoLocalDataSource =
+        TransactionUndoLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), clock)
     private val loans: LoanLocalDataSource = LoanLocalDataSource(
         LedgerDatabase(database, Dispatchers.Unconfined),
         clock,
@@ -145,7 +148,7 @@ class SpendSplitLocalDataSourceTest {
 
     @Test
     fun `a deleted spend lends nothing`() = runTest {
-        transactions.softDelete(lunch.transactionId.value)
+        transactionUndo.delete(lunch.transactionId.value)
 
         assertFailsWith<DomainException.NotFound> {
             splits.split(lunch, ownShare = Money(4_000L), loans = listOf(anasLoan))
@@ -158,7 +161,7 @@ class SpendSplitLocalDataSourceTest {
     fun `deleting the spend afterwards keeps its loans`() = runTest {
         splits.split(lunch, ownShare = Money(4_000L), loans = listOf(anasLoan, betosLoan))
 
-        transactions.softDelete(lunch.transactionId.value)
+        transactionUndo.delete(lunch.transactionId.value)
 
         assertEquals(listOf(storedRow(anasLoan), storedRow(betosLoan)), storedLoans())
     }

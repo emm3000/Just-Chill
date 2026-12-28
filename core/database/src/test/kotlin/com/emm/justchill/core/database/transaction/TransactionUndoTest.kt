@@ -137,7 +137,7 @@ class TransactionUndoTest {
 
     @Test
     fun `a deleted movement does not come back when it is written again`() = runTest {
-        ledger.transactions.delete(lunchId)
+        ledger.transactionUndo.deleteWithUndo(lunchId)
 
         assertNotWrittenAgain()
     }
@@ -266,7 +266,7 @@ class TransactionUndoTest {
         val firstUndo: Undo = ledger.transactionUndo.deleteWithUndo(lunchId)
         firstUndo()
         ledger.transactions.update(lunchId, lunchUpdate.copy(amount = Money(9_900L)))
-        ledger.transactions.delete(lunchId)
+        ledger.transactionUndo.deleteWithUndo(lunchId)
 
         ledger.assertRefusedWithoutAWrite("later deletion") { firstUndo() }
     }
@@ -311,7 +311,7 @@ class TransactionUndoTest {
 
     @Test
     fun `a movement that is not there cannot be deleted`() = runTest {
-        ledger.transactions.delete(lunchId)
+        ledger.transactionUndo.deleteWithUndo(lunchId)
 
         assertFailsWith<DomainException.NotFound> { ledger.transactionUndo.deleteWithUndo(lunchId) }
     }

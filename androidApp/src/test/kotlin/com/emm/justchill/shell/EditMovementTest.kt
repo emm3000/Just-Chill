@@ -25,6 +25,7 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -165,7 +166,7 @@ class EditMovementTest {
 
     @Test
     fun `a movement deleted elsewhere leaves a page that says so`() {
-        runBlocking { host.get<TransactionRepository>().delete(lunchId) }
+        runBlocking { host.get<TransactionUndoRepository>().deleteWithUndo(lunchId) }
 
         composeRule.waitUntilDrawn(hasText("Este movimiento ya no está"))
         composeRule.onNode(deleteButton).assertDoesNotExist()

@@ -93,7 +93,6 @@ class TransactionDateEndToEndTest {
     private val account = Account(AccountId("acc-1"), "BCP")
     private val accountRepository = mockk<AccountRepository> {
         every { all() } returns flowOf(listOf(account))
-        coEvery { find(account.accountId) } returns account
     }
     private val categoryRepository = mockk<CategoryRepository> { every { all() } returns flowOf(emptyList()) }
 

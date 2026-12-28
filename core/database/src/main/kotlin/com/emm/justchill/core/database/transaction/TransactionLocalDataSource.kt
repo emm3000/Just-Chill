@@ -5,7 +5,6 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import com.emm.justchill.core.database.CompleteTransactions
 import com.emm.justchill.core.database.CompleteTransactionsByDateRange
-import com.emm.justchill.core.database.CountPerCategory
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.LiveTotals
 import com.emm.justchill.core.database.SearchCandidates
@@ -66,10 +65,6 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
         { transactionsQueries.liveTotals() },
     ) { rows: Query<LiveTotals> -> rows.executeAsOne().asEntity().toDomain() }
 
-    fun countPerCategory(): Flow<Map<CategoryId, Int>> = ledger.observe(
-        { transactionsQueries.countPerCategory() },
-    ) { rows: Query<CountPerCategory> -> rows.executeAsList().map(CountPerCategory::asEntity).toDomain() }
-
     fun newestMatches(filter: TransactionFilter, rowLimit: Int): Flow<List<TransactionWithCategory>> {
         val search = TransactionSearch(filter.query)
         val categoryIds: List<String> = filter.categoryIds.map(CategoryId::value)
@@ -94,11 +89,6 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
 
     suspend fun countLiveByAccount(accountId: String): Long = ledger.onIo {
         transactionsQueries.countLiveByAccount(accountId).executeAsOne()
-    }
-
-    suspend fun softDelete(transactionId: String) = ledger.onIo {
-        val now = clock.nowMillis()
-        transactionsQueries.softDelete(deletedAt = now, updatedAt = now, transactionId = transactionId)
     }
 
     suspend fun find(transactionId: String): Transaction? = ledger.onIo {
