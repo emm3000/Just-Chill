@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -46,6 +45,7 @@ fun ScreenHeader(
     title: String?,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    exit: HeaderExit = HeaderExit.Back,
     titleAction: LabeledAction? = null,
     actionsArtwork: Dp = LocalEmmSpacing.current.s6,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -59,14 +59,7 @@ fun ScreenHeader(
     val end: Dp = if (actions == null) spacing.s5 else spacing.s5 - spacing.edgeGiveback(actionsArtwork)
 
     Row(modifier = modifier.fillMaxWidth().padding(start = start, top = spacing.s2, end = end)) {
-        if (onBack != null) {
-            HeaderButton(
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Volver",
-                onClick = onBack,
-                modifier = Modifier.padding(end = spacing.s1),
-            )
-        }
+        if (onBack != null) ExitButton(exit = exit, onClick = onBack)
         Box(modifier = Modifier.weight(1f)) {
             when {
                 title == null -> Unit
@@ -142,6 +135,7 @@ private fun ScreenHeaderPreview() {
                 actionsArtwork = LocalEmmSpacing.current.s12,
                 actions = { EmmChip(label = "Nueva", onClick = {}) },
             )
+            ScreenHeader(title = "Ana te pagó", onBack = {}, exit = HeaderExit.Close)
             ScreenHeader(title = "Deudas")
         }
     }

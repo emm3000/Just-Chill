@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -98,7 +102,7 @@ class PageStatesTest {
 
     @Test
     fun `a page that failed offers the way to try again`() {
-        render { FailedState(title = FAILED, onRetry = { pressed++ }) }
+        render { FailedState(title = FAILED, isRetrying = false, onRetry = { pressed++ }) }
 
         composeRule.onNodeWithText(FAILED).assert(isHeading())
         composeRule.onNodeWithText(RETRY).performClick()
@@ -107,15 +111,43 @@ class PageStatesTest {
     }
 
     @Test
+    fun `a page that is trying again does not try twice`() {
+        var isRetrying: Boolean by mutableStateOf(false)
+        render {
+            FailedState(
+                title = FAILED,
+                isRetrying = isRetrying,
+                onRetry = {
+                    pressed++
+                    isRetrying = true
+                },
+            )
+        }
+
+        repeat(2) { composeRule.onNodeWithText(RETRY).performClick() }
+
+        assertEquals(1, pressed)
+        composeRule.onNodeWithText(RETRY).assertIsNotEnabled().assert(saysItIsBusy())
+    }
+
+    @Test
+    fun `a search that found nothing starts at the top without the mark`() {
+        render { EmptyState(title = EMPTY, text = "Prueba con otra palabra", look = EmptyStateLook.SearchResults) }
+
+        assertEquals(24.dp, boundsOf(EMPTY).top)
+        assertFalse(colors.surface2 in composeRule.onRoot().colorsDownTheMiddle())
+    }
+
+    @Test
     fun `a failure is read aloud when it appears`() {
-        render { FailedState(title = FAILED, onRetry = {}) }
+        render { FailedState(title = FAILED, isRetrying = false, onRetry = {}) }
 
         composeRule.onNodeWithText(FAILED).assert(isPoliteRegion())
     }
 
     @Test
     fun `the button to try again is as wide as its words need`() {
-        render { FailedState(title = FAILED, onRetry = {}) }
+        render { FailedState(title = FAILED, isRetrying = false, onRetry = {}) }
 
         val button: DpRect = composeRule.onNodeWithText(RETRY).getUnclippedBoundsInRoot()
         val words: DpRect = boundsOf(RETRY)
@@ -127,7 +159,7 @@ class PageStatesTest {
     @Test
     @Config(fontScale = 1.3f)
     fun `every word of a failure is whole on the smallest phone at font scale 1_3`() {
-        render { FailedState(title = FAILED, onRetry = {}) }
+        render { FailedState(title = FAILED, isRetrying = false, onRetry = {}) }
 
         listOf(FAILED, RETRY).forEach(::assertWhole)
         composeRule.onNodeWithText(RETRY).assertIsDisplayed()
@@ -161,6 +193,9 @@ class PageStatesTest {
             action = { NeutralButton(label = FILL_IT, onClick = { pressed++ }) },
         )
     }
+
+    private fun saysItIsBusy(): SemanticsMatcher =
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "En curso")
 
     private fun isPoliteRegion(): SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)

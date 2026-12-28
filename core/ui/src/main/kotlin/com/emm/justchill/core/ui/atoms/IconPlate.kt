@@ -9,23 +9,21 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.emm.justchill.core.ui.preview.PreviewAtom
-import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
-fun IconPlate(icon: ImageVector, modifier: Modifier = Modifier) {
-    val colors: EmmColors = LocalEmmColors.current
-
-    Tile(ground = colors.surface1, shape = LocalEmmRadii.current.rTile, modifier = modifier) {
+fun IconPlate(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = LocalEmmColors.current.textPrimary) {
+    Tile(ground = LocalEmmColors.current.surface1, shape = LocalEmmRadii.current.rTile, modifier = modifier) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = colors.textPrimary,
+            tint = tint,
             modifier = Modifier.size(LocalEmmSpacing.current.s6),
         )
     }

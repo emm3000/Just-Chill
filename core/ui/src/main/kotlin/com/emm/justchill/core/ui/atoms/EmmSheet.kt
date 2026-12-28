@@ -1,7 +1,9 @@
 package com.emm.justchill.core.ui.atoms
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.union
@@ -9,7 +11,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -23,6 +31,8 @@ fun EmmSheet(
     isDismissible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    var handleHeight: Int by remember { mutableIntStateOf(0) }
+
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -32,13 +42,18 @@ fun EmmSheet(
         containerColor = LocalEmmColors.current.bg,
         scrimColor = LocalEmmColors.current.scrim,
         contentWindowInsets = { WindowInsets.navigationBars.union(WindowInsets.ime) },
-        dragHandle = { SheetDragHandle(modifier = Modifier.sheetEdgeFromItsTop()) },
+        dragHandle = {
+            SheetDragHandle(
+                modifier = Modifier.onSizeChanged { size: IntSize -> handleHeight = size.height },
+            )
+        },
         properties = ModalBottomSheetProperties(
             shouldDismissOnBackPress = isDismissible,
             shouldDismissOnClickOutside = isDismissible,
         ),
-        content = content,
-    )
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().sheetEdgeOverContent { handleHeight }, content = content)
+    }
 }
 
 @PreviewAtom

@@ -30,7 +30,7 @@ private const val MARK: String = "mark"
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h640dp-xxhdpi")
-class MarkTest {
+class BrandMarkTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -78,7 +78,7 @@ class MarkTest {
             EmmTheme {
                 colors = LocalEmmColors.current
                 Box(modifier = Modifier.width(width).background(colors.bg).testTag(MARK)) {
-                    Mark(color = colors.surface2)
+                    BrandMark(color = colors.surface2)
                 }
             }
         }

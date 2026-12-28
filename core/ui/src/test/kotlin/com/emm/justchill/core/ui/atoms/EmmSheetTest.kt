@@ -1,5 +1,6 @@
 package com.emm.justchill.core.ui.atoms
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -88,6 +89,17 @@ class EmmSheetTest {
         }
     }
 
+    @Test
+    fun `the edge is drawn over a row that fills the sheet`() {
+        render(rowGround = Color.Red)
+
+        inBothThemes { name: String ->
+            assertEquals(Color.Red, window().colorAt(180.dp, 540.dp), name)
+            assertEquals(colors.border, window().colorAt(0.dp, 540.dp), name)
+            assertEquals(colors.border, window().colorAt(359.6.dp, 540.dp), name)
+        }
+    }
+
     private fun inBothThemes(check: (name: String) -> Unit) {
         listOf(true, false).forEach { dark: Boolean ->
             isDark = dark
@@ -100,12 +112,12 @@ class EmmSheetTest {
 
     private fun window(): SemanticsNodeInteraction = composeRule.onNode(isDialog())
 
-    private fun render() {
+    private fun render(rowGround: Color = Color.Transparent) {
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
                 colors = LocalEmmColors.current
                 EmmSheet(onDismissRequest = {}, modifier = Modifier.testTag(SHEET)) {
-                    Box(modifier = Modifier.fillMaxWidth().height(200.dp))
+                    Box(modifier = Modifier.fillMaxWidth().height(200.dp).background(rowGround))
                 }
             }
         }

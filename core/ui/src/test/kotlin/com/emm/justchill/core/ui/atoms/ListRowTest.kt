@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -25,16 +27,19 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +70,7 @@ private const val BAR: String = "bar"
 private const val LONG_NAME: String = "Cuota inicial del departamento de mis padres en Arequipa, segunda parte"
 private const val LONG_WORD: String = "Supermercado"
 private const val LARGEST: String = "S/\u00A09,999,999.99"
+private const val SHARE: String = "32\u00A0%"
 private const val OPENS: String = "Ver el movimiento"
 
 @RunWith(RobolectricTestRunner::class)
@@ -99,6 +105,16 @@ class ListRowTest {
 
         assertEquals(20.dp, composeRule.onNodeWithTag(LEAD, useUnmergedTree = true).getUnclippedBoundsInRoot().left)
         assertEquals(340.dp, boundsOf("S/\u00A018.00").right)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `the largest amount is whole under a long name at font scale 2`() {
+        render(title = LONG_WORD, secondLine = LONG_NAME, end = RowEnd.Amount(LARGEST))
+
+        assertAmountIsWhole(LARGEST)
+        assertFalse(text(LONG_WORD).isTextCut() || text(LONG_WORD).isWordBroken())
+        assertTrue(boundsOf(LONG_NAME).bottom <= boundsOf(LARGEST).top)
     }
 
     @Test
@@ -222,10 +238,89 @@ class ListRowTest {
 
     @Test
     fun `a detail of the title follows it on its line`() {
-        render(title = "Comida", titleDetail = "32\u00A0%")
+        render(title = "Comida", titleDetail = SHARE)
 
-        text("Comida 32\u00A0%").assertIsDisplayed()
-        assertEquals(1, text("Comida 32\u00A0%").textLayout().lineCount)
+        assertTrue(boundsOf("Comida").right <= boundsOf(SHARE).left)
+        assertTrue(boundsOf(SHARE).top < boundsOf("Comida").bottom)
+        row().assert(readsAll("Comida", SHARE, "S/\u00A018.00"))
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `a detail of the title is whole when the name gives way`() {
+        render(title = LONG_NAME, titleDetail = SHARE, end = RowEnd.Amount(LARGEST))
+
+        assertTrue(text(LONG_NAME).isTextCut())
+        assertFalse(text(SHARE).isTextCut())
+        assertEquals(1, text(SHARE).textLayout().lineCount)
+        assertAmountIsWhole(LARGEST)
+    }
+
+    @Test
+    fun `a label over the title is read before it`() {
+        render(title = "Salidas", labelAbove = "En qué", end = RowEnd.Chevron, action = opens())
+
+        assertTrue(boundsOf("En qué").bottom <= boundsOf("Salidas").top)
+        row().assert(readsAll("En qué", "Salidas"))
+    }
+
+    @Test
+    fun `a row that is dangerous writes its title in danger`() {
+        render(title = "Eliminar mi cuenta", isDanger = true, end = RowEnd.Bare, action = opens())
+
+        assertTrue(text("Eliminar mi cuenta").hasPixelOf(colors.danger))
+    }
+
+    @Test
+    fun `a row with nothing at its end gives the text all its width`() {
+        render(title = LONG_NAME, end = RowEnd.Bare)
+
+        assertTrue(boundsOf(LONG_NAME).right > 320.dp)
+        composeRule.onNode(hasClickAction()).assertDoesNotExist()
+        assertEquals(1, row().talkBackNodes().size)
+    }
+
+    @Test
+    fun `the chosen option is a radio button that says so`() {
+        render(title = "Efectivo", end = RowEnd.Check(isSelected = true), action = opens())
+
+        row().assertIsSelected().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        assertTrue(row().hasPixelOf(colors.textPrimary, from = 316.dp))
+    }
+
+    @Test
+    fun `an option that is not chosen has no check`() {
+        render(title = "Yape", end = RowEnd.Check(isSelected = false), action = opens())
+
+        row().assertIsNotSelected()
+        assertFalse(row().hasPixelOf(colors.textPrimary, from = 316.dp))
+    }
+
+    @Test
+    fun `a check without anything to choose is refused`() {
+        val failure: IllegalArgumentException = assertFailsWith {
+            render(title = "Yape", end = RowEnd.Check(isSelected = true))
+        }
+
+        assertEquals("A check says that the row can be chosen", failure.message)
+    }
+
+    @Test
+    fun `each control at the end is a stop of its own`() {
+        render(title = "Ana Torres", end = splitControls())
+
+        assertEquals(3, row().talkBackNodes().size)
+        composeRule.onNodeWithText("S/\u00A015.00").performClick()
+        composeRule.onNodeWithContentDescription("Quitar a Ana").performClick()
+
+        assertEquals(2, opened)
+    }
+
+    @Test
+    fun `a control at the end is drawn on the column`() {
+        render(title = "Ana Torres", end = splitControls())
+
+        assertEquals(352.dp, composeRule.onNodeWithContentDescription("Quitar a Ana").getUnclippedBoundsInRoot().right)
     }
 
     @Test
@@ -267,6 +362,14 @@ class ListRowTest {
         assertTrue(boundsOf(amount).left >= 20.dp)
     }
 
+    private fun splitControls(): RowEnd = RowEnd.Controls(edgeGiveback = 12.dp) {
+        EmmChip(label = "S/\u00A015.00", onClick = { opened++ })
+        HeaderButton(icon = Icons.Rounded.Close, contentDescription = "Quitar a Ana", onClick = { opened++ })
+    }
+
+    private fun SemanticsNodeInteraction.hasPixelOf(color: Color, from: Dp): Boolean =
+        (0 until 24).any { x: Int -> (18 until 42).any { y: Int -> colorAt(from + x.dp, y.dp) == color } }
+
     private fun opens(): LabeledAction = LabeledAction(label = OPENS, onClick = { opened++ })
 
     private fun readsAll(vararg words: String): SemanticsMatcher =
@@ -284,6 +387,8 @@ class ListRowTest {
     private fun render(
         title: String,
         titleDetail: String? = null,
+        labelAbove: String? = null,
+        isDanger: Boolean = false,
         secondLine: String? = null,
         end: RowEnd = RowEnd.Amount("S/\u00A018.00"),
         action: LabeledAction? = null,
@@ -297,6 +402,8 @@ class ListRowTest {
                         ListRow(
                             title = title,
                             titleDetail = titleDetail,
+                            labelAbove = labelAbove,
+                            isDanger = isDanger,
                             secondLine = secondLine,
                             end = end,
                             action = action,

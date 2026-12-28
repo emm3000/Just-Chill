@@ -112,6 +112,39 @@ class ScreenHeaderTest {
     }
 
     @Test
+    fun `a page that is closed has a cross that says so`() {
+        render { ScreenHeader(title = "Ana te pagó", onBack = { pressed += "close" }, exit = HeaderExit.Close) }
+
+        composeRule.onNodeWithContentDescription("Volver").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
+
+        assertEquals(listOf("close"), pressed)
+    }
+
+    @Test
+    fun `a control takes the place of the title`() {
+        render { SpendOrIncome() }
+
+        composeRule.onNodeWithText("Ingreso").performClick()
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
+
+        assertEquals(listOf("Ingreso", "close"), pressed)
+        assertEquals(340.dp, composeRule.onNodeWithText("Ingreso").getUnclippedBoundsInRoot().right)
+        header().assertHeightIsEqualTo(56.dp)
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `a control in the title's place is whole at font scale 1_3`() {
+        render { SpendOrIncome() }
+
+        listOf("Gasto", "Ingreso").forEach { words: String ->
+            val text: SemanticsNodeInteraction = composeRule.onNodeWithText(words, useUnmergedTree = true)
+            assertFalse(text.isTextCut() || text.isWordBroken(), words)
+        }
+    }
+
+    @Test
     fun `the title is a heading`() {
         render { ScreenHeader(title = "Deudas") }
 
@@ -204,6 +237,23 @@ class ScreenHeaderTest {
     private fun SearchAndSettings() {
         HeaderButton(icon = Icons.Rounded.Search, contentDescription = "Buscar", onClick = {})
         HeaderButton(icon = Icons.Rounded.Settings, contentDescription = "Ajustes", onClick = {})
+    }
+
+    @Composable
+    private fun SpendOrIncome() {
+        ControlHeader(
+            onBack = { pressed += "close" },
+            exit = HeaderExit.Close,
+            modifier = Modifier.testTag(HEADER),
+        ) {
+            TwoWayControl(
+                first = "Gasto",
+                second = "Ingreso",
+                selected = "Gasto",
+                onSelect = { pressed += it },
+                label = { it },
+            )
+        }
     }
 
     private fun changeMonth(): LabeledAction = LabeledAction(label = CHANGE_MONTH, onClick = { pressed += "month" })
