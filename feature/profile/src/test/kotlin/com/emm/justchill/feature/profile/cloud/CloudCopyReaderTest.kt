@@ -144,6 +144,16 @@ class CloudCopyReaderTest {
     }
 
     @Test
+    fun `over an untouched ledger a failure lost nothing`() = runTest {
+        controller.health.value = healthOf(madeOn(day = 26), failures = 1, reason = BackupFailureReason.Network)
+
+        assertEquals(
+            CloudCopyStatus.UpToDate(momentOn(day = 26), hasSomethingToCopy = false),
+            statusNow(readerOver(isUntouched = true)),
+        )
+    }
+
+    @Test
     fun `a failure with no record has no copy to name`() = runTest {
         controller.health.value = healthOf(mark = null, failures = 1, reason = BackupFailureReason.Network)
 

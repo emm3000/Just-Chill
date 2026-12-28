@@ -92,7 +92,6 @@ private fun Destination(session: SessionUiState) {
     ListRow(
         title = session.identityLabel,
         secondLine = "Para abrirla hay que entrar con esta cuenta",
-        isSecondLineWhole = true,
         end = RowEnd.Bare,
         lead = { IconPlate(icon = Icons.Rounded.Mail) },
     )

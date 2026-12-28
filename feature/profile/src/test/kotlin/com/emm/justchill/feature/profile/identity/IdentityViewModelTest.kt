@@ -198,6 +198,21 @@ class IdentityViewModelTest {
     }
 
     @Test
+    fun `a page already left does not leave again`() = runTest(testDispatcher) {
+        val vm: IdentityViewModel = buildViewModel()
+        val effects: List<IdentityEffect> = effectsOf(vm)
+        auth.sessionStatus.value = SessionStatus.NotAuthenticated
+        advanceUntilIdle()
+
+        vm.onIntent(IdentityIntent.SignOutClicked)
+        auth.signOutAnswer.complete(SignOutResult.Revoked)
+        advanceUntilIdle()
+
+        assertEquals(1, auth.signOutsAsked)
+        assertEquals(listOf<IdentityEffect>(IdentityEffect.Leave(notice = null)), effects)
+    }
+
+    @Test
     fun `each notice says that the data stays on the phone`() {
         assertEquals("Sesión cerrada. Tus datos siguen en este teléfono.", IdentityNotice.SessionClosed.toText())
         assertEquals(

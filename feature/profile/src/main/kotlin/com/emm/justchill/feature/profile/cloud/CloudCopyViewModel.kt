@@ -18,7 +18,7 @@ class CloudCopyViewModel(
     private val consentAfterSignIn = ConsentAfterSignIn(
         status = state.map { it.status },
         launch = { wait: suspend () -> Unit -> launchSafe(onError = { null }) { wait() } },
-        ask = { updateState { askingConsent() } },
+        askIfMissing = { updateState { askingConsent() } },
     )
 
     private val statusRead = RestartableRead {

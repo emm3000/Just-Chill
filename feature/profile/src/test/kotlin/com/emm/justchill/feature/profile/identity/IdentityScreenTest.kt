@@ -67,6 +67,13 @@ class IdentityScreenTest {
     }
 
     @Test
+    fun `every row is whole at the largest font`() {
+        render(fontScale = 2f)
+
+        composeRule.assertEveryTextIsWhole("$signedIn at the largest font")
+    }
+
+    @Test
     fun `each row asks for its own thing`() {
         render()
 
@@ -107,12 +114,12 @@ class IdentityScreenTest {
         composeRule.waitForIdle()
     }
 
-    private fun render() {
-        RuntimeEnvironment.setFontScale(LARGE_FONT_SCALE)
+    private fun render(fontScale: Float = LARGE_FONT_SCALE) {
+        RuntimeEnvironment.setFontScale(fontScale)
         composeRule.setContent {
             val (state: IdentityUiState, isDark: Boolean) = drawn
             key(drawn) {
-                WithFontScale(LARGE_FONT_SCALE, isDark) {
+                WithFontScale(fontScale, isDark) {
                     IdentityScreen(
                         state = state,
                         onBack = { timesLeft++ },
