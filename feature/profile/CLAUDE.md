@@ -6,7 +6,7 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 
 `justchill.android.feature`, plus `kotlinx-coroutines-core`, `kotlinx-datetime`, `androidx-lifecycle-runtime-compose` (`collectAsStateWithLifecycle`) and `androidx-material-icons-extended` (the row glyphs). `compose_stability.conf` declares `com.emm.justchill.**` stable: without it the compiler cannot prove `ProfileUiState` stable, because its `session`, `lastExport` and `backupRow` are sealed interfaces. Depends on `:core:ui`, `:core:presentation` and `:core:domain`, and on `:core:testing` in the tests; `checkModuleBoundaries` fails the gate on any other edge. The atoms and the tokens are `:core:ui`'s, `toUserMessage` is `:core:presentation`'s: consume them, never copy them here.
 
-`./gradlew :feature:profile:testDebugUnitTest`. `ProfileScreenTest` and `PrivacyPolicyScreenTest` compose on Robolectric, by `:feature:loan`'s `## Composition tests` recipe. `MainDispatcherRule`, `FakeTodayFlow` and `FakeBackupAvailability` come from `:core:testing`. `ProfileViewModelBackupFailureTest` stayed in `:androidApp`'s test set under this package: it wires a real `BackupOrchestrator`, an `:androidApp` class a feature module may not see.
+`./gradlew :feature:profile:testDebugUnitTest`. `ProfileScreenTest`, `ExportSheetTest` and `PrivacyPolicyScreenTest` compose on Robolectric, by `:feature:loan`'s `## Composition tests` recipe. `MainDispatcherRule`, `FakeTodayFlow` and `FakeBackupAvailability` come from `:core:testing`. `ProfileViewModelBackupFailureTest` stayed in `:androidApp`'s test set under this package: it wires a real `BackupOrchestrator`, an `:androidApp` class a feature module may not see.
 
 ## Koin and the graph
 
@@ -34,7 +34,9 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 
 `ProfileEntry` reports its visibility with `ScreenVisibilityChanged`, and `ProfileEffectOutbox` decides what an operation that finishes meanwhile leaves for the next visit. The question per effect is whether something that happens later can make it false before it is read.
 
-An operation's result takes one of two paths. What its block reports goes through `ProfileEffectOutbox`. What `launchOp`'s block throws goes through `launchSafe`'s `onError` straight to the effect channel, past the outbox: `ShowError`, `ImportFailed`, `BackupVerifyFailed` and `CsvExportFailed` from a failed query wait there and are read once on return (`:androidApp`'s `AccountDeletionWhileHiddenTest`).
+An operation's result takes one of two paths. What its block reports goes through `ProfileEffectOutbox`. What `launchOp`'s block throws, the CSV export's apart, goes through `launchSafe`'s `onError` straight to the effect channel, past the outbox: `ShowError`, `ImportFailed` and `BackupVerifyFailed` from a failed query wait there and are read once on return (`:androidApp`'s `AccountDeletionWhileHiddenTest`).
+
+A CSV that fails under the open export sheet is `ProfileUiState.csvFailure`, drawn under its row, because the page's snackbar is behind the sheet. The sheet confirms it with `CsvFailureShown` once it is staying open. A failure not yet shown when no sheet is open goes to the page through the outbox, so it is told in one place and lost only with the process (`updateStateThenTellCsvFailureWithNoSheet`).
 
 - Dropped: a finished success, a refused tap, and `BackupFailed`, because an automatic backup can succeed later without an event and `BackupRowUi.Failed` already shows a live failure.
 - Kept: the failures only this screen can retry, and `SessionClosedLocallyOnly`. `ExportIncomplete` is kept too, but the host sends it and not the ViewModel (`:androidApp`'s `PlatformHostActions.kt`): the picked file exists and is not a backup.

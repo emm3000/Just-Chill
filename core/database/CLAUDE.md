@@ -6,6 +6,8 @@ Root package `com.emm.justchill.core.database.<entity>`, `minSdk = 28`. Depends 
 
 `SqlDelightSnapshotStore` is the one deliberate exception to the `Default{Entity}Repository` → `{Entity}LocalDataSource` shape: an export and a restore are each a single transaction spanning every table, and per-entity data sources cannot share one, so it drives `JustChillDatabase` and its `*Queries` directly.
 
+`split/SpendSplitLocalDataSource` keeps that shape and is the one data source that writes both `transactions` and `loans`: it splits a Spend (ADR 027) in one transaction and reads the Spend again inside it.
+
 ## Persistence
 
 Schema, migrations and snapshots live under `core/database/src/main/sqldelight/`, and `JustChillDatabase` is generated from them into `core/database/build/generated/sqldelight/`; `justchill.sqldelight` configures the database with `verifyMigrations` on. The rules a change must honour, the FK-on test and the restore drill: `.claude/rules/sqldelight.md`.
