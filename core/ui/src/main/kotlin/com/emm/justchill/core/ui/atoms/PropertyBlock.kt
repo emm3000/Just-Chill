@@ -26,9 +26,10 @@ fun PropertyBlock(modifier: Modifier = Modifier, rows: @Composable () -> Unit) {
         val height: Int = placeables.sumOf(Placeable::height).coerceAtLeast(constraints.minHeight)
 
         layout(constraints.maxWidth, height) {
-            placeables.fold(0) { top: Int, placeable: Placeable ->
+            var top: Int = 0
+            placeables.forEach { placeable: Placeable ->
                 placeable.placeRelative(0, top)
-                top + placeable.height
+                top += placeable.height
             }
         }
     }

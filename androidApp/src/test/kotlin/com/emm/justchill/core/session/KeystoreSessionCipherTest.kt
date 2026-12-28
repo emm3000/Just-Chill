@@ -71,7 +71,9 @@ class KeystoreSessionCipherTest {
     @Test
     fun `two first uses at once leave both sessions readable`() {
         val bothFoundNoKey = CyclicBarrier(2)
-        keystore.onMissingKey = { runCatching { bothFoundNoKey.await(RACE_WINDOW_MILLIS, TimeUnit.MILLISECONDS) } }
+        keystore.onMissingKey = {
+            val _: Result<Int> = runCatching { bothFoundNoKey.await(RACE_WINDOW_MILLIS, TimeUnit.MILLISECONDS) }
+        }
         val threads: ExecutorService = Executors.newFixedThreadPool(2)
 
         val payloads: List<Future<String>> = listOf("first", "second").map { session ->

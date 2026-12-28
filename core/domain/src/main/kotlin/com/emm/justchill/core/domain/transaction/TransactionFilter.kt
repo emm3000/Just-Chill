@@ -22,7 +22,7 @@ data class TransactionFilter(
     }
 }
 
-private val AMOUNT_QUERY_PATTERN: Regex = Regex("^\\d+(\\.\\d{1,2})?$")
+private val AMOUNT_QUERY_PATTERN: Regex = Regex("""^\d+(\.\d{1,2})?$""")
 
 internal fun parseAmountQuery(query: String): Money? {
     val normalized: String = query.withoutAmountMarks()

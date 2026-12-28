@@ -7,6 +7,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -16,12 +18,13 @@ import kotlin.time.Instant
 
 class FutureDateRulesTest {
 
-    private val lima = TimeZone.of("America/Lima")
+    private val lima = TimeZoneContext.System.get("America/Lima")
 
-    private val karachi = TimeZone.of("Asia/Karachi")
+    private val karachi = TimeZoneContext.System.get("Asia/Karachi")
 
     private fun clockAt(date: LocalDate, hour: Int, minute: Int, zone: TimeZone): Clock = object : Clock {
-        override fun now(): Instant = LocalDateTime(date, LocalTime(hour, minute)).toInstant(zone)
+        override fun now(): Instant =
+            LocalDateTime(date, LocalTime(hour, minute)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     }
 
     private val today = LocalDate(2026, Month.AUGUST, 11)
@@ -61,7 +64,7 @@ class FutureDateRulesTest {
 
     @Test
     fun `today is whatever the user's zone says it is`() {
-        val instant = LocalDateTime(today, LocalTime(22, 0)).toInstant(lima)
+        val instant = LocalDateTime(today, LocalTime(22, 0)).toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
         val clock = object : Clock {
             override fun now(): Instant = instant
         }

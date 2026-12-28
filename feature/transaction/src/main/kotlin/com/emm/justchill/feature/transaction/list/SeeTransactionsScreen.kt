@@ -47,7 +47,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -441,7 +441,7 @@ private fun SeeTransactionsLongMonthPreview() {
 }
 
 private fun previewDayGroup(transactions: List<TransactionUi>): DayGroup {
-    val today: LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val today: LocalDate = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
     return DayGroup(date = today, today = today, transactions = transactions)
 }
 

@@ -22,6 +22,7 @@ class ConventionPluginTest {
         val report: Map<String, String> = fixture.report(listOf("justchill.android.library"))
 
         assertEquals("37", report["compileSdk"])
+        assertEquals("1", report["compileSdkMinor"])
         assertEquals("28", report["minSdk"])
         assertEquals("36", report["testTargetSdk"])
         assertEquals("17", report["sourceCompatibility"])
@@ -120,6 +121,7 @@ class ConventionPluginTest {
         )
 
         assertEquals("37", report["compileSdk"])
+        assertEquals("1", report["compileSdkMinor"])
         assertEquals("28", report["minSdk"])
         assertEquals("36", report["targetSdk"])
         assertEquals("17", report["sourceCompatibility"])

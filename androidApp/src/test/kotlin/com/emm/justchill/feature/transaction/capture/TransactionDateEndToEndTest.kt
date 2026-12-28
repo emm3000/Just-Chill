@@ -40,6 +40,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.junit.After
@@ -64,14 +66,14 @@ class TransactionDateEndToEndTest {
 
     private val liveViewModels: MutableList<ViewModel> = mutableListOf()
 
-    private val lima = TimeZone.of("America/Lima")
+    private val lima = TimeZoneContext.System.get("America/Lima")
 
     private class MovableClock(var instant: Instant) : Clock {
         override fun now(): Instant = instant
     }
 
     private fun instantAt(date: LocalDate, hour: Int, minute: Int): Instant =
-        LocalDateTime(date, LocalTime(hour, minute)).toInstant(lima)
+        LocalDateTime(date, LocalTime(hour, minute)).toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
 
     private val today = LocalDate(2026, Month.AUGUST, 10)
     private val clock = MovableClock(instantAt(today, hour = 14, minute = 30))
@@ -205,7 +207,7 @@ class TransactionDateEndToEndTest {
     fun `the stored date reaches the edit screen unchanged, wherever the device is`() = endToEndTest {
         seedTransaction("2026-03-04T23:30:00")
 
-        val karachi = editViewModel(zone = TimeZone.of("Asia/Karachi")).awaitLoaded()
+        val karachi = editViewModel(zone = TimeZoneContext.System.get("Asia/Karachi")).awaitLoaded()
 
         assertEquals(LocalDate(2026, Month.MARCH, 4), karachi.state.value.date)
     }

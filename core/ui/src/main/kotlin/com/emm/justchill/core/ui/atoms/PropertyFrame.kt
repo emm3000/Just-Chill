@@ -90,9 +90,10 @@ private fun MeasureScope.measureStacked(lines: List<Measurable>, constraints: Co
         .coerceAtLeast(constraints.minHeight)
 
     return layout(constraints.maxWidth, height) {
-        placeables.fold(0) { top: Int, placeable: Placeable ->
+        var top: Int = 0
+        placeables.forEach { placeable: Placeable ->
             placeable.placeRelative(0, top)
-            top + placeable.height + gap
+            top += placeable.height + gap
         }
     }
 }

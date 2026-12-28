@@ -6,10 +6,11 @@ import com.emm.justchill.core.domain.shared.Money
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-val lima: TimeZone = TimeZone.of("America/Lima")
+val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
 
 val noonInLima: Clock = object : Clock {
     override fun now(): Instant = Instant.parse("2026-08-10T17:00:00Z")

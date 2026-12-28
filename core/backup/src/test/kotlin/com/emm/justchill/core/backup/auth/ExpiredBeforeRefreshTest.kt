@@ -71,7 +71,7 @@ class ExpiredBeforeRefreshTest {
     fun `two refused storage calls send one refresh`() = runTest(timeout = HANG_BOUND) {
         val client: SupabaseClient = expiredWithARefreshScheduled { awaitCancellation() }
 
-        List(2) { launch { runCatching { client.listSnapshots() } } }.joinAll()
+        List(2) { launch { val _: Result<Unit> = runCatching { client.listSnapshots() } } }.joinAll()
         refreshes.attempts.first { it >= 1 }
         withContext(Dispatchers.Default) { delay(TIME_FOR_A_SECOND_REFRESH) }
 
@@ -84,7 +84,7 @@ class ExpiredBeforeRefreshTest {
         isInForeground.value = false
         react()
 
-        runCatching { client.listSnapshots() }
+        val _: Result<Unit> = runCatching { client.listSnapshots() }
         react()
 
         assertEquals(0, refreshes.attempts.value)
@@ -96,7 +96,7 @@ class ExpiredBeforeRefreshTest {
         isInForeground.value = false
         react()
 
-        runCatching { client.listSnapshots() }
+        val _: Result<Unit> = runCatching { client.listSnapshots() }
         react()
 
         assertEquals(OWNER_ID, client.auth.currentUserOrNull()?.id)

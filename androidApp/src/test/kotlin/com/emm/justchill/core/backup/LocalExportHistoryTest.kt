@@ -2,7 +2,7 @@ package com.emm.justchill.core.backup
 
 import com.russhwolf.settings.MapSettings
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -11,7 +11,7 @@ import kotlin.time.Instant
 
 class LocalExportHistoryTest {
 
-    private val lima = TimeZone.of("America/Lima")
+    private val lima = TimeZoneContext.System.get("America/Lima")
 
     private val august28 = LocalDate(2026, 8, 28)
 

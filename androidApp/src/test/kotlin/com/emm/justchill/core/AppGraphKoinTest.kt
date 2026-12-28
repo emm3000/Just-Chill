@@ -19,6 +19,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -137,7 +138,7 @@ class AppGraphKoinTest {
         val boundClock: Clock = object : Clock {
             override fun now(): Instant = Instant.parse("2026-08-11T15:04:05Z")
         }
-        val boundZone: TimeZone = TimeZone.of("Asia/Karachi")
+        val boundZone: TimeZone = TimeZoneContext.System.get("Asia/Karachi")
 
         val overridden: Koin = koinApplication {
             modules(

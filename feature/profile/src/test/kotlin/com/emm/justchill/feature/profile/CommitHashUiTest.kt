@@ -20,9 +20,9 @@ class CommitHashUiTest {
         assertEquals(
             CommitHashUi.Unavailable,
             ui,
-            "commitHashUi() no longer classifies \"$LITERAL_GENERATOR_SENTINEL\" — the word " +
+            """commitHashUi() no longer classifies "$LITERAL_GENERATOR_SENTINEL" — the word """ +
                 "GenerateBuildInfoTask writes when git cannot answer — as an absent commit. The " +
-                "footer would abbreviate it: \"Commit unknow\", with a copy button.",
+                """footer would abbreviate it: "Commit unknow", with a copy button.""",
         )
         assertEquals("Commit no disponible", ui.label)
     }

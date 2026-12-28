@@ -7,7 +7,7 @@ import androidx.compose.ui.text.TextLayoutResult
 
 internal fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
     val layouts: MutableList<TextLayoutResult> = mutableListOf()
-    performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> read(layouts) }
+    performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> val _: Boolean = read(layouts) }
     return layouts.single()
 }
 

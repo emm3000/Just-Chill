@@ -60,7 +60,7 @@ class ExpiredDuringRefreshTest {
     fun `a storage call in an open app sends no refresh beside the one that hangs`() = runTest {
         expireDuringTheRefreshOf(refreshedWhileOpen())
 
-        runCatching { listSnapshots() }
+        val _: Result<Unit> = runCatching { listSnapshots() }
         awaitAnyOtherRefresh()
 
         assertEquals(1, refreshes.attempts.value)
@@ -70,7 +70,7 @@ class ExpiredDuringRefreshTest {
     fun `a storage call after a cold start sends no refresh beside the one that hangs`() = runTest {
         expireDuringTheRefreshOf(refreshedOnColdStart())
 
-        runCatching { listSnapshots() }
+        val _: Result<Unit> = runCatching { listSnapshots() }
         awaitAnyOtherRefresh()
 
         assertEquals(1, refreshes.attempts.value)
@@ -87,7 +87,7 @@ class ExpiredDuringRefreshTest {
     fun `a storage call never leaves with an expired token`() = runTest {
         expireDuringTheRefreshOf(refreshedOnColdStart())
 
-        runCatching { listSnapshots() }
+        val _: Result<Unit> = runCatching { listSnapshots() }
 
         assertEquals(emptyList(), bearersSent)
     }
@@ -97,7 +97,7 @@ class ExpiredDuringRefreshTest {
         firstAnswer.completeExceptionally(IOException("network is unreachable"))
         expireDuringTheRefreshOf(refreshedWhileOpen())
 
-        runCatching { listSnapshots() }
+        val _: Result<Unit> = runCatching { listSnapshots() }
         awaitAnyOtherRefresh()
 
         assertEquals(1, refreshes.attempts.value)
@@ -106,7 +106,7 @@ class ExpiredDuringRefreshTest {
     @Test
     fun `a storage call after the refresh goes out with the new token`() = runTest {
         expireDuringTheRefreshOf(refreshedOnColdStart())
-        runCatching { listSnapshots() }
+        val _: Result<Unit> = runCatching { listSnapshots() }
 
         firstAnswer.complete(Unit)
         client.auth.sessionStatus.first { it is SessionStatus.Authenticated && it.session.accessToken == NEW_TOKEN }
@@ -126,7 +126,7 @@ class ExpiredDuringRefreshTest {
     fun `deleting the account sends no refresh beside the one that hangs`() = runTest {
         expireDuringTheRefreshOf(refreshedOnColdStart())
 
-        runCatching { DefaultAuthRepository(client).deleteAccount() }
+        val _: Result<Unit> = runCatching { DefaultAuthRepository(client).deleteAccount() }
         awaitAnyOtherRefresh()
 
         assertEquals(1, refreshes.attempts.value)

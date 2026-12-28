@@ -58,7 +58,8 @@ internal fun MeasureScope.measureBarRows(
     }
 
     return layout(width, grounds.sumOf(Placeable::height)) {
-        grounds.foldIndexed(0) { index: Int, rowTop: Int, ground: Placeable ->
+        var rowTop: Int = 0
+        grounds.forEachIndexed { index: Int, ground: Placeable ->
             val row: BarRowLines = lines[index]
             val top: BarRowTops = tops[index]
             val contentTop: Int = rowTop + inset
@@ -67,7 +68,7 @@ internal fun MeasureScope.measureBarRows(
             row.bar.placeRelative(barLeft, contentTop + top.bar)
             row.percent.placeRelative(width - amountWidth - gap - row.percent.width, contentTop + top.percent)
             row.amount.placeRelative(width - row.amount.width, contentTop + top.amount)
-            rowTop + ground.height
+            rowTop += ground.height
         }
     }
 }

@@ -20,6 +20,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -36,13 +38,15 @@ class PadExitTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val lima: TimeZone = TimeZone.of("America/Lima")
+    private val lima: TimeZone = TimeZoneContext.System.get("America/Lima")
     private val today: LocalDate = LocalDate(2026, Month.AUGUST, 10)
     private val onlyAccount: Account = Account(AccountId("yape"), "Yape")
 
     private val fixedClock: Clock = object : Clock {
         override fun now(): Instant = Instant.fromEpochMilliseconds(
-            LocalDateTime(today, LocalTime(14, 30)).toInstant(lima).toEpochMilliseconds(),
+            LocalDateTime(today, LocalTime(14, 30))
+                .toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
+                .toEpochMilliseconds(),
         )
     }
 

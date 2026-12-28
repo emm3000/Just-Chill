@@ -116,7 +116,7 @@ class CategoryRowsTest {
     private fun textLayout(text: String): TextLayoutResult {
         val layouts: MutableList<TextLayoutResult> = mutableListOf()
         composeRule.onNodeWithText(text, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> read(layouts) }
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> val _: Boolean = read(layouts) }
         return layouts.single()
     }
 

@@ -21,6 +21,7 @@ internal fun Project.configureKotlin(optIns: List<String>) {
 
 internal fun Project.configureKotlinAndroid(extension: CommonExtension) {
     extension.compileSdk = BuildConventions.COMPILE_SDK
+    extension.compileSdkMinor = BuildConventions.COMPILE_SDK_MINOR
     extension.defaultConfig.minSdk = BuildConventions.MIN_SDK
     extension.compileOptions.sourceCompatibility = BuildConventions.JAVA_VERSION
     extension.compileOptions.targetCompatibility = BuildConventions.JAVA_VERSION

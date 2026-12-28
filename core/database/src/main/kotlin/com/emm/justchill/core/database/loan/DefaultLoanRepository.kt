@@ -21,12 +21,10 @@ class DefaultLoanRepository(private val localDataSource: LoanLocalDataSource) : 
 
     override suspend fun create(loan: Loan): Unit = safeDbWrite {
         localDataSource.create(loan)
-        Unit
     }
 
     override suspend fun update(loan: Loan): Unit = safeDbWrite {
         localDataSource.update(loan)
-        Unit
     }
 
     override suspend fun delete(loanId: LoanId): Unit = safeDbWrite {

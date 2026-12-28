@@ -79,7 +79,7 @@ class AccountMetaFitTest {
     private fun isWordBroken(meta: String): Boolean {
         val layouts: MutableList<TextLayoutResult> = mutableListOf()
         composeRule.onNodeWithText(meta).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read ->
-            read(layouts)
+            val _: Boolean = read(layouts)
         }
         val layout: TextLayoutResult = layouts.single()
         return (0 until layout.lineCount - 1).any { line: Int -> !meta[layout.getLineEnd(line) - 1].isWhitespace() }

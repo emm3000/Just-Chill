@@ -9,6 +9,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -19,18 +21,21 @@ import kotlin.time.Instant
 
 class GetBackupStalenessUseCaseTest {
 
-    private val lima = TimeZone.of("America/Lima")
+    private val lima = TimeZoneContext.System.get("America/Lima")
 
-    private val madrid = TimeZone.of("Europe/Madrid")
+    private val madrid = TimeZoneContext.System.get("Europe/Madrid")
 
     private val backupRepository = mockk<BackupRepository>()
 
     private fun clockAt(date: LocalDate, hour: Int, minute: Int, zone: TimeZone): Clock = object : Clock {
-        override fun now(): Instant = LocalDateTime(date, LocalTime(hour, minute)).toInstant(zone)
+        override fun now(): Instant =
+            LocalDateTime(date, LocalTime(hour, minute)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     }
 
     private fun millisAt(date: LocalDate, hour: Int, minute: Int, zone: TimeZone): Long =
-        LocalDateTime(date, LocalTime(hour, minute)).toInstant(zone).toEpochMilliseconds()
+        LocalDateTime(date, LocalTime(hour, minute))
+            .toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
+            .toEpochMilliseconds()
 
     private fun useCase(clock: Clock, zone: TimeZone = lima) = GetBackupStalenessUseCase(
         backupRepository = backupRepository,

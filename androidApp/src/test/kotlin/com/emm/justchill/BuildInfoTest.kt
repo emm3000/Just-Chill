@@ -11,7 +11,7 @@ class BuildInfoTest {
         val hash = BuildInfo.commitHash
         assertTrue(
             hash == UNKNOWN_COMMIT_HASH || hash.matches(Regex("[0-9a-f]{40}")),
-            "BuildInfo.commitHash is neither a 40-char sha nor \"$UNKNOWN_COMMIT_HASH\": \"$hash\"",
+            """BuildInfo.commitHash is neither a 40-char sha nor "$UNKNOWN_COMMIT_HASH": "$hash"""",
         )
     }
 }

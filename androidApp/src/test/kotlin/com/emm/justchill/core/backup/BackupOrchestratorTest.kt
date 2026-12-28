@@ -40,6 +40,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -445,7 +446,7 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
 
-        val lima = buildOrchestrator(now = now, zone = TimeZone.of("America/Lima"))
+        val lima = buildOrchestrator(now = now, zone = TimeZoneContext.System.get("America/Lima"))
         lima.start()
         advanceUntilIdle()
         backgroundFlow.emit(Unit)

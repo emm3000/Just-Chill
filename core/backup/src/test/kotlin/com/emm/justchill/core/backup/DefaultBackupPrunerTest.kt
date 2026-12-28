@@ -3,6 +3,7 @@ package com.emm.justchill.core.backup
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -349,7 +350,7 @@ private const val SECONDS_PER_MINUTE = 60
 
 private const val CLAMP_LIMIT = 10
 
-private val LIMA: TimeZone = TimeZone.of("America/Lima")
+private val LIMA: TimeZone = TimeZoneContext.System.get("America/Lima")
 
 private val NOW: Instant = Instant.parse("2026-08-15T00:00:00Z")
 

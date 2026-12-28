@@ -4,6 +4,7 @@ import org.gradle.api.JavaVersion
 
 internal object BuildConventions {
     const val COMPILE_SDK: Int = 37
+    const val COMPILE_SDK_MINOR: Int = 1
     const val MIN_SDK: Int = 28
     const val TARGET_SDK: Int = 36
     const val JVM_TOOLCHAIN: Int = 17

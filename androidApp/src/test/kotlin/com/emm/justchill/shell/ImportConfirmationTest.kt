@@ -17,8 +17,8 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private const val FIRST_JSON: String = "{\"from\":\"first\"}"
-private const val SECOND_JSON: String = "{\"from\":\"second\"}"
+private const val FIRST_JSON: String = """{"from":"first"}"""
+private const val SECOND_JSON: String = """{"from":"second"}"""
 private const val IMPORT_FAILED: String = "No pude importar el archivo — capaz está dañado."
 private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
 private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
@@ -112,8 +112,8 @@ class ImportConfirmationTest {
         val confirm: () -> Boolean = theConfirmTap()
 
         composeRule.runOnUiThread {
-            confirm()
-            confirm()
+            val _: Boolean = confirm()
+            val _: Boolean = confirm()
         }
 
         composeRule.waitForIdle()

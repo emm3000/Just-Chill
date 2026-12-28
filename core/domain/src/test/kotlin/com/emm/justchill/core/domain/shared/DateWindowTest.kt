@@ -5,6 +5,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.junit.Test
@@ -15,12 +17,13 @@ import kotlin.time.Instant
 
 class DateWindowTest {
 
-    private val lima = TimeZone.of("America/Lima")
+    private val lima = TimeZoneContext.System.get("America/Lima")
 
-    private val madrid = TimeZone.of("Europe/Madrid")
+    private val madrid = TimeZoneContext.System.get("Europe/Madrid")
 
     private fun clockAt(date: LocalDate, hour: Int, minute: Int, zone: TimeZone): Clock = object : Clock {
-        override fun now(): Instant = LocalDateTime(date, LocalTime(hour, minute)).toInstant(zone)
+        override fun now(): Instant =
+            LocalDateTime(date, LocalTime(hour, minute)).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     }
 
     @Test
@@ -71,7 +74,11 @@ class DateWindowTest {
 
     @Test
     fun `today is read in the given zone`() {
-        val instant = LocalDateTime(LocalDate(2026, Month.AUGUST, 11), LocalTime(22, 0)).toInstant(lima)
+        val instant =
+            LocalDateTime(LocalDate(2026, Month.AUGUST, 11), LocalTime(22, 0)).toInstant(
+                lima,
+                TransitionHandler.USE_OFFSET_BEFORE,
+            )
         val clock = object : Clock {
             override fun now(): Instant = instant
         }
