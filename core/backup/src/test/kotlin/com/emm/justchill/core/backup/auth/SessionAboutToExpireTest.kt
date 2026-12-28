@@ -168,7 +168,7 @@ class SessionAboutToExpireTest {
                 emit(false)
             },
         )
-        refreshes.inFlight.first { it == 0 }
+        auth.joinSessionJobs()
         val attemptsOnLeaving: Int = refreshes.attempts.value
         outlastSeveralRetries()
         return refreshes.attempts.value - attemptsOnLeaving

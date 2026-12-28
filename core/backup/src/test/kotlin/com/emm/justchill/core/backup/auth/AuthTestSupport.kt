@@ -16,6 +16,8 @@ import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -23,6 +25,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 internal suspend fun SupabaseClient.settled(): SupabaseClient = also { it.auth.awaitInitialization() }
+
+@OptIn(SupabaseInternal::class)
+internal suspend fun Auth.joinSessionJobs(): Unit = authScope.coroutineContext.job.children.toList().joinAll()
 
 internal val DISABLED_REQUEST_TIMEOUT: Duration = Duration.INFINITE
 

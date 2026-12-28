@@ -68,6 +68,17 @@ class DefaultAuthRepositoryRefusalTest {
     }
 
     @Test
+    fun `a Google token refused with no error code is only a rejection`() = runTest {
+        val badToken = Refusal(400, """{"error":"invalid request","error_description":"Bad ID token"}""")
+
+        val rejected: DomainException.RemoteRejected = assertFailsWith<DomainException.RemoteRejected> {
+            repositoryAnswering(badToken).signInWithGoogle(idToken = "id-token", rawNonce = "nonce")
+        }
+
+        assertEquals(400, rejected.statusCode)
+    }
+
+    @Test
     fun `an address that has an account is refused like any other sign-up`() = runTest {
         listOf("user_already_exists", "email_exists").forEach { code: String ->
             assertFailsWith<DomainException.RemoteRejected> {
