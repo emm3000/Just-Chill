@@ -8,11 +8,11 @@ import kotlinx.datetime.LocalDateTime
 
 data class TransactionWithCategory(
     val transactionId: TransactionId,
-    val type: TransactionType,
-    val amount: Money,
+    override val type: TransactionType,
+    override val amount: Money,
     val description: String,
-    val occurredAt: LocalDateTime,
+    override val occurredAt: LocalDateTime,
     val accountId: AccountId,
     val accountName: String,
     val category: Category?,
-)
+) : DatedAmount

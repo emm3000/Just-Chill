@@ -81,12 +81,12 @@ class AddTransactionMonthSpendTest {
 
     private val createTransaction: CreateTransactionUseCase = mockk(relaxed = true)
 
-    private fun spendOf(cents: Long): Transaction = Transaction(
+    private fun spendOf(cents: Long, date: LocalDate = today): Transaction = Transaction(
         transactionId = TransactionId("tx-$cents"),
         type = TransactionType.Spend,
         amount = Money(cents),
         description = "",
-        occurredAt = LocalDateTime(today, LocalTime(14, 30)),
+        occurredAt = LocalDateTime(date, LocalTime(14, 30)),
         accountId = account.accountId,
         categoryId = category.categoryId,
     )
@@ -127,7 +127,7 @@ class AddTransactionMonthSpendTest {
     @Test
     fun `the month total follows the day over midnight into the next month`() = runTest(testDispatcher) {
         augustRows.value = listOf(spendOf(85_40L))
-        septemberRows.value = listOf(spendOf(12_00L))
+        septemberRows.value = listOf(spendOf(12_00L, date = firstOfSeptember))
 
         val vm: AddTransactionViewModel = buildViewModel()
         val recorded: MutableList<MonthSpend> = mutableListOf()
