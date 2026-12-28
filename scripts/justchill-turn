@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -eq 0 ]; then
+  echo "usage: scripts/justchill-turn <command> [arguments]" >&2
+  exit 64
+fi
+[ -z "${JUSTCHILL_TURN:-}" ] || exec "$@"
+
+free_for_two=55
+tries=720
+pause=5
+bound=1800
+
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+turns="$(git -C "$scripts" rev-parse --path-format=absolute --git-common-dir)/justchill-turns"
+mkdir -p "$turns"
+
+has_room_for_two() {
+  memory_pressure -Q | awk -v wanted="$free_for_two" '/free percentage/ { free = $NF + 0 } END { exit free < wanted }'
+}
+
+is_free() { lockf -k -s -t 0 "$turns/$1" true; }
+
+take() {
+  exec 8>"$turns/$1"
+  lockf -s -t 0 8 && { is_free "$2" || has_room_for_two; }
+}
+
+for ((try = 1; try <= tries; try++)); do
+  if take first second || take second first; then
+    code=0
+    JUSTCHILL_TURN=taken /usr/bin/timeout -k 1 "$bound" "$@" 8>&- || code=$?
+    exit "$code"
+  fi
+  exec 8>&-
+  [ "$try" -ne 1 ] || echo "waiting for a turn: another heavy run holds the Mac" >&2
+  sleep "$pause"
+done
+
+echo "no turn within $((tries * pause / 60)) minutes" >&2
+exit 75

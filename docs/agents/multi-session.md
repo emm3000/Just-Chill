@@ -77,7 +77,7 @@ What binds every peer on every ticket is `docs/agents/peer.md`; a dispatch never
 - Every peer works in its own git worktree (`.claude/worktrees/<name>/` under the main checkout, branched off `origin/trunk`), never in the owner's main checkout, which holds owner-only uncommitted files. All sessions open in the same folder by default, so a checkout there changes the branch under every other session.
 - `supabase.properties` is gitignored, and `androidApp/build.gradle.kts` reads it from the root. The root `.worktreeinclude` copies it from the main checkout into every worktree `-w` creates; the peer never commits it. Nothing committed excludes `.claude/worktrees/` from Android Studio indexing (`.idea/` is gitignored), a known gap. *Why: on 2026-09-25 @mas skipped the signed-in shot of #443 because a hand-rolled worktree lacked the file.*
 - Before changing the state of any checkout, find out who is using it; an unexpected branch may be a live peer, not a leftover.
-- Review and verification prompts are read-only on every existing checkout. If gradle must run on a branch, or a red/green check needs a source edit, use a throwaway worktree under the session scratchpad and remove it afterward.
+- Review and verification prompts are read-only on every existing checkout. If gradle must run on a branch, or a red/green check needs a source edit, use a throwaway worktree under the session scratchpad and remove it afterward. A full gate there takes a turn like a peer's: `scripts/justchill-turn` (`docs/agents/peer.md`, The work).
 - The process and stdin rules of `docs/agents/peer.md`, Isolation, bind the orchestrator and every subagent it launches too.
 - Cleanup is part of closing the cycle, not a later chore (see Between tickets).
 
