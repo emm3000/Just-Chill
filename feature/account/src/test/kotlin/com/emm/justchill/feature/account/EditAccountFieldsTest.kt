@@ -38,7 +38,16 @@ class EditAccountFieldsTest {
     )
 
     @Test
-    fun `a failure is told by the name it is about, and by nothing else`() {
+    fun `a failure is told by the name it is about`() {
+        edit = edit.withFailure(FAILURE)
+        render()
+        waitUntilTold()
+
+        composeRule.onNode(hasSetTextAction()).assert(tellsTheFailure)
+    }
+
+    @Test
+    fun `a failure is told by nothing but the name it is about`() {
         edit = edit.withFailure(FAILURE)
         render()
         waitUntilTold()

@@ -186,10 +186,13 @@ private fun underlineColor(isFocused: Boolean, isError: Boolean): Color {
 
 @Composable
 private fun errorToldPerFailure(error: String?, failureCount: Int): String? {
-    var toldError: String? by remember { mutableStateOf(null) }
+    val failureCountAtStart: Int = remember { failureCount }
+    var toldError: String? by remember { mutableStateOf(error) }
     LaunchedEffect(error, failureCount) {
-        toldError = null
-        delay(LONGER_THAN_AN_ACCESSIBILITY_PASS_MS)
+        if (failureCount != failureCountAtStart) {
+            toldError = null
+            delay(LONGER_THAN_AN_ACCESSIBILITY_PASS_MS)
+        }
         toldError = error
     }
     return toldError

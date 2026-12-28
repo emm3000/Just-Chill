@@ -23,6 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val FAILURE: String = "Hubo un problema guardando tu data"
 private const val ONE_ACCESSIBILITY_PASS_MS: Long = 100
@@ -54,7 +55,7 @@ class UnderlineTextFieldErrorTest {
     }
 
     @Test
-    fun `a second failure in the same words leaves the field and comes back to be told again`() {
+    fun `a second failure in the same words is told again`() {
         error = FAILURE
         render()
         waitUntilTold()
@@ -70,12 +71,34 @@ class UnderlineTextFieldErrorTest {
 
     @Test
     fun `an error with no failure count is told at once`() {
-        render(countsFailures = false)
+        render(hasFailureCount = false)
 
         error = FAILURE
         composeRule.waitForIdle()
 
         composeRule.onNode(hasSetTextAction()).assert(tellsTheFailure)
+    }
+
+    @Test
+    fun `an error already there when the field appears is not told anew`() {
+        error = FAILURE
+
+        render()
+        composeRule.waitForIdle()
+
+        composeRule.onNode(hasSetTextAction()).assert(tellsTheFailure)
+    }
+
+    @Test
+    fun `an error is written under the line`() {
+        error = FAILURE
+        render()
+        composeRule.waitForIdle()
+
+        val field: PixelMap = fieldPixels()
+        val underTheLine: IntRange = (field.lineTop() + 1) until field.height
+
+        assertTrue(underTheLine.any { y: Int -> field.hasInkAt(y) })
     }
 
     private fun waitUntilTold() {
@@ -84,7 +107,7 @@ class UnderlineTextFieldErrorTest {
         composeRule.waitForIdle()
     }
 
-    private fun render(countsFailures: Boolean = true) {
+    private fun render(hasFailureCount: Boolean = true) {
         composeRule.setContent {
             EmmTheme {
                 colors = LocalEmmColors.current
@@ -92,7 +115,7 @@ class UnderlineTextFieldErrorTest {
                     value = "",
                     onValueChange = {},
                     error = error,
-                    failureCount = if (countsFailures) failureCount else null,
+                    failureCount = if (hasFailureCount) failureCount else null,
                 )
             }
         }
@@ -100,8 +123,14 @@ class UnderlineTextFieldErrorTest {
 
     private fun lineColor(): Color {
         composeRule.waitForIdle()
-        val field: PixelMap = composeRule.onNode(hasSetTextAction()).captureToImage().toPixelMap()
-        val lastColumn: List<Color> = (0 until field.height).map { y: Int -> field[field.width - 1, y] }
-        return lastColumn.last { color: Color -> color == colors.border || color == colors.danger }
+        val field: PixelMap = fieldPixels()
+        return field[field.width - 1, field.lineTop()]
     }
+
+    private fun fieldPixels(): PixelMap = composeRule.onNode(hasSetTextAction()).captureToImage().toPixelMap()
+
+    private fun PixelMap.lineTop(): Int =
+        (0 until height).last { y: Int -> this[width - 1, y] == colors.border || this[width - 1, y] == colors.danger }
+
+    private fun PixelMap.hasInkAt(y: Int): Boolean = (0 until width).any { x: Int -> this[x, y] != this[width - 1, y] }
 }
