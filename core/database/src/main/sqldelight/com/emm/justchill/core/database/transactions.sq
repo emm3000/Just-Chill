@@ -186,6 +186,16 @@ FROM transactions
 WHERE deletedAt IS NULL AND categoryId IS NOT NULL
 GROUP BY categoryId;
 
+-- The figures of the categories page: one row per live category with movements, and one row with a
+-- null id for the spends that show no category, because they have none or theirs was deleted.
+countPerLiveCategory:
+SELECT c.categoryId, COUNT(*) AS movementCount
+FROM transactions t
+LEFT JOIN categories c ON t.categoryId = c.categoryId AND c.deletedAt IS NULL
+WHERE t.deletedAt IS NULL
+  AND (c.categoryId IS NOT NULL OR t.type = 'Spend')
+GROUP BY c.categoryId;
+
 -- Detaches every movement that would be left holding a category of the wrong type once that
 -- category's own type changes. Only the pull path changes a category's type behind the user's
 -- back, and without this the parent UPDATE is refused by the composite key — which the pull reads

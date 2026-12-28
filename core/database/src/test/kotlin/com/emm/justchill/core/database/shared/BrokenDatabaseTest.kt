@@ -9,6 +9,8 @@ import com.emm.justchill.core.database.category.CategoryLocalDataSource
 import com.emm.justchill.core.database.category.CategoryUsageLocalDataSource
 import com.emm.justchill.core.database.category.DefaultCategoryRepository
 import com.emm.justchill.core.database.category.DefaultCategoryUsageRepository
+import com.emm.justchill.core.database.category.DefaultMovementCountsRepository
+import com.emm.justchill.core.database.category.MovementCountsLocalDataSource
 import com.emm.justchill.core.database.limit.DefaultMonthlyLimitRepository
 import com.emm.justchill.core.database.limit.MonthlyLimitLocalDataSource
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
@@ -36,6 +38,7 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.category.CategoryUsageRepository
+import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.loan.Loan
@@ -93,6 +96,8 @@ class BrokenDatabaseTest {
         DefaultCategoryRepository(CategoryLocalDataSource(database, Clock.System))
     private val usages: CategoryUsageRepository =
         DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(database))
+    private val movementCounts: MovementCountsRepository =
+        DefaultMovementCountsRepository(MovementCountsLocalDataSource(database.transactionsQueries))
     private val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, Clock.System))
     private val payments: LoanPaymentRepository =
         DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, Clock.System))
@@ -153,6 +158,7 @@ class BrokenDatabaseTest {
         "usages.usagesOf" to {
             usages.usagesOf(CategoryType.Spend, MonthRange(START, END), Instant.DISTANT_FUTURE).first()
         },
+        "movementCounts.movementCounts" to { movementCounts.movementCounts().first() },
         "loans.balancesByPerson" to { loans.balancesByPerson().first() },
         "loans.loansWithBalance" to { loans.loansWithBalance("ana").first() },
         "loans.byId" to { loans.byId(loanId).first() },
