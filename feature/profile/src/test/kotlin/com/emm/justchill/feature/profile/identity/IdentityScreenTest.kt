@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -49,6 +50,7 @@ class IdentityScreenTest {
         ),
     )
 
+    private var timesLeft: Int = 0
     private var asked: List<IdentityIntent> = emptyList()
     private var drawn: Pair<IdentityUiState, Boolean> by mutableStateOf(signedIn to true)
 
@@ -87,6 +89,19 @@ class IdentityScreenTest {
         assertEquals(listOf<IdentityIntent>(IdentityIntent.DeleteDismissed), asked)
     }
 
+    @Test
+    fun `the way back waits for a sign-out under way`() {
+        render()
+
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+        assertEquals(1, timesLeft)
+
+        draw(signedIn.copy(operation = IdentityOperation.SigningOut))
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        assertEquals(1, timesLeft)
+    }
+
     private fun draw(state: IdentityUiState, isDark: Boolean = true) {
         drawn = state to isDark
         composeRule.waitForIdle()
@@ -100,7 +115,7 @@ class IdentityScreenTest {
                 WithFontScale(LARGE_FONT_SCALE, isDark) {
                     IdentityScreen(
                         state = state,
-                        onBack = {},
+                        onBack = { timesLeft++ },
                         onIntent = { intent: IdentityIntent -> asked += intent },
                     )
                 }

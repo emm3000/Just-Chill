@@ -1,9 +1,9 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.feature.profile.identity.SessionUiState
+import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.junit.Test
 
 class IdentityRowTest {
 

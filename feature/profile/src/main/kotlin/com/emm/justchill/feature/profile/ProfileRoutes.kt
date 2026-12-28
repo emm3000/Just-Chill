@@ -5,8 +5,8 @@ import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.feature.profile.cloud.CloudCopyRoute
 import com.emm.justchill.feature.profile.identity.IdentityRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
-import kotlin.reflect.KClass
 import kotlinx.serialization.Serializable
+import kotlin.reflect.KClass
 
 @Serializable
 data object ProfileRoute : BottomBarRoute

@@ -6,7 +6,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.feature.profile.identity.toSessionUiState
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
@@ -16,7 +15,11 @@ class CloudCopyViewModel(
     private val backupController: BackupController,
 ) : MviViewModel<CloudCopyUiState, CloudCopyIntent, Nothing>(CloudCopyUiState()) {
 
-    private var consentAfterSignIn: Job? = null
+    private val consentAfterSignIn = ConsentAfterSignIn(
+        status = state.map { it.status },
+        launch = { wait: suspend () -> Unit -> launchSafe(onError = { null }) { wait() } },
+        ask = { updateState { askingConsent() } },
+    )
 
     private val statusRead = RestartableRead {
         cloudCopyReader()
@@ -44,7 +47,7 @@ class CloudCopyViewModel(
                 statusRead.restartIfStopped()
             }
 
-            CloudCopyIntent.BackFromSignIn -> askConsentOnceSignedIn()
+            CloudCopyIntent.BackFromSignIn -> consentAfterSignIn.askOnceSignedIn()
 
             CloudCopyIntent.ConsentReviewed -> updateState { askingConsent() }
 
@@ -54,13 +57,6 @@ class CloudCopyViewModel(
             }
 
             CloudCopyIntent.ConsentPostponed -> updateState { copy(isAskingConsent = false) }
-        }
-    }
-
-    private fun askConsentOnceSignedIn() {
-        consentAfterSignIn?.cancel()
-        consentAfterSignIn = launchSafe(onError = { null }) {
-            if (state.map { it.status }.isConsentMissingOnceSignedIn()) updateState { askingConsent() }
         }
     }
 }

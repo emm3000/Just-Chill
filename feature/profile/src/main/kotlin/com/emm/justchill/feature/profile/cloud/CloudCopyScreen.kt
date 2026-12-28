@@ -8,18 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Mail
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -114,40 +106,6 @@ private fun PinnedAction(action: CloudCopyAction, onAction: (CloudCopyAction) ->
         onClick = { onAction(action) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.s5, vertical = spacing.s4),
     )
-}
-
-private fun CloudCopyStatus.icon(): ImageVector = when (severity()) {
-    CloudCopySeverity.Danger -> Icons.Rounded.Error
-
-    CloudCopySeverity.Warning ->
-        if (this == CloudCopyStatus.ConsentPending) Icons.Rounded.Info else Icons.Rounded.Warning
-
-    CloudCopySeverity.Normal -> calmIcon()
-}
-
-private fun CloudCopyStatus.calmIcon(): ImageVector = when (this) {
-    CloudCopyStatus.NeedsAccount -> Icons.Rounded.CloudOff
-
-    is CloudCopyStatus.UpToDate,
-    is CloudCopyStatus.BroughtBack,
-    -> Icons.Rounded.CloudDone
-
-    else -> Icons.Rounded.CloudUpload
-}
-
-private fun CloudCopyStatus.tint(colors: EmmColors): Color = when (severity()) {
-    CloudCopySeverity.Danger -> colors.danger
-    CloudCopySeverity.Warning -> colors.warning
-    CloudCopySeverity.Normal -> calmTint(colors)
-}
-
-private fun CloudCopyStatus.calmTint(colors: EmmColors): Color = when (this) {
-    CloudCopyStatus.Uploading,
-    is CloudCopyStatus.UpToDate,
-    is CloudCopyStatus.BroughtBack,
-    -> colors.textPrimary
-
-    else -> colors.textSecondary
 }
 
 @Preview

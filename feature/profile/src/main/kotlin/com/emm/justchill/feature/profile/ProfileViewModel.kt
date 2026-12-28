@@ -25,14 +25,13 @@ import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.feature.profile.cloud.CloudCopyReader
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
-import com.emm.justchill.feature.profile.cloud.isConsentMissingOnceSignedIn
+import com.emm.justchill.feature.profile.cloud.ConsentAfterSignIn
 import com.emm.justchill.feature.profile.identity.toSessionUiState
-import kotlin.time.Clock
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
 
 class ProfileViewModel(
     private val backupRepository: BackupRepository,
@@ -109,7 +108,11 @@ class ProfileViewModel(
             )
     }
 
-    private var consentAfterSignIn: Job? = null
+    private val consentAfterSignIn = ConsentAfterSignIn(
+        status = state.map { it.cloudCopy },
+        launch = { wait: suspend () -> Unit -> launchSafe(onError = onDomainError) { wait() } },
+        ask = { updateState { askingConsentOverThePage() } },
+    )
 
     init {
         todayFlow()
@@ -143,7 +146,7 @@ class ProfileViewModel(
                     cloudCopyRead.restartIfStopped()
                     currentState.questionAt(ReplaceStep.Asking)?.let(::askAgainIfPhoneChanged)
                 } else {
-                    consentAfterSignIn?.cancel()
+                    consentAfterSignIn.stopWaiting()
                 }
             }
 
@@ -172,7 +175,7 @@ class ProfileViewModel(
                 cloudCopyRead.restartIfStopped()
             }
 
-            ProfileIntent.BackFromSignIn -> askConsentOnceSignedIn()
+            ProfileIntent.BackFromSignIn -> consentAfterSignIn.askOnceSignedIn()
         }
     }
 
@@ -183,13 +186,6 @@ class ProfileViewModel(
 
             ProfileIntent.ConsentGiven ->
                 backupController.acknowledgeDestination(requestCycle = currentState.op == ProfileOp.None)
-        }
-    }
-
-    private fun askConsentOnceSignedIn() {
-        consentAfterSignIn?.cancel()
-        consentAfterSignIn = launchSafe(onError = onDomainError) {
-            if (state.map { it.cloudCopy }.isConsentMissingOnceSignedIn()) updateState { askingConsentOverThePage() }
         }
     }
 
