@@ -12,7 +12,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun BringCopyHost(
     bindings: NavHostBindings,
-    onCopyLand: () -> Unit,
     page: @Composable (isBringing: Boolean, onBringCopy: () -> Unit) -> Unit,
 ) {
     val vm: ProfileViewModel = koinViewModel()
@@ -21,12 +20,10 @@ fun BringCopyHost(
 
     ScreenVisibilityEffect(vm)
     PickedFileEffect(vm, bindings.results.pickedFile)
-    EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
-        if (effect.isCopyLanded()) onCopyLand()
-        bindings.handle(effect, vm::onIntent)
-    }
+    EffectsWhenResumed(vm.effect) { effect: ProfileEffect -> bindings.handle(effect, vm::onIntent) }
 
-    page(state.op == ProfileOp.Importing) { vm.onIntent(ProfileIntent.BringCopyClicked) }
+    val isFileOnItsWay: Boolean = bindings.results.pickedFile.pending != null
+    page(isFileOnItsWay || state.op == ProfileOp.Importing) { vm.onIntent(ProfileIntent.BringCopyClicked) }
     SheetOfACopy(
         dialog = state.dialog,
         onIntent = vm::onIntent,
@@ -63,5 +60,3 @@ private fun SheetOfACopy(dialog: ProfileDialog, onIntent: (ProfileIntent) -> Uni
         -> Unit
     }
 }
-
-private fun ProfileEffect.isCopyLanded(): Boolean = this is ProfileEffect.Notify && message is ProfileMessage.ImportDone

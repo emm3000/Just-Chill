@@ -25,20 +25,23 @@ import com.emm.justchill.feature.transaction.SeeTransactionRoute
 import com.emm.justchill.feature.transaction.capture.transactionEntries
 import com.emm.justchill.feature.transaction.list.seeTransactionsEntries
 import com.emm.justchill.feature.transaction.split.splitSpendEntries
+import kotlinx.coroutines.flow.StateFlow
 
 internal val HOME_ROUTE: SeeTransactionRoute = SeeTransactionRoute
 
 internal fun EntryProviderScope<NavKey>.appEntryGraph(
     bindings: NavHostBindings,
     appVersion: String,
+    isFirstLaunchSeen: StateFlow<Boolean>,
     onFirstLaunchSeen: () -> Unit,
 ) {
     onboardingEntries(
         bindings = bindings,
         home = HOME_ROUTE,
+        isFirstLaunchSeen = isFirstLaunchSeen,
         onFirstLaunchSeen = onFirstLaunchSeen,
         onFirstSpend = { nav -> nav.push(AddTransactionRoute()) },
-        bringCopyHost = { onCopyLand, page -> BringCopyHost(bindings, onCopyLand, page) },
+        bringCopyHost = { page -> BringCopyHost(bindings, page) },
     )
     authEntries(bindings)
     seeTransactionsEntries(bindings)
