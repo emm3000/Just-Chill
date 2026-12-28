@@ -4,10 +4,10 @@ import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
@@ -22,7 +22,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import org.junit.Rule
 import kotlin.test.Test
@@ -47,6 +46,7 @@ class ReportViewModelTest {
 
     private val dates: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.DECEMBER, 27))
     private val ledger = FakeLedger()
+    private val limits = FakeMonthlyLimits()
 
     @Test
     fun `the figure of the month is everything spent in it`() = runTest {
@@ -158,6 +158,47 @@ class ReportViewModelTest {
         ledger.movements = listOf(spend(may, 100L), spend(december, 500L))
 
         assertEquals(6, shownReport().lastMonths.size)
+    }
+
+    @Test
+    fun `each month keeps the limit it had`() = runTest {
+        ledger.movements = listOf(spend(october, 300L), spend(december, 500L))
+        limits.changes = listOf(MonthlyLimit(may, Money(150_000L)), MonthlyLimit(december, Money(180_000L)))
+
+        assertEquals(
+            listOf(Money(150_000L), Money(150_000L), Money(180_000L)),
+            shownReport().lastMonths.map(MonthSpendUi::limit),
+        )
+    }
+
+    @Test
+    fun `a month before the first limit has none`() = runTest {
+        ledger.movements = listOf(spend(october, 300L), spend(december, 500L))
+        limits.changes = listOf(MonthlyLimit(november, Money(180_000L)))
+
+        assertEquals(
+            listOf(null, Money(180_000L), Money(180_000L)),
+            shownReport().lastMonths.map(MonthSpendUi::limit),
+        )
+    }
+
+    @Test
+    fun `the month that took the limit away has none`() = runTest {
+        ledger.movements = listOf(spend(october, 300L), spend(december, 500L))
+        limits.changes = listOf(MonthlyLimit(may, Money(180_000L)), MonthlyLimit(december, amount = null))
+
+        assertEquals(
+            listOf(Money(180_000L), Money(180_000L), null),
+            shownReport().lastMonths.map(MonthSpendUi::limit),
+        )
+    }
+
+    @Test
+    fun `limits that could not be read are a failure`() = runTest {
+        ledger.movements = listOf(spend(december, 500L))
+        limits.isReadable = false
+
+        assertEquals(ReportPage.Failed(), shownPage())
     }
 
     @Test
@@ -435,7 +476,7 @@ class ReportViewModelTest {
     }
 
     private fun viewModel(): ReportViewModel =
-        ReportViewModel(ledger, FakeAccounts(listOf(yape, cash)), FakeTodayFlow(dates))
+        ReportViewModel(ledger, FakeAccounts(listOf(yape, cash)), limits, FakeTodayFlow(dates))
 
     private fun TestScope.viewModelWithOutdatedDecember(): ReportViewModel {
         ledger.movements = listOf(spend(december, 1_800L))
@@ -480,30 +521,24 @@ class ReportViewModelTest {
         day: Int = 10,
         category: Category? = food,
         account: Account = yape,
-    ): TransactionWithCategory = movement(TransactionType.Spend, month, cents, day, category, account)
+    ): TransactionWithCategory = movement(
+        TransactionType.Spend,
+        LocalDate(month.year, month.month, day),
+        cents,
+        category,
+        account,
+    )
 
     private fun income(
         month: YearMonth,
         cents: Long,
         day: Int = 10,
         account: Account = yape,
-    ): TransactionWithCategory = movement(TransactionType.Income, month, cents, day, category = null, account = account)
-
-    private fun movement(
-        type: TransactionType,
-        month: YearMonth,
-        cents: Long,
-        day: Int,
-        category: Category?,
-        account: Account,
-    ): TransactionWithCategory = TransactionWithCategory(
-        transactionId = TransactionId("$month-$day-$cents"),
-        type = type,
-        amount = Money(cents),
-        description = "",
-        occurredAt = LocalDateTime(month.year, month.month, day, 13, 0),
-        accountId = account.accountId,
-        accountName = account.name,
-        category = category,
+    ): TransactionWithCategory = movement(
+        TransactionType.Income,
+        LocalDate(month.year, month.month, day),
+        cents,
+        category = null,
+        account = account,
     )
 }

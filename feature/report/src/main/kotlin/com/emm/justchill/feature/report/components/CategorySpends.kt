@@ -6,20 +6,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Category
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.presentation.category.AppIconCatalog
 import com.emm.justchill.core.ui.atoms.CategoryTile
+import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.ListRow
 import com.emm.justchill.core.ui.atoms.RowEnd
 import com.emm.justchill.core.ui.atoms.SectionTitle
-import com.emm.justchill.core.ui.category.icon
 import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -31,7 +27,7 @@ import com.emm.justchill.feature.report.barFraction
 import com.emm.justchill.feature.report.unsignedFormatted
 
 @Composable
-internal fun CategorySpends(categories: List<CategorySpendUi>) {
+internal fun CategorySpends(categories: List<CategorySpendUi>, onCategoryClick: (CategorySpendUi) -> Unit) {
     val largest: Money = categories.firstOrNull()?.spend ?: return
 
     SectionTitle(ReportCopy.CATEGORIES)
@@ -40,7 +36,8 @@ internal fun CategorySpends(categories: List<CategorySpendUi>) {
             title = category.name,
             titleDetail = category.percentText,
             end = RowEnd.Amount(category.spend.unsignedFormatted()),
-            lead = { CategoryTile(icon = category.icon, colorId = category.colorId) },
+            lead = { CategoryTile(icon = resolvedCategoryIcon(category.iconId), colorId = category.colorId) },
+            action = LabeledAction(label = "Ver sus gastos", onClick = { onCategoryClick(category) }),
             under = {
                 ShareBar(
                     fraction = barFraction(category.spend, largest),
@@ -50,9 +47,6 @@ internal fun CategorySpends(categories: List<CategorySpendUi>) {
         )
     }
 }
-
-private val CategorySpendUi.icon: ImageVector
-    get() = iconId?.let { id: String -> AppIconCatalog.findById(id).icon } ?: Icons.Rounded.Category
 
 @Composable
 private fun ShareBar(fraction: Float, ink: Color) {

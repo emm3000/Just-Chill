@@ -8,4 +8,12 @@ import kotlin.reflect.KClass
 @Serializable
 data object ReportRoute : BottomBarRoute
 
-val reportRoutes: List<KClass<out AppRoute>> = listOf(ReportRoute::class)
+@Serializable
+data class CategoryReportRoute(
+    val categoryId: String?,
+    val categoryName: String,
+    val year: Int,
+    val monthNumber: Int,
+) : AppRoute
+
+val reportRoutes: List<KClass<out AppRoute>> = listOf(ReportRoute::class, CategoryReportRoute::class)

@@ -11,8 +11,6 @@ import kotlin.math.abs
 
 private const val HUNDRED: Long = 100L
 
-private val countWords: List<String> = listOf("cero", "un", "dos", "tres", "cuatro", "cinco", "seis")
-
 internal fun reportTitle(month: YearMonth, currentMonth: YearMonth): String =
     if (month.year == currentMonth.year) month.monthLabel() else month.monthYearLabel()
 
@@ -21,21 +19,27 @@ internal val YearMonth.nameInSentence: String
 
 internal fun Money.unsignedFormatted(): String = formatNeutral(format())
 
+internal fun percentText(wholePercent: Int): String =
+    if (wholePercent == 0) "<\u00A01\u00A0%" else "$wholePercent\u00A0%"
+
+internal fun movementCountText(count: Int): String = if (count == 1) "1 movimiento" else "$count movimientos"
+
 internal val MonthReportUi.spendLabel: String
     get() = if (timing == MonthTiming.Current) "Gastaste" else "Gastaste en ${month.nameInSentence}"
 
 internal val MonthReportUi.differenceText: String?
-    get() {
-        val difference: Money = differenceWithMonthBefore ?: return null
-        val amount: String = Money(abs(difference.cents)).unsignedFormatted()
-        val reference: String =
-            if (timing == MonthTiming.Current) "hace un mes" else "en ${month.previous().nameInSentence}"
-        return when {
-            difference.cents > 0L -> "$amount más que $reference"
-            difference.cents < 0L -> "$amount menos que $reference"
-            else -> "Lo mismo que $reference"
-        }
+    get() = differenceWithMonthBefore?.let { difference: Money -> differenceText(difference, month, timing) }
+
+internal fun differenceText(difference: Money, month: YearMonth, timing: MonthTiming): String {
+    val amount: String = Money(abs(difference.cents)).unsignedFormatted()
+    val reference: String =
+        if (timing == MonthTiming.Current) "hace un mes" else "en ${month.previous().nameInSentence}"
+    return when {
+        difference.cents > 0L -> "$amount más que $reference"
+        difference.cents < 0L -> "$amount menos que $reference"
+        else -> "Lo mismo que $reference"
     }
+}
 
 internal val MonthReportUi.closingText: String?
     get() {
@@ -68,11 +72,4 @@ internal val MonthReportUi.emptyMonthHint: String
     }
 
 internal val MonthReportUi.lastMonthsTitle: String
-    get() {
-        val count: String = countWords[comparedMonths.size]
-        return if (timing == MonthTiming.Current) {
-            "Tus últimos $count meses"
-        } else {
-            "Los $count meses hasta ${month.nameInSentence}"
-        }
-    }
+    get() = lastMonthsTitle(count = comparedMonths.size, shownMonth = month, timing = timing)

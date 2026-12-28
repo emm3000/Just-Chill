@@ -23,30 +23,37 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.report.spokenText
 
 private val MonthBarWidth: Dp = 46.dp
 
 @Composable
 internal fun MonthColumns(bars: List<MonthBar>) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    val plotHeight: Dp = spacing.s16 * 2
+
     Row(
-        horizontalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s1),
-        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.s1),
+        modifier = Modifier
+            .fillMaxWidth()
+            .limitAcrossColumns(bars = bars, plotHeight = plotHeight, columnGap = spacing.s1),
     ) {
-        bars.forEach { bar: MonthBar -> MonthColumn(bar = bar, modifier = Modifier.weight(1f)) }
+        bars.forEach { bar: MonthBar ->
+            MonthColumn(bar = bar, plotHeight = plotHeight, modifier = Modifier.weight(1f))
+        }
     }
 }
 
 @Composable
-private fun MonthColumn(bar: MonthBar, modifier: Modifier = Modifier) {
+private fun MonthColumn(bar: MonthBar, plotHeight: Dp, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.s2),
-        modifier = modifier.clearAndSetSemantics { contentDescription = bar.spokenText },
+        verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2),
+        modifier = modifier.clearAndSetSemantics { contentDescription = bar.month.spokenText },
     ) {
-        Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.height(spacing.s16 * 2)) {
+        Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.height(plotHeight)) {
             Box(
                 modifier = Modifier
                     .widthIn(max = MonthBarWidth)

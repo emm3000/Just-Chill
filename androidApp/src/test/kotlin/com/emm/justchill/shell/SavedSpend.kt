@@ -12,7 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 
-internal fun AppHostRule.saveASpend(): Unit = runBlocking {
+internal fun AppHostRule.saveASpend(month: Month = Month.AUGUST): Unit = runBlocking {
     val account = AccountUpsert(AccountId("yape"), "Yape")
     get<AccountRepository>().create(account)
     get<TransactionRepository>().create(
@@ -22,7 +22,7 @@ internal fun AppHostRule.saveASpend(): Unit = runBlocking {
             amount = Money(1_800L),
             description = "Menú",
             categoryId = null,
-            occurredAt = LocalDateTime(2026, Month.AUGUST, 10, 13, 0),
+            occurredAt = LocalDateTime(2026, month, 10, 13, 0),
             accountId = account.accountId,
         ),
     )

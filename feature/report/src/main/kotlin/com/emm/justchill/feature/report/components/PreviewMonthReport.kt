@@ -17,8 +17,22 @@ internal val previewMonthReport: MonthReportUi = MonthReportUi(
     income = Money(320_000L),
     differenceWithMonthBefore = Money(-14_250L),
     categories = listOf(
-        CategorySpendUi("Comida", iconId = "food", colorId = "orange", spend = Money(75_750L), wholePercent = 65),
-        CategorySpendUi("Casa", iconId = "home", colorId = "purple", spend = Money(40_000L), wholePercent = 35),
+        CategorySpendUi(
+            categoryId = "food",
+            name = "Comida",
+            iconId = "food",
+            colorId = "orange",
+            spend = Money(75_750L),
+            wholePercent = 65,
+        ),
+        CategorySpendUi(
+            categoryId = "home",
+            name = "Casa",
+            iconId = "home",
+            colorId = "purple",
+            spend = Money(40_000L),
+            wholePercent = 35,
+        ),
     ),
     accounts = listOf(
         AccountSpendUi("Yape", AccountType.Wallet, spend = Money(75_750L), spendCount = 17),

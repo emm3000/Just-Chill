@@ -40,6 +40,21 @@ class ReportShareTextTest {
     }
 
     @Test
+    fun `each month is shared with the limit it had`() {
+        val lines: List<String> = reportShareText(limitedReport).withPlainSpaces().lines()
+        val title: Int = lines.indexOf("Tus últimos seis meses:")
+
+        assertEquals(
+            listOf(
+                "– Agosto: S/ 1,520.00",
+                "– Septiembre: S/ 1,710.00 (límite S/ 1,500)",
+                "– Diciembre: S/ 1,157.50 (límite S/ 1,800)",
+            ),
+            listOf(lines[title + 2], lines[title + 3], lines[title + 6]),
+        )
+    }
+
+    @Test
     fun `a closed month is shared with the sentence that closes it`() {
         val lines: List<String> = reportShareText(novemberReport).withPlainSpaces().lines()
 

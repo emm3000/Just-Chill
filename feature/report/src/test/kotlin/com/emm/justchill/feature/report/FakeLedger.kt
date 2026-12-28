@@ -14,20 +14,25 @@ import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.failedRead
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
 internal class FakeLedger : TransactionRepository {
 
-    var movements: List<TransactionWithCategory> = emptyList()
+    private val stored: MutableStateFlow<List<TransactionWithCategory>> = MutableStateFlow(emptyList())
+
+    var movements: List<TransactionWithCategory> by stored::value
     var isReadable: Boolean = true
     var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
     private fun <T> read(rows: () -> T): Flow<T> = flow {
         val gateOfThisRead: CompletableDeferred<Unit> = gate
         gateOfThisRead.await()
-        if (!isReadable) emitAll(failedRead())
-        emit(rows())
+        stored.collect {
+            if (!isReadable) emitAll(failedRead())
+            emit(rows())
+        }
     }
 
     private fun between(startInclusive: String, endExclusive: String): List<TransactionWithCategory> =

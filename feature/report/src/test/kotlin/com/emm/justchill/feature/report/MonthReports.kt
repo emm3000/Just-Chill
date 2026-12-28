@@ -15,9 +15,30 @@ internal val decemberReport: MonthReportUi = MonthReportUi(
     income = Money(320_000L),
     differenceWithMonthBefore = Money(-14_250L),
     categories = listOf(
-        CategorySpendUi("Comida", iconId = "food", colorId = "orange", spend = Money(75_250L), wholePercent = 65),
-        CategorySpendUi("Transporte", iconId = "car", colorId = "blue", spend = Money(40_000L), wholePercent = 35),
-        CategorySpendUi("Sin categoría", iconId = null, colorId = null, spend = Money(500L), wholePercent = 0),
+        CategorySpendUi(
+            categoryId = "food",
+            name = "Comida",
+            iconId = "food",
+            colorId = "orange",
+            spend = Money(75_250L),
+            wholePercent = 65,
+        ),
+        CategorySpendUi(
+            categoryId = "car",
+            name = "Transporte",
+            iconId = "car",
+            colorId = "blue",
+            spend = Money(40_000L),
+            wholePercent = 35,
+        ),
+        CategorySpendUi(
+            categoryId = null,
+            name = "Sin categoría",
+            iconId = null,
+            colorId = null,
+            spend = Money(500L),
+            wholePercent = 0,
+        ),
     ),
     accounts = listOf(
         AccountSpendUi("Yape", AccountType.Wallet, spend = Money(75_750L), spendCount = 17),
@@ -46,4 +67,14 @@ internal val emptyDecemberReport: MonthReportUi = decemberReport.copy(
     accounts = emptyList(),
     lastMonths = decemberReport.lastMonths.dropLast(1) + MonthSpendUi(december, Money.Zero),
     hasMovements = false,
+)
+
+internal val limitedReport: MonthReportUi = decemberReport.copy(
+    lastMonths = decemberReport.lastMonths.map { lastMonth: MonthSpendUi ->
+        when {
+            lastMonth.month < YearMonth(2026, Month.SEPTEMBER) -> lastMonth
+            lastMonth.month < december -> lastMonth.copy(limit = Money(150_000L))
+            else -> lastMonth.copy(limit = Money(180_000L))
+        }
+    },
 )

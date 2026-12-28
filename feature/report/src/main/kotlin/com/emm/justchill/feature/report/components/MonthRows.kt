@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.report.spokenText
 import com.emm.justchill.feature.report.unsignedFormatted
 
 @Composable
@@ -41,17 +43,19 @@ private fun MonthRow(bar: MonthBar) {
 
     Column(
         verticalArrangement = Arrangement.spacedBy(spacing.s1),
-        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = bar.spokenText },
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = bar.month.spokenText },
     ) {
         FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text(text = bar.month.month.monthLabel(), style = type.labelM, color = ink)
             Text(text = bar.month.spend.unsignedFormatted(), style = type.labelM, color = ink, softWrap = false)
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(bar.fraction)
-                .height(spacing.s2)
-                .barFill(bar.tone, LocalEmmRadii.current.rXS),
-        )
+        Box(modifier = Modifier.fillMaxWidth().height(spacing.s2).limitAcrossRow(bar.limitFraction)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(bar.fraction)
+                    .fillMaxHeight()
+                    .barFill(bar.tone, LocalEmmRadii.current.rXS),
+            )
+        }
     }
 }

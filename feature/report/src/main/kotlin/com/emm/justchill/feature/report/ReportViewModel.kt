@@ -1,7 +1,8 @@
 package com.emm.justchill.feature.report
 
-import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
+import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.TransactionRepository
@@ -13,12 +14,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
-private const val LAST_MONTHS: Int = 6
-private const val BEFORE_ANY_MOVEMENT: String = "0001-01-01"
-
 class ReportViewModel(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
+    private val monthlyLimitRepository: MonthlyLimitRepository,
     private val todayFlow: TodayFlow,
 ) : MviViewModel<ReportUiState, ReportIntent, ReportEffect>(
     ReportUiState(month = YearMonth.of(todayFlow.today()), currentMonth = YearMonth.of(todayFlow.today())),
@@ -69,39 +68,29 @@ class ReportViewModel(
     }
 
     private suspend fun readPage(month: YearMonth, today: LocalDate): ReportPage {
-        val window: List<YearMonth> = YearMonth.windowEndingAt(month, LAST_MONTHS)
+        val window: List<YearMonth> = monthsToCompare(month)
         val transactions: List<TransactionWithCategory> = transactionRepository
             .fetchAllWithCategoryInRange(window.first().startInclusiveDay(), month.endExclusiveDay())
             .first()
         if (transactions.isEmpty() && isLedgerEmpty()) return ReportPage.EmptyLedger
 
-        val accounts: List<Account> = accountRepository.all().first()
-        return ReportPage.Loaded(
-            transactions.toMonthReport(
-                month = month,
-                notedMonths = monthsSinceTheFirstMovement(window, transactions),
-                today = today,
-                accounts = accounts,
-            ),
+        val ledger = ComparedLedger(
+            transactions = transactions,
+            notedMonths = transactionRepository.monthsSinceTheFirstMovement(window, transactions),
+            today = today,
         )
+        val report: MonthReportUi = ledger.toMonthReport(
+            month = month,
+            limits = limitsOf(ledger.notedMonths),
+            accounts = accountRepository.all().first(),
+        )
+        return ReportPage.Loaded(report)
     }
 
     private suspend fun isLedgerEmpty(): Boolean = transactionRepository.observeTotals().first().movementCount == 0L
 
-    private suspend fun monthsSinceTheFirstMovement(
-        window: List<YearMonth>,
-        transactions: List<TransactionWithCategory>,
-    ): List<YearMonth> {
-        val sinceFirstInWindow: List<YearMonth> =
-            window.dropWhile { month: YearMonth -> transactions.of(month).isEmpty() }
-        if (sinceFirstInWindow.size == window.size) return window
-
-        val hasOlderMovements: Boolean = transactionRepository
-            .allInRange(BEFORE_ANY_MOVEMENT, window.first().startInclusiveDay())
-            .first()
-            .isNotEmpty()
-        return if (hasOlderMovements) window else sinceFirstInWindow
-    }
+    private suspend fun limitsOf(months: List<YearMonth>): Map<YearMonth, Money?> =
+        months.associateWith { month: YearMonth -> monthlyLimitRepository.inForceIn(month).first() }
 
     private fun showFailure(month: YearMonth, today: LocalDate): ReportEffect? {
         val currentMonth: YearMonth = YearMonth.of(today)

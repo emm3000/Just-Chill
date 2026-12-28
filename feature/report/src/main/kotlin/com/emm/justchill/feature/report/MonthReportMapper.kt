@@ -10,64 +10,44 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
-import kotlinx.datetime.LocalDate
 
-private const val UNCATEGORIZED: String = "Sin categoría"
+internal const val UNCATEGORIZED: String = "Sin categoría"
 
-internal fun List<TransactionWithCategory>.toMonthReport(
+internal fun ComparedLedger.toMonthReport(
     month: YearMonth,
-    notedMonths: List<YearMonth>,
-    today: LocalDate,
+    limits: Map<YearMonth, Money?>,
     accounts: List<Account>,
 ): MonthReportUi {
-    val ownTransactions: List<TransactionWithCategory> = of(month)
-    val spends: List<TransactionWithCategory> =
-        ownTransactions.filter { transaction: TransactionWithCategory -> transaction.type == TransactionType.Spend }
+    val ownTransactions: List<TransactionWithCategory> = transactions.of(month)
+    val spends: List<TransactionWithCategory> = ownTransactions.spends()
     val byDay = MonthByDay(month, ownTransactions)
-    val timing: MonthTiming = month.timingFrom(YearMonth.of(today))
-    val lastMonths: List<MonthSpendUi> =
-        notedMonths.map { noted: YearMonth -> MonthSpendUi(noted, MonthByDay(noted, this).spend) }
 
     return MonthReportUi(
         month = month,
-        timing = timing,
+        timing = month.timingFrom(YearMonth.of(today)),
         spend = byDay.spend,
         income = byDay.income,
-        differenceWithMonthBefore = when (timing) {
-            MonthTiming.Closed -> lastMonths.wholeDifferenceWithMonthBefore(month)
-            MonthTiming.Current -> differenceUntil(today, byDay, notedMonths)
-            MonthTiming.Ahead -> null
-        },
+        differenceWithMonthBefore = spendDifferenceWithMonthBefore(month, transactions),
         categories = categorySpends(spends),
         accounts = accountSpends(spends, accounts),
-        lastMonths = lastMonths,
+        lastMonths = notedMonths.map { noted: YearMonth ->
+            MonthSpendUi(noted, MonthByDay(noted, transactions).spend, limits[noted])
+        },
         hasMovements = ownTransactions.isNotEmpty(),
     )
 }
 
-private fun List<TransactionWithCategory>.differenceUntil(
-    today: LocalDate,
-    current: MonthByDay,
-    notedMonths: List<YearMonth>,
-): Money? {
-    val monthBefore: YearMonth = current.month.previous()
-    val hadBegunByThisDay: Boolean = when (monthBefore) {
-        notedMonths.firstOrNull() -> of(monthBefore).any { it.occurredAt.day <= today.day }
-        else -> monthBefore in notedMonths
-    }
-    return if (hadBegunByThisDay) current.spendDifferenceUntil(today, MonthByDay(monthBefore, this)) else null
-}
+internal fun List<TransactionWithCategory>.spends(): List<TransactionWithCategory> =
+    filter { transaction: TransactionWithCategory -> transaction.type == TransactionType.Spend }
 
-internal fun List<TransactionWithCategory>.of(month: YearMonth): List<TransactionWithCategory> =
-    filter { transaction: TransactionWithCategory -> YearMonth.of(transaction.occurredAt.date) == month }
-
-private fun categorySpends(spends: List<TransactionWithCategory>): List<CategorySpendUi> {
+internal fun categorySpends(spends: List<TransactionWithCategory>): List<CategorySpendUi> {
     val byCategory: Map<CategoryId?, List<TransactionWithCategory>> =
         spends.groupBy { spend: TransactionWithCategory -> spend.category?.categoryId }
     val withoutPercent: List<CategorySpendUi> = byCategory.values
         .map { own: List<TransactionWithCategory> ->
             val category: Category? = own.first().category
             CategorySpendUi(
+                categoryId = category?.categoryId?.value,
                 name = category?.name ?: UNCATEGORIZED,
                 iconId = category?.icon,
                 colorId = category?.color,

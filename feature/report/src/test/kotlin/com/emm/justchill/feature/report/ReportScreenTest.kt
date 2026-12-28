@@ -47,6 +47,7 @@ class ReportScreenTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val intents: MutableList<ReportIntent> = mutableListOf()
+    private val openedCategories: MutableList<Pair<YearMonth, String>> = mutableListOf()
     private var state: ReportUiState by mutableStateOf(ReportUiState(month = december, currentMonth = december))
     private var isDark: Boolean by mutableStateOf(true)
 
@@ -139,11 +140,39 @@ class ReportScreenTest {
     }
 
     @Test
-    fun `only the header can be pressed`() {
+    fun `only the header beside the categories can be pressed`() {
         render(ReportPage.Loaded(decemberReport))
 
         val pressable: SemanticsMatcher = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
-        assertEquals(2, composeRule.onAllNodes(pressable).fetchSemanticsNodes().size)
+        assertEquals(
+            2 + decemberReport.categories.size,
+            composeRule.onAllNodes(pressable).fetchSemanticsNodes().size,
+        )
+    }
+
+    @Test
+    fun `a category opens in the month on screen`() {
+        render(ReportPage.Loaded(novemberReport))
+
+        composeRule.onNode(hasText("Comida")).performScrollTo().performClick()
+
+        assertEquals(listOf(november to "Comida"), openedCategories)
+    }
+
+    @Test
+    fun `a bar of a month is read with the limit it had`() {
+        render(ReportPage.Loaded(limitedReport))
+
+        composeRule
+            .onNodeWithContentDescription("Diciembre: gastaste S/\u00A01,157.50, límite S/\u00A01,800")
+            .assertExists()
+        composeRule.onNodeWithContentDescription("Julio: gastaste S/\u00A01,640.00").assertExists()
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of a month with a limit is whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(ReportPage.Loaded(limitedReport), expected = "Límite de diciembre S/\u00A01,800")
     }
 
     @Test
@@ -309,7 +338,13 @@ class ReportScreenTest {
         state = state.copy(month = month, page = page)
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
-                ReportContent(state = state, onIntent = { intent: ReportIntent -> intents += intent })
+                ReportContent(
+                    state = state,
+                    onIntent = { intent: ReportIntent -> intents += intent },
+                    onOpenCategory = { month: YearMonth, category: CategorySpendUi ->
+                        openedCategories += month to category.name
+                    },
+                )
             }
         }
         composeRule.waitForIdle()

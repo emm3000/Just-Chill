@@ -40,18 +40,26 @@ import kotlinx.coroutines.flow.emptyFlow
 @Composable
 fun ReportScreen(
     vm: ReportViewModel,
+    onOpenCategory: (YearMonth, CategorySpendUi) -> Unit,
     modifier: Modifier = Modifier,
     reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val state: ReportUiState by vm.state.collectAsStateWithLifecycle()
 
-    ReportContent(state = state, onIntent = vm::onIntent, modifier = modifier, reselections = reselections)
+    ReportContent(
+        state = state,
+        onIntent = vm::onIntent,
+        onOpenCategory = onOpenCategory,
+        modifier = modifier,
+        reselections = reselections,
+    )
 }
 
 @Composable
 internal fun ReportContent(
     state: ReportUiState,
     onIntent: (ReportIntent) -> Unit,
+    onOpenCategory: (YearMonth, CategorySpendUi) -> Unit,
     modifier: Modifier = Modifier,
     reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
@@ -76,7 +84,12 @@ internal fun ReportContent(
                     text = "Con tu primer gasto verás aquí en qué se va tu plata y cómo cambia de un mes a otro.",
                 )
 
-                is ReportPage.Loaded -> LoadedPage(page = page, scrollState = scrollState, onIntent = onIntent)
+                is ReportPage.Loaded -> LoadedPage(
+                    page = page,
+                    scrollState = scrollState,
+                    onIntent = onIntent,
+                    onOpenCategory = onOpenCategory,
+                )
             }
         }
     }
@@ -111,7 +124,12 @@ private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit)
 }
 
 @Composable
-private fun LoadedPage(page: ReportPage.Loaded, scrollState: ScrollState, onIntent: (ReportIntent) -> Unit) {
+private fun LoadedPage(
+    page: ReportPage.Loaded,
+    scrollState: ScrollState,
+    onIntent: (ReportIntent) -> Unit,
+    onOpenCategory: (YearMonth, CategorySpendUi) -> Unit,
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = spacing.s8)) {
@@ -123,7 +141,10 @@ private fun LoadedPage(page: ReportPage.Loaded, scrollState: ScrollState, onInte
                 modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
             )
         }
-        MonthReport(page.report)
+        MonthReport(
+            report = page.report,
+            onCategoryClick = { category: CategorySpendUi -> onOpenCategory(page.report.month, category) },
+        )
     }
 }
 
@@ -138,6 +159,7 @@ private fun ReportContentPreview() {
                 page = ReportPage.Loaded(previewMonthReport),
             ),
             onIntent = {},
+            onOpenCategory = { _, _ -> },
         )
     }
 }
