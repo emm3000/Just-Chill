@@ -48,4 +48,4 @@ A CSV that fails under the open export sheet is `ProfileUiState.csvFailure`, dra
 
 - `ImportConfirmationDialog`, `DeleteAccountDialog` and `ImportBackupDialog` use `EmmDialog`.
 - `ProfileScreen.kt` is layout only, one sibling file per section. The sections draw `SettingsRow`; `ProfileRow` is left to `ExportSheet`.
-- What a dialog's own button sends is an `ActionOfADialog`: the ViewModel closes the dialog before it runs, because the message is drawn behind a sheet. `DialogChange` opens or closes one, and opens none while an operation runs. Signing out closes the ones that need a session (`withSession`).
+- An intent that signs out, deletes the account, backs up, verifies the copy or accepts its destination is an `ActionOfADialog`: the ViewModel closes the dialog before it runs, because the message is drawn behind a sheet. The export sheet stays open and the import dialog closes itself, so theirs are not. `DialogChange` opens or closes one, and opens none while an operation runs. Signing out closes the ones that need a session (`withSession`).
