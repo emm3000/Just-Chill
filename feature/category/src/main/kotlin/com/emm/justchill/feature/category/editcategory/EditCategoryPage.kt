@@ -10,7 +10,7 @@ sealed interface EditCategoryPage {
 
     data object Gone : EditCategoryPage
 
-    data class Editing(val form: CategoryFormUi, val movementCount: Int, val sheet: EditCategorySheet? = null) :
+    data class Editing(val form: CategoryFormUi, val movementCount: Int?, val sheet: EditCategorySheet? = null) :
         EditCategoryPage {
 
         val isDeleting: Boolean get() = (sheet as? EditCategorySheet.Delete)?.attempt?.isRunning == true

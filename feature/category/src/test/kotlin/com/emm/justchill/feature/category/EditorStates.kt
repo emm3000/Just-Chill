@@ -12,6 +12,6 @@ internal fun formOf(category: Category): CategoryFormUi =
 
 internal fun editing(
     form: CategoryFormUi = formOf(food),
-    movementCount: Int = 142,
+    movementCount: Int? = 142,
     sheet: EditCategorySheet? = null,
 ): EditCategoryUiState = EditCategoryUiState(EditCategoryPage.Editing(form, movementCount, sheet))
