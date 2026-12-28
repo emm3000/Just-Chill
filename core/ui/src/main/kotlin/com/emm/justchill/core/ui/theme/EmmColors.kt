@@ -11,6 +11,7 @@ data class EmmColors(
     val surface2: Color,
     val border: Color,
     val borderFocus: Color,
+    val scrim: Color,
 
     val textPrimary: Color,
     val textSecondary: Color,
@@ -46,6 +47,7 @@ internal val emmLightColors: EmmColors = EmmColors(
     surface2 = Color(0xFFE4E7DB),
     border = Color(0xFFDADDD0),
     borderFocus = Color(0xFF7C8174),
+    scrim = Color(0x8014160F),
 
     textPrimary = Color(0xFF14160F),
     textSecondary = Color(0xFF55594E),
@@ -81,6 +83,7 @@ internal val emmDarkColors: EmmColors = EmmColors(
     surface2 = Color(0xFF2A2D34),
     border = Color(0xFF2A2D34),
     borderFocus = Color(0xFF757A88),
+    scrim = Color(0xB8040507),
 
     textPrimary = Color(0xFFF3F4F6),
     textSecondary = Color(0xFFA2A6B0),

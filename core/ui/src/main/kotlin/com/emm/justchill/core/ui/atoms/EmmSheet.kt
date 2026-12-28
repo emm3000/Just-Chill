@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
+import com.emm.justchill.core.ui.theme.LocalEmmRadii
 
 @Composable
 fun EmmSheet(
@@ -27,9 +28,11 @@ fun EmmSheet(
         modifier = modifier,
         sheetState = sheetState,
         sheetGesturesEnabled = isDismissible,
+        shape = LocalEmmRadii.current.rLTop,
         containerColor = LocalEmmColors.current.bg,
+        scrimColor = LocalEmmColors.current.scrim,
         contentWindowInsets = { WindowInsets.navigationBars.union(WindowInsets.ime) },
-        dragHandle = { SheetDragHandle() },
+        dragHandle = { SheetDragHandle(modifier = Modifier.sheetEdgeFromItsTop()) },
         properties = ModalBottomSheetProperties(
             shouldDismissOnBackPress = isDismissible,
             shouldDismissOnClickOutside = isDismissible,
