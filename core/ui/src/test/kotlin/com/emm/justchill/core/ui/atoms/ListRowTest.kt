@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -353,6 +354,17 @@ class ListRowTest {
         composeRule.waitForIdle()
 
         assertEquals(colors.accentInk, row().colorAt(180.dp, 1.dp))
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `the ring keeps its corner when the row grows with the font`() {
+        render(title = LONG_NAME, secondLine = LONG_NAME, action = opens())
+        row().performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitForIdle()
+
+        row().assertHeightIsAtLeast(120.dp)
+        assertEquals(colors.accentInk, row().colorAt(26.dp, 1.dp))
     }
 
     private fun assertAmountIsWhole(amount: String) {
