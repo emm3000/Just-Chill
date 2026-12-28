@@ -68,7 +68,7 @@ class AddAccountFromThePadTest {
     }
 
     private fun openThePageFromAnEditedMovement() {
-        composeRule.tapOnceDrawn(hasContentDescription("Menú,", substring = true))
+        composeRule.openFromInicio("Menú")
         composeRule.tapOnceDrawn(hasText("Yape") and hasClickAction())
         composeRule.tapOnceDrawn(hasText("Agregar otra cuenta"))
         composeRule.waitUntilDrawn(hasText(ADD_ACCOUNT_TITLE))
