@@ -1,13 +1,16 @@
 package com.emm.justchill.feature.category
 
+import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 
@@ -17,6 +20,8 @@ class CategoriesViewModel(
     private val updateCategory: UpdateCategoryUseCase,
     private val deleteCategory: DeleteCategoryUseCase,
 ) : MviViewModel<CategoriesUiState, CategoriesIntent, CategoriesEffect>(CategoriesUiState()) {
+
+    private var untoldReadFailure: String? = null
 
     init {
         combine(
@@ -45,60 +50,86 @@ class CategoriesViewModel(
             .launchSafeIn(
                 onError = { e ->
                     updateState { copy(hasReadFailed = true) }
-                    CategoriesEffect.ShowMessage(e.toUserMessage())
+                    tellReadFailure(e.toUserMessage())
                 },
             )
     }
 
     override fun onIntent(intent: CategoriesIntent) {
         when (intent) {
-            is CategoriesIntent.OnEditClick -> updateState {
-                copy(pendingEdit = intent.category, editName = intent.category.name)
-            }
-
-            is CategoriesIntent.OnEditNameChange -> updateState { copy(editName = intent.value) }
-
-            CategoriesIntent.OnEditDismiss -> updateState { copy(pendingEdit = null, editName = "") }
-
+            is CategoriesIntent.OnEditClick -> updateState { copy(edit = CategoryEditUi(intent.category)) }
+            is CategoriesIntent.OnEditNameChange -> updateEdit { copy(name = intent.value, failureMessage = null) }
+            CategoriesIntent.OnEditDismiss -> if (currentState.edit?.isSaving == false) closeEdit()
             CategoriesIntent.OnEditConfirm -> confirmEdit()
-
-            is CategoriesIntent.OnDeleteClick -> updateState { copy(pendingDelete = intent.category) }
-
-            CategoriesIntent.OnDeleteDismiss -> updateState { copy(pendingDelete = null) }
-
+            is CategoriesIntent.OnDeleteClick -> askToDelete(intent.category)
+            CategoriesIntent.OnDeleteDismiss -> closeDelete()
             CategoriesIntent.OnDeleteConfirm -> confirmDelete()
         }
     }
 
-    private fun confirmEdit() = launchSafe(
-        onError = { e ->
-            updateState { copy(pendingEdit = null, editName = "") }
-            CategoriesEffect.ShowMessage(e.toUserMessage())
-        },
-    ) {
-        val target = currentState.pendingEdit ?: return@launchSafe
-        val newName = currentState.editName
-        updateCategory(
-            categoryId = target.categoryId,
-            categoryUpsert = CategoryUpsert(
-                categoryId = target.categoryId,
-                name = newName,
-                icon = target.icon,
-                color = target.color,
-                categoryType = target.categoryType,
-            ),
-        )
-        updateState { copy(pendingEdit = null, editName = "") }
+    private fun updateEdit(reducer: CategoryEditUi.() -> CategoryEditUi) {
+        updateState { copy(edit = edit?.reducer()) }
     }
 
-    private fun confirmDelete() = launchSafe(
-        onError = { e ->
-            updateState { copy(pendingDelete = null) }
-            CategoriesEffect.ShowMessage(e.toUserMessage())
+    private fun confirmEdit() {
+        val edit: CategoryEditUi = currentState.edit ?: return
+        if (edit.isSaving) return
+        updateEdit { copy(isSaving = true, failureMessage = null) }
+        launchSafe(
+            onError = { error: DomainException ->
+                updateEdit { withFailure(error.toUserMessage()) }
+                null
+            },
+        ) {
+            updateCategory(
+                categoryId = edit.category.categoryId,
+                categoryUpsert = CategoryUpsert(
+                    categoryId = edit.category.categoryId,
+                    name = edit.name,
+                    icon = edit.category.icon,
+                    color = edit.category.color,
+                    categoryType = edit.category.categoryType,
+                ),
+            )
+            closeEdit()
+        }
+    }
+
+    private fun closeEdit() {
+        updateState { copy(edit = null) }
+        tellUntoldReadFailure()
+    }
+
+    private fun askToDelete(category: Category) {
+        if (currentState.edit?.isSaving == true) return
+        updateState { copy(edit = null, pendingDelete = category) }
+    }
+
+    private fun closeDelete() {
+        updateState { copy(pendingDelete = null) }
+        tellUntoldReadFailure()
+    }
+
+    private fun tellReadFailure(message: String): CategoriesEffect? {
+        if (currentState.edit == null) return CategoriesEffect.ShowMessage(message)
+        untoldReadFailure = message
+        return null
+    }
+
+    private fun tellUntoldReadFailure() {
+        val message: String = untoldReadFailure ?: return
+        untoldReadFailure = null
+        sendEffect(CategoriesEffect.ShowMessage(message))
+    }
+
+    private fun confirmDelete(): Job = launchSafe(
+        onError = { error: DomainException ->
+            closeDelete()
+            CategoriesEffect.ShowMessage(error.toUserMessage())
         },
     ) {
-        val target = currentState.pendingDelete ?: return@launchSafe
+        val target: Category = currentState.pendingDelete ?: return@launchSafe
         deleteCategory(target.categoryId)
-        updateState { copy(pendingDelete = null) }
+        closeDelete()
     }
 }

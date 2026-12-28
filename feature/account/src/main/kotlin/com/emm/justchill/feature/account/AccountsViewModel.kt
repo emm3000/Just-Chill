@@ -55,6 +55,7 @@ class AccountsViewModel(
         }
 
     private var isShown: Boolean = true
+    private var untoldReadFailures: Set<String> = emptySet()
     private var monthRead: Job = readMonth()
     private var loansRead: Job = readLoans()
 
@@ -76,7 +77,7 @@ class AccountsViewModel(
         .launchSafeIn(
             onError = { error: DomainException ->
                 updateState { copy(hasReadFailed = true) }
-                readErrorIfShown(error)
+                tellReadFailure(error)
             },
         )
 
@@ -96,16 +97,20 @@ class AccountsViewModel(
         .launchSafeIn(
             onError = { error: DomainException ->
                 updateState { copy(loans = loans.copy(hasReadFailed = true)) }
-                readErrorIfShown(error)
+                tellReadFailure(error)
             },
         )
 
-    private fun readErrorIfShown(error: DomainException): AccountsEffect? =
-        if (isShown) AccountsEffect.ShowReadError(error.toUserMessage()) else null
+    private fun tellReadFailure(error: DomainException): AccountsEffect? {
+        val message: String = error.toUserMessage()
+        val isUnderTheEditDialog: Boolean = isShown && currentState.edit != null
+        if (isUnderTheEditDialog) untoldReadFailures += message
+        return if (isShown && !isUnderTheEditDialog) AccountsEffect.ShowReadError(message) else null
+    }
 
     private fun onScreenVisibilityChanged(isShown: Boolean) {
         this.isShown = isShown
-        if (isShown) readAgainWhatFailed()
+        if (isShown) readAgainWhatFailed() else untoldReadFailures = emptySet()
     }
 
     private fun readAgainWhatFailed() {
@@ -116,42 +121,46 @@ class AccountsViewModel(
     override fun onIntent(intent: AccountsIntent) {
         when (intent) {
             is AccountsIntent.ScreenVisibilityChanged -> onScreenVisibilityChanged(intent.isShown)
-
-            is AccountsIntent.OnEditClick -> updateState {
-                copy(pendingEdit = intent.account, editName = intent.account.name)
-            }
-
-            is AccountsIntent.OnEditNameChange -> updateState { copy(editName = intent.value) }
-
-            AccountsIntent.OnEditDismiss -> updateState { copy(pendingEdit = null, editName = "") }
-
+            is AccountsIntent.OnEditClick -> updateState { copy(edit = AccountEditUi(intent.account)) }
+            is AccountsIntent.OnEditNameChange -> updateEdit { copy(name = intent.value, failureMessage = null) }
+            AccountsIntent.OnEditDismiss -> if (currentState.edit?.isSaving == false) closeEdit()
             AccountsIntent.OnEditConfirm -> confirmEdit()
-
             is AccountsIntent.OnDeleteClick -> updateState { copy(pendingDelete = intent.account) }
-
             AccountsIntent.OnDeleteDismiss -> updateState { copy(pendingDelete = null) }
-
             AccountsIntent.OnDeleteConfirm -> confirmDelete()
         }
     }
 
-    private fun confirmEdit() = launchSafe(
-        onError = { e ->
-            updateState { copy(pendingEdit = null, editName = "") }
-            AccountsEffect.ShowMessage(e.toUserMessage())
-        },
-    ) {
-        val target = currentState.pendingEdit ?: return@launchSafe
-        val newName = currentState.editName
-        updateAccount(
-            accountId = target.accountId,
-            account = AccountUpsert(
-                accountId = target.accountId,
-                name = newName,
-                type = target.type,
-            ),
-        )
-        updateState { copy(pendingEdit = null, editName = "") }
+    private fun updateEdit(reducer: AccountEditUi.() -> AccountEditUi) {
+        updateState { copy(edit = edit?.reducer()) }
+    }
+
+    private fun confirmEdit() {
+        val edit: AccountEditUi = currentState.edit ?: return
+        if (edit.isSaving) return
+        updateEdit { copy(isSaving = true, failureMessage = null) }
+        launchSafe(
+            onError = { error: DomainException ->
+                updateEdit { withFailure(error.toUserMessage()) }
+                null
+            },
+        ) {
+            updateAccount(
+                accountId = edit.account.accountId,
+                account = AccountUpsert(
+                    accountId = edit.account.accountId,
+                    name = edit.name,
+                    type = edit.account.type,
+                ),
+            )
+            closeEdit()
+        }
+    }
+
+    private fun closeEdit() {
+        updateState { copy(edit = null) }
+        untoldReadFailures.forEach { message: String -> sendEffect(AccountsEffect.ShowReadError(message)) }
+        untoldReadFailures = emptySet()
     }
 
     private fun confirmDelete() = launchSafe(

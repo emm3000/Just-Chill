@@ -24,7 +24,6 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.ui.atoms.BackBtn
-import com.emm.justchill.core.ui.atoms.DialogAction
 import com.emm.justchill.core.ui.atoms.EmmDialog
 import com.emm.justchill.core.ui.atoms.FilledCta
 import com.emm.justchill.core.ui.atoms.IconBtn
@@ -32,7 +31,6 @@ import com.emm.justchill.core.ui.atoms.IconBtnTone
 import com.emm.justchill.core.ui.atoms.JcTopBar
 import com.emm.justchill.core.ui.atoms.SectionHeader
 import com.emm.justchill.core.ui.atoms.SectionLevel
-import com.emm.justchill.core.ui.atoms.UnderlineTextField
 import com.emm.justchill.core.ui.category.icon
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -103,16 +101,13 @@ fun CategoriesScreen(
         }
     }
 
-    state.pendingEdit?.let { editing ->
+    state.edit?.let { edit: CategoryEditUi ->
         EditCategoryDialog(
-            name = state.editName,
+            edit = edit,
             onNameChange = { onIntent(CategoriesIntent.OnEditNameChange(it)) },
             onConfirm = { onIntent(CategoriesIntent.OnEditConfirm) },
             onDismiss = { onIntent(CategoriesIntent.OnEditDismiss) },
-            onDelete = {
-                onIntent(CategoriesIntent.OnEditDismiss)
-                onIntent(CategoriesIntent.OnDeleteClick(editing))
-            },
+            onDelete = { onIntent(CategoriesIntent.OnDeleteClick(edit.category)) },
         )
     }
 
@@ -134,37 +129,6 @@ private fun CategorySectionHeader(label: String, count: Int) {
         level = SectionLevel.Group,
         column = spacing.s5,
         modifier = Modifier.padding(top = spacing.s4),
-    )
-}
-
-@Composable
-private fun EditCategoryDialog(
-    name: String,
-    onNameChange: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-
-    EmmDialog(
-        title = "Editar categoría",
-        confirmLabel = "Guardar",
-        onConfirm = onConfirm,
-        dismissLabel = "Cancelar",
-        onDismiss = onDismiss,
-        destructiveAction = {
-            DialogAction(label = "Borrar categoría", onClick = onDelete, tone = IconBtnTone.Danger)
-        },
-        content = {
-            Text(text = "Nombre", style = LocalEmmType.current.labelM, color = LocalEmmColors.current.textSecondary)
-            UnderlineTextField(
-                value = name,
-                onValueChange = onNameChange,
-                placeholder = "ejm. Supermercado",
-            )
-            Spacer(Modifier.height(spacing.s3))
-        },
     )
 }
 

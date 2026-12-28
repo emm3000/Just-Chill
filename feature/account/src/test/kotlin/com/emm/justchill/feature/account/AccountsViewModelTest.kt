@@ -23,14 +23,15 @@ import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -46,9 +47,11 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val ATTEMPTS_PER_READ: Int = 4
+private const val WRITE_FAILURE: String = "Hubo un problema guardando tu data"
 
 @Suppress("IgnoredReturnValue")
 class AccountsViewModelTest {
@@ -299,28 +302,6 @@ class AccountsViewModelTest {
         assertEquals("−S/\u00A0193.45", rowFor(bcp).net)
         assertEquals("S/\u00A0193.45", viewModel.state.value.monthSpent)
         assertEquals("+S/\u00A09,999,999.99", viewModel.state.value.loans.totalOwed)
-    }
-
-    @Test
-    fun `a refused rename closes its dialog and says why once, as a refused delete does`() = runTest {
-        coEvery { updateAccount(any(), any()) } throws
-            DomainException.ValidationError("Name cannot be empty", ValidationCode.NameRequired)
-        val dialogs: MutableList<Pair<Account?, String>> = mutableListOf()
-        val effects: MutableList<AccountsEffect> = mutableListOf()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.state.map { it.pendingEdit to it.editName }.distinctUntilChanged().collect { dialogs += it }
-        }
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.effect.collect { effects += it }
-        }
-
-        viewModel.onIntent(AccountsIntent.OnEditClick(bcp))
-        viewModel.onIntent(AccountsIntent.OnEditNameChange("   "))
-        viewModel.onIntent(AccountsIntent.OnEditConfirm)
-        advanceUntilIdle()
-
-        assertEquals(listOf(null to "", bcp to "BCP", bcp to "   ", null to ""), dialogs)
-        assertEquals(listOf<AccountsEffect>(AccountsEffect.ShowMessage("El nombre no puede estar vacío")), effects)
     }
 
     @Test
@@ -585,9 +566,260 @@ class AccountsViewModelTest {
         return states
     }
 
-    private fun TestScope.recordEffects(): List<AccountsEffect> {
+    private fun TestScope.recordEffects(
+        viewModel: AccountsViewModel = this@AccountsViewModelTest.viewModel,
+    ): List<AccountsEffect> {
         val effects: MutableList<AccountsEffect> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.collect { effects += it } }
         return effects
+    }
+
+    private fun TestScope.openRename(): AccountsViewModel {
+        advanceUntilIdle()
+        viewModel.onIntent(AccountsIntent.OnEditClick(bcp))
+        viewModel.onIntent(AccountsIntent.OnEditNameChange("Ahorros"))
+        return viewModel
+    }
+
+    private fun TestScope.confirmRename(viewModel: AccountsViewModel) {
+        viewModel.onIntent(AccountsIntent.OnEditConfirm)
+        advanceUntilIdle()
+    }
+
+    private fun failedWrite(): DomainException = DomainException.DatabaseError(IllegalStateException("disk full"))
+
+    @Test
+    fun `a rename that fails keeps the typed name`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws failedWrite()
+        val viewModel: AccountsViewModel = openRename()
+
+        confirmRename(viewModel)
+
+        assertEquals("Ahorros", viewModel.state.value.edit?.name)
+    }
+
+    @Test
+    fun `a rename that fails says why in its dialog`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws failedWrite()
+        val viewModel: AccountsViewModel = openRename()
+
+        confirmRename(viewModel)
+
+        assertEquals(WRITE_FAILURE, viewModel.state.value.edit?.failureMessage)
+    }
+
+    @Test
+    fun `a failure told in the dialog is not told again on the page behind it`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws failedWrite()
+        val viewModel: AccountsViewModel = openRename()
+        val effects: List<AccountsEffect> = recordEffects(viewModel)
+
+        confirmRename(viewModel)
+
+        assertEquals(WRITE_FAILURE, viewModel.state.value.edit?.failureMessage)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `a blank name is refused in the dialog`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws
+            DomainException.ValidationError("Name cannot be empty", ValidationCode.NameRequired)
+        val viewModel: AccountsViewModel = openRename()
+        viewModel.onIntent(AccountsIntent.OnEditNameChange("   "))
+
+        confirmRename(viewModel)
+
+        assertEquals("El nombre no puede estar vacío", viewModel.state.value.edit?.failureMessage)
+        assertEquals("   ", viewModel.state.value.edit?.name)
+    }
+
+    @Test
+    fun `a new try takes the last failure out of the dialog`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws failedWrite()
+        val viewModel: AccountsViewModel = openRename()
+        confirmRename(viewModel)
+        assertEquals(1, viewModel.state.value.edit?.failureCount)
+        coEvery { updateAccount(any(), any()) } coAnswers { awaitCancellation() }
+
+        confirmRename(viewModel)
+
+        val editInFlight: AccountEditUi = checkNotNull(viewModel.state.value.edit)
+        assertTrue(editInFlight.isSaving)
+        assertNull(editInFlight.failureMessage)
+    }
+
+    @Test
+    fun `typing takes the last failure out of the dialog`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws failedWrite()
+        val viewModel: AccountsViewModel = openRename()
+        confirmRename(viewModel)
+        assertEquals(1, viewModel.state.value.edit?.failureCount)
+
+        viewModel.onIntent(AccountsIntent.OnEditNameChange("Ahorro"))
+
+        assertNull(checkNotNull(viewModel.state.value.edit).failureMessage)
+    }
+
+    @Test
+    fun `a rename that failed can be saved on the next try`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws failedWrite()
+        val viewModel: AccountsViewModel = openRename()
+        confirmRename(viewModel)
+        coEvery { updateAccount(any(), any()) } returns Unit
+
+        confirmRename(viewModel)
+
+        coVerify(exactly = 2) { updateAccount(bcp.accountId, any()) }
+        assertNull(viewModel.state.value.edit)
+    }
+
+    @Test
+    fun `failing twice in the same words is two failures`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws failedWrite()
+        val viewModel: AccountsViewModel = openRename()
+
+        confirmRename(viewModel)
+        confirmRename(viewModel)
+
+        assertEquals(WRITE_FAILURE, viewModel.state.value.edit?.failureMessage)
+        assertEquals(2, viewModel.state.value.edit?.failureCount)
+    }
+
+    @Test
+    fun `a second tap while saving does not save twice`() = runTest {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        coEvery { updateAccount(any(), any()) } coAnswers { gate.await() }
+        val viewModel: AccountsViewModel = openRename()
+
+        repeat(2) { viewModel.onIntent(AccountsIntent.OnEditConfirm) }
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { updateAccount(bcp.accountId, any()) }
+    }
+
+    @Test
+    fun `a rename that works closes its dialog`() = runTest {
+        coEvery { updateAccount(any(), any()) } returns Unit
+        val viewModel: AccountsViewModel = openRename()
+        assertEquals("Ahorros", viewModel.state.value.edit?.name)
+
+        confirmRename(viewModel)
+
+        assertNull(viewModel.state.value.edit)
+    }
+
+    @Test
+    fun `a dismissal while saving waits for the save to say how it ended`() = runTest {
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        coEvery { updateAccount(any(), any()) } coAnswers { gate.await() }
+        val viewModel: AccountsViewModel = openRename()
+        confirmRename(viewModel)
+
+        viewModel.onIntent(AccountsIntent.OnEditDismiss)
+        gate.completeExceptionally(failedWrite())
+        advanceUntilIdle()
+
+        assertEquals("Ahorros", viewModel.state.value.edit?.name)
+        assertEquals(WRITE_FAILURE, viewModel.state.value.edit?.failureMessage)
+    }
+
+    @Test
+    fun `a read that fails under the edit dialog waits for the dialog to close`() = runTest {
+        val viewModel: AccountsViewModel = openRenameWhoseReadFails()
+        val effects: List<AccountsEffect> = recordEffects(viewModel)
+
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.hasReadFailed)
+        assertNull(checkNotNull(viewModel.state.value.edit).failureMessage)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `a read that failed under the edit dialog is told on the page once the rename is saved`() = runTest {
+        coEvery { updateAccount(any(), any()) } returns Unit
+        val viewModel: AccountsViewModel = openRenameWhoseReadFails()
+        val effects: List<AccountsEffect> = recordEffects(viewModel)
+        advanceUntilIdle()
+
+        confirmRename(viewModel)
+
+        assertEquals(toldReadFailure, effects)
+    }
+
+    @Test
+    fun `a failed try does not lose a read that failed under the edit dialog`() = runTest {
+        coEvery { updateAccount(any(), any()) } throws failedWrite()
+        val viewModel: AccountsViewModel = openRenameWhoseReadFails()
+        val effects: List<AccountsEffect> = recordEffects(viewModel)
+        advanceUntilIdle()
+        confirmRename(viewModel)
+        assertEquals(WRITE_FAILURE, viewModel.state.value.edit?.failureMessage)
+
+        viewModel.onIntent(AccountsIntent.OnEditDismiss)
+        advanceUntilIdle()
+
+        assertEquals(toldReadFailure, effects)
+    }
+
+    @Test
+    fun `a read failure told as the edit dialog closed is not told at the next close`() = runTest {
+        val viewModel: AccountsViewModel = openRenameWhoseReadFails()
+        val effects: List<AccountsEffect> = recordEffects(viewModel)
+        advanceUntilIdle()
+
+        repeat(2) {
+            viewModel.onIntent(AccountsIntent.OnEditDismiss)
+            viewModel.onIntent(AccountsIntent.OnEditClick(bcp))
+            advanceUntilIdle()
+        }
+
+        assertEquals(toldReadFailure, effects)
+    }
+
+    private fun TestScope.openRenameWhoseReadFails(): AccountsViewModel {
+        every { accountRepository.all() } returns readThatFailsAfter(listOf(bcp))
+        viewModel = accountsViewModel()
+        runCurrent()
+        viewModel.onIntent(AccountsIntent.OnEditClick(bcp))
+        return viewModel
+    }
+
+    private val toldReadFailure: List<AccountsEffect> =
+        listOf(AccountsEffect.ShowReadError("No pudimos leer tu data"))
+
+    @Test
+    fun `two reads that fail under the edit dialog are told once`() = runTest {
+        every { loanRepository.balancesByPerson() } returns readThatFailsAfter(listOf(personBalance()))
+        val viewModel: AccountsViewModel = openRenameWhoseReadFails()
+        val effects: List<AccountsEffect> = recordEffects(viewModel)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.loans.hasReadFailed)
+
+        viewModel.onIntent(AccountsIntent.OnEditDismiss)
+        advanceUntilIdle()
+
+        assertEquals(toldReadFailure, effects)
+    }
+
+    @Test
+    fun `a read failure kept under the edit dialog is dropped when the page is hidden`() = runTest {
+        val accounts: RecoveringRead<List<Account>> = RecoveringRead(listOf(bcp))
+        every { accountRepository.all() } returns accounts.read()
+        viewModel = accountsViewModel()
+        val effects: List<AccountsEffect> = recordEffects()
+        viewModel.onIntent(AccountsIntent.OnEditClick(bcp))
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.hasReadFailed)
+
+        accounts.isReadable = true
+        leaveAndReturn()
+        viewModel.onIntent(AccountsIntent.OnEditDismiss)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isLoaded)
+        assertEquals(emptyList(), effects)
     }
 }
