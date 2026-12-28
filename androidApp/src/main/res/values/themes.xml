@@ -1,9 +1,12 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.JustChill" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:statusBarColor">@color/window_background</item>
         <item name="android:navigationBarColor">@color/window_background</item>
         <item name="android:windowLightStatusBar">@bool/window_light_bars</item>
         <item name="android:windowLightNavigationBar">@bool/window_light_bars</item>
+        <item name="android:windowSplashscreenContent">@drawable/splash_mark</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/ic_launcher_foreground</item>
     </style>
 </resources>
