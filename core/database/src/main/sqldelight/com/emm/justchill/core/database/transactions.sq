@@ -227,55 +227,6 @@ UPDATE transactions
 SET type = ?, amount = ?, description = ?, occurredAt = ?, categoryId = ?, accountId = ?, updatedAt = ?, deletedAt = NULL, syncState = 'Pending'
 WHERE transactionId = ?;
 
--- The COUNT is cast for the same SQLDelight 2.4.0 reason as liveTotals.
-monthlyStats:
-SELECT CAST(COUNT(*) AS INTEGER) AS movementCount, COALESCE(SUM(amount), 0) AS totalAmount
-FROM transactions
-WHERE type = :type
-  AND occurredAt >= :startInclusive
-  AND occurredAt < :endExclusive
-  AND deletedAt IS NULL;
-
--- LEFT JOIN, not INNER: a transaction with no category (or one whose category was
--- soft-deleted) must still be counted. The Report folds these rows into its month total
--- while Ver folds the raw transactions, so an INNER JOIN made the two screens disagree.
--- All such rows collapse into a single bucket with a NULL categoryId, which the UI labels.
-monthlyAmountByCategory:
-SELECT
-    c.categoryId AS categoryId,
-    c.name       AS categoryName,
-    c.icon       AS categoryIcon,
-    c.color      AS categoryColor,
-    SUM(t.amount) AS totalAmount
-FROM transactions t
-LEFT JOIN categories c ON t.categoryId = c.categoryId AND c.deletedAt IS NULL
-WHERE t.type = :type
-  AND t.occurredAt >= :startInclusive
-  AND t.occurredAt < :endExclusive
-  AND t.deletedAt IS NULL
-GROUP BY c.categoryId
-ORDER BY totalAmount DESC;
-
--- Same shape and same LEFT JOIN reasoning as monthlyAmountByCategory, but it groups by type as
--- well, so one execution covers both Income and Spend for a month. The Trends tab needs twelve
--- months of both; running this once per month instead of once per month per type halves the
--- round-trips, and the caller runs the whole window inside a single read transaction.
-monthlyAmountByCategoryAndType:
-SELECT
-    t.type       AS type,
-    c.categoryId AS categoryId,
-    c.name       AS categoryName,
-    c.icon       AS categoryIcon,
-    c.color      AS categoryColor,
-    SUM(t.amount) AS totalAmount
-FROM transactions t
-LEFT JOIN categories c ON t.categoryId = c.categoryId AND c.deletedAt IS NULL
-WHERE t.occurredAt >= :startInclusive
-  AND t.occurredAt < :endExclusive
-  AND t.deletedAt IS NULL
-GROUP BY t.type, c.categoryId
-ORDER BY totalAmount DESC;
-
 topUsedCategoryIds:
 SELECT categoryId
 FROM transactions
