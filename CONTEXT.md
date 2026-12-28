@@ -87,8 +87,8 @@ _Avoid_: remaining (reserved for Loans), available, balance
 _UI term_: "Te quedan", "Te pasaste"
 
 **Month line**:
-The running total of a Month's Spends, day by day, up to today or to the last day of a closed Month.
-_Avoid_: trend, projection, forecast
+The drawing of a Month's Running spend, up to today or to the last day of a closed Month.
+_Avoid_: trend, projection, forecast, curve
 
 ### Loans
 
@@ -153,9 +153,9 @@ _Avoid_: debt, total owed, exposure
 _UI term_: "Te debe", "Le debes"
 
 **Payment request**:
-A ready message that asks a Person, as tú, for the Remaining of one Loan or for their Person balance.
+A ready message that asks a Person, as tú, for their Person balance, and names the Loans it comes from.
 The user sends it from another app through the phone's share sheet; the app sends nothing and keeps
-nothing. A Loan or a Person with nothing left to pay has none, and neither does money the user borrowed.
+nothing. A Person with nothing left to pay has none, and neither does money the user borrowed.
 _Avoid_: reminder, invoice, charge, notification, share (a Share is a part of a Split)
 _UI term_: "Pedirle la plata"
 
@@ -164,6 +164,11 @@ _UI term_: "Pedirle la plata"
 **Monthly totals**:
 Income, Spend and Net for one Month.
 _Avoid_: summary, stats, figures
+
+**Running spend**:
+The Spend of a Month added up day by day: each day holds its own Spend plus that of every day before
+it, and a day with none keeps the total of the day before. An Income never changes it.
+_Avoid_: balance, cumulative, trend
 
 **Net**:
 Income minus Spend for one Month, signed. Positive is tinted; zero or negative stays neutral.
@@ -198,7 +203,8 @@ _Avoid_: sync, upload (the transport), dump
 _UI term_: "Guardar en un archivo"
 
 **Restore**:
-Loading a Snapshot into the local database and reporting how many rows of each kind landed.
+Loading a Snapshot, from a file or from the Identity's cloud storage, into the local database and
+reporting how many rows of each kind landed.
 _Avoid_: sync, import (in prose), merge, download
 _UI term_: "Traer una copia"
 
@@ -217,7 +223,8 @@ month for twelve months.
 _Avoid_: rotation, cleanup, expiry, TTL
 
 **Verification**:
-Reading the newest uploaded Snapshot back with its row counts before it counts as a Backup.
+Reading an uploaded Snapshot back and matching it with its row counts, before it counts as a Backup or
+is Restored.
 _Avoid_: validation, checksum, integrity check
 
 **Backup destination**:

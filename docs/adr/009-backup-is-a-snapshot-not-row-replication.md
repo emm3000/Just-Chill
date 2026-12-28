@@ -3,6 +3,13 @@
 - **Status**: Accepted
 - **Date**: 2026-08-13
 - **Deciders**: Edgardo Muñoz
+- **Amended by**: [ADR 029](029-a-monthly-limit-that-informs-one-row-per-change.md) — Decision 9: a
+  new table carries `deletedAt`, and neither `userId` nor `syncState`.
+  [ADR 030](030-debts-go-both-ways-and-a-payment-is-taken-from-the-person.md) — Decision 3: a file
+  older than the direction of a loan replaces the loans that were lent and spares the borrowed ones.
+  [ADR 031](031-a-copy-in-the-account-can-be-brought-back.md) — Decisions 1, 3, 4, 5 and 7: a
+  snapshot in the account can be restored, every restore is checked before it asks, and an empty
+  ledger is not uploaded.
 - **Supersedes**: [ADR 006](006-sync-is-backup-only-one-device-at-a-time.md) Decisions 1, 5 and 6;
   [ADR 001](001-reverse-local-only-to-local-first-optional-sync.md) Decisions 5 (dirty flag +
   `lastPulledAt` cursor) and 8 (Supabase as a dumb LWW store). ADR 001 Decisions 1, 2, 3, 6 and 7

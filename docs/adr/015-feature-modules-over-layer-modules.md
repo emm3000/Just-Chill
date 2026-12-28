@@ -4,6 +4,9 @@ date: 2026-09-18
 ---
 # Feature modules over layer modules
 
+Amended by ADR 028: Inicio, the sheet that picks the Month, Buscar and the limit get a
+module of their own, `:feature:home`, and `:feature:transaction` keeps one movement.
+
 Every feature is spread across `:domain`, `:data`, `:presentation` and
 `:ui-android`, and the convention plugins cover only detekt, the quality gate
 and build info. Features reach into each other freely (shared sheets, loan
