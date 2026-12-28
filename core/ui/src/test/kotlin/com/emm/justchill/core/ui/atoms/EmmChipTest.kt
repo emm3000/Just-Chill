@@ -33,7 +33,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.width
 import com.emm.justchill.core.ui.ControlOnGround
 import com.emm.justchill.core.ui.colorAt
@@ -219,8 +218,8 @@ class EmmChipTest {
         val shown: TextLayoutResult = text(label).textLayout()
         assertEquals(1, shown.lineCount)
         assertTrue(shown.isLineEllipsized(0))
-        assertEquals(15.sp, shown.layoutInput.style.fontSize)
         composeRule.onNodeWithContentDescription("Nota: $label").assertExists()
+        assertEquals(1f, shareOfItsSize(label), absoluteTolerance = 0.01f)
     }
 
     private fun shareOfItsSize(label: String): Float {
