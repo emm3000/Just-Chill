@@ -42,7 +42,7 @@ internal fun PadChipGrid(
     ) {
         CategoryChipRows(
             fit = fit,
-            amount = amount,
+            press = CategoryChipPress.Save(amount),
             onPick = onPick,
             lastChip = { cell: Modifier -> MoreChip(onClick = onMore, modifier = cell) },
         )

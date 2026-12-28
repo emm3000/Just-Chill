@@ -34,7 +34,7 @@ class SplitExitTest {
 
     private val splitDone: SemanticsMatcher = hasText("Tu gasto quedó en ${CURRENCY_PREFIX}9.00 y anoté 1 préstamo")
     private val spendGone: SemanticsMatcher = hasText("Ese gasto ya no existe")
-    private val editForm: SemanticsMatcher = hasText("Editar gasto")
+    private val editForm: SemanticsMatcher = hasContentDescription("Borrar gasto")
 
     @Before
     fun openTheApp() {
@@ -90,7 +90,7 @@ class SplitExitTest {
 
     private fun openTheSplit() {
         composeRule.waitUntilDrawn(editForm)
-        val split: SemanticsMatcher = hasText("Pagué por todos") and hasClickAction()
+        val split: SemanticsMatcher = hasText("Repartir") and hasClickAction()
         composeRule.waitUntilDrawn(split)
         composeRule.onNode(split).performScrollTo().performClick()
         composeRule.waitUntilDrawn(hasSetTextAction() and hasContentDescription("Nombre de la persona"))

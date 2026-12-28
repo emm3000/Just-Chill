@@ -46,7 +46,7 @@ class CategoryReportJourneyTest {
     @Test
     fun `back from a movement returns to the category it was opened from`() {
         composeRule.tapOnceDrawn(hasText("Menú") and hasClickAction())
-        composeRule.waitUntilDrawn(hasText("Editar gasto"))
+        composeRule.waitUntilDrawn(hasContentDescription("Borrar gasto"))
 
         composeRule.onNode(hasContentDescription("Volver")).performClick()
 
