@@ -54,8 +54,4 @@ class AccountLocalDataSource(private val ledger: LedgerDatabase, private val clo
             accountId = accountId,
         ).value
     }
-
-    suspend fun getBalance(accountId: String): Long = ledger.onIo {
-        transactionsQueries.getAccountBalance(accountId).executeAsOne()
-    }
 }

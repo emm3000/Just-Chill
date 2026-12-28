@@ -1,7 +1,6 @@
 package com.emm.justchill.core.presentation.loan
 
 import com.emm.justchill.core.domain.loan.PersonBalance
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.format.positiveMoneyFormatted
 
 data class PersonBalanceUi(
@@ -31,11 +30,3 @@ private fun PersonBalance.toUi(): PersonBalanceUi = PersonBalanceUi(
 )
 
 fun List<PersonBalance>.toUi(): List<PersonBalanceUi> = map { it.toUi() }
-
-fun List<PersonBalance>.totalOwedFormatted(): String = totalRemaining().positiveMoneyFormatted()
-
-fun List<PersonBalance>.totalOwedIsPositive(): Boolean = totalRemaining().cents > 0L
-
-fun List<PersonBalance>.owingNames(): List<String> = filter { it.remaining.cents > 0L }.map { it.personName }
-
-private fun List<PersonBalance>.totalRemaining(): Money = fold(Money.Zero) { acc, balance -> acc + balance.remaining }
