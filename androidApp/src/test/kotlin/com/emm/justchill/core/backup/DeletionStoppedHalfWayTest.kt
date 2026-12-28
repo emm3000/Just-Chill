@@ -161,8 +161,14 @@ private class CopiesOnTheServer(vararg names: String) {
 
     suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         val body: String = request.body.toByteArray().decodeToString()
-        if (request.method != HttpMethod.Delete) return json(if ("\"offset\":0" in body) copies.toListing() else "[]")
-        val name: String = copies.first { copy: String -> copy in body }
+        return if (request.method == HttpMethod.Delete) {
+            answerDelete(copies.first { copy: String -> copy in body })
+        } else {
+            json(if ("\"offset\":0" in body) copies.toListing() else "[]")
+        }
+    }
+
+    private fun MockRequestHandleScope.answerDelete(name: String): HttpResponseData {
         deletesAsked += name
         if (name in refusesToDelete) return json("""{"message":"boom"}""", HttpStatusCode.InternalServerError)
         copies -= name
@@ -175,7 +181,8 @@ private class CopiesOnTheServer(vararg names: String) {
     ): HttpResponseData = respond(content, status, headersOf(HttpHeaders.ContentType, "application/json"))
 
     private fun List<String>.toListing(): String = joinToString(prefix = "[", postfix = "]") { name: String ->
-        """{"name":"$name","id":"$name","created_at":"$DAY","updated_at":"$DAY","last_accessed_at":"$DAY","metadata":{}}"""
+        """{"name":"$name","id":"$name","metadata":{},""" +
+            """"created_at":"$DAY","updated_at":"$DAY","last_accessed_at":"$DAY"}"""
     }
 
     private companion object {
