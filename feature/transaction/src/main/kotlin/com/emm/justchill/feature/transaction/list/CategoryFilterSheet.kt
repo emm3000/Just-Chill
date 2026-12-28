@@ -83,8 +83,7 @@ private const val SHEET_HEIGHT_FRACTION: Float = 0.8f
 @Composable
 internal fun CategoryFilterSheet(
     items: List<CategorySheetItem>,
-    hasReadCategories: Boolean,
-    hasUnreadableCategories: Boolean,
+    categoriesState: FilterCategoriesState,
     incomeCount: Int,
     spendCount: Int,
     hasActiveFilter: Boolean,
@@ -107,6 +106,7 @@ internal fun CategoryFilterSheet(
     var query by rememberSaveable { mutableStateOf("") }
 
     val totalCount: Int = items.size
+    val isReady: Boolean = categoriesState == FilterCategoriesState.Ready
 
     val filtered: List<CategorySheetItem> = remember(items, segment, query) { search(segment, query) }
 
@@ -164,7 +164,7 @@ internal fun CategoryFilterSheet(
                 }
             }
 
-            if (hasReadCategories) {
+            if (isReady) {
                 SearchField(
                     query = query,
                     onQueryChange = { query = it },
@@ -182,7 +182,7 @@ internal fun CategoryFilterSheet(
                 onBoundClear = onAmountBoundClear,
             )
 
-            if (hasReadCategories) {
+            if (isReady) {
                 Segmented(
                     options = listOf(
                         SegmentOption(value = CategoryType.Income, label = "Ingresos · $incomeCount"),
@@ -212,7 +212,9 @@ internal fun CategoryFilterSheet(
                 }
             } else {
                 Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    if (hasUnreadableCategories) UnreadCallout(sentence = UNREAD_CATEGORIES)
+                    if (categoriesState == FilterCategoriesState.Unreadable) {
+                        UnreadCallout(sentence = UNREAD_CATEGORIES)
+                    }
                 }
             }
 

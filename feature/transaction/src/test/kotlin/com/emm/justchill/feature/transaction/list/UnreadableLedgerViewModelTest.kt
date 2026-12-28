@@ -208,6 +208,20 @@ class UnreadableLedgerViewModelTest {
     }
 
     @Test
+    fun `a month read again on return takes its old failure off the page`() = runTest(dispatcher) {
+        transactions.month(AUGUST).isReadable = false
+        val vm: SeeTransactionsViewModel = openLedger()
+        val states: List<SeeTransactionsUiState> = recordStates(vm)
+
+        leaveAndReturn(vm)
+
+        assertEquals(
+            listOf(ListDisplayState.Unreadable, ListDisplayState.Loading, ListDisplayState.Unreadable),
+            states.map(SeeTransactionsUiState::listDisplayState).withoutRepeats(),
+        )
+    }
+
+    @Test
     fun `returning after a failed search reads it again`() = runTest(dispatcher) {
         transactions.search("dinner").isReadable = false
         val vm: SeeTransactionsViewModel = openLedger()
@@ -236,7 +250,7 @@ class UnreadableLedgerViewModelTest {
     fun `returning after a failed read of the categories reads them again`() = runTest(dispatcher) {
         categories.isReadable = false
         val vm: SeeTransactionsViewModel = openLedger()
-        assertTrue(vm.state.value.hasUnreadableCategories)
+        assertEquals(FilterCategoriesState.Unreadable, vm.state.value.filterCategoriesState)
 
         categories.isReadable = true
         leaveAndReturn(vm)

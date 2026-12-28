@@ -107,10 +107,7 @@ class SeeTransactionsViewModel(
         combine(selectedMonth, filter, RowsSubject::of)
             .debounce { subject: RowsSubject -> if (subject.filter.query.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
             .distinctUntilChanged()
-            .onEach { subject: RowsSubject ->
-                updateState { copy(failedSubject = null) }
-                readRows(subject)
-            }
+            .onEach(::readRows)
             .launchSafeIn(onError = ::readErrorIfShown)
 
         ledgerRows
@@ -157,10 +154,10 @@ class SeeTransactionsViewModel(
 
     private fun readRows(subject: RowsSubject) {
         rowsRead?.cancel()
+        updateState { copy(failedSubject = null) }
         rowsRead = transactionRepository.rowsOf(subject)
             .onEach { transactions: List<TransactionWithCategory> ->
                 ledgerRows.value = LedgerRows(subject, transactions)
-                updateState { copy(failedSubject = null) }
             }
             .catch { cause: Throwable ->
                 val isAnotherSubjectDrawn: Boolean = ledgerRows.value?.subject != subject

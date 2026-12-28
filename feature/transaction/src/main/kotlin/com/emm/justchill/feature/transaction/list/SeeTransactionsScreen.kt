@@ -271,8 +271,7 @@ private fun FilterSheets(state: SeeTransactionsUiState, onIntent: (SeeTransactio
     if (state.showFilterSheet) {
         CategoryFilterSheet(
             items = state.sheetItems,
-            hasReadCategories = state.hasReadCategories,
-            hasUnreadableCategories = state.hasUnreadableCategories,
+            categoriesState = state.filterCategoriesState,
             incomeCount = state.incomeCount,
             spendCount = state.spendCount,
             hasActiveFilter = state.isCategoryOrAmountFilterActive,
