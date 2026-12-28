@@ -26,19 +26,19 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 @Composable
 internal fun SplitConfirmBar(state: SplitSpendUiState, onConfirm: () -> Unit) {
     val colors: EmmColors = LocalEmmColors.current
-    val split: SpendSplit? = state.split
     val error: String? = state.error
     val hint: String? = state.pendingName?.let { name: String -> "Toca + para agregar a $name" }
+    val accountSentence: String? = state.split
+        ?.takeIf { state.isReady && !state.isNamePending }
+        ?.accountSentence()
 
     Column {
-        Hairline()
+        if (error != null || hint != null || accountSentence != null) Hairline()
         when {
             error != null -> BarText(text = error, color = colors.danger, modifier = Modifier.announced())
             hint != null -> BarText(text = hint, color = colors.textSecondary, modifier = Modifier.announced())
         }
-        if (split != null && state.isReady && !state.isNamePending) {
-            BarText(text = split.accountSentence(), color = colors.textPrimary)
-        }
+        if (accountSentence != null) BarText(text = accountSentence, color = colors.textPrimary)
         StickyCTA(
             label = "Repartir el gasto",
             interaction = when {
