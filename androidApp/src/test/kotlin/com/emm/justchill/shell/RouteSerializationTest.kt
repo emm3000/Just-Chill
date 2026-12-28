@@ -29,7 +29,7 @@ import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.loan.PersonLoansRoute
 import com.emm.justchill.feature.loan.TakenBackLoan
 import com.emm.justchill.feature.loan.loanRoutes
-import com.emm.justchill.feature.onboarding.ManifestoRoute
+import com.emm.justchill.feature.onboarding.WelcomeRoute
 import com.emm.justchill.feature.onboarding.onboardingRoutes
 import com.emm.justchill.feature.profile.ProfileRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
@@ -155,7 +155,7 @@ class RouteSerializationTest {
         )
 
     private val samplesWithNonDefaultFields: Map<KClass<out AppRoute>, AppRoute> = listOf<AppRoute>(
-        ManifestoRoute(isRevisit = true),
+        WelcomeRoute,
         PrivacyPolicyRoute,
         SeeTransactionRoute,
         AccountsRoute,

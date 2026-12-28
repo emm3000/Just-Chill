@@ -15,8 +15,10 @@ import com.emm.justchill.feature.category.categoryEntries
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.loan.loanEntries
 import com.emm.justchill.feature.onboarding.onboardingEntries
+import com.emm.justchill.feature.profile.BringCopyHost
 import com.emm.justchill.feature.profile.profileEntries
 import com.emm.justchill.feature.report.reportEntries
+import com.emm.justchill.feature.transaction.AddTransactionRoute
 import com.emm.justchill.feature.transaction.EditTransactionRoute
 import com.emm.justchill.feature.transaction.NewCategoryRequest
 import com.emm.justchill.feature.transaction.SeeTransactionRoute
@@ -31,7 +33,13 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     appVersion: String,
     onFirstLaunchSeen: () -> Unit,
 ) {
-    onboardingEntries(bindings, home = HOME_ROUTE, onFirstLaunchSeen = onFirstLaunchSeen)
+    onboardingEntries(
+        bindings = bindings,
+        home = HOME_ROUTE,
+        onFirstLaunchSeen = onFirstLaunchSeen,
+        onFirstSpend = { nav -> nav.push(AddTransactionRoute()) },
+        bringCopyHost = { onCopyLand, page -> BringCopyHost(bindings, onCopyLand, page) },
+    )
     authEntries(bindings)
     seeTransactionsEntries(bindings)
     accountEntries(bindings)

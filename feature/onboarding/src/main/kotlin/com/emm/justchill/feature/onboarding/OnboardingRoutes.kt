@@ -5,8 +5,8 @@ import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
 @Serializable
-data class ManifestoRoute(val isRevisit: Boolean = false) : AppRoute
+data object WelcomeRoute : AppRoute
 
 val onboardingRoutes: List<KClass<out AppRoute>> = listOf(
-    ManifestoRoute::class,
+    WelcomeRoute::class,
 )

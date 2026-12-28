@@ -43,7 +43,7 @@ import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.onboarding.ManifestoRoute
+import com.emm.justchill.feature.onboarding.WelcomeRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
@@ -65,7 +65,7 @@ fun AppNavHost(
         val disclosurePending: Boolean by disclosureSignal.isPending.collectAsStateWithLifecycle(false)
 
         val firstRoute: NavKey = remember {
-            if (appPrefs.firstLaunchSeen) HOME_ROUTE else ManifestoRoute()
+            if (appPrefs.firstLaunchSeen) HOME_ROUTE else WelcomeRoute
         }
         val tabStacks: TabBackStacks =
             rememberTabBackStacks(home = HOME_ROUTE, tabs = TAB_ROUTES, firstRoute = firstRoute)

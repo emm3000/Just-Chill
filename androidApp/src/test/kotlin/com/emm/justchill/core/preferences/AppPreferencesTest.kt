@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 class AppPreferencesTest {
 
     @Test
-    fun `an install that already passed the manifesto still reads as having seen it`() {
+    fun `the key an installed app already holds still reads as opened before`() {
         val installed = MapSettings("first_launch_seen" to true)
 
         assertTrue(AppPreferences(installed).firstLaunchSeen)
