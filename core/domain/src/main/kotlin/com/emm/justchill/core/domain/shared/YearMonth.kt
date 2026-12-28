@@ -41,11 +41,6 @@ data class YearMonth(val year: Int, val month: Month) : Comparable<YearMonth> {
         return List(first.daysUntil(firstOfNext)) { offset: Int -> first.plus(offset, DateTimeUnit.DAY) }
     }
 
-    fun range(): MonthRange = MonthRange(
-        startInclusive = startInclusiveDay(),
-        endExclusive = endExclusiveDay(),
-    )
-
     companion object {
         fun of(date: LocalDate): YearMonth = YearMonth(year = date.year, month = date.month)
 

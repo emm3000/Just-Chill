@@ -88,7 +88,7 @@ class DeleteRightAfterSavingTest {
         "movements" to ledger.transactions.allInRange(START, END).first(),
         "totals" to ledger.transactions.observeTotals().first(),
         "category counts" to ledger.transactions.observeCategoryUsageCounts().first(),
-        "month by category" to ledger.stats.monthlyAmountByCategory(TransactionType.Spend, START, END),
+        "month by category" to ledger.transactions.fetchAllWithCategoryInRange(START, END).first(),
         "category ranking" to ledger.stats.topUsedCategoryIds(TransactionType.Spend, START, 5),
         "combo ranking" to ledger.stats.topUsedCombos(TransactionType.Spend, START, 5),
         "last-used account" to ledger.stats.lastUsedAccountId(),

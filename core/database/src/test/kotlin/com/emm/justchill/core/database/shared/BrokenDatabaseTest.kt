@@ -177,11 +177,6 @@ class BrokenDatabaseTest {
         "transactions.countLiveByAccount" to { transactions.countLiveByAccount(accountId) },
         "transactions.find" to { transactions.find(transactionId) },
         "transactions.searchWithCategory" to { transactions.searchWithCategory(TransactionFilter()).first() },
-        "stats.monthlyAmountByCategory" to { stats.monthlyAmountByCategory(TransactionType.Spend, START, END) },
-        "stats.monthlyAmountByCategoryForRanges" to {
-            stats.monthlyAmountByCategoryForRanges(listOf(MonthRange(START, END)))
-        },
-        "stats.monthlyStats" to { stats.monthlyStats(TransactionType.Spend, START, END) },
         "stats.topUsedCategoryIds" to { stats.topUsedCategoryIds(TransactionType.Spend, START, 1) },
         "stats.topUsedCombos" to { stats.topUsedCombos(TransactionType.Spend, START, 1) },
         "stats.comboOccurrences" to { stats.comboOccurrences(TransactionType.Spend, START) },
