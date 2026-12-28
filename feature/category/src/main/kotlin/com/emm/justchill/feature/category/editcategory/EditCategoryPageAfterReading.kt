@@ -13,4 +13,8 @@ internal fun EditCategoryPage.afterReading(category: Category?, movementCount: I
 }
 
 internal fun EditCategoryPage.afterFailedRead(): EditCategoryPage =
-    if (this is EditCategoryPage.Editing) this else EditCategoryPage.Unreadable(isRetrying = false)
+    if (this is EditCategoryPage.Editing) {
+        copy(movementCount = null)
+    } else {
+        EditCategoryPage.Unreadable(isRetrying = false)
+    }

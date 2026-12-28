@@ -197,6 +197,18 @@ class EditCategoryViewModelTest {
     }
 
     @Test
+    fun `the question gives no count when it cannot be read again`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        failTheNextRead()
+
+        viewModel.onIntent(EditCategoryIntent.DeleteClicked)
+        advanceUntilIdle()
+
+        assertNull(viewModel.editing().movementCount)
+        assertIs<EditCategorySheet.Delete>(viewModel.editing().sheet)
+    }
+
+    @Test
     fun `leaving with changes asks first`() = runTest {
         val viewModel: EditCategoryViewModel = openEditor()
         val effects: List<EditCategoryEffect> = effectsOf(viewModel)

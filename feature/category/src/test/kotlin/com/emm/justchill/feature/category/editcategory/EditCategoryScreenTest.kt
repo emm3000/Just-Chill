@@ -122,6 +122,16 @@ class EditCategoryScreenTest {
     }
 
     @Test
+    fun `deleting admits that the movements could not be counted`() {
+        render(deleting(movementCount = null))
+
+        composeRule.onNodeWithText(
+            "No pudimos contar sus movimientos. Los que tenga se quedan sin categoría y sus montos no cambian. " +
+                "No se puede deshacer.",
+        ).assertIsDisplayed()
+    }
+
+    @Test
     fun `a delete that failed says so in its question`() {
         render(deleting(movementCount = 1, attempt = WriteAttempt().failedWith(CategoryWriteFailure.NotWritten)))
 
@@ -138,7 +148,7 @@ class EditCategoryScreenTest {
         assertEquals(listOf<EditCategoryIntent>(EditCategoryIntent.BackClicked), intents)
     }
 
-    private fun deleting(movementCount: Int, attempt: WriteAttempt = WriteAttempt()): EditCategoryUiState =
+    private fun deleting(movementCount: Int?, attempt: WriteAttempt = WriteAttempt()): EditCategoryUiState =
         editing(movementCount = movementCount, sheet = EditCategorySheet.Delete(attempt))
 
     private fun render(state: EditCategoryUiState) {

@@ -11,7 +11,7 @@ import com.emm.justchill.feature.category.movementCountText
 @Composable
 internal fun DeleteCategorySheet(
     name: String,
-    movementCount: Int,
+    movementCount: Int?,
     attempt: WriteAttempt,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -30,7 +30,12 @@ internal fun DeleteCategorySheet(
     )
 }
 
-private fun whatDeletingLoses(movementCount: Int): String = when (movementCount) {
+private fun whatDeletingLoses(movementCount: Int?): String = when (movementCount) {
+    null -> {
+        "No pudimos contar sus movimientos. Los que tenga se quedan sin categoría y sus montos no cambian. " +
+            "No se puede deshacer."
+    }
+
     0 -> "Ningún movimiento la usa. No se puede deshacer."
 
     1 -> "1 movimiento se queda sin categoría. Su monto no cambia. No se puede deshacer."
