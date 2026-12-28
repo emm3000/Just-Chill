@@ -69,7 +69,6 @@ fun LoanDetailScreen(
         )
 
         if (state.isUnreadable) UnreadLoansCallout(unread = "este préstamo")
-        if (state.isOutdated) OutdatedLoansCallout()
 
         if (summary != null) {
             LazyColumn(
@@ -78,6 +77,9 @@ fun LoanDetailScreen(
             ) {
                 item {
                     PageHeader(title = summary.title, icon = Icons.Outlined.Handshake, iconHue = colors.slate)
+                }
+                if (state.isOutdated) {
+                    item { OutdatedLoansCallout() }
                 }
                 item { LoanProperties(summary = summary, modifier = Modifier.padding(top = spacing.s2)) }
                 item { SectionHeader(title = "Abonos", modifier = Modifier.padding(top = spacing.s6)) }
