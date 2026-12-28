@@ -279,6 +279,7 @@ class SplitSpendViewModelTest {
 
         assertEquals(1, ledger.writes.written.size)
         assertEquals(1, effects.size)
+        assertEquals(SplitSavingStep.Saved, vm.splitting.saving.step)
     }
 
     @Test
@@ -456,8 +457,11 @@ class SplitSpendViewModelTest {
     @Test
     fun `people who cannot be read are asked for again`() = runTest(dispatcher) {
         ledger.arePeopleReadable = false
+        val vm: SplitSpendViewModel = ledger.openPage()
 
-        assertEquals(SplitSpendPage.Unreadable(isRetrying = false), openedPage().state.value.page)
+        advanceUntilIdle()
+
+        assertEquals(SplitSpendPage.Unreadable(isRetrying = false), vm.state.value.page)
     }
 
     private fun TestScope.openedPage(): SplitSpendViewModel {
