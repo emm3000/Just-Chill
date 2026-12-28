@@ -12,17 +12,17 @@ import kotlin.test.assertEquals
 class HomeRoutesTest {
 
     @Test
-    fun `the page comes back when the process is restored`() {
+    fun `the pages come back when the process is restored`() {
         val serializer: KSerializer<NavBackStack<NavKey>> =
             NavBackStackSerializer(elementSerializer = NavKeySerializer())
 
-        val saved: String = Json.encodeToString(serializer, NavBackStack<NavKey>(HomeRoute))
+        val saved: String = Json.encodeToString(serializer, NavBackStack<NavKey>(HomeRoute, SearchRoute))
 
-        assertEquals(listOf<NavKey>(HomeRoute), Json.decodeFromString(serializer, saved).toList())
+        assertEquals(listOf<NavKey>(HomeRoute, SearchRoute), Json.decodeFromString(serializer, saved).toList())
     }
 
     @Test
-    fun `the registry holds the page`() {
-        assertEquals(listOf(HomeRoute::class), homeRoutes)
+    fun `the registry holds the pages`() {
+        assertEquals(listOf(HomeRoute::class, SearchRoute::class), homeRoutes)
     }
 }

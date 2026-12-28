@@ -86,6 +86,13 @@ private fun HomeFailedPreview() {
 @Composable
 private fun HomePreview(isDark: Boolean, state: HomeUiState) {
     EmmTheme(isDark = isDark) {
-        HomeScreen(state = state, onIntent = {}, onOpenSettings = {}, onOpenTransaction = {}, onBringCopy = {})
+        HomeScreen(
+            state = state,
+            onIntent = {},
+            onOpenSearch = {},
+            onOpenSettings = {},
+            onOpenTransaction = {},
+            onBringCopy = {},
+        )
     }
 }

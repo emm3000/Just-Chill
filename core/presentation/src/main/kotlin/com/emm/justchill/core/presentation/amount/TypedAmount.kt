@@ -83,3 +83,12 @@ fun Money.toTypedAmount(): TypedAmount {
     }
     return TypedAmount(text)
 }
+
+fun typedAmountOrNull(text: String): TypedAmount? {
+    val withPoint: String = text.trim().replace(',', POINT)
+    val whole: String = withPoint.substringBefore(POINT).trimStart('0')
+    val hasZeroAlone: Boolean = whole.isEmpty() && withPoint.isNotEmpty()
+    val written: String = (if (hasZeroAlone) ZERO else whole) + withPoint.dropWhile { char: Char -> char != POINT }
+    val fits: Boolean = whole.length <= MAX_WHOLE_DIGITS && WRITTEN_BY_THE_KEYS.matches(written)
+    return if (fits) TypedAmount(written) else null
+}

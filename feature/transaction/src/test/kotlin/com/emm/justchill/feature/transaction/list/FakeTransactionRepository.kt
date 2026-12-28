@@ -30,7 +30,9 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
 
     override fun searchWithCategory(filter: TransactionFilter): Flow<List<TransactionWithCategory>> {
         val search = TransactionSearch(filter.query)
-        return rowsWhere { row -> search.matches(row.description, row.amount) && filter.keeps(row) }
+        return rowsWhere { row ->
+            search.matches(row.description, row.amount, row.category?.name) && filter.keeps(row)
+        }
     }
 
     override fun observeTotals(): Flow<TransactionTotals> =

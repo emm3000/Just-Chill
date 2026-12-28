@@ -34,6 +34,7 @@ import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
 import com.emm.justchill.core.database.transaction.DefaultMonthLedgerRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
+import com.emm.justchill.core.database.transaction.DefaultTransactionSearchRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionStatsRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionUndoRepository
 import com.emm.justchill.core.database.transaction.MonthLedgerLocalDataSource
@@ -80,6 +81,7 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
+import com.emm.justchill.core.domain.transaction.TransactionSearchRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
@@ -125,6 +127,8 @@ class BrokenDatabaseTest {
     private val personLoans: PersonLoansRepository = DefaultPersonLoansRepository(PersonLoansLocalDataSource(ledger))
     private val transactions: TransactionRepository =
         DefaultTransactionRepository(TransactionLocalDataSource(ledger, Clock.System))
+    private val searches: TransactionSearchRepository =
+        DefaultTransactionSearchRepository(TransactionLocalDataSource(ledger, Clock.System))
     private val monthLedgers: MonthLedgerRepository =
         DefaultMonthLedgerRepository(MonthLedgerLocalDataSource(ledger))
     private val stats: TransactionStatsRepository =
@@ -201,6 +205,7 @@ class BrokenDatabaseTest {
         "transactions.countLiveByAccount" to { transactions.countLiveByAccount(accountId) },
         "transactions.find" to { transactions.find(transactionId) },
         "transactions.searchWithCategory" to { transactions.searchWithCategory(TransactionFilter()).first() },
+        "searches.observe" to { searches.observe(TransactionFilter()).first() },
         "monthLedgers.observe" to { monthLedgers.observe(december).first() },
         "stats.topUsedCategoryIds" to { stats.topUsedCategoryIds(TransactionType.Spend, START, 1) },
         "stats.topUsedCombos" to { stats.topUsedCombos(TransactionType.Spend, START, 1) },

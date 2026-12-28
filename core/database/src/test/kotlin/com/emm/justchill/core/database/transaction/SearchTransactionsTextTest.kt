@@ -1,7 +1,6 @@
 package com.emm.justchill.core.database.transaction
 
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -81,13 +80,22 @@ class SearchTransactionsTextTest {
         assertEquals(setOf("luz\\agua"), search("luz\\"))
     }
 
+    @Test
+    fun `a word finds the movements of the category it names`() = runTest {
+        fixture.insertCategory(id = "food", name = "Comida rápida")
+        fixture.insertTransaction(
+            id = "without a note",
+            description = "",
+            occurredAt = "2026-08-01T00:00:00",
+            categoryId = "food",
+        )
+        insertNotes("Taxi")
+
+        assertEquals(setOf(""), search("rapida"))
+    }
+
     private suspend fun search(query: String): Set<String> {
-        val results: List<TransactionWithCategory> = fixture.dataSource.searchTransactions(
-            query = query,
-            categoryIds = emptySet(),
-            minAmountCents = null,
-            maxAmountCents = null,
-        ).first()
+        val results: List<TransactionWithCategory> = fixture.search(query = query)
         return results.map(TransactionWithCategory::description).toSet()
     }
 

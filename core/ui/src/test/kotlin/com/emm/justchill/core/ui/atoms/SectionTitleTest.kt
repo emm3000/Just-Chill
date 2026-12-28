@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -82,6 +83,15 @@ class SectionTitleTest {
 
         assertTrue(boundsOf("Transferencias").bottom <= boundsOf(LARGEST).top)
         assertEquals(340.dp, boundsOf(LARGEST).right)
+    }
+
+    @Test
+    fun `a total can be spoken with more words than it shows`() {
+        composeRule.setContent {
+            EmmTheme { SectionTitle(title = "Diciembre", total = "S/\u00A030.50", spokenTotal = "gastaste treinta") }
+        }
+
+        composeRule.onNodeWithText("Diciembre").assert(hasContentDescription("gastaste treinta"))
     }
 
     private fun section(): SemanticsNodeInteraction = composeRule.onNodeWithTag(SECTION)

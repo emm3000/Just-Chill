@@ -440,6 +440,7 @@ class HomeScreenTest {
                 HomeScreen(
                     state = state,
                     onIntent = { intents += it },
+                    onOpenSearch = {},
                     onOpenSettings = { settingsOpened++ },
                     onOpenTransaction = { openedTransactions += it },
                     onBringCopy = { copiesAsked++ },
