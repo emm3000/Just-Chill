@@ -3,7 +3,6 @@ package com.emm.justchill.feature.loan
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -22,6 +21,11 @@ import com.emm.justchill.feature.loan.loans.LoansIntent
 import com.emm.justchill.feature.loan.loans.LoansScreen
 import com.emm.justchill.feature.loan.loans.LoansUiState
 import com.emm.justchill.feature.loan.loans.LoansViewModel
+import com.emm.justchill.feature.loan.personloans.PersonLoansEffect
+import com.emm.justchill.feature.loan.personloans.PersonLoansIntent
+import com.emm.justchill.feature.loan.personloans.PersonLoansScreen
+import com.emm.justchill.feature.loan.personloans.PersonLoansUiState
+import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -38,7 +42,9 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
     entry<LoansRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         LoansEntry(
-            onNavigateToPerson = { personKey, personName -> nav.push(PersonLoansRoute(personKey, personName)) },
+            onNavigateToPerson = { person ->
+                nav.push(PersonLoansRoute(person.personKey, person.personName, person.direction))
+            },
             onNavigateToAddLoan = { nav.push(AddEditLoanRoute()) },
             onBack = { nav.pop() },
         )
@@ -47,11 +53,12 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
     entry<PersonLoansRoute> { key ->
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         PersonLoansEntry(
-            personKey = key.personKey,
-            personName = key.personName,
+            person = key,
             onNavigateToLoanDetail = { loanId -> nav.push(LoanDetailRoute(loanId)) },
+            onNavigateToOtherDirection = { other ->
+                nav.pushToTop(PersonLoansRoute(key.personKey, other.personName, other.direction))
+            },
             onSharePaymentRequest = sharePaymentRequest,
-            onShowReadError = showReadError,
             onBack = { nav.pop() },
         )
     }
@@ -81,18 +88,18 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
 
 @Composable
 private fun LoansEntry(
-    onNavigateToPerson: (String, String) -> Unit,
+    onNavigateToPerson: (LoansEffect.NavigateToPerson) -> Unit,
     onNavigateToAddLoan: () -> Unit,
     onBack: () -> Unit,
 ) {
     val vm: LoansViewModel = koinViewModel()
     val state: LoansUiState by vm.state.collectAsStateWithLifecycle()
-    val currentNavigateToPerson: (String, String) -> Unit by rememberUpdatedState(onNavigateToPerson)
+    val currentNavigateToPerson: (LoansEffect.NavigateToPerson) -> Unit by rememberUpdatedState(onNavigateToPerson)
     val currentNavigateToAddLoan: () -> Unit by rememberUpdatedState(onNavigateToAddLoan)
 
     EffectsWhenResumed(vm.effect) { effect ->
         when (effect) {
-            is LoansEffect.NavigateToPerson -> currentNavigateToPerson(effect.personKey, effect.personName)
+            is LoansEffect.NavigateToPerson -> currentNavigateToPerson(effect)
             LoansEffect.NavigateToAddLoan -> currentNavigateToAddLoan()
         }
     }
@@ -104,30 +111,30 @@ private fun LoansEntry(
 
 @Composable
 private fun PersonLoansEntry(
-    personKey: String,
-    personName: String,
+    person: PersonLoansRoute,
     onNavigateToLoanDetail: (String) -> Unit,
+    onNavigateToOtherDirection: (PersonLoansEffect.NavigateToOtherDirection) -> Unit,
     onSharePaymentRequest: (String) -> Unit,
-    onShowReadError: (String) -> Unit,
     onBack: () -> Unit,
 ) {
-    val vm: PersonLoansViewModel = koinViewModel { parametersOf(personKey, personName) }
-    val state by vm.state.collectAsStateWithLifecycle()
-    val currentNavigateToLoanDetail by rememberUpdatedState(onNavigateToLoanDetail)
+    val vm: PersonLoansViewModel = koinViewModel {
+        parametersOf(person.personKey, person.personName, person.direction)
+    }
+    val state: PersonLoansUiState by vm.state.collectAsStateWithLifecycle()
+    val currentNavigateToLoanDetail: (String) -> Unit by rememberUpdatedState(onNavigateToLoanDetail)
+    val currentNavigateToOtherDirection: (PersonLoansEffect.NavigateToOtherDirection) -> Unit
+        by rememberUpdatedState(onNavigateToOtherDirection)
     val currentSharePaymentRequest: (String) -> Unit by rememberUpdatedState(onSharePaymentRequest)
-    val currentShowReadError: (String) -> Unit by rememberUpdatedState(onShowReadError)
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect ->
-            when (effect) {
-                is PersonLoansEffect.NavigateToLoanDetail -> currentNavigateToLoanDetail(effect.loanId)
-                is PersonLoansEffect.SharePaymentRequest -> currentSharePaymentRequest(effect.message)
-                is PersonLoansEffect.ShowError -> currentShowReadError(effect.message)
-            }
+    EffectsWhenResumed(vm.effect) { effect ->
+        when (effect) {
+            is PersonLoansEffect.NavigateToLoanDetail -> currentNavigateToLoanDetail(effect.loanId)
+            is PersonLoansEffect.NavigateToOtherDirection -> currentNavigateToOtherDirection(effect)
+            is PersonLoansEffect.SharePaymentRequest -> currentSharePaymentRequest(effect.message)
         }
     }
 
-    ScreenVisibilityEffect(vm) { isShown -> vm.onIntent(PersonLoansIntent.ScreenVisibilityChanged(isShown)) }
+    ScreenVisibilityEffect(vm) { isShown -> if (isShown) vm.onIntent(PersonLoansIntent.ScreenShown) }
     LifecycleResumeEffect(vm) {
         vm.onIntent(PersonLoansIntent.ScreenResumed)
         onPauseOrDispose { }

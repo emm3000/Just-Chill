@@ -2,6 +2,7 @@ package com.emm.justchill.feature.loan.loans
 
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.presentation.mvi.UiState
+import com.emm.justchill.feature.loan.FailedRead
 import kotlinx.datetime.LocalDate
 
 data class LoansUiState(

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.PropertyBlock
 import com.emm.justchill.core.ui.atoms.PropertyRow
@@ -27,15 +28,35 @@ internal fun LoanProperties(summary: LoanSummaryUi, modifier: Modifier = Modifie
 
     PropertyBlock(modifier = modifier) {
         if (summary.showsPerson) LoanProperty(Icons.Outlined.Person, "Persona", summary.personName)
-        LoanProperty(Icons.Outlined.AccountBalanceWallet, "Te debe", summary.remaining, remainingTone)
+        LoanProperty(
+            Icons.Outlined.AccountBalanceWallet,
+            summary.direction.owingLabel(),
+            summary.remaining,
+            remainingTone,
+        )
         if (summary.isSettled) SettledStatusRow()
-        LoanProperty(Icons.Outlined.ArrowUpward, "Prestado", summary.principal)
+        LoanProperty(summary.direction.principalIcon(), "Prestado", summary.principal)
         LoanProperty(Icons.Outlined.Percent, "Interés", summary.interestPercentLabel)
         LoanProperty(Icons.Outlined.Calculate, "Total a pagar", summary.totalDue)
-        LoanProperty(Icons.Outlined.ArrowDownward, "Pagado", summary.paidSoFar)
+        LoanProperty(summary.direction.paymentIcon(), "Pagado", summary.paidSoFar)
         LoanProperty(Icons.Outlined.CalendarToday, "Fecha", summary.readableLentAt)
         if (summary.showsNote) LoanProperty(Icons.AutoMirrored.Outlined.Notes, "Nota", summary.note)
     }
+}
+
+private fun LoanDirection.owingLabel(): String = when (this) {
+    LoanDirection.Lent -> "Te debe"
+    LoanDirection.Borrowed -> "Le debes"
+}
+
+private fun LoanDirection.principalIcon(): ImageVector = when (this) {
+    LoanDirection.Lent -> Icons.Outlined.ArrowUpward
+    LoanDirection.Borrowed -> Icons.Outlined.ArrowDownward
+}
+
+private fun LoanDirection.paymentIcon(): ImageVector = when (this) {
+    LoanDirection.Lent -> Icons.Outlined.ArrowDownward
+    LoanDirection.Borrowed -> Icons.Outlined.ArrowUpward
 }
 
 @Composable
@@ -53,6 +74,7 @@ private val previewSummary: LoanSummaryUi = LoanSummaryUi(
     remainingCents = 96_000L,
     readableLentAt = "12 de agosto de 2026",
     note = "Prestado para completar el pago del alquiler de agosto porque el banco demoró la transferencia",
+    direction = LoanDirection.Lent,
 )
 
 @PreviewAtom

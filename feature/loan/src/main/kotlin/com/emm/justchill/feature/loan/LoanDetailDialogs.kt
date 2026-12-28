@@ -3,6 +3,7 @@ package com.emm.justchill.feature.loan
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.atoms.EmmDialog
 import com.emm.justchill.core.ui.atoms.IconBtnTone
 import com.emm.justchill.core.ui.atoms.inFlightDialogProperties
@@ -51,6 +52,7 @@ private val previewLoanSummary = LoanSummaryUi(
     remainingCents = 96_000L,
     readableLentAt = "12 de agosto de 2026",
     note = "Para el arreglo del carro",
+    direction = LoanDirection.Lent,
 )
 
 @Preview

@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.loans
+package com.emm.justchill.feature.loan
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month

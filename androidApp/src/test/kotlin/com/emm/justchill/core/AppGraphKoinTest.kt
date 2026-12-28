@@ -10,13 +10,14 @@ import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.category.AddCategoryViewModel
 import com.emm.justchill.feature.loan.AddEditLoanViewModel
 import com.emm.justchill.feature.loan.LoanDetailViewModel
-import com.emm.justchill.feature.loan.PersonLoansViewModel
+import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
 import com.emm.justchill.feature.transaction.capture.AddTransactionViewModel
@@ -294,7 +295,7 @@ class AppGraphKoinTest {
             },
             EditTransactionViewModel::class to { parametersOf("test-transaction-id") },
             SplitSpendViewModel::class to { parametersOf("test-transaction-id") },
-            PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person") },
+            PersonLoansViewModel::class to { parametersOf("test-person-key", "Test Person", LoanDirection.Lent) },
             LoanDetailViewModel::class to { parametersOf("test-loan-id") },
             AddEditLoanViewModel::class to { parametersOf("test-loan-id") },
         )

@@ -8,7 +8,6 @@ import com.emm.justchill.core.domain.shared.Money
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 
-val today: LocalDate = LocalDate(2026, Month.DECEMBER, 28)
 val novemberDay: LocalDate = LocalDate(2026, Month.NOVEMBER, 22)
 val decemberDay: LocalDate = LocalDate(2026, Month.DECEMBER, 20)
 

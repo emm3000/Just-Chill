@@ -21,15 +21,19 @@ internal fun PersonRow(person: PersonRowUi, onOpen: () -> Unit, modifier: Modifi
         isSecondLineWhole = true,
         end = person.rowEnd(),
         lead = { PersonTile(name = person.personName, isSettled = person.remaining == null) },
-        action = if (person.canOpen) LabeledAction(label = "Ver sus deudas", onClick = onOpen) else null,
+        action = LabeledAction(label = person.direction.openingWords(), onClick = onOpen),
         modifier = modifier,
     )
 }
 
-private fun PersonRowUi.rowEnd(): RowEnd = when {
-    remaining != null -> RowEnd.Amount(text = remaining, spokenText = "${direction.owingWords()} $remaining")
-    canOpen -> RowEnd.Chevron
-    else -> RowEnd.Bare
+private fun PersonRowUi.rowEnd(): RowEnd = when (remaining) {
+    null -> RowEnd.Chevron
+    else -> RowEnd.Amount(text = remaining, spokenText = "${direction.owingWords()} $remaining")
+}
+
+private fun LoanDirection.openingWords(): String = when (this) {
+    LoanDirection.Lent -> "Ver sus deudas"
+    LoanDirection.Borrowed -> "Ver tus deudas"
 }
 
 private fun LoanDirection.owingWords(): String = when (this) {

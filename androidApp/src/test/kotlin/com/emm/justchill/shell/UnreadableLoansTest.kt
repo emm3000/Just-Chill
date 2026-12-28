@@ -8,11 +8,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
-import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceStatus
+import com.emm.justchill.core.domain.loan.PersonLoansRepository
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.testing.FakePersonBalanceRepository
+import com.emm.justchill.core.testing.FakePersonLoansRepository
+import com.emm.justchill.core.testing.failedRead
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -38,8 +40,8 @@ class UnreadableLoansTest {
     @get:Rule(order = 0)
     val host = AppHostRule(
         overrides = module {
-            factory<LoanRepository> { UnreadablePersonLoanRepository() }
             factory<PersonBalanceRepository> { FakePersonBalanceRepository { flowOf(listOf(lentToAna)) } }
+            factory<PersonLoansRepository> { FakePersonLoansRepository { failedRead() } }
         },
     )
 
@@ -54,7 +56,7 @@ class UnreadableLoansTest {
         composeRule.tapOnceDrawn(hasContentDescription("te debe", substring = true))
 
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
-            composeRule.onAllNodesWithText("No pudimos leer tu data").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("No pudimos leer estas deudas").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Ana").assertIsDisplayed()
     }

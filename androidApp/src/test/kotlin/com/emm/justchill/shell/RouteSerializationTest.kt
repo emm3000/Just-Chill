@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.runtime.serialization.NavKeySerializer
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -103,6 +104,19 @@ class RouteSerializationTest {
         assertEquals(listOf<NavKey>(PersonLoansRoute(personKey = "person-1", personName = "")), restored.toList())
     }
 
+    @Test
+    fun `a person's page saved before the route carried a direction restores what they owe`() {
+        val serializer: KSerializer<NavBackStack<NavKey>> =
+            NavBackStackSerializer(elementSerializer = NavKeySerializer())
+        val savedByOlderVersion: String =
+            """[{"type":"com.emm.justchill.feature.loan.PersonLoansRoute",""" +
+                """"value":{"personKey":"person-1","personName":"Ana"}}]"""
+
+        val restored: NavBackStack<NavKey> = Json.decodeFromString(serializer, savedByOlderVersion)
+
+        assertEquals(listOf<NavKey>(PersonLoansRoute("person-1", "Ana", LoanDirection.Lent)), restored.toList())
+    }
+
     private val registries: List<List<KClass<out AppRoute>>> =
         listOf(
             accountRoutes,
@@ -147,7 +161,7 @@ class RouteSerializationTest {
         ReportRoute,
         CategoryReportRoute(categoryId = "cat-1", categoryName = "Comida", year = 2026, monthNumber = 12),
         LoansRoute,
-        PersonLoansRoute(personKey = "person-1", personName = "Ana"),
+        PersonLoansRoute(personKey = "person-1", personName = "Ana", direction = LoanDirection.Borrowed),
         LoanDetailRoute(loanId = "loan-1"),
         AddEditLoanRoute(loanId = "loan-1"),
     ).associateBy { it::class }

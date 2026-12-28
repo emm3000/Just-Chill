@@ -21,12 +21,14 @@ import com.emm.justchill.core.database.loan.DefaultLoanPaymentUndoRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
 import com.emm.justchill.core.database.loan.DefaultLoanUndoRepository
 import com.emm.justchill.core.database.loan.DefaultPersonBalanceRepository
+import com.emm.justchill.core.database.loan.DefaultPersonLoansRepository
 import com.emm.justchill.core.database.loan.DefaultPersonPaymentRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
 import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
 import com.emm.justchill.core.database.loan.PersonBalanceLocalDataSource
+import com.emm.justchill.core.database.loan.PersonLoansLocalDataSource
 import com.emm.justchill.core.database.loan.PersonPaymentLocalDataSource
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
@@ -59,6 +61,7 @@ import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.LoansWithPerson
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
+import com.emm.justchill.core.domain.loan.PersonLoansRepository
 import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
@@ -119,6 +122,7 @@ class BrokenDatabaseTest {
         DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(ledger, Clock.System))
     private val personBalances: PersonBalanceRepository =
         DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(ledger))
+    private val personLoans: PersonLoansRepository = DefaultPersonLoansRepository(PersonLoansLocalDataSource(ledger))
     private val transactions: TransactionRepository =
         DefaultTransactionRepository(TransactionLocalDataSource(ledger, Clock.System))
     private val monthLedgers: MonthLedgerRepository =
@@ -184,6 +188,7 @@ class BrokenDatabaseTest {
         "loans.loansWithBalance" to { loans.loansWithBalance("ana").first() },
         "loans.byId" to { loans.byId(loanId).first() },
         "personBalances.balancesInBothDirections" to { personBalances.balancesInBothDirections().first() },
+        "personLoans.loansInBothDirections" to { personLoans.loansInBothDirections("ana").first() },
         "personPayments.loansWithPerson" to { personPayments.loansWithPerson("ana", LoanDirection.Lent).first() },
         "payments.byLoan" to { payments.byLoan(loanId).first() },
         "payments.byId" to { payments.byId(paymentId).first() },

@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.loan
 
 import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.remaining
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.format.SpanishDateFormat
@@ -19,19 +20,30 @@ data class LoanSummaryUi(
     val remainingCents: Long,
     val readableLentAt: String,
     val note: String,
+    val direction: LoanDirection,
 ) {
     val isSettled: Boolean get() = remainingCents == 0L
 
     val hasNote: Boolean get() = note.isNotBlank()
 
-    val title: String get() = if (isTitledByNote) note.trim() else "Préstamo a $personName"
+    val title: String get() = if (isTitledByNote) note.trim() else titleByPerson
 
     val showsPerson: Boolean get() = isTitledByNote
 
     val showsNote: Boolean get() = hasNote && !isTitledByNote
 
     val paymentRequest: String?
-        get() = if (remainingCents > 0L) paymentRequestMessage(remaining, noteInPaymentRequest) else null
+        get() = if (remainingCents > 0L && direction == LoanDirection.Lent) {
+            paymentRequestMessage(remaining, noteInPaymentRequest)
+        } else {
+            null
+        }
+
+    private val titleByPerson: String
+        get() = when (direction) {
+            LoanDirection.Lent -> "Préstamo a $personName"
+            LoanDirection.Borrowed -> "Préstamo de $personName"
+        }
 
     private val noteInPaymentRequest: String? get() = title.takeIf { isTitledByNote && it.lines().size == 1 }
 
@@ -50,5 +62,6 @@ fun loanSummaryUi(loan: Loan, paidSoFar: Money): LoanSummaryUi {
         remainingCents = remainingMoney.cents,
         readableLentAt = SpanishDateFormat.longDate(loan.lentAt.date),
         note = loan.note,
+        direction = loan.direction,
     )
 }

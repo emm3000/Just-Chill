@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.loan.LeadingTotal
 
 @Composable
 internal fun LoansTotals(lentTotal: String?, borrowedTotal: String?, modifier: Modifier = Modifier) {
@@ -38,27 +38,6 @@ internal fun LoansTotals(lentTotal: String?, borrowedTotal: String?, modifier: M
 
             else -> NothingOpen()
         }
-    }
-}
-
-@Composable
-private fun LeadingTotal(label: String, total: String) {
-    val type: EmmType = LocalEmmType.current
-    val ink: EmmColors = LocalEmmColors.current
-
-    Column {
-        Text(text = label, style = type.bodyL, color = ink.textPrimary)
-        Text(
-            text = total,
-            style = type.amountHero,
-            color = ink.textPrimary,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = type.amountM.fontSize,
-                maxFontSize = type.amountHero.fontSize,
-            ),
-        )
     }
 }
 

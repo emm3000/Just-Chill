@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.loan.loans
+package com.emm.justchill.feature.loan
 
 import com.emm.justchill.core.presentation.format.SpanishDateFormat
 import kotlinx.datetime.DateTimeUnit

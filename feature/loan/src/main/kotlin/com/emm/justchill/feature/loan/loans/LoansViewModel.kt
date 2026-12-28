@@ -4,6 +4,7 @@ import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
+import com.emm.justchill.feature.loan.FailedRead
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.onEach
 
@@ -42,7 +43,7 @@ class LoansViewModel(private val personBalanceRepository: PersonBalanceRepositor
             LoansIntent.AddLoanClicked -> sendEffect(LoansEffect.NavigateToAddLoan)
 
             is LoansIntent.PersonClicked -> {
-                sendEffect(LoansEffect.NavigateToPerson(intent.personKey, intent.personName))
+                sendEffect(LoansEffect.NavigateToPerson(intent.personKey, intent.personName, intent.direction))
             }
         }
     }

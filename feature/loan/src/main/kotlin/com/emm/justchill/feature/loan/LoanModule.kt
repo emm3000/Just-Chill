@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.loan
 
 import com.emm.justchill.feature.loan.loans.LoansViewModel
+import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -13,7 +14,9 @@ val loanModule: Module = module {
         PersonLoansViewModel(
             personKey = parameters[0],
             personName = parameters[1],
-            loanRepository = get(),
+            direction = parameters[2],
+            personLoansRepository = get(),
+            todayFlow = get(),
         )
     }
 
