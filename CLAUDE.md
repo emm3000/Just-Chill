@@ -77,7 +77,8 @@ Kotlin, Jetpack Compose, Navigation 3, Koin, SQLDelight 2, supabase-kt with Ktor
 
 ## Commands
 
-- `scripts/justchill-ci` — runs `CI=true ./gradlew qualityGate assembleDevDebug` on a clean, pushed HEAD and posts the `local-gate` status PRs require; `--dry-run` prints it instead.
+- `scripts/justchill-ci` — waits for its turn, runs `CI=true ./gradlew qualityGate assembleDevDebug` on a clean, pushed HEAD and posts the `local-gate` status PRs require; `--dry-run` prints it instead.
+- `scripts/justchill-turn <command>` — runs a full gate when one of the two turns of this Mac is free, the second only with 55 % of memory free. Module tasks take no turn.
 - `scripts/justchill-merge`, `scripts/justchill-wave-close`, `scripts/justchill-orphans` — merge a reviewed SHA and log it, close one peer, list what closed peers left behind; each takes `--dry-run`. Their use: `docs/agents/multi-session.md`, Between tickets.
 - `scripts/test-justchill-*` — the tests of those scripts and of the attribution hook, outside the gate.
 - `./gradlew qualityGate` — the gate CI runs, defined in `QualityGateConventionPlugin.kt`; its `qualityGate` task `description` is the task list. `ConventionPluginTest`'s gate constants pin the per-module closure only.

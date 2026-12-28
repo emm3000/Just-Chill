@@ -81,7 +81,7 @@ Unless the user passed `--skip-tests`, run the same tasks the CI `publish` job r
 so a fail here predicts a CI fail without leaving a dead tag on the remote:
 
 ```bash
-./gradlew qualityGate lintProdRelease
+scripts/justchill-turn ./gradlew qualityGate lintProdRelease
 ```
 
 Do not substitute a hand-written task list: `qualityGate` is defined once in build-logic, and a list
