@@ -67,6 +67,15 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun `push says whether its route opened`() {
+        assertTrue(navigator.push(CaptureFormRoute()))
+        assertFalse(navigator.push(CaptureFormRoute()))
+
+        ready = false
+        assertFalse(navigator.push(PickerRoute()))
+    }
+
+    @Test
     fun `push adds a route that differs from the top only by value`() {
         navigator.push(CaptureDetailRoute("tx-1"))
         navigator.push(CaptureDetailRoute("tx-2"))
