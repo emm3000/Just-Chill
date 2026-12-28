@@ -1,6 +1,5 @@
 package com.emm.justchill.shell
 
-import android.app.Application
 import android.content.Intent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,7 +14,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
@@ -40,8 +38,6 @@ import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -107,13 +103,13 @@ class HiddenTabTest {
         composeRule.askForAFullBackup()
         backupRepository.finishExport("{}")
         composeRule.waitForIdle()
-        val openedOnTheRetry: List<String?> = openedScreens()
+        val openedOnTheRetry: List<String?> = takeOpenedScreens()
         composeRule.tab("Cuentas").performClick()
         composeRule.tab("Más").performClick()
         composeRule.waitForIdle()
 
         assertEquals(listOf<String?>(Intent.ACTION_CREATE_DOCUMENT), openedOnTheRetry)
-        assertEquals(emptyList(), openedScreens(), "Nothing may open unprompted when the tab comes back")
+        assertEquals(emptyList(), takeOpenedScreens(), "Nothing may open unprompted when the tab comes back")
     }
 
     @Test
@@ -124,18 +120,13 @@ class HiddenTabTest {
 
         composeRule.tapOnceDrawn(hasContentDescription("Compartir el resumen"))
         composeRule.waitForIdle()
-        val openedOnTheTap: List<String?> = openedScreens()
+        val openedOnTheTap: List<String?> = takeOpenedScreens()
         composeRule.tab("Cuentas").performClick()
         composeRule.tab("Reporte").performClick()
         composeRule.waitForIdle()
 
         assertEquals(listOf<String?>(Intent.ACTION_CHOOSER), openedOnTheTap)
-        assertEquals(emptyList(), openedScreens(), "Nothing may open unprompted when the tab comes back")
-    }
-
-    private fun openedScreens(): List<String?> {
-        val application: ShadowApplication = shadowOf(ApplicationProvider.getApplicationContext<Application>())
-        return generateSequence { application.nextStartedActivity }.map { it.action }.toList()
+        assertEquals(emptyList(), takeOpenedScreens(), "Nothing may open unprompted when the tab comes back")
     }
 
     private fun openApp() {
