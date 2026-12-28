@@ -85,7 +85,7 @@ class AddTransactionViewModel(
             is AddTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
             is AddTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.value.accountId) }
             is AddTransactionIntent.OnAccountSuggested -> addAccount(intent.value)
-            is AddTransactionIntent.OnCategoryPicked -> saveIn(intent.value)
+            is AddTransactionIntent.OnCategoryPicked -> save(intent.value)
             AddTransactionIntent.OnNoCategoryPicked -> save(category = null)
             is AddTransactionIntent.OnSheetRequested -> updateState { opening(intent.sheet) }
         }
@@ -143,11 +143,8 @@ class AddTransactionViewModel(
         readCatalog()
     }
 
-    private fun saveIn(category: SelectableCategory) {
-        if (category.categoryType == currentState.transactionType.categoryType) save(category)
-    }
-
     private fun save(category: SelectableCategory?) {
+        if (category != null && category.categoryType != currentState.transactionType.categoryType) return
         val hasAmount: Boolean = currentState.hasAmount
         val movementId: TransactionId = currentState.movementId ?: TransactionId(uniqueIdProvider.id)
         updateState {

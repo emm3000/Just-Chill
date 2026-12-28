@@ -16,11 +16,7 @@ internal data class ChipGridFit(
     fun heightWith(rowGap: Int): Int = rowHeight * rowCount + rowGap * (rowCount - 1)
 }
 
-internal fun ChipTextRoom.gridOf(
-    categories: List<SelectableCategory>,
-    chipWidth: Int,
-    drawingSize: Dp,
-): ChipGridFit {
+internal fun ChipTextRoom.gridOf(categories: List<SelectableCategory>, chipWidth: Int, drawingSize: Dp): ChipGridFit {
     val names: List<String> = categories.map(SelectableCategory::name)
     val hasDrawings: Boolean = names.all { name: String -> hasRoomForEveryWord(name, chipWidth, drawingSize) }
     return ChipGridFit(

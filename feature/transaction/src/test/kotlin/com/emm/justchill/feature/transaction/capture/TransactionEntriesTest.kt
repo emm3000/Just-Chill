@@ -78,10 +78,7 @@ class TransactionEntriesTest {
         assertEquals(listOf("Guardaste S/\u00A018.00 sin categoría"), undoables)
     }
 
-    private fun saveIn(
-        pad: AddTransactionViewModel,
-        pick: AddTransactionViewModel.() -> Unit = { tap(food) },
-    ) {
+    private fun saveIn(pad: AddTransactionViewModel, pick: AddTransactionViewModel.() -> Unit = { tap(food) }) {
         composeRule.runOnUiThread {
             pad.press("18")
             pad.pick()
