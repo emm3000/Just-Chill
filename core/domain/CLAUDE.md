@@ -14,9 +14,16 @@ Sealed `DomainException` in `shared/error/` is the canonical failure type for ev
 
 Deletes are soft, and foreign keys fire only on a physical `DELETE`, so each entity answers integrity here or in its data source:
 
-- `DeleteAccountUseCase` refuses while live dependents exist.
+- `DeleteAccountUseCase` refuses the last live Account, then one with live transactions. `AccountLocalDataSource.softDelete` refuses the last one again inside its transaction.
 - `DeleteCategoryUseCase` holds no rule, on purpose.
 - `DeleteLoanUseCase` is a passthrough; the cascade soft-delete of the loan's payments is `LoanLocalDataSource.softDelete`'s transaction, and `LoanRepository.delete` owes it.
+- `TransactionUndoRepository`, `LoanUndoRepository` and `LoanPaymentUndoRepository` delete with a way back (`deleteWithUndo`) and take back a save (`undoSave`), for ADR 028 Decision 4. A deletion is undone only while nothing in the ledger has changed since. A save is taken back only while its row is as saved, a Transaction's Account and Category are live and a Loan has no live payment. Otherwise they throw `DomainException.UndoRefused` and write nothing.
+
+Account names are trimmed, and one already taken is refused, ignoring capitals. An Account keeps its own name on an edit, so names repeated before this rule stay.
+
+## A payment for a Person
+
+`PersonPayment` shares one amount among a Person's Loans in one direction, from the oldest (ADR 030 Decision 5). `parts` is the one place that says which Loan the money goes to, and `refusal` why it cannot be saved. `RegisterPersonPaymentUseCase` writes one Payment per part and returns them as `LoanPaymentUndoRepository.undoSave` takes them. No screen calls it yet.
 
 ## Backup and session
 
