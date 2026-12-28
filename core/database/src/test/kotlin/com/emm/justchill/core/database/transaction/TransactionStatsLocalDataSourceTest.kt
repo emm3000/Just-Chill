@@ -7,7 +7,11 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
+import com.emm.justchill.core.domain.report.CategoryAmount
+import com.emm.justchill.core.domain.report.MonthCategoryAmounts
 import com.emm.justchill.core.domain.shared.MonthRange
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -30,7 +34,9 @@ class TransactionStatsLocalDataSourceTest {
     fun setUp() {
         driver = TransactionRecordingDriver(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY))
         JustChillDatabase.Schema.create(driver)
-        localDataSource = TransactionStatsLocalDataSource(JustChillDatabase(driver).transactionsQueries)
+        localDataSource = TransactionStatsLocalDataSource(
+            LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined),
+        )
     }
 
     @After
@@ -54,7 +60,7 @@ class TransactionStatsLocalDataSourceTest {
         insertSpend(id = "august", amount = 300L, occurredAt = "2026-08-10T12:00:00")
 
         val totals: List<List<Long>> = localDataSource.monthlyAmountByCategoryForRanges(months)
-            .map { month -> month.map(MonthlyAmountByTypeEntity::totalAmount) }
+            .map { month: MonthCategoryAmounts -> month.expense.map { spent: CategoryAmount -> spent.amount.cents } }
 
         assertEquals(listOf(listOf(100L), emptyList(), listOf(300L)), totals)
     }

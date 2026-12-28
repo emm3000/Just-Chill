@@ -3,11 +3,13 @@ package com.emm.justchill.core.database.loan
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -34,7 +36,7 @@ class LoanPaymentLocalDataSourceTest {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
         db = JustChillDatabase(driver)
-        localDataSource = LoanPaymentLocalDataSource(db, clock)
+        localDataSource = LoanPaymentLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clock)
         db.loansQueries.insert(
             loanId = "loan-1",
             personName = "Ana",

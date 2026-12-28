@@ -2,6 +2,7 @@ package com.emm.justchill.core.database.shared
 
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.category.CategoryLocalDataSource
@@ -36,6 +37,7 @@ import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import org.robolectric.RuntimeEnvironment
@@ -51,17 +53,18 @@ internal class StoredLedger {
     private val driver: AndroidSqliteDriver =
         AndroidSqliteDriver(JustChillDatabase.Schema, RuntimeEnvironment.getApplication(), name = null)
     private val database: JustChillDatabase = JustChillDatabase(driver)
+    private val ledger = LedgerDatabase(database, Dispatchers.Unconfined)
 
-    val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(database, frozenClock))
-    val categories: CategoryRepository = DefaultCategoryRepository(CategoryLocalDataSource(database, frozenClock))
-    val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, frozenClock))
+    val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(ledger, frozenClock))
+    val categories: CategoryRepository = DefaultCategoryRepository(CategoryLocalDataSource(ledger, frozenClock))
+    val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(ledger, frozenClock))
     val payments: LoanPaymentRepository =
-        DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, frozenClock))
+        DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(ledger, frozenClock))
     val transactions: TransactionRepository =
-        DefaultTransactionRepository(TransactionLocalDataSource(database.transactionsQueries, frozenClock))
+        DefaultTransactionRepository(TransactionLocalDataSource(ledger, frozenClock))
 
     val stats: TransactionStatsRepository =
-        DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(database.transactionsQueries))
+        DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(ledger))
 
     val account: AccountUpsert = AccountUpsert(AccountId("yape"), "Yape")
     val category: CategoryUpsert = CategoryUpsert(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend)

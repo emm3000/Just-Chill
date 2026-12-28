@@ -2,7 +2,11 @@ package com.emm.justchill.core
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
+import app.cash.sqldelight.Transacter
+import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.backup.BackupOrchestrator
+import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -16,6 +20,8 @@ import com.emm.justchill.feature.transaction.capture.EditTransactionViewModel
 import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
 import com.russhwolf.settings.SettingsInitializer
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.datetime.TimeZone
@@ -173,6 +179,40 @@ class AppGraphKoinTest {
             "Only ${timeFields.size} Clock/TimeZone fields were inspected; the reflection sweep looks broken.",
         )
     }
+
+    @Test
+    fun `only the ledger database holds the generated database, so no data source leaves its dispatcher`() {
+        val holders: Set<String> = koin.definitions()
+            .map { definition ->
+                koin.get<Any>(
+                    definition.primaryType,
+                    definition.qualifier,
+                    runtimeParametersFor(definition.primaryType),
+                )::class.java
+            }
+            .filter { type: Class<*> -> type.name.startsWith(OWN_PACKAGE_PREFIX) && type != generatedDatabase }
+            .filter { type: Class<*> -> type.declaredFields.any { field: Field -> field.reachesTheDatabase() } }
+            .map { type: Class<*> -> type.simpleName }
+            .toSet()
+
+        assertEquals(setOf("LedgerDatabase"), holders)
+    }
+
+    @Test
+    fun `the ledger database reads on the I O dispatcher`() {
+        val dispatcher: Any? = LedgerDatabase::class.java.declaredFields
+            .single { field: Field -> field.type == CoroutineDispatcher::class.java }
+            .apply { isAccessible = true }
+            .get(koin.get<LedgerDatabase>())
+
+        assertSame<Any?>(Dispatchers.IO, dispatcher)
+    }
+
+    private val generatedDatabase: Class<*>
+        get() = koin.get<JustChillDatabase>()::class.java
+
+    private fun Field.reachesTheDatabase(): Boolean =
+        Transacter::class.java.isAssignableFrom(type) || SqlDriver::class.java.isAssignableFrom(type)
 
     private fun Koin.ownTimeFields(): List<Pair<Any, Field>> = definitions().flatMap { definition ->
         val instance: Any = get(

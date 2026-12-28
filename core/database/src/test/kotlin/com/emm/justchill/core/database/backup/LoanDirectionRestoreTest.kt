@@ -3,6 +3,7 @@ package com.emm.justchill.core.database.backup
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.Loan_payments
 import com.emm.justchill.core.database.Loans
 import com.emm.justchill.core.database.loan.insert
@@ -15,6 +16,7 @@ import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -48,7 +50,7 @@ class LoanDirectionRestoreTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         database = JustChillDatabase(driver)
-        store = SqlDelightSnapshotStore(database, phoneClock)
+        store = SqlDelightSnapshotStore(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock)
         save(lentOnDevice)
         save(borrowedOnDevice)
     }

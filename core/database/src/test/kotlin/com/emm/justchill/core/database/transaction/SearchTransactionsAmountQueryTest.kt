@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.transaction
 
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -46,13 +47,13 @@ class SearchTransactionsAmountQueryTest {
         minAmount: Long? = null,
         maxAmount: Long? = null,
     ): Set<String> {
-        val results: List<TransactionWithCategoryEntity> = fixture.dataSource.searchTransactions(
+        val results: List<TransactionWithCategory> = fixture.dataSource.searchTransactions(
             query = query,
             categoryIds = categoryIds,
             minAmountCents = minAmount,
             maxAmountCents = maxAmount,
         ).first()
-        return results.map { it.transactionId }.toSet()
+        return results.map { it.transactionId.value }.toSet()
     }
 
     @Test

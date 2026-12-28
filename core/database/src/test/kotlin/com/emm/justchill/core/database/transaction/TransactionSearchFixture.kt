@@ -2,6 +2,8 @@ package com.emm.justchill.core.database.transaction
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlin.time.Clock
 
 internal class TransactionSearchFixture {
@@ -12,7 +14,7 @@ internal class TransactionSearchFixture {
     init {
         JustChillDatabase.Schema.create(driver)
         val db: JustChillDatabase = JustChillDatabase(driver)
-        dataSource = TransactionLocalDataSource(db.transactionsQueries, Clock.System)
+        dataSource = TransactionLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), Clock.System)
         exec("PRAGMA foreign_keys=ON")
         exec(
             "INSERT INTO accounts(accountId, name, type, currency, updatedAt, createdAt) " +

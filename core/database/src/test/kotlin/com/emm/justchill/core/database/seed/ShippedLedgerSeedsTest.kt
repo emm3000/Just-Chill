@@ -5,9 +5,11 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.emm.justchill.core.database.Categories
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.provideSqlDriver
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.runner.RunWith
@@ -99,7 +101,10 @@ class ShippedLedgerSeedsTest {
     }
 
     private suspend fun isUntouched(driver: SqlDriver): Boolean = CheckUntouchedLedgerUseCase(
-        liveLedger = SqlDelightSnapshotStore(JustChillDatabase(driver), Clock.System),
+        liveLedger = SqlDelightSnapshotStore(
+            LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined),
+            Clock.System,
+        ),
         seeds = shippedLedgerSeeds(),
     )()
 }

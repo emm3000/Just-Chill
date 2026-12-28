@@ -2,9 +2,11 @@ package com.emm.justchill.core.backup
 
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.inMemorySqliteDriver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -33,7 +35,9 @@ class GoldenSnapshotRestoreTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(SqlDelightSnapshotStore(db = db, clock = clock))
+        repository = DefaultBackupRepository(
+            SqlDelightSnapshotStore(ledger = LedgerDatabase(db, Dispatchers.Unconfined), clock = clock),
+        )
     }
 
     @After

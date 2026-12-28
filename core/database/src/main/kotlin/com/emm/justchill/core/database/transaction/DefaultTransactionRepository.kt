@@ -15,7 +15,6 @@ import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 class DefaultTransactionRepository(private val localDataSource: TransactionLocalDataSource) : TransactionRepository {
 
@@ -27,25 +26,19 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
     override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> =
         localDataSource.byDateRange(startInclusive, endExclusive).catchAsDomainException()
 
-    override fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>> = localDataSource.completeTransactions()
-        .map { it.toDomain() }
-        .catchAsDomainException()
+    override fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>> =
+        localDataSource.completeTransactions().catchAsDomainException()
 
     override fun fetchAllWithCategoryInRange(
         startInclusive: String,
         endExclusive: String,
     ): Flow<List<TransactionWithCategory>> =
-        localDataSource.completeTransactionsByDateRange(startInclusive, endExclusive)
-            .map { it.toDomain() }
-            .catchAsDomainException()
+        localDataSource.completeTransactionsByDateRange(startInclusive, endExclusive).catchAsDomainException()
 
-    override fun observeTotals(): Flow<TransactionTotals> = localDataSource.liveTotals()
-        .map { it.toDomain() }
-        .catchAsDomainException()
+    override fun observeTotals(): Flow<TransactionTotals> = localDataSource.liveTotals().catchAsDomainException()
 
-    override fun observeCategoryUsageCounts(): Flow<Map<CategoryId, Int>> = localDataSource.countPerCategory()
-        .map { it.toDomain() }
-        .catchAsDomainException()
+    override fun observeCategoryUsageCounts(): Flow<Map<CategoryId, Int>> =
+        localDataSource.countPerCategory().catchAsDomainException()
 
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
         safeDbWrite {
@@ -70,7 +63,5 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
             categoryIds = filter.categoryIds.map { it.value }.toSet(),
             minAmountCents = filter.minAmount?.cents,
             maxAmountCents = filter.maxAmount?.cents,
-        )
-            .map { it.toDomain() }
-            .catchAsDomainException()
+        ).catchAsDomainException()
 }

@@ -2,6 +2,7 @@ package com.emm.justchill.core.database.shared
 
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
@@ -69,6 +70,7 @@ import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -90,34 +92,35 @@ class BrokenDatabaseTest {
     private val database: JustChillDatabase = JustChillDatabase(
         AndroidSqliteDriver(SchemaWithoutTables, RuntimeEnvironment.getApplication(), name = null),
     )
+    private val ledger = LedgerDatabase(database, Dispatchers.Unconfined)
 
-    private val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(database, Clock.System))
+    private val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(ledger, Clock.System))
     private val categories: CategoryRepository =
-        DefaultCategoryRepository(CategoryLocalDataSource(database, Clock.System))
+        DefaultCategoryRepository(CategoryLocalDataSource(ledger, Clock.System))
     private val usages: CategoryUsageRepository =
-        DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(database))
+        DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(ledger))
     private val movementCounts: MovementCountsRepository =
-        DefaultMovementCountsRepository(MovementCountsLocalDataSource(database.transactionsQueries))
-    private val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, Clock.System))
+        DefaultMovementCountsRepository(MovementCountsLocalDataSource(ledger))
+    private val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(ledger, Clock.System))
     private val payments: LoanPaymentRepository =
-        DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, Clock.System))
+        DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(ledger, Clock.System))
     private val personBalances: PersonBalanceRepository =
-        DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(database))
+        DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(ledger))
     private val transactions: TransactionRepository =
-        DefaultTransactionRepository(TransactionLocalDataSource(database.transactionsQueries, Clock.System))
+        DefaultTransactionRepository(TransactionLocalDataSource(ledger, Clock.System))
     private val stats: TransactionStatsRepository =
-        DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(database.transactionsQueries))
+        DefaultTransactionStatsRepository(TransactionStatsLocalDataSource(ledger))
     private val transactionUndo: TransactionUndoRepository =
-        DefaultTransactionUndoRepository(TransactionUndoLocalDataSource(database, Clock.System))
+        DefaultTransactionUndoRepository(TransactionUndoLocalDataSource(ledger, Clock.System))
     private val loanUndo: LoanUndoRepository =
-        DefaultLoanUndoRepository(LoanUndoLocalDataSource(database, Clock.System))
+        DefaultLoanUndoRepository(LoanUndoLocalDataSource(ledger, Clock.System))
     private val paymentUndo: LoanPaymentUndoRepository =
-        DefaultLoanPaymentUndoRepository(LoanPaymentUndoLocalDataSource(database, Clock.System))
+        DefaultLoanPaymentUndoRepository(LoanPaymentUndoLocalDataSource(ledger, Clock.System))
     private val splits: SpendSplitRepository =
-        DefaultSpendSplitRepository(SpendSplitLocalDataSource(database, Clock.System))
+        DefaultSpendSplitRepository(SpendSplitLocalDataSource(ledger, Clock.System))
     private val limits: MonthlyLimitRepository =
-        DefaultMonthlyLimitRepository(MonthlyLimitLocalDataSource(database, Clock.System))
-    private val snapshots: SnapshotStore = SqlDelightSnapshotStore(database, Clock.System)
+        DefaultMonthlyLimitRepository(MonthlyLimitLocalDataSource(ledger, Clock.System))
+    private val snapshots: SnapshotStore = SqlDelightSnapshotStore(ledger, Clock.System)
 
     private val accountId: AccountId = AccountId("acc-1")
     private val categoryId: CategoryId = CategoryId("cat-1")

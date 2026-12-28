@@ -2,11 +2,13 @@ package com.emm.justchill.core.database.category
 
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.provideSqlDriver
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.YearMonth
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Month
@@ -28,7 +30,12 @@ class CategoryOrderOfANewLedgerTest {
     private val driver: SqlDriver = provideSqlDriver(RuntimeEnvironment.getApplication())
     private val database: JustChillDatabase = JustChillDatabase(driver)
     private val getCategoryOrder: GetCategoryOrderUseCase =
-        GetCategoryOrderUseCase(DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(database)), TimeZone.UTC)
+        GetCategoryOrderUseCase(
+            DefaultCategoryUsageRepository(
+                CategoryUsageLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined)),
+            ),
+            TimeZone.UTC,
+        )
 
     private val seedOrder: List<String> = listOf(
         "Comida",

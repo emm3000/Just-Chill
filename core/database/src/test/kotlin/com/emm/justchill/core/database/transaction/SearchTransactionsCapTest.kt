@@ -1,7 +1,10 @@
 package com.emm.justchill.core.database.transaction
 
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -29,7 +32,7 @@ class SearchTransactionsCapTest {
             insert(id = "t-$index", description = "pollo a la brasa $index", minutesFromStart = index)
         }
 
-        val results: List<TransactionWithCategoryEntity> = search()
+        val results: List<TransactionWithCategory> = search()
 
         assertEquals(200, results.size)
     }
@@ -40,11 +43,14 @@ class SearchTransactionsCapTest {
             insert(id = "t-$index", description = "pollo a la brasa $index", minutesFromStart = index)
         }
 
-        val results: List<TransactionWithCategoryEntity> = search()
+        val results: List<TransactionWithCategory> = search()
 
         assertEquals(200, results.size)
-        assertTrue(results.none { it.occurredAt < "2026-08-01T00:05:00" })
-        assertTrue(results.any { it.occurredAt == "2026-08-04T00:24:00" }, "the newest row must survive")
+        assertTrue(results.none { it.occurredAt < LocalDateTime(2026, Month.AUGUST, 1, 0, 5) })
+        assertTrue(
+            results.any { it.occurredAt == LocalDateTime(2026, Month.AUGUST, 4, 0, 24) },
+            "the newest row must survive",
+        )
     }
 
     @Test
@@ -53,7 +59,7 @@ class SearchTransactionsCapTest {
             insert(id = "t-$index", description = "pollo a la brasa $index", minutesFromStart = index)
         }
 
-        val results: List<TransactionWithCategoryEntity> = search()
+        val results: List<TransactionWithCategory> = search()
 
         assertEquals(3, results.size)
     }
@@ -65,12 +71,12 @@ class SearchTransactionsCapTest {
             insert(id = "t-$index", description = "taxi", minutesFromStart = index + 1)
         }
 
-        val results: List<TransactionWithCategoryEntity> = search()
+        val results: List<TransactionWithCategory> = search()
 
-        assertEquals(listOf("t-oldest"), results.map(TransactionWithCategoryEntity::transactionId))
+        assertEquals(listOf("t-oldest"), results.map { it.transactionId.value })
     }
 
-    private suspend fun search(): List<TransactionWithCategoryEntity> = fixture.dataSource.searchTransactions(
+    private suspend fun search(): List<TransactionWithCategory> = fixture.dataSource.searchTransactions(
         query = "pollo",
         categoryIds = emptySet(),
         minAmountCents = null,

@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.seed.shippedLedgerSeeds
 import com.emm.justchill.core.domain.account.Account
@@ -51,7 +52,10 @@ class RestorePreviewOfAFileTest {
         override fun now(): Instant = now
     }
     private val driver: SqlDriver = inMemorySqliteDriver()
-    private val store = SqlDelightSnapshotStore(JustChillDatabase(driver), movingClock)
+    private val store = SqlDelightSnapshotStore(
+        LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined),
+        movingClock,
+    )
     private val backups = DefaultBackupRepository(store)
     private val previewRestore = PreviewRestoreUseCase(
         liveLedger = store,

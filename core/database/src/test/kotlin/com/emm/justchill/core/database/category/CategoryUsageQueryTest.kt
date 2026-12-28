@@ -2,9 +2,11 @@ package com.emm.justchill.core.database.category
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUsage
 import com.emm.justchill.core.domain.shared.MonthRange
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -28,7 +30,9 @@ class CategoryUsageQueryTest {
     fun openTheLedger() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
-        repository = DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(JustChillDatabase(driver)))
+        repository = DefaultCategoryUsageRepository(
+            CategoryUsageLocalDataSource(LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined)),
+        )
         exec("PRAGMA foreign_keys=ON")
         exec("INSERT INTO accounts(accountId, name, updatedAt, createdAt) VALUES ('cash', 'Efectivo', 1, 1)")
         insertCategory("food")

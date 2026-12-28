@@ -2,6 +2,7 @@ package com.emm.justchill.core.database.loan
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
@@ -9,6 +10,7 @@ import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -58,7 +60,9 @@ class OldDebtAfterMigrationTest {
                 "VALUES ('first-payment', 'old-debt', 20000, 'Cash', '2026-08-21T18:00:00', 1, 1)",
         )
         JustChillDatabase.Schema.migrate(driver, VERSION_BEFORE_DIRECTIONS, JustChillDatabase.Schema.version)
-        loans = DefaultLoanRepository(LoanLocalDataSource(JustChillDatabase(driver), Clock.System))
+        loans = DefaultLoanRepository(
+            LoanLocalDataSource(LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined), Clock.System),
+        )
     }
 
     @After

@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
@@ -51,6 +52,7 @@ import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import kotlin.test.assertEquals
@@ -72,21 +74,22 @@ internal class UndoableLedger {
     private val driver: WritesOutsideTransactions =
         WritesOutsideTransactions(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also(::createTheSchema))
     private val database: JustChillDatabase = JustChillDatabase(driver)
+    private val ledger = LedgerDatabase(database, Dispatchers.Unconfined)
 
-    val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(database, clock))
-    val categories: CategoryRepository = DefaultCategoryRepository(CategoryLocalDataSource(database, clock))
+    val accounts: AccountRepository = DefaultAccountRepository(AccountLocalDataSource(ledger, clock))
+    val categories: CategoryRepository = DefaultCategoryRepository(CategoryLocalDataSource(ledger, clock))
     val transactions: TransactionRepository =
-        DefaultTransactionRepository(TransactionLocalDataSource(database.transactionsQueries, clock))
-    val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(database, clock))
-    val payments: LoanPaymentRepository = DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, clock))
-    val splits: SpendSplitRepository = DefaultSpendSplitRepository(SpendSplitLocalDataSource(database, clock))
-    val snapshots: SnapshotStore = SqlDelightSnapshotStore(database, clock)
+        DefaultTransactionRepository(TransactionLocalDataSource(ledger, clock))
+    val loans: LoanRepository = DefaultLoanRepository(LoanLocalDataSource(ledger, clock))
+    val payments: LoanPaymentRepository = DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(ledger, clock))
+    val splits: SpendSplitRepository = DefaultSpendSplitRepository(SpendSplitLocalDataSource(ledger, clock))
+    val snapshots: SnapshotStore = SqlDelightSnapshotStore(ledger, clock)
 
     val transactionUndo: TransactionUndoRepository =
-        DefaultTransactionUndoRepository(TransactionUndoLocalDataSource(database, clock))
-    val loanUndo: LoanUndoRepository = DefaultLoanUndoRepository(LoanUndoLocalDataSource(database, clock))
+        DefaultTransactionUndoRepository(TransactionUndoLocalDataSource(ledger, clock))
+    val loanUndo: LoanUndoRepository = DefaultLoanUndoRepository(LoanUndoLocalDataSource(ledger, clock))
     val paymentUndo: LoanPaymentUndoRepository =
-        DefaultLoanPaymentUndoRepository(LoanPaymentUndoLocalDataSource(database, clock))
+        DefaultLoanPaymentUndoRepository(LoanPaymentUndoLocalDataSource(ledger, clock))
 
     suspend fun saveTheParents() {
         accounts.create(yape)

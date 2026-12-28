@@ -2,6 +2,7 @@ package com.emm.justchill.core.database.backup
 
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.asEntity
 import com.emm.justchill.core.database.account.asExternalModel
 import com.emm.justchill.core.database.category.asEntity
@@ -14,6 +15,7 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.runner.RunWith
@@ -28,7 +30,10 @@ class RestoreOverTheSeedTest {
 
     private val driver: SqlDriver = provideSqlDriver(RuntimeEnvironment.getApplication())
     private val database: JustChillDatabase = JustChillDatabase(driver)
-    private val store: SqlDelightSnapshotStore = SqlDelightSnapshotStore(database, Clock.System)
+    private val store: SqlDelightSnapshotStore = SqlDelightSnapshotStore(
+        LedgerDatabase(database, Dispatchers.Unconfined),
+        Clock.System,
+    )
 
     private val bankAccount: Account = Account(AccountId("bcp"), "BCP", AccountType.Bank)
     private val categoriesOfTheOldSeed: List<Category> = listOf(

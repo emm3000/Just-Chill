@@ -1,34 +1,34 @@
 package com.emm.justchill.core.database.transaction
 
 import app.cash.sqldelight.Query
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
-import app.cash.sqldelight.coroutines.mapToOne
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import com.emm.justchill.core.database.CompleteTransactions
 import com.emm.justchill.core.database.CompleteTransactionsByDateRange
+import com.emm.justchill.core.database.CountPerCategory
+import com.emm.justchill.core.database.LedgerDatabase
+import com.emm.justchill.core.database.LiveTotals
 import com.emm.justchill.core.database.SearchCandidates
-import com.emm.justchill.core.database.TransactionsQueries
-import com.emm.justchill.core.database.shared.ioDispatcher
+import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.toOccurredAtText
+import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.SEARCH_RESULT_LIMIT
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionSearch
+import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
-class TransactionLocalDataSource(private val tq: TransactionsQueries, private val clock: Clock) {
+class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val clock: Clock) {
 
-    suspend fun create(transactionId: String, transactionInsert: TransactionInsert): Unit = withContext(ioDispatcher) {
+    suspend fun create(transactionId: String, transactionInsert: TransactionInsert): Unit = ledger.onIo {
         val now = clock.nowMillis()
-        tq.insert(
+        transactionsQueries.insert(
             transactionId = transactionId,
             type = transactionInsert.type.name,
             amount = transactionInsert.amount.cents,
@@ -41,77 +41,73 @@ class TransactionLocalDataSource(private val tq: TransactionsQueries, private va
         )
     }
 
-    fun completeTransactions(): Flow<List<TransactionWithCategoryEntity>> = tq.completeTransactions()
-        .asFlow()
-        .mapToList(ioDispatcher)
-        .map { list -> list.map(CompleteTransactions::asEntity) }
+    fun completeTransactions(): Flow<List<TransactionWithCategory>> = ledger.observe(
+        { transactionsQueries.completeTransactions() },
+    ) { rows: Query<CompleteTransactions> -> rows.executeAsList().map(CompleteTransactions::asEntity).toDomain() }
 
     fun completeTransactionsByDateRange(
         startInclusive: String,
         endExclusive: String,
-    ): Flow<List<TransactionWithCategoryEntity>> = tq.completeTransactionsByDateRange(startInclusive, endExclusive)
-        .asFlow()
-        .mapToList(ioDispatcher)
-        .map { list -> list.map(CompleteTransactionsByDateRange::asEntity) }
+    ): Flow<List<TransactionWithCategory>> = ledger.observe(
+        { transactionsQueries.completeTransactionsByDateRange(startInclusive, endExclusive) },
+    ) { rows: Query<CompleteTransactionsByDateRange> ->
+        rows.executeAsList().map(CompleteTransactionsByDateRange::asEntity).toDomain()
+    }
 
-    fun byDateRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> = tq
-        .transactionsByDateRange(startInclusive, endExclusive)
-        .asFlow()
-        .mapToList(ioDispatcher)
-        .map { list -> list.asEntity().asExternalModel() }
+    fun byDateRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> = ledger.observe(
+        { transactionsQueries.transactionsByDateRange(startInclusive, endExclusive) },
+    ) { rows: Query<Transactions> -> rows.executeAsList().asEntity().asExternalModel() }
 
-    fun liveTotals(): Flow<TransactionTotalsEntity> = tq.liveTotals()
-        .asFlow()
-        .mapToOne(ioDispatcher)
-        .map { row -> TransactionTotalsEntity(balance = row.balance, movementCount = row.movementCount) }
+    fun liveTotals(): Flow<TransactionTotals> = ledger.observe(
+        { transactionsQueries.liveTotals() },
+    ) { rows: Query<LiveTotals> -> rows.executeAsOne().asEntity().toDomain() }
 
-    fun countPerCategory(): Flow<List<CategoryUsageCountEntity>> = tq.countPerCategory()
-        .asFlow()
-        .mapToList(ioDispatcher)
-        .map { list ->
-            list.map { row -> CategoryUsageCountEntity(categoryId = row.categoryId, usageCount = row.usageCount) }
-        }
+    fun countPerCategory(): Flow<Map<CategoryId, Int>> = ledger.observe(
+        { transactionsQueries.countPerCategory() },
+    ) { rows: Query<CountPerCategory> -> rows.executeAsList().map(CountPerCategory::asEntity).toDomain() }
 
     fun searchTransactions(
         query: String,
         categoryIds: Set<String>,
         minAmountCents: Long?,
         maxAmountCents: Long?,
-    ): Flow<List<TransactionWithCategoryEntity>> {
+    ): Flow<List<TransactionWithCategory>> {
         val search = TransactionSearch(query)
         val categoryFilterEmpty: Long = if (categoryIds.isEmpty()) 1L else 0L
         val safeCategoryIds: Collection<String> =
             if (categoryIds.isEmpty()) listOf("") else categoryIds
 
-        return tq.searchCandidates(
-            categoryFilterEmpty = categoryFilterEmpty,
-            categoryIds = safeCategoryIds,
-            minUnbounded = if (minAmountCents == null) 1L else 0L,
-            minAmount = minAmountCents ?: 0L,
-            maxUnbounded = if (maxAmountCents == null) 1L else 0L,
-            maxAmount = maxAmountCents ?: 0L,
-        )
-            .asFlow()
-            .map { candidates: Query<SearchCandidates> ->
-                withContext(ioDispatcher) { candidates.readNewestMatches(search) }
-            }
-            .map { list -> list.map(SearchCandidates::asEntity) }
+        return ledger.observe(
+            {
+                transactionsQueries.searchCandidates(
+                    categoryFilterEmpty = categoryFilterEmpty,
+                    categoryIds = safeCategoryIds,
+                    minUnbounded = if (minAmountCents == null) 1L else 0L,
+                    minAmount = minAmountCents ?: 0L,
+                    maxUnbounded = if (maxAmountCents == null) 1L else 0L,
+                    maxAmount = maxAmountCents ?: 0L,
+                )
+            },
+        ) { candidates: Query<SearchCandidates> ->
+            candidates.readNewestMatches(search).map(SearchCandidates::asEntity).toDomain()
+        }
     }
 
-    suspend fun countLiveByAccount(accountId: String): Long = withContext(ioDispatcher) {
-        tq.countLiveByAccount(accountId).executeAsOne()
+    suspend fun countLiveByAccount(accountId: String): Long = ledger.onIo {
+        transactionsQueries.countLiveByAccount(accountId).executeAsOne()
     }
 
-    suspend fun softDelete(transactionId: String) = withContext(ioDispatcher) {
+    suspend fun softDelete(transactionId: String) = ledger.onIo {
         val now = clock.nowMillis()
-        tq.softDelete(deletedAt = now, updatedAt = now, transactionId = transactionId)
+        transactionsQueries.softDelete(deletedAt = now, updatedAt = now, transactionId = transactionId)
     }
 
-    fun find(transactionId: String): Transaction? =
-        tq.find(transactionId).executeAsOneOrNull()?.asEntity()?.asExternalModelOrNull()
+    suspend fun find(transactionId: String): Transaction? = ledger.onIo {
+        transactionsQueries.find(transactionId).executeAsOneOrNull()?.asEntity()?.asExternalModelOrNull()
+    }
 
-    suspend fun update(transactionId: String, transactionUpdate: TransactionUpdate): Long = withContext(ioDispatcher) {
-        tq.update(
+    suspend fun update(transactionId: String, transactionUpdate: TransactionUpdate): Long = ledger.onIo {
+        transactionsQueries.update(
             type = transactionUpdate.type.name,
             amount = transactionUpdate.amount.cents,
             description = transactionUpdate.description,

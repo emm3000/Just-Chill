@@ -3,6 +3,7 @@ package com.emm.justchill.core.database.split
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.Loans
 import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
@@ -18,6 +19,7 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -37,9 +39,15 @@ class SpendSplitLocalDataSourceTest {
     private val database: JustChillDatabase = JustChillDatabase(driver)
     private val clock: MovableClock = MovableClock(savedAt)
     private val transactions: TransactionLocalDataSource =
-        TransactionLocalDataSource(database.transactionsQueries, clock)
-    private val loans: LoanLocalDataSource = LoanLocalDataSource(database, clock)
-    private val splits: SpendSplitLocalDataSource = SpendSplitLocalDataSource(database, clock)
+        TransactionLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), clock)
+    private val loans: LoanLocalDataSource = LoanLocalDataSource(
+        LedgerDatabase(database, Dispatchers.Unconfined),
+        clock,
+    )
+    private val splits: SpendSplitLocalDataSource = SpendSplitLocalDataSource(
+        LedgerDatabase(database, Dispatchers.Unconfined),
+        clock,
+    )
 
     @Before
     fun saveTheLunch() {

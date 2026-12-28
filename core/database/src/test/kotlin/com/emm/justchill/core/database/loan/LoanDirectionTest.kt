@@ -2,6 +2,7 @@ package com.emm.justchill.core.database.loan
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
@@ -13,6 +14,7 @@ import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -63,8 +65,10 @@ class LoanDirectionTest {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
         val database = JustChillDatabase(driver)
-        loans = DefaultLoanRepository(LoanLocalDataSource(database, phoneClock))
-        payments = DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, phoneClock))
+        loans = DefaultLoanRepository(LoanLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock))
+        payments = DefaultLoanPaymentRepository(
+            LoanPaymentLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
+        )
     }
 
     @After

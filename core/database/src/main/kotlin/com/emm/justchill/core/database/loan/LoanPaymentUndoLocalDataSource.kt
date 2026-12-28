@@ -1,63 +1,58 @@
 package com.emm.justchill.core.database.loan
 
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.Loan_payments
-import com.emm.justchill.core.database.UndoQueries
-import com.emm.justchill.core.database.shared.ioDispatcher
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.toOccurredAtText
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.shared.error.DomainException
-import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
 private const val ENTITY: String = "LoanPayment"
 
-class LoanPaymentUndoLocalDataSource(private val database: JustChillDatabase, private val clock: Clock) {
+class LoanPaymentUndoLocalDataSource(private val ledger: LedgerDatabase, private val clock: Clock) {
 
-    private val uq: UndoQueries
-        get() = database.undoQueries
-
-    suspend fun undoSave(savedTogether: List<LoanPayment>): Unit = withContext(ioDispatcher) {
+    suspend fun undoSave(savedTogether: List<LoanPayment>): Unit = ledger.onIo {
         val now: Long = clock.nowMillis()
-        database.transaction {
+        transaction {
             savedTogether.forEach { saved: LoanPayment ->
                 ensureAsSaved(saved)
-                database.loan_paymentsQueries.softDelete(deletedAt = now, updatedAt = now, paymentId = saved.id.value)
+                loan_paymentsQueries.softDelete(deletedAt = now, updatedAt = now, paymentId = saved.id.value)
             }
         }
     }
 
-    internal suspend fun delete(paymentId: String): DeletedLoanPayment = withContext(ioDispatcher) {
+    internal suspend fun delete(paymentId: String): DeletedLoanPayment = ledger.onIo {
         val now: Long = clock.nowMillis()
-        database.transactionWithResult {
-            database.loan_paymentsQueries.byId(paymentId).executeAsOneOrNull()
+        transactionWithResult {
+            loan_paymentsQueries.byId(paymentId).executeAsOneOrNull()
                 ?: throw DomainException.NotFound(ENTITY)
-            database.loan_paymentsQueries.softDelete(deletedAt = now, updatedAt = now, paymentId = paymentId)
+            loan_paymentsQueries.softDelete(deletedAt = now, updatedAt = now, paymentId = paymentId)
             readDeleted(paymentId)
         }
     }
 
-    internal suspend fun bringBack(deleted: DeletedLoanPayment): Unit = withContext(ioDispatcher) {
+    internal suspend fun bringBack(deleted: DeletedLoanPayment): Unit = ledger.onIo {
         val now: Long = clock.nowMillis()
         val paymentId: String = deleted.payment.paymentId
-        database.transaction {
+        transaction {
             if (readDeleted(paymentId) != deleted) throw DomainException.UndoRefused(ENTITY)
-            uq.bringBackLoanPayment(updatedAt = now, paymentId = paymentId)
+            undoQueries.bringBackLoanPayment(updatedAt = now, paymentId = paymentId)
         }
     }
 
-    private fun ensureAsSaved(saved: LoanPayment) {
-        val stored: Loan_payments? = uq.loanPaymentRow(saved.id.value).executeAsOneOrNull()
+    private fun JustChillDatabase.ensureAsSaved(saved: LoanPayment) {
+        val stored: Loan_payments? = undoQueries.loanPaymentRow(saved.id.value).executeAsOneOrNull()
         if (stored == null || !stored.isAsSaved(saved)) throw DomainException.UndoRefused(ENTITY)
     }
 
-    private fun readDeleted(paymentId: String): DeletedLoanPayment {
-        val payment: Loan_payments = uq.loanPaymentRow(paymentId).executeAsOne()
+    private fun JustChillDatabase.readDeleted(paymentId: String): DeletedLoanPayment {
+        val payment: Loan_payments = undoQueries.loanPaymentRow(paymentId).executeAsOne()
         return DeletedLoanPayment(
             payment = payment,
-            loan = uq.loanRow(payment.loanId).executeAsOneOrNull(),
-            ledgerStamp = uq.ledgerStamp().executeAsOne(),
+            loan = undoQueries.loanRow(payment.loanId).executeAsOneOrNull(),
+            ledgerStamp = undoQueries.ledgerStamp().executeAsOne(),
         )
     }
 }

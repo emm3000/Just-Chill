@@ -2,6 +2,7 @@ package com.emm.justchill.core.backup
 
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.loan.DefaultLoanPaymentRepository
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
@@ -19,6 +20,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.inMemorySqliteDriver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -48,9 +50,13 @@ class BackupLoanDirectionTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         val database = JustChillDatabase(driver)
-        loans = DefaultLoanRepository(LoanLocalDataSource(database, phoneClock))
-        payments = DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(database, phoneClock))
-        backups = DefaultBackupRepository(SqlDelightSnapshotStore(database, phoneClock))
+        loans = DefaultLoanRepository(LoanLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock))
+        payments = DefaultLoanPaymentRepository(
+            LoanPaymentLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
+        )
+        backups = DefaultBackupRepository(
+            SqlDelightSnapshotStore(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
+        )
     }
 
     @After

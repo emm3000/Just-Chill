@@ -1,19 +1,18 @@
 package com.emm.justchill.core.database.loan
 
-import app.cash.sqldelight.coroutines.asFlow
-import app.cash.sqldelight.coroutines.mapToList
-import com.emm.justchill.core.database.JustChillDatabase
+import app.cash.sqldelight.Query
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.LoansWithLastPayment
-import com.emm.justchill.core.database.shared.ioDispatcher
-import com.emm.justchill.core.domain.loan.LoanWithLastPayment
+import com.emm.justchill.core.domain.loan.DirectedPersonBalance
+import com.emm.justchill.core.domain.loan.balancesByPersonAndDirection
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
-class PersonBalanceLocalDataSource(private val emmDatabase: JustChillDatabase) {
+class PersonBalanceLocalDataSource(private val ledger: LedgerDatabase) {
 
-    fun loansWithLastPayment(): Flow<List<LoanWithLastPayment>> = emmDatabase.loansQueries
-        .loansWithLastPayment()
-        .asFlow()
-        .mapToList(ioDispatcher)
-        .map { rows: List<LoansWithLastPayment> -> rows.mapNotNull { row -> row.asLoanWithLastPaymentOrNull() } }
+    fun balancesInBothDirections(): Flow<List<DirectedPersonBalance>> =
+        ledger.observe({ loansQueries.loansWithLastPayment() }) { rows: Query<LoansWithLastPayment> ->
+            rows.executeAsList()
+                .mapNotNull(LoansWithLastPayment::asLoanWithLastPaymentOrNull)
+                .balancesByPersonAndDirection()
+        }
 }

@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.transaction
 
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -81,13 +82,13 @@ class SearchTransactionsTextTest {
     }
 
     private suspend fun search(query: String): Set<String> {
-        val results: List<TransactionWithCategoryEntity> = fixture.dataSource.searchTransactions(
+        val results: List<TransactionWithCategory> = fixture.dataSource.searchTransactions(
             query = query,
             categoryIds = emptySet(),
             minAmountCents = null,
             maxAmountCents = null,
         ).first()
-        return results.map(TransactionWithCategoryEntity::description).toSet()
+        return results.map(TransactionWithCategory::description).toSet()
     }
 
     private fun insertNotes(vararg notes: String) {

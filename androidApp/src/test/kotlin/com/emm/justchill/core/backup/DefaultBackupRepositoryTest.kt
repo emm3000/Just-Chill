@@ -5,9 +5,11 @@ import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.inMemorySqliteDriver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -36,7 +38,9 @@ class DefaultBackupRepositoryTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         db = JustChillDatabase(driver)
-        repository = DefaultBackupRepository(SqlDelightSnapshotStore(db = db, clock = clock))
+        repository = DefaultBackupRepository(
+            SqlDelightSnapshotStore(ledger = LedgerDatabase(db, Dispatchers.Unconfined), clock = clock),
+        )
     }
 
     @After
@@ -206,7 +210,12 @@ class DefaultBackupRepositoryTest {
     @Test
     fun `every read the export makes runs inside one open transaction`() = runTest {
         val spy = TransactionSpyDriver(driver)
-        val spied = DefaultBackupRepository(SqlDelightSnapshotStore(db = JustChillDatabase(spy), clock = clock))
+        val spied = DefaultBackupRepository(
+            SqlDelightSnapshotStore(
+                ledger = LedgerDatabase(JustChillDatabase(spy), Dispatchers.Unconfined),
+                clock = clock,
+            ),
+        )
         insertAccount()
         insertCategory(categoryId = "cat-1", name = "Sueldo", categoryType = "Income")
         insertTransaction(transactionId = "tx-1", type = "Income", categoryId = "cat-1")

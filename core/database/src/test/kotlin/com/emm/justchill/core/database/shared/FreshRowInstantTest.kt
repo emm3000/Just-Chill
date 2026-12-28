@@ -4,6 +4,7 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.Accounts
 import com.emm.justchill.core.database.Categories
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.Loan_payments
 import com.emm.justchill.core.database.Loans
 import com.emm.justchill.core.database.Monthly_limits
@@ -29,6 +30,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -65,7 +67,9 @@ class FreshRowInstantTest {
 
     @Test
     fun `a new account is not born edited`() = runTest {
-        AccountLocalDataSource(db, clockMovingOnEveryRead).create(AccountUpsert(AccountId("account-1"), "BCP"))
+        AccountLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clockMovingOnEveryRead).create(
+            AccountUpsert(AccountId("account-1"), "BCP"),
+        )
 
         val row: Accounts = db.accountsQueries.all().executeAsList().single()
         assertEquals(row.createdAt, row.updatedAt)
@@ -73,7 +77,7 @@ class FreshRowInstantTest {
 
     @Test
     fun `a new category is not born edited`() = runTest {
-        CategoryLocalDataSource(db, clockMovingOnEveryRead).create(
+        CategoryLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clockMovingOnEveryRead).create(
             CategoryUpsert(CategoryId("category-1"), "Comida", "food", "orange", CategoryType.Spend),
         )
 
@@ -83,7 +87,7 @@ class FreshRowInstantTest {
 
     @Test
     fun `a new movement is not born edited`() = runTest {
-        TransactionLocalDataSource(db.transactionsQueries, clockMovingOnEveryRead).create(
+        TransactionLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clockMovingOnEveryRead).create(
             transactionId = "transaction-1",
             transactionInsert = TransactionInsert(
                 type = TransactionType.Spend,
@@ -101,7 +105,7 @@ class FreshRowInstantTest {
 
     @Test
     fun `a new loan is not born edited`() = runTest {
-        LoanLocalDataSource(db, clockMovingOnEveryRead).create(
+        LoanLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clockMovingOnEveryRead).create(
             Loan(
                 id = LoanId("loan-1"),
                 personName = "Ana",
@@ -120,7 +124,7 @@ class FreshRowInstantTest {
 
     @Test
     fun `a new loan payment is not born edited`() = runTest {
-        LoanPaymentLocalDataSource(db, clockMovingOnEveryRead).create(
+        LoanPaymentLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clockMovingOnEveryRead).create(
             LoanPayment(
                 id = LoanPaymentId("payment-1"),
                 loanId = LoanId("loan-1"),
@@ -137,7 +141,7 @@ class FreshRowInstantTest {
 
     @Test
     fun `a new monthly limit is not born edited`() = runTest {
-        MonthlyLimitLocalDataSource(db, clockMovingOnEveryRead)
+        MonthlyLimitLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined), clockMovingOnEveryRead)
             .replaceFromMonthOn(MonthlyLimit(YearMonth(2026, Month.DECEMBER), Money(150_000L)))
 
         val row: Monthly_limits = db.monthly_limitsQueries.all().executeAsList().single()

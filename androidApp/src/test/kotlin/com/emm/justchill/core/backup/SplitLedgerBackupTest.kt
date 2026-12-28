@@ -2,6 +2,7 @@ package com.emm.justchill.core.backup
 
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
@@ -22,6 +23,7 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.inMemorySqliteDriver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -42,13 +44,16 @@ class SplitLedgerBackupTest {
     private val database: JustChillDatabase = JustChillDatabase(driver)
     private val clock: MovableClock = MovableClock(Instant.parse("2026-12-20T18:50:00Z"))
     private val lastBackupAt: Long = Instant.parse("2026-12-21T00:00:00Z").toEpochMilliseconds()
-    private val store: SqlDelightSnapshotStore = SqlDelightSnapshotStore(database, clock)
+    private val store: SqlDelightSnapshotStore = SqlDelightSnapshotStore(
+        LedgerDatabase(database, Dispatchers.Unconfined),
+        clock,
+    )
     private val ids: UniqueIdProvider = object : UniqueIdProvider {
         private var issued: Int = 0
         override val id: String get() = "loan-${++issued}"
     }
     private val splitSpend: SplitSpendUseCase = SplitSpendUseCase(
-        DefaultSpendSplitRepository(SpendSplitLocalDataSource(database, clock)),
+        DefaultSpendSplitRepository(SpendSplitLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), clock)),
         ids,
         clock,
         TimeZoneContext.System.get("America/Lima"),
@@ -68,8 +73,10 @@ class SplitLedgerBackupTest {
         JustChillDatabase.Schema.create(driver)
         driver.execute(null, "PRAGMA foreign_keys=ON", 0)
         runBlocking {
-            AccountLocalDataSource(database, clock).create(AccountUpsert(lunch.accountId, "Yape"))
-            TransactionLocalDataSource(database.transactionsQueries, clock).create(
+            AccountLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), clock).create(
+                AccountUpsert(lunch.accountId, "Yape"),
+            )
+            TransactionLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), clock).create(
                 transactionId = lunch.transactionId.value,
                 transactionInsert = TransactionInsert(
                     type = lunch.type,

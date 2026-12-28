@@ -1,5 +1,7 @@
 package com.emm.justchill.core.database.transaction
 
+import com.emm.justchill.core.database.CountPerCategory
+import com.emm.justchill.core.database.LiveTotals
 import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.database.shared.enumValueOrNull
 import com.emm.justchill.core.database.shared.toOccurredAtOrNull
@@ -45,10 +47,14 @@ fun TransactionEntity.asExternalModelOrNull(): Transaction? {
 
 fun List<TransactionEntity>.asExternalModel() = mapNotNull(TransactionEntity::asExternalModelOrNull)
 
+fun LiveTotals.asEntity() = TransactionTotalsEntity(balance = balance, movementCount = movementCount)
+
 fun TransactionTotalsEntity.toDomain() = TransactionTotals(
     balance = Money(cents = balance),
     movementCount = movementCount,
 )
+
+fun CountPerCategory.asEntity() = CategoryUsageCountEntity(categoryId = categoryId, usageCount = usageCount)
 
 fun List<CategoryUsageCountEntity>.toDomain(): Map<CategoryId, Int> =
     associate { CategoryId(it.categoryId) to it.usageCount.toInt() }

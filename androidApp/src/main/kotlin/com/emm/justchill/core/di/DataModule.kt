@@ -6,6 +6,7 @@ import com.emm.justchill.core.backup.DefaultBackupRepository
 import com.emm.justchill.core.backup.DefaultBackupUploader
 import com.emm.justchill.core.backup.DefaultBackupVerifier
 import com.emm.justchill.core.backup.DefaultSnapshotReader
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.AccountLocalDataSource
 import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
@@ -27,7 +28,6 @@ import com.emm.justchill.core.database.loan.LoanPaymentLocalDataSource
 import com.emm.justchill.core.database.loan.LoanPaymentUndoLocalDataSource
 import com.emm.justchill.core.database.loan.LoanUndoLocalDataSource
 import com.emm.justchill.core.database.loan.PersonBalanceLocalDataSource
-import com.emm.justchill.core.database.provideTransactionQueries
 import com.emm.justchill.core.database.seed.shippedLedgerSeeds
 import com.emm.justchill.core.database.split.DefaultSpendSplitRepository
 import com.emm.justchill.core.database.split.SpendSplitLocalDataSource
@@ -59,6 +59,7 @@ import com.emm.justchill.core.domain.split.SpendSplitRepository
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
+import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.preferences.ThemePreference
 import org.koin.core.module.Module
@@ -67,7 +68,7 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
 val dataModule: Module = module {
-    single { provideTransactionQueries(get()) }
+    single { LedgerDatabase(database = get(), io = ioDispatcher) }
     single { AppPreferences(get()) }
     single { ThemePreference(get()) }
 

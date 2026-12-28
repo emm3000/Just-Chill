@@ -2,68 +2,63 @@ package com.emm.justchill.core.database.transaction
 
 import com.emm.justchill.core.database.Categories
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.Transactions
-import com.emm.justchill.core.database.UndoQueries
-import com.emm.justchill.core.database.shared.ioDispatcher
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.toOccurredAtText
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionInsert
-import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
 private const val ENTITY: String = "Transaction"
 
-class TransactionUndoLocalDataSource(private val database: JustChillDatabase, private val clock: Clock) {
+class TransactionUndoLocalDataSource(private val ledger: LedgerDatabase, private val clock: Clock) {
 
-    private val uq: UndoQueries
-        get() = database.undoQueries
-
-    suspend fun undoSave(transactionId: String, saved: TransactionInsert): Unit = withContext(ioDispatcher) {
+    suspend fun undoSave(transactionId: String, saved: TransactionInsert): Unit = ledger.onIo {
         val now: Long = clock.nowMillis()
-        database.transaction {
-            val stored: Transactions? = uq.transactionRow(transactionId).executeAsOneOrNull()
-            if (stored == null || !stored.isAsSaved(saved) || !stored.hasLiveParents()) {
+        transaction {
+            val stored: Transactions? = undoQueries.transactionRow(transactionId).executeAsOneOrNull()
+            if (stored == null || !stored.isAsSaved(saved) || !hasLiveParents(stored)) {
                 throw DomainException.UndoRefused(ENTITY)
             }
-            database.transactionsQueries.softDelete(deletedAt = now, updatedAt = now, transactionId = transactionId)
+            transactionsQueries.softDelete(deletedAt = now, updatedAt = now, transactionId = transactionId)
         }
     }
 
-    internal suspend fun delete(transactionId: String): DeletedTransaction = withContext(ioDispatcher) {
+    internal suspend fun delete(transactionId: String): DeletedTransaction = ledger.onIo {
         val now: Long = clock.nowMillis()
-        database.transactionWithResult {
-            database.transactionsQueries.find(transactionId).executeAsOneOrNull()
+        transactionWithResult {
+            transactionsQueries.find(transactionId).executeAsOneOrNull()
                 ?: throw DomainException.NotFound(ENTITY)
-            database.transactionsQueries.softDelete(deletedAt = now, updatedAt = now, transactionId = transactionId)
+            transactionsQueries.softDelete(deletedAt = now, updatedAt = now, transactionId = transactionId)
             readDeleted(transactionId)
         }
     }
 
-    internal suspend fun bringBack(deleted: DeletedTransaction): Unit = withContext(ioDispatcher) {
+    internal suspend fun bringBack(deleted: DeletedTransaction): Unit = ledger.onIo {
         val now: Long = clock.nowMillis()
         val transactionId: String = deleted.transaction.transactionId
-        database.transaction {
+        transaction {
             if (readDeleted(transactionId) != deleted) throw DomainException.UndoRefused(ENTITY)
-            uq.bringBackTransaction(updatedAt = now, transactionId = transactionId)
+            undoQueries.bringBackTransaction(updatedAt = now, transactionId = transactionId)
         }
     }
 
-    private fun readDeleted(transactionId: String): DeletedTransaction {
-        val transaction: Transactions = uq.transactionRow(transactionId).executeAsOne()
+    private fun JustChillDatabase.readDeleted(transactionId: String): DeletedTransaction {
+        val transaction: Transactions = undoQueries.transactionRow(transactionId).executeAsOne()
         return DeletedTransaction(
             transaction = transaction,
-            account = uq.accountRow(transaction.accountId).executeAsOneOrNull(),
-            category = transaction.categoryRow(),
-            ledgerStamp = uq.ledgerStamp().executeAsOne(),
+            account = undoQueries.accountRow(transaction.accountId).executeAsOneOrNull(),
+            category = categoryOf(transaction),
+            ledgerStamp = undoQueries.ledgerStamp().executeAsOne(),
         )
     }
 
-    private fun Transactions.hasLiveParents(): Boolean =
-        database.accountsQueries.find(accountId).executeAsOneOrNull() != null && categoryRow()?.deletedAt == null
+    private fun JustChillDatabase.hasLiveParents(stored: Transactions): Boolean =
+        accountsQueries.find(stored.accountId).executeAsOneOrNull() != null && categoryOf(stored)?.deletedAt == null
 
-    private fun Transactions.categoryRow(): Categories? =
-        categoryId?.let { id: String -> uq.categoryRow(id).executeAsOneOrNull() }
+    private fun JustChillDatabase.categoryOf(stored: Transactions): Categories? =
+        stored.categoryId?.let { id: String -> undoQueries.categoryRow(id).executeAsOneOrNull() }
 }
 
 private fun Transactions.isAsSaved(saved: TransactionInsert): Boolean = this == copy(

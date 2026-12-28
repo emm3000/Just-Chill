@@ -2,9 +2,11 @@ package com.emm.justchill.core.database.category
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.category.MovementCounts
 import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.shared.CategoryId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -31,7 +33,7 @@ class MovementCountsQueryTest {
         insertCategory(PETS, type = "Spend")
         insertCategory(SALARY, type = "Income")
         counts = DefaultMovementCountsRepository(
-            MovementCountsLocalDataSource(JustChillDatabase(driver).transactionsQueries),
+            MovementCountsLocalDataSource(LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined)),
         )
     }
 

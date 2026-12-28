@@ -26,6 +26,7 @@ import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.transaction.DeleteTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -68,9 +69,9 @@ class DeleteUseCasesE2ETest {
         )
         database = JustChillDatabase(driver)
 
-        val accountDs = AccountLocalDataSource(database, Clock.System)
-        val categoryDs = CategoryLocalDataSource(database, Clock.System)
-        val transactionDs = TransactionLocalDataSource(database.transactionsQueries, Clock.System)
+        val accountDs = AccountLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), Clock.System)
+        val categoryDs = CategoryLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), Clock.System)
+        val transactionDs = TransactionLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), Clock.System)
 
         accountRepo = DefaultAccountRepository(accountDs)
         categoryRepo = DefaultCategoryRepository(categoryDs)
