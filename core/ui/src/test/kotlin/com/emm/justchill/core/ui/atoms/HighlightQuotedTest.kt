@@ -1,11 +1,45 @@
 package com.emm.justchill.core.ui.atoms
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutInput
 import androidx.compose.ui.text.font.FontWeight
+import com.emm.justchill.core.ui.textLayout
+import com.emm.justchill.core.ui.theme.EmmTheme
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@RunWith(RobolectricTestRunner::class)
 class HighlightQuotedTest {
+
+    @get:Rule
+    val composeRule: ComposeContentTestRule = createComposeRule()
+
+    @Test
+    fun `the quoted name is heavier than the message around it`() {
+        showSnackbar()
+
+        val message: TextLayoutInput = composeRule.onNodeWithText(MESSAGE).textLayout().layoutInput
+        val nameWeight: FontWeight = checkNotNull(message.text.spanStyles.single().item.fontWeight)
+        val messageWeight: FontWeight = weightOf(MESSAGE)
+        assertTrue(nameWeight > messageWeight, "the name is $nameWeight in a message of $messageWeight")
+    }
+
+    @Test
+    fun `the action is heavier than the message beside it`() {
+        showSnackbar()
+
+        val messageWeight: FontWeight = weightOf(MESSAGE)
+        val actionWeight: FontWeight = weightOf(ACTION)
+        assertTrue(actionWeight > messageWeight, "the action is $actionWeight beside a message of $messageWeight")
+    }
 
     @Test
     fun `no markers returns plain text without spans`() {
@@ -55,5 +89,22 @@ class HighlightQuotedTest {
         val span = result.spanStyles[0]
         assertEquals(span.start, span.end)
         assertEquals(FontWeight.W700, span.item.fontWeight)
+    }
+
+    private fun showSnackbar() {
+        val host = SnackbarHostState()
+        composeRule.setContent {
+            EmmTheme { EmmSnackbarHost(host) }
+            LaunchedEffect(host) { host.showEmmSnackbar(MESSAGE, actionLabel = ACTION) }
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun weightOf(text: String): FontWeight =
+        checkNotNull(composeRule.onNodeWithText(text).textLayout().layoutInput.style.fontWeight)
+
+    private companion object {
+        const val MESSAGE: String = "Categoría «Regalos» creada"
+        const val ACTION: String = "Deshacer"
     }
 }

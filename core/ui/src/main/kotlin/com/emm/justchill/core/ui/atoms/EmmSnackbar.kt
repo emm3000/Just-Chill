@@ -137,7 +137,7 @@ private fun EmmSnackbarBody(data: SnackbarData) {
         }
         Text(
             text = highlightQuoted(data.visuals.message),
-            style = type.labelL,
+            style = type.bodyM,
             color = colors.textPrimary,
             modifier = Modifier
                 .weight(1f, fill = actionLabel != null)
@@ -149,7 +149,6 @@ private fun EmmSnackbarBody(data: SnackbarData) {
                 text = actionLabel,
                 style = type.labelL,
                 color = colors.textPrimary,
-                fontWeight = FontWeight.W600,
                 maxLines = 1,
                 modifier = Modifier
                     .padding(start = spacing.s1)

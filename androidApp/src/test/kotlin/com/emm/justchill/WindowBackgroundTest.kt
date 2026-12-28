@@ -16,6 +16,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @RunWith(RobolectricTestRunner::class)
 class WindowBackgroundTest {
@@ -35,6 +36,15 @@ class WindowBackgroundTest {
         assertEquals(hex(pageBackground()), hex(windowBackground()))
     }
 
+    @Test
+    @Config(qualifiers = "+notnight")
+    fun `the status bar icons are light before the first frame on a phone in light mode`() {
+        val hasDarkIcons: Boolean =
+            themed(android.R.attr.windowLightStatusBar) { values: TypedArray -> values.getBoolean(0, true) }
+
+        assertFalse(hasDarkIcons)
+    }
+
     private fun pageBackground(): Int {
         var background: Int = Color.TRANSPARENT
         composeRule.setContent {
@@ -44,10 +54,12 @@ class WindowBackgroundTest {
         return background
     }
 
-    private fun windowBackground(): Int {
+    private fun windowBackground(): Int =
+        themed(android.R.attr.windowBackground) { values: TypedArray -> values.getColor(0, Color.TRANSPARENT) }
+
+    private fun <T> themed(attribute: Int, read: (TypedArray) -> T): T {
         val themed: Context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.Theme_JustChill)
-        val attributes: TypedArray = themed.obtainStyledAttributes(intArrayOf(android.R.attr.windowBackground))
-        return attributes.use { values: TypedArray -> values.getColor(0, Color.TRANSPARENT) }
+        return themed.obtainStyledAttributes(intArrayOf(attribute)).use(read)
     }
 
     private fun hex(color: Int): String = "#%08X".format(color)

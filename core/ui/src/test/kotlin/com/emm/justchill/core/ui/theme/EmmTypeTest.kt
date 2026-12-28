@@ -69,7 +69,7 @@ class EmmTypeTest {
     }
 
     private fun assertWiderWhenHeavier(style: TextStyle, lighter: FontWeight, heavier: FontWeight) {
-        val sentence = "Anota lo que gastas y relájate"
+        val sentence: String = "Anota lo que gastas y relájate"
         val lighterWidth: Int = widthOf(sentence, style.copy(fontWeight = lighter))
         val heavierWidth: Int = widthOf(sentence, style.copy(fontWeight = heavier))
 
