@@ -363,6 +363,7 @@ class LoanEntriesTest {
                 createdCategory = ResultSlot(mutableStateOf(null)),
                 savedMonth = ResultSlot(mutableStateOf(null)),
                 pickedFile = ResultSlot(mutableStateOf(null)),
+                padType = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, isStillTrue -> messagesTrueOnceHeld += isStillTrue() },
             onUndoable = { _, _, _ -> },

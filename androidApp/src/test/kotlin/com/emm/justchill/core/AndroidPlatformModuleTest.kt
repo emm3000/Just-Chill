@@ -4,8 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.emm.justchill.core.platform.DeviceTimeSource
 import com.emm.justchill.core.session.KeystoreSessionManager
-import com.emm.justchill.core.shortcuts.ShortcutPublisher
-import com.emm.justchill.feature.transaction.capture.GetSpendShortcutCombos
+import com.emm.justchill.core.shortcuts.ComboShortcutRetirement
 import com.russhwolf.settings.Settings
 import io.github.jan.supabase.auth.SessionManager
 import io.mockk.every
@@ -15,7 +14,6 @@ import org.junit.Test
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
 import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -96,14 +94,14 @@ class AndroidPlatformModuleTest {
     }
 
     @Test
-    fun `androidPlatformModule binds the shortcut publisher`() {
+    fun `androidPlatformModule binds the retirement of the combo shortcuts`() {
         val koin = koinApplication {
             androidContext(mockk<Context>(relaxed = true))
-            modules(androidPlatformModule, module { single { mockk<GetSpendShortcutCombos>() } })
+            modules(androidPlatformModule)
         }.koin
 
         try {
-            koin.get<ShortcutPublisher>()
+            koin.get<ComboShortcutRetirement>()
         } finally {
             koin.close()
         }

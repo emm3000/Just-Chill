@@ -17,8 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.preferences.ThemePreference
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.shell.AppNavHost
-import com.emm.justchill.shell.EXTRA_ACCOUNT_ID
-import com.emm.justchill.shell.EXTRA_CATEGORY_ID
 import com.emm.justchill.shell.EXTRA_TYPE
 import com.emm.justchill.shell.ShortcutIntent
 import org.koin.android.ext.android.inject
@@ -67,8 +65,6 @@ class MainActivity : ComponentActivity() {
 
     private fun Intent?.toShortcutIntent(): ShortcutIntent = ShortcutIntent(
         action = this?.action,
-        accountId = this?.getStringExtra(EXTRA_ACCOUNT_ID),
-        categoryId = this?.getStringExtra(EXTRA_CATEGORY_ID),
         type = this?.getStringExtra(EXTRA_TYPE),
     )
 }

@@ -1,0 +1,340 @@
+package com.emm.justchill
+
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.emm.justchill.core.domain.account.AccountRepository
+import com.emm.justchill.core.domain.account.AccountType
+import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.preferences.AppPreferences
+import com.emm.justchill.core.shortcuts.ShortcutRelayActivity
+import com.emm.justchill.shell.tab
+import com.emm.justchill.shell.tapOnceDrawn
+import com.emm.justchill.shell.waitUntilDrawn
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+class ShortcutLaunchTest {
+
+    @get:Rule(order = 0)
+    val graph = InstalledGraphRule()
+
+    @get:Rule(order = 1)
+    val composeRule: ComposeTestRule = createEmptyComposeRule()
+
+    @Test
+    fun `Gasto opens a closed app on a pad that writes a spend`() {
+        launchFrom(installedShortcut("spend")) { typeOf("Gasto").assertIsSelected() }
+    }
+
+    @Test
+    fun `Ingreso opens a closed app on a pad that writes an income`() {
+        launchFrom(installedShortcut("income")) { typeOf("Ingreso").assertIsSelected() }
+    }
+
+    @Test
+    fun `Deudas opens a closed app on the debts`() {
+        launchFrom(installedShortcut("loans")) {
+            composeRule.onNodeWithContentDescription("Volver").assertIsDisplayed()
+            composeRule.onNodeWithText("Deudas").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `a shortcut opens over the tab an open app was on`() {
+        launchFromTheIcon { app ->
+            composeRule.tab("Cuentas").performClick()
+
+            app.tap(installedShortcut("income"))
+            typeOf("Ingreso").assertIsSelected()
+            composeRule.onNodeWithContentDescription("Cerrar").performClick()
+
+            composeRule.tab("Cuentas").assertIsSelected()
+        }
+    }
+
+    @Test
+    fun `Gasto keeps the amount typed on the pad the bar opened`() {
+        launchFromTheIcon { app ->
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+            typeFive()
+
+            app.tap(installedShortcut("spend"))
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Ingreso tapped twice keeps the amount typed after the first`() {
+        launchFromTheIcon { app ->
+            app.tap(installedShortcut("income"))
+            typeFive()
+
+            app.tap(installedShortcut("income"))
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Ingreso over a pad that writes a spend opens one that writes an income`() {
+        launchFromTheIcon { app ->
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+            typeOf("Gasto").assertIsSelected()
+
+            app.tap(installedShortcut("income"))
+
+            typeOf("Ingreso").assertIsSelected()
+        }
+    }
+
+    @Test
+    fun `Deudas leaves the amount typed on the pad behind it`() {
+        launchFromTheIcon { app ->
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+            typeFive()
+
+            app.tap(installedShortcut("loans"))
+            composeRule.onNodeWithContentDescription("Volver").performClick()
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Ingreso keeps the amount typed on a pad that writes a spend`() {
+        launchFromTheIcon { app ->
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+            typeFive()
+
+            app.tap(installedShortcut("income"))
+
+            typeOf("Ingreso").assertIsSelected()
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Gasto turns back a pad turned to income by hand`() {
+        launchFromTheIcon { app ->
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+            typeOf("Ingreso").performClick()
+
+            app.tap(installedShortcut("spend"))
+
+            typeOf("Gasto").assertIsSelected()
+        }
+    }
+
+    @Test
+    fun `Ingreso keeps what a pad brought back with Deshacer holds`() {
+        createWhatThePadNeeds()
+        launchFromTheIcon { app ->
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+            typeFive()
+            composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
+            composeRule.tapOnceDrawn(hasText("Deshacer"))
+            composeRule.waitUntilDrawn(hasText(ASKS_AGAIN))
+
+            app.tap(installedShortcut("income"))
+
+            composeRule.onNodeWithText(ASKS_AGAIN_FOR_AN_INCOME).assertIsDisplayed()
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `a shortcut comes back to the pad under the form it opened`() {
+        createWhatThePadNeeds()
+        launchFromTheIcon { app ->
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+            typeFive()
+            composeRule.tapOnceDrawn(hasContentDescription("Más categorías"))
+            composeRule.onNodeWithText("Nueva categoría").performClick()
+            composeRule.onNodeWithText("ej. Comida").assertIsDisplayed()
+
+            app.tap(installedShortcut("income"))
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Deudas from a pad opened over the debts keeps its amount behind them`() {
+        launchFromTheIcon { app ->
+            app.tap(installedShortcut("loans"))
+            app.tap(installedShortcut("spend"))
+            typeFive()
+
+            app.tap(installedShortcut("loans"))
+            composeRule.onNodeWithContentDescription("Volver").performClick()
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `a shortcut waits for the welcome page to be read`() {
+        graph.host.get<AppPreferences>().firstLaunchSeen = false
+
+        launchFrom(installedShortcut("income")) {
+            composeRule.onNodeWithText("Empezar").assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("Cerrar").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `a shortcut opens the pad over a page with a sheet open`() {
+        launchFromTheIcon { app ->
+            composeRule.tab("Más").performClick()
+            composeRule.onNode(hasText("Tema") and hasClickAction()).performScrollTo().performClick()
+            composeRule.onNode(hasText("Claro") and hasClickAction()).assertIsDisplayed()
+
+            app.tap(installedShortcut("income"))
+
+            typeOf("Ingreso").assertIsSelected()
+            composeRule.onNode(hasText("Claro") and hasClickAction()).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `a rotation does not open the pad again`() {
+        launchFrom(installedShortcut("income")) { app ->
+            composeRule.onNodeWithContentDescription("Cerrar").performClick()
+            composeRule.tab("Movimientos").assertIsSelected()
+
+            app.recreate()
+            composeRule.waitForIdle()
+
+            composeRule.tab("Movimientos").assertIsSelected()
+        }
+    }
+
+    @Test
+    fun `a pinned combo tapped before it is retired opens the pad`() {
+        val pinnedCombo: Intent = Intent("com.emm.justchill.action.ADD_TRANSACTION")
+            .setClass(RuntimeEnvironment.getApplication(), MainActivity::class.java)
+            .putExtra("com.emm.justchill.extra.ACCOUNT_ID", "deleted-account")
+            .putExtra("com.emm.justchill.extra.CATEGORY_ID", "deleted-category")
+            .putExtra("com.emm.justchill.extra.TYPE", "Spend")
+
+        launch(pinnedCombo) { typeOf("Gasto").assertIsSelected() }
+    }
+
+    @Test
+    fun `what a shortcut opens first leaves no trace in the recent apps`() {
+        val application = RuntimeEnvironment.getApplication()
+
+        val relay: ActivityInfo = application.packageManager.getActivityInfo(
+            ComponentName(application, ShortcutRelayActivity::class.java),
+            0,
+        )
+
+        assertTrue(relay.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0)
+    }
+
+    @Test
+    fun `what a shortcut opens first is not in the task Android clears`() {
+        val application = RuntimeEnvironment.getApplication()
+        val packages: PackageManager = application.packageManager
+        val app: ActivityInfo = packages.getActivityInfo(ComponentName(application, MainActivity::class.java), 0)
+        val relay: ActivityInfo =
+            packages.getActivityInfo(ComponentName(application, ShortcutRelayActivity::class.java), 0)
+
+        assertEquals(application.packageName, app.taskAffinity)
+        assertTrue(relay.taskAffinity.isNullOrEmpty(), "${relay.taskAffinity}")
+    }
+
+    @Test
+    fun `a relayed shortcut reaches the app that is open and closes what is over it`() {
+        val flags: Int = relayed(installedShortcut("spend")).flags
+
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP, flags)
+    }
+
+    private fun relayed(shortcut: LauncherShortcut): Intent {
+        assertEquals(ShortcutRelayActivity::class.java.name, shortcut.intent.component?.className)
+        return Robolectric.buildActivity(ShortcutRelayActivity::class.java, shortcut.intent).create().use { relay ->
+            assertTrue(relay.get().isFinishing)
+            val next: Intent = checkNotNull(shadowOf(relay.get()).nextStartedActivity) { "The relay opened nothing" }
+            assertEquals(MainActivity::class.java.name, next.component?.className)
+            next
+        }
+    }
+
+    private fun launchFromTheIcon(check: (ActivityController<MainActivity>) -> Unit) {
+        launch(
+            Intent(Intent.ACTION_MAIN).setClass(RuntimeEnvironment.getApplication(), MainActivity::class.java),
+            check,
+        )
+    }
+
+    private fun launchFrom(shortcut: LauncherShortcut, check: (ActivityController<MainActivity>) -> Unit) {
+        launch(relayed(shortcut), check)
+    }
+
+    private fun launch(intent: Intent, check: (ActivityController<MainActivity>) -> Unit) {
+        Robolectric.buildActivity(MainActivity::class.java, intent).setup().use { app ->
+            composeRule.waitForIdle()
+            check(app)
+        }
+    }
+
+    private fun ActivityController<MainActivity>.tap(shortcut: LauncherShortcut) {
+        pause()
+        newIntent(relayed(shortcut))
+        resume()
+        composeRule.waitForIdle()
+    }
+
+    private fun createWhatThePadNeeds(): Unit = runBlocking {
+        graph.host.get<AccountRepository>().create(AccountUpsert(AccountId("yape"), "Yape", AccountType.Wallet))
+        graph.host.get<CategoryRepository>().create(
+            CategoryUpsert(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend),
+        )
+    }
+
+    private fun typeFive() {
+        composeRule.onNodeWithContentDescription("5").performClick()
+        composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+    }
+
+    private fun typeOf(label: String): SemanticsNodeInteraction =
+        composeRule.onNode((hasText(label) or hasContentDescription(label)) and isSelectable())
+
+    private companion object {
+        const val ASKS_AGAIN: String = "Ya no está guardado. ¿En qué fue?"
+        const val ASKS_AGAIN_FOR_AN_INCOME: String = "Ya no está guardado. ¿De dónde vino?"
+        const val FIVE_SOLES: String = "S/\u00A05"
+    }
+}

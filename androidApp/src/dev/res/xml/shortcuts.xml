@@ -1,16 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Flavor resources shadow main for the same filename: this file entirely replaces
-     main's res/xml/shortcuts.xml in dev builds, so the loans shortcut must be repeated here. -->
+     main's res/xml/shortcuts.xml in dev builds, so every shortcut is repeated here. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="spend"
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_spend"
+        android:shortcutShortLabel="@string/spend_shortcut_short_label"
+        android:shortcutLongLabel="@string/spend_shortcut_long_label">
+        <intent
+            android:action="com.emm.justchill.action.ADD_TRANSACTION"
+            android:targetPackage="com.emm.justchill.dev"
+            android:targetClass="com.emm.justchill.core.shortcuts.ShortcutRelayActivity">
+            <extra
+                android:name="com.emm.justchill.extra.TYPE"
+                android:value="Spend" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="income"
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_income"
+        android:shortcutShortLabel="@string/income_shortcut_short_label"
+        android:shortcutLongLabel="@string/income_shortcut_long_label">
+        <intent
+            android:action="com.emm.justchill.action.ADD_TRANSACTION"
+            android:targetPackage="com.emm.justchill.dev"
+            android:targetClass="com.emm.justchill.core.shortcuts.ShortcutRelayActivity">
+            <extra
+                android:name="com.emm.justchill.extra.TYPE"
+                android:value="Income" />
+        </intent>
+    </shortcut>
     <shortcut
         android:shortcutId="loans"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher_round"
-        android:shortcutShortLabel="@string/loans_shortcut_label"
-        android:shortcutLongLabel="@string/loans_shortcut_label">
+        android:icon="@mipmap/ic_shortcut_loans"
+        android:shortcutShortLabel="@string/loans_shortcut_short_label"
+        android:shortcutLongLabel="@string/loans_shortcut_long_label">
         <intent
             android:action="com.emm.justchill.action.OPEN_LOANS"
             android:targetPackage="com.emm.justchill.dev"
-            android:targetClass="com.emm.justchill.MainActivity" />
+            android:targetClass="com.emm.justchill.core.shortcuts.ShortcutRelayActivity" />
     </shortcut>
 </shortcuts>

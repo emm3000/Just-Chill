@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import kotlinx.datetime.Month
 import org.junit.Rule
@@ -57,6 +58,16 @@ class ScreenResultsTest {
         restoration.emulateSavedInstanceStateRestore()
 
         assertEquals(YearMonth(2026, Month.JULY), results.savedMonth.pending)
+    }
+
+    @Test
+    fun `the type asked of an open pad comes back from a restore`() {
+        val restoration: StateRestorationTester = renderResults()
+        composeRule.runOnIdle { results.padType.post(TransactionType.Income) }
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        assertEquals(TransactionType.Income, results.padType.pending)
     }
 
     @Test

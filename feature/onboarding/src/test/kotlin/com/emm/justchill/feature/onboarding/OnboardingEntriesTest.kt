@@ -85,6 +85,7 @@ class OnboardingEntriesTest {
                 createdCategory = ResultSlot(mutableStateOf(null)),
                 savedMonth = ResultSlot(mutableStateOf(null)),
                 pickedFile = ResultSlot(mutableStateOf(null)),
+                padType = ResultSlot(mutableStateOf(null)),
             ),
             onMessage = { _, _, _ -> },
             onUndoable = { _, _, _ -> },

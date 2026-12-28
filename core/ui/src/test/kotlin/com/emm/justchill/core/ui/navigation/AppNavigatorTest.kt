@@ -236,6 +236,62 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun `pushToTopKeepingCaptures leaves a form opened over the route behind it`() {
+        val typedForm = CaptureFormRoute(preselection = "account-1")
+        navigator.push(DeepRoute)
+        navigator.push(typedForm)
+        navigator.push(PickerRoute())
+
+        navigator.pushToTopKeepingCaptures(DeepRoute)
+
+        assertEquals(listOf<NavKey>(root, typedForm, DeepRoute), backStack.toList())
+    }
+
+    @Test
+    fun `pushToTopKeepingCaptures keeps the order of two forms`() {
+        navigator.push(DeepRoute)
+        navigator.push(CaptureDetailRoute("tx-1"))
+        navigator.push(CaptureFormRoute())
+
+        navigator.pushToTopKeepingCaptures(DeepRoute)
+
+        assertEquals(
+            listOf<NavKey>(root, CaptureDetailRoute("tx-1"), CaptureFormRoute(), DeepRoute),
+            backStack.toList(),
+        )
+    }
+
+    @Test
+    fun `pushToTopKeepingCaptures pushes a new route over an open form`() {
+        navigator.push(CaptureFormRoute())
+
+        navigator.pushToTopKeepingCaptures(DeepRoute)
+
+        assertEquals(listOf<NavKey>(root, CaptureFormRoute(), DeepRoute), backStack.toList())
+    }
+
+    @Test
+    fun `pushToTopKeepingCaptures drops what is over the route when no form is`() {
+        navigator.push(DeepRoute)
+        navigator.push(PickerRoute())
+
+        navigator.pushToTopKeepingCaptures(DeepRoute)
+
+        assertEquals(listOf<NavKey>(root, DeepRoute), backStack.toList())
+    }
+
+    @Test
+    fun `pushToTopKeepingCaptures moves nothing until the page is ready`() {
+        navigator.push(DeepRoute)
+        navigator.push(CaptureFormRoute())
+        ready = false
+
+        navigator.pushToTopKeepingCaptures(DeepRoute)
+
+        assertEquals(listOf<NavKey>(root, DeepRoute, CaptureFormRoute()), backStack.toList())
+    }
+
+    @Test
     fun `back from the home tab's root changes nothing`() {
         navigator.pop()
 

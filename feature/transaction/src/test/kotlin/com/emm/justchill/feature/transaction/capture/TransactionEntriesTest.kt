@@ -114,6 +114,7 @@ class TransactionEntriesTest {
             createdCategory = ResultSlot(mutableStateOf(null)),
             savedMonth = ResultSlot(mutableStateOf(null)),
             pickedFile = ResultSlot(mutableStateOf(null)),
+            padType = ResultSlot(mutableStateOf(null)),
         ),
         onMessage = { text, _, _ -> messages += text },
         onUndoable = { text, _, _ -> undoables += text },

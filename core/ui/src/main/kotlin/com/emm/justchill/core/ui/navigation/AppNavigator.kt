@@ -65,6 +65,16 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
             backStack.add(route)
         }
     }
+
+    fun pushToTopKeepingCaptures(route: AppRoute) {
+        val target: Int = backStack.lastIndexOf(route)
+        val captures: List<NavKey> = backStack.drop(target + 1).filterIsInstance<CaptureRoute>()
+        if (target < 0 || captures.isEmpty()) return pushToTop(route)
+        if (!isReady()) return
+        while (backStack.lastIndex >= target) backStack.removeLastOrNull()
+        backStack.addAll(captures)
+        backStack.add(route)
+    }
 }
 
 @Composable

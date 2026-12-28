@@ -241,17 +241,6 @@ GROUP BY categoryId
 ORDER BY COUNT(*) DESC, MAX(occurredAt) DESC
 LIMIT :limit;
 
-topUsedCombos:
-SELECT accountId, categoryId, type
-FROM transactions
-WHERE categoryId IS NOT NULL
-  AND type = :type
-  AND occurredAt >= :startInclusive
-  AND deletedAt IS NULL
-GROUP BY accountId, categoryId, type
-ORDER BY COUNT(*) DESC, MAX(occurredAt) DESC
-LIMIT :limit;
-
 lastUsedAccountId:
 SELECT accountId
 FROM transactions

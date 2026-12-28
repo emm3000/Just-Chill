@@ -56,11 +56,6 @@ Account and date take defaults the user can change before that tap.
 _Avoid_: calculator, add screen, entry form, capture form
 _UI term_: "Anotar"
 
-**Frequent combo**:
-An Account, a Category and a Transaction type the user records together often, offered as a launcher
-shortcut that opens the amount pad on that type and Account.
-_Avoid_: favourite, preset, template, quick add
-
 **Month**:
 A calendar year-month, the window every total, report and Account figure is scoped to.
 _Avoid_: period, cycle, range
