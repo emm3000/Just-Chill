@@ -14,11 +14,13 @@ friends (Findex 2024, in Gestión, 8 September 2025).
 
 ## Decision
 
-1. **A Loan is lent or borrowed.** `loans` gains `direction`, last in the table and
-   with "lent" as its default, so every Loan already saved keeps its meaning. It is
-   chosen on the pad and never edited: a Loan's Payments would turn from "te pagó" into
-   "le pagaste". A debt noted the wrong way round is taken back with Deshacer, or deleted
-   and typed again.
+1. **A Loan is lent or borrowed.** `loans` gains `direction`, last in the table,
+   `TEXT NOT NULL DEFAULT 'Lent'`, so every Loan already saved keeps its meaning. What is
+   stored, in the table and in the file, is the name in the enum, `Lent` or `Borrowed`,
+   letter by letter: a row whose value matches no name is dropped when it is read, so a
+   default of `'lent'` would hide every debt. It is chosen on the pad and never edited: a
+   Loan's Payments would turn from "te pagó" into "le pagaste". A debt noted the wrong way
+   round is taken back with Deshacer, or deleted and typed again.
 2. **Nothing is netted.** The same Person can be under "Te deben" and under "Debes",
    and the two figures are never subtracted. People settle each debt on its own, and a
    net would hide one of them.

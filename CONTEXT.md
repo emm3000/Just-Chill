@@ -210,8 +210,16 @@ _UI term_: "Traer una copia"
 
 **Local change**:
 Any write to the local database after the last successful Backup. It is the single predicate for
-"is there anything to back up"; the cycle and the warning on screen read the same one.
+"is there anything to back up"; the cycle and the warning on screen read the same one. An Untouched
+ledger has none, and neither has one that a Snapshot of the Identity's has just replaced whole.
 _Avoid_: dirty flag, pending changes, unsynced
+
+**Untouched ledger**:
+What a new install holds until the user writes something of their own: the seeded Account and
+Categories as they came, and no Transaction, Loan or Monthly limit. What was written and is already
+deleted does not count. It has nothing to lose, so a Restore over it asks nothing and it is never
+uploaded.
+_Avoid_: empty database, fresh install, first run
 
 **Stale**:
 A Backup whose last Snapshot is more than three days old while a Local change exists.

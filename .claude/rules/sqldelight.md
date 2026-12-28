@@ -19,7 +19,7 @@ paths:
 
 ## Writing the migration
 
-- Additive only: `ALTER TABLE ... ADD COLUMN` appended last, nullable or with a default. Renames, drops and new constraints go through a new table plus a copy, with the data repaired before the copy when foreign keys could reject rows (`4.sqm` is the pattern).
+- Additive only: `ALTER TABLE ... ADD COLUMN` appended last, nullable or with a default. A column that stores an enum defaults to the constant's name as it is written, `'Lent'` and not `'lent'`: a row whose value matches no name is dropped when it is read. Renames, drops and new constraints go through a new table plus a copy, with the data repaired before the copy when foreign keys could reject rows (`4.sqm` is the pattern).
 - **The new column goes at the END of `CREATE TABLE` too.** `ADD COLUMN` appends, so a column placed mid-table leaves a fresh install and a migrated install disagreeing on column order; `verifySqlDelightMigration` reports it as an `ordinalPosition - CHANGED` mismatch.
 - A new table carries `createdAt`, `updatedAt` and `deletedAt`, and neither `userId` nor `syncState`, which only the removed sync engine read. Its primary key is the domain's own when it has one, a Month for `monthly_limits`, and a UUID otherwise (ADR 029 Decision 5). The six tables that have the sync columns keep them (ADR 009 Decision 9).
 - Deletes are soft (`deletedAt`, plus `syncState = 'Pending'` where the table has it) and every read query filters `deletedAt IS NULL`. Foreign-key clauses fire only on physical `DELETE`; deletion integrity lives above the schema.
