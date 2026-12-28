@@ -1,7 +1,5 @@
 package com.emm.justchill.feature.loan.personloans
 
-import com.emm.justchill.core.domain.shared.LoanId
-import com.emm.justchill.core.domain.shared.LoanPaymentId
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,6 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanWithPayments
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.FailedRead
 import kotlinx.datetime.LocalDate

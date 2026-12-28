@@ -1,8 +1,8 @@
 package com.emm.justchill.feature.loan.personloans
 
-import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanWithPayments
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.testing.FakePersonLoansRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule

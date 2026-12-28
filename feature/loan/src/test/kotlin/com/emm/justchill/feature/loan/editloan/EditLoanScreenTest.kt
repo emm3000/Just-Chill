@@ -1,7 +1,5 @@
 package com.emm.justchill.feature.loan.editloan
 
-import com.emm.justchill.feature.loan.concertPage
-import com.emm.justchill.feature.loan.fromRosaPage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -25,17 +23,19 @@ import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.TypedInterest
+import com.emm.justchill.feature.loan.concertPage
 import com.emm.justchill.feature.loan.editor.EditorWrite
 import com.emm.justchill.feature.loan.editor.EditorWriteFailure
 import com.emm.justchill.feature.loan.editor.EditorWriting
+import com.emm.justchill.feature.loan.fromRosaPage
 import com.emm.justchill.feature.loan.loans.lentToLuis
 import com.emm.justchill.feature.loan.today
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private const val SAVE: String = "Guardar cambios"
 private const val PUT_BACK: String = "Dejar como estaba"

@@ -23,12 +23,12 @@ import com.emm.justchill.feature.loan.editor.message
 import com.emm.justchill.feature.loan.fromRosaPage
 import com.emm.justchill.feature.loan.loans.open
 import com.emm.justchill.feature.loan.today
-import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.Test
 
 private const val SAVE: String = "Guardar cambios"
 private const val PUT_BACK: String = "Dejar como estaba"
@@ -58,7 +58,12 @@ class EditLoanFitsTheWindowTest {
         show(changed.copy(edits = LoanEdits()))
 
         window.assertWholeInBothThemes(
-            "Deuda", "Borrar", "S/\u00A09,999,999.99", largest.personName, "Domingo 22 de noviembre", largest.note,
+            "Deuda",
+            "Borrar",
+            "S/\u00A09,999,999.99",
+            largest.personName,
+            "Domingo 22 de noviembre",
+            largest.note,
             "Sin interés",
         )
     }
@@ -110,7 +115,12 @@ class EditLoanFitsTheWindowTest {
         window.assertWholeInBothThemes(
             "¿A quién le prestaste?",
             "Los S/\u00A055.00 ya pagados se van con la deuda.",
-            "Ana Torres", "Maximiliano", "Luis", "Rosa Huamán", "Beto", "Otra persona",
+            "Ana Torres",
+            "Maximiliano",
+            "Luis",
+            "Rosa Huamán",
+            "Beto",
+            "Otra persona",
         )
         composeRule.onNodeWithText("Otra persona").assertIsDisplayed()
     }
@@ -158,12 +168,21 @@ class EditLoanFitsTheWindowTest {
     @Test
     fun `nothing is cut on a page with nothing to edit`() {
         show(EditLoanPage.Gone)
-        window.assertWholeInBothThemes("Deuda", "Esta deuda ya no está", "La borraste, o trajiste una copia que no la tenía.", "Volver")
+        window.assertWholeInBothThemes(
+            "Deuda",
+            "Esta deuda ya no está",
+            "La borraste, o trajiste una copia que no la tenía.",
+            "Volver",
+        )
 
         listOf(false, true).forEach { isRetrying: Boolean ->
             turnTo(EditLoanPage.Unreadable(isRetrying))
 
-            window.assertWholeInBothThemes("No pudimos leer esta deuda", "Reintentar", where = "retrying is $isRetrying")
+            window.assertWholeInBothThemes(
+                "No pudimos leer esta deuda",
+                "Reintentar",
+                where = "retrying is $isRetrying",
+            )
         }
     }
 
