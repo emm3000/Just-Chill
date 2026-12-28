@@ -154,7 +154,7 @@ private fun PersonLoansScreenPreview() {
                     principal = "S/ 300.00",
                     totalDueWithInterest = "S/ 310.00",
                     paidSoFar = "S/ 150.00",
-                    amountToRequest = "S/ 160.00",
+                    paymentRequest = "Me debes S/ 160.00, ¿me yapeas?",
                 ),
                 loans = listOf(
                     LoanRowUi(

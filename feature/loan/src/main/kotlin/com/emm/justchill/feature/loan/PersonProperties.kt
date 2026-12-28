@@ -54,7 +54,7 @@ private fun PersonPropertiesPreview() {
                 principal = "S/\u00A0300.00",
                 totalDueWithInterest = "S/\u00A0310.00",
                 paidSoFar = "S/\u00A0150.00",
-                amountToRequest = "S/\u00A0160.00",
+                paymentRequest = "Me debes S/\u00A0160.00, ¿me yapeas?",
             ),
             modifier = Modifier.background(LocalEmmColors.current.bg),
         )

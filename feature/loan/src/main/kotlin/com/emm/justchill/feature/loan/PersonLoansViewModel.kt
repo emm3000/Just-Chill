@@ -46,16 +46,16 @@ class PersonLoansViewModel(
         if (currentState.hasReadFailed && !loansRead.isActive) loansRead = readLoans()
     }
 
-    private fun sharePaymentRequest() {
-        val amount: String = currentState.totals?.amountToRequest ?: return
-        if (!currentState.canSharePaymentRequest) return
-        sendEffect(PersonLoansEffect.SharePaymentRequest(paymentRequestMessage(amount, loanName = null)))
-    }
-
     override fun onIntent(intent: PersonLoansIntent) {
         when (intent) {
             is PersonLoansIntent.ScreenVisibilityChanged -> onScreenVisibilityChanged(intent.isShown)
-            PersonLoansIntent.OnPaymentRequestClick -> sharePaymentRequest()
+
+            PersonLoansIntent.OnPaymentRequestClick -> {
+                currentState.shareablePaymentRequest?.let { message ->
+                    sendEffect(PersonLoansEffect.SharePaymentRequest(message))
+                }
+            }
+
             is PersonLoansIntent.OnLoanClick -> sendEffect(PersonLoansEffect.NavigateToLoanDetail(intent.loanId))
         }
     }

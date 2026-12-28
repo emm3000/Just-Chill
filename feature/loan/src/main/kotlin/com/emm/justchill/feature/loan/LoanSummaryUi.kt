@@ -22,8 +22,6 @@ data class LoanSummaryUi(
 ) {
     val isSettled: Boolean get() = remainingCents == 0L
 
-    val isOwed: Boolean get() = remainingCents > 0L
-
     val hasNote: Boolean get() = note.isNotBlank()
 
     val title: String get() = if (isTitledByNote) note.trim() else "Préstamo a $personName"
@@ -32,7 +30,10 @@ data class LoanSummaryUi(
 
     val showsNote: Boolean get() = hasNote && !isTitledByNote
 
-    val nameInPaymentRequest: String? get() = title.takeIf { isTitledByNote && it.lines().size == 1 }
+    val paymentRequest: String?
+        get() = if (remainingCents > 0L) paymentRequestMessage(remaining, nameInPaymentRequest) else null
+
+    private val nameInPaymentRequest: String? get() = title.takeIf { isTitledByNote && it.lines().size == 1 }
 
     private val isTitledByNote: Boolean get() = hasNote && note.trim().length <= LONGEST_NOTE_AS_TITLE
 }

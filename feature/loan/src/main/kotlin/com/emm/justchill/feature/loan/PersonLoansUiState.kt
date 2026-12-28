@@ -14,7 +14,9 @@ data class PersonLoansUiState(
 
     val isOutdated: Boolean get() = hasReadFailed && isLoaded
 
-    val hasPaymentRequest: Boolean get() = totals?.amountToRequest != null
+    val hasPaymentRequest: Boolean get() = totals?.paymentRequest != null
 
-    val canSharePaymentRequest: Boolean get() = hasPaymentRequest && !isOutdated
+    val shareablePaymentRequest: String? get() = if (isOutdated) null else totals?.paymentRequest
+
+    val canSharePaymentRequest: Boolean get() = shareablePaymentRequest != null
 }

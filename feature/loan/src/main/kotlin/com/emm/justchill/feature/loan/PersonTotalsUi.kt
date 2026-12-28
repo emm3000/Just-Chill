@@ -14,7 +14,7 @@ data class PersonTotalsUi(
     val principal: String,
     val totalDueWithInterest: String?,
     val paidSoFar: String,
-    val amountToRequest: String?,
+    val paymentRequest: String?,
 )
 
 fun List<LoanBalance>.personTotals(): PersonTotalsUi? {
@@ -33,9 +33,12 @@ fun List<LoanBalance>.personTotals(): PersonTotalsUi? {
         principal = formatNeutral(principal.format()),
         totalDueWithInterest = if (totalDue == principal) null else formatNeutral(totalDue.format()),
         paidSoFar = formatNeutral(sumOfMoney { it.paidSoFar }.format()),
-        amountToRequest = if (remaining.cents > 0L) formatNeutral(remaining.format()) else null,
+        paymentRequest = remaining.paymentRequest(),
     )
 }
+
+private fun Money.paymentRequest(): String? =
+    if (cents > 0L) paymentRequestMessage(formatNeutral(format()), loanName = null) else null
 
 private fun List<LoanBalance>.sumOfMoney(amountOf: (LoanBalance) -> Money): Money =
     fold(Money.Zero) { total: Money, balance: LoanBalance -> total + amountOf(balance) }
