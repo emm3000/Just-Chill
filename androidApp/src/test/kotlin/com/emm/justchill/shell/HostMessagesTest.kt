@@ -84,13 +84,14 @@ class HostMessagesTest {
 
     @Test
     fun `a file refused while the pad is open is told once the pad closes`() {
+        val document = HeldDocument(id = "msf:1", json = null)
         openApp()
         composeRule.tab("Más").performClick()
         composeRule.openTheImportPicker()
         openThePad()
 
-        composeRule.runOnUiThread { documentPicker.pickUnreadable() }
-        composeRule.waitForIdle()
+        composeRule.runOnUiThread { documentPicker.pick(document) }
+        composeRule.finishReading(document)
 
         composeRule.onNodeWithText(UNREADABLE_FILE).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()

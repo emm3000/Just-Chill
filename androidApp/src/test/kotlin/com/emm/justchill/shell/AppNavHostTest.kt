@@ -132,12 +132,12 @@ class AppNavHostTest {
         openTheCategoryForm()
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
         composeRule.onNodeWithText("Crear «Zapatos»").performClick()
-        composeRule.waitUntilDrawn(hasText("Zapatos"))
-        composeRule.onNodeWithContentDescription("5").performClick()
+        composeRule.tapOnceDrawn(hasContentDescription("5"))
 
         openTheCategoryForm()
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
+        composeRule.waitUntilDrawn(hasContentDescription("Guardar S/\u00A05.00 en Zapatos"))
         composeRule.onNodeWithContentDescription("Guardar S/\u00A05.00 en Zapatos").assertIsDisplayed()
     }
 
