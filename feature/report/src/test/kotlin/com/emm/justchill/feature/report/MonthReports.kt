@@ -78,3 +78,9 @@ internal val limitedReport: MonthReportUi = decemberReport.copy(
         }
     },
 )
+
+internal val closedReportWithAChangedLimit: MonthReportUi = novemberReport.copy(
+    lastMonths = novemberReport.lastMonths.map { lastMonth: MonthSpendUi ->
+        lastMonth.copy(limit = Money(if (lastMonth.month < november) 150_000L else 180_000L))
+    },
+)

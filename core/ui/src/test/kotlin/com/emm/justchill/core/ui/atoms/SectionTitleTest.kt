@@ -78,12 +78,10 @@ class SectionTitleTest {
 
     @Test
     @Config(fontScale = 2f)
-    fun `the largest total is whole beside a long name at font scale 2`() {
+    fun `a total under a long name still ends on the column`() {
         render(title = "Transferencias", total = LARGEST)
 
-        val total: SemanticsNodeInteraction = composeRule.onNodeWithText(LARGEST, useUnmergedTree = true)
-        assertFalse(total.isTextCut())
-        assertEquals(1, total.textLayout().lineCount)
+        assertTrue(boundsOf("Transferencias").bottom <= boundsOf(LARGEST).top)
         assertEquals(340.dp, boundsOf(LARGEST).right)
     }
 

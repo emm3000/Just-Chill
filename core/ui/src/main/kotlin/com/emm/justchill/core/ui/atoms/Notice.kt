@@ -50,7 +50,7 @@ fun Notice(message: String, modifier: Modifier = Modifier, action: LabeledAction
             )
             if (action != null) NoticeAction(action)
         },
-        measurePolicy = TextBesideEndPolicy(gap = spacing.s0, canEndShrink = true),
+        measurePolicy = TextBesideEndPolicy(gap = spacing.s0, canEndWrap = true),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = NoticeHeight)
