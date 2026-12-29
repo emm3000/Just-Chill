@@ -8,8 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.atoms.ControlHeader
@@ -46,7 +45,10 @@ fun AddTransactionScreen(
         }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onIntent(AddTransactionIntent.OnResumed) }
+    LifecycleResumeEffect(vm) {
+        vm.onIntent(AddTransactionIntent.OnResumed)
+        onPauseOrDispose { vm.onIntent(AddTransactionIntent.OnPaused) }
+    }
 
     AddTransactionScreenContent(
         state = state,

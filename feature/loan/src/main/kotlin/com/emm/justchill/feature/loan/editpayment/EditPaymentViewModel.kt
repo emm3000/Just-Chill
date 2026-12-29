@@ -152,4 +152,4 @@ private fun EditPaymentPage.Editing.editedTo(edits: PaymentEdits): EditPaymentPa
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
 
 private fun EditPaymentPage.Editing.refusedAsStale(): EditPaymentPage.Editing =
-    copy(writing = writing.failedWith(EditorWriteFailure.NotReadAgain))
+    copy(writing = writing.failedWith(EditorWriteFailure.NotSaved))

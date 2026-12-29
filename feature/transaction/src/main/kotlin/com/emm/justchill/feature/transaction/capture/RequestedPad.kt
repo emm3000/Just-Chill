@@ -17,6 +17,7 @@ internal fun AddTransactionUiState.emptiedOn(type: TransactionType): AddTransact
     accountId = accountSelected?.accountId,
     catalog = catalog,
     isPreselectConsumed = true,
+    isOnScreen = isOnScreen,
 )
 
 internal fun AddTransactionUiState.unsaved(attempt: SaveAttempt): AddTransactionUiState =

@@ -14,12 +14,12 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.KeypadKey.DeleteAll
 import com.emm.justchill.core.presentation.amount.KeypadKey.DeleteLast
+import com.emm.justchill.core.presentation.amount.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
 import com.emm.justchill.feature.loan.AddPaymentRoute
-import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackPayment
 import com.emm.justchill.feature.loan.leftByTheProcess
 import com.emm.justchill.feature.loan.personloans.birthdayLunch
@@ -28,6 +28,9 @@ import com.emm.justchill.feature.loan.personloans.december
 import com.emm.justchill.feature.loan.personloans.lent
 import com.emm.justchill.feature.loan.today
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -36,6 +39,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -543,6 +547,54 @@ class AddPaymentViewModelTest {
     }
 
     @Test
+    fun `the time a sheet covers the words is not time to read them`() = padTest { pad ->
+        val told: SavedStateHandle = leftAfterBeingTold(pad)
+
+        AddPaymentSheet.entries.forEach { sheet: AddPaymentSheet ->
+            val savedBefore: Int = ledger.payments.savedTogether.size
+            val reopened: AddPaymentViewModel = ledger.openPad(savedState = told.leftByTheProcess())
+            reopened.onIntent(AddPaymentIntent.OnSheetRequested(sheet))
+            advanceUntilIdle()
+
+            reopened.onIntent(AddPaymentIntent.OnSheetDismissed)
+
+            assertOnlyTheTapAfterTheWaitSaves(reopened, savedBefore, "$sheet")
+        }
+    }
+
+    @Test
+    fun `the time the debts load is not time to read the words`() = padTest { pad ->
+        val told: SavedStateHandle = leftAfterBeingTold(pad)
+        val stored: Flow<LoansWithPerson> = ledger.payments.loansWithPerson("ana torres", LoanDirection.Lent)
+        val gate: CompletableDeferred<Unit> = CompletableDeferred()
+        ledger.payments.brokenRead = flow {
+            gate.await()
+            emitAll(stored)
+        }
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = told)
+        advanceUntilIdle()
+
+        gate.complete(Unit)
+        runCurrent()
+
+        assertOnlyTheTapAfterTheWaitSaves(reopened, savedBefore = 1)
+    }
+
+    @Test
+    fun `the time the debts cannot be read is not time to read the words`() = padTest { pad ->
+        val told: SavedStateHandle = leftAfterBeingTold(pad)
+        ledger.payments.brokenRead = failedRead()
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = told)
+        advanceUntilIdle()
+
+        ledger.payments.brokenRead = null
+        reopened.onIntent(AddPaymentIntent.OnRetryClicked)
+        runCurrent()
+
+        assertOnlyTheTapAfterTheWaitSaves(reopened, savedBefore = 1)
+    }
+
+    @Test
     fun `a draft kept before the pad remembered what it told still opens`() = padTest {
         val olderDraft: SavedStateHandle = SavedStateHandle(mapOf("amount" to "50", "method" to "Transfer"))
 
@@ -674,6 +726,20 @@ class AddPaymentViewModelTest {
         ledger.payments.brokenRead = readThatFailsAfter(loans)
 
         padTest { pad -> assertEquals<OwedLoans>(OwedLoans.Loaded(loans), pad.state.value.owed) }
+    }
+
+    private fun TestScope.assertOnlyTheTapAfterTheWaitSaves(
+        pad: AddPaymentViewModel,
+        savedBefore: Int,
+        where: String? = null,
+    ) {
+        pad.save()
+        advanceUntilIdle()
+        assertEquals(savedBefore, ledger.payments.savedTogether.size, where)
+
+        pad.save()
+        advanceUntilIdle()
+        assertEquals(savedBefore + 1, ledger.payments.savedTogether.size, where)
     }
 
     private fun assertSavedInOneTry(pad: AddPaymentViewModel) {

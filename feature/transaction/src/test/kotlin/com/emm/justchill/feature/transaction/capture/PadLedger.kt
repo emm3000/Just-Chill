@@ -52,7 +52,10 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
         days.value = moment.date
     }
 
-    fun openPad(savedState: SavedStateHandle = this.savedState): AddTransactionViewModel = AddTransactionViewModel(
+    fun openPad(savedState: SavedStateHandle = this.savedState): AddTransactionViewModel =
+        openPadOffScreen(savedState).apply { onIntent(AddTransactionIntent.OnResumed) }
+
+    fun openPadOffScreen(savedState: SavedStateHandle): AddTransactionViewModel = AddTransactionViewModel(
         createTransaction = CreateTransactionUseCase(
             transactionRepository = transactions,
             clock = clock,

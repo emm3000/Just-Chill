@@ -172,4 +172,4 @@ private fun EditLoanPage.Editing.editedTo(edits: LoanEdits): EditLoanPage.Editin
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
 
 private fun EditLoanPage.Editing.refusedAsStale(): EditLoanPage.Editing =
-    copy(writing = writing.failedWith(EditorWriteFailure.NotReadAgain))
+    copy(writing = writing.failedWith(EditorWriteFailure.NotSaved))

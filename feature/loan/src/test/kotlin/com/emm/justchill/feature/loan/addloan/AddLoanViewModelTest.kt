@@ -6,10 +6,10 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.amount.KeypadKey
+import com.emm.justchill.core.presentation.amount.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
-import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackLoan
 import com.emm.justchill.feature.loan.leftByTheProcess
 import com.emm.justchill.feature.loan.loans.lentToAna
@@ -661,6 +661,14 @@ class AddLoanViewModelTest {
         assertEquals("Beto", shown.people.first())
         assertEquals(AddLoanPrompt.AskPersonAgain, shown.prompt)
         assertEquals(emptyList(), writtenNames)
+    }
+
+    @Test
+    fun `a debt taken back from the reader does not offer them`() = runTest(testDispatcher) {
+        val pad: AddLoanViewModel = ledger.openPad(takenBackFromBeto.copy(personName = "Tú"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("Rosa", ANA, LUIS), pad.state.value.people)
     }
 
     @Test

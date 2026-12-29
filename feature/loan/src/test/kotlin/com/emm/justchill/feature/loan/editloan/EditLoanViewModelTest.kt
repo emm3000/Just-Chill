@@ -547,7 +547,7 @@ class EditLoanViewModelTest {
 
         vm.onIntent(EditLoanIntent.SaveClicked)
 
-        assertEquals(EditorWriteFailure.NotReadAgain, vm.editing.writing.failure)
+        assertEquals(EditorWriteFailure.NotSaved, vm.editing.writing.failure)
         assertEquals(0, ledger.rows.writes)
     }
 

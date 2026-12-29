@@ -12,6 +12,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.amount.KeypadKey
+import com.emm.justchill.core.presentation.amount.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
@@ -203,7 +204,6 @@ class AddTransactionViewModelTest {
 
         val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
         val exits: List<AddTransactionEffect> = exitsOf(reopened)
-        reopened.onIntent(AddTransactionIntent.OnResumed)
         advanceUntilIdle()
 
         val saved = SavedMovement(YearMonth(2026, Month.AUGUST), Money(1_800L), categoryName = null, undoable = null)
@@ -749,7 +749,6 @@ class AddTransactionViewModelTest {
 
         val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
         val exits: List<AddTransactionEffect> = exitsOf(reopened)
-        reopened.onIntent(AddTransactionIntent.OnResumed)
         advanceUntilIdle()
 
         val savedBeforeDying: SavedMovement = savedInJune.movement.copy(undoable = null)
@@ -887,6 +886,7 @@ class AddTransactionViewModelTest {
             accountId = bcp.accountId,
             catalog = shown.catalog,
             isPreselectConsumed = true,
+            isOnScreen = true,
         )
         assertEquals(expected, shown)
     }
