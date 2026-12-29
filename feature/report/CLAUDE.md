@@ -21,7 +21,7 @@ The tab Resumen, one month at a time (ADR 015, ADR 028): what was spent, the dif
 - A category's page is collected too, and Deshacer can bring a movement back while either is on screen. `ScreenShown` and `RetryClicked` start its read again only when it stopped.
 - A midnight rollover reads again and never moves the month (`ReportViewModelTest`).
 - The month title opens `ReportMonthSheet`, with the chips of Inicio's sheet. The first Month of the ledger is read on each tap, not with the page, so a movement saved over the page still costs one query (`ReportReadCostTest`). The sheet appears once that read answers; when it fails, it offers from the Month shown on.
-- The place in the page is kept per Month: another Month opens at its top.
+- The place in the page is kept per Month (`placeKey`), a key that can be saved, so it outlives the process: another Month opens at its top.
 - Sharing goes out through `bindings.platform.onShareText`, collected with `EffectsWhenResumed`, and its tap goes through `rememberTapsWhenResumed`, as the month title does (`TapWhileReporteLeavesTest` in `:androidApp`).
 
 ## Testing
