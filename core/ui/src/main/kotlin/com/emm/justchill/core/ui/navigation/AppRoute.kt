@@ -4,8 +4,8 @@ import androidx.navigation3.runtime.NavKey
 
 interface AppRoute : NavKey
 
-interface NoticeFreeRoute : AppRoute
+interface FormRoute : AppRoute
 
-interface CaptureRoute : NoticeFreeRoute
+interface FormAwaitingResultRoute : FormRoute
 
 interface BottomBarRoute : AppRoute

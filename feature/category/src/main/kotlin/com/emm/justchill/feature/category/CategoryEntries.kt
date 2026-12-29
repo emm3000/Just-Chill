@@ -44,8 +44,8 @@ fun EntryProviderScope<NavKey>.categoryEntries(bindings: NavHostBindings) {
             route = key,
             onCreate = { created: Category ->
                 if (key.forMovement != null) {
-                    nav.popToCapture()?.let { capture ->
-                        bindings.results.createdCategory.post(CreatedCategory(created.toSelectable(), capture))
+                    nav.popToFormAwaitingResult()?.let { form ->
+                        bindings.results.createdCategory.post(CreatedCategory(created.toSelectable(), form))
                     }
                 } else {
                     nav.pop()

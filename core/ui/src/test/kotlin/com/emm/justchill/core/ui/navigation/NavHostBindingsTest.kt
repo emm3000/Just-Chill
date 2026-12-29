@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 
 private data object HomeTab : BottomBarRoute
 
-private data class PadRoute(val amount: String) : CaptureRoute
+private data class PadRoute(val amount: String) : FormAwaitingResultRoute
 
 private data class SentUndoable(val text: String, val pageAfterUndo: AppRoute?, val undo: suspend () -> Unit)
 

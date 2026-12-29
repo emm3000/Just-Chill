@@ -27,7 +27,7 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         if (!isReady()) return false
         if (backStack.size > 1) backStack.removeLastOrNull()
         tabStacks.selectedTab = tabStacks.home
-        while (backStack.size > 1 && !backStack.last().isForm) backStack.removeLastOrNull()
+        while (backStack.size > 1 && backStack.last() !is FormRoute) backStack.removeLastOrNull()
         return true
     }
 
@@ -59,16 +59,13 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         if (isReady()) backStack[backStack.lastIndex] = route
     }
 
-    fun popToCapture(): CaptureRoute? {
+    fun popToFormAwaitingResult(): FormAwaitingResultRoute? {
         if (!isReady()) return null
-        val capture: CaptureRoute? = backStack.filterIsInstance<CaptureRoute>().lastOrNull()
-        while (capture != null && backStack.last() != capture) backStack.removeLastOrNull()
-        return capture
+        val form: FormAwaitingResultRoute? = backStack.filterIsInstance<FormAwaitingResultRoute>().lastOrNull()
+        while (form != null && backStack.last() != form) backStack.removeLastOrNull()
+        return form
     }
 }
-
-private val NavKey.isForm: Boolean
-    get() = this is NoticeFreeRoute
 
 @Composable
 fun rememberAppNavigator(tabStacks: TabBackStacks): AppNavigator {
