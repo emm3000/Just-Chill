@@ -23,7 +23,6 @@ import com.emm.justchill.core.presentation.mvi.RestartableRead
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
@@ -77,7 +76,7 @@ class EditTransactionViewModel(
     }
 
     private fun readMovement(): Job = combine(
-        transactionRepository.observeTotals().map { transactionRepository.find(editedId) },
+        transactionRepository.observe(editedId),
         accountRepository.all(),
         getCategoryOrder.ordersByType(todayFlow()),
     ) { stored: Transaction?, accounts: List<Account>, orders: Map<CategoryType, CategoryOrder> ->

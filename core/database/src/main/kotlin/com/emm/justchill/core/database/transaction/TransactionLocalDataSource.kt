@@ -95,6 +95,10 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
         transactionsQueries.find(transactionId).executeAsOneOrNull()?.asExternalModelOrNull()
     }
 
+    fun observe(transactionId: String): Flow<Transaction?> = ledger.observe(
+        { transactionsQueries.find(transactionId) },
+    ) { rows: Query<Transactions> -> rows.executeAsOneOrNull()?.asExternalModelOrNull() }
+
     suspend fun update(transactionId: String, transactionUpdate: TransactionUpdate): Long = ledger.onIo {
         transactionsQueries.update(
             type = transactionUpdate.type.name,

@@ -79,6 +79,8 @@ internal class FakeLedger :
 
     override suspend fun find(transactionId: TransactionId): Transaction? = notNeeded()
 
+    override fun observe(transactionId: TransactionId): Flow<Transaction?> = notNeeded()
+
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit = notNeeded()
 
     override suspend fun countLiveByAccount(accountId: AccountId): Long = notNeeded()

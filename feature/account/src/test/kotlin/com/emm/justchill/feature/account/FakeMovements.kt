@@ -18,6 +18,8 @@ internal class FakeMovements(var liveCount: Long = 0L) : TransactionRepository {
 
     override suspend fun find(transactionId: TransactionId): Transaction? = notNeeded()
 
+    override fun observe(transactionId: TransactionId): Flow<Transaction?> = notNeeded()
+
     override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> = notNeeded()
 
     override fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>> = notNeeded()

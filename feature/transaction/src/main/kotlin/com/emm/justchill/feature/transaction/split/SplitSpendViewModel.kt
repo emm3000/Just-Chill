@@ -11,7 +11,6 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 class SplitSpendViewModel(
@@ -42,7 +41,7 @@ class SplitSpendViewModel(
     }
 
     private fun readSpend(): Job = combine(
-        transactionRepository.observeTotals().map { transactionRepository.find(spendId) },
+        transactionRepository.observe(spendId),
         accountRepository.all(),
         categoryRepository.all(),
         personBalanceRepository.balancesInBothDirections(),

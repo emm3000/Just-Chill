@@ -25,14 +25,15 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
     ): Flow<List<TransactionWithCategory>> =
         rowsWhere { row -> row.occurredAt.date.toString() in startInclusive..<endExclusive }
 
-    override fun observeTotals(): Flow<TransactionTotals> =
-        ledger.map { rows -> TransactionTotals.Empty.copy(movementCount = rows.size.toLong()) }
+    override fun observeTotals(): Flow<TransactionTotals> = error(NOT_ASKED_HERE)
 
     override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert): Unit =
         error(NOT_ASKED_HERE)
 
     override suspend fun find(transactionId: TransactionId): Transaction? =
         ledger.first().find { row -> row.transactionId == transactionId }?.withoutCategory()
+
+    override fun observe(transactionId: TransactionId): Flow<Transaction?> = error(NOT_ASKED_HERE)
 
     override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> =
         error(NOT_ASKED_HERE)
