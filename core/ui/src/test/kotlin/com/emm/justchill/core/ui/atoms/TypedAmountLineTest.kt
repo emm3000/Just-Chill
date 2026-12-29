@@ -60,6 +60,7 @@ class TypedAmountLineTest {
     private var isDark: Boolean by mutableStateOf(true)
     private var typed: TypedAmount by mutableStateOf(TypedAmount())
     private var unrelated: Int by mutableIntStateOf(0)
+    private var maxHeight: Dp by mutableStateOf(Dp.Infinity)
 
     @Test
     fun `the amount is written in typedInk in both themes`() {
@@ -139,6 +140,31 @@ class TypedAmountLineTest {
             assertFalse(amount("18").isTextCut())
             assertTrue(drawnLineHeight("18") <= 56f)
         }
+    }
+
+    @Test
+    fun `the amount takes its whole size again when the height it lost comes back`() {
+        render("18.50")
+
+        resizeTo(40.dp)
+        assertFalse(amount("18.50").isTextCut())
+        assertTrue(drawnLineHeight("18.50") <= 40f)
+
+        resizeTo(Dp.Infinity)
+        assertEquals(LINE_BOX_AT_FULL_SIZE_DP, drawnLineHeight("18.50"), absoluteTolerance = 1f)
+    }
+
+    @Test
+    fun `the currency takes its whole size again when the height it lost comes back`() {
+        render("18.50")
+        val wholeHeight: Float = drawnLineHeight("S/")
+
+        resizeTo(24.dp)
+        assertFalse(amount("S/").isTextCut())
+        assertTrue(drawnLineHeight("S/") <= 24f)
+
+        resizeTo(Dp.Infinity)
+        assertEquals(wholeHeight, drawnLineHeight("S/"))
     }
 
     @Test
@@ -259,12 +285,18 @@ class TypedAmountLineTest {
         return layout.multiParagraph.height / layout.layoutInput.density.density
     }
 
+    private fun resizeTo(height: Dp) {
+        maxHeight = height
+        composeRule.waitForIdle()
+    }
+
     private fun render(text: String, maxHeight: Dp = Dp.Infinity) {
         typed = TypedAmount(text)
+        this.maxHeight = maxHeight
         composeRule.setContent {
             ControlOnGround(isDark = isDark) {
                 colors = LocalEmmColors.current
-                Box(modifier = Modifier.heightIn(max = maxHeight)) {
+                Box(modifier = Modifier.heightIn(max = this@TypedAmountLineTest.maxHeight)) {
                     TypedAmountLine(typed = typed, modifier = Modifier.testTag(LINE).layoutId(unrelated))
                 }
             }
