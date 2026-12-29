@@ -70,7 +70,7 @@ class EditPaymentViewModelTest {
             edited.copy(note = "Otra") to notingDown("Otra"),
         )
 
-        changes.forEach { (expected: LoanPayment, intents: List<EditPaymentIntent>) ->
+        changes.forEach { [expected: LoanPayment, intents: List<EditPaymentIntent>] ->
             val fresh = EditedLedger()
             val vm: EditPaymentViewModel = fresh.openPayment()
 
@@ -84,7 +84,7 @@ class EditPaymentViewModelTest {
     fun `a payment never goes over what its debt can take`() = runTest {
         val refusals: Map<Long, Boolean> = mapOf(15_500L to false, 15_501L to true)
 
-        refusals.forEach { (cents: Long, isRefused: Boolean) ->
+        refusals.forEach { [cents: Long, isRefused: Boolean] ->
             val fresh = EditedLedger(paidTwice)
             val vm: EditPaymentViewModel = fresh.openPayment()
             vm.onIntent(EditPaymentIntent.AmountTyped(Money(cents)))
@@ -145,7 +145,7 @@ class EditPaymentViewModelTest {
         )
         val vm: EditPaymentViewModel = open()
 
-        picks.forEach { (sheet: EditPaymentSheet, pick: EditPaymentIntent) ->
+        picks.forEach { [sheet: EditPaymentSheet, pick: EditPaymentIntent] ->
             vm.onIntent(EditPaymentIntent.SheetRequested(sheet))
             val opened: EditPaymentSheet? = vm.editing.sheet
             vm.onIntent(pick)
@@ -253,7 +253,7 @@ class EditPaymentViewModelTest {
         val refused: Map<LocalDate, EditorWriteFailure?> =
             mapOf(today to null, LocalDate(2026, Month.DECEMBER, 29) to EditorWriteFailure.DayAhead)
 
-        refused.forEach { (day: LocalDate, failure: EditorWriteFailure?) ->
+        refused.forEach { [day: LocalDate, failure: EditorWriteFailure?] ->
             val vm: EditPaymentViewModel = EditedLedger().openPayment()
             vm.onIntent(EditPaymentIntent.DayPicked(day))
 

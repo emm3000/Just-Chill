@@ -151,7 +151,7 @@ class ProfileViewModelReplaceTest {
             SnapshotFile.TooLarge to RefusedFile.TooLarge,
         )
 
-        for ((refused: SnapshotFile, reason: RefusedFile) in reasonByFile) {
+        for ([refused: SnapshotFile, reason: RefusedFile] in reasonByFile) {
             file = refused
             val vm: ProfileViewModel = buildViewModel()
 
@@ -665,7 +665,7 @@ class ProfileViewModelReplaceTest {
             FileSaveResult.Incomplete to ReplaceFailure.SaveIncomplete,
         )
 
-        for ((result: FileSaveResult, failure: ReplaceFailure?) in failureByResult) {
+        for ([result: FileSaveResult, failure: ReplaceFailure?] in failureByResult) {
             val vm: ProfileViewModel = viewModelThatAsks()
 
             vm.saveFirst(result)

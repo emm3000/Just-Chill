@@ -422,7 +422,7 @@ class LoanEntriesTest {
             mapOf("Te pagó" to EditPaymentRoute("concert-0"), "Almuerzo de cumpleaños" to EditLoanRoute("lunch"))
         render(whatAnaOwes)
 
-        pages.forEach { (row: String, opened: AppRoute) ->
+        pages.forEach { [row: String, opened: AppRoute] ->
             repeat(2) { composeRule.onNodeWithText(row).performClick() }
             composeRule.waitForIdle()
 

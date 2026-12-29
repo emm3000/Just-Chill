@@ -154,7 +154,7 @@ class MainActivityThemeTest {
     }
 
     private fun assertWindowsBeforeTheFirstFrame(groundByChoice: Map<ThemeChoice, String>) {
-        for ((choice: ThemeChoice, ground: String) in groundByChoice) {
+        for ([choice: ThemeChoice, ground: String] in groundByChoice) {
             theme.choose(choice)
 
             Robolectric.buildActivity(MainActivity::class.java).create().use { controller ->

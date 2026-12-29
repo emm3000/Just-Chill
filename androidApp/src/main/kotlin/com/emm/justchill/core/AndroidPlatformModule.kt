@@ -87,7 +87,7 @@ private fun provideSharedPreferences(context: Context): SharedPreferences {
 
 internal fun migrateBuildIdPrefs(legacy: SharedPreferences, target: SharedPreferences) {
     target.edit {
-        for ((key, value) in legacy.all) {
+        for ([key, value] in legacy.all) {
             when (value) {
                 is Boolean -> putBoolean(key, value)
 

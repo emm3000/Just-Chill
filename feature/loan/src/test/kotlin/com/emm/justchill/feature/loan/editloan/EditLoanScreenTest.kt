@@ -92,7 +92,7 @@ class EditLoanScreenTest {
         )
         show()
 
-        refusals.forEach { (debt: EditLoanPage.Editing, words: String) ->
+        refusals.forEach { [debt: EditLoanPage.Editing, words: String] ->
             page = debt.copy(edits = LoanEdits(amount = Money(5_499L)))
 
             composeRule.onNodeWithContentDescription(words).assertIsDisplayed()

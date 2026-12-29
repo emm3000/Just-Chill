@@ -32,7 +32,7 @@ class CategoryResolveTest {
 
     @Test
     fun `every colour id a stored category can carry resolves to the hue of its name`() {
-        categoryHues.forEach { (id: String, hue: TagHue) -> assertEquals(hue, colors.resolvedHue(id), id) }
+        categoryHues.forEach { [id: String, hue: TagHue] -> assertEquals(hue, colors.resolvedHue(id), id) }
     }
 
     @Test

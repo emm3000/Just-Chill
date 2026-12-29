@@ -131,7 +131,7 @@ class CloudCopyScreenTest {
     private fun render(fontScale: Float = LARGE_FONT_SCALE) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.setContent {
-            val (state: CloudCopyUiState, isDark: Boolean) = drawn
+            val [state: CloudCopyUiState, isDark: Boolean] = drawn
             key(drawn) {
                 WithFontScale(fontScale, isDark) {
                     CloudCopyScreen(

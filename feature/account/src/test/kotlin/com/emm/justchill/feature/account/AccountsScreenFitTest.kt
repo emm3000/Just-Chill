@@ -61,7 +61,7 @@ class AccountsScreenFitTest {
         "edit-deleting" to AccountEditorUi(bcp, task = AccountEditorTask.Deleting),
         "edit-write-failed" to AccountEditorUi(bcp, name = "BCP débito")
             .withProblem(AccountEditorProblem.WriteFailed("Hubo un problema guardando tu data")),
-    ).mapValues { (_, editor: AccountEditorUi) -> page.copy(editor = editor) } +
+    ).mapValues { [_, editor: AccountEditorUi] -> page.copy(editor = editor) } +
         ("edit-last" to loadedWith(yape to 214).copy(editor = AccountEditorUi(yape)))
 
     private var drawn: Pair<AccountsUiState, Boolean> by mutableStateOf(page to true)
@@ -79,7 +79,7 @@ class AccountsScreenFitTest {
     @Test
     fun `the button of the sheet needs no scrolling on a small phone with large letters`() {
         render()
-        sheets.forEach { (name: String, state: AccountsUiState) ->
+        sheets.forEach { [name: String, state: AccountsUiState] ->
             drawn = state to true
             composeRule.waitForIdle()
             if (state.editor?.task == AccountEditorTask.Saving) return@forEach
@@ -90,7 +90,7 @@ class AccountsScreenFitTest {
 
     private fun assertEveryStateIsWhole(states: Map<String, AccountsUiState>) {
         render()
-        states.forEach { (name: String, state: AccountsUiState) ->
+        states.forEach { [name: String, state: AccountsUiState] ->
             listOf(true, false).forEach { isDark: Boolean ->
                 drawn = state to isDark
                 composeRule.waitForIdle()
@@ -101,7 +101,7 @@ class AccountsScreenFitTest {
 
     private fun render() {
         composeRule.setContent {
-            val (state: AccountsUiState, isDark: Boolean) = drawn
+            val [state: AccountsUiState, isDark: Boolean] = drawn
             key(drawn) {
                 val largeLetters: Density = Density(LocalDensity.current.density, fontScale = 1.3f)
                 CompositionLocalProvider(LocalDensity provides largeLetters) {

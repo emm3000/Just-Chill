@@ -69,7 +69,7 @@ private fun accountSpends(spends: List<TransactionWithCategory>, accounts: List<
 
     return spends
         .groupBy { spend: TransactionWithCategory -> spend.accountId }
-        .map { (accountId: AccountId, own: List<TransactionWithCategory>) ->
+        .map { [accountId: AccountId, own: List<TransactionWithCategory>] ->
             AccountSpendUi(
                 name = own.first().accountName,
                 type = types[accountId],

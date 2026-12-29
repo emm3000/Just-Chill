@@ -10,7 +10,7 @@ class DefaultBackupMetadataStore(private val settings: Settings) : BackupMetadat
 
     override fun mark(userId: String): BackupMark? {
         val stored: String = settings.getStringOrNull(userKey(KEY_BACKUP_MARK_PREFIX, userId)) ?: return null
-        val (snapshotTakenAt: String, recordedAt: String, holdsWholeLedger: String) = stored.split(FIELD_SEPARATOR)
+        val [snapshotTakenAt: String, recordedAt: String, holdsWholeLedger: String] = stored.split(FIELD_SEPARATOR)
         return BackupMark(snapshotTakenAt.toLong(), recordedAt.toLong(), holdsWholeLedger.toBooleanStrict())
     }
 

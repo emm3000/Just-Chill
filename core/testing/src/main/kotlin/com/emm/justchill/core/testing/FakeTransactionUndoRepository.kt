@@ -30,5 +30,5 @@ class FakeTransactionUndoRepository : TransactionUndoRepository {
     }
 
     private fun isSaveUndone(transactionId: TransactionId): Boolean =
-        undoneSaves.any { (undoneId: TransactionId, _: TransactionInsert) -> undoneId == transactionId }
+        undoneSaves.any { [undoneId: TransactionId, _: TransactionInsert] -> undoneId == transactionId }
 }

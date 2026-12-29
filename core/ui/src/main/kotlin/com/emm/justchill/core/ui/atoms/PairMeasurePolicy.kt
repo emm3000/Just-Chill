@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.Dp
 internal data class PairMeasurePolicy(private val gap: Dp, private val isAlwaysFilling: Boolean) : MeasurePolicy {
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val (first: Measurable, second: Measurable) = measurables
+        val [first: Measurable, second: Measurable] = measurables
         val gapPx: Int = gap.roundToPx()
         val firstWidth: Int = first.maxIntrinsicWidth(Constraints.Infinity)
         val widthOnOneLine: Int = firstWidth + gapPx + second.maxIntrinsicWidth(Constraints.Infinity)

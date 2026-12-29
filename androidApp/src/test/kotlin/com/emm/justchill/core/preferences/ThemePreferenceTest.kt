@@ -22,7 +22,7 @@ class ThemePreferenceTest {
         val themeByName: Map<String, ThemeChoice> =
             mapOf("dark" to ThemeChoice.Dark, "light" to ThemeChoice.Light, "phone" to ThemeChoice.Phone)
 
-        for ((name: String, theme: ThemeChoice) in themeByName) {
+        for ([name: String, theme: ThemeChoice] in themeByName) {
             assertEquals(theme, themeIn(MapSettings("theme" to name)), name)
         }
     }

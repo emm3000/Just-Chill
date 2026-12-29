@@ -56,7 +56,7 @@ internal class BackupRecord(
     }
 
     fun markUnlessDeleted(userId: String): BackupMark? = synchronized(lock) {
-        metadata.mark(userId) ?: markAwaitingItsDelete?.takeIf { (owner: String) -> owner == userId }?.second
+        metadata.mark(userId) ?: markAwaitingItsDelete?.takeIf { [owner: String] -> owner == userId }?.second
     }
 
     fun recordFailureUnlessForgotten(userId: String, reason: BackupFailureReason): BackupFailureState? =

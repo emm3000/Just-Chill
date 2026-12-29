@@ -109,7 +109,7 @@ class SplitSpendScreenTest {
         )
         window.show()
 
-        refused.forEach { (reason: String, page: SplitSpendPage.Splitting) ->
+        refused.forEach { [reason: String, page: SplitSpendPage.Splitting] ->
             window.page = page
 
             composeRule.onNodeWithText(reason, useUnmergedTree = true).assertIsDisplayed()

@@ -79,7 +79,7 @@ class EditTransactionViewModelTest {
                 { onIntent(EditTransactionIntent.DayPicked(christmas)) },
         )
 
-        changes.forEach { (expected: TransactionUpdate, change: EditTransactionViewModel.() -> Unit) ->
+        changes.forEach { [expected: TransactionUpdate, change: EditTransactionViewModel.() -> Unit] ->
             val fresh = EditorLedger()
             val vm: EditTransactionViewModel = fresh.openEditor()
             vm.change()
@@ -170,7 +170,7 @@ class EditTransactionViewModelTest {
         )
         val vm: EditTransactionViewModel = open()
 
-        picks.forEach { (sheet: EditTransactionSheet, pick: EditTransactionIntent) ->
+        picks.forEach { [sheet: EditTransactionSheet, pick: EditTransactionIntent] ->
             vm.onIntent(EditTransactionIntent.SheetRequested(sheet))
             val opened: EditTransactionSheet? = vm.editing.sheet
             vm.onIntent(pick)

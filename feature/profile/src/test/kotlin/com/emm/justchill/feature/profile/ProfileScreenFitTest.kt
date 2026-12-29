@@ -132,7 +132,7 @@ class ProfileScreenFitTest {
     private fun render(fontScale: Float) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.setContent {
-            val (state: ProfileUiState, isDark: Boolean) = drawn
+            val [state: ProfileUiState, isDark: Boolean] = drawn
             key(drawn) {
                 WithFontScale(fontScale, isDark) { ProfileScreen(state = state, appVersion = "2.7.0") }
             }

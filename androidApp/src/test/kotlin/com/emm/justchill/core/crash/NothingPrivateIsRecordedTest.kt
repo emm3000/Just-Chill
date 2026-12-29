@@ -115,7 +115,7 @@ class NothingPrivateIsRecordedTest {
 
     @Test
     fun `every one of these defects quotes something private in its own message`() {
-        defects.forEach { (name: String, defect: suspend () -> Any?) ->
+        defects.forEach { [name: String, defect: suspend () -> Any?] ->
             val message: String = assertFails(name) { runBlocking { defect() } }.stackTraceToString()
 
             assertTrue(PRIVATE.any { it in message }, "$name: $message")
@@ -124,7 +124,7 @@ class NothingPrivateIsRecordedTest {
 
     @Test
     fun `a defect of a ViewModel is recorded with nothing private`() {
-        defects.forEach { (name: String, defect: suspend () -> Any?) ->
+        defects.forEach { [name: String, defect: suspend () -> Any?] ->
             recorded.clear()
 
             DefectiveViewModel().run(defect)

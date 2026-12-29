@@ -60,10 +60,10 @@ private fun planPrune(names: List<String>, now: Instant, zone: TimeZone): PruneP
     val snapshots: List<Pair<String, Instant>> = flat.mapNotNull { name ->
         parseBackupSnapshotTakenAt(name)?.let { name to it }
     }
-    val (verified, orphanPayloads) = snapshots.partition { (name, _) -> name in sidecars }
+    val [verified, orphanPayloads] = snapshots.partition { [name, _] -> name in sidecars }
 
     val decision = SnapshotRetention.select(
-        verified.map { (name, takenAt) -> RetentionCandidate(name, takenAt.toEpochMilliseconds()) },
+        verified.map { [name, takenAt] -> RetentionCandidate(name, takenAt.toEpochMilliseconds()) },
         now,
         zone,
     )
@@ -72,7 +72,7 @@ private fun planPrune(names: List<String>, now: Instant, zone: TimeZone): PruneP
     val evicted: List<String> = decision.delete.flatMap { listOf(sidecars.getValue(it), it) }
 
     return PrunePlan(
-        foundTakenAt = verified.map { (_, takenAt) -> takenAt },
+        foundTakenAt = verified.map { [_, takenAt] -> takenAt },
         kept = decision.keep.size,
         delete = orphanSidecars + orphanPayloads.map { it.first } + evicted,
     )

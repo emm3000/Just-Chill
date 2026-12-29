@@ -97,7 +97,7 @@ class AppGraphKoinTest {
         val boundTypes: List<Pair<KClass<*>, Qualifier?>> = koin.boundTypes()
         val failures: MutableList<String> = mutableListOf()
 
-        for ((type, qualifier) in boundTypes) {
+        for ([type, qualifier] in boundTypes) {
             @Suppress("TooGenericExceptionCaught")
             try {
                 koin.get<Any>(type, qualifier, runtimeParametersFor(type))
@@ -199,8 +199,8 @@ class AppGraphKoinTest {
 
         val holders: List<Pair<Any, Field>> = koin.ownFields { type: Class<*> -> type in shared }
 
-        assertEquals(shared, holders.map { (_, field) -> field.type }.toSet())
-        holders.forEach { (owner, field) ->
+        assertEquals(shared, holders.map { [_, field] -> field.type }.toSet())
+        holders.forEach { [owner, field] ->
             assertSame(
                 koin.get<Any>(field.type.kotlin),
                 field.get(owner),
@@ -232,8 +232,8 @@ class AppGraphKoinTest {
         }
 
         val mismatches: List<String> = timeFields
-            .filter { (owner, field) -> field.get(owner) !== expectedFor(field, boundClock, boundZone) }
-            .map { (owner, field) ->
+            .filter { [owner, field] -> field.get(owner) !== expectedFor(field, boundClock, boundZone) }
+            .map { [owner, field] ->
                 "${owner::class.java.simpleName}.${field.name} holds " +
                     "${field.get(owner)?.let { it::class.java.name }} instead of the bound instance"
             }

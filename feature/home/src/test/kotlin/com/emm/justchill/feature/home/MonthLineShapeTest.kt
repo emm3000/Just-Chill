@@ -55,7 +55,7 @@ class MonthLineShapeTest {
         val line: List<ChartPoint> = shapeOf(comparedAnswer()).line
 
         assertTrue(line.size > 100, "${line.size} points")
-        assertEquals(emptyList(), line.zipWithNext().filter { (before, after) -> after.y > before.y + NEAR })
+        assertEquals(emptyList(), line.zipWithNext().filter { [before, after] -> after.y > before.y + NEAR })
     }
 
     @Test
@@ -63,7 +63,7 @@ class MonthLineShapeTest {
         val line: List<ChartPoint> = shapeOf(comparedAnswer()).monthBefore
 
         assertTrue(line.size > 100, "${line.size} points")
-        assertEquals(emptyList(), line.zipWithNext().filter { (before, after) -> after.y > before.y + NEAR })
+        assertEquals(emptyList(), line.zipWithNext().filter { [before, after] -> after.y > before.y + NEAR })
     }
 
     @Test

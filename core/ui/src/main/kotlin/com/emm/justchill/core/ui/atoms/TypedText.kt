@@ -113,7 +113,7 @@ fun rememberTypedText(
 private fun selectionSaver(recordId: String, startingText: String, rewriteCount: Int): Saver<TypedText, Any> =
     listSaver(
         save = { typed: TypedText -> listOf(recordId, typed.state.selection.start, typed.state.selection.end) },
-        restore = { (savedId: Any, start: Any, end: Any) ->
+        restore = { [savedId: Any, start: Any, end: Any] ->
             if (savedId == recordId) {
                 TypedText(startingText, TextRange(start as Int, end as Int), rewriteCount)
             } else {

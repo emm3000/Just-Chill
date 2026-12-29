@@ -52,7 +52,7 @@ class EmmTypeTest {
 
     @Test
     fun `every role draws figures of one width`() {
-        roles.forEach { (name: String, style: TextStyle) ->
+        roles.forEach { [name: String, style: TextStyle] ->
             val widths: Set<Int> = ('0'..'9').map { digit: Char -> widthOf(digit.toString().repeat(8), style) }.toSet()
 
             assertEquals(1, widths.size, "$name draws figures of $widths")

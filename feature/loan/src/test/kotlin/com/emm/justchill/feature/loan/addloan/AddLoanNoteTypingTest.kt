@@ -46,7 +46,7 @@ class AddLoanNoteTypingTest {
             "outside" to { composeRule.onNodeWithContentDescription("Close sheet").tapping() },
         )
 
-        val kept: Map<String, String> = ways.mapValues { (_, way: () -> () -> Boolean) ->
+        val kept: Map<String, String> = ways.mapValues { [_, way: () -> () -> Boolean] ->
             openNote("Tax")
             composeRule.inOneFrame(composeRule.noteField().typing("i"), way())
             pad.state.value.note

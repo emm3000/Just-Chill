@@ -242,28 +242,28 @@ class BrokenDatabaseTest {
 
     @Test
     fun `every read of a broken database is a failed read`() = runTest {
-        reads.forEach { (name: String, read: suspend () -> Any?) ->
+        reads.forEach { [name: String, read: suspend () -> Any?] ->
             assertFailsWith<DomainException.DatabaseReadError>(name) { read() }
         }
     }
 
     @Test
     fun `every write to a broken database is a failed write`() = runTest {
-        writes.forEach { (name: String, write: suspend () -> Any?) ->
+        writes.forEach { [name: String, write: suspend () -> Any?] ->
             assertFailsWith<DomainException.DatabaseError>(name) { write() }
         }
     }
 
     @Test
     fun `a read that names what the database lacks is a defect`() = runTest {
-        reads.forEach { (name: String, read: suspend () -> Any?) ->
+        reads.forEach { [name: String, read: suspend () -> Any?] ->
             assertTrue(assertFailsWith<DomainException.DatabaseReadError>(name) { read() }.isDefect, name)
         }
     }
 
     @Test
     fun `a write that names what the database lacks is a defect`() = runTest {
-        writes.forEach { (name: String, write: suspend () -> Any?) ->
+        writes.forEach { [name: String, write: suspend () -> Any?] ->
             assertTrue(assertFailsWith<DomainException.DatabaseError>(name) { write() }.isDefect, name)
         }
     }

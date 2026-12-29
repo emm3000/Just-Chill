@@ -31,7 +31,7 @@ internal class KeystoreSessionCipher(private val diagnostics: DiagnosticsLogger)
     override fun decrypt(payload: String): Result<String> = runCatching { decipher(payload) }
 
     private fun decipher(payload: String): String {
-        val (iv, ciphertext) = SessionPayloadCodec.unwrap(payload)
+        val [iv, ciphertext] = SessionPayloadCodec.unwrap(payload)
 
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, readingKey(), GCMParameterSpec(TAG_SIZE_BITS, iv))

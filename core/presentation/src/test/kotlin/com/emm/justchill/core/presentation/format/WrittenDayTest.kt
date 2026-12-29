@@ -18,7 +18,7 @@ class WrittenDayTest {
             "2025-12-31" to "Miércoles 31 de diciembre de 2025",
         )
 
-        written.forEach { (day: String, words: String) ->
+        written.forEach { [day: String, words: String] ->
             assertEquals(words, LocalDate.parse(day).writtenDay(today))
         }
     }

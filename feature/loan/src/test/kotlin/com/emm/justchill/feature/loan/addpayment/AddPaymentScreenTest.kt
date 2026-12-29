@@ -185,7 +185,7 @@ class AddPaymentScreenTest {
         )
         window.show()
 
-        told.forEach { (attempt: AddPaymentAttempt, words: String) ->
+        told.forEach { [attempt: AddPaymentAttempt, words: String] ->
             window.state = window.state.copy(attempt = attempt)
 
             composeRule.onNode(hasContentDescription(words) and isLiveRegion).assertIsDisplayed()

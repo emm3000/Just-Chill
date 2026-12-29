@@ -23,7 +23,7 @@ internal class HoldableIo : CoroutineDispatcher() {
     fun release() {
         synchronized(held) {
             isHolding = false
-            held.forEach { (context: CoroutineContext, block: Runnable) -> ioDispatcher.dispatch(context, block) }
+            held.forEach { [context: CoroutineContext, block: Runnable] -> ioDispatcher.dispatch(context, block) }
             held.clear()
         }
     }

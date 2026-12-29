@@ -16,7 +16,7 @@ class ProfileRowTextTest {
             LastExportUi.DaysAgo(3) to "La última vez, hace 3 días",
         )
 
-        for ((export: LastExportUi, line: String) in lineByExport) {
+        for ([export: LastExportUi, line: String] in lineByExport) {
             assertEquals(line, ProfileUiState(lastExport = export).exportLine)
         }
     }
@@ -59,7 +59,7 @@ class ProfileRowTextTest {
         val lineByCount: Map<Int, String> =
             mapOf(0 to "Todavía no tienes ninguna", 1 to "1 categoría", 2 to "2 categorías", 24 to "24 categorías")
 
-        for ((count: Int, line: String) in lineByCount) {
+        for ([count: Int, line: String] in lineByCount) {
             assertEquals(line, ProfileUiState(categoryCount = count).categoriesLine)
         }
     }

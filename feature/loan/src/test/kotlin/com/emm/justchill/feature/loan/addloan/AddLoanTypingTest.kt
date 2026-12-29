@@ -170,7 +170,7 @@ class AddLoanTypingTest {
             "outside" to { composeRule.onNodeWithContentDescription("Close sheet").tapping() },
         )
 
-        val kept: Map<String, String> = ways.mapValues { (_, way: () -> () -> Boolean) ->
+        val kept: Map<String, String> = ways.mapValues { [_, way: () -> () -> Boolean] ->
             openInterest("1")
             composeRule.inOneFrame(composeRule.interestField().typing("2"), way())
             pad.state.value.interest.text

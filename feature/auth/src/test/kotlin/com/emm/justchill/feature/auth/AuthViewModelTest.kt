@@ -769,7 +769,7 @@ class AuthViewModelTest {
     @Test
     fun `a slow resend for one address says nothing on the next one`() = runTest(testDispatcher) {
         listOf(AuthIntent.Back, AuthIntent.BackToSignIn).forEach { leaving: AuthIntent ->
-            val (before: AuthUiState, after: AuthUiState) = nextAddressAfterSlowResend(leaving) { it.await() }
+            val [before: AuthUiState, after: AuthUiState] = nextAddressAfterSlowResend(leaving) { it.await() }
 
             assertTrue(assertIs<AuthUiState.CheckEmail>(before).isResending)
             assertEquals(before, after)
@@ -778,7 +778,7 @@ class AuthViewModelTest {
 
     @Test
     fun `a slow resend that fails says nothing on the next address`() = runTest(testDispatcher) {
-        val (before: AuthUiState, after: AuthUiState) = nextAddressAfterSlowResend(AuthIntent.Back) { slowAnswer ->
+        val [before: AuthUiState, after: AuthUiState] = nextAddressAfterSlowResend(AuthIntent.Back) { slowAnswer ->
             slowAnswer.await()
             throw DomainException.NetworkUnavailable(RuntimeException("no net"))
         }
@@ -845,7 +845,7 @@ class AuthViewModelTest {
     @Test
     fun `a request that ends after the page was left changes nothing`() = runTest(testDispatcher) {
         AuthMode.entries.forEach { mode: AuthMode ->
-            val (state: AuthUiState, effects: List<AuthEffect>) = leaveBeforeTheAnswer(mode)
+            val [state: AuthUiState, effects: List<AuthEffect>] = leaveBeforeTheAnswer(mode)
 
             assertIs<AuthUiState.Form>(state)
             assertEquals(listOf<AuthEffect>(AuthEffect.NavigateBack), effects)

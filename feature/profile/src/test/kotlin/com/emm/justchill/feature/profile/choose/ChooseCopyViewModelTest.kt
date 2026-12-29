@@ -151,7 +151,7 @@ class ChooseCopyViewModelTest {
             DomainException.Unknown(IllegalStateException("no")) to CopyRefusal.Unexplained,
         )
 
-        for ((failure: DomainException, reason: CopyRefusal) in reasonByFailure) {
+        for ([failure: DomainException, reason: CopyRefusal] in reasonByFailure) {
             snapshots.listFailure = failure
             val vm: ChooseCopyViewModel = shownPage()
 
@@ -330,7 +330,7 @@ class ChooseCopyViewModelTest {
             unreadableDisk to CopyRefusal.Unexplained,
         )
 
-        for ((failure: DomainException, reason: CopyRefusal) in reasonByFailure) {
+        for ([failure: DomainException, reason: CopyRefusal] in reasonByFailure) {
             snapshots.verifyFailure = failure
             val vm: ChooseCopyViewModel = shownPage()
 

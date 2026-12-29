@@ -77,7 +77,7 @@ class EditLoanFitsTheWindowTest {
         )
         show(changed)
 
-        refusals.forEach { (debt: EditLoanPage.Editing, words: String) ->
+        refusals.forEach { [debt: EditLoanPage.Editing, words: String] ->
             turnTo(debt.copy(edits = below))
 
             window.assertWholeInBothThemes(words, SAVE, PUT_BACK)

@@ -26,6 +26,6 @@ class EditTransactionTextsTest {
                 "Borraste un ingreso de S/\u00A018.00",
         )
 
-        notices.forEach { (deleted: DeletedMovement, words: String) -> assertEquals(words, deleted.notice()) }
+        notices.forEach { [deleted: DeletedMovement, words: String] -> assertEquals(words, deleted.notice()) }
     }
 }

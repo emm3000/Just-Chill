@@ -113,7 +113,7 @@ class ReplaceFromAFileTest {
         )
         openApp()
 
-        for ((file: String?, title: String) in titleByFile) {
+        for ([file: String?, title: String] in titleByFile) {
             pick(file)
 
             composeRule.waitUntilDrawn(hasText(title))

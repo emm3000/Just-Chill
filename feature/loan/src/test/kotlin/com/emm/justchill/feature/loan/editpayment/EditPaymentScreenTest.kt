@@ -90,7 +90,7 @@ class EditPaymentScreenTest {
         )
         show()
 
-        refusals.forEach { (payment: EditPaymentPage.Editing, words: String) ->
+        refusals.forEach { [payment: EditPaymentPage.Editing, words: String] ->
             page = payment.copy(edits = PaymentEdits(amount = Money(18_001L)))
 
             composeRule.onNodeWithContentDescription(words).assertIsDisplayed()

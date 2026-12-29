@@ -53,7 +53,7 @@ class ExportResultTest {
             ExportWrite.Incomplete to listOf("write", "delete"),
         )
 
-        for ((outcome: ExportWrite, calls: List<String>) in callsByWrite) {
+        for ([outcome: ExportWrite, calls: List<String>] in callsByWrite) {
             val target = FakeExportTarget { outcome }
             settle(target, pending)
             assertEquals(calls, target.calls)

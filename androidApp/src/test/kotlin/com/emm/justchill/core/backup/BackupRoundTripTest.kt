@@ -562,7 +562,7 @@ class BackupRoundTripTest {
             "categories" to "categoryId = 'cat-income'",
             "transactions" to "transactionId = 'tx-income'",
             "recurring_movements" to "id = 'rec-active'",
-        ).forEach { (table: String, rowCondition: String) ->
+        ).forEach { [table: String, rowCondition: String] ->
             exec("UPDATE $table SET syncState = 'Synced' WHERE $rowCondition AND updatedAt = $SEEDED_AT")
         }
     }

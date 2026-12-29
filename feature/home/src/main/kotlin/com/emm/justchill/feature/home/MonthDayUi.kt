@@ -17,7 +17,7 @@ internal fun List<TransactionWithCategory>.daysOf(month: YearMonth, today: Local
     filter { transaction -> YearMonth.of(transaction.occurredAt.date) == month }
         .sortedWith(newestFirst)
         .groupBy { transaction -> transaction.occurredAt.date }
-        .map { (date: LocalDate, transactions: List<TransactionWithCategory>) ->
+        .map { [date: LocalDate, transactions: List<TransactionWithCategory>] ->
             MonthDayUi(
                 date = date,
                 title = dayTitle(date, today),

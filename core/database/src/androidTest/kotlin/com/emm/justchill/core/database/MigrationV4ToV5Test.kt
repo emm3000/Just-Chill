@@ -232,11 +232,11 @@ class MigrationV4ToV5Test {
             Triple("TX-D", "Spend", "NULL"),
             Triple("TX-E", "Income", "'C-GONE'"),
         )
-        seeded.forEach { (id, type, category) -> insertV4Transaction(id, type, category) }
+        seeded.forEach { [id, type, category] -> insertV4Transaction(id, type, category) }
 
         migrate()
 
-        seeded.forEach { (id, type, _) ->
+        seeded.forEach { [id, type, _] ->
             val tx = database.transactionsQueries.find(id).executeAsOneOrNull()
             assertNotNull(tx, "$id must survive")
             assertEquals(type, tx.type, "$id changed type — the repair rewrote financial history")
