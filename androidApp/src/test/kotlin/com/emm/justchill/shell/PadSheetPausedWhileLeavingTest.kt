@@ -1,6 +1,5 @@
 package com.emm.justchill.shell
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -10,23 +9,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.shared.AccountId
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
-import org.koin.compose.KoinIsolatedContext
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
-
-private class PausableApp : LifecycleOwner {
-    override val lifecycle: LifecycleRegistry = LifecycleRegistry.createUnsafe(this)
-}
 
 @RunWith(RobolectricTestRunner::class)
 class PadSheetPausedWhileLeavingTest {
@@ -37,7 +27,7 @@ class PadSheetPausedWhileLeavingTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val app = PausableApp()
+    private val phone: PausableHost = PausableHost()
 
     @Test
     fun `Nueva opens its page after a pause that stopped it`() {
@@ -65,28 +55,19 @@ class PadSheetPausedWhileLeavingTest {
         val leaving: SemanticsNodeInteraction = button(label)
         composeRule.mainClock.autoAdvance = false
         leaving.performClick()
-        moveTo(Lifecycle.State.STARTED)
+        composeRule.runOnUiThread(phone::pause)
         composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
-        moveTo(Lifecycle.State.RESUMED)
+        composeRule.runOnUiThread(phone::resume)
         composeRule.waitForIdle()
     }
 
     private fun button(label: String): SemanticsNodeInteraction =
         composeRule.onNodeWithContentDescription(label).performScrollTo()
 
-    private fun moveTo(state: Lifecycle.State) {
-        composeRule.runOnUiThread { app.lifecycle.currentState = state }
-    }
-
     private fun openThePad() {
         runBlocking { host.get<AccountRepository>().create(AccountUpsert(AccountId("yape"), "Yape")) }
-        moveTo(Lifecycle.State.RESUMED)
-        composeRule.setContent {
-            CompositionLocalProvider(LocalLifecycleOwner provides app) {
-                KoinIsolatedContext(host.app) { AppNavHost() }
-            }
-        }
+        composeRule.openTheAppOn(phone, host.app)
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
         composeRule.waitUntilDrawn(hasContentDescription("Con qué: Yape"))
     }

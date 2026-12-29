@@ -2,6 +2,7 @@ package com.emm.justchill.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -27,4 +28,9 @@ internal class PausableHost : LifecycleOwner {
     fun pause() {
         lifecycle.currentState = Lifecycle.State.STARTED
     }
+}
+
+internal fun ComposeContentTestRule.openTheAppOn(phone: PausableHost, app: KoinApplication) {
+    runOnUiThread(phone::resume)
+    setContent { phone.Content(app) }
 }
