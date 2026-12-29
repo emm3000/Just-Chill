@@ -43,7 +43,7 @@ internal fun lentTo(name: String, direction: LoanDirection = LoanDirection.Lent)
     DirectedPersonBalance(personKey(name), name, direction, PersonBalanceStatus.Settled(lastPaidOn = null))
 
 private fun unreadablePeople(): Flow<List<DirectedPersonBalance>> =
-    flow { throw DomainException.DatabaseError(IllegalStateException("people")) }
+    flow { throw DomainException.DatabaseError(IllegalStateException("people"), isDefect = true) }
 
 internal class SplitLedger(spend: Transaction = dinner) {
 

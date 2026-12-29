@@ -22,7 +22,12 @@ internal class FakeCategoryRepository(vararg stored: Category) : CategoryReposit
     var writeGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
     override fun all(): Flow<List<Category>> = ledger.onEach {
-        if (!isReadable) throw DomainException.DatabaseReadError(IllegalStateException("disk I/O error"))
+        if (!isReadable) {
+            throw DomainException.DatabaseReadError(
+                IllegalStateException("disk I/O error"),
+                isDefect = true,
+            )
+        }
     }
 
     override suspend fun create(categoryUpsert: CategoryUpsert) {
@@ -46,7 +51,7 @@ internal class FakeCategoryRepository(vararg stored: Category) : CategoryReposit
 
     private suspend fun write() {
         writeGate.await()
-        if (!isWritable) throw DomainException.DatabaseError(IllegalStateException("disk full"))
+        if (!isWritable) throw DomainException.DatabaseError(IllegalStateException("disk full"), isDefect = false)
     }
 
     private fun Category.with(update: CategoryUpdate): Category =

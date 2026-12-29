@@ -60,7 +60,10 @@ class CreateCategoryUseCaseTest {
     @Test
     fun `create should propagate DomainException from repository`() = runTest {
         every { idProvider.id } returns "id"
-        coEvery { repository.create(any()) } throws DomainException.DatabaseError(RuntimeException("boom"))
+        coEvery { repository.create(any()) } throws DomainException.DatabaseError(
+            RuntimeException("boom"),
+            isDefect = true,
+        )
 
         assertFailsWith<DomainException.DatabaseError> {
             useCase(name = "n", icon = "i", color = "c", categoryType = CategoryType.Income)

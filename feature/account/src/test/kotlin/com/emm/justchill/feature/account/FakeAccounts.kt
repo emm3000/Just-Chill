@@ -32,7 +32,12 @@ internal class FakeAccounts(vararg stored: Account) :
         countReads++
         emitAll(
             isCountReadable.map { isReadable: Boolean ->
-                if (!isReadable) throw DomainException.DatabaseReadError(IllegalStateException("disk I/O error"))
+                if (!isReadable) {
+                    throw DomainException.DatabaseReadError(
+                        IllegalStateException("disk I/O error"),
+                        isDefect = true,
+                    )
+                }
                 counts.value
             },
         )
@@ -50,7 +55,7 @@ internal class FakeAccounts(vararg stored: Account) :
 
     private suspend fun write(change: (List<Account>) -> List<Account>) {
         heldWrite?.await()
-        if (!canWrite) throw DomainException.DatabaseError(IllegalStateException("disk full"))
+        if (!canWrite) throw DomainException.DatabaseError(IllegalStateException("disk full"), isDefect = false)
         stored.update(change)
     }
 

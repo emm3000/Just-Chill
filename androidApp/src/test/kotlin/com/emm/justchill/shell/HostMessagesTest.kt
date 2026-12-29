@@ -53,7 +53,7 @@ class HostMessagesTest {
     fun `a message still waiting its turn when the pad opens is read when the pad closes`() {
         openApp()
         composeRule.openAjustes()
-        failAnExport(DomainException.DatabaseReadError(IllegalStateException("disk I/O error")))
+        failAnExport(DomainException.DatabaseReadError(IllegalStateException("disk I/O error"), isDefect = true))
         failAnExport()
         composeRule.onNodeWithText(UNREADABLE).assertIsDisplayed()
 

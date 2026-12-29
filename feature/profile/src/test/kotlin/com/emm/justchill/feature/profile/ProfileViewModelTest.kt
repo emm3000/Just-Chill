@@ -251,7 +251,10 @@ class ProfileViewModelTest {
     @Test
     fun `ExportRequested on DatabaseError emits ShowError effect`() = runTest(testDispatcher) {
         val cause = RuntimeException("db failure")
-        coEvery { backupRepository.exportToJson(any(), any()) } throws DomainException.DatabaseError(cause)
+        coEvery { backupRepository.exportToJson(any(), any()) } throws DomainException.DatabaseError(
+            cause,
+            isDefect = true,
+        )
 
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()

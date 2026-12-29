@@ -560,7 +560,10 @@ class ChooseCopyViewModelTest {
         val offline: DomainException = DomainException.NetworkUnavailable(IllegalStateException("offline"))
         val expired: DomainException = DomainException.Unauthorized("expired")
         val damaged: DomainException = DomainException.ValidationError("damaged", ValidationCode.BackupFileInvalid)
-        val unreadableDisk: DomainException = DomainException.DatabaseReadError(IllegalStateException("disk"))
+        val unreadableDisk: DomainException = DomainException.DatabaseReadError(
+            IllegalStateException("disk"),
+            isDefect = true,
+        )
         val landed: ChooseCopyEffect = ChooseCopyEffect.CopyLanded(
             LandedCopy(
                 copyDay = LocalDate(2026, Month.DECEMBER, 24),

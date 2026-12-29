@@ -97,7 +97,9 @@ class HiddenTabTest {
         openApp()
         composeRule.openAjustes()
         composeRule.askForAFullBackup()
-        backupRepository.failExport(DomainException.DatabaseReadError(IllegalStateException("disk I/O error")))
+        backupRepository.failExport(
+            DomainException.DatabaseReadError(IllegalStateException("disk I/O error"), isDefect = true),
+        )
         composeRule.onNodeWithText("No pudimos leer tu data").assertIsDisplayed()
 
         composeRule.askForAFullBackup()

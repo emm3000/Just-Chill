@@ -76,7 +76,7 @@ internal class StoredLedger(vararg stored: LoanWithPayments) {
     }
 
     private fun <T> Flow<T>.whileReadable(): Flow<T> = map { value: T ->
-        if (!isReadable) throw DomainException.DatabaseReadError(IOException("disk"))
+        if (!isReadable) throw DomainException.DatabaseReadError(IOException("disk"), isDefect = true)
         value
     }
 

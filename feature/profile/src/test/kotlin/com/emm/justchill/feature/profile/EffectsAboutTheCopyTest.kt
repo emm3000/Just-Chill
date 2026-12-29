@@ -11,7 +11,10 @@ import kotlin.test.assertEquals
 class EffectsAboutTheCopyTest {
 
     private val aDay: LocalDate = LocalDate(2026, Month.DECEMBER, 28)
-    private val unreadable: DomainException = DomainException.DatabaseReadError(IllegalStateException("disk"))
+    private val unreadable: DomainException = DomainException.DatabaseReadError(
+        IllegalStateException("disk"),
+        isDefect = true,
+    )
 
     @Test
     fun `how a backup ended and which reads failed are not about the copy`() {

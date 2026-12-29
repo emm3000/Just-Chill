@@ -115,7 +115,7 @@ class MviViewModelTest {
         viewModel.collectSafe(
             flow {
                 subscriptions++
-                throw DomainException.DatabaseError(RuntimeException("database is locked"))
+                throw DomainException.DatabaseError(RuntimeException("database is locked"), isDefect = false)
             },
         )
         drainForegroundThenBackground()
@@ -234,7 +234,12 @@ class MviViewModelTest {
         val job: Job = viewModel.collectSafe(
             flow {
                 subscriptions++
-                if (subscriptions == 1) throw DomainException.DatabaseError(RuntimeException("database is locked"))
+                if (subscriptions == 1) {
+                    throw DomainException.DatabaseError(
+                        RuntimeException("database is locked"),
+                        isDefect = false,
+                    )
+                }
                 emit(Unit)
             },
         )
@@ -301,6 +306,7 @@ class MviViewModelTest {
 
     private fun lockedDatabase(): DomainException = DomainException.DatabaseError(
         RuntimeException("database is locked"),
+        isDefect = false,
     )
 
     private fun TestScope.collectEffects(viewModel: FunnelViewModel): List<TestEffect> {

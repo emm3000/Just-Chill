@@ -548,7 +548,7 @@ class BackupOrchestratorTest {
         every { getSessionStatus.invoke() } answers {
             sessionCollections++
             if (sessionCollections == 1) {
-                flow { throw DomainException.DatabaseError(RuntimeException("disk full")) }
+                flow { throw DomainException.DatabaseError(RuntimeException("disk full"), isDefect = false) }
             } else {
                 sessionFlow
             }

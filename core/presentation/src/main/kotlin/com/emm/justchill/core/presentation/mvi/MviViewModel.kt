@@ -68,8 +68,11 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(protected v
     }
 
     private fun tell(failure: DomainException, onError: (DomainException) -> E?) {
-        if (failure.isDefect) DefectReports.report(failure)
-        onError(failure)?.let(::sendEffect)
+        try {
+            onError(failure)?.let(::sendEffect)
+        } finally {
+            if (failure.isDefect) DefectReports.report(failure)
+        }
     }
 
     abstract fun onIntent(intent: I)

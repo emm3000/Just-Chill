@@ -83,7 +83,12 @@ class AccountCreatorTest {
 
     @Test
     fun `accounts that cannot be read are a failed write`() = runTest {
-        every { repository.all() } returns flow { throw DomainException.DatabaseReadError(IllegalStateException()) }
+        every { repository.all() } returns flow {
+            throw DomainException.DatabaseReadError(
+                IllegalStateException(),
+                isDefect = true,
+            )
+        }
 
         assertFailsWith<DomainException.DatabaseError> { accountCreator(name = "Yape") }
     }

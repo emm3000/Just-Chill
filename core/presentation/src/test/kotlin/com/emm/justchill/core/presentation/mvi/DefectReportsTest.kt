@@ -18,6 +18,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
 class DefectReportsTest {
@@ -120,7 +121,7 @@ class DefectReportsTest {
         val viewModel = ReportingViewModel()
         val expected: List<DomainException> = listOf(
             DomainException.ValidationError("no amount"),
-            DomainException.DatabaseError(RuntimeException("database is locked")),
+            DomainException.DatabaseError(RuntimeException("database is locked"), isDefect = false),
             DomainException.NetworkUnavailable(RuntimeException("no net")),
         )
 
@@ -151,6 +152,29 @@ class DefectReportsTest {
         assertSame(defect, effects.singleOrNull()?.error?.cause)
     }
 
+    @Test
+    fun `what onError says of a defect comes before its report`() = runTest {
+        ReportingViewModel().runSafeSaying({ reports += Report("the people could not be read", it) }) { throw defect }
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("the people could not be read", "a ViewModel caught a defect"),
+            reports.map(Report::message),
+        )
+    }
+
+    @Test
+    fun `a defect whose onError throws is still reported`() {
+        assertFailsWith<IllegalArgumentException> {
+            runTest {
+                ReportingViewModel().runSafeSaying({ throw IllegalArgumentException("onError broke") }) { throw defect }
+                advanceUntilIdle()
+            }
+        }
+
+        assertSame(defect, reports.single().cause?.cause)
+    }
+
     private fun TestScope.effectsOf(viewModel: ReportingViewModel): List<ReportedEffect> {
         val effects: MutableList<ReportedEffect> = mutableListOf()
         backgroundScope.launch { viewModel.effect.collect(effects::add) }
@@ -178,6 +202,14 @@ private class ReportingViewModel : MviViewModel<ReportingState, ReportingIntent,
     fun runSafe(block: suspend () -> Unit): Job = launchSafe(onError = ::ReportedEffect, block = block)
 
     fun runSafeInSilence(block: suspend () -> Unit): Job = launchSafe(onError = { null }, block = block)
+
+    fun runSafeSaying(onFailure: (DomainException) -> Unit, block: suspend () -> Unit): Job = launchSafe(
+        onError = { failure: DomainException ->
+            onFailure(failure)
+            null
+        },
+        block = block,
+    )
 
     fun collectSafe(source: Flow<Unit>): Job = source.launchSafeIn(onError = ::ReportedEffect)
 }

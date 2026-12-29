@@ -102,14 +102,17 @@ class DomainExceptionExtTest {
 
     @Test
     fun `a failed read says the data could not be read`() {
-        val unreadable: DomainException = DomainException.DatabaseReadError(RuntimeException("disk I/O error"))
+        val unreadable: DomainException = DomainException.DatabaseReadError(
+            RuntimeException("disk I/O error"),
+            isDefect = true,
+        )
 
         assertEquals("No pudimos leer tu data", unreadable.toUserMessage())
     }
 
     @Test
     fun `a failed write says the data was not saved`() {
-        val unwritable: DomainException = DomainException.DatabaseError(RuntimeException("disk full"))
+        val unwritable: DomainException = DomainException.DatabaseError(RuntimeException("disk full"), isDefect = false)
 
         assertEquals("Hubo un problema guardando tu data", unwritable.toUserMessage())
     }

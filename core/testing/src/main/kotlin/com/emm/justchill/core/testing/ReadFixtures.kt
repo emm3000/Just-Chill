@@ -21,4 +21,4 @@ fun <T> readThatFailsAfter(first: T): Flow<T> {
 }
 
 private fun unreadableDatabase(): DomainException =
-    DomainException.DatabaseReadError(IllegalStateException("disk I/O error"))
+    DomainException.DatabaseReadError(IllegalStateException("disk I/O error"), isDefect = true)

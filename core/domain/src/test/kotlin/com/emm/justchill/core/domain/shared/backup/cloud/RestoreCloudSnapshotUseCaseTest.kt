@@ -278,7 +278,7 @@ class RestoreCloudSnapshotUseCaseTest {
     @Test
     fun `a replacement that fails records nothing`() = runTest {
         val confirmed: PreviewedLedger = preview(SNAPSHOT)
-        phone.failure = DomainException.DatabaseError(IllegalStateException("disk full"))
+        phone.failure = DomainException.DatabaseError(IllegalStateException("disk full"), isDefect = false)
 
         assertFailsWith<DomainException.DatabaseError> { restoreCloudSnapshot(SNAPSHOT, confirmed) }
 

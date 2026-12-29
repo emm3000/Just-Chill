@@ -15,7 +15,9 @@ class LoadOrNullTest {
 
     @Test
     fun `a read that fails answers null`() = runTest {
-        assertNull(loadBreakingWith(DomainException.DatabaseReadError(IllegalStateException("locked"))))
+        assertNull(
+            loadBreakingWith(DomainException.DatabaseReadError(IllegalStateException("locked"), isDefect = false)),
+        )
     }
 
     @Test

@@ -53,7 +53,7 @@ class ProfileViewModelCsvExportTest {
         content = "\uFEFFfecha,tipo,monto,cuenta,categoría,nota\r\n2026-09-25,Gasto,12.50,Efectivo,Comida,menú\r\n",
     )
     private val unreadableLedger: DomainException =
-        DomainException.DatabaseReadError(IllegalStateException("database closed"))
+        DomainException.DatabaseReadError(IllegalStateException("database closed"), isDefect = true)
     private val exportTransactionsCsv: ExportTransactionsCsvUseCase = mockk {
         coEvery { this@mockk.invoke() } returns csv
     }
@@ -174,7 +174,7 @@ class ProfileViewModelCsvExportTest {
     @Test
     fun `a CSV that could not be built tells the user the same way`() = runTest(testDispatcher) {
         coEvery { exportTransactionsCsv() } throws
-            DomainException.DatabaseError(IllegalStateException("database closed"))
+            DomainException.DatabaseError(IllegalStateException("database closed"), isDefect = true)
         val vm: ProfileViewModel = buildViewModel()
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val recording: Job = recordEffects(vm, effects)

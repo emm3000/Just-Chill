@@ -22,7 +22,12 @@ internal class PadCategoryUsages(val stored: MutableStateFlow<List<Category>>) :
     override fun usagesOf(type: CategoryType, months: MonthRange, savedBefore: Instant): Flow<List<CategoryUsage>> {
         monthsAsked += months
         return stored.map { categories: List<Category> ->
-            if (!isReadable.value) throw DomainException.DatabaseReadError(IllegalStateException("unreadable"))
+            if (!isReadable.value) {
+                throw DomainException.DatabaseReadError(
+                    IllegalStateException("unreadable"),
+                    isDefect = true,
+                )
+            }
             categories.filter { it.categoryType == type }.mapIndexed(::usageOf)
         }
     }
