@@ -25,9 +25,13 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
 
     fun popToHome(): Boolean {
         if (!isReady()) return false
+        val isLeavingHome: Boolean = tabStacks.selectedTab == tabStacks.home
         if (backStack.size > 1) backStack.removeLastOrNull()
         tabStacks.selectedTab = tabStacks.home
-        while (backStack.size > 1) backStack.removeLastOrNull()
+        when {
+            isLeavingHome -> backStack.closeWhatIsOverTheRoot(tabStacks.home)
+            backStack.last() != tabStacks.home -> backStack.returnToRootOverCaptures(tabStacks.home)
+        }
         return true
     }
 
@@ -62,7 +66,13 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         val captures: List<CaptureRoute> = tabStacks.stacks.getValue(tab).filterIsInstance<CaptureRoute>()
         val capture: CaptureRoute = captures.lastOrNull(isWanted) ?: return
         tabStacks.selectedTab = tab
-        pushToTop(capture)
+        if (backStack.lastIndexOf(capture) < backStack.lastIndexOf(tab)) {
+            backStack.remove(capture)
+            backStack.returnToRootOverCaptures(tab)
+            backStack.add(capture)
+        } else {
+            while (backStack.last() != capture) backStack.removeLastOrNull()
+        }
     }
 
     fun popToCapture(): CaptureRoute? {
@@ -100,6 +110,11 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         }
         return true
     }
+}
+
+private fun NavBackStack<NavKey>.closeWhatIsOverTheRoot(root: BottomBarRoute) {
+    val lastRoot: Int = lastIndexOf(root).coerceAtLeast(0)
+    while (lastIndex > lastRoot) removeLastOrNull()
 }
 
 private fun NavBackStack<NavKey>.returnToRootOverCaptures(root: BottomBarRoute) {

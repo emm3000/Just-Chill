@@ -470,4 +470,68 @@ class AppNavigatorTest {
 
         assertEquals(listOf<NavKey>(root), backStack.toList())
     }
+
+    @Test
+    fun `popToHome from another tab keeps the forms left over Inicio behind its root`() {
+        backStack.addAll(listOf(DeepRoute, CaptureDetailRoute("tx-1"), CaptureFormRoute(), PickerRoute()))
+        tabStacks.selectedTab = reportTab
+        navigator.push(CaptureDetailRoute("tx-2"))
+
+        navigator.popToHome()
+
+        assertEquals(root, tabStacks.currentRoute)
+        assertEquals(listOf<NavKey>(root, CaptureDetailRoute("tx-1"), CaptureFormRoute(), root), backStack.toList())
+    }
+
+    @Test
+    fun `popToHome from the home tab leaves the form open in another tab`() {
+        reportStack.addAll(listOf(CaptureDetailRoute("debt"), reportTab))
+        navigator.push(CaptureFormRoute())
+
+        navigator.popToHome()
+
+        assertEquals(listOf<NavKey>(reportTab, CaptureDetailRoute("debt"), reportTab), reportStack.toList())
+    }
+
+    @Test
+    fun `popToHome from the home tab keeps the forms behind its root`() {
+        backStack.addAll(listOf(CaptureFormRoute(), root, DeepRoute, CaptureDetailRoute("tx-1")))
+
+        navigator.popToHome()
+
+        assertEquals(listOf<NavKey>(root, CaptureFormRoute(), root), backStack.toList())
+    }
+
+    @Test
+    fun `returning to a form behind the root keeps the other forms behind it`() {
+        backStack.addAll(listOf(CaptureFormRoute(), CaptureDetailRoute("tx-1"), root))
+
+        navigator.returnToCapture(root) { capture -> capture is CaptureFormRoute }
+
+        assertEquals(
+            listOf<NavKey>(root, CaptureDetailRoute("tx-1"), root, CaptureFormRoute()),
+            backStack.toList(),
+        )
+    }
+
+    @Test
+    fun `returning to one of two forms of the same kind keeps the other`() {
+        backStack.addAll(listOf(CaptureDetailRoute("tx-1"), CaptureDetailRoute("tx-2"), root))
+
+        navigator.returnToCapture(root) { capture -> capture == CaptureDetailRoute("tx-1") }
+
+        assertEquals(
+            listOf<NavKey>(root, CaptureDetailRoute("tx-2"), root, CaptureDetailRoute("tx-1")),
+            backStack.toList(),
+        )
+    }
+
+    @Test
+    fun `returning to the only form behind the root leaves one root under it`() {
+        backStack.addAll(listOf(CaptureFormRoute(), root))
+
+        navigator.returnToCapture(root) { true }
+
+        assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
+    }
 }
