@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.category.ordersByType
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -18,6 +19,7 @@ import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
+import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
@@ -49,6 +51,7 @@ class AddTransactionViewModel(
     private val uniqueIdProvider: UniqueIdProvider,
     private val getCategoryOrder: GetCategoryOrderUseCase,
     private val transactionStatsRepository: TransactionStatsRepository,
+    private val transactionUndoRepository: TransactionUndoRepository,
     private val accountRepository: AccountRepository,
     private val todayFlow: TodayFlow,
     private val clock: Clock,
@@ -186,7 +189,7 @@ class AddTransactionViewModel(
                     undoable = UndoableSave(movementId, written),
                 )
                 updateState { requestedType?.let(::emptiedOn) ?: copy(attempt = SaveAttempt.Done(movement)) }
-                sendEffect(AddTransactionEffect.TransactionSaved(movement))
+                sendEffect(movement.toEffect(transactionUndoRepository))
             }
         }
     }
@@ -201,8 +204,15 @@ class AddTransactionViewModel(
     private fun comeOnScreen() {
         updateState { copy(isOnScreen = true) }
         val done: SaveAttempt.Done = currentState.attempt as? SaveAttempt.Done ?: return
-        sendEffect(AddTransactionEffect.TransactionSaved(done.movement))
+        sendEffect(done.movement.toEffect(transactionUndoRepository))
     }
+}
+
+private fun SavedMovement.toEffect(undoRepository: TransactionUndoRepository): AddTransactionEffect.TransactionSaved {
+    val undo: Undo? = undoable?.let { save: UndoableSave ->
+        Undo { undoRepository.undoSave(save.transactionId, save.written) }
+    }
+    return AddTransactionEffect.TransactionSaved(movement = this, undo = undo)
 }
 
 private fun AddTransactionUiState.typing(key: KeypadKey): AddTransactionUiState {
@@ -228,12 +238,6 @@ private fun AddTransactionUiState.refusedWith(error: DomainException): AddTransa
         unsaved(SaveAttempt.Failed)
     }
 }
-
-private fun AddTransactionUiState.preselecting(request: AddTransactionIntent.OnPreselected): AddTransactionUiState =
-    copy(
-        isPreselectConsumed = true,
-        transactionType = request.type ?: transactionType,
-    )
 
 private fun AddTransactionUiState.bringingBack(movement: TakenBackMovement): AddTransactionUiState = copy(
     isPreselectConsumed = true,

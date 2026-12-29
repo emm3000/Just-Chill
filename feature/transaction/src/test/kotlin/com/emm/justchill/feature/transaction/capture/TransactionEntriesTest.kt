@@ -13,9 +13,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.presentation.file.FileSaveResult
-import com.emm.justchill.core.testing.FakeTransactionUndoRepository
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
@@ -95,12 +93,7 @@ class TransactionEntriesTest {
         val entry: NavEntry<NavKey> = resolveEntry(route)
         val page = ShownPage()
         val graph: KoinApplication = koinApplication {
-            modules(
-                module {
-                    viewModel { pad }
-                    single<TransactionUndoRepository> { FakeTransactionUndoRepository() }
-                },
-            )
+            modules(module { viewModel { pad } })
         }
 
         composeRule.runOnUiThread { page.lifecycle.currentState = Lifecycle.State.RESUMED }

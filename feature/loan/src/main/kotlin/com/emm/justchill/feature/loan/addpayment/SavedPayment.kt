@@ -8,5 +8,5 @@ data class SavedPayment(
     val direction: LoanDirection,
     val amount: Money,
     val personName: String,
-    val undoable: List<LoanPayment>,
+    val undoable: List<LoanPayment>?,
 )

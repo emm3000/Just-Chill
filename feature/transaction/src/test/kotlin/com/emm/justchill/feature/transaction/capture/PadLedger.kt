@@ -11,6 +11,7 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.testing.FakeTodayFlow
+import com.emm.justchill.core.testing.FakeTransactionUndoRepository
 import com.emm.justchill.core.testing.PadWarnings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
@@ -34,6 +35,7 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
     val categories: PadCategoryUsages = PadCategoryUsages(food, transport, salary)
     val storedAccounts: PadAccounts = PadAccounts(this.accounts)
     val transactions: PadTransactions = PadTransactions()
+    val undo: FakeTransactionUndoRepository = FakeTransactionUndoRepository()
     var lastUsedAccountId: AccountId? = null
     var lastUsedAccountFailure: DomainException? = null
     val warnings: PadWarnings = PadWarnings()
@@ -66,6 +68,7 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
         uniqueIdProvider = ids,
         getCategoryOrder = GetCategoryOrderUseCase(categories, zone),
         transactionStatsRepository = PadStats(lastUsedAccountId, lastUsedAccountFailure),
+        transactionUndoRepository = undo,
         accountRepository = storedAccounts,
         todayFlow = FakeTodayFlow(days),
         clock = clock,

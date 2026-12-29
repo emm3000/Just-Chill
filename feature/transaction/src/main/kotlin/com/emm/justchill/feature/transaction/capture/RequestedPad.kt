@@ -22,3 +22,9 @@ internal fun AddTransactionUiState.emptiedOn(type: TransactionType): AddTransact
 
 internal fun AddTransactionUiState.unsaved(attempt: SaveAttempt): AddTransactionUiState =
     copy(attempt = attempt, transactionType = requestedType ?: transactionType, requestedType = null)
+
+internal fun AddTransactionUiState.preselecting(request: AddTransactionIntent.OnPreselected): AddTransactionUiState =
+    copy(
+        isPreselectConsumed = true,
+        transactionType = request.type ?: transactionType,
+    )

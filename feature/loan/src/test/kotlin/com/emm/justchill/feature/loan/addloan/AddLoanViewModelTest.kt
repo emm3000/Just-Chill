@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -33,6 +34,7 @@ import kotlinx.datetime.Month
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 private const val ANA: String = "Ana Torres"
@@ -498,17 +500,46 @@ class AddLoanViewModelTest {
 
     @Test
     fun `a save leaves the pad once with what the message says`() = padTest { pad ->
-        val exits: List<AddLoanEffect> = exitsOf(pad)
+        val exits: List<AddLoanEffect.LoanSaved> = exitsOf(pad)
         pad.press("50")
         pad.tap(LUIS)
         advanceUntilIdle()
 
-        assertEquals(listOf<AddLoanEffect>(AddLoanEffect.LoanSaved(savedForLuis())), exits)
+        assertEquals(listOf(savedForLuis()), exits.map { it.loan })
+    }
+
+    @Test
+    fun `Deshacer takes back the debt that the save stored`() = padTest { pad ->
+        val exits: List<AddLoanEffect.LoanSaved> = exitsOf(pad)
+        pad.press("50")
+        pad.tap(LUIS)
+        advanceUntilIdle()
+
+        val undo: Undo = assertNotNull(exits.single().undo)
+        undo()
+
+        assertEquals(ledger.loans.written.toList(), ledger.undo.undoneSaves.toList())
+    }
+
+    @Test
+    fun `a save that ended off screen offers Deshacer when the pad comes back`() = padTest { pad ->
+        pad.press("50")
+        pad.tap(LUIS)
+        pad.onIntent(AddLoanIntent.OnPaused)
+        advanceUntilIdle()
+        val exits: List<AddLoanEffect.LoanSaved> = exitsOf(pad)
+
+        pad.onIntent(AddLoanIntent.OnResumed)
+        advanceUntilIdle()
+        val undo: Undo = assertNotNull(exits.last().undo)
+        undo()
+
+        assertEquals(ledger.loans.written.toList(), ledger.undo.undoneSaves.toList())
     }
 
     @Test
     fun `coming back to a pad that saved leaves it again`() = padTest { pad ->
-        val exits: List<AddLoanEffect> = exitsOf(pad)
+        val exits: List<AddLoanEffect.LoanSaved> = exitsOf(pad)
         pad.press("50")
         pad.tap(LUIS)
         advanceUntilIdle()
@@ -516,12 +547,12 @@ class AddLoanViewModelTest {
         pad.onIntent(AddLoanIntent.OnResumed)
         advanceUntilIdle()
 
-        assertEquals(List(2) { AddLoanEffect.LoanSaved(savedForLuis()) }, exits)
+        assertEquals(List(2) { savedForLuis() }, exits.map { it.loan })
     }
 
     @Test
     fun `coming back while the write runs does not leave the pad`() = padTest { pad ->
-        val exits: List<AddLoanEffect> = exitsOf(pad)
+        val exits: List<AddLoanEffect.LoanSaved> = exitsOf(pad)
         ledger.loans.gate = CompletableDeferred()
         pad.press("50")
         pad.tap(LUIS)
@@ -725,11 +756,12 @@ class AddLoanViewModelTest {
         advanceUntilIdle()
 
         val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
-        val exits: List<AddLoanEffect> = exitsOf(reopened)
+        val exits: List<AddLoanEffect.LoanSaved> = exitsOf(reopened)
         advanceUntilIdle()
 
         val savedBeforeDying: SavedLoan = savedForLuis().copy(undoable = null)
-        assertEquals(listOf<AddLoanEffect>(AddLoanEffect.LoanSaved(savedBeforeDying)), exits)
+        assertEquals(savedBeforeDying, exits.single().loan)
+        assertNull(exits.single().undo)
     }
 
     @Test
@@ -893,9 +925,15 @@ class AddLoanViewModelTest {
         onIntent(AddLoanIntent.OnInterestClosed(percent))
     }
 
-    private fun TestScope.exitsOf(pad: AddLoanViewModel): List<AddLoanEffect> {
-        val exits: MutableList<AddLoanEffect> = mutableListOf()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pad.effect.collect(exits::add) }
+    private fun TestScope.exitsOf(pad: AddLoanViewModel): List<AddLoanEffect.LoanSaved> {
+        val exits: MutableList<AddLoanEffect.LoanSaved> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            pad.effect.collect { exit: AddLoanEffect ->
+                when (exit) {
+                    is AddLoanEffect.LoanSaved -> exits += exit
+                }
+            }
+        }
         return exits
     }
 

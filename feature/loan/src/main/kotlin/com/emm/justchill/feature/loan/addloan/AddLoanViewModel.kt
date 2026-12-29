@@ -4,10 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanInsert
+import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.namesTheReader
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
@@ -40,6 +42,7 @@ class AddLoanViewModel(
     private val createLoan: CreateLoanUseCase,
     private val uniqueIdProvider: UniqueIdProvider,
     private val personBalanceRepository: PersonBalanceRepository,
+    private val loanUndoRepository: LoanUndoRepository,
     private val todayFlow: TodayFlow,
     private val clock: Clock,
     private val zone: TimeZone,
@@ -149,7 +152,7 @@ class AddLoanViewModel(
                 undoable = written,
             )
             updateState { copy(attempt = AddLoanAttempt.Done(saved)) }
-            sendEffect(AddLoanEffect.LoanSaved(saved))
+            sendEffect(saved.toEffect(loanUndoRepository))
         }
     }
 
@@ -163,8 +166,13 @@ class AddLoanViewModel(
     private fun comeOnScreen() {
         updateState { copy(isOnScreen = true) }
         val done: AddLoanAttempt.Done = currentState.attempt as? AddLoanAttempt.Done ?: return
-        sendEffect(AddLoanEffect.LoanSaved(done.loan))
+        sendEffect(done.loan.toEffect(loanUndoRepository))
     }
+}
+
+private fun SavedLoan.toEffect(undoRepository: LoanUndoRepository): AddLoanEffect.LoanSaved {
+    val undo: Undo? = undoable?.let { written: Loan -> Undo { undoRepository.undoSave(written) } }
+    return AddLoanEffect.LoanSaved(loan = this, undo = undo)
 }
 
 private fun AddLoanUiState.bringingBack(loan: TakenBackLoan?): AddLoanUiState = if (loan == null) {

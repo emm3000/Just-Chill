@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.presentation.amount.KeypadKey
+import com.emm.justchill.core.testing.FakeLoanUndoRepository
 import com.emm.justchill.core.testing.FakePersonBalanceRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.PadWarnings
@@ -29,6 +30,7 @@ internal class AddLoanLedger {
     val people: FakePersonBalanceRepository =
         FakePersonBalanceRepository { MutableStateFlow(listOf(lentToAna, lentToLuis, borrowedFromRosa)) }
 
+    val undo: FakeLoanUndoRepository = FakeLoanUndoRepository()
     val warnings: PadWarnings = PadWarnings()
 
     private val savedState: SavedStateHandle = SavedStateHandle()
@@ -55,6 +57,7 @@ internal class AddLoanLedger {
         createLoan = CreateLoanUseCase(loans, clock, lima),
         uniqueIdProvider = ids,
         personBalanceRepository = people,
+        loanUndoRepository = undo,
         todayFlow = FakeTodayFlow(days),
         clock = clock,
         zone = lima,

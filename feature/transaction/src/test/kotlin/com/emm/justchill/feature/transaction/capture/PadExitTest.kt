@@ -47,7 +47,7 @@ class PadExitTest {
                 AddTransactionScreen(
                     vm = pad,
                     onClose = { exits += "close" },
-                    onSave = { movement -> exits += "saved ${movement.categoryName}" },
+                    onSave = { saved -> exits += "saved ${saved.movement.categoryName}" },
                 )
             }
         }

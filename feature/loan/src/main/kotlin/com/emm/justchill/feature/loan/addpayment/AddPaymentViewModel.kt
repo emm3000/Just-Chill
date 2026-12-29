@@ -3,6 +3,7 @@ package com.emm.justchill.feature.loan.addpayment
 import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
+import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoansWithPerson
 import com.emm.justchill.core.domain.loan.PersonPayment
 import com.emm.justchill.core.domain.loan.PersonPaymentInsert
@@ -10,6 +11,7 @@ import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.loan.RegisterPersonPaymentUseCase
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
@@ -39,6 +41,7 @@ class AddPaymentViewModel(
     private val uniqueIdProvider: UniqueIdProvider,
     private val personPaymentRepository: PersonPaymentRepository,
     private val loanPaymentRepository: LoanPaymentRepository,
+    private val loanPaymentUndoRepository: LoanPaymentUndoRepository,
     private val todayFlow: TodayFlow,
     private val clock: Clock,
     private val zone: TimeZone,
@@ -135,7 +138,7 @@ class AddPaymentViewModel(
                 undoable = written,
             )
             updateState { copy(attempt = AddPaymentAttempt.Done(saved, shownLoans = insert.payment.loans)) }
-            sendEffect(AddPaymentEffect.PaymentSaved(saved))
+            sendEffect(saved.toEffect(loanPaymentUndoRepository))
         }
     }
 
@@ -169,8 +172,13 @@ class AddPaymentViewModel(
     private fun comeOnScreen() {
         updateState { copy(isOnScreen = true) }
         val done: AddPaymentAttempt.Done = currentState.attempt as? AddPaymentAttempt.Done ?: return
-        sendEffect(AddPaymentEffect.PaymentSaved(done.payment))
+        sendEffect(done.payment.toEffect(loanPaymentUndoRepository))
     }
+}
+
+private fun SavedPayment.toEffect(undoRepository: LoanPaymentUndoRepository): AddPaymentEffect.PaymentSaved {
+    val undo: Undo? = undoable?.let { written: List<LoanPayment> -> Undo { undoRepository.undoSave(written) } }
+    return AddPaymentEffect.PaymentSaved(payment = this, undo = undo)
 }
 
 private fun attemptRefusedWith(error: DomainException): AddPaymentAttempt =
