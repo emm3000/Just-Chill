@@ -123,7 +123,7 @@ class IgnoreDoubleTapAcrossPagesTest {
     @Test
     fun `a quick swipe that starts at once flings the page past the finger`() {
         openTheEditor()
-        val travel = 180f
+        val travel: Float = 180f
 
         touchAfter(WITHIN_A_DOUBLE_TAP_MILLIS) {
             swipe(start = finger, end = finger - Offset(x = 0f, y = travel), durationMillis = 80L)
