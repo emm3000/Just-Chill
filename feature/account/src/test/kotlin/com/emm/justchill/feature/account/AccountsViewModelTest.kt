@@ -82,8 +82,8 @@ class AccountsViewModelTest {
 
     private fun namesStored(): List<String> = accounts.stored.value.map(Account::name)
 
-    private fun loaded(freshness: AccountsFreshness): AccountsPage =
-        AccountsPage.Loaded(listOf(AccountRowUi(yape, 0), AccountRowUi(cash, 0)), freshness)
+    private fun loaded(hasFailedRead: Boolean): AccountsPage =
+        AccountsPage.Loaded(listOf(AccountRowUi(yape, 0), AccountRowUi(cash, 0)), hasFailedRead)
 
     @Test
     fun `each account shows how many movements it has`() = runTest(dispatcher) {
@@ -95,7 +95,7 @@ class AccountsViewModelTest {
     }
 
     @Test
-    fun `a page that cannot be read is a failure until a retry reads it`() = runTest(dispatcher) {
+    fun `a retry goes from the failure to loading and to the accounts`() = runTest(dispatcher) {
         accounts.isCountReadable.value = false
         val viewModel: AccountsViewModel = openPage()
         val pages: List<AccountsPage> = recordPages(viewModel)
@@ -103,8 +103,19 @@ class AccountsViewModelTest {
         accounts.isCountReadable.value = true
         send(viewModel, AccountsIntent.RetryClicked)
 
+        assertEquals(listOf(AccountsPage.Unreadable, AccountsPage.Loading, loaded(hasFailedRead = false)), pages)
+    }
+
+    @Test
+    fun `a retry that fails too goes back to the failure`() = runTest(dispatcher) {
+        accounts.isCountReadable.value = false
+        val viewModel: AccountsViewModel = openPage()
+        val pages: List<AccountsPage> = recordPages(viewModel)
+
+        send(viewModel, AccountsIntent.RetryClicked)
+
         assertEquals(
-            listOf(AccountsPage.Failed(), AccountsPage.Failed(isRetrying = true), loaded(AccountsFreshness.UpToDate)),
+            listOf<AccountsPage>(AccountsPage.Unreadable, AccountsPage.Loading, AccountsPage.Unreadable),
             pages,
         )
     }
@@ -118,15 +129,34 @@ class AccountsViewModelTest {
         advanceUntilIdle()
         send(viewModel, AccountsIntent.RetryClicked)
 
-        assertEquals(
-            listOf(
-                loaded(AccountsFreshness.UpToDate),
-                loaded(AccountsFreshness.Outdated),
-                loaded(AccountsFreshness.RetryingOutdated),
-                loaded(AccountsFreshness.Outdated),
-            ),
-            pages,
-        )
+        assertEquals(listOf(loaded(hasFailedRead = false), loaded(hasFailedRead = true)), pages)
+    }
+
+    @Test
+    fun `old accounts and their notice stay in sight until the retry answers`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+        accounts.isCountReadable.value = false
+        advanceUntilIdle()
+        val pages: List<AccountsPage> = recordPages(viewModel)
+
+        accounts.counts.value = mapOf(yape.accountId to 214)
+        accounts.isCountReadable.value = true
+        send(viewModel, AccountsIntent.RetryClicked)
+
+        assertEquals(listOf(loaded(hasFailedRead = true), loadedWith(yape to 214, cash to 0).page), pages)
+    }
+
+    @Test
+    fun `what is typed in the editor stays while the accounts are read again`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+        accounts.isCountReadable.value = false
+        advanceUntilIdle()
+        send(viewModel, AccountsIntent.AccountClicked(yape), AccountsIntent.NameChanged("Yape Ana"))
+
+        accounts.isCountReadable.value = true
+        send(viewModel, AccountsIntent.ScreenShown)
+
+        assertEquals("Yape Ana", viewModel.state.value.editor?.name)
     }
 
     @Test
@@ -137,7 +167,7 @@ class AccountsViewModelTest {
         accounts.isCountReadable.value = true
         send(viewModel, AccountsIntent.ScreenShown)
 
-        assertEquals(loaded(AccountsFreshness.UpToDate), viewModel.state.value.page)
+        assertEquals(loaded(hasFailedRead = false), viewModel.state.value.page)
     }
 
     @Test
