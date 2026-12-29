@@ -5,7 +5,6 @@ import android.view.MotionEvent
 import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
 import android.view.View
-import androidx.activity.ComponentDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,13 +43,13 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.KeyboardMode
 import com.emm.justchill.core.ui.atoms.EmmSheet
+import com.emm.justchill.core.ui.pressBackOnTheSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.coroutines.flow.filterIsInstance
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.shadows.ShadowDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -296,8 +295,7 @@ class DoubleTapThatOpensASheetTest {
     fun `Back at once closes the sheet`() {
         openTheSheetUnderTheFinger()
 
-        val dialog: ComponentDialog = checkNotNull(ShadowDialog.getLatestDialog() as? ComponentDialog)
-        composeRule.runOnUiThread { dialog.onBackPressedDispatcher.onBackPressed() }
+        composeRule.runOnUiThread(::pressBackOnTheSheet)
 
         assertOpen(null)
     }
