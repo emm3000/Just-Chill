@@ -174,8 +174,18 @@ class AccountsViewModelTest {
     }
 
     @Test
-    fun `two quick presses add one account`() = runTest(dispatcher) {
+    fun `two quick presses on one suggestion add one account`() = runTest(dispatcher) {
         val viewModel: AccountsViewModel = openPage()
+
+        send(viewModel, AccountsIntent.SuggestionClicked(plin), AccountsIntent.SuggestionClicked(plin))
+
+        assertEquals(listOf("Yape", "Efectivo", "Plin"), namesStored())
+    }
+
+    @Test
+    fun `two suggestions pressed together are both added and leave the page once`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+        val effects: List<AccountsEffect> = recordEffects(viewModel)
 
         send(
             viewModel,
@@ -183,7 +193,8 @@ class AccountsViewModelTest {
             AccountsIntent.SuggestionClicked(AccountSuggestion("BBVA", AccountType.Bank)),
         )
 
-        assertEquals(listOf("Yape", "Efectivo", "Plin"), namesStored())
+        assertEquals(listOf("Yape", "Efectivo", "Plin", "BBVA"), namesStored())
+        assertEquals(listOf<AccountsEffect>(AccountsEffect.AccountAdded), effects)
     }
 
     @Test
@@ -207,7 +218,7 @@ class AccountsViewModelTest {
         send(viewModel, AccountsIntent.SuggestionClicked(plin))
 
         assertEquals(
-            SuggestionAddUi(isAdding = false, failure = WRITE_FAILURE, failureCount = 2),
+            SuggestionAddUi(failure = WRITE_FAILURE, failureCount = 2),
             viewModel.state.value.suggestionAdd,
         )
         assertEquals(emptyList(), effects)

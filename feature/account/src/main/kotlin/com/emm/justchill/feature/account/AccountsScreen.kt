@@ -18,6 +18,7 @@ import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.navigation.ignoreDoubleTapAcrossPages
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -31,7 +32,12 @@ internal fun AccountsScreen(
 ) {
     val scrollState: ScrollState = rememberScrollState()
 
-    Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(LocalEmmColors.current.bg)
+            .ignoreDoubleTapAcrossPages { state.page },
+    ) {
         ScreenHeader(title = "Con qué pagas", exit = exit)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when (val page: AccountsPage = state.page) {
