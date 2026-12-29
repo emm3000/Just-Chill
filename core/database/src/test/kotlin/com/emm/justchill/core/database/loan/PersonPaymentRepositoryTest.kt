@@ -118,6 +118,20 @@ class PersonPaymentRepositoryTest {
     }
 
     @Test
+    fun `a loan is shown to be paid with every field it was noted with`() = runTest {
+        val withInterest: Loan = tickets.copy(
+            id = LoanId("with-interest"),
+            personName = "Luis",
+            personKey = "luis",
+            interestBps = 250,
+            totalDue = Money(10_250L),
+        )
+        ledger.loans.create(withInterest)
+
+        assertEquals(listOf(withInterest), shownLoans(personKey = "luis").balances.map(LoanBalance::loan))
+    }
+
+    @Test
     fun `a deleted loan gets nothing`() = runTest {
         ledger.loans.delete(tickets.id)
 

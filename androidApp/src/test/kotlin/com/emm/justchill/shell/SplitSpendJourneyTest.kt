@@ -11,7 +11,8 @@ import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.loan.Loan
-import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -72,7 +73,7 @@ class SplitSpendJourneyTest {
         composeRule.splitWith("Ana")
         composeRule.waitUntilDrawn(splitMessage)
 
-        val lent: Loan = runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.single().loan
+        val lent: Loan = lentToAna().single()
         assertEquals(Money(4_000L), lent.totalDue)
         assertEquals("Almuerzo", lent.note)
         assertEquals(lunchTime, lent.lentAt)
@@ -140,12 +141,13 @@ class SplitSpendJourneyTest {
         composeRule.mainClock.autoAdvance = true
         composeRule.waitUntilDrawn(splitMessage)
 
-        assertEquals(listOf(Money(4_000L)), lentToAna())
+        assertEquals(listOf(Money(4_000L)), lentToAna().map(Loan::totalDue))
         assertEquals(Money(4_000L), storedLunch())
     }
 
-    private fun lentToAna(): List<Money> =
-        runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.map { it.loan.totalDue }
+    private fun lentToAna(): List<Loan> = runBlocking {
+        host.get<PersonPaymentRepository>().loansWithPerson("ana", LoanDirection.Lent).first().balances.map { it.loan }
+    }
 
     private fun storedLunch(): Money? = runBlocking { host.get<TransactionRepository>().find(lunchId)?.amount }
 

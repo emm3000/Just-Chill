@@ -5,10 +5,6 @@ import kotlinx.coroutines.flow.Flow
 
 interface LoanRepository {
 
-    fun balancesByPerson(): Flow<List<PersonBalance>>
-
-    fun loansWithBalance(personKey: String): Flow<List<LoanBalance>>
-
     fun byId(loanId: LoanId): Flow<Loan?>
 
     suspend fun create(loan: Loan)

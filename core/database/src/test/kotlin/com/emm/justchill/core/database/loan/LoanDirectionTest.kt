@@ -9,14 +9,18 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.LoansWithPerson
 import com.emm.justchill.core.domain.loan.PaymentMethod
-import com.emm.justchill.core.domain.loan.PersonBalance
+import com.emm.justchill.core.domain.loan.PersonBalanceRepository
+import com.emm.justchill.core.domain.loan.PersonBalanceStatus
+import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import org.junit.After
@@ -31,6 +35,8 @@ class LoanDirectionTest {
     private lateinit var driver: JdbcSqliteDriver
     private lateinit var loans: LoanRepository
     private lateinit var payments: LoanPaymentRepository
+    private lateinit var balances: PersonBalanceRepository
+    private lateinit var personPayments: PersonPaymentRepository
 
     private val phoneClock: Clock = object : Clock {
         override fun now(): Instant = Instant.parse("2026-12-28T15:00:00Z")
@@ -64,11 +70,11 @@ class LoanDirectionTest {
     fun setUp() {
         driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         JustChillDatabase.Schema.create(driver)
-        val database = JustChillDatabase(driver)
-        loans = DefaultLoanRepository(LoanLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock))
-        payments = DefaultLoanPaymentRepository(
-            LoanPaymentLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), phoneClock),
-        )
+        val ledger = LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined)
+        loans = DefaultLoanRepository(LoanLocalDataSource(ledger, phoneClock))
+        payments = DefaultLoanPaymentRepository(LoanPaymentLocalDataSource(ledger, phoneClock))
+        balances = DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(ledger))
+        personPayments = DefaultPersonPaymentRepository(PersonPaymentLocalDataSource(ledger, phoneClock))
     }
 
     @After
@@ -96,10 +102,10 @@ class LoanDirectionTest {
     }
 
     @Test
-    fun `whoever only lent to the reader has no balance`() = runTest {
+    fun `whoever only lent to the reader owes them nothing`() = runTest {
         loans.create(borrowedFromAna)
 
-        assertEquals(emptyList(), loans.balancesByPerson().first())
+        assertEquals(emptyList(), lentBalances())
     }
 
     @Test
@@ -108,7 +114,10 @@ class LoanDirectionTest {
         loans.create(borrowedFromAna)
         payments.create(paymentOf(borrowedFromAna, cents = 1_000L))
 
-        assertEquals(listOf(PersonBalance("ana", "Ana", Money(36_500L))), loans.balancesByPerson().first())
+        assertEquals(
+            listOf(PersonBalanceStatus.Open(Money(36_500L), since = LocalDate(2026, Month.DECEMBER, 1))),
+            lentBalances(),
+        )
     }
 
     @Test
@@ -117,7 +126,10 @@ class LoanDirectionTest {
         loans.create(borrowedFromAna)
         payments.create(paymentOf(borrowedFromAna, cents = 1_000L))
 
-        assertEquals(listOf(LoanBalance(lentToAna, Money.Zero)), loans.loansWithBalance("ana").first())
+        assertEquals(
+            LoansWithPerson("ana", LoanDirection.Lent, listOf(LoanBalance(lentToAna, Money.Zero))),
+            personPayments.loansWithPerson("ana", LoanDirection.Lent).first(),
+        )
     }
 
     @Test
@@ -128,6 +140,10 @@ class LoanDirectionTest {
 
         assertEquals(borrowedFromAna.copy(note = "Pasaje"), loans.byId(borrowedFromAna.id).first())
     }
+
+    private suspend fun lentBalances(): List<PersonBalanceStatus> = balances.balancesInBothDirections().first()
+        .filter { it.direction == LoanDirection.Lent }
+        .map { it.status }
 
     private fun paymentOf(loan: Loan, cents: Long): LoanPayment = LoanPayment(
         id = LoanPaymentId("payment-of-${loan.id.value}"),

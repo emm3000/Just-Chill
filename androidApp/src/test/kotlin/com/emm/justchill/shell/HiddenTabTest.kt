@@ -161,7 +161,7 @@ class HiddenTabTest {
     }
 
     private fun lendToAna(): Loan = runBlocking {
-        val _: Loan = host.get<CreateLoanUseCase>()(
+        host.get<CreateLoanUseCase>()(
             LoanId("loan-ana"),
             LoanInsert(
                 direction = LoanDirection.Lent,
@@ -172,7 +172,6 @@ class HiddenTabTest {
                 lentAt = LocalDateTime(2026, Month.AUGUST, 3, 9, 0),
             ),
         )
-        host.get<LoanRepository>().loansWithBalance("ana").first().single().loan
     }
 
     private companion object {

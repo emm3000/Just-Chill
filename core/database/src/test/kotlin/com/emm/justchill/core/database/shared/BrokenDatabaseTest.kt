@@ -186,8 +186,6 @@ class BrokenDatabaseTest {
             usages.usagesOf(CategoryType.Spend, MonthRange(START, END), Instant.DISTANT_FUTURE).first()
         },
         "movementCounts.movementCounts" to { movementCounts.movementCounts().first() },
-        "loans.balancesByPerson" to { loans.balancesByPerson().first() },
-        "loans.loansWithBalance" to { loans.loansWithBalance("ana").first() },
         "loans.byId" to { loans.byId(loanId).first() },
         "personBalances.balancesInBothDirections" to { personBalances.balancesInBothDirections().first() },
         "personLoans.loansInBothDirections" to { personLoans.loansInBothDirections("ana").first() },

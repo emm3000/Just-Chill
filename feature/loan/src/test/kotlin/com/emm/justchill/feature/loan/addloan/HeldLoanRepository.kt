@@ -1,9 +1,7 @@
 package com.emm.justchill.feature.loan.addloan
 
 import com.emm.justchill.core.domain.loan.Loan
-import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanRepository
-import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
@@ -17,10 +15,6 @@ internal class HeldLoanRepository : LoanRepository {
     val rows: MutableMap<LoanId, Loan> = mutableMapOf()
     var refusals: Int = 0
     var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
-
-    override fun balancesByPerson(): Flow<List<PersonBalance>> = emptyFlow()
-
-    override fun loansWithBalance(personKey: String): Flow<List<LoanBalance>> = emptyFlow()
 
     override fun byId(loanId: LoanId): Flow<Loan?> = emptyFlow()
 
