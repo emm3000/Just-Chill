@@ -52,7 +52,7 @@ internal fun PadBody(
             lastLabel = MORE_LABEL,
             drawingSize = chipDrawingSize,
             dateLabel = state.dateLabel,
-            linesHeight = with(density) { padPromptHeight().roundToPx() },
+            promptAndNoticeHeight = with(density) { padPromptHeight().roundToPx() },
         )
         val gap: Dp = with(density) { fit.gap.toDp() }
 

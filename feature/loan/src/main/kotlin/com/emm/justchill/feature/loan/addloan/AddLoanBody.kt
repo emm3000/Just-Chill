@@ -39,7 +39,7 @@ internal fun AddLoanBody(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Uni
             lastLabel = OTHER_PERSON_LABEL,
             drawingSize = chipInitialSize,
             dateLabel = state.dateLabel,
-            linesHeight = linesHeight(state.knownPeople),
+            promptAndNoticeHeight = promptAndNoticeHeight(state.knownPeople),
         )
         val gap: Dp = with(density) { fit.gap.toDp() }
 
@@ -83,7 +83,7 @@ internal fun AddLoanBody(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Uni
 }
 
 @Composable
-private fun linesHeight(knownPeople: KnownPeople): Int = with(LocalDensity.current) {
+private fun promptAndNoticeHeight(knownPeople: KnownPeople): Int = with(LocalDensity.current) {
     val noticeHeight: Dp = when (knownPeople) {
         is KnownPeople.Unread -> unreadPeopleNoticeHeight()
         KnownPeople.Loading, is KnownPeople.Loaded -> LocalEmmSpacing.current.s0
