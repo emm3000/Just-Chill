@@ -107,6 +107,13 @@ class EditLoanFitsTheWindowTest {
     }
 
     @Test
+    fun `the refusal of the reader is whole under the name`() {
+        show(concertPage().copy(sheet = EditLoanSheet.OtherPerson, otherPersonName = "Tú", readerRefusals = 1))
+
+        window.assertWholeInBothThemes("Tú no puedes ser la otra persona", "Listo")
+    }
+
+    @Test
     fun `the chips of many people keep their words and their targets`() {
         val known: List<DirectedPersonBalance> =
             listOf("Maximiliano", "Luis", "Rosa Huamán", "Beto").map { open(it, LoanDirection.Lent, cents = 1_000L) }

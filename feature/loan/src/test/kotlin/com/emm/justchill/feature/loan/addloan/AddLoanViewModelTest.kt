@@ -13,6 +13,7 @@ import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackLoan
 import com.emm.justchill.feature.loan.leftByTheProcess
 import com.emm.justchill.feature.loan.loans.lentToAna
+import com.emm.justchill.feature.loan.loans.open
 import com.emm.justchill.feature.loan.today
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
@@ -296,6 +297,88 @@ class AddLoanViewModelTest {
     }
 
     @Test
+    fun `the reader is not another person, however it is spelled`() = padTest { pad ->
+        pad.press("50")
+
+        listOf("Tú", " tu ", "TÚ", "Tu\u0301").forEach { spelling: String ->
+            pad.nameAnother(spelling)
+            pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+            advanceUntilIdle()
+
+            assertEquals(0, ledger.loans.rows.size, spelling)
+            assertEquals(AddLoanSheet.OtherPerson, pad.state.value.openSheet, spelling)
+        }
+    }
+
+    @Test
+    fun `each try to name the reader is refused and counts, so it can be told again`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("Tú")
+
+        repeat(2) { pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed) }
+        advanceUntilIdle()
+
+        assertEquals(0 to 2, ledger.loans.rows.size to pad.state.value.attemptCount)
+    }
+
+    @Test
+    fun `a draft that named the reader is refused after a process death`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("Tú")
+        advanceUntilIdle()
+
+        val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
+        reopened.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        advanceUntilIdle()
+
+        assertEquals("Tú", reopened.state.value.otherPersonName)
+        assertEquals(0, ledger.loans.rows.size)
+    }
+
+    @Test
+    fun `another name after the reader was refused is saved once`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("Tú")
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+
+        pad.onIntent(AddLoanIntent.OnOtherPersonNameChange("Tulio"))
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Tulio"), writtenNames)
+    }
+
+    @Test
+    fun `the sheet of another person opens again without the refusal of the reader`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("Tú")
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        val refused: AddLoanAttempt = pad.state.value.attempt
+        pad.onIntent(AddLoanIntent.OnSheetDismissed)
+
+        pad.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson))
+
+        assertEquals(
+            listOf(AddLoanAttempt.NamedTheReader, AddLoanAttempt.None),
+            listOf(refused, pad.state.value.attempt),
+        )
+    }
+
+    @Test
+    fun `a debt stored with the reader does not offer them for another`() {
+        ledger.people.read = { flowOf(listOf(lentToAna, open("Tú", LoanDirection.Lent, cents = 1_000L))) }
+
+        padTest { pad ->
+            pad.press("50")
+            pad.tap("Tú")
+            advanceUntilIdle()
+
+            assertEquals(listOf(ANA), pad.state.value.people)
+            assertEquals(0, ledger.loans.rows.size)
+        }
+    }
+
+    @Test
     fun `the people offered are the ones the typed name fits`() = padTest { pad ->
         pad.press("50")
         pad.nameAnother("TÓR")
@@ -558,7 +641,6 @@ class AddLoanViewModelTest {
 
         val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
         val exits: List<AddLoanEffect> = exitsOf(reopened)
-        reopened.onIntent(AddLoanIntent.OnResumed)
         advanceUntilIdle()
 
         val savedBeforeDying: SavedLoan = savedForLuis().copy(undoable = null)

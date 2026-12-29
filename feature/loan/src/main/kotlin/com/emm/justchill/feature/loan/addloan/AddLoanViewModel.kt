@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
+import com.emm.justchill.core.domain.loan.namesTheReader
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
@@ -70,7 +71,8 @@ class AddLoanViewModel(
             is IgnoredWhileSaving -> if (!currentState.isSaving) onDraftIntent(intent)
             AddLoanIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
             AddLoanIntent.OnRetryClicked -> retryReading()
-            AddLoanIntent.OnResumed -> resendExit()
+            AddLoanIntent.OnResumed -> comeOnScreen()
+            AddLoanIntent.OnPaused -> updateState { copy(isOnScreen = false) }
         }
     }
 
@@ -112,8 +114,15 @@ class AddLoanViewModel(
     }
 
     private fun save(personName: String) {
-        if (currentState.isAskedForAnotherTooSoon) return
-        if (!currentState.hasAmount) return updateState { missingItsAmount() }
+        when {
+            currentState.isAskedForAnotherTooSoon -> Unit
+            !currentState.hasAmount -> updateState { refusedAs(AddLoanAttempt.AmountMissing) }
+            namesTheReader(personName) -> updateState { refusedAs(AddLoanAttempt.NamedTheReader) }
+            else -> startWriting(personName)
+        }
+    }
+
+    private fun startWriting(personName: String) {
         val loanId: LoanId = currentState.loanId ?: LoanId(uniqueIdProvider.id)
         updateState { copy(loanId = loanId, attempt = AddLoanAttempt.Running, attemptCount = attemptCount + 1) }
         write(loanId, currentState.toInsert(personName, lentAt = chosenMoment()))
@@ -151,7 +160,8 @@ class AddLoanViewModel(
         }
     }
 
-    private fun resendExit() {
+    private fun comeOnScreen() {
+        updateState { copy(isOnScreen = true) }
         val done: AddLoanAttempt.Done = currentState.attempt as? AddLoanAttempt.Done ?: return
         sendEffect(AddLoanEffect.LoanSaved(done.loan))
     }
@@ -174,8 +184,12 @@ private fun AddLoanUiState.typing(key: KeypadKey): AddLoanUiState {
     val next: TypedAmount = typed.after(key)
     val isAnswered: Boolean = when (attempt) {
         AddLoanAttempt.AmountMissing -> next.money != Money.Zero
+
         is AddLoanAttempt.AlreadyNoted -> next.money != typed.money
-        AddLoanAttempt.None, AddLoanAttempt.Running, AddLoanAttempt.Failed, is AddLoanAttempt.Done -> false
+
+        AddLoanAttempt.None, AddLoanAttempt.NamedTheReader, AddLoanAttempt.Running, AddLoanAttempt.Failed,
+        is AddLoanAttempt.Done,
+        -> false
     }
     return copy(
         typed = next,
@@ -194,24 +208,32 @@ private fun AddLoanUiState.refusedWith(error: DomainException): AddLoanUiState {
     }
 }
 
-private fun AddLoanUiState.missingItsAmount(): AddLoanUiState =
-    copy(attempt = AddLoanAttempt.AmountMissing, attemptCount = attemptCount + 1)
+private fun AddLoanUiState.refusedAs(attempt: AddLoanAttempt): AddLoanUiState =
+    copy(attempt = attempt, attemptCount = attemptCount + 1)
 
 private fun AddLoanUiState.naming(name: String): AddLoanUiState = withoutRefusal().copy(otherPersonName = name)
 
 private fun AddLoanUiState.opening(sheet: AddLoanSheet): AddLoanUiState =
     if (sheet == AddLoanSheet.OtherPerson && !hasAmount) {
-        missingItsAmount()
+        refusedAs(AddLoanAttempt.AmountMissing)
     } else {
         copy(
-            attempt = if (attempt == AddLoanAttempt.Failed) AddLoanAttempt.None else attempt,
+            attempt = when (attempt) {
+                AddLoanAttempt.Failed, AddLoanAttempt.NamedTheReader -> AddLoanAttempt.None
+
+                AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running,
+                is AddLoanAttempt.AlreadyNoted, is AddLoanAttempt.Done,
+                -> attempt
+            },
             openSheet = sheet,
             interest = interest.copy(isLastEditRefused = false),
         )
     }
 
 private fun AddLoanUiState.withoutRefusal(): AddLoanUiState = when (attempt) {
-    AddLoanAttempt.Failed, is AddLoanAttempt.AlreadyNoted -> copy(attempt = AddLoanAttempt.None)
+    AddLoanAttempt.Failed, AddLoanAttempt.NamedTheReader, is AddLoanAttempt.AlreadyNoted ->
+        copy(attempt = AddLoanAttempt.None)
+
     AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> this
 }
 

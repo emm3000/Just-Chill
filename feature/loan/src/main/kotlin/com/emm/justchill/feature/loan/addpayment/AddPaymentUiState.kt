@@ -28,6 +28,7 @@ data class AddPaymentUiState(
     val attemptCount: Int = 0,
     val paymentId: LoanPaymentId? = null,
     val openSheet: AddPaymentSheet? = null,
+    val isOnScreen: Boolean = false,
 ) : UiState {
 
     val dateLabel: String get() = date?.let { relativeDayLabel(it, today) } ?: "Hoy"
@@ -42,6 +43,8 @@ data class AddPaymentUiState(
             is AddPaymentAttempt.AlreadyNoted,
             -> false
         }
+
+    val isWaitingUnderItsWords: Boolean get() = isOnScreen && attempt == unreadAlreadyNoted
 
     private val readLoans: LoansWithPerson? get() = (owed as? OwedLoans.Loaded)?.loans
 

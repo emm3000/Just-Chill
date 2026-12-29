@@ -8,8 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderExit
@@ -35,7 +34,10 @@ internal fun AddPaymentScreen(vm: AddPaymentViewModel, onClose: () -> Unit, onSa
         }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onIntent(AddPaymentIntent.OnResumed) }
+    LifecycleResumeEffect(vm) {
+        vm.onIntent(AddPaymentIntent.OnResumed)
+        onPauseOrDispose { vm.onIntent(AddPaymentIntent.OnPaused) }
+    }
 
     AddPaymentScreenContent(state = state, onIntent = vm::onIntent, onClose = onClose)
 }

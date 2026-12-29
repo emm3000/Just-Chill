@@ -48,6 +48,14 @@ The caveat: outside a `NavDisplay`, `LocalLifecycleOwner` is the Robolectric hos
 
 Stored in basis points. `percentTextToBps` deliberately does not clamp: `MAX_INTEREST_BPS` in `:core:domain` is the one place an out-of-range rate is rejected, so a clamp here would silently accept what the domain means to refuse. `sanitizeInterestPercentInput` drops exactly the keystrokes the parser would discard — decimals past two, separators past the first — so the field never shows text it does not parse.
 
+## The reader is never the other person
+
+`namesTheReader` (`:core:domain`) says whether a name is "Tú". The debt pad and the editor of a debt refuse it in the state, under the name, and offer nobody stored that way. A debt already stored with "Tú" is real data: it opens, takes payments and every other change, and can be deleted. Its editor takes only the name it was stored with.
+
+## The wait to note another
+
+`isWaitingUnderItsWords`, on the debt pad and on the payment pad, counts `TIME_TO_READ_ALREADY_NOTED_MS` only between `OnResumed` and `OnPaused`, and starts over on each return. `isOnScreen` starts false, so a pad opened in a test waits for good until it gets `OnResumed`; the ledgers' `openPad` sends it.
+
 ## Payments
 
 - The sheet's amount ceiling is the loan's remaining; while editing a payment it is remaining **plus** that payment's own amount, because the edit replaces it rather than adding to it. While the page is outdated the sheet has no ceiling (`remainingCents` is null), and the use case is what refuses.

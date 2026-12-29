@@ -259,6 +259,21 @@ class AddLoanScreenTest {
     }
 
     @Test
+    fun `naming the reader is refused beside the name`() {
+        window.state = window.state.copy(
+            openSheet = AddLoanSheet.OtherPerson,
+            otherPersonName = "Tú",
+            attempt = AddLoanAttempt.NamedTheReader,
+            attemptCount = 1,
+        )
+        window.show()
+
+        composeRule.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.Error, "Tú no puedes ser la otra persona"),
+        ).assertIsDisplayed()
+    }
+
+    @Test
     fun `a debt that was already noted is told beside the new name`() {
         window.state = window.state.copy(
             openSheet = AddLoanSheet.OtherPerson,
@@ -287,7 +302,10 @@ class AddLoanScreenTest {
 
     @Test
     fun `the pad waits to note another debt only while its words are on screen`() {
-        val told: AddLoanUiState = window.state.copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = false))
+        val told: AddLoanUiState = window.state.copy(
+            attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = false),
+            isOnScreen = true,
+        )
         window.show()
 
         listOf(KnownPeople.Loading, KnownPeople.Unread(isRetrying = false), told.knownPeople).forEach { people ->

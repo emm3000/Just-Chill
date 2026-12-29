@@ -10,6 +10,7 @@ import com.emm.justchill.core.ui.sheets.TypedAmountSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.InterestSheet
 import com.emm.justchill.feature.loan.personchooser.PersonNameSheet
+import com.emm.justchill.feature.loan.personchooser.READER_REFUSED
 import com.emm.justchill.feature.loan.personchooser.namedLike
 import kotlinx.datetime.LocalDate
 
@@ -44,6 +45,8 @@ internal fun OpenLoanSheet(page: EditLoanPage.Editing, today: LocalDate, onInten
             confirmLabel = "Listo",
             confirmState = if (page.otherPersonName.isBlank()) ButtonState.Disabled else ButtonState.Enabled,
             pickLabel = { "Elegir" },
+            refusal = if (page.readerRefusals == 0) null else READER_REFUSED,
+            refusalCount = page.readerRefusals,
         )
 
         EditLoanSheet.Day -> DaySheet(

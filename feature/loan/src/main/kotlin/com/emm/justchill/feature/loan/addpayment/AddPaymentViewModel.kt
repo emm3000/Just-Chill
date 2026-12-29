@@ -24,7 +24,10 @@ import com.emm.justchill.feature.loan.TakenBackPayment
 import com.emm.justchill.feature.loan.addpayment.AddPaymentIntent.IgnoredWhileSaving
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -56,7 +59,10 @@ class AddPaymentViewModel(
         todayFlow()
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
-        if (currentState.attempt is AddPaymentAttempt.AlreadyNoted) offerAnotherOnceTold()
+        state.map { it.isWaitingUnderItsWords }
+            .distinctUntilChanged()
+            .mapLatest { isWaiting: Boolean -> if (isWaiting) offerAnotherOnceRead() }
+            .launchSafeIn(onError = { null })
         tellIfItWasNotedBeforeDying()
     }
 
@@ -66,7 +72,8 @@ class AddPaymentViewModel(
             is IgnoredWhileSaving -> if (!currentState.isSaving) onDraftIntent(intent)
             AddPaymentIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
             AddPaymentIntent.OnRetryClicked -> retryReading()
-            AddPaymentIntent.OnResumed -> resendExit()
+            AddPaymentIntent.OnResumed -> comeOnScreen()
+            AddPaymentIntent.OnPaused -> updateState { copy(isOnScreen = false) }
         }
     }
 
@@ -144,17 +151,14 @@ class AddPaymentViewModel(
                 paymentId = paymentId.takeUnless { isAlreadyNoted },
             )
         }
-        if (isAlreadyNoted) offerAnotherOnceTold()
         if (refused == AddPaymentAttempt.LoansChanged) loansRead.restartIfStopped()
     }
 
-    private fun offerAnotherOnceTold() {
-        launchSafe(onError = { null }) {
-            delay(TIME_TO_READ_ALREADY_NOTED_MS)
-            updateState {
-                if (attempt !is AddPaymentAttempt.AlreadyNoted) return@updateState this
-                copy(attempt = AddPaymentAttempt.AlreadyNoted(canNoteAnother = true))
-            }
+    private suspend fun offerAnotherOnceRead() {
+        delay(TIME_TO_READ_ALREADY_NOTED_MS)
+        updateState {
+            if (!isWaitingUnderItsWords) return@updateState this
+            copy(attempt = AddPaymentAttempt.AlreadyNoted(canNoteAnother = true))
         }
     }
 
@@ -163,11 +167,11 @@ class AddPaymentViewModel(
         launchSafe(onError = { null }) {
             if (loanPaymentRepository.byId(draftId).first() == null) return@launchSafe
             updateState { if (paymentId == draftId && attempt == AddPaymentAttempt.None) toldAsNoted() else this }
-            offerAnotherOnceTold()
         }
     }
 
-    private fun resendExit() {
+    private fun comeOnScreen() {
+        updateState { copy(isOnScreen = true) }
         val done: AddPaymentAttempt.Done = currentState.attempt as? AddPaymentAttempt.Done ?: return
         sendEffect(AddPaymentEffect.PaymentSaved(done.payment))
     }

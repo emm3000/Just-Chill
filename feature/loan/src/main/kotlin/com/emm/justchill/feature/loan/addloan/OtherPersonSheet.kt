@@ -6,6 +6,7 @@ import com.emm.justchill.core.ui.atoms.ButtonState
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.personchooser.PersonNameSheet
+import com.emm.justchill.feature.loan.personchooser.READER_REFUSED
 import com.emm.justchill.feature.loan.saveWords
 
 private const val SAVE_FAILED: String = "No se guardó. Prueba otra vez"
@@ -32,6 +33,7 @@ internal fun OtherPersonSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -
 private val AddLoanAttempt.refusal: String?
     get() = when (this) {
         AddLoanAttempt.Failed -> SAVE_FAILED
+        AddLoanAttempt.NamedTheReader -> READER_REFUSED
         is AddLoanAttempt.AlreadyNoted -> ALREADY_NOTED
         AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> null
     }

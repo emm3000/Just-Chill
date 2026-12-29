@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -230,6 +232,15 @@ class EditLoanScreenTest {
             ),
             intents.toList(),
         )
+    }
+
+    @Test
+    fun `naming the reader is refused beside the name`() {
+        show(saved.copy(sheet = EditLoanSheet.OtherPerson, otherPersonName = "Tú", readerRefusals = 1))
+
+        composeRule.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.Error, "Tú no puedes ser la otra persona"),
+        ).assertIsDisplayed()
     }
 
     @Test
