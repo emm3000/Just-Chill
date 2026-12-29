@@ -58,7 +58,7 @@ class CloudBackupAvailabilityTest {
     }
 
     @Test
-    fun `Ajustes never mentions the cloud copy or an account while it is off and nobody is signed in`() {
+    fun `Ajustes speaks of no account to who is signed out while the cloud copy is off`() {
         openTheSettings()
 
         for (cloudText: SemanticsMatcher in CLOUD_TEXTS + SESSION_TEXT) {
@@ -67,12 +67,21 @@ class CloudBackupAvailabilityTest {
     }
 
     @Test
-    fun `Ajustes keeps the account of who is signed in while the cloud copy is off, and never mentions the copy`() {
+    fun `Ajustes keeps the account of who is signed in while the cloud copy is off`() {
         authRepository = SignedInAuthRepository()
 
         openTheSettings()
 
         composeRule.waitUntilDrawn(hasText("ana@example.com"))
+    }
+
+    @Test
+    fun `Ajustes never mentions the cloud copy to who is signed in while it is off`() {
+        authRepository = SignedInAuthRepository()
+
+        openTheSettings()
+        composeRule.waitUntilDrawn(hasText("ana@example.com"))
+
         for (copyText: String in listOf("nube", "tu copia")) {
             composeRule.onAllNodes(hasText(copyText, substring = true, ignoreCase = true)).assertCountEquals(0)
         }
