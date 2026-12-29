@@ -127,14 +127,14 @@ class PausedPadTest {
     }
 
     private fun showToldDebtPad(): AddLoanViewModel {
-        val told = SavedStateHandle(mapOf("amount" to "50", "alreadyNoted" to true))
+        val told: SavedStateHandle = stateWithDraft("""{"amount":"50","isAlreadyNoted":true}""")
         val pad: AddLoanViewModel = debts.openPadOffScreen(takenBack = null, savedState = told)
         show { AddLoanScreen(vm = pad, onClose = {}, onSave = {}) }
         return pad
     }
 
     private fun showToldPaymentPad(): AddPaymentViewModel {
-        val told = SavedStateHandle(mapOf("amount" to "50", "alreadyNoted" to true))
+        val told: SavedStateHandle = stateWithDraft("""{"amount":"50","isAlreadyNoted":true}""")
         val pad: AddPaymentViewModel = payments.openPadOffScreen(anaPays, savedState = told)
         show { AddPaymentScreen(vm = pad, onClose = {}, onSave = {}) }
         return pad
