@@ -10,6 +10,7 @@ Review the pending changes (staged + unstaged) against `CLAUDE.md` and `.claude/
 
 0. **Readability first (`.claude/rules/principles.md`)**
    - The tree test on every added or renamed path, before opening the files: what does it hold, and where would its next sibling go? A wrong guess is a violation that names what misled and a better name or place.
+   - The reader test on every added production file, with only the code open: one sentence on what it does and why the app needs it. A file that does not give that sentence is a violation that names the line and the fix.
    - Flat control flow: guards first, no `else` after a branch that left?
 
 1. **Layer boundaries**

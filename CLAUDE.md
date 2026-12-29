@@ -39,7 +39,7 @@ Manual capture of income and spending in soles, in under fifteen seconds per mov
 
 These bind on every change, including a new file created before any Kotlin has been read.
 
-- **Readable by a human with no AI.** A person opens the tree and finds where a thing lives, what a file is for and where a new thing goes. A path that misleads blocks review. The test: `.claude/rules/principles.md`, the tree test.
+- **Readable by a human with no AI.** A person opens the tree and finds where a thing lives, what a file is for and where a new thing goes. A path that misleads blocks review, and so does a new file that its reader cannot explain in one sentence. The tests: `.claude/rules/principles.md`, the tree test and the reader test.
 - **A comment in Kotlin says why, in three lines at most.** Only `//`, alone on its line, only for a reason that no name can carry. No KDoc, no banner, no commented-out code, nothing the code already says: `.claude/rules/kotlin-style.md`.
 - **A rare case earns no code by being possible.** It gets a ticket when it stores, changes or loses data or what somebody typed, when the app crashes or leaves no way out, or when a person reached it by hand: `.claude/rules/principles.md`, YAGNI.
 - **Explicit types** on every property and local `val` / `var`, and the supertype when the abstraction is what matters. Omit only when the right-hand side is a constructor call that already names the type.
@@ -63,7 +63,7 @@ Path-scoped, loaded when matching files are touched:
 | `.claude/rules/architecture.md` | Layer boundaries, dependency inversion, use-case admission, errors, the MVI contract, Koin, routes |
 | `.claude/rules/naming.md` | Uncle Bob, official Kotlin, files and packages, naming patterns by layer, English identifiers |
 | `.claude/rules/kotlin-style.md` | Explicit types, comment policy, Kotlin idioms, what production forbids, complexity limits, Compose sizing |
-| `.claude/rules/principles.md` | Readability and its tree test, flat control flow, YAGNI, KISS, SOLID with its tests, DRY with its caveat, what is rejected |
+| `.claude/rules/principles.md` | Readability with its tree test and reader test, flat control flow, YAGNI, KISS, SOLID with its tests, DRY with its caveat, what is rejected |
 | `.claude/rules/testing.md` | What a test proves, fakes first, ViewModel tests |
 | `.claude/rules/verification.md` | The evidence each changed area owes, and how to report it |
 | `.claude/rules/ui-components.md` | The atoms iron rule, which token to reach for and why |

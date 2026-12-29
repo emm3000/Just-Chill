@@ -16,6 +16,10 @@ Before the diff, the PR body or the issue, run `.claude/rules/principles.md`, th
 
 Write your one-line guess per source file down before you open any of them. You read fast and never hesitate, so the written guess is the only evidence that a human would.
 
+## Second: the reader test
+
+Still before the PR body, the issue and the guides, run `principles.md`, the reader test, on each added production file at the PR head: `git fetch -q origin pull/<n>/head`, then `git show FETCH_HEAD:<path>`. Write each sentence down before you open the next file. After the review, compare every sentence with what the diff and the issue say.
+
 ## Inputs
 
 1. `gh pr view <n> --json title,body,files,headRefOid` and `gh pr diff <n>`. Report the `headRefOid` you reviewed: the merge is pinned to it.
@@ -28,7 +32,7 @@ Write your one-line guess per source file down before you open any of them. You 
 
 ## Review
 
-- Standards axis: the tree test and flat control flow (`principles.md`); a comment in Kotlin says why and never what (`kotlin-style.md`, Comments; `checkKotlinComments` holds its form, so a PR that narrows that check or its sources is blocking; a deleted warning names the home that says it now, one of those `kotlin-style.md` lists); explicit types on every property and local `val` / `var`; nothing `kotlin-style.md` forbids in production; only the atoms in feature screens; the MVI contract; no Compose import in a ViewModel or a UiState; the leak and purity checks in `architecture.md` empty; `:core:domain` pure Kotlin; a Koin binding added exactly once where DI is touched; `Clock` and `TimeZone` injected, no defaults; failure modes extend `DomainException`; every pushable route `@Serializable`; a CREATE TABLE change carries its `.sqm`, its `.db` and a migration test per starting version; no shims over legacy; naming per `.claude/rules/naming.md`; English identifiers, Spanish only in user-facing values, tuteo never voseo.
+- Standards axis: the tree test, the reader test and flat control flow (`principles.md`); a comment in Kotlin says why and never what (`kotlin-style.md`, Comments; `checkKotlinComments` holds its form, so a PR that narrows that check or its sources is blocking; a deleted warning names the home that says it now, one of those `kotlin-style.md` lists); explicit types on every property and local `val` / `var`; nothing `kotlin-style.md` forbids in production; only the atoms in feature screens; the MVI contract; no Compose import in a ViewModel or a UiState; the leak and purity checks in `architecture.md` empty; `:core:domain` pure Kotlin; a Koin binding added exactly once where DI is touched; `Clock` and `TimeZone` injected, no defaults; failure modes extend `DomainException`; every pushable route `@Serializable`; a CREATE TABLE change carries its `.sqm`, its `.db` and a migration test per starting version; no shims over legacy; naming per `.claude/rules/naming.md`; English identifiers, Spanish only in user-facing values, tuteo never voseo.
 - Spec axis: every `Done when` item, the PRD criterion it derives from, the drawn code against `ui-components.md`, behavior preservation where bodies moved.
 - Tests, per `.claude/rules/testing.md`: a behavior test for every new rule, its red run quoted in the PR body, fakes in new test classes, backtick names, fixture locals named by role, no duplicated fixtures. A new rule with no test is blocking; a test with no quoted red run is minor.
 - A test the diff removes and the PR body does not list, with the test that still covers its rule or the reason the rule is gone, is blocking.
@@ -52,6 +56,8 @@ English, compact, at most 25 lines. One line per finding:
 `path:line: SEVERITY (blocking|minor): problem. fix.`
 
 Then one line: `Verdict: MERGE` or `Verdict: FIX FIRST` followed by the blocking items only, and one word for the dispatch log cause of any blocker: `checklist`, `judgment` or `spec`. No praise.
+
+Then `Reader test:` with your sentence for each added production file, one line each and outside the 25, or `no new files`.
 
 Then `Reviewed: <headRefOid>`.
 
