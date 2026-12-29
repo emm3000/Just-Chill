@@ -7,16 +7,17 @@ import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 internal class BackupRecord(
     private val metadata: BackupMetadataStore,
     private val copyDecisions: CopyDecisionStore,
+    private val copyOwnership: CopyOwnershipStore,
     private val published: PublishedHealth,
+    private val lock: Any,
 ) : BackupRecordEraser {
-
-    private val lock = Any()
 
     private var markAwaitingItsDelete: Pair<String, BackupMark>? = null
 
@@ -39,6 +40,7 @@ internal class BackupRecord(
         synchronized(lock) {
             metadata.clear(userId)
             copyDecisions.clear(userId)
+            copyOwnership.clear(userId)
             published.publish(userId)
         }
     }

@@ -1,7 +1,9 @@
 package com.emm.justchill.core.backup
 
+import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.CopyMoment
+import com.emm.justchill.feature.profile.cloud.EarlierCopy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +15,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class TwoPhonesOnOneAccountTest {
@@ -64,7 +67,7 @@ class TwoPhonesOnOneAccountTest {
         liveOnBothPhones(days = 59)
         clock.now = LAST_DAY + 9.hours
 
-        phoneA.orchestrator.keepThisPhone()
+        phoneA.chooseThisPhone()
         phoneA.openAt(LAST_DAY + 10.hours)
 
         assertEquals(upToDateAt(LAST_DAY + 10.hours), phoneA.page())
@@ -100,6 +103,50 @@ class TwoPhonesOnOneAccountTest {
     }
 
     @Test
+    fun `a failed try in the morning does not hide the other phone`() {
+        liveOnBothPhones(days = 59)
+
+        failOfflineAt(LAST_DAY + 8.hours)
+        phoneA.openAt(LAST_DAY + 9.hours)
+
+        assertEquals(CloudCopyStatus.SharedWithAnotherPhone(momentAt(LAST_DAY + 9.hours)), phoneA.page())
+    }
+
+    @Test
+    fun `after a failed try the page says that the other phone took the copy`() {
+        liveOnBothPhones(days = 59)
+
+        failOfflineAt(LAST_DAY + 8.hours)
+
+        assertEquals(
+            CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.TakenByAnotherPhone),
+            phoneA.page(),
+        )
+    }
+
+    @Test
+    fun `choosing this phone covers a copy stamped ahead of its clock`() {
+        liveOnBothPhones(days = 1)
+        phoneB.openAt(FIRST_DAY + 1.days + 22.hours + 5.minutes)
+        clock.now = FIRST_DAY + 1.days + 22.hours
+
+        phoneA.chooseThisPhone()
+        phoneA.openAt(FIRST_DAY + 2.days + 9.hours)
+
+        assertEquals(upToDateAt(FIRST_DAY + 2.days + 9.hours), phoneA.page())
+    }
+
+    @Test
+    fun `a list that the Retention could not read leaves the other phone in sight`() {
+        liveOnBothPhones(days = 59)
+        storage.isListingBroken = true
+        phoneA.openAt(LAST_DAY + 9.hours)
+        storage.isListingBroken = false
+
+        assertEquals(CloudCopyStatus.SharedWithAnotherPhone(momentAt(LAST_DAY + 9.hours)), phoneA.page())
+    }
+
+    @Test
     fun `offline the last copy is not confirmed`() {
         liveOnBothPhones(days = 1)
         storage.isOffline = true
@@ -118,7 +165,7 @@ class TwoPhonesOnOneAccountTest {
     @Test
     fun `a phone updated from a version that kept no record is not told of another phone`() {
         liveOnBothPhones(days = 1)
-        phoneA.copyDecisions.clear(USER_ID)
+        phoneA.copyOwnership.clear(USER_ID)
 
         assertEquals(notConfirmedAt(FIRST_DAY + 9.hours), phoneA.page())
     }
@@ -147,25 +194,39 @@ class TwoPhonesOnOneAccountTest {
     }
 
     @Test
-    fun `the page asks for the list once and the daily copy asks for none of its own`() {
+    fun `the daily copy asks for no list but the one of its Retention`() {
         phoneA.openAt(FIRST_DAY + 9.hours)
         val before: Int = storage.listings
 
         phoneA.openAt(FIRST_DAY + 1.days + 9.hours)
+
         assertEquals(1, storage.listings - before)
+    }
+
+    @Test
+    fun `the page asks for one list`() {
+        phoneA.openAt(FIRST_DAY + 9.hours)
+        val before: Int = storage.listings
+
         phoneA.page()
 
-        assertEquals(2, storage.listings - before)
+        assertEquals(1, storage.listings - before)
     }
 
     @Test
     fun `uploads that fail after choosing this phone keep no names`() {
-        phoneA.orchestrator.keepThisPhone()
+        phoneA.orchestrator.keepThisPhone(FIRST_DAY)
         storage.isOffline = true
 
         repeat(3) { day: Int -> phoneA.openAt(FIRST_DAY + day.days + 9.hours) }
 
         assertEquals(emptySet(), phoneA.copyDecisions.namesWrittenHere(USER_ID))
+    }
+
+    private fun failOfflineAt(moment: Instant) {
+        storage.isOffline = true
+        phoneA.openAt(moment)
+        storage.isOffline = false
     }
 
     private fun momentAt(takenAt: Instant): CopyMoment = CopyMoment(
@@ -182,7 +243,7 @@ class TwoPhonesOnOneAccountTest {
     private fun liveOnBothPhones(days: Int) {
         repeat(days) { day: Int ->
             phoneA.openAt(FIRST_DAY + day.days + 9.hours)
-            if (day == 0) phoneB.orchestrator.keepThisPhone()
+            if (day == 0) phoneB.chooseThisPhone()
             phoneB.openAt(FIRST_DAY + day.days + 22.hours)
         }
     }

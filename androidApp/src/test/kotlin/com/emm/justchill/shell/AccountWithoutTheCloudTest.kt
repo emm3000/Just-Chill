@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.SupabaseConfig
 import com.emm.justchill.core.backup.auth.DefaultAuthRepository
+import com.emm.justchill.core.backup.startSnapshotBackup
 import com.emm.justchill.core.di.provideSupabaseClient
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.category.CategoryRepository
@@ -213,6 +214,7 @@ class AccountWithoutTheCloudTest {
             setMark("ana", BackupMark.uploadedAt(1_786_000_000_000L))
         }
         signIn()
+        startSnapshotBackup(host.app.koin)
 
         openTheAccount()
 

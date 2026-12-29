@@ -10,7 +10,7 @@ import kotlin.time.Instant
 
 class FindCopyInAccountUseCase(
     private val cloudSnapshots: CloudSnapshots,
-    private val copyDecisions: CopyDecisionStore,
+    private val copyOwnership: CopyOwnershipStore,
     private val logger: DiagnosticsLogger,
 ) {
 
@@ -18,7 +18,10 @@ class FindCopyInAccountUseCase(
         val copies: List<Instant> = copiesOrNull(userId) ?: return CopyInAccount.NotKnown
         return CopyInAccount(
             isHeld = copies.any { takenAt: Instant -> takenAt.isCopyTakenAt(mark.snapshotTakenAt) },
-            hasCopyOfAnotherPhone = copies.hasCopyFromAnotherPhone(copyDecisions.copiesSettledUntil(userId)),
+            hasCopyOfAnotherPhone = copies.hasCopyFromAnotherPhone(
+                settledUntil = copyOwnership.copiesSettledUntil(userId),
+                unsettledUploads = copyOwnership.unsettledUploads(userId),
+            ),
         )
     }
 

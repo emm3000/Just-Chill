@@ -6,8 +6,6 @@ class FakeCopyDecisionStore : CopyDecisionStore {
 
     private val kept: MutableSet<String> = mutableSetOf()
     private val awaiting: MutableSet<String> = mutableSetOf()
-    private val settledUntil: MutableMap<String, Long> = mutableMapOf()
-    private val sharedAccounts: MutableSet<String> = mutableSetOf()
     private val names: MutableMap<String, Set<String>> = mutableMapOf()
 
     override fun hasKeptThisPhone(userId: String): Boolean = userId in kept
@@ -28,21 +26,7 @@ class FakeCopyDecisionStore : CopyDecisionStore {
         names[userId] = namesWrittenHere(userId) + fileName
     }
 
-    override fun copiesSettledUntil(userId: String): Long? = settledUntil[userId]
-
-    override fun settleCopiesUntil(userId: String, epochMillis: Long) {
-        settledUntil[userId] = maxOf(epochMillis, settledUntil[userId] ?: epochMillis)
-    }
-
-    override fun isAnotherPhoneWriting(userId: String): Boolean = userId in sharedAccounts
-
-    override fun setAnotherPhoneWriting(userId: String, isWriting: Boolean) {
-        if (isWriting) sharedAccounts += userId else sharedAccounts -= userId
-    }
-
     override fun clear(userId: String) {
-        settledUntil -= userId
-        sharedAccounts -= userId
         kept -= userId
         awaiting -= userId
         names -= userId

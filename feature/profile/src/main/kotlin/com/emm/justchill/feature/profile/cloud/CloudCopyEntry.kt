@@ -28,7 +28,7 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
 
         LifecycleResumeEffect(vm) {
             vm.onIntent(CloudCopyIntent.PageResumed)
-            onPauseOrDispose {}
+            onPauseOrDispose { vm.onIntent(CloudCopyIntent.PagePaused) }
         }
 
         EffectsWhenResumed(vm.effect) { effect: CloudCopyEffect ->

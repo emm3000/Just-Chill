@@ -74,6 +74,7 @@ class BackupOrchestratorTest {
     private val pruner = mockk<BackupPruner>(relaxed = true)
     private val cloudSnapshots = FakeCloudSnapshots()
     private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
+    private val copyOwnership = DefaultCopyOwnershipStore(MapSettings())
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
     private val getSessionStatus = mockk<GetSessionStatusUseCase>(relaxed = true)
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
@@ -118,6 +119,7 @@ class BackupOrchestratorTest {
             pruner = pruner,
             undecidedCopies = UndecidedCopies(metadata, copyDecisions, cloudSnapshots),
             copyDecisions = copyDecisions,
+            copyOwnership = copyOwnership,
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
             getSessionStatus = getSessionStatus,
@@ -214,7 +216,7 @@ class BackupOrchestratorTest {
         orchestrator.requestBackup()
         advanceUntilIdle()
 
-        orchestrator.keepThisPhone()
+        orchestrator.keepThisPhone(Instant.fromEpochMilliseconds(DISCLOSED_AT + 1))
         assertFalse(orchestrator.health.value.isAwaitingCopyDecision)
         orchestrator.requestBackup(manual = true)
         advanceUntilIdle()

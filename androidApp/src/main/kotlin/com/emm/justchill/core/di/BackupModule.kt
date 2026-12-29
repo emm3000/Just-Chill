@@ -3,6 +3,7 @@ package com.emm.justchill.core.di
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
+import com.emm.justchill.core.backup.DefaultCopyOwnershipStore
 import com.emm.justchill.core.backup.LocalExportHistory
 import com.emm.justchill.core.backup.auth.sessionBoundWork
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -16,6 +17,7 @@ import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import com.emm.justchill.core.domain.shared.backup.cloud.FindCopyInAccountUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.RestoreCloudSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
@@ -48,6 +50,7 @@ val backupModule: Module = module {
     }
 
     factoryOf(::DefaultCopyDecisionStore) { bind<CopyDecisionStore>() }
+    factoryOf(::DefaultCopyOwnershipStore) { bind<CopyOwnershipStore>() }
 
     factoryOf(::UndecidedCopies)
 
@@ -63,6 +66,7 @@ val backupModule: Module = module {
             pruner = get(),
             undecidedCopies = get(),
             copyDecisions = get(),
+            copyOwnership = get(),
             metadata = get(),
             remoteWriteMutex = get(),
             getSessionStatus = get(),

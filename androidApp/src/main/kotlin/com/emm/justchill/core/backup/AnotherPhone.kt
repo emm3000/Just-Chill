@@ -1,34 +1,35 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import com.emm.justchill.core.domain.shared.backup.cloud.hasCopyFromAnotherPhone
-import com.emm.justchill.core.domain.shared.backup.cloud.isCopyTakenAt
 import kotlin.time.Instant
 
-internal class AnotherPhone(private val copyDecisions: CopyDecisionStore, private val published: PublishedHealth) {
+internal class AnotherPhone(
+    private val copyOwnership: CopyOwnershipStore,
+    private val published: PublishedHealth,
+    private val recordLock: Any,
+) {
 
-    fun startUpload(userId: String, takenAt: Instant): UploadToAccount {
-        val upload = UploadToAccount(userId, takenAt, settledBefore = copyDecisions.copiesSettledUntil(userId))
-        copyDecisions.settleCopiesUntil(userId, takenAt.toEpochMilliseconds())
-        return upload
+    fun rememberUpload(userId: String, takenAt: Instant): Unit = synchronized(recordLock) {
+        copyOwnership.rememberUnsettledUpload(userId, takenAt.toEpochMilliseconds())
     }
 
-    fun lookIn(foundTakenAt: List<Instant>, upload: UploadToAccount) {
-        val isForgotten: Boolean = copyDecisions.copiesSettledUntil(upload.userId) == null
+    fun lookIn(foundTakenAt: List<Instant>, userId: String, uploadedAt: Instant): Unit = synchronized(recordLock) {
+        val unsettledUploads: Set<Long> = copyOwnership.unsettledUploads(userId)
+        val isForgotten: Boolean = uploadedAt.toEpochMilliseconds() !in unsettledUploads
         if (isForgotten) return
-        val besideTheUpload: List<Instant> = foundTakenAt.filterNot { found: Instant ->
-            found.isCopyTakenAt(upload.takenAt.toEpochMilliseconds())
-        }
-        copyDecisions.setAnotherPhoneWriting(
-            userId = upload.userId,
-            isWriting = besideTheUpload.hasCopyFromAnotherPhone(upload.settledBefore),
-        )
-        published.publish(upload.userId)
+        val isWriting: Boolean =
+            foundTakenAt.hasCopyFromAnotherPhone(copyOwnership.copiesSettledUntil(userId), unsettledUploads)
+        settle(userId, uploadedAt, isWriting)
     }
 
-    fun settleUntil(userId: String, epochMillis: Long) {
-        copyDecisions.settleCopiesUntil(userId, epochMillis)
-        copyDecisions.setAnotherPhoneWriting(userId, isWriting = false)
+    fun settleUntil(userId: String, moment: Instant): Unit = synchronized(recordLock) {
+        settle(userId, moment, isWriting = false)
+    }
+
+    private fun settle(userId: String, moment: Instant, isWriting: Boolean) {
+        copyOwnership.settleCopiesUntil(userId, moment.toEpochMilliseconds())
+        copyOwnership.setAnotherPhoneWriting(userId, isWriting)
         published.publish(userId)
     }
 }

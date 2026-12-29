@@ -47,6 +47,7 @@ internal class PhoneOfTheAccount(
 
     val metadata = DefaultBackupMetadataStore(settings)
     val copyDecisions = DefaultCopyDecisionStore(settings)
+    val copyOwnership = DefaultCopyOwnershipStore(settings)
     val orchestrator: BackupOrchestrator = BackupOrchestrator(
         backupRepository = ledger,
         isLedgerUntouched = touchedLedgerCheck(),
@@ -54,6 +55,7 @@ internal class PhoneOfTheAccount(
         pruner = DefaultBackupPruner(client, clock, TimeZone.UTC),
         undecidedCopies = UndecidedCopies(metadata, copyDecisions, cloudSnapshots),
         copyDecisions = copyDecisions,
+        copyOwnership = copyOwnership,
         metadata = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
         getSessionStatus = GetSessionStatusUseCase(SignedInAuthRepository()),
@@ -69,6 +71,10 @@ internal class PhoneOfTheAccount(
 
     fun losesTheNextAnswer() {
         uploads.losesTheNextAnswer = true
+    }
+
+    fun chooseThisPhone(): Unit = runBlocking {
+        orchestrator.keepThisPhone(cloudSnapshots.newestFirst().first().takenAt)
     }
 
     fun openAt(moment: Instant): Unit = runBlocking {
@@ -102,7 +108,7 @@ internal class PhoneOfTheAccount(
         backupRepository = ledger,
         getBackupStaleness = GetBackupStalenessUseCase(ledger, touchedLedgerCheck(), clock, TimeZone.UTC),
         isLedgerUntouched = touchedLedgerCheck(),
-        findCopyInAccount = FindCopyInAccountUseCase(cloudSnapshots, copyDecisions, NoOpDiagnosticsLogger()),
+        findCopyInAccount = FindCopyInAccountUseCase(cloudSnapshots, copyOwnership, NoOpDiagnosticsLogger()),
         todayFlow = FakeTodayFlow(MutableStateFlow(clock.now.toLocalDateTime(TimeZone.UTC).date)),
         timeZone = TimeZone.UTC,
         logger = NoOpDiagnosticsLogger(),

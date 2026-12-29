@@ -203,7 +203,8 @@ class ChooseCopyViewModel(
 
     private fun keepThePhone(hasConsent: Boolean = backupController.health.value.canUploadToDestination) {
         if (hasConsent) {
-            if (currentState.copies is AccountCopies.Listed) backupController.keepThisPhone()
+            val copies: AccountCopies = currentState.copies
+            if (copies is AccountCopies.Listed) backupController.keepThisPhone(copies.newestFirst.first().takenAt)
             backupController.acknowledgeDestination(requestCycle = true)
             leaveWith(ChooseCopyEffect.Leave)
         } else {

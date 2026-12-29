@@ -358,6 +358,7 @@ class DeletionStoppedHalfWayTest {
     private fun orchestratorOfThisProcess(externalScope: CoroutineScope = scope): BackupOrchestrator {
         val metadata = DefaultBackupMetadataStore(settings)
         val copyDecisions = DefaultCopyDecisionStore(settings)
+        val copyOwnership = DefaultCopyOwnershipStore(settings)
         return BackupOrchestrator(
             backupRepository = LedgerChangedAfterTheCopy,
             isLedgerUntouched = touchedLedgerCheck(),
@@ -365,6 +366,7 @@ class DeletionStoppedHalfWayTest {
             pruner = NoOldCopies,
             undecidedCopies = UndecidedCopies(metadata, copyDecisions, survivors),
             copyDecisions = copyDecisions,
+            copyOwnership = copyOwnership,
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
             getSessionStatus = GetSessionStatusUseCase(authRepository),

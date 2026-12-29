@@ -70,6 +70,8 @@ class ChooseCopyViewModelTest {
 
     private val auth = FakeAuthRepository()
     private val controller = FakeBackupController()
+    private val keptThisPhoneAndUploaded: List<String> =
+        listOf("keep this phone, copies seen until ${newest.takenAt}", "consent and copy")
     private val snapshots = FakeCloudSnapshots(listOf(newest, older)).also { it.content = copy }
     private val store = FakeSnapshotStore(phone)
     private val exportHistory = FakeExportHistory()
@@ -465,7 +467,7 @@ class ChooseCopyViewModelTest {
         repeat(2) { vm.onIntent(ChooseCopyIntent.ConsentGiven) }
         advanceUntilIdle()
 
-        assertEquals(listOf("keep this phone", "consent and copy"), controller.asked)
+        assertEquals(keptThisPhoneAndUploaded, controller.asked)
         assertEquals(listOf<ChooseCopyEffect>(ChooseCopyEffect.Leave), effects)
     }
 
@@ -490,7 +492,7 @@ class ChooseCopyViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ChooseCopySheet.None, vm.state.value.sheet)
-        assertEquals(listOf("keep this phone", "consent and copy"), controller.asked)
+        assertEquals(keptThisPhoneAndUploaded, controller.asked)
         assertEquals(listOf<ChooseCopyEffect>(ChooseCopyEffect.Leave), effects)
     }
 

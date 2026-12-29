@@ -425,6 +425,8 @@ private fun CloudCopyReader.answer(intent: ProfileIntent.CloudCopyRead, read: Re
     when (intent) {
         ProfileIntent.PageResumed -> onPageShown()
 
+        ProfileIntent.PagePaused -> onPageHidden()
+
         ProfileIntent.CloudCopyReadAgain -> {
             readAgain()
             read.restartIfStopped()

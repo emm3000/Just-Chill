@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 internal class PublishedHealth(
     private val metadata: BackupMetadataStore,
     private val copyDecisions: CopyDecisionStore,
+    private val copyOwnership: CopyOwnershipStore,
     private val signedInUserId: () -> String?,
 ) {
     private val _health: MutableStateFlow<BackupHealth> = MutableStateFlow(BackupHealth.None)
@@ -28,7 +30,7 @@ internal class PublishedHealth(
             isAwaitingCopyDecision = mark == null &&
                 !copyDecisions.hasKeptThisPhone(userId) &&
                 copyDecisions.isAwaitingDecision(userId),
-            isAnotherPhoneWriting = copyDecisions.isAnotherPhoneWriting(userId),
+            isAnotherPhoneWriting = copyOwnership.isAnotherPhoneWriting(userId),
         )
         _health.value = published
         if (signedInUserId() != userId) _health.compareAndSet(published, BackupHealth.None)
