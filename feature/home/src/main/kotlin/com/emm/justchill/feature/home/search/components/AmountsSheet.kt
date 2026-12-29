@@ -41,12 +41,14 @@ internal fun AmountsSheet(range: TypedAmountRange, onIntent: (SearchIntent) -> U
         startingText = range.smallest.text,
         onTextChange = { text: String -> onIntent(SheetIntent.SmallestAmountTyped(text)) },
         canChange = ::canBeAmount,
+        drawnText = CURRENCY_PREFIX,
     )
     val largest: TypedText = rememberTypedText(
         recordId = LARGEST_AMOUNT,
         startingText = range.largest.text,
         onTextChange = { text: String -> onIntent(SheetIntent.LargestAmountTyped(text)) },
         canChange = ::canBeAmount,
+        drawnText = CURRENCY_PREFIX,
     )
     val onClose: () -> Unit = { onIntent(SheetIntent.AmountsClosed(smallest.text, largest.text)) }
 

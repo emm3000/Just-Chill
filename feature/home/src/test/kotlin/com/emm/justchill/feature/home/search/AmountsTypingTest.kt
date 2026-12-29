@@ -8,9 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
@@ -206,6 +208,44 @@ class AmountsTypingTest {
     }
 
     @Test
+    fun `an amount copied from one end is pasted in the other`() {
+        openAmounts()
+        type(smallest(), "10")
+        selectAll(smallest())
+
+        run(smallest(), SemanticsActions.CopyText)
+        run(largest(), SemanticsActions.PasteText)
+        close()
+
+        assertEquals(TransactionFilter(minAmount = Money(1_000L), maxAmount = Money(1_000L)), searched())
+    }
+
+    @Test
+    fun `an amount that was cut is pasted back`() {
+        openAmounts()
+        type(smallest(), "10")
+        selectAll(smallest())
+
+        run(smallest(), SemanticsActions.CutText)
+        assertEquals("", smallest().shownText())
+        run(smallest(), SemanticsActions.PasteText)
+
+        assertEquals("${CURRENCY}10", smallest().shownText())
+    }
+
+    @Test
+    fun `an amount pasted with its currency goes where the cursor is`() {
+        openAmounts()
+        type(smallest(), "10")
+        smallest().performTextInputSelection(TextRange(1))
+
+        type(smallest(), "${CURRENCY}5")
+
+        assertEquals("${CURRENCY}150", smallest().shownText())
+        assertEquals(TextRange(CURRENCY.length + 2), smallest().cursor())
+    }
+
+    @Test
     fun `the currency leaves with the last digit`() {
         openAmounts()
         assertEquals("", smallest().shownText())
@@ -292,6 +332,15 @@ class AmountsTypingTest {
     private fun type(field: SemanticsNodeInteraction, text: String) {
         field.performTextInput(text)
         composeRule.waitForIdle()
+    }
+
+    private fun selectAll(field: SemanticsNodeInteraction) {
+        field.performTextInputSelection(TextRange(0, field.shownText().length - CURRENCY.length))
+        composeRule.waitForIdle()
+    }
+
+    private fun run(field: SemanticsNodeInteraction, key: SemanticsPropertyKey<AccessibilityAction<() -> Boolean>>) {
+        inOneFrame(checkNotNull(field.fetchSemanticsNode().config[key].action))
     }
 
     private fun close() {
