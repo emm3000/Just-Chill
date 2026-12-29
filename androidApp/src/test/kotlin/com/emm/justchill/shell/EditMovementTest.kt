@@ -129,6 +129,20 @@ class EditMovementTest {
     }
 
     @Test
+    fun `an account added from the page is picked without a save`() {
+        composeRule.onNode(hasText("Con qué")).performScrollTo().performClick()
+        composeRule.tapOnceDrawn(hasText("Agregar otra cuenta"))
+        composeRule.tapOnceDrawn(hasText("Plin"))
+
+        composeRule.waitUntilDrawn(deleteButton)
+        composeRule.waitForIdle()
+
+        composeRule.onNode(hasText("Plin")).assertExists()
+        composeRule.onNode(saveButton).assertExists()
+        assertEquals("yape", storedLunch().accountId)
+    }
+
+    @Test
     fun `a change made elsewhere reaches the page`() {
         composeRule.onNode(hasText("S/\u00A018.00")).assertIsDisplayed()
 

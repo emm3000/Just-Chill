@@ -22,7 +22,7 @@ sealed interface EditTransactionIntent : UiIntent {
 
     data object EditsDiscarded : MovementEdit
 
-    data class CategoryCreated(val category: SelectableCategory) : EditTransactionIntent
+    data class PickedOnAnotherPage(val pick: MovementEdit) : EditTransactionIntent
 
     sealed interface SheetTold : EditTransactionIntent
 

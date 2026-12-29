@@ -56,7 +56,7 @@ class EditTransactionViewModel(
         when (intent) {
             is EditTransactionIntent.MovementEdit -> updateUnlessWriting { after(intent) }
 
-            is EditTransactionIntent.CategoryCreated -> pickOnceRead(intent)
+            is EditTransactionIntent.PickedOnAnotherPage -> pickOnceRead(intent.pick)
 
             is EditTransactionIntent.SheetTold -> updateState { withEditing { following(intent) } }
 
@@ -101,10 +101,10 @@ class EditTransactionViewModel(
         movementRead.restartIfStopped()
     }
 
-    private fun pickOnceRead(created: EditTransactionIntent.CategoryCreated) {
+    private fun pickOnceRead(pick: EditTransactionIntent.MovementEdit) {
         launchSafe(onError = { null }) {
             state.first { it.page is EditTransactionPage.Editing }
-            updateUnlessWriting { after(EditTransactionIntent.CategoryPicked(created.category)) }
+            updateUnlessWriting { after(pick) }
         }
     }
 

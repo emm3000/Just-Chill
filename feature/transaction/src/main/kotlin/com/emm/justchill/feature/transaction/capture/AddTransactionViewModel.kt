@@ -94,7 +94,7 @@ class AddTransactionViewModel(
             is AddTransactionIntent.OnKeyPressed -> updateState { typing(intent.key) }
             is AddTransactionIntent.OnTransactionTypeChange -> updateState { copy(transactionType = intent.value) }
             is AddTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
-            is AddTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.value.accountId) }
+            is AddTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.accountId) }
             is AddTransactionIntent.OnAccountSuggested -> addAccount(intent.value)
             is AddTransactionIntent.OnCategoryPicked -> save(intent.value)
             AddTransactionIntent.OnNoCategoryPicked -> save(category = null)

@@ -42,7 +42,7 @@ internal fun AccountSheet(
                 accounts = state.accounts,
                 selected = state.accountSelected,
                 onPick = { account: Account ->
-                    onIntent(AddTransactionIntent.OnAccountSelected(account))
+                    onIntent(AddTransactionIntent.OnAccountSelected(account.accountId))
                     onDismiss()
                 },
             )

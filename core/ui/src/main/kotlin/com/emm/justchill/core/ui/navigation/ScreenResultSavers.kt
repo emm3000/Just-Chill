@@ -3,6 +3,7 @@ package com.emm.justchill.core.ui.navigation
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.presentation.category.SelectableCategory
@@ -11,6 +12,11 @@ import kotlinx.datetime.Month
 internal val createdCategorySaver: Saver<CreatedCategory?, Any> = listSaver(
     save = { created -> created?.toFields().orEmpty() },
     restore = ::createdCategoryOf,
+)
+
+internal val createdAccountSaver: Saver<CreatedAccount?, Any> = listSaver(
+    save = { created -> created?.let { listOf(it.accountId.value, it.receiver) }.orEmpty() },
+    restore = { [accountId, receiver] -> CreatedAccount(AccountId(accountId), receiver) },
 )
 
 internal val savedMonthSaver: Saver<YearMonth?, Any> = listSaver(

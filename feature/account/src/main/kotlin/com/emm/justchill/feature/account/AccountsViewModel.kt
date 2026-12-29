@@ -87,9 +87,9 @@ class AccountsViewModel(
                 null
             },
         ) {
-            createAccount(name = suggestion.name, type = suggestion.type)
+            val added: AccountId = createAccount(name = suggestion.name, type = suggestion.type)
             updateSuggestionAdd { ended(suggestion) }
-            if (currentState.suggestionAdd.isAllAdded) sendEffect(AccountsEffect.AccountAdded)
+            if (currentState.suggestionAdd.isAllAdded) sendEffect(AccountsEffect.AccountAdded(added))
         }
     }
 
@@ -99,8 +99,8 @@ class AccountsViewModel(
         if (!editor.hasNameThatFits) return updateEditor { withProblem(AccountEditorProblem.NameTooLong) }
         val stored: Account? = editor.stored
         if (stored == null) {
-            writeThenClose(AccountEditorTask.Saving, AccountsEffect.AccountAdded) {
-                createAccount(name = editor.name, type = editor.type)
+            writeThenClose(AccountEditorTask.Saving) {
+                sendEffect(AccountsEffect.AccountAdded(createAccount(name = editor.name, type = editor.type)))
             }
         } else {
             writeThenClose(AccountEditorTask.Saving) {
@@ -113,7 +113,7 @@ class AccountsViewModel(
         writeThenClose(AccountEditorTask.Deleting) { deleteAccount(stored.accountId) }
     }
 
-    private fun writeThenClose(task: AccountEditorTask, done: AccountsEffect? = null, write: suspend () -> Unit) {
+    private fun writeThenClose(task: AccountEditorTask, write: suspend () -> Unit) {
         updateEditor { copy(task = task, problem = null) }
         updateSuggestionAdd { settled() }
         launchSafe(
@@ -124,7 +124,6 @@ class AccountsViewModel(
         ) {
             write()
             updateState { copy(editor = null) }
-            done?.let { effect: AccountsEffect -> sendEffect(effect) }
         }
     }
 

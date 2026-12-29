@@ -31,6 +31,10 @@ fun EntryProviderScope<NavKey>.transactionEntries(
             vm.onIntent(AddTransactionIntent.OnCategoryPicked(created.category))
         }
 
+        ResultEffect(bindings.results.createdAccount, isMine = { it.isFor(key) }) { created ->
+            vm.onIntent(AddTransactionIntent.OnAccountSelected(created.accountId))
+        }
+
         ResultEffect(bindings.results.padType) { type ->
             vm.onIntent(AddTransactionIntent.OnPadRequested(type))
         }
