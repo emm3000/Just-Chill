@@ -31,5 +31,4 @@ private fun EditLoanPage.Editing.rewritesOfNoteAfter(read: Loan): Int {
     return if (isRewritten) noteRewriteCount + 1 else noteRewriteCount
 }
 
-internal fun EditLoanPage.afterFailedRead(): EditLoanPage =
-    this as? EditLoanPage.Editing ?: EditLoanPage.Unreadable
+internal fun EditLoanPage.afterFailedRead(): EditLoanPage = this as? EditLoanPage.Editing ?: EditLoanPage.Unreadable
