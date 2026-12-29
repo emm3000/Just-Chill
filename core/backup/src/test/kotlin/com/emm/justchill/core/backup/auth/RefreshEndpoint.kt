@@ -11,18 +11,10 @@ internal typealias RefreshAnswer = suspend MockRequestHandleScope.(attempt: Int)
 internal class RefreshEndpoint {
 
     val attempts: MutableStateFlow<Int> = MutableStateFlow(0)
-    val inFlight: MutableStateFlow<Int> = MutableStateFlow(0)
-    val mostInFlight: MutableStateFlow<Int> = MutableStateFlow(0)
 
     suspend fun reply(scope: MockRequestHandleScope, answer: RefreshAnswer): HttpResponseData {
-        inFlight.update { it + 1 }
-        mostInFlight.update { maxOf(it, inFlight.value) }
         attempts.update { it + 1 }
-        return try {
-            scope.answer(attempts.value)
-        } finally {
-            inFlight.update { it - 1 }
-        }
+        return scope.answer(attempts.value)
     }
 }
 

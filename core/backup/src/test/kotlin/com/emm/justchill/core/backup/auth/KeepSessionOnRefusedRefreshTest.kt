@@ -9,6 +9,7 @@ import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.auth.MemorySessionManager
+import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.event.AuthEvent
 import io.github.jan.supabase.auth.user.UserSession
@@ -21,7 +22,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
@@ -138,7 +138,7 @@ class KeepSessionOnRefusedRefreshTest {
         val client: SupabaseClient = openedWithExpiredSession { refuse(TOO_MANY_REQUESTS) }
         client.awaitFailedRefreshes(1)
 
-        DefaultAuthRepository(client).signOut()
+        DefaultAuthRepository(client, SessionBoundWork()).signOut()
 
         assertEquals(SessionStatus.NotAuthenticated, client.settledDomainStatus())
         assertFalse(client.auth.isAutoRefreshRunning)
@@ -150,7 +150,7 @@ class KeepSessionOnRefusedRefreshTest {
             if (attempt == 1) refuse(TOO_MANY_REQUESTS, retryAfter = "60") else grantSession(OTHER_USER)
         }
 
-        DefaultAuthRepository(client).signIn("other@example.com", "password")
+        DefaultAuthRepository(client, SessionBoundWork()).signIn("other@example.com", "password")
 
         assertEquals(SessionStatus.Authenticated(OTHER_USER), client.settledDomainStatus())
         assertEquals(OTHER_USER.userId, client.auth.sessionManager.loadSession().user?.id)
@@ -161,12 +161,12 @@ class KeepSessionOnRefusedRefreshTest {
         val client: SupabaseClient = client { refuse(TOO_MANY_REQUESTS) }
 
         assertFailsWith<DomainException.RemoteRejected> {
-            DefaultAuthRepository(client).signIn("user@example.com", "password")
+            DefaultAuthRepository(client, SessionBoundWork()).signIn("user@example.com", "password")
         }
     }
 
     private suspend fun SupabaseClient.settledDomainStatus(): SessionStatus =
-        DefaultAuthRepository(this).sessionStatus.first { it !is SessionStatus.Initializing }
+        DefaultAuthRepository(this, SessionBoundWork()).sessionStatus.first { it !is SessionStatus.Initializing }
 
     private suspend fun SupabaseClient.awaitRefreshedSession(): UserSession {
         val signedIn: SupabaseSessionStatus = auth.sessionStatus.first { it is SupabaseSessionStatus.Authenticated }
@@ -180,22 +180,22 @@ class KeepSessionOnRefusedRefreshTest {
     private suspend fun openedWithExpiredSession(
         answer: MockRequestHandleScope.(attempt: Int) -> HttpResponseData,
     ): SupabaseClient {
-        val client: SupabaseClient = client(answer)
-        client.auth.sessionManager.saveSession(expiredSession())
-        SessionAutoRefresh(client.auth, Clock.System).follow(emptyFlow())
-        return client.settled()
+        val sessions = MemorySessionManager()
+        sessions.saveSession(expiredSession())
+        return client(sessions, answer).settled()
     }
 
-    private fun client(answer: MockRequestHandleScope.(attempt: Int) -> HttpResponseData): SupabaseClient =
+    private fun client(
+        sessions: SessionManager = MemorySessionManager(),
+        answer: MockRequestHandleScope.(attempt: Int) -> HttpResponseData,
+    ): SupabaseClient =
         createSupabaseClient(supabaseUrl = "https://project.supabase.co", supabaseKey = "test-anon-key") {
             httpEngine = MockEngine { answer(requests.incrementAndGet()) }
             httpConfig { install(keepSessionOnRefusedRefresh(clock)) }
             install(Auth) {
-                sessionManager = MemorySessionManager()
+                sessionManager = sessions
                 codeVerifierCache = MemoryCodeVerifierCache()
                 retryDelay = 10.milliseconds
-                autoLoadFromStorage = false
-                autoSetupPlatform = false
                 enableLifecycleCallbacks = false
             }
         }.also { clients += it }

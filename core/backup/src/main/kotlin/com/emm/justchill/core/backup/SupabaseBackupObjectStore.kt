@@ -1,8 +1,6 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.backup.auth.RefreshLeftToSession
-import com.emm.justchill.core.backup.auth.sessionRefreshesOrNull
-import com.emm.justchill.core.backup.shared.ioDispatcher
+import com.emm.justchill.core.backup.auth.untilSessionIsForgotten
 import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -14,7 +12,6 @@ import io.github.jan.supabase.storage.SortOrder
 import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 private const val BACKUP_BUCKET_ID = "backups"
@@ -74,18 +71,14 @@ internal class SupabaseBackupObjectStore(private val client: SupabaseClient) : B
         )
     }
 
-    private suspend fun <T> withSession(request: suspend () -> T): T =
-        withContext(ioDispatcher + RefreshLeftToSession) {
-            try {
-                request()
-            } catch (e: TokenExpiredException) {
-                client.sessionRefreshesOrNull()?.request()
-                throw DomainException.NetworkUnavailable(e, SESSION_LOST_TO_REFRESH)
-            } catch (e: SessionRequiredException) {
-                if (client.auth.sessionStatus.value is SessionStatus.NotAuthenticated) throw e
-                throw DomainException.NetworkUnavailable(e, SESSION_LOST_TO_REFRESH)
-            }
-        }
+    private suspend fun <T> withSession(request: suspend () -> T): T = try {
+        client.auth.untilSessionIsForgotten(request)
+    } catch (e: TokenExpiredException) {
+        throw DomainException.NetworkUnavailable(e, SESSION_LOST_TO_REFRESH)
+    } catch (e: SessionRequiredException) {
+        if (client.auth.sessionStatus.value is SessionStatus.NotAuthenticated) throw e
+        throw DomainException.NetworkUnavailable(e, SESSION_LOST_TO_REFRESH)
+    }
 
     private fun bucket(): BucketApi = client.storage.from(BACKUP_BUCKET_ID)
 

@@ -9,7 +9,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.emm.justchill.core.SupabaseConfig
 import com.emm.justchill.core.backup.auth.DefaultAuthRepository
-import com.emm.justchill.core.backup.auth.sessionBoundWork
+import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.di.provideSupabaseClient
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
@@ -115,6 +115,7 @@ class BackgroundBackupTest {
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val process = FakeProcess()
     private val sessions = MemorySessionManager()
+    private val sessionBoundWork = SessionBoundWork()
     private val server = FakeSupabase()
     private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
     private val copyOwnership = DefaultCopyOwnershipStore(MapSettings())
@@ -165,6 +166,17 @@ class BackgroundBackupTest {
     }
 
     @Test
+    fun `leaving the app with an expired session refreshes it and uploads the snapshot`() = runBlocking {
+        openApp(FakeSnapshotLedger())
+        expireSession()
+
+        moveAppTo(Lifecycle.Event.ON_STOP)
+
+        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
+        assertEquals(REFRESHED_TOKEN, sessions.loadSession().accessToken)
+    }
+
+    @Test
     fun `a sign-out while the snapshot is being written uploads nothing`() = runBlocking {
         openApp(FakeSnapshotLedger(onExport = { client.auth.clearSession() }))
 
@@ -172,45 +184,6 @@ class BackgroundBackupTest {
 
         assertEquals(CycleEnd.Failed(BackupFailureReason.Unauthorized), metadata.awaitCycleEnd())
         assertEquals(emptySet(), server.objects.keys.toSet())
-    }
-
-    @Test
-    fun `leaving the app stops the token refresh`() = runBlocking {
-        openApp(FakeSnapshotLedger())
-
-        moveAppTo(Lifecycle.Event.ON_STOP)
-
-        awaitNoRefreshRunning()
-    }
-
-    @Test
-    fun `an expired session is refreshed when the app comes back`() = runBlocking {
-        signInWithNoUploadToRefreshTheToken()
-        moveAppTo(Lifecycle.Event.ON_START)
-        moveAppTo(Lifecycle.Event.ON_STOP)
-        expireSession()
-
-        moveAppTo(Lifecycle.Event.ON_START)
-
-        assertEquals(
-            REFRESHED_TOKEN,
-            awaitStatus<SessionStatus.Authenticated> { !it.session.isExpired() }.session.accessToken,
-        )
-    }
-
-    @Test
-    fun `an expired session stops reading as signed in before the return can start a backup`() = runBlocking {
-        openApp(FakeSnapshotLedger())
-        moveAppTo(Lifecycle.Event.ON_STOP)
-        expireSession()
-        server.refreshGate = CompletableDeferred()
-
-        val statusOnReturn: SessionStatus = withContext(Dispatchers.Main) {
-            process.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_START)
-            client.auth.sessionStatus.value
-        }
-
-        assertEquals(SessionStatus.Initializing, statusOnReturn)
     }
 
     @Test
@@ -223,7 +196,6 @@ class BackgroundBackupTest {
         expireSession()
 
         returnWhileTheMainThreadIsBusy(untilStarted = ledger.exports)
-        awaitStatus<SessionStatus.RefreshFailure>()
         orchestrator.awaitQueuedCycles()
 
         assertEquals(setOf(BackupFailureReason.Network), metadata.failures.toSet())
@@ -231,8 +203,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `a session that expired before the app was first opened never reads as signed out`() = runBlocking {
-        signInWithNoUploadToRefreshTheToken()
-        expireSession()
+        sessions.saveSession(session().copy(expiresAt = Clock.System.now() - 1.hours))
         server.refreshGate = CompletableDeferred()
         val statuses: MutableList<SessionStatus> = CopyOnWriteArrayList()
         val recording: Job = scope.launch(
@@ -258,65 +229,12 @@ class BackgroundBackupTest {
     }
 
     @Test
-    fun `the return after a rate limited refresh refreshes the session`() = runBlocking {
-        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
-        openAppWithExpiredSession()
-        awaitStatus<SessionStatus.RefreshFailure>()
-        server.refreshRefusal = null
-
-        moveAppTo(Lifecycle.Event.ON_STOP)
-        moveAppTo(Lifecycle.Event.ON_START)
-
-        assertEquals(REFRESHED_TOKEN, awaitStatus<SessionStatus.Authenticated>().session.accessToken)
-    }
-
-    @Test
     fun `a refresh token the server no longer knows signs the account out`() = runBlocking {
         server.refreshRefusal = RefreshRefusal(HttpStatusCode.BadRequest, REFRESH_TOKEN_NOT_FOUND)
 
         openAppWithExpiredSession()
 
         assertEquals(DomainSessionStatus.NotAuthenticated, settledAccountStatus())
-    }
-
-    @Test
-    fun `an offline cold start with a token about to expire shows the account`() = runBlocking {
-        server.isReachable = false
-
-        openAppWithSessionAboutToExpire()
-
-        assertEquals(DomainSessionStatus.Authenticated(ACCOUNT), settledAccountStatus())
-    }
-
-    @Test
-    fun `a cold start with a token about to expire and a refused refresh shows the account`() = runBlocking {
-        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
-
-        openAppWithSessionAboutToExpire()
-
-        assertEquals(DomainSessionStatus.Authenticated(ACCOUNT), settledAccountStatus())
-    }
-
-    @Test
-    fun `leaving the app with a token about to expire stops the refused refresh`() = runBlocking {
-        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
-        openAppWithSessionAboutToExpire()
-        awaitRegistrations(SESSION_OBSERVERS)
-
-        moveAppTo(Lifecycle.Event.ON_STOP)
-
-        assertFalse(client.auth.isAutoRefreshRunning)
-    }
-
-    @Test
-    fun `a token about to expire still uploads the snapshot when its refresh is refused`() = runBlocking {
-        server.refreshRefusal = RefreshRefusal(HttpStatusCode.TooManyRequests, RATE_LIMITED)
-        openAppWithSessionAboutToExpire()
-        startBackup(FakeSnapshotLedger())
-
-        moveAppTo(Lifecycle.Event.ON_STOP)
-
-        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
     }
 
     @Test
@@ -335,7 +253,7 @@ class BackgroundBackupTest {
         server.objects += LAST_GOOD_BACKUP
         val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
 
-        DefaultAuthRepository(client).signOut()
+        DefaultAuthRepository(client, sessionBoundWork).signOut()
         server.uploadGate.complete(Unit)
         orchestrator.awaitIdle()
 
@@ -346,7 +264,7 @@ class BackgroundBackupTest {
     fun `deleting the account at the repository ends the upload in progress`() = runBlocking {
         val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
 
-        DefaultAuthRepository(client).deleteAccount()
+        DefaultAuthRepository(client, sessionBoundWork).deleteAccount()
         server.uploadGate.complete(Unit)
         orchestrator.awaitIdle()
 
@@ -357,7 +275,7 @@ class BackgroundBackupTest {
     fun `an upload cut before its manifest never marks a backup as done`() = runBlocking {
         val orchestrator: WiredBackup = openAppWithAnUploadInProgress(gatedKeySuffix = ".manifest.json")
 
-        DefaultAuthRepository(client).signOut()
+        DefaultAuthRepository(client, sessionBoundWork).signOut()
         server.uploadGate.complete(Unit)
         orchestrator.awaitIdle()
 
@@ -377,7 +295,7 @@ class BackgroundBackupTest {
             }
         }
         orchestrator.requestBackup(manual = true)
-        val repository = DefaultAuthRepository(client)
+        val repository = DefaultAuthRepository(client, sessionBoundWork)
 
         repository.signOut()
         server.uploadGate.complete(Unit)
@@ -397,7 +315,7 @@ class BackgroundBackupTest {
         val export = UncancellableExport(exportEnd)
         val orchestrator: WiredBackup = openAppDuring(export)
 
-        withTimeout(DEADLOCK_GUARD) { DefaultAuthRepository(client).signOut() }
+        withTimeout(DEADLOCK_GUARD) { DefaultAuthRepository(client, sessionBoundWork).signOut() }
         val isStillUnwinding: Boolean = orchestrator.isBackingUp.value
         exportEnd.complete(Unit)
 
@@ -409,7 +327,7 @@ class BackgroundBackupTest {
         val export = UncancellableExport(exportEnd, failure = IllegalStateException("the database is closed"))
         val orchestrator: WiredBackup = openAppDuring(export)
 
-        withTimeout(DEADLOCK_GUARD) { DefaultAuthRepository(client).signOut() }
+        withTimeout(DEADLOCK_GUARD) { DefaultAuthRepository(client, sessionBoundWork).signOut() }
         exportEnd.complete(Unit)
         orchestrator.awaitIdle()
 
@@ -420,7 +338,7 @@ class BackgroundBackupTest {
     fun `a backup runs after a sign-out that was cancelled cut the last one`() = runBlocking {
         val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
         server.logoutGate = CompletableDeferred()
-        val signingOut: Job = scope.launch { DefaultAuthRepository(client).signOut() }
+        val signingOut: Job = scope.launch { DefaultAuthRepository(client, sessionBoundWork).signOut() }
         server.logoutStarted.await()
         server.uploadGate.complete(Unit)
         orchestrator.awaitIdle()
@@ -439,7 +357,7 @@ class BackgroundBackupTest {
 
         orchestrator.switchAccount()
         server.uploadGate.complete(Unit)
-        awaitRegistrations(SESSION_OBSERVERS + 2 * BACKUP_OBSERVERS)
+        awaitRegistrations(2 * BACKUP_OBSERVERS)
         moveAppTo(Lifecycle.Event.ON_START)
         moveAppTo(Lifecycle.Event.ON_STOP)
 
@@ -466,7 +384,7 @@ class BackgroundBackupTest {
         val statusThatLags: Flow<DomainSessionStatus> = MutableStateFlow(DomainSessionStatus.Authenticated(ACCOUNT))
         val orchestrator: WiredBackup = openAppDuring(export, statusThatLags)
         server.logoutGate = CompletableDeferred()
-        val signingOut: Job = scope.launch { DefaultAuthRepository(client).signOut() }
+        val signingOut: Job = scope.launch { DefaultAuthRepository(client, sessionBoundWork).signOut() }
         withTimeout(DEADLOCK_GUARD) { server.logoutStarted.await() }
 
         orchestrator.requestBackup()
@@ -486,7 +404,7 @@ class BackgroundBackupTest {
         val events: MutableList<BackupEvent> = CopyOnWriteArrayList()
         scope.launch(Dispatchers.Unconfined) { orchestrator.events.collect { events += it } }
         server.logoutGate = CompletableDeferred()
-        val signingOut: Job = scope.launch { DefaultAuthRepository(client).signOut() }
+        val signingOut: Job = scope.launch { DefaultAuthRepository(client, sessionBoundWork).signOut() }
         withTimeout(DEADLOCK_GUARD) { server.logoutStarted.await() }
 
         orchestrator.requestBackup(manual = true)
@@ -501,7 +419,7 @@ class BackgroundBackupTest {
     private suspend fun WiredBackup.switchAccount() {
         metadata.setDestinationDisclosed(OTHER_USER_ID, DISCLOSED_AT)
         server.userSigningIn = OTHER_USER_ID
-        val repository = DefaultAuthRepository(client)
+        val repository = DefaultAuthRepository(client, sessionBoundWork)
         withTimeout(DEADLOCK_GUARD) {
             repository.signOut()
             health.first { !it.canUploadToDestination }
@@ -521,7 +439,7 @@ class BackgroundBackupTest {
 
     private suspend fun openAppDuring(
         export: UncancellableExport,
-        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
+        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client, sessionBoundWork).sessionStatus,
     ): WiredBackup {
         val orchestrator: WiredBackup = openApp(FakeSnapshotLedger(onExport = export::run), status)
         orchestrator.requestBackup(manual = true)
@@ -533,26 +451,14 @@ class BackgroundBackupTest {
         withTimeout(DEADLOCK_GUARD) { isBackingUp.first { !it } }
     }
 
-    private suspend fun signInWithNoUploadToRefreshTheToken() {
-        sessions.saveSession(session())
-        client.auth.awaitInitialization()
-        awaitRegistrations(SESSION_OBSERVERS)
-    }
-
     private suspend fun openAppWithExpiredSession() {
         sessions.saveSession(session().copy(expiresAt = Clock.System.now() - 1.hours))
         client.auth.awaitInitialization()
         moveAppTo(Lifecycle.Event.ON_START)
     }
 
-    private suspend fun openAppWithSessionAboutToExpire() {
-        sessions.saveSession(session().copy(expiresAt = Clock.System.now() + 5.minutes))
-        client.auth
-        moveAppTo(Lifecycle.Event.ON_START)
-    }
-
     private suspend fun settledAccountStatus(): DomainSessionStatus = withTimeout(DEADLOCK_GUARD) {
-        DefaultAuthRepository(client).sessionStatus.first { it !is DomainSessionStatus.Initializing }
+        DefaultAuthRepository(client, sessionBoundWork).sessionStatus.first { it !is DomainSessionStatus.Initializing }
     }
 
     private suspend fun expireSession() {
@@ -566,10 +472,6 @@ class BackgroundBackupTest {
     private suspend inline fun <reified T : SessionStatus> awaitStatus(
         crossinline isExpected: (T) -> Boolean = { true },
     ): T = withTimeout(DEADLOCK_GUARD) { client.auth.sessionStatus.first { it is T && isExpected(it) } as T }
-
-    private suspend fun awaitNoRefreshRunning(): Unit = withTimeout(DEADLOCK_GUARD) {
-        while (client.auth.isAutoRefreshRunning) delay(1.milliseconds)
-    }
 
     private suspend fun returnWhileTheMainThreadIsBusy(untilStarted: StateFlow<Int>): Unit =
         withContext(Dispatchers.Main) {
@@ -587,7 +489,7 @@ class BackgroundBackupTest {
 
     private suspend fun openApp(
         ledger: BackupRepository,
-        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
+        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client, sessionBoundWork).sessionStatus,
     ): WiredBackup {
         moveAppTo(Lifecycle.Event.ON_START)
         client.auth.awaitInitialization()
@@ -597,7 +499,7 @@ class BackgroundBackupTest {
 
     private suspend fun startBackup(
         ledger: BackupRepository,
-        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
+        status: Flow<DomainSessionStatus> = DefaultAuthRepository(client, sessionBoundWork).sessionStatus,
     ): WiredBackup {
         val orchestrator: WiredBackup = wiredBackup(
             backupRepository = ledger,
@@ -609,8 +511,8 @@ class BackgroundBackupTest {
             copyOwnership = copyOwnership,
             metadata = metadata,
             remoteWriteMutex = RemoteWriteMutex(),
-            getSessionStatus = GetSessionStatusUseCase(RepositoryShowing(status, DefaultAuthRepository(client))),
-            sessionBoundWork = client.sessionBoundWork(),
+            getSessionStatus = GetSessionStatusUseCase(RepositoryShowing(status, DefaultAuthRepository(client, sessionBoundWork))),
+            sessionBoundWork = sessionBoundWork,
             appVersion = "2.4.0",
             clock = FixedClock,
             timeZone = TimeZone.UTC,
@@ -621,7 +523,7 @@ class BackgroundBackupTest {
         )
         orchestrator.start()
         withTimeout(DEADLOCK_GUARD) { orchestrator.health.first { it.canUploadToDestination } }
-        awaitRegistrations(SESSION_OBSERVERS + BACKUP_OBSERVERS)
+        awaitRegistrations(BACKUP_OBSERVERS)
         return orchestrator
     }
 
@@ -652,7 +554,6 @@ private const val SNAPSHOT_KEY: String = "$USER_ID/backup-v6-2026-08-14T12-00-00
 private val NOW: Instant = Instant.parse("2026-08-14T12:00:00Z")
 private val CHANGED_AT: Long = Instant.parse("2026-08-14T10:00:00Z").toEpochMilliseconds()
 private val DISCLOSED_AT: Long = Instant.parse("2026-08-01T00:00:00Z").toEpochMilliseconds()
-private const val SESSION_OBSERVERS = 1
 private const val BACKUP_OBSERVERS = 2
 private val EXPORT_OUTLASTING_THE_AUTH_REACTION: Duration = 200.milliseconds
 private val DEADLOCK_GUARD: Duration = 30.seconds

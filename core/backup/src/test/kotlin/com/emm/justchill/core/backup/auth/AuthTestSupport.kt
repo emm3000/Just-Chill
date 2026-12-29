@@ -58,8 +58,7 @@ internal fun sessionClient(
         sessionManager = sessions
         codeVerifierCache = MemoryCodeVerifierCache()
         this.retryDelay = retryDelay
-        autoLoadFromStorage = false
-        autoSetupPlatform = false
+        enableLifecycleCallbacks = false
     }
     installOthers()
 }
