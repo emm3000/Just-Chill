@@ -20,16 +20,12 @@ data class MonthAnswer(
     val isFirstDayOfLedger: Boolean
         get() = when (reference) {
             is LineReference.Limit -> reference.isFirstDayOfLedger
-            is LineReference.UnreadableLimit -> reference.isFirstDayOfLedger
             LineReference.FirstDayOfLedger -> true
             is LineReference.MonthBefore, LineReference.NothingToCompare -> false
         }
 
-    val unreadableLimit: LineReference.UnreadableLimit?
-        get() = reference as? LineReference.UnreadableLimit
-
     val isSpendTheFigure: Boolean
-        get() = isClosed || (limit == null && unreadableLimit == null)
+        get() = limitStillRunning == null
 
     val limit: LineReference.Limit?
         get() = reference as? LineReference.Limit

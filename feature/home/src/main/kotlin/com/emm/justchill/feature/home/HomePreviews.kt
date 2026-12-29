@@ -81,15 +81,6 @@ private fun HomeOverLimitPreview() {
 
 @Preview
 @Composable
-private fun HomeUnreadableLimitPreview() {
-    HomePreview(
-        isDark = true,
-        state = previewStateWith(LineReference.UnreadableLimit(isRetrying = false, isFirstDayOfLedger = false)),
-    )
-}
-
-@Preview
-@Composable
 private fun HomeLimitOfferPreview() {
     HomePreview(isDark = true, state = HomeUiState(previewDay, lastRead = previewPage.copy(isLimitOffered = true)))
 }
@@ -122,15 +113,13 @@ private fun previewStateWithLimit(limit: Money): HomeUiState {
         occurredAt = previewDay.atTime(hour = 12, minute = 0),
     )
     val leftToSpend = LeftToSpend(limit, MonthByDay(previewAnswer.month, listOf(spent)))
-    return previewStateWith(
-        LineReference.Limit(leftToSpend, perDay = leftToSpend.perDay(previewDay), isFirstDayOfLedger = false),
+    val reference =
+        LineReference.Limit(leftToSpend, perDay = leftToSpend.perDay(previewDay), isFirstDayOfLedger = false)
+    return HomeUiState(
+        today = previewDay,
+        lastRead = previewPage.copy(answer = previewAnswer.copy(reference = reference)),
     )
 }
-
-private fun previewStateWith(reference: LineReference): HomeUiState = HomeUiState(
-    today = previewDay,
-    lastRead = previewPage.copy(answer = previewAnswer.copy(reference = reference)),
-)
 
 @Composable
 private fun HomePreview(isDark: Boolean, state: HomeUiState) {

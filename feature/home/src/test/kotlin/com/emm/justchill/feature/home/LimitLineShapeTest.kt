@@ -107,15 +107,6 @@ class LimitLineShapeTest {
     }
 
     @Test
-    fun `the first day of the ledger is a dot alone when the limit could not be read`() {
-        val shape: MonthLineShape = shapeOf(firstMovementPage().withUnreadableLimit().answer)
-
-        assertNull(shape.limit)
-        assertTrue(shape.dot.y > TOP + 40f)
-        assertEquals(emptyList(), shape.line + shape.ground)
-    }
-
-    @Test
     fun `a line under the limit is clear of its name`() {
         assertTrue(isClearOfName(shapeOf(comparedPage(limit = Money(180_000L)).answer)))
     }

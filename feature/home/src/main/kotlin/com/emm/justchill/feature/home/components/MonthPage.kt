@@ -51,19 +51,10 @@ internal fun MonthPage(
             item(key = "answer", contentType = "answer") {
                 Column {
                     if (failure != null) {
-                        OutdatedPageNotice(
-                            isRetrying = failure.isRetrying,
-                            isLimitUnreadable = page.answer.unreadableLimit != null,
-                            onRetry = onRetry,
-                        )
+                        OutdatedPageNotice(isRetrying = failure.isRetrying, onRetry = onRetry)
                     }
-                    MonthAnswerSection(
-                        answer = page.answer,
-                        lineHeight = lineHeight,
-                        isLimitNoticeAllowed = failure == null,
-                        onRetryLimit = onRetry,
-                    )
-                    if (page.isLimitOffered) {
+                    MonthAnswerSection(answer = page.answer, lineHeight = lineHeight)
+                    if (page.isLimitOffered && failure == null) {
                         LimitOfferCard(
                             onSetLimit = onSetLimit,
                             onDecline = onDeclineLimit,

@@ -188,14 +188,6 @@ class LimitAnswerTest {
     }
 
     @Test
-    fun `with a limit that could not be read the line has only what was spent`() {
-        assertEquals(
-            "Llevas S/${NBSP}1,157.50 gastados al 27 de diciembre",
-            comparedPage().withUnreadableLimit().answer.spokenLine(),
-        )
-    }
-
-    @Test
     fun `the line of a closed month is read against its limit`() {
         assertEquals(
             "Gastaste S/${NBSP}1,590.00 en noviembre, S/${NBSP}210.00 menos que tu límite de S/${NBSP}1,800",

@@ -49,13 +49,7 @@ internal fun pageOfNewLedger(
 )
 
 internal fun limitThatIsNotOffered(amount: Money?): LimitOfMonth =
-    LimitOfMonth.Answered(month = DECEMBER, amount = amount, canBeOffered = false)
-
-internal fun HomePage.Answered.withUnreadableLimit(isRetrying: Boolean = false): HomePage.Answered = copy(
-    answer = answer.copy(
-        reference = LineReference.UnreadableLimit(isRetrying, isFirstDayOfLedger = answer.isFirstDayOfLedger),
-    ),
-)
+    LimitOfMonth(amount = amount, canBeOffered = false)
 
 internal fun ledgerOn(today: LocalDate, transactions: List<TransactionWithCategory>): MonthLedger =
     monthLedgerOf(YearMonth.of(today), transactions)

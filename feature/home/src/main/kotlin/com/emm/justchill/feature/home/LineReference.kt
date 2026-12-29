@@ -28,8 +28,6 @@ sealed interface LineReference {
             get() = if (isOver) -left else left
     }
 
-    data class UnreadableLimit(val isRetrying: Boolean, val isFirstDayOfLedger: Boolean) : LineReference
-
     data object FirstDayOfLedger : LineReference
 
     data object NothingToCompare : LineReference
