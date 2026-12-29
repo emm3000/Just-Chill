@@ -253,11 +253,11 @@ class SearchTypingTest {
 
     private fun render() {
         restoration.setContent {
-            val shownViewModel: SearchViewModel = remember { viewModel }
-            val state: SearchUiState by shownViewModel.state.collectAsStateWithLifecycle()
+            val vm: SearchViewModel = remember { viewModel }
+            val state: SearchUiState by vm.state.collectAsStateWithLifecycle()
             EmmTheme {
                 if (isPageShown) {
-                    SearchScreen(state = state, onIntent = shownViewModel::onIntent, onBack = {}, onOpenTransaction = {})
+                    SearchScreen(state = state, onIntent = vm::onIntent, onBack = {}, onOpenTransaction = {})
                 }
             }
         }
