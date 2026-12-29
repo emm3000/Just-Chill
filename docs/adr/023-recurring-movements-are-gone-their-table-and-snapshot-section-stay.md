@@ -34,7 +34,7 @@ CONTEXT.md did.
   had on 2026-09-25, and no screen reads them. To serve it the code keeps
   `RecurringMovement`, `Frequency`, `RecurringMovementId`, `periodKey` and
   `parsePeriodKey` in `com.emm.justchill.core.domain.recurring`,
-  `RecurringMovementEntity` with its mappers, and ten queries in
+  the mappers of the generated `Recurring_movements`, and ten queries in
   `recurring_movements.sq`: `selectAllLive`, `softDeleteAllLive`,
   `insertOrIgnoreFromBackup`, `restoreFromBackup` and
   `clearCategoryOnTypeChange` for the snapshot, and `find`, `insert`,
