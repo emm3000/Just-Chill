@@ -9,7 +9,7 @@ The tab Resumen, one month at a time (ADR 015, ADR 028): what was spent, the dif
 - On the month's page one read of six months gives every amount but the limits, so the categories, the accounts and the shared text add up to the figure on top. `wholePercents` makes the percents add up to 100.
 - The difference of the current month stops at today's day of the month; a closed month's is whole against whole. It is null for the ledger's first month, for a month ahead of today, and while the ledger is younger than this day a month ago. `ComparedLedger` holds that rule for the month and for a category.
 - `MonthSpendUi.limit` is the limit in force in that month, null when it had none. `LimitRun` groups the neighbouring months that share a line and `LimitLine.kt` draws it. A category has no limit of its own.
-- The months before the first movement are left out; idle ones after it stay.
+- The months before the first movement are left out; idle ones after it stay. `TransactionRepository.firstDay()` is asked only when the first month of the window is idle, and it also says whether the ledger is empty (`ReportReadCostTest`).
 - `BarTone` colours the bars of the months and of what came in and went out: `accent` for the calendar's current month, `textPrimary` for another month on its own page, `borderFocus` for the rest, `success` for income. A category's bar is its own ink.
 - `LastMonths` draws columns, and rows when a label is wider than its column.
 
