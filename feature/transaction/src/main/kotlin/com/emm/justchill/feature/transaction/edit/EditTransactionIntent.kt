@@ -24,15 +24,15 @@ sealed interface EditTransactionIntent : UiIntent {
 
     data class CategoryCreated(val category: SelectableCategory) : EditTransactionIntent
 
-    sealed interface FieldTold : EditTransactionIntent
+    sealed interface SheetTold : EditTransactionIntent
 
-    data class NoteChanged(val note: String) : FieldTold
+    data class NoteChanged(val note: String) : SheetTold
 
-    data class NoteClosed(val note: String) : FieldTold
+    data class NoteClosed(val note: String) : SheetTold
+
+    data object SheetDismissed : SheetTold
 
     data class SheetRequested(val sheet: EditTransactionSheet) : EditTransactionIntent
-
-    data object SheetDismissed : EditTransactionIntent
 
     data object SaveClicked : EditTransactionIntent
 
