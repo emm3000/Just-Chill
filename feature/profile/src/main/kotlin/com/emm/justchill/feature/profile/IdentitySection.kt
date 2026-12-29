@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.SectionTitle
 import com.emm.justchill.feature.profile.identity.identityLabel
+import com.emm.justchill.feature.profile.identity.identityPurposeLine
 
 @Composable
 internal fun IdentitySection(state: ProfileUiState, onIdentityClick: () -> Unit) {
@@ -15,7 +16,7 @@ internal fun IdentitySection(state: ProfileUiState, onIdentityClick: () -> Unit)
         SettingsRow(
             icon = Icons.Rounded.Mail,
             title = state.session.identityLabel,
-            secondLine = "Solo sirve para tu copia",
+            secondLine = identityPurposeLine(state.isCloudBackupAvailable),
             action = LabeledAction(label = "Cerrar sesión o eliminar tu cuenta", onClick = onIdentityClick),
         )
     }

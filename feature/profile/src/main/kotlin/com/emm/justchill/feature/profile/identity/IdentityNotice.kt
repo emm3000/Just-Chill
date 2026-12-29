@@ -2,7 +2,6 @@ package com.emm.justchill.feature.profile.identity
 
 import com.emm.justchill.core.domain.auth.SignOutResult
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.presentation.error.toUserMessage
 
 sealed interface IdentityNotice {
     data object SessionClosed : IdentityNotice
@@ -16,7 +15,7 @@ internal fun SignOutResult.toNotice(): IdentityNotice = when (this) {
     SignOutResult.LocalOnly -> IdentityNotice.SessionClosedLocallyOnly
 }
 
-internal fun IdentityNotice.toText(): String = when (this) {
+internal fun IdentityNotice.toText(isCloudBackupAvailable: Boolean): String = when (this) {
     IdentityNotice.SessionClosed -> "Sesión cerrada. Tus datos siguen en este teléfono."
 
     IdentityNotice.SessionClosedLocallyOnly ->
@@ -25,5 +24,5 @@ internal fun IdentityNotice.toText(): String = when (this) {
 
     IdentityNotice.IdentityDeleted -> "Cuenta eliminada. Tus datos siguen en este teléfono."
 
-    is IdentityNotice.NotDone -> error.toUserMessage()
+    is IdentityNotice.NotDone -> error.toIdentityMessage(isCloudBackupAvailable)
 }

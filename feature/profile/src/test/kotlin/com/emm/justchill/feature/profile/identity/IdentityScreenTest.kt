@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -36,7 +37,11 @@ class IdentityScreenTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val signedIn = IdentityUiState(session = SessionUiState.SignedIn("ana@example.com"))
+    private val signedIn = IdentityUiState(
+        session = SessionUiState.SignedIn("ana@example.com"),
+        isCloudBackupAvailable = true,
+    )
+    private val withoutTheCloud: IdentityUiState = signedIn.copy(isCloudBackupAvailable = false)
     private val asking: IdentityUiState = signedIn.copy(operation = IdentityOperation.Deletion())
     private val states: List<IdentityUiState> = listOf(
         signedIn,
@@ -48,6 +53,16 @@ class IdentityScreenTest {
             operation = IdentityOperation.Deletion(
                 failure = "Tus copias ya no están en la nube, pero no pudimos eliminar tu cuenta. " +
                     "El servidor rechazó la operación — vuelve a intentar más tarde",
+                failureCount = 1,
+            ),
+        ),
+        withoutTheCloud,
+        withoutTheCloud.copy(operation = IdentityOperation.SigningOut),
+        withoutTheCloud.copy(operation = IdentityOperation.Deletion()),
+        withoutTheCloud.copy(operation = IdentityOperation.Deletion(isRunning = true)),
+        withoutTheCloud.copy(
+            operation = IdentityOperation.Deletion(
+                failure = "Empezamos a borrar lo que guarda tu cuenta y no terminamos. Tu cuenta no fue eliminada",
                 failureCount = 1,
             ),
         ),
@@ -107,6 +122,41 @@ class IdentityScreenTest {
     }
 
     @Test
+    fun `where the cloud copy is on the account speaks of its copies`() {
+        render()
+
+        for (text: String in listOf("Solo sirve para tu copia", "También borra tus copias de la nube")) {
+            composeRule.onNodeWithText(text).assertExists()
+        }
+
+        draw(asking)
+        composeRule.onNodeWithText("¿Eliminar tu cuenta y tus copias?").assertIsDisplayed()
+    }
+
+    @Test
+    fun `where the cloud copy is off the page speaks of the account and of no copy`() {
+        render()
+        draw(withoutTheCloud)
+
+        composeRule.onNodeWithText("La app ya no la necesita").assertExists()
+        composeRule.onNodeWithText("Tus datos siguen en este teléfono").assertExists()
+        composeRule.onNodeWithText("Borra tu correo y todo lo que guarda tu cuenta").assertExists()
+        assertNoWordOfACopy()
+    }
+
+    @Test
+    fun `where the cloud copy is off the question before deleting speaks of the account and of no copy`() {
+        render()
+        draw(withoutTheCloud.copy(operation = IdentityOperation.Deletion()))
+
+        composeRule.onNodeWithText("¿Eliminar tu cuenta?").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "Se borra con todo lo que guarda y no se puede recuperar. Lo que tienes en este teléfono se queda aquí.",
+        ).assertIsDisplayed()
+        assertNoWordOfACopy()
+    }
+
+    @Test
     fun `a sign-out under way shows in its row`() {
         render()
         draw(signedIn.copy(operation = IdentityOperation.SigningOut))
@@ -136,6 +186,12 @@ class IdentityScreenTest {
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
         assertEquals(1, timesLeft)
+    }
+
+    private fun assertNoWordOfACopy() {
+        for (word: String in listOf("copia", "nube")) {
+            composeRule.onAllNodes(hasText(word, substring = true, ignoreCase = true)).assertCountEquals(0)
+        }
     }
 
     private fun draw(state: IdentityUiState, isDark: Boolean = true) {

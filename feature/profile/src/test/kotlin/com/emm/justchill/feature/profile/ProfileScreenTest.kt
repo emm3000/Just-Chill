@@ -140,10 +140,29 @@ class ProfileScreenTest {
     }
 
     @Test
-    fun `where the cloud copy is off nothing speaks of it, even signed in`() {
-        render(signedInProfile.copy(cloudCopy = CloudCopyStatus.ConsentPending))
+    fun `where the cloud copy is off and nobody is signed in nothing speaks of an account`() {
+        render(ProfileUiState(session = SessionUiState.SignedOut, cloudCopy = CloudCopyStatus.ConsentPending))
 
         for (word: String in CLOUD_WORDS + "sesión") composeRule.onAllNodes(speaksOf(word)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `where the cloud copy is off a signed-in reader finds the account and no word of a copy in it`() {
+        render(signedInProfile.copy(cloudCopy = CloudCopyStatus.ConsentPending))
+
+        composeRule.onNodeWithText("La app ya no la necesita").assertExists()
+        for (word: String in listOf("nube", "permiso", "tu copia")) {
+            composeRule.onAllNodes(speaksOf(word)).assertCountEquals(0)
+        }
+        press("qa@example.com")
+        assertEquals(listOf("identity"), pressed)
+    }
+
+    @Test
+    fun `where the cloud copy is on the account is there for the copy`() {
+        render(withCloudBackup(upToDate))
+
+        composeRule.onNodeWithText("Solo sirve para tu copia").assertExists()
     }
 
     @Test

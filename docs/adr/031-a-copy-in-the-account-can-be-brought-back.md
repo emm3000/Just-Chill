@@ -106,3 +106,7 @@ Decision 5. That consent is still asked before this phone's first upload.
   had already made or brought back a copy keeps its decision when a deletion that stopped
   half way takes that record.
 - **Decision 7 stands.** Once a phone has decided, nothing detects another one.
+- **`prod` shows the account to who is still signed in.** An account made with an older
+  version keeps its row in Ajustes while its session lasts, to sign out and to delete it
+  (#1035). Its texts speak of the account and never of a copy. Without a session nothing
+  shows, and the Consequence above stands for the copies and the consent.

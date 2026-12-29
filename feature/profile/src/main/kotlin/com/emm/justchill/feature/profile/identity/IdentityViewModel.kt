@@ -4,8 +4,8 @@ import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.auth.SignOutUseCase
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import kotlinx.coroutines.flow.onEach
 
@@ -13,7 +13,10 @@ class IdentityViewModel(
     getSessionStatus: GetSessionStatusUseCase,
     private val signOut: SignOutUseCase,
     private val deleteUserAccount: DeleteUserAccountUseCase,
-) : MviViewModel<IdentityUiState, IdentityIntent, IdentityEffect>(IdentityUiState()) {
+    backupAvailability: BackupAvailability,
+) : MviViewModel<IdentityUiState, IdentityIntent, IdentityEffect>(
+    IdentityUiState(isCloudBackupAvailable = backupAvailability.isAvailable),
+) {
 
     private var hasLeft: Boolean = false
 
@@ -60,7 +63,7 @@ class IdentityViewModel(
         updateState { copy(operation = deletion.started()) }
         launchSafe(
             onError = { error: DomainException ->
-                updateState { copy(operation = deletion.failed(error.toUserMessage())) }
+                updateState { copy(operation = deletion.failed(error.toIdentityMessage(isCloudBackupAvailable))) }
                 if (isSessionOver()) leave(IdentityNotice.NotDone(error))
                 null
             },

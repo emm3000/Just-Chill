@@ -163,6 +163,12 @@ private fun ProfileScreenLocalOnlyLightPreview() {
 
 @Preview
 @Composable
+private fun ProfileScreenSignedInWithoutTheCloudPreview() {
+    ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedIn("qa@example.com")))
+}
+
+@Preview
+@Composable
 private fun ProfileScreenSignedOutPreview() {
     ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedOut, isCloudBackupAvailable = true))
 }
