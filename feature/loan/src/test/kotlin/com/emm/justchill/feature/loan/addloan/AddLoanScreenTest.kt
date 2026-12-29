@@ -193,7 +193,7 @@ class AddLoanScreenTest {
         window.state = window.state.copy(note = "Entradas", interest = TypedInterest("7.5"))
         window.show()
 
-        listOf("Cuándo: hoy", "Nota: Entradas", "Interés: 7.50%").forEach { spoken: String ->
+        listOf("Cuándo: hoy", "Nota: Entradas", "Interés: 7.5%").forEach { spoken: String ->
             composeRule.onNodeWithContentDescription(spoken).assertIsDisplayed()
         }
     }
