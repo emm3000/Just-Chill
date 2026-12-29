@@ -1,7 +1,7 @@
 package com.emm.justchill.core.presentation.format
 
 import kotlin.math.abs
-import kotlin.math.floor
+import kotlin.math.round
 
 object NumberFormatEs {
 
@@ -29,21 +29,7 @@ object NumberFormatEs {
 
     fun integer(nonNegative: Long): String = groupDigits(nonNegative.toString())
 
-    fun integerRounded(value: Double): String = groupDigits(roundHalfEven(abs(value)).toString())
-
-    private const val MIDPOINT = 0.5
-
-    private fun roundHalfEven(value: Double): Long {
-        val floorValue: Double = floor(value)
-        val diff: Double = value - floorValue
-        val floorLong: Long = floorValue.toLong()
-        return when {
-            diff < MIDPOINT -> floorLong
-            diff > MIDPOINT -> floorLong + 1
-            floorLong % 2 == 0L -> floorLong
-            else -> floorLong + 1
-        }
-    }
+    fun integerRounded(value: Double): String = groupDigits(round(abs(value)).toLong().toString())
 
     private const val CENTS_PER_SOL = 100L
 
