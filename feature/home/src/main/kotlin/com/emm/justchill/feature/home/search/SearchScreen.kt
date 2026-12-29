@@ -15,6 +15,8 @@ import com.emm.justchill.core.ui.atoms.EmmSearchField
 import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.LoadingState
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.home.search.SearchIntent.SheetIntent
 import com.emm.justchill.feature.home.search.components.AmountsSheet
@@ -25,6 +27,8 @@ import com.emm.justchill.feature.home.search.components.NothingAskedMessage
 import com.emm.justchill.feature.home.search.components.NothingFoundMessage
 import com.emm.justchill.feature.home.search.components.rememberFocusOnFirstOpen
 
+private const val SEARCHED_WORD: String = "searchedWord"
+
 @Composable
 internal fun SearchScreen(
     state: SearchUiState,
@@ -34,6 +38,11 @@ internal fun SearchScreen(
     modifier: Modifier = Modifier,
 ) {
     val focusManager: FocusManager = LocalFocusManager.current
+    val word: TypedText = rememberTypedText(
+        recordId = SEARCHED_WORD,
+        startingText = state.filter.query,
+        onTextChange = { query: String -> onIntent(SearchIntent.QueryChanged(query)) },
+    )
     val openSheet: (SheetIntent) -> Unit = { clicked: SheetIntent ->
         focusManager.clearFocus()
         onIntent(clicked)
@@ -42,8 +51,7 @@ internal fun SearchScreen(
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         ControlHeader(exit = HeaderExit.Back(onBack)) {
             EmmSearchField(
-                query = state.filter.query,
-                onQueryChange = { query: String -> onIntent(SearchIntent.QueryChanged(query)) },
+                typed = word,
                 hint = "Buscar",
                 modifier = Modifier.focusRequester(rememberFocusOnFirstOpen()),
             )
