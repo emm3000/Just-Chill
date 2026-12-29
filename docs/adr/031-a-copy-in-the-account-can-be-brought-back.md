@@ -120,9 +120,10 @@ Decision 5. That consent is still asked before this phone's first upload.
     nothing. Nothing moves it back, and the uploads that it covers are let go.
   - The page looks for the last copy in the account each time it is shown, and keeps its last
     answer until the new one arrives. When the copy is gone and a later one of another phone is
-    there, it says "La copia de este teléfono ya no está". When both are there, or the list that the last upload read for the Retention held one of
-    another phone, it says "Otro teléfono guarda en tu cuenta". Both carry the rule, "Anota en
-    un solo teléfono", and "Elegir" opens the list of Decision 2.
+    there, it says "La copia de este teléfono ya no está". When both are there, or the list that
+    the last upload read for the Retention held one of another phone, it says "Otro teléfono
+    guarda en tu cuenta". Both carry the rule, "Anota en un solo teléfono", and "Elegir" opens
+    the list of Decision 2.
   - What is not known is not told as a loss. With no connection, no answer in ten seconds, or a
     list without the copy and with none of another phone, the page says "No pudimos ver tu
     copia en la nube", never that it is up to date.
@@ -134,8 +135,9 @@ Decision 5. That consent is still asked before this phone's first upload.
     - with the first list not read yet, no moment is kept and nobody is accused. A later list
       that fails leaves the moment where it was, so the page and the next upload still see the
       other phone;
-    - only the last fifty uploads after the moment are kept. A copy whose answer was lost before
-      them reads as another phone's until the next upload is recorded;
+    - only the last thousand uploads after the moment are kept. The moment moves to each one let
+      go, so a phone alone never accuses itself. A copy that another phone made before it goes
+      unnoticed;
     - after bringing a copy back, a copy of another phone dated ahead of this clock reads as new.
 
     No new screen, notification or lock was worth it for a second phone that ADR 009 does not

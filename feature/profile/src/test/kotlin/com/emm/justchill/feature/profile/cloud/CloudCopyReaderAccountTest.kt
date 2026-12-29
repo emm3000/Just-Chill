@@ -105,6 +105,30 @@ class CloudCopyReaderAccountTest {
     }
 
     @Test
+    fun `a new copy does not borrow the answer of the one before`() = runTest {
+        val statuses: List<CloudCopyStatus> = recorded()
+        reader.onPageShown()
+        snapshots.listing = CompletableDeferred()
+
+        controller.health.value = healthOf(madeOn(day = 28))
+
+        assertEquals(CloudCopyStatus.Loading, statuses.last())
+    }
+
+    @Test
+    fun `a look still running when the page hides is dropped`() = runTest {
+        val answer: CompletableDeferred<Unit> = CompletableDeferred()
+        snapshots.listing = answer
+        val statuses: List<CloudCopyStatus> = recorded()
+        reader.onPageShown()
+
+        reader.onPageHidden()
+        answer.complete(Unit)
+
+        assertEquals(listOf<CloudCopyStatus>(CloudCopyStatus.Loading), statuses)
+    }
+
+    @Test
     fun `until the account answers nothing is claimed`() = runTest {
         snapshots.listing = CompletableDeferred()
         val statuses: List<CloudCopyStatus> = recorded()

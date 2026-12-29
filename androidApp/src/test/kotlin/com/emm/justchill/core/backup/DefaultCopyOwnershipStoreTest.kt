@@ -37,10 +37,17 @@ class DefaultCopyOwnershipStoreTest {
     }
 
     @Test
-    fun `a phone that never reaches the account keeps only its last fifty uploads`() {
-        for (takenAt: Long in 1L..200L) store.rememberUnsettledUpload("ana", takenAt)
+    fun `a phone that never reaches the account keeps only its last thousand uploads`() {
+        for (takenAt: Long in 1L..1_200L) store.rememberUnsettledUpload("ana", takenAt)
 
-        assertEquals((151L..200L).toSet(), store.unsettledUploads("ana"))
+        assertEquals((201L..1_200L).toSet(), store.unsettledUploads("ana"))
+    }
+
+    @Test
+    fun `an upload let go for lack of room counts as settled`() {
+        for (takenAt: Long in 1L..1_200L) store.rememberUnsettledUpload("ana", takenAt)
+
+        assertEquals(200L, store.copiesSettledUntil("ana"))
     }
 
     @Test
