@@ -27,11 +27,21 @@ class AccountsViewModel(
 
     override fun onIntent(intent: AccountsIntent) {
         when (intent) {
-            AccountsIntent.ScreenShown, AccountsIntent.RetryClicked -> readAgainWhatFailed()
+            AccountsIntent.ScreenShown -> {
+                updateSuggestionAdd { settled() }
+                readAgainWhatFailed()
+            }
+
+            AccountsIntent.RetryClicked -> readAgainWhatFailed()
+
             is AccountsIntent.SuggestionClicked -> addSuggested(intent.suggestion)
+
             AccountsIntent.OtherClicked -> updateState { opening(AccountEditorUi()) }
+
             is AccountsIntent.AccountClicked -> updateState { opening(AccountEditorUi(intent.account)) }
+
             is AccountsIntent.NameChanged -> updateEditor { withTypedName(intent.value) }
+
             is AccountsIntent.OfTheEditor -> onEditorIntent(intent)
         }
     }
@@ -54,7 +64,7 @@ class AccountsViewModel(
     ) { accounts: List<Account>, counts: Map<AccountId, Int> ->
         accounts.map { account: Account -> AccountRowUi(account, movementCount = counts[account.accountId] ?: 0) }
     }
-        .onEach { rows: List<AccountRowUi> -> updateState { copy(page = AccountsPage.Loaded(rows)) } }
+        .onEach { rows: List<AccountRowUi> -> updateState { afterReading(rows) } }
         .launchSafeIn(
             onError = {
                 updateState { copy(page = page.afterAFailedRead()) }

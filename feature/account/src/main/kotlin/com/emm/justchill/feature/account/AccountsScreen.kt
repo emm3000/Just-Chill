@@ -65,9 +65,15 @@ internal fun AccountsScreen(
 
 @Composable
 private fun NoAccounts(state: AccountsUiState, onIntent: (AccountsIntent) -> Unit) {
+    val firstSentence: String = if (state.suggestionsAdded.isEmpty()) {
+        "Agrega al menos una para poder anotar."
+    } else {
+        "Listo, ya puedes anotar con qué pagaste."
+    }
+
     EmptyState(
         title = "¿Con qué pagas?",
-        text = "Agrega al menos una para poder anotar. JustChill no ve tus saldos ni entra a tu banco.",
+        text = "$firstSentence JustChill no ve tus saldos ni entra a tu banco.",
         action = {
             AccountSuggestionChips(
                 suggestions = state.suggestions,

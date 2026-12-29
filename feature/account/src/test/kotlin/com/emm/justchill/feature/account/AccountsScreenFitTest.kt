@@ -1,17 +1,24 @@
 package com.emm.justchill.feature.account
 
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
@@ -24,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -74,6 +82,7 @@ class AccountsScreenFitTest {
         ("edit-last" to loadedWith(yape to 214).copy(editor = AccountEditorUi(yape)))
 
     private var drawn: Pair<AccountsUiState, Boolean> by mutableStateOf(page to true)
+    private var windowWidth: Dp by mutableStateOf(360.dp)
     private var fontScale: Float by mutableFloatStateOf(1.3f)
 
     @Test
@@ -98,6 +107,30 @@ class AccountsScreenFitTest {
         }
     }
 
+    @Test
+    fun `a page that opened empty says it is done after the first account and moves no chip`() {
+        val added: AccountsUiState =
+            loadedWith(yape to 0).copy(suggestionAdd = SuggestionAddUi(tapped = accountSuggestions.toSet()))
+        render()
+        listOf(320.dp, 360.dp, 384.dp, 393.dp, 412.dp, 430.dp).forEach { width: Dp ->
+            listOf(1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f).forEach { scale: Float ->
+                windowWidth = width
+                fontScale = scale
+                drawn = loadedWith() to true
+                val before: DpRect = boundsOfOther()
+                composeRule.onNodeWithText("Agrega al menos una", substring = true).assertExists()
+
+                drawn = added to true
+
+                assertEquals(before, boundsOfOther(), "$width wide, font scale $scale")
+                composeRule.onNodeWithText("Listo, ya puedes anotar con qué pagaste.", substring = true).assertExists()
+            }
+        }
+    }
+
+    private fun boundsOfOther(): DpRect =
+        composeRule.onNodeWithContentDescription("Agregar otra").getUnclippedBoundsInRoot()
+
     private fun assertEveryStateIsWhole(states: Map<String, AccountsUiState>) {
         render()
         listOf(1.3f, 2f).forEach { scale: Float ->
@@ -119,7 +152,12 @@ class AccountsScreenFitTest {
                 val largeLetters: Density = Density(LocalDensity.current.density, fontScale = fontScale)
                 CompositionLocalProvider(LocalDensity provides largeLetters) {
                     EmmTheme(isDark = isDark) {
-                        AccountsScreen(state = state, onIntent = {}, exit = HeaderExit.Back {})
+                        AccountsScreen(
+                            state = state,
+                            onIntent = {},
+                            exit = HeaderExit.Back {},
+                            modifier = Modifier.requiredWidth(windowWidth),
+                        )
                     }
                 }
             }

@@ -6,7 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -14,7 +18,10 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.account.Account
@@ -166,6 +173,19 @@ class QuickTapsOnTheChipsTest {
     }
 
     @Test
+    fun `an account just added is a row under the chips that opens its editor`() {
+        showAccounts()
+        tapAt(boundsOf("BBVA").center)
+
+        val row: SemanticsNodeInteraction = composeRule.onNode(hasClickLabel("Cambiar BBVA")).performScrollTo()
+        assertTrue(row.fetchSemanticsNode().boundsInRoot.top >= boundsOf("Otra").bottom, "the row is over the chips")
+        composeRule.onNodeWithText("Recién agregadas").assertExists()
+        row.performClick()
+
+        assertEquals("BBVA", viewModel.state.value.editor?.stored?.name)
+    }
+
+    @Test
     fun `a failed add moves no chip, and neither does the add that takes its line away`() {
         showAccounts()
         listOf(arrayOf(cash), emptyArray()).forEach { stored: Array<Account> ->
@@ -176,6 +196,7 @@ class QuickTapsOnTheChipsTest {
             accounts.canWrite = false
             tapAt(boundsOf("BBVA").center)
             assertEquals(before, chips.map(::boundsOf), "after the failure")
+            composeRule.onNodeWithText("No se agregó. Prueba otra vez", useUnmergedTree = true).assertIsDisplayed()
 
             accounts.canWrite = true
             tapAt(boundsOf("BBVA").center, afterMillis = AFTER_A_DOUBLE_TAP_MILLIS)
@@ -235,6 +256,10 @@ class QuickTapsOnTheChipsTest {
         .boundsInRoot
 
     private fun offered(chip: String): SemanticsMatcher = hasContentDescription("Agregar $chip", ignoreCase = true)
+
+    private fun hasClickLabel(label: String): SemanticsMatcher = SemanticsMatcher("its press says $label") { node ->
+        node.config.getOrNull(SemanticsActions.OnClick)?.label == label
+    }
 
     private fun namesStored(): List<String> = accounts.stored.value.map(Account::name)
 }
