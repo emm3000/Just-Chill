@@ -43,11 +43,10 @@ internal fun CategoriesSheet(
     EmmSheet(onDismissRequest = { onIntent(SheetIntent.CategoriesClosed) }) {
         SheetTitle(text = "Categorías")
         when (categories) {
-            SearchCategories.Reading -> LoadingState(modifier = Modifier.weight(1f, fill = false))
+            SearchCategories.Loading -> LoadingState(modifier = Modifier.weight(1f, fill = false))
 
-            is SearchCategories.Unreadable -> FailedState(
+            SearchCategories.Unreadable -> FailedState(
                 title = "No pudimos leer tus categorías",
-                isRetrying = categories.failure.isRetrying,
                 onRetry = { onIntent(SearchIntent.RetryClicked) },
                 modifier = Modifier.weight(1f, fill = false),
             )

@@ -91,11 +91,10 @@ private fun ColumnScope.SearchBody(
     when (page) {
         SearchPage.NothingAsked -> NothingAskedMessage(modifier = room)
 
-        SearchPage.Reading -> LoadingState(modifier = room)
+        SearchPage.Loading -> LoadingState(modifier = room)
 
-        is SearchPage.Unreadable -> FailedState(
+        SearchPage.Unreadable -> FailedState(
             title = "No pudimos buscar en tus movimientos",
-            isRetrying = page.failure.isRetrying,
             onRetry = onRetry,
             modifier = room,
         )
@@ -109,7 +108,7 @@ private fun ColumnScope.SearchBody(
 
         is SearchPage.Found -> FoundTransactionsList(
             results = page.results,
-            failure = page.failure,
+            hasFailedRead = page.hasFailedRead,
             onRetry = onRetry,
             onOpenTransaction = onOpenTransaction,
             modifier = room,

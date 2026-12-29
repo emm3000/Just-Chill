@@ -4,13 +4,12 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.mvi.UiState
-import com.emm.justchill.feature.home.ReadFailure
 
 data class SearchUiState(
     val filter: TransactionFilter = TransactionFilter.None,
-    val categories: SearchCategories = SearchCategories.Reading,
+    val categories: SearchCategories = SearchCategories.Loading,
     val lastResults: SearchResults? = null,
-    val lastFailure: FailedSearch? = null,
+    val lastFailedAsk: TransactionFilter? = null,
     val openSheet: SearchSheet? = null,
 ) : UiState {
 
@@ -23,21 +22,21 @@ data class SearchUiState(
 
     val page: SearchPage
         get() {
-            val failure: ReadFailure? = lastFailure?.takeIf { failed: FailedSearch -> failed.asked == asked }?.failure
+            val hasFailedRead: Boolean = lastFailedAsk == asked
             val results: SearchResults? = lastResults
             return when {
                 asked.isEmpty -> SearchPage.NothingAsked
-                failure != null && results?.asked != asked -> SearchPage.Unreadable(failure)
-                results == null -> SearchPage.Reading
-                results.months.isEmpty() -> nothingFoundPage(results.asked, categoriesOf(results.asked), failure)
-                else -> SearchPage.Found(results, failure)
+                hasFailedRead && results?.asked != asked -> SearchPage.Unreadable
+                results == null -> SearchPage.Loading
+                results.months.isEmpty() -> nothingFoundPage(results.asked, categoriesOf(results.asked), hasFailedRead)
+                else -> SearchPage.Found(results, hasFailedRead)
             }
         }
 
     private val liveCategoryIds: Set<CategoryId>
         get() = when (categories) {
             is SearchCategories.Read -> filter.categoryIds.intersect(categories.ids)
-            SearchCategories.Reading, is SearchCategories.Unreadable -> filter.categoryIds
+            SearchCategories.Loading, SearchCategories.Unreadable -> filter.categoryIds
         }
 
     private fun categoriesOf(asked: TransactionFilter): List<SelectableCategory> =

@@ -43,7 +43,7 @@ internal fun NothingFoundMessage(
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     ScrollingMessage(modifier = modifier) {
-        if (page.failure != null) OutdatedPageNotice(failure = page.failure, onRetry = onRetry)
+        if (page.hasFailedRead) OutdatedPageNotice(onRetry = onRetry)
         TextAnnouncedWhenStable(
             spoken = page.title,
             modifier = Modifier.padding(horizontal = spacing.s5).semantics { heading() },

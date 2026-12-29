@@ -16,7 +16,6 @@ import com.emm.justchill.core.ui.atoms.AmountTone
 import com.emm.justchill.core.ui.atoms.SectionTitle
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.home.DayTransactionUi
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.components.DayTransactionRow
 import com.emm.justchill.feature.home.components.OutdatedPageNotice
 import com.emm.justchill.feature.home.search.FoundMonthUi
@@ -27,7 +26,7 @@ import com.emm.justchill.feature.home.search.spokenMonthTotal
 @Composable
 internal fun FoundTransactionsList(
     results: SearchResults,
-    failure: ReadFailure?,
+    hasFailedRead: Boolean,
     onRetry: () -> Unit,
     onOpenTransaction: (TransactionId) -> Unit,
     modifier: Modifier = Modifier,
@@ -41,7 +40,7 @@ internal fun FoundTransactionsList(
     ) {
         item(key = "summary", contentType = "summary") {
             Column {
-                if (failure != null) OutdatedPageNotice(failure = failure, onRetry = onRetry)
+                if (hasFailedRead) OutdatedPageNotice(onRetry = onRetry)
                 FoundSummary(totals = results.totals, isSomethingLeftOut = results.isSomethingLeftOut)
             }
         }

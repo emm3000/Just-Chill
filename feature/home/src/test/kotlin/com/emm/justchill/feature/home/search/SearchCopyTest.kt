@@ -52,16 +52,16 @@ class SearchCopyTest {
                 title = "Nada con «gimnasio»",
                 hint = "Prueba con otra palabra o con el monto exacto.",
                 clearLabel = null,
-                failure = null,
+                hasFailedRead = false,
             ),
-            nothingFoundPage(word, chosen = emptyList(), failure = null),
+            nothingFoundPage(word, chosen = emptyList(), hasFailedRead = false),
         )
     }
 
     @Test
     fun `nothing found with a word in a range names both`() {
         val page: SearchPage.NothingFound =
-            nothingFoundPage(range.copy(query = "gimnasio"), chosen = emptyList(), failure = null)
+            nothingFoundPage(range.copy(query = "gimnasio"), chosen = emptyList(), hasFailedRead = false)
 
         assertEquals("Nada con «gimnasio» entre $TEN y $FIFTY", page.title)
         assertEquals("Prueba con otra palabra o busca en todos los montos.", page.hint)
@@ -73,7 +73,7 @@ class SearchCopyTest {
         val page: SearchPage.NothingFound = nothingFoundPage(
             asked = range.copy(query = "gimnasio", categoryIds = setOf(CategoryId("car"))),
             chosen = listOf(carCategory.toSelectable()),
-            failure = null,
+            hasFailedRead = false,
         )
 
         assertEquals("Nada con «gimnasio» en Transporte entre $TEN y $FIFTY", page.title)
@@ -84,7 +84,7 @@ class SearchCopyTest {
     @Test
     fun `nothing found without a word does not speak of one`() {
         val page: SearchPage.NothingFound =
-            nothingFoundPage(range.copy(maxAmount = null), chosen = emptyList(), failure = null)
+            nothingFoundPage(range.copy(maxAmount = null), chosen = emptyList(), hasFailedRead = false)
 
         assertEquals("Nada desde $TEN", page.title)
         assertEquals("Busca en todos los montos.", page.hint)
@@ -117,5 +117,5 @@ class SearchCopyTest {
     }
 
     private fun titleOf(filter: TransactionFilter): String =
-        nothingFoundPage(filter, chosen = emptyList(), failure = null).title
+        nothingFoundPage(filter, chosen = emptyList(), hasFailedRead = false).title
 }

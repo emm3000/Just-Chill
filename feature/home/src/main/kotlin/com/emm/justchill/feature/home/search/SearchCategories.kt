@@ -4,13 +4,12 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.SearchTerm
 import com.emm.justchill.core.presentation.category.SelectableCategory
-import com.emm.justchill.feature.home.ReadFailure
 
 sealed interface SearchCategories {
 
-    data object Reading : SearchCategories
+    data object Loading : SearchCategories
 
-    data class Unreadable(val failure: ReadFailure) : SearchCategories
+    data object Unreadable : SearchCategories
 
     data class Read(val categories: List<SelectableCategory>) : SearchCategories {
 

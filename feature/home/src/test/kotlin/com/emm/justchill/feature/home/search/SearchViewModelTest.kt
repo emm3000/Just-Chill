@@ -10,7 +10,6 @@ import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.home.DayTransactionUi
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.december
 import com.emm.justchill.feature.home.foodCategory
 import com.emm.justchill.feature.home.november
@@ -18,6 +17,8 @@ import com.emm.justchill.feature.home.salaryCategory
 import com.emm.justchill.feature.home.search.SearchIntent.SheetIntent
 import com.emm.justchill.feature.home.spend
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -171,7 +172,7 @@ class SearchViewModelTest {
         vm.onIntent(SearchIntent.QueryChanged("comida"))
         runCurrent()
 
-        assertEquals(SearchPage.Reading, vm.state.value.page)
+        assertEquals(SearchPage.Loading, vm.state.value.page)
     }
 
     @Test
@@ -341,21 +342,38 @@ class SearchViewModelTest {
 
         type(vm, "taxi")
 
-        assertEquals(SearchPage.Unreadable(ReadFailure()), vm.state.value.page)
+        assertEquals(SearchPage.Unreadable, vm.state.value.page)
     }
 
     @Test
-    fun `a failure is retried once with its button busy`() = runTest(dispatcher) {
+    fun `trying again goes back to loading until the results arrive`() = runTest(dispatcher) {
         ledger.isReadable.value = false
         val vm: SearchViewModel = openSearch()
         type(vm, "taxi")
-        ledger.isReadable.value = true
+        val pages: List<SearchPage> = recordPages(vm)
 
+        ledger.isReadable.value = true
         vm.onIntent(SearchIntent.RetryClicked)
-        assertEquals(SearchPage.Unreadable(ReadFailure(isRetrying = true)), vm.state.value.page)
         advanceUntilIdle()
 
+        assertEquals(listOf(SearchPage.Unreadable, SearchPage.Loading, vm.state.value.page), pages)
         assertEquals(listOf("Taxi", "Taxi al aeropuerto"), vm.foundTitles())
+    }
+
+    @Test
+    fun `results under a failure stay with their notice until the read answers`() = runTest(dispatcher) {
+        val vm: SearchViewModel = openSearch()
+        type(vm, "taxi")
+        ledger.isReadable.value = false
+        advanceUntilIdle()
+        val failed: SearchPage.Found = assertIs(vm.state.value.page)
+        val pages: List<SearchPage> = recordPages(vm)
+
+        ledger.isReadable.value = true
+        vm.onIntent(SearchIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf<SearchPage>(failed, failed.copy(hasFailedRead = false)), pages)
     }
 
     @Test
@@ -390,7 +408,7 @@ class SearchViewModelTest {
         ledger.isReadable.value = false
         advanceUntilIdle()
 
-        assertEquals(ReadFailure(), assertIs<SearchPage.Found>(vm.state.value.page).failure)
+        assertTrue(assertIs<SearchPage.Found>(vm.state.value.page).hasFailedRead)
         assertEquals(listOf("Taxi", "Taxi al aeropuerto"), vm.foundTitles())
     }
 
@@ -402,7 +420,7 @@ class SearchViewModelTest {
         ledger.isReadable.value = true
 
         vm.onIntent(SearchIntent.QueryChanged("comida"))
-        assertEquals(SearchPage.Reading, vm.state.value.page)
+        assertEquals(SearchPage.Loading, vm.state.value.page)
         advanceUntilIdle()
 
         assertEquals(listOf("Comida"), vm.foundTitles())
@@ -417,7 +435,7 @@ class SearchViewModelTest {
 
         vm.onIntent(SearchIntent.QueryChanged("comida r"))
 
-        assertEquals(SearchPage.Reading, vm.state.value.page)
+        assertEquals(SearchPage.Loading, vm.state.value.page)
     }
 
     @Test
@@ -431,14 +449,14 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `categories that could not be read can be read again`() = runTest(dispatcher) {
+    fun `categories that could not be read go back to loading when they are read again`() = runTest(dispatcher) {
         categories.isReadable.value = false
         val vm: SearchViewModel = openSearch()
-        assertEquals(SearchCategories.Unreadable(ReadFailure()), vm.state.value.categories)
+        assertEquals(SearchCategories.Unreadable, vm.state.value.categories)
         categories.isReadable.value = true
 
         vm.onIntent(SearchIntent.RetryClicked)
-        assertEquals(SearchCategories.Unreadable(ReadFailure(isRetrying = true)), vm.state.value.categories)
+        assertEquals(SearchCategories.Loading, vm.state.value.categories)
         advanceUntilIdle()
 
         assertIs<SearchCategories.Read>(vm.state.value.categories)
@@ -485,7 +503,7 @@ class SearchViewModelTest {
     private fun TestScope.recordPages(vm: SearchViewModel): List<SearchPage> {
         val pages: MutableList<SearchPage> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            vm.state.collect { state: SearchUiState -> pages += state.page }
+            vm.state.map { state: SearchUiState -> state.page }.distinctUntilChanged().collect(pages::add)
         }
         return pages
     }

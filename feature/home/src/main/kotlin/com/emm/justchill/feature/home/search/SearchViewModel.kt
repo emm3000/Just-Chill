@@ -15,7 +15,6 @@ import com.emm.justchill.core.domain.transaction.TransactionSearchRepository
 import com.emm.justchill.core.presentation.category.toSelectable
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.search.SearchIntent.SheetIntent
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -44,7 +43,7 @@ class SearchViewModel(
 
     override fun onIntent(intent: SearchIntent) {
         when (intent) {
-            SearchIntent.ScreenShown, SearchIntent.RetryClicked -> readAgainWhatFailed()
+            SearchIntent.ScreenShown, SearchIntent.RetryClicked -> readAgainIfStopped()
             is SearchIntent.QueryChanged -> updateState { copy(filter = filter.copy(query = intent.query)) }
             SearchIntent.FiltersCleared -> updateState { copy(filter = TransactionFilter(query = filter.query)) }
             is SheetIntent -> onSheetIntent(intent)
@@ -87,7 +86,10 @@ class SearchViewModel(
         updateState { copy(filter = filter.within(range), openSheet = null) }
     }
 
-    private fun readAgainWhatFailed() {
+    private fun readAgainIfStopped() {
+        if (currentState.categories == SearchCategories.Unreadable) {
+            updateState { copy(categories = SearchCategories.Loading) }
+        }
         categoriesRead.restartIfStopped()
         if (resultsRead?.isActive == false) readResults(currentState.asked)
     }
@@ -105,27 +107,27 @@ class SearchViewModel(
 
     private fun leavePreviousRead(asked: TransactionFilter) {
         resultsRead?.cancel()
-        if (asked.isEmpty) updateState { copy(lastResults = null, lastFailure = null) }
+        if (asked.isEmpty) updateState { copy(lastResults = null, lastFailedAsk = null) }
     }
 
     private fun readResults(asked: TransactionFilter) {
         resultsRead?.cancel()
         if (asked.isEmpty) return
 
-        updateState { copy(lastFailure = lastFailure?.beingRetried(asked)) }
+        updateState { copy(lastFailedAsk = failedAskStillOnScreen(asked)) }
         resultsRead = combine(transactionSearchRepository.observe(asked), todayFlow()) {
                 found: FoundTransactions,
                 today: LocalDate,
             ->
             buildSearchResults(asked, found, today)
         }
-            .onEach { results: SearchResults -> updateState { copy(lastResults = results, lastFailure = null) } }
+            .onEach { results: SearchResults -> updateState { copy(lastResults = results, lastFailedAsk = null) } }
             .launchSafeIn(
                 onError = { _: DomainException ->
                     updateState {
                         copy(
                             lastResults = lastResults?.takeIf { results: SearchResults -> results.asked == asked },
-                            lastFailure = FailedSearch(asked, ReadFailure()),
+                            lastFailedAsk = asked,
                         )
                     }
                     null
@@ -133,36 +135,24 @@ class SearchViewModel(
             )
     }
 
-    private fun readCategories(): Job {
-        updateState {
-            copy(categories = categories.beingRetried())
+    private fun readCategories(): Job = getCategoryOrder.ordersByType(todayFlow())
+        .onEach { orders: Map<CategoryType, CategoryOrder> ->
+            val inPadOrder: List<Category> = orders.values.flatMap(CategoryOrder::categories)
+            updateState { copy(categories = SearchCategories.Read(inPadOrder.map(Category::toSelectable))) }
         }
-        return getCategoryOrder.ordersByType(todayFlow())
-            .onEach { orders: Map<CategoryType, CategoryOrder> ->
-                val inPadOrder: List<Category> = orders.values.flatMap(CategoryOrder::categories)
-                updateState { copy(categories = SearchCategories.Read(inPadOrder.map(Category::toSelectable))) }
-            }
-            .launchSafeIn(
-                onError = { _: DomainException ->
-                    updateState { copy(categories = categories.afterFailure()) }
-                    null
-                },
-            )
-    }
+        .launchSafeIn(
+            onError = { _: DomainException ->
+                updateState { copy(categories = categories.afterFailedRead()) }
+                null
+            },
+        )
 }
 
-private fun SearchCategories.beingRetried(): SearchCategories = when (this) {
-    is SearchCategories.Unreadable -> SearchCategories.Unreadable(ReadFailure(isRetrying = true))
-    SearchCategories.Reading, is SearchCategories.Read -> this
-}
+private fun SearchCategories.afterFailedRead(): SearchCategories =
+    this as? SearchCategories.Read ?: SearchCategories.Unreadable
 
-private fun SearchCategories.afterFailure(): SearchCategories = when (this) {
-    is SearchCategories.Read -> this
-    SearchCategories.Reading, is SearchCategories.Unreadable -> SearchCategories.Unreadable(ReadFailure())
-}
-
-private fun FailedSearch.beingRetried(asked: TransactionFilter): FailedSearch? =
-    takeIf { it.asked == asked }?.copy(failure = ReadFailure(isRetrying = true))
+private fun SearchUiState.failedAskStillOnScreen(asked: TransactionFilter): TransactionFilter? =
+    asked.takeIf { lastFailedAsk == asked && lastResults?.asked == asked }
 
 private fun TransactionFilter.toggling(categoryId: CategoryId): TransactionFilter =
     copy(categoryIds = if (categoryId in categoryIds) categoryIds - categoryId else categoryIds + categoryId)

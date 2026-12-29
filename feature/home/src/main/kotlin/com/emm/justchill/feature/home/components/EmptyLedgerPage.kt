@@ -17,7 +17,7 @@ internal fun EmptyLedgerPage(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        if (failure != null) OutdatedPageNotice(failure = failure, onRetry = onRetry)
+        if (failure != null) OutdatedPageNotice(isRetrying = failure.isRetrying, onRetry = onRetry)
         EmptyState(
             title = "Todavía no anotas nada",
             text = "Empieza con lo último que gastaste. Aquí verás cuánto llevas en el mes y en qué se va.",
