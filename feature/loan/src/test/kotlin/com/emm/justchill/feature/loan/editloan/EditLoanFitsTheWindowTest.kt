@@ -182,15 +182,9 @@ class EditLoanFitsTheWindowTest {
             "Volver",
         )
 
-        listOf(false, true).forEach { isRetrying: Boolean ->
-            turnTo(EditLoanPage.Unreadable(isRetrying))
+        turnTo(EditLoanPage.Unreadable)
 
-            window.assertWholeInBothThemes(
-                "No pudimos leer esta deuda",
-                "Reintentar",
-                where = "retrying is $isRetrying",
-            )
-        }
+        window.assertWholeInBothThemes("No pudimos leer esta deuda", "Reintentar")
     }
 
     private fun show(shown: EditLoanPage) {

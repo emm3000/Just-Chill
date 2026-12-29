@@ -633,17 +633,22 @@ class EditLoanViewModelTest {
     }
 
     @Test
-    fun `a save over values that could not be read again is refused`() = runTest {
-        val vm: EditLoanViewModel = open()
-        vm.note("Otra")
-        ledger.rows.isReadable = false
-        changeElsewhere()
-        advanceUntilIdle()
+    fun `a debt that changed while the read of its page was dead is left as it is stored`() = runTest {
+        val vm: EditLoanViewModel = openWithADeadRead()
 
         vm.onIntent(EditLoanIntent.SaveClicked)
 
-        assertEquals(LoanOrPaymentWriteFailure.NotSaved, vm.editing.writing.failure)
-        assertEquals(0, ledger.rows.writes)
+        assertEquals(LoanOrPaymentWriteFailure.ChangedMeanwhile, vm.editing.writing.failure)
+        assertEquals(changedElsewhere, saved)
+    }
+
+    @Test
+    fun `a page whose save was refused reads the debt again and keeps what was typed`() = runTest {
+        val vm: EditLoanViewModel = openWithADeadRead()
+
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(changedElsewhere to "Otra", vm.editing.stored to vm.editing.note)
     }
 
     @Test
@@ -765,17 +770,28 @@ class EditLoanViewModelTest {
     }
 
     @Test
-    fun `what could not be read is read on retry`() = runTest {
+    fun `a retry goes from the failure to loading and to the debt`() = runTest {
         ledger.rows.isReadable = false
         val vm: EditLoanViewModel = open()
         advanceUntilIdle()
-        val unread: EditLoanPage = vm.state.value.page
+        val pages: MutableList<EditLoanPage> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { pages += it.page } }
         ledger.rows.isReadable = true
 
         vm.onIntent(EditLoanIntent.RetryClicked)
 
-        assertEquals(EditLoanPage.Unreadable(isRetrying = false), unread)
+        assertEquals(listOf(EditLoanPage.Unreadable, EditLoanPage.Loading, vm.editing), pages)
         assertEquals(edited, vm.editing.stored)
+    }
+
+    private fun TestScope.openWithADeadRead(): EditLoanViewModel {
+        val vm: EditLoanViewModel = open()
+        vm.note("Otra")
+        ledger.rows.isReadable = false
+        changeElsewhere()
+        advanceUntilIdle()
+        ledger.rows.isReadable = true
+        return vm
     }
 
     private fun changeElsewhere() {

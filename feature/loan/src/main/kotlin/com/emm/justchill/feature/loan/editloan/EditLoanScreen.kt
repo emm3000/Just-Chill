@@ -58,9 +58,8 @@ internal fun EditLoanScreen(state: EditLoanUiState, onIntent: (EditLoanIntent) -
         when (page) {
             EditLoanPage.Loading -> LoadingState(modifier = Modifier.weight(1f))
 
-            is EditLoanPage.Unreadable -> FailedState(
+            EditLoanPage.Unreadable -> FailedState(
                 title = "No pudimos leer esta deuda",
-                isRetrying = page.isRetrying,
                 onRetry = { onIntent(EditLoanIntent.RetryClicked) },
                 modifier = Modifier.weight(1f),
             )

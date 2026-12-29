@@ -165,7 +165,7 @@ class EditLoanScreenTest {
         show()
         composeRule.onNodeWithContentDescription("Borrar deuda").assertIsDisplayed()
 
-        listOf(EditLoanPage.Gone, EditLoanPage.Unreadable(isRetrying = false)).forEach { empty: EditLoanPage ->
+        listOf(EditLoanPage.Gone, EditLoanPage.Unreadable).forEach { empty: EditLoanPage ->
             page = empty
             composeRule.waitForIdle()
 
@@ -185,7 +185,7 @@ class EditLoanScreenTest {
 
     @Test
     fun `what could not be read is asked for again`() {
-        show(EditLoanPage.Unreadable(isRetrying = false))
+        show(EditLoanPage.Unreadable)
 
         composeRule.onNodeWithText("Reintentar").performClick()
 

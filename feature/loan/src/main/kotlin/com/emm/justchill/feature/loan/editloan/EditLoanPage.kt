@@ -21,7 +21,7 @@ sealed interface EditLoanPage {
 
     data object Loading : EditLoanPage
 
-    data class Unreadable(val isRetrying: Boolean) : EditLoanPage
+    data object Unreadable : EditLoanPage
 
     data object Gone : EditLoanPage
 
@@ -37,7 +37,6 @@ sealed interface EditLoanPage {
         val interestRewriteCount: Int = 0,
         val sheet: EditLoanSheet? = null,
         val writing: EditorWriting<LoanOrPaymentWriteFailure> = EditorWriting(),
-        val isStale: Boolean = false,
     ) : EditLoanPage {
 
         val amount: Money get() = edits.amount ?: stored.principal
