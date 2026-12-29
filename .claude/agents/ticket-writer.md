@@ -30,7 +30,7 @@ English, neutral register, sized for one PR, at most 30 lines, self-sufficient f
 
 1. Title `<Area>: <slice>` matching the existing tickets.
 2. At most 3 lines of context, then pointers to the PRD row, the ADR and the implementation files.
-3. `Done when`: a checklist of falsifiable conditions. Prefer a command with its expected output (`rg -l 'androidx\.compose' -g 'feature/**/src/**/*ViewModel.kt' .` returns nothing), and run it before you write it: a check that names a folder nothing lives in passes without looking, and an `rg` with no path waits on stdin. Always the last item: `./gradlew qualityGate assembleDevDebug` green. Name the module `CLAUDE.md` gotchas the slice crosses. State that the criteria win over the file list.
+3. `Done when`: a checklist of falsifiable conditions. Prefer a command with its expected output (`rg -l 'androidx\.compose' -g 'feature/**/src/**/*ViewModel.kt' .` returns nothing), and run it before you write it: a check that names a folder nothing lives in passes without looking, and an `rg` with no path waits on stdin. Always the last item: what `.claude/rules/verification.md`, The gate, asks of a ticket before its PR is green. Name the module `CLAUDE.md` gotchas the slice crosses. State that the criteria win over the file list.
 4. For behavior: the rule each new test must name. For UI: the states `.claude/rules/ui-components.md` defines. A criterion asks for a device only for the three checks `.claude/rules/verification.md` (On a device) keeps in the ticket.
 5. For a new screen or file: its package and name, per `.claude/rules/naming.md`, Files and packages.
 6. A ticket that changes an atom default or a theme token names the screens it changes.

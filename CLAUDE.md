@@ -96,7 +96,7 @@ JUnit4, MockK, `kotlinx-coroutines-test`, plain `kotlin.test` where it suffices.
 
 ## Custom slash commands
 
-- `/checks` — `./gradlew qualityGate assembleDevDebug`, failures grouped by module.
+- `/checks` — `./gradlew qualityGate lintDevDebug assembleDevDebug` by hand, failures grouped by module.
 - `/feature <Name>` — full MVI scaffold for a new `:feature:<name>` module.
 - `/agents-review` — review the pending diff against these rules.
 - `/release` — tag trunk and upload a draft to the Play alpha track.
