@@ -62,7 +62,7 @@ private fun CloudCopyStatus.OfTheLastCopy.toTextOfTheLastCopy(): CloudCopyText =
 
     is CloudCopyStatus.UpToDate -> CloudCopyText(
         "Tu copia está al día",
-        "La última es ${moment.ofWhen()}. $MADE_BY_ITSELF $BRING_IT_ELSEWHERE",
+        "La última es ${moment.ofWhen()}. $MADE_BY_ITSELF $BRING_IT_ELSEWHERE $FORK_RULE",
     )
 
     is CloudCopyStatus.BroughtBack ->
