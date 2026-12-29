@@ -231,7 +231,22 @@ class ChooseCopyViewModel(
     }
 }
 
-private fun DomainException.toUnreadCopies(): AccountCopies =
-    if (this is DomainException.Unauthorized) AccountCopies.NeedsSession else AccountCopies.NotRead(toCopyRefusal())
+private fun DomainException.toUnreadCopies(): AccountCopies = when (this) {
+    is DomainException.Unauthorized -> AccountCopies.NeedsSession
+
+    is DomainException.NotFound,
+    is DomainException.UndoRefused,
+    is DomainException.ValidationError,
+    is DomainException.DatabaseError,
+    is DomainException.DatabaseReadError,
+    is DomainException.Busy,
+    is DomainException.NetworkUnavailable,
+    is DomainException.RemoteRejected,
+    is DomainException.BackupsNotErased,
+    is DomainException.IdentityNotDeleted,
+    is DomainException.Unknown,
+    is DomainException.SerializationError,
+    -> AccountCopies.NotRead(toCopyRefusal())
+}
 
 private fun SessionStatus.userIdOrNull(): String? = (this as? SessionStatus.Authenticated)?.user?.userId

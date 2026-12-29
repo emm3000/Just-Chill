@@ -11,5 +11,7 @@ sealed interface MonthlyLimitUi {
     data class Answered(val amount: Money?) : MonthlyLimitUi
 }
 
-internal fun MonthlyLimitUi.afterFailure(): MonthlyLimitUi =
-    if (this is MonthlyLimitUi.Answered) this else MonthlyLimitUi.Unreadable
+internal fun MonthlyLimitUi.afterFailure(): MonthlyLimitUi = when (this) {
+    is MonthlyLimitUi.Answered -> this
+    MonthlyLimitUi.Reading, MonthlyLimitUi.Unreadable -> MonthlyLimitUi.Unreadable
+}

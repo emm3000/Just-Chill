@@ -125,7 +125,10 @@ private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit)
             label = "Cambiar de mes",
             onClick = { onOpen(ReportIntent.MonthTitleClicked) },
         ),
-        actions = if (state.page is ReportPage.Loaded) share else null,
+        actions = when (state.page) {
+            is ReportPage.Loaded -> share
+            ReportPage.Loading, ReportPage.EmptyLedger, is ReportPage.Failed -> null
+        },
     )
 }
 

@@ -69,7 +69,10 @@ class HomeViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun readLimit(): Job {
         limitOfMonth.update { read: LimitOfMonth? ->
-            if (read is LimitOfMonth.Unreadable) read.copy(isRetrying = true) else read
+            when (read) {
+                is LimitOfMonth.Unreadable -> read.copy(isRetrying = true)
+                is LimitOfMonth.Answered, null -> read
+            }
         }
         return combine(todayFlow(), chosenClosedMonth, ::monthShownOn)
             .distinctUntilChanged()
