@@ -1,11 +1,10 @@
 package com.emm.justchill.feature.home.limitpad
 
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.presentation.format.SpanishDateFormat
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatNeutral
 import com.emm.justchill.core.presentation.format.wholeSolesFormatted
+import com.emm.justchill.feature.home.inSentence
 
 internal const val LIMIT_QUESTION: String = "¿Cuánto quieres gastar al mes?"
 
@@ -39,5 +38,3 @@ private fun LimitChange.failureText(): String = when (this) {
     LimitChange.Set -> "No se guardó. Prueba otra vez."
     LimitChange.Remove -> "No se quitó. Prueba otra vez."
 }
-
-private fun YearMonth.inSentence(): String = SpanishDateFormat.fullMonth(month)
