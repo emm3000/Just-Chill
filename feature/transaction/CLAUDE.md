@@ -21,7 +21,8 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - A tap on a chip is the save, so the pad selects no Category. A Category created from the pad saves too.
 - An id-based selection has no expiry: an Account missing when the catalog first loads still lands when a later emission carries it. One that was deleted falls back to the normal defaults: never crash and never show an empty selection.
 - What the route asks for, a type or a pad taken back, is applied once per pad (`isPreselectConsumed`). The entry's `LaunchedEffect(key)` restarts on rotation, on a theme change and on popping back from the category screen, and a second firing would silently revert what the user picked.
-- A shortcut over an open pad changes its type and nothing else (`bindings.results.padType`, `OnPadRequested`); over one that is saved, or whose save under way then works, it leaves an empty pad. If that save fails, the movement stays on the pad and takes the new type (`RequestedPad.kt`). A pad taken back with Deshacer is an open pad.
+- A shortcut over an open pad changes its type and nothing else (`bindings.results.padType`, `OnPadRequested`); over one that is saved, it leaves an empty pad; over one whose save is under way, it does nothing (`RequestedPad.kt`), and the save then lands on Inicio. A pad taken back with Deshacer is an open pad.
+- Reintentar goes back to `Loading` and keeps what is typed.
 - The amount digits are irreducible. Every entry point shortens the path to the amount pad; no field, chip row or sheet gets added to `AddTransactionScreen`.
 - `SaveAttempt` is the whole state of the save. A pad that is `Running` or `Done` ignores every `IgnoredWhileSaving` intent, which is what keeps two taps to one movement; only a refused or failed save takes them again. What is missing and what failed is said above the chips (`PadPrompt`), not in a snackbar.
 - `movementId` is chosen at the first tap and dropped when the Amount changes, so a save repeated after the process died rewrites its own row instead of writing a second one. If that movement changed meanwhile, nothing is written and the pad says so (`SaveAttempt.AlreadyNoted`).
@@ -43,7 +44,7 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - Deleting asks nothing: it deletes at once and offers Deshacer.
 - The rows that open a sheet are `dropUnlessResumed`, because Repartir opens a page beside them; what the sheets send does not (`TapWhileTheEditorLeavesTest` in `:androidApp`).
 - `isLeaving`, `isAskingToLeave` and `noteRewriteCount` work as in `feature/loan/CLAUDE.md`, Editing a Loan or a payment.
-- After a failed read the page is `isStale`: a save over it is refused, and any intent starts the read again.
+- A read that died keeps the page in sight, and any intent starts it again, after the intent is handled. A save does not wait for it: it reads the movement by itself.
 - A Category created from this page is picked, not saved.
 - Repartir opens only over a Spend with no unsaved changes (`SplitOffer.Ready`).
 
