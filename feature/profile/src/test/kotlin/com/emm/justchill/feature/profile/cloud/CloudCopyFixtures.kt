@@ -43,7 +43,6 @@ internal fun healthOf(mark: BackupMark?, failures: Int = 0, reason: BackupFailur
         lastFailureReason = reason,
         canUploadToDestination = true,
         isAwaitingCopyDecision = false,
-        isAnotherPhoneWriting = false,
     )
 
 internal fun cloudCopyReaderOver(

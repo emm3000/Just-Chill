@@ -15,7 +15,7 @@ internal class SnapshotCycle(
         val outcome: SnapshotOutcome = remoteWriteMutex.withLock {
             refusals.underTheLock(userId, manual) ?: ledgerUpload.send(userId)
         }
-        if (outcome is SnapshotOutcome.Recorded) retention.prune(userId, outcome.takenAt)
+        if (outcome == SnapshotOutcome.Recorded) retention.prune()
         return outcome
     }
 }

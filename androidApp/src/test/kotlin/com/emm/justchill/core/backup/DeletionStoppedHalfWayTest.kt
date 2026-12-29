@@ -358,7 +358,6 @@ class DeletionStoppedHalfWayTest {
     private fun orchestratorOfThisProcess(externalScope: CoroutineScope = scope): WiredBackup {
         val metadata = DefaultBackupMetadataStore(settings)
         val copyDecisions = DefaultCopyDecisionStore(settings)
-        val copyOwnership = DefaultCopyOwnershipStore(settings)
         return wiredBackup(
             backupRepository = LedgerChangedAfterTheCopy,
             isLedgerUntouched = touchedLedgerCheck(),
@@ -366,7 +365,6 @@ class DeletionStoppedHalfWayTest {
             pruner = NoOldCopies,
             undecidedCopies = UndecidedCopies(metadata, copyDecisions, survivors),
             copyDecisions = copyDecisions,
-            copyOwnership = copyOwnership,
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
             getSessionStatus = GetSessionStatusUseCase(authRepository),
@@ -387,7 +385,6 @@ class DeletionStoppedHalfWayTest {
         lastFailureReason = null,
         canUploadToDestination = true,
         isAwaitingCopyDecision = false,
-        isAnotherPhoneWriting = false,
     )
 
     private fun copyNamed(fileName: String, takenAt: Instant): CloudSnapshot =
@@ -427,7 +424,6 @@ class DeletionStoppedHalfWayTest {
             lastFailureReason = null,
             canUploadToDestination = false,
             isAwaitingCopyDecision = false,
-            isAnotherPhoneWriting = false,
         )
         const val DISCLOSED_AT: Long = 1_786_000_000_000L
         const val TODAY: String = "backup-v6-2026-12-28T09-00-00Z.json"

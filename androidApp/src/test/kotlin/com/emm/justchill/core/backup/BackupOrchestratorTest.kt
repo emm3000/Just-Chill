@@ -74,7 +74,6 @@ class BackupOrchestratorTest {
     private val pruner = mockk<BackupPruner>(relaxed = true)
     private val cloudSnapshots = FakeCloudSnapshots()
     private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
-    private val copyOwnership = DefaultCopyOwnershipStore(MapSettings())
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
     private val getSessionStatus = mockk<GetSessionStatusUseCase>(relaxed = true)
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
@@ -120,7 +119,6 @@ class BackupOrchestratorTest {
             pruner = pruner,
             undecidedCopies = UndecidedCopies(metadata, copyDecisions, cloudSnapshots),
             copyDecisions = copyDecisions,
-            copyOwnership = copyOwnership,
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
             getSessionStatus = getSessionStatus,
@@ -217,7 +215,7 @@ class BackupOrchestratorTest {
         orchestrator.requestBackup()
         advanceUntilIdle()
 
-        orchestrator.keepThisPhone(Instant.fromEpochMilliseconds(DISCLOSED_AT + 1))
+        orchestrator.keepThisPhone()
         assertFalse(orchestrator.health.value.isAwaitingCopyDecision)
         orchestrator.requestBackup(manual = true)
         advanceUntilIdle()
@@ -1132,26 +1130,6 @@ class BackupOrchestratorTest {
     }
 
     @Test
-    fun `an account that left while its copies were pruned is not looked at for another phone`() =
-        runTest(testDispatcher) {
-            coEvery { pruner.prune() } coAnswers {
-                sessionFlow.value = SessionStatus.NotAuthenticated
-                delay(1)
-                BackupPruneReport(
-                    foundTakenAt = listOf(NOW - 1.days, NOW),
-                    kept = 2,
-                    deleted = 0,
-                    failedDeletes = emptyList(),
-                )
-            }
-
-            backUpBySelf()
-
-            coVerify(exactly = 1) { pruner.prune() }
-            assertEquals(setOf(NOW.toEpochMilliseconds()), copyOwnership.unsettledUploads(USER_ID))
-        }
-
-    @Test
     fun `an untouched ledger is refused before the account is asked for its copies`() = runTest(testDispatcher) {
         cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
         val orchestrator: WiredBackup = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
@@ -1192,7 +1170,7 @@ class BackupOrchestratorTest {
         sessionFlow.value = SessionStatus.NotAuthenticated
         advanceUntilIdle()
 
-        orchestrator.keepThisPhone(NOW)
+        orchestrator.keepThisPhone()
 
         assertFalse(copyDecisions.hasKeptThisPhone(USER_ID))
     }

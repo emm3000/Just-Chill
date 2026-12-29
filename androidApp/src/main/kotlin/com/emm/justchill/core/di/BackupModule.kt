@@ -1,13 +1,11 @@
 package com.emm.justchill.core.di
 
-import com.emm.justchill.core.backup.AnotherPhone
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.BackupRecord
 import com.emm.justchill.core.backup.BackupRecordLock
 import com.emm.justchill.core.backup.ChangesAfterAFailure
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
-import com.emm.justchill.core.backup.DefaultCopyOwnershipStore
 import com.emm.justchill.core.backup.FirstUploadWait
 import com.emm.justchill.core.backup.LedgerUpload
 import com.emm.justchill.core.backup.LocalExportHistory
@@ -29,7 +27,6 @@ import com.emm.justchill.core.domain.shared.backup.LedgerReplacementListener
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
-import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import com.emm.justchill.core.domain.shared.backup.cloud.RestoreCloudSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
@@ -60,7 +57,6 @@ val backupModule: Module = module {
     }
 
     factoryOf(::DefaultCopyDecisionStore) { bind<CopyDecisionStore>() }
-    factoryOf(::DefaultCopyOwnershipStore) { bind<CopyOwnershipStore>() }
 
     factory { OwedRetryStore(get(durableSettingsQualifier)) } withOptions {
         bind<LedgerReplacementListener>()
@@ -78,8 +74,6 @@ val backupModule: Module = module {
 
     singleOf(::PublishedHealth)
 
-    factoryOf(::AnotherPhone)
-
     singleOf(::BackupRecord) {
         bind<BackupMarkRecorder>()
         bind<BackupRecordEraser>()
@@ -95,7 +89,6 @@ val backupModule: Module = module {
             metadata = get(),
             uploader = get(),
             firstUploadWait = get(),
-            anotherPhone = get(),
             record = get(),
             account = get(),
             appVersion = get(named("appVersion")),

@@ -12,7 +12,6 @@ internal class LedgerUpload(
     private val metadata: BackupMetadataStore,
     private val uploader: BackupUploader,
     private val firstUploadWait: FirstUploadWait,
-    private val anotherPhone: AnotherPhone,
     private val record: BackupRecord,
     private val account: SignedInAccount,
     private val appVersion: String,
@@ -30,7 +29,6 @@ internal class LedgerUpload(
         )
         val fileName: String = backupSnapshotName(takenAt)
         firstUploadWait.rememberNameWrittenHere(userId, fileName)
-        anotherPhone.rememberUpload(userId, takenAt)
         uploader.upload(userId, fileName, payload)
         val holdsLastChange: Boolean = !isFailing || backupRepository.latestLocalChangeAt() == changeBefore
         if (account.userId != userId) {
@@ -44,6 +42,6 @@ internal class LedgerUpload(
             return SnapshotOutcome.OwnerChanged
         }
         record.recordUpload(userId, takenAt, holdsLastChange)
-        return SnapshotOutcome.Recorded(takenAt)
+        return SnapshotOutcome.Recorded
     }
 }

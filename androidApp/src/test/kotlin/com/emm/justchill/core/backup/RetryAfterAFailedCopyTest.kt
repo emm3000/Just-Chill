@@ -398,7 +398,6 @@ class RetryAfterAFailedCopyTest {
             pruner = NoOlderCopies,
             undecidedCopies = UndecidedCopies(metadata, copyDecisions, cloud),
             copyDecisions = copyDecisions,
-            copyOwnership = DefaultCopyOwnershipStore(settings),
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
             getSessionStatus = GetSessionStatusUseCase(auth),
