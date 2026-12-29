@@ -224,19 +224,31 @@ class EditLoanViewModelTest {
     }
 
     @Test
-    fun `the refusal of the reader is told again on each try and goes with the name`() = runTest {
-        val vm: EditLoanViewModel = open()
-        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
-        repeat(2) { vm.onIntent(EditLoanIntent.OtherPersonConfirmed) }
-        val refused: Int = vm.editing.readerRefusals
-        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tul"))
-        val renamed: Int = vm.editing.readerRefusals
-        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
+    fun `each refused try to name the reader counts, so it can be told again`() = runTest {
+        val vm: EditLoanViewModel = openRefusingTheReader()
+
         vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+
+        assertEquals(2, vm.editing.readerRefusals)
+    }
+
+    @Test
+    fun `the refusal of the reader goes when the name changes`() = runTest {
+        val vm: EditLoanViewModel = openRefusingTheReader()
+
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tul"))
+
+        assertEquals(0, vm.editing.readerRefusals)
+    }
+
+    @Test
+    fun `the sheet of another person opens again without the refusal of the reader`() = runTest {
+        val vm: EditLoanViewModel = openRefusingTheReader()
+        vm.onIntent(EditLoanIntent.SheetDismissed)
 
         vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
 
-        assertEquals(listOf(2, 0, 0), listOf(refused, renamed, vm.editing.readerRefusals))
+        assertEquals(0, vm.editing.readerRefusals)
     }
 
     @Test
@@ -604,6 +616,15 @@ class EditLoanViewModelTest {
 
     private fun storeWithTheReader() {
         ledger.rows.loans.value = listOf(withTheReader)
+    }
+
+    private fun TestScope.openRefusingTheReader(): EditLoanViewModel {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        assertEquals(1, vm.editing.readerRefusals)
+        return vm
     }
 
     private fun TestScope.open(): EditLoanViewModel {

@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.transaction.split
 
+import com.emm.justchill.core.domain.loan.namesTheReader
 import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.split.PersonShare
@@ -19,7 +20,7 @@ private fun SplitSpendPage.Splitting.addingTyped(): SplitSpendPage.Splitting {
     val name: String = typed.name.trim()
     return when {
         name.isEmpty() -> this
-        personKey(name) == personKey(READER_NAME) -> copy(typed = typed.refusedAs(NameRefusal.IsTheReader))
+        namesTheReader(name) -> copy(typed = typed.refusedAs(NameRefusal.IsTheReader))
         takesPart(name) -> copy(typed = typed.refusedAs(NameRefusal.AlreadyIn))
         else -> adding(knownPeople.find { personKey(it) == personKey(name) } ?: name)
     }
