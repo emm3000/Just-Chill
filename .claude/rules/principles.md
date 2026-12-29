@@ -21,7 +21,15 @@ The owner's goal: a person with no AI opens the tree and finds where a thing liv
 
 A wrong guess is a blocking finding, never polish. It names what misled (the package, the prefix, the role suffix, a word that means something else elsewhere) and proposes a better name or place. A finding that cannot name both is taste and is dropped. The grammar the paths follow is `naming.md`, Files and packages.
 
-A defect of this kind in a file the change does not touch is a follow-up of its own, never dropped and never fixed in passing.
+**Test: the reader test.** The reviewer runs it right after the tree test, on every production source file the change adds, with only that file open: no neighbour, issue, PR body, ADR or guide.
+
+1. Read the file once, top to bottom.
+2. Write one sentence: what it does, and why the app needs it instead of the plain Kotlin or Compose way. An enum or a data class owes only the first half.
+3. List each line a reader would delete or rewrite as odd. Its reason is in a name in the file, or in the name of a test that goes red without the line.
+
+A file fails when the sentence does not come, when a caller proves any part of it wrong, or when an odd line has no such reason. That is a blocking finding. It names the line and the fix, in this order: delete the piece and use the plain way, make it simpler, give it a better name, add the test. A finding that names no line and no fix is taste and is dropped.
+
+A defect of either kind in a file the change does not touch is a follow-up of its own, never dropped and never fixed in passing.
 
 ## 2. Flat control flow
 

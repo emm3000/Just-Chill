@@ -33,7 +33,6 @@ fun SectionTitle(
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
 
-    // The total can be a sentence, "Límite de noviembre S/ 1,800", and a Row would leave the title no room.
     Layout(
         content = {
             Text(text = title, style = type.labelL, color = colors.textSecondary)

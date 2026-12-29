@@ -71,7 +71,7 @@ Stored in basis points, and written with no zeros at the end (`bpsToPercentText`
 - A read that changes an untouched interest or note raises its count (`interestRewriteCount`, `noteRewriteCount`), and the open field takes the new text.
 - Once leaving without saving is confirmed, the ViewModel ignores every intent (`isLeaving`), because the page still takes taps while it animates out. While the question is open (`isAskingToLeave`) it takes no save and no delete.
 - `isStale` is a read that failed under the page: a save over it is refused as `NotSaved`, and any intent starts the read again.
-- The use cases take the record that was shown and write nothing when the stored one differs (`LoansChangedMeanwhile`, told as `LoanWriteFailure.ChangedMeanwhile`).
+- The use cases take the record that was shown and write nothing when the stored one differs (`LoansChangedMeanwhile`, told as `LoanOrPaymentWriteFailure.ChangedMeanwhile`).
 - `Gone` is a record that no longer exists. The page does not say it while its own delete runs.
 - The total of a Loan may not go under what was paid (`isBelowPaid`), and a payment may not go over what the other payments leave (`mostThatFits`).
 - Deleting asks nothing: it deletes at once and offers Deshacer, a Loan with its payments.

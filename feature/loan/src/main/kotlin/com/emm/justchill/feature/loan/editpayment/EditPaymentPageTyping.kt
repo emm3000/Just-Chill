@@ -14,11 +14,10 @@ private fun EditPaymentPage.Editing.typingNote(text: String): EditPaymentPage.Ed
 private fun EditPaymentPage.Editing.closingNote(shownText: String): EditPaymentPage.Editing {
     if (sheet != EditPaymentSheet.Note) return this
     val closedNote: String = noteAfterClosing(note, shownText)
-    val keepsItsWriting: Boolean = closedNote == note || writing.isRunning
     return copy(
         sheet = null,
         edits = edits.copy(note = closedNote).apartFrom(stored),
         typedNote = null,
-        writing = if (keepsItsWriting) writing else writing.withoutFailure(),
+        writing = if (closedNote == note) writing else writing.withoutFailure(),
     )
 }

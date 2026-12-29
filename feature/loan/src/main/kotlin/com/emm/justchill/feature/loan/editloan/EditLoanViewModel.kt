@@ -14,7 +14,7 @@ import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.editor.EditorWrite
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
-import com.emm.justchill.feature.loan.editor.LoanWriteFailure
+import com.emm.justchill.feature.loan.editor.LoanOrPaymentWriteFailure
 import com.emm.justchill.feature.loan.editor.toSaveFailure
 import com.emm.justchill.feature.loan.personchooser.spellingOf
 import kotlinx.coroutines.Job
@@ -103,13 +103,13 @@ class EditLoanViewModel(
         val page: EditLoanPage.Editing = currentState.editing ?: return
         if (page.writing.isRunning || page.isAskingToLeave) return
         updateState { withEditing { copy(writing = writing.started(EditorWrite.Delete)) } }
-        launchSafe(onError = { error -> tellFailure(error, LoanWriteFailure.NotDeleted) }) {
+        launchSafe(onError = { error -> tellFailure(error, LoanOrPaymentWriteFailure.NotDeleted) }) {
             val undo: Undo = loanUndoRepository.deleteWithUndo(editedId)
             sendEffect(EditLoanEffect.LoanDeleted(DeletedLoan(page.stored, page.payments.size, undo)))
         }
     }
 
-    private fun tellFailure(error: DomainException, failure: LoanWriteFailure): EditLoanEffect? {
+    private fun tellFailure(error: DomainException, failure: LoanOrPaymentWriteFailure): EditLoanEffect? {
         updateState { withEditing { copy(writing = writing.failedWith(failure)) } }
         if (error is DomainException.NotFound) updateState { copy(page = EditLoanPage.Gone) }
         return null
@@ -167,4 +167,4 @@ private fun EditLoanPage.Editing.editedTo(edits: LoanEdits): EditLoanPage.Editin
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
 
 private fun EditLoanPage.Editing.refusedAsStale(): EditLoanPage.Editing =
-    copy(writing = writing.failedWith(LoanWriteFailure.NotSaved))
+    copy(writing = writing.failedWith(LoanOrPaymentWriteFailure.NotSaved))

@@ -13,7 +13,7 @@ class FitPadHeightTest {
 
     @Test
     fun `five rows stay while they fit to the pixel`() {
-        assertEquals(PadFit(five, gap = 4, tallestAmount = 40, gridHeight = 256), fit(spareHeight = 304))
+        assertEquals(PadFit(five, gap = 4, amountMaxHeight = 40, gridHeight = 256), fit(spareHeight = 304))
     }
 
     @Test
@@ -29,17 +29,17 @@ class FitPadHeightTest {
 
     @Test
     fun `what the rows leave goes to the amount`() {
-        assertEquals(124, fit(spareHeight = 412).tallestAmount)
+        assertEquals(124, fit(spareHeight = 412).amountMaxHeight)
     }
 
     @Test
     fun `three rows stay whole to the pixel`() {
-        assertEquals(PadFit(three, gap = 4, tallestAmount = 40, gridHeight = 152), fit(spareHeight = 200))
+        assertEquals(PadFit(three, gap = 4, amountMaxHeight = 40, gridHeight = 152), fit(spareHeight = 200))
     }
 
     @Test
     fun `under three rows the chips scroll`() {
-        assertEquals(PadFit(three, gap = 4, tallestAmount = 40, gridHeight = 151), fit(spareHeight = 199))
+        assertEquals(PadFit(three, gap = 4, amountMaxHeight = 40, gridHeight = 151), fit(spareHeight = 199))
     }
 
     @Test
@@ -58,5 +58,5 @@ class FitPadHeightTest {
     private fun categories(count: Int): List<String> = List(count) { index: Int -> "Category $index" }
 
     private fun fit(spareHeight: Int): PadFit<String> =
-        fitPadHeight(listOf(five, four, three), spareHeight, shortestAmount = 40, tightGap = 4, looseGap = 8)
+        fitPadHeight(listOf(five, four, three), spareHeight, amountMinHeight = 40, tightGap = 4, looseGap = 8)
 }

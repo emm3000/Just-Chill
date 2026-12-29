@@ -15,7 +15,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private val Blanks: Regex = Regex("\\s+")
 
-// Tells how large an EmmChip will be before it is drawn, so its paddings here are those of EmmChip.
 class ChipTextMeasurer(
     private val measurer: TextMeasurer,
     private val style: TextStyle,
@@ -23,15 +22,17 @@ class ChipTextMeasurer(
     private val spacing: EmmSpacing,
 ) {
 
-    fun widthOf(label: String, drawingSize: Dp?): Int = lineWidth(label) + inset(drawingSize)
+    fun widthOf(label: String, drawingSize: Dp?): Int = lineWidth(label) + emmChipInset(drawingSize)
 
-    fun widthOfTheWidestWord(label: String): Int = label.split(Blanks).maxOf(::lineWidth) + inset(drawingSize = null)
+    fun widthOfTheWidestWord(label: String): Int = label.split(Blanks).maxOf(::lineWidth) + emmChipInset(
+        drawingSize = null,
+    )
 
     fun hasRoomForEveryWord(label: String, chipWidth: Int, drawingSize: Dp?): Boolean =
-        label.split(Blanks).all { word: String -> lineWidth(word) <= chipWidth - inset(drawingSize) }
+        label.split(Blanks).all { word: String -> lineWidth(word) <= chipWidth - emmChipInset(drawingSize) }
 
     fun heightOf(label: String, chipWidth: Int, drawingSize: Dp?): Int {
-        val textWidth: Int = (chipWidth - inset(drawingSize)).coerceAtLeast(0)
+        val textWidth: Int = (chipWidth - emmChipInset(drawingSize)).coerceAtLeast(0)
         val textHeight: Int =
             measurer.measure(label, style, maxLines = 2, constraints = Constraints(maxWidth = textWidth)).size.height
         return with(density) { maxOf(spacing.s12.roundToPx(), textHeight + spacing.s1.roundToPx()) }
@@ -39,7 +40,7 @@ class ChipTextMeasurer(
 
     private fun lineWidth(text: String): Int = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
 
-    private fun inset(drawingSize: Dp?): Int = with(density) {
+    private fun emmChipInset(drawingSize: Dp?): Int = with(density) {
         val drawing: Int = if (drawingSize == null) 0 else drawingSize.roundToPx() + spacing.s2.roundToPx()
         val start: Dp = if (drawingSize == null) spacing.s4 else spacing.s3
         start.roundToPx() + drawing + spacing.s4.roundToPx()

@@ -32,23 +32,16 @@ Primary constructor parameters always carry their type — Kotlin requires it.
 
 ## Comments
 
-The code says what it does, so most files have none. A comment says **why** something is there, when a reader who opens the file with no issue, ADR or guide at hand would take it for a mistake or for too much. It is one to three lines of `//`, alone on their lines, right above what they explain, in English and in the present tense. An issue number may close it, never replace the reason.
+**Zero.** No `//`, no `/* */`, no KDoc, no banner, no commented-out code, in production, tests, `build-logic` and `*.kts`. There are no exceptions. `checkCommentFreeKotlin` fails the gate on each one, with its file and line.
 
-```kotlin
-// The second tap of a double tap on a sheet presses what is under it, and can store a payment (#1071).
-```
-
-Never: what the code already says, KDoc, `/* */`, a `//` after code, a banner, commented-out code, a `TODO`. `checkKotlinComments` fails the gate on a fourth line and on every form but `//` alone on its line; the rest is the reviewer's.
-
-A reason goes to the first of these that can hold it:
+A piece that needs a comment to be understood is too complicated: delete it or make it plain first. When the code still cannot say why, the reason goes to the first of these that can hold it:
 
 1. **A name.** A better name, a type, or an extracted function whose name states the reason — see `naming.md`.
 2. **A test.** Its name states the rule, and it fails when someone breaks it. Prefer it for anything that breaks in silence: the installed database name, an exclusive bound, an ordering.
-3. **A comment**, beside the code it explains.
-4. **The module's `CLAUDE.md`**, for what spans several files and no host test can see. For `build-logic` and the root build file that is `build-logic/CLAUDE.md`, created with its first line.
-5. **An ADR**, for a decision.
+3. **The module's `CLAUDE.md`**, one line that names the symbol, only for what no host test can see: a platform bug, a branding rule, a measured touch target. For `build-logic` and the root build file that is `build-logic/CLAUDE.md`, created with its first line.
+4. **An ADR**, for a decision.
 
-A reason is written once, in the present tense, with no history. One that fits none of them is not needed. A `TODO` is a GitHub issue. If three lines are not enough, the code is what is wrong. A warning is never deleted before its new home exists. A pure `git mv` changes no content.
+A reason is written once, in the present tense, with no history. One that fits none of them is not needed. A `TODO` is a GitHub issue. A warning is never deleted before its new home exists. A pure `git mv` changes no content.
 
 Comments in `libs.versions.toml`, YAML, SQL, shell and ProGuard files are outside this rule.
 

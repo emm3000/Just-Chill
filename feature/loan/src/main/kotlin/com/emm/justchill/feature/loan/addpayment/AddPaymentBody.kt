@@ -67,7 +67,7 @@ private fun PaymentPad(state: AddPaymentUiState, onIntent: (AddPaymentIntent) ->
         Column(modifier = Modifier.fillMaxSize()) {
             TypedAmountLine(
                 typed = state.typed,
-                modifier = Modifier.heightIn(max = with(density) { room.tallestAmount.toDp() }),
+                modifier = Modifier.heightIn(max = with(density) { room.amountMaxHeight.toDp() }),
             )
             PaymentOutlookLine(outlook = state.outlook, direction = state.direction)
             AddPaymentOptionsRow(
@@ -91,7 +91,7 @@ private fun PaymentPad(state: AddPaymentUiState, onIntent: (AddPaymentIntent) ->
             Keypad(
                 onKey = { key -> onIntent(AddPaymentIntent.OnKeyPressed(key)) },
                 isEnabled = !state.isSaving,
-                modifier = Modifier.heightIn(max = with(density) { room.tallestKeypad.toDp() }),
+                modifier = Modifier.heightIn(max = with(density) { room.keypadMaxHeight.toDp() }),
             )
         }
     }
@@ -110,8 +110,8 @@ private fun BoxWithConstraintsScope.addPaymentRoom(state: AddPaymentUiState): Ad
         val destinations: Int = destinationLine.roundToPx() * LINES_OF_DESTINATIONS
         AddPaymentRoom(
             spareHeight = constraints.maxHeight - outlookHeight.roundToPx() - chipRows - gaps - destinations,
-            shortestAmount = spacing.s10.roundToPx(),
-            shortestKeypad = ShortestKeypadHeight.roundToPx(),
+            amountMinHeight = spacing.s10.roundToPx(),
+            keypadMinHeight = ShortestKeypadHeight.roundToPx(),
         )
     }
 }

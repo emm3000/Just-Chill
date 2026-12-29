@@ -8,20 +8,18 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 
-// A Row breaks a long word to keep it beside the amount. This puts the amount under the text instead,
-// as in "Supermercado" with S/ 9,999,999.99 at font scale 1.3. An amount keeps its one line and is never
-// narrowed; controls can wrap, so they are measured within the width of the row.
 internal data class TextBesideEndPolicy(private val gap: Dp, private val canEndWrap: Boolean) : MeasurePolicy {
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val text: Measurable = measurables.first()
-        val endLimit: Constraints = if (canEndWrap) constraints.copy(minWidth = 0, minHeight = 0) else Constraints()
-        val end: Placeable? = measurables.getOrNull(1)?.measure(endLimit)
+        val withinTheRow: Constraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val ofAnyWidth: Constraints = Constraints()
+        val end: Placeable? = measurables.getOrNull(1)?.measure(if (canEndWrap) withinTheRow else ofAnyWidth)
         val endRoom: Int = if (end == null) 0 else end.width + gap.roundToPx()
         val besideEnd: Int = constraints.maxWidth - endRoom
-        val isBeside: Boolean = text.minIntrinsicWidth(Constraints.Infinity) <= besideEnd
+        val isEveryWordWholeBesideEnd: Boolean = text.minIntrinsicWidth(Constraints.Infinity) <= besideEnd
 
-        return if (end == null || isBeside) {
+        return if (end == null || isEveryWordWholeBesideEnd) {
             placeBeside(text.measure(Constraints(maxWidth = besideEnd)), end, constraints)
         } else {
             placeUnder(text.measure(Constraints(maxWidth = constraints.maxWidth)), end, constraints)

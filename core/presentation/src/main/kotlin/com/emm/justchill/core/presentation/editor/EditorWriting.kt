@@ -13,5 +13,5 @@ data class EditorWriting<F : Any>(val step: EditorWritingStep<F> = EditorWriting
     fun failedWith(failure: F): EditorWriting<F> =
         EditorWriting(step = EditorWritingStep.Failed(failure), failureCount = failureCount + 1)
 
-    fun withoutFailure(): EditorWriting<F> = copy(step = EditorWritingStep.Idle)
+    fun withoutFailure(): EditorWriting<F> = if (isRunning) this else copy(step = EditorWritingStep.Idle)
 }

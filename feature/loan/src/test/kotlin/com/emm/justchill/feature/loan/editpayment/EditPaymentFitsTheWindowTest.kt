@@ -14,7 +14,7 @@ import com.emm.justchill.core.presentation.editor.EditorWrite
 import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.feature.loan.concertPaymentPage
 import com.emm.justchill.feature.loan.editor.EditorWindow
-import com.emm.justchill.feature.loan.editor.LoanWriteFailure
+import com.emm.justchill.feature.loan.editor.LoanOrPaymentWriteFailure
 import com.emm.justchill.feature.loan.editor.message
 import com.emm.justchill.feature.loan.toRosaPaymentPage
 import com.emm.justchill.feature.loan.today
@@ -107,8 +107,8 @@ class EditPaymentFitsTheWindowTest {
     fun `every failure of a write is whole over its buttons`() {
         show(changed)
 
-        LoanWriteFailure.entries.forEach { failure: LoanWriteFailure ->
-            turnTo(changed.copy(writing = EditorWriting<LoanWriteFailure>().failedWith(failure)))
+        LoanOrPaymentWriteFailure.entries.forEach { failure: LoanOrPaymentWriteFailure ->
+            turnTo(changed.copy(writing = EditorWriting<LoanOrPaymentWriteFailure>().failedWith(failure)))
 
             window.assertWholeInBothThemes(failure.message(record = "el pago"), SAVE, PUT_BACK, where = "$failure")
             composeRule.onNodeWithText(SAVE).assertIsDisplayed()
@@ -118,7 +118,7 @@ class EditPaymentFitsTheWindowTest {
 
     @Test
     fun `the save button is whole while it saves`() {
-        show(changed.copy(writing = EditorWriting<LoanWriteFailure>().started(EditorWrite.Save)))
+        show(changed.copy(writing = EditorWriting<LoanOrPaymentWriteFailure>().started(EditorWrite.Save)))
 
         window.assertWholeInBothThemes(SAVE, PUT_BACK)
     }

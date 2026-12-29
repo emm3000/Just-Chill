@@ -1,10 +1,10 @@
 package com.emm.justchill.feature.loan.addpayment
 
-internal class AddPaymentRoom(spareHeight: Int, shortestAmount: Int, shortestKeypad: Int) {
+internal class AddPaymentRoom(spareHeight: Int, amountMinHeight: Int, keypadMinHeight: Int) {
 
-    private val extraHeight: Int = (spareHeight - shortestAmount - shortestKeypad).coerceAtLeast(0)
+    private val extraHeight: Int = (spareHeight - amountMinHeight - keypadMinHeight).coerceAtLeast(0)
 
-    val tallestKeypad: Int = shortestKeypad + extraHeight / 4
+    val keypadMaxHeight: Int = keypadMinHeight + extraHeight / 4
 
-    val tallestAmount: Int = shortestAmount + extraHeight - extraHeight / 4
+    val amountMaxHeight: Int = amountMinHeight + extraHeight - extraHeight / 4
 }

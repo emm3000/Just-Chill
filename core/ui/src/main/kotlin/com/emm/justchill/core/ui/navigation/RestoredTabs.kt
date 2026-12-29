@@ -11,8 +11,6 @@ internal fun NavBackStack<NavKey>.goToRootIfSavedForAnotherTab(tab: BottomBarRou
     add(tab)
 }
 
-// Versions before #1110 hid an open form under a second copy of the root, and a stack that
-// one of them saved can still be restored.
 internal fun NavBackStack<NavKey>.keepOnlyTheFirstRoot(tab: BottomBarRoute) {
     while (lastIndexOf(tab) > 0) removeAt(lastIndexOf(tab))
 }

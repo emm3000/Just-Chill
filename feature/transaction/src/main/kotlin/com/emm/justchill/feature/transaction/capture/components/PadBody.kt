@@ -17,7 +17,10 @@ import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.atoms.Keypad
 import com.emm.justchill.core.ui.atoms.TypedAmountLine
 import com.emm.justchill.core.ui.pad.PadFit
+import com.emm.justchill.core.ui.pad.overPadAmount
+import com.emm.justchill.core.ui.pad.overPadKeys
 import com.emm.justchill.core.ui.pad.rememberPadFit
+import com.emm.justchill.core.ui.pad.underPadOptions
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -56,8 +59,8 @@ internal fun PadBody(
             TypedAmountLine(
                 typed = state.typed,
                 modifier = Modifier
-                    .padding(top = spacing.s1)
-                    .heightIn(max = with(density) { fit.tallestAmount.toDp() }),
+                    .padding(top = spacing.overPadAmount)
+                    .heightIn(max = with(density) { fit.amountMaxHeight.toDp() }),
             )
             Spacer(modifier = Modifier.height(gap))
             if (isLoaded) {
@@ -67,7 +70,7 @@ internal fun PadBody(
                     onAddNewAccount = onAddNewAccount,
                 )
             }
-            Spacer(modifier = Modifier.height(spacing.s3))
+            Spacer(modifier = Modifier.height(spacing.underPadOptions))
             Spacer(modifier = Modifier.weight(1f))
             if (isLoaded) {
                 PadPromptLine(state.prompt, state.transactionType, state.attemptCount)
@@ -78,7 +81,7 @@ internal fun PadBody(
                     onPick = { category -> onIntent(AddTransactionIntent.OnCategoryPicked(category)) },
                     onMore = { onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category)) },
                     modifier = Modifier
-                        .padding(top = gap, bottom = spacing.s1)
+                        .padding(top = gap, bottom = spacing.overPadKeys)
                         .fillMaxWidth()
                         .height(with(density) { fit.gridHeight.toDp() }),
                 )

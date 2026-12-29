@@ -107,6 +107,21 @@ class IgnoreDoubleTapAcrossPagesTest {
     }
 
     @Test
+    fun `two taps in a row are two taps when a page inside this one has a guard of its own`() {
+        composeRule.setContent {
+            Box(modifier = Modifier.ignoreDoubleTapAcrossPages { "outer page" }) {
+                Box(modifier = Modifier.ignoreDoubleTapAcrossPages { "inner page" }) {
+                    Box(Modifier.fillMaxSize().clickable { handled += "tap" })
+                }
+            }
+        }
+
+        repeat(2) { touchAfter(WITHIN_A_DOUBLE_TAP_MILLIS) { click(finger) } }
+
+        assertEquals(listOf("tap", "tap"), handled)
+    }
+
+    @Test
     fun `a finger beside the one that repeats its tap is heard`() {
         openTheEditor()
 

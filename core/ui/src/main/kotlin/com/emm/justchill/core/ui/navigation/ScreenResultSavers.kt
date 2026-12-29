@@ -15,8 +15,8 @@ internal val createdCategorySaver: Saver<CreatedCategory?, Any> = listSaver(
 )
 
 internal val createdAccountSaver: Saver<CreatedAccount?, Any> = listSaver(
-    save = { created -> created?.let { listOf(it.accountId.value, it.receiver) }.orEmpty() },
-    restore = { [accountId, receiver] -> CreatedAccount(AccountId(accountId), receiver) },
+    save = { created -> created?.let { listOf(it.accountId.value, it.savedReceiver) }.orEmpty() },
+    restore = { [accountId, savedReceiver] -> CreatedAccount(AccountId(accountId), savedReceiver) },
 )
 
 internal val savedMonthSaver: Saver<YearMonth?, Any> = listSaver(
@@ -24,8 +24,10 @@ internal val savedMonthSaver: Saver<YearMonth?, Any> = listSaver(
     restore = { [year, monthOrdinal] -> YearMonth(year, Month.entries[monthOrdinal]) },
 )
 
+internal fun FormAwaitingResultRoute.asSavedText(): String = toString()
+
 private fun CreatedCategory.toFields(): List<String> = listOf(
-    receiver,
+    savedReceiver,
     category.categoryId.value,
     category.name,
     category.iconId,
@@ -36,7 +38,7 @@ private fun CreatedCategory.toFields(): List<String> = listOf(
 private fun createdCategoryOf(fields: List<String>): CreatedCategory {
     val field: Iterator<String> = fields.iterator()
     return CreatedCategory(
-        receiver = field.next(),
+        savedReceiver = field.next(),
         category = SelectableCategory(
             categoryId = CategoryId(field.next()),
             name = field.next(),

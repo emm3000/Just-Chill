@@ -60,7 +60,6 @@ internal fun AmountsSheet(range: TypedAmountRange, onIntent: (SearchIntent) -> U
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.s5),
         ) {
-            // With a space that breaks, a hint would wrap at a large font and touch the outline of its field.
             HalvesOrStack(columnGap = spacing.s2, rowGap = spacing.s4) {
                 EmmTextField(
                     label = "Desde",

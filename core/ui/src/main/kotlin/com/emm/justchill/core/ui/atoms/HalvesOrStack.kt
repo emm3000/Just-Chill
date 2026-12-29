@@ -8,8 +8,6 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 
-// A Row keeps its halves when an amount or a word is wider than one, and cuts it.
-// This puts one under the other then.
 @Composable
 fun HalvesOrStack(columnGap: Dp, rowGap: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->

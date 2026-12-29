@@ -18,7 +18,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.feature.loan.EditedLedger
 import com.emm.justchill.feature.loan.PageRule
 import com.emm.justchill.feature.loan.cursor
-import com.emm.justchill.feature.loan.editor.LoanWriteFailure
+import com.emm.justchill.feature.loan.editor.LoanOrPaymentWriteFailure
 import com.emm.justchill.feature.loan.goBack
 import com.emm.justchill.feature.loan.inOneFrame
 import com.emm.justchill.feature.loan.noteField
@@ -215,7 +215,7 @@ class EditPaymentNoteTypingTest {
 
         closeTheNote()
 
-        assertEquals(LoanWriteFailure.NotSaved, page.writing.failure)
+        assertEquals(LoanOrPaymentWriteFailure.NotSaved, page.writing.failure)
     }
 
     @Test
