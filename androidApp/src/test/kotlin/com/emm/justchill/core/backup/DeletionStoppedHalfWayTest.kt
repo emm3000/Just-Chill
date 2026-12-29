@@ -180,29 +180,6 @@ class DeletionStoppedHalfWayTest {
     }
 
     @Test
-    fun `coming back while a delete is on its way to a refusal leaves the record as it was`() = runBlocking {
-        val cycle: WiredBackup = startedOnTheTestsClock()
-        val server = CopiesOnTheServer(TODAY).apply {
-            answersLate += TODAY
-            refusesToDelete += TODAY
-        }
-        val deletion: Job = launch(Dispatchers.Default) {
-            assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server, cycle) }
-        }
-        server.isLeftWaiting.await()
-
-        val comeback: Job = launch(start = CoroutineStart.UNDISPATCHED) { comingBack.emit(Unit) }
-        cyclesTime.runCurrent()
-        cyclesTime.advanceTimeBy(LONGER_THAN_THE_LOCK_WAITS)
-        comeback.join()
-        server.lateAnswer.complete(Unit)
-        deletion.join()
-
-        assertEquals(healthWith(copyOfToday), cycle.health.value)
-        assertEquals(0, uploader.uploads)
-    }
-
-    @Test
     fun `a delete the server refused leaves the last copy to the one after it`() = runBlocking {
         orchestrator.start()
         val server = CopiesOnTheServer(OLD, TODAY).apply {
@@ -257,6 +234,24 @@ class DeletionStoppedHalfWayTest {
 
         assertFalse(hasLeft)
         assertEquals(copyOfToday, metadata.mark(USER_ID))
+    }
+
+    @Test
+    fun `a copy that waited for the deletion of its account uploads nothing`() = runBlocking {
+        val cycle: WiredBackup = startedOnTheTestsClock()
+        val server = CopiesOnTheServer(TODAY).apply { answersLate += TODAY }
+        val deletion: Job = launch(Dispatchers.Default) { deleteAccountOn(server, cycle) }
+        server.isLeftWaiting.await()
+        comeBackOnTheTestsClock()
+        assertTrue(cycle.isBackingUp.value)
+
+        server.lateAnswer.complete(Unit)
+        deletion.join()
+        cyclesTime.runCurrent()
+
+        assertFalse(cycle.isBackingUp.value)
+        assertEquals(0, uploader.uploads)
+        assertEquals(forgotten, cycle.health.value)
     }
 
     @Test
@@ -338,6 +333,12 @@ class DeletionStoppedHalfWayTest {
         started.start()
         cyclesTime.runCurrent()
         return started
+    }
+
+    private suspend fun CoroutineScope.comeBackOnTheTestsClock() {
+        val comeback: Job = launch(start = CoroutineStart.UNDISPATCHED) { comingBack.emit(Unit) }
+        cyclesTime.runCurrent()
+        comeback.join()
     }
 
     private fun CoroutineScope.holdTheLock(): Job =

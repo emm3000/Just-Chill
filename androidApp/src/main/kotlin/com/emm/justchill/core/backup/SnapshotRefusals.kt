@@ -14,7 +14,6 @@ import kotlin.time.Instant
 
 internal class SnapshotRefusals(
     private val metadata: BackupMetadataStore,
-    private val record: BackupRecord,
     private val backupRepository: BackupRepository,
     private val isLedgerUntouched: CheckUntouchedLedgerUseCase,
     private val firstUploadWait: FirstUploadWait,
@@ -45,11 +44,8 @@ internal class SnapshotRefusals(
             else -> null
         }
 
-    private suspend fun isDue(userId: String): Boolean = when {
-        record.isDeleteInFlight(userId) -> false
-        hasFailedLastTry(userId) -> true
-        else -> backupRepository.isDueToday(metadata.mark(userId), clock.now(), timeZone)
-    }
+    private suspend fun isDue(userId: String): Boolean =
+        hasFailedLastTry(userId) || backupRepository.isDueToday(metadata.mark(userId), clock.now(), timeZone)
 
     private fun hasFailedLastTry(userId: String): Boolean = metadata.failureState(userId).consecutiveFailures > 0
 }

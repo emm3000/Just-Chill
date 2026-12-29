@@ -25,8 +25,6 @@ internal class BackupRecord(
 
     private val lock = Any()
 
-    private var accountOfTheDeleteInFlight: String? = null
-
     fun acknowledgeDestination(userId: String) {
         metadata.setDestinationDisclosed(userId, clock.now().toEpochMilliseconds())
         published.publish(userId)
@@ -59,8 +57,6 @@ internal class BackupRecord(
         published.publish(userId)
     }
 
-    fun isDeleteInFlight(userId: String): Boolean = synchronized(lock) { accountOfTheDeleteInFlight == userId }
-
     fun recordFailureUnlessForgotten(userId: String, reason: BackupFailureReason): BackupFailureState? =
         synchronized(lock) {
             if (metadata.destinationDisclosedAt(userId) == null) return null
@@ -85,7 +81,6 @@ internal class BackupRecord(
         val mark: BackupMark = metadata.mark(userId) ?: return deleteCopy()
         copyDecisions.keepThisPhone(userId)
         synchronized(lock) {
-            accountOfTheDeleteInFlight = userId
             metadata.clearMark(userId)
         }
         var answer: DeleteAnswer = DeleteAnswer.NeverCame
@@ -100,7 +95,6 @@ internal class BackupRecord(
     private fun settle(userId: String, mark: BackupMark, answer: DeleteAnswer) {
         synchronized(lock) {
             if (answer == DeleteAnswer.Refused) metadata.setMark(userId, mark)
-            accountOfTheDeleteInFlight = null
             published.publish(userId)
         }
     }
