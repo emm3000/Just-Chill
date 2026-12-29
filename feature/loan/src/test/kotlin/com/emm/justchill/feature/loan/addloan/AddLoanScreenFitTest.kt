@@ -81,11 +81,18 @@ class AddLoanScreenFitTest(private val theme: String, private val isDark: Boolea
     }
 
     @Test
-    fun `every word of an unreadable pad is whole`() {
+    fun `nothing is cut on a pad without the known people`() {
         window.state = fullPad.copy(knownPeople = KnownPeople.Unread(isRetrying = false))
         window.show()
 
-        assertEquals(emptyList(), window.brokenTexts(), theme)
+        statesWithoutKnownPeople().forEach { state: AddLoanUiState ->
+            window.state = state
+            composeRule.waitForIdle()
+
+            assertEquals(emptyList(), window.brokenTexts(), "$theme, ${state.prompt}")
+            assertTrue("Reintentar" in window.texts(), "$theme, ${state.prompt}")
+            assertEveryControlIsInside("${state.prompt}")
+        }
     }
 
     @Test
@@ -124,6 +131,12 @@ class AddLoanScreenFitTest(private val theme: String, private val isDark: Boolea
         addLoanWith("Ana Torres", typed = "").copy(attempt = AddLoanAttempt.AmountMissing),
         addLoanWith(typed = ""),
     )
+
+    private fun statesWithoutKnownPeople(): List<AddLoanUiState> = listOf(false, true).flatMap { isRetrying: Boolean ->
+        padStates().map { state: AddLoanUiState ->
+            state.copy(knownPeople = KnownPeople.Unread(isRetrying = isRetrying))
+        }
+    }
 
     private fun sheetStates(): List<AddLoanUiState> = listOf(
         fullPad.copy(openSheet = AddLoanSheet.OtherPerson),

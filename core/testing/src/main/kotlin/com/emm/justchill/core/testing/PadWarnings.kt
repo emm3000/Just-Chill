@@ -1,8 +1,8 @@
-package com.emm.justchill.feature.transaction.capture
+package com.emm.justchill.core.testing
 
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 
-internal class PadWarnings : DiagnosticsLogger {
+class PadWarnings : DiagnosticsLogger {
 
     val causes: MutableList<Throwable?> = mutableListOf()
 

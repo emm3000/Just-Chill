@@ -20,6 +20,7 @@ import com.emm.justchill.core.testing.unfinishedRead
 import com.emm.justchill.feature.loan.AddPaymentRoute
 import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackPayment
+import com.emm.justchill.feature.loan.leftByTheProcess
 import com.emm.justchill.feature.loan.personloans.birthdayLunch
 import com.emm.justchill.feature.loan.personloans.concertTickets
 import com.emm.justchill.feature.loan.personloans.december
@@ -479,6 +480,66 @@ class AddPaymentViewModelTest {
     }
 
     @Test
+    fun `a pad that told of its payment tells it again after dying a second time`() = padTest { pad ->
+        val told: SavedStateHandle = leftAfterBeingTold(pad)
+
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = told)
+        advanceUntilIdle()
+
+        assertEquals<AddPaymentAttempt>(
+            AddPaymentAttempt.AlreadyNoted(canNoteAnother = true),
+            reopened.state.value.attempt,
+        )
+    }
+
+    @Test
+    fun `a tap as a told pad comes back a second time notes nothing`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
+        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+
+        reopened.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
+    }
+
+    @Test
+    fun `a tap as a pad whose repeat was refused comes back notes nothing`() = padTest { pad ->
+        val refused: SavedStateHandle = leftAfterTheRepeatWasRefused(pad)
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = refused)
+        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+
+        reopened.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
+    }
+
+    @Test
+    fun `another amount typed after being told is not told again`() = padTest { pad ->
+        val told: SavedStateHandle = leftAfterBeingTold(pad)
+        ledger.openPad(savedState = told).onIntent(AddPaymentIntent.OnKeyPressed(KeypadKey.DeleteLast))
+        advanceUntilIdle()
+
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = told.leftByTheProcess())
+        advanceUntilIdle()
+
+        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.None, reopened.state.value.attempt)
+    }
+
+    @Test
+    fun `a draft kept before the pad remembered what it told still opens`() = padTest {
+        val olderDraft: SavedStateHandle = SavedStateHandle(mapOf("amount" to "50", "method" to "Transfer"))
+
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = olderDraft)
+        advanceUntilIdle()
+
+        val shown: AddPaymentUiState = reopened.state.value
+        assertEquals("50" to PaymentMethod.Transfer, shown.typed.text to shown.method)
+        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.None, shown.attempt)
+    }
+
+    @Test
     fun `a payment that settled everything while the pad died says it was noted`() = padTest { pad ->
         val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad, keys = "245")
 
@@ -641,6 +702,25 @@ class AddPaymentViewModelTest {
         gate.complete(Unit)
         advanceUntilIdle()
         return reopened
+    }
+
+    private fun TestScope.leftAfterBeingTold(pad: AddPaymentViewModel): SavedStateHandle {
+        val savedState: SavedStateHandle = leftDuringTheWrite(pad)
+        ledger.openPad(savedState = savedState)
+        advanceUntilIdle()
+        return savedState.leftByTheProcess()
+    }
+
+    private fun TestScope.leftAfterTheRepeatWasRefused(pad: AddPaymentViewModel): SavedStateHandle {
+        val gate: CompletableDeferred<Unit> = startWriting(pad, keys = "50")
+        val savedState: SavedStateHandle = ledger.stateLeftByTheProcess()
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = savedState)
+        advanceUntilIdle()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        reopened.save()
+        advanceUntilIdle()
+        return savedState.leftByTheProcess()
     }
 
     private fun TestScope.leftDuringTheWrite(pad: AddPaymentViewModel, keys: String = "50"): SavedStateHandle {

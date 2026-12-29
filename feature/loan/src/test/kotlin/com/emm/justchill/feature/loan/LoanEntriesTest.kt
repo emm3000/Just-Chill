@@ -38,6 +38,7 @@ import com.emm.justchill.core.domain.loan.RegisterPersonPaymentUseCase
 import com.emm.justchill.core.domain.loan.UpdateLoanPaymentUseCase
 import com.emm.justchill.core.domain.loan.UpdateLoanUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeLoanPaymentUndoRepository
@@ -46,6 +47,7 @@ import com.emm.justchill.core.testing.FakePersonBalanceRepository
 import com.emm.justchill.core.testing.FakePersonLoansRepository
 import com.emm.justchill.core.testing.FakePersonPaymentRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
+import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -157,6 +159,7 @@ class LoanEntriesTest {
                 single<TodayFlow> { FakeTodayFlow(MutableStateFlow(LocalDate(2026, 8, 10))) }
                 single<Clock> { noonInLima }
                 single<TimeZone> { lima }
+                single<DiagnosticsLogger> { NoOpDiagnosticsLogger() }
                 single<UniqueIdProvider> { FixedPaymentId }
                 single<LoanUndoRepository> { FakeLoanUndoRepository() }
                 single<PersonPaymentRepository> { personPayments }

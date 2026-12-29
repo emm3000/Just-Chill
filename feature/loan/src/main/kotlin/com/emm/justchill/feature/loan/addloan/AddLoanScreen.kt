@@ -13,7 +13,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.atoms.ControlHeader
-import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.TwoWayControl
 import com.emm.justchill.core.ui.preview.PreviewRedmi15C
@@ -48,8 +47,6 @@ internal fun AddLoanScreenContent(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val knownPeople: KnownPeople = state.knownPeople
-
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         ControlHeader(exit = HeaderExit.Close(onClose)) {
             TwoWayControl(
@@ -60,19 +57,7 @@ internal fun AddLoanScreenContent(
                 label = LoanDirection::padLabel,
             )
         }
-        when (knownPeople) {
-            is KnownPeople.Unread -> FailedState(
-                title = "No pudimos leer con quién tienes deudas",
-                isRetrying = knownPeople.isRetrying,
-                onRetry = { onIntent(AddLoanIntent.OnRetryClicked) },
-            )
-
-            KnownPeople.Loading, is KnownPeople.Loaded -> AddLoanBody(
-                state = state,
-                onIntent = onIntent,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        AddLoanBody(state = state, onIntent = onIntent, modifier = Modifier.weight(1f))
     }
 
     OpenSheet(state = state, onIntent = onIntent)

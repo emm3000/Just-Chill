@@ -58,8 +58,14 @@ internal fun AddLoanBody(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Uni
             )
             Spacer(modifier = Modifier.height(spacing.s3))
             Spacer(modifier = Modifier.weight(1f))
-            if (state.knownPeople is KnownPeople.Loaded) {
+            if (state.knownPeople != KnownPeople.Loading) {
                 AddLoanPromptLine(state.prompt, state.direction, state.attemptCount)
+                if (state.knownPeople is KnownPeople.Unread) {
+                    UnreadPeopleNotice(
+                        isRetrying = state.knownPeople.isRetrying,
+                        onRetry = { onIntent(AddLoanIntent.OnRetryClicked) },
+                    )
+                }
                 PersonChipGrid(
                     fit = fit.grid,
                     rowGap = gap,
@@ -84,15 +90,16 @@ private fun BoxWithConstraintsScope.addLoanFit(state: AddLoanUiState): AddLoanFi
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val promptHeight: Dp = padLineHeight()
     val density: Density = LocalDensity.current
+    val noticeHeight: Dp = if (state.knownPeople is KnownPeople.Unread) unreadPeopleNoticeHeight() else spacing.s0
     val people: List<String> = state.people
 
-    return remember(people, constraints, text, promptHeight) {
+    return remember(people, constraints, text, promptHeight, noticeHeight) {
         with(density) {
             val chipWidth: Int = (constraints.maxWidth - spacing.s2.roundToPx()) / CHIP_COLUMNS
             val optionsHeight: Int = text.heightOf(state.dateLabel, constraints.maxWidth, drawingSize = null)
             val gaps: Int = spacing.s1.roundToPx() * 2 + spacing.s3.roundToPx()
-            val fixedHeight: Int =
-                gaps + optionsHeight + promptHeight.roundToPx() + ShortestKeypadHeight.roundToPx()
+            val linesHeight: Int = promptHeight.roundToPx() + noticeHeight.roundToPx()
+            val fixedHeight: Int = gaps + optionsHeight + linesHeight + ShortestKeypadHeight.roundToPx()
 
             AddLoanRoom(
                 spareHeight = constraints.maxHeight - fixedHeight,

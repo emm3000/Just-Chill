@@ -22,6 +22,7 @@ private const val SHEET: String = "sheet"
 private const val SAVED_DIRECTION: String = "savedDirection"
 private const val SAVED_CENTS: String = "savedCents"
 private const val SAVED_PERSON: String = "savedPerson"
+private const val ALREADY_NOTED: String = "alreadyNoted"
 
 internal fun SavedStateHandle.keepDraftOf(state: AddLoanUiState) {
     set(AMOUNT, state.typed.text)
@@ -34,6 +35,7 @@ internal fun SavedStateHandle.keepDraftOf(state: AddLoanUiState) {
     set(TAKEN_BACK_TIME, state.takenBack?.time?.toString())
     set(LOAN_ID, state.loanId?.value)
     set(SHEET, state.openSheet?.name)
+    set(ALREADY_NOTED, state.attempt is AddLoanAttempt.AlreadyNoted)
     keepSavedLoan((state.attempt as? AddLoanAttempt.Done)?.loan)
 }
 
@@ -55,7 +57,7 @@ internal fun AddLoanUiState.withDraftIn(savedState: SavedStateHandle): AddLoanUi
         takenBack = savedState.takenBackDebt(),
         loanId = savedState.get<String>(LOAN_ID)?.let(::LoanId),
         openSheet = savedState.get<String>(SHEET)?.let(AddLoanSheet::valueOf),
-        attempt = savedState.savedLoan()?.let(AddLoanAttempt::Done) ?: AddLoanAttempt.None,
+        attempt = savedState.keptAttempt(),
     )
 }
 
@@ -66,6 +68,15 @@ private fun SavedStateHandle.takenBackDebt(): TakenBackPersonAndHour? =
             time = LocalTime.parse(checkNotNull(get<String>(TAKEN_BACK_TIME))),
         )
     }
+
+private fun SavedStateHandle.keptAttempt(): AddLoanAttempt {
+    val saved: SavedLoan? = savedLoan()
+    return when {
+        saved != null -> AddLoanAttempt.Done(saved)
+        get<Boolean>(ALREADY_NOTED) == true -> AddLoanAttempt.AlreadyNoted(canNoteAnother = false)
+        else -> AddLoanAttempt.None
+    }
+}
 
 private fun SavedStateHandle.savedLoan(): SavedLoan? = get<String>(SAVED_DIRECTION)?.let { direction: String ->
     SavedLoan(

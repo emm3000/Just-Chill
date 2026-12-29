@@ -34,6 +34,7 @@ val loanModule: Module = module {
             clock = get(),
             zone = get(),
             savedState = get(),
+            logger = get(),
         )
     }
 
