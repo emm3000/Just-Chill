@@ -13,7 +13,7 @@ import kotlin.time.Clock
 class CategoryLocalDataSource(private val ledger: LedgerDatabase, private val clock: Clock) {
 
     fun all(): Flow<List<Category>> = ledger.observe({ categoriesQueries.all() }) { rows: Query<Categories> ->
-        rows.executeAsList().asEntity().asExternalModel()
+        rows.executeAsList().asExternalModel()
     }
 
     suspend fun create(categoryUpsert: CategoryUpsert) = ledger.onIo {

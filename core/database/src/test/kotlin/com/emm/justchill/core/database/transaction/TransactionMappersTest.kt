@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.transaction
 
+import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.domain.transaction.TransactionType
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -10,8 +11,8 @@ class TransactionMappersTest {
 
     @Test
     fun `asExternalModelOrNull - valid Income type returns Transaction`() {
-        val entity = transactionEntity("tx-1", "Income")
-        val result = entity.asExternalModelOrNull()
+        val row = transactionRow("tx-1", "Income")
+        val result = row.asExternalModelOrNull()
         assertNotNull(result)
         assertEquals(TransactionType.Income, result.type)
         assertEquals("tx-1", result.transactionId.value)
@@ -19,30 +20,30 @@ class TransactionMappersTest {
 
     @Test
     fun `asExternalModelOrNull - valid Spend type returns Transaction`() {
-        val entity = transactionEntity("tx-1", "Spend")
-        val result = entity.asExternalModelOrNull()
+        val row = transactionRow("tx-1", "Spend")
+        val result = row.asExternalModelOrNull()
         assertNotNull(result)
         assertEquals(TransactionType.Spend, result.type)
     }
 
     @Test
     fun `asExternalModelOrNull - unknown type INCOME returns null`() {
-        assertNull(transactionEntity("tx-1", "INCOME").asExternalModelOrNull())
+        assertNull(transactionRow("tx-1", "INCOME").asExternalModelOrNull())
     }
 
     @Test
     fun `asExternalModelOrNull - unknown type Transfer returns null`() {
-        assertNull(transactionEntity("tx-1", "Transfer").asExternalModelOrNull())
+        assertNull(transactionRow("tx-1", "Transfer").asExternalModelOrNull())
     }
 
     @Test
     fun `List asExternalModel - bad-type row is skipped, valid rows survive`() {
-        val entities = listOf(
-            transactionEntity("tx-good-1", "Income"),
-            transactionEntity("tx-bad", "INCOME"),
-            transactionEntity("tx-good-2", "Spend"),
+        val rows = listOf(
+            transactionRow("tx-good-1", "Income"),
+            transactionRow("tx-bad", "INCOME"),
+            transactionRow("tx-good-2", "Spend"),
         )
-        val result = entities.asExternalModel()
+        val result = rows.asExternalModel()
         assertEquals(2, result.size)
         assertEquals("tx-good-1", result[0].transactionId.value)
         assertEquals("tx-good-2", result[1].transactionId.value)
@@ -50,11 +51,11 @@ class TransactionMappersTest {
 
     @Test
     fun `List asExternalModel - all-bad list returns empty list`() {
-        val entities = listOf(
-            transactionEntity("tx-1", "INCOME"),
-            transactionEntity("tx-2", "SPEND"),
+        val rows = listOf(
+            transactionRow("tx-1", "INCOME"),
+            transactionRow("tx-2", "SPEND"),
         )
-        assertEquals(emptyList(), entities.asExternalModel())
+        assertEquals(emptyList(), rows.asExternalModel())
     }
 
     @Test
@@ -191,7 +192,7 @@ class TransactionMappersTest {
         assertEquals("tx-c", result[1].transactionId.value)
     }
 
-    private fun transactionEntity(id: String, type: String) = TransactionEntity(
+    private fun transactionRow(id: String, type: String) = Transactions(
         transactionId = id,
         type = type,
         amount = 10000L,
@@ -201,6 +202,9 @@ class TransactionMappersTest {
         accountId = "acc-1",
         createdAt = 0L,
         updatedAt = 0L,
+        userId = null,
+        deletedAt = null,
+        syncState = "Pending",
     )
 
     private fun transactionWithCategoryEntity(

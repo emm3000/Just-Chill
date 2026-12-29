@@ -4,21 +4,17 @@ import app.cash.sqldelight.Query
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LatestLocalChange
 import com.emm.justchill.core.database.LedgerDatabase
-import com.emm.justchill.core.database.account.asEntity
 import com.emm.justchill.core.database.account.asExternalModel
-import com.emm.justchill.core.database.category.asEntity
 import com.emm.justchill.core.database.category.asExternalModel
 import com.emm.justchill.core.database.limit.asExternalModel
 import com.emm.justchill.core.database.limit.save
 import com.emm.justchill.core.database.loan.asEntity
 import com.emm.justchill.core.database.loan.asExternalModel
-import com.emm.justchill.core.database.recurring.asEntity
 import com.emm.justchill.core.database.recurring.asExternalModel
 import com.emm.justchill.core.database.shared.catchAsDomainException
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
-import com.emm.justchill.core.database.transaction.asEntity
 import com.emm.justchill.core.database.transaction.asExternalModel
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.backup.ImportStats
@@ -52,10 +48,10 @@ class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val cl
 }
 
 private fun JustChillDatabase.readLive(): LocalSnapshot = LocalSnapshot(
-    accounts = accountsQueries.all().executeAsList().asEntity().asExternalModel(),
-    categories = categoriesQueries.all().executeAsList().asEntity().asExternalModel(),
-    transactions = transactionsQueries.all().executeAsList().asEntity().asExternalModel(),
-    recurringMovements = recurring_movementsQueries.selectAllLive().executeAsList().asEntity().asExternalModel(),
+    accounts = accountsQueries.all().executeAsList().asExternalModel(),
+    categories = categoriesQueries.all().executeAsList().asExternalModel(),
+    transactions = transactionsQueries.all().executeAsList().asExternalModel(),
+    recurringMovements = recurring_movementsQueries.selectAllLive().executeAsList().asExternalModel(),
     loanDirections = LoanDirection.entries.toSet(),
     loans = loansQueries.all().executeAsList().asEntity().asExternalModel(),
     loanPayments = loan_paymentsQueries.all().executeAsList().asEntity().asExternalModel(),

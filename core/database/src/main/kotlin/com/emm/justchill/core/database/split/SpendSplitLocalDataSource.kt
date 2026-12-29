@@ -4,7 +4,6 @@ import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.loan.insert
 import com.emm.justchill.core.database.shared.nowMillis
-import com.emm.justchill.core.database.transaction.asEntity
 import com.emm.justchill.core.database.transaction.asExternalModelOrNull
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.shared.Money
@@ -27,7 +26,6 @@ class SpendSplitLocalDataSource(private val ledger: LedgerDatabase, private val 
     private fun JustChillDatabase.ensureUnchanged(spend: Transaction) {
         val stored: Transaction = transactionsQueries.find(spend.transactionId.value)
             .executeAsOneOrNull()
-            ?.asEntity()
             ?.asExternalModelOrNull()
             ?: throw DomainException.NotFound("Spend")
         if (stored != spend) {

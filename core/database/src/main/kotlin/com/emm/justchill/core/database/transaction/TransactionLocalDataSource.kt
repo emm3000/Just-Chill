@@ -59,11 +59,11 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
 
     fun byDateRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> = ledger.observe(
         { transactionsQueries.transactionsByDateRange(startInclusive, endExclusive) },
-    ) { rows: Query<Transactions> -> rows.executeAsList().asEntity().asExternalModel() }
+    ) { rows: Query<Transactions> -> rows.executeAsList().asExternalModel() }
 
     fun liveTotals(): Flow<TransactionTotals> = ledger.observe(
         { transactionsQueries.liveTotals() },
-    ) { rows: Query<LiveTotals> -> rows.executeAsOne().asEntity().toDomain() }
+    ) { rows: Query<LiveTotals> -> rows.executeAsOne().toDomain() }
 
     fun newestMatches(filter: TransactionFilter, rowLimit: Int): Flow<List<TransactionWithCategory>> {
         val search = TransactionSearch(filter.query)
@@ -92,7 +92,7 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
     }
 
     suspend fun find(transactionId: String): Transaction? = ledger.onIo {
-        transactionsQueries.find(transactionId).executeAsOneOrNull()?.asEntity()?.asExternalModelOrNull()
+        transactionsQueries.find(transactionId).executeAsOneOrNull()?.asExternalModelOrNull()
     }
 
     suspend fun update(transactionId: String, transactionUpdate: TransactionUpdate): Long = ledger.onIo {

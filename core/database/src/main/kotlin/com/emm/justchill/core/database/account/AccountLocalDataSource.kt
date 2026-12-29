@@ -14,7 +14,7 @@ import kotlin.time.Clock
 class AccountLocalDataSource(private val ledger: LedgerDatabase, private val clock: Clock) {
 
     fun all(): Flow<List<Account>> = ledger.observe({ accountsQueries.all() }) { rows: Query<Accounts> ->
-        rows.executeAsList().asEntity().asExternalModel()
+        rows.executeAsList().asExternalModel()
     }
 
     suspend fun create(account: AccountUpsert) = ledger.onIo {
@@ -32,7 +32,7 @@ class AccountLocalDataSource(private val ledger: LedgerDatabase, private val clo
     suspend fun softDelete(accountId: String): Unit = ledger.onIo {
         val now: Long = clock.nowMillis()
         transaction {
-            val live: List<Account> = accountsQueries.all().executeAsList().asEntity().asExternalModel()
+            val live: List<Account> = accountsQueries.all().executeAsList().asExternalModel()
             ensureNotLastAccount(AccountId(accountId), live)
             accountsQueries.softDelete(deletedAt = now, updatedAt = now, accountId = accountId)
         }
