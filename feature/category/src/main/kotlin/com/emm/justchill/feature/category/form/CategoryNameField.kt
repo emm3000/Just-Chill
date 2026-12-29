@@ -28,6 +28,7 @@ internal fun CategoryNameField(
     placeholder: String,
     onDone: () -> Unit,
     isFocusedAtFirst: Boolean,
+    isUnderASheet: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val focus: FocusRequester = remember { FocusRequester() }
@@ -42,6 +43,7 @@ internal fun CategoryNameField(
         placeholder = placeholder,
         error = form.saving.failure?.wordsUnderTheName,
         failureCount = form.saving.failureCount,
+        isUnderASheet = isUnderASheet,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
             imeAction = ImeAction.Done,
@@ -65,6 +67,7 @@ private fun CategoryNameFieldPreview() {
                 placeholder = "ej. Comida",
                 onDone = {},
                 isFocusedAtFirst = false,
+                isUnderASheet = false,
             )
         }
     }

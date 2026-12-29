@@ -161,7 +161,7 @@ class CategoryPickersTest {
         composeRule.setContent {
             EmmTheme {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    CategoryIconPicker(form = form, onChange = { changes += it })
+                    CategoryIconPicker(form = form, isUnderASheet = false, onChange = { changes += it })
                 }
             }
         }

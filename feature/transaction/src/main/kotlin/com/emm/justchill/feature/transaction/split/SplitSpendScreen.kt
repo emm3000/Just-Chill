@@ -132,6 +132,7 @@ private fun SplitScroll(
         PersonField(
             typed = page.typed,
             isLocked = page.saving.isLocked,
+            isUnderASheet = page.openShare != null,
             onNameChange = { name -> onIntent(SplitSpendIntent.NameTyped(name, page.typed.rewriteCount)) },
             onAdd = { name -> onIntent(SplitSpendIntent.TypedPersonAdded(name, page.typed.rewriteCount)) },
             modifier = inTheColumn

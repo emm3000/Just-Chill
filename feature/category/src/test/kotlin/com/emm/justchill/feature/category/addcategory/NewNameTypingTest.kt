@@ -3,6 +3,8 @@ package com.emm.justchill.feature.category.addcategory
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -91,6 +93,21 @@ class NewNameTypingTest {
         )
 
         assertTrue(viewModel.state.value.isLeaveAsked)
+    }
+
+    @Test
+    fun `staying on the page leaves the name without the focus`() {
+        open(initialName = "")
+        composeRule.nameField().performTextInput("M")
+        composeRule.waitForIdle()
+        composeRule.nameField().assertIsFocused()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        composeRule.onNodeWithText("Seguir editando").performClick()
+        composeRule.waitForIdle()
+
+        assertFalse(viewModel.state.value.isLeaveAsked)
+        composeRule.nameField().assertIsNotFocused()
     }
 
     @Test

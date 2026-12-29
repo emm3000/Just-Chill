@@ -7,6 +7,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -219,6 +221,32 @@ class EditedNameTypingTest {
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
 
         composeRule.onNodeWithText(LEAVE_QUESTION).assertIsDisplayed()
+    }
+
+    @Test
+    fun `staying on the page leaves the name without the focus`() {
+        show()
+        composeRule.nameField().performTextInput("s")
+        composeRule.waitForIdle()
+        backButton().performClick()
+
+        composeRule.onNodeWithText("Seguir editando").performClick()
+
+        composeRule.onNodeWithText(LEAVE_QUESTION).assertDoesNotExist()
+        composeRule.nameField().assertIsNotFocused()
+    }
+
+    @Test
+    fun `keeping the category leaves the search without the focus`() {
+        show()
+        composeRule.onNodeWithContentDescription("Buscar un dibujo").performClick()
+        composeRule.field("Buscar un dibujo").assertIsFocused()
+        composeRule.onNodeWithText("Borrar categoría").performClick()
+
+        composeRule.onNodeWithText("Cancelar").performClick()
+
+        composeRule.onNodeWithText("Cancelar").assertDoesNotExist()
+        composeRule.field("Buscar un dibujo").assertIsNotFocused()
     }
 
     @Test
