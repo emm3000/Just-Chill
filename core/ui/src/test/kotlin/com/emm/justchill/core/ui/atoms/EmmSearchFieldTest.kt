@@ -1,15 +1,23 @@
 package com.emm.justchill.core.ui.atoms
 
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.AccessibilityAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -18,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.text.TextRange
@@ -32,6 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 
 private const val HINT: String = "Buscar"
 private const val CLEAR: String = "Borrar búsqueda"
@@ -45,7 +55,7 @@ class EmmSearchFieldTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private var query: String by mutableStateOf("")
-    private var changes: Int = 0
+    private val told: MutableList<String> = mutableListOf()
 
     @Test
     fun `the hint leaves with the first letter`() {
@@ -55,16 +65,15 @@ class EmmSearchFieldTest {
         field().performTextInput("t")
 
         composeRule.onNodeWithText(HINT, useUnmergedTree = true).assertDoesNotExist()
-        assertEquals("t", query)
     }
 
     @Test
     fun `an empty field has nothing to clear`() {
-        query = "taxi"
         render()
+        type("t")
         composeRule.onNodeWithContentDescription(CLEAR).assertExists()
 
-        query = ""
+        field().performTextClearance()
 
         composeRule.onNodeWithContentDescription(CLEAR).assertDoesNotExist()
     }
@@ -76,7 +85,28 @@ class EmmSearchFieldTest {
 
         composeRule.onNodeWithContentDescription(CLEAR).performClick()
 
-        assertEquals("", query)
+        assertEquals("", shown())
+    }
+
+    @Test
+    fun `a cleared search is told`() {
+        query = "taxi"
+        render()
+
+        composeRule.onNodeWithContentDescription(CLEAR).performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(""), told)
+    }
+
+    @Test
+    fun `clearing does not take the focus`() {
+        query = "taxi"
+        render()
+
+        composeRule.onNodeWithContentDescription(CLEAR).performClick()
+
+        field().assertIsNotFocused()
     }
 
     @Test
@@ -128,47 +158,111 @@ class EmmSearchFieldTest {
     fun `after a recreation typing goes on at the end of the search`() {
         val activity = StateRestorationTester(composeRule)
         activity.setContent { SearchUnderTest() }
-        field().performTextInput("pan")
+        type("pan")
 
         activity.emulateSavedInstanceStateRestore()
-        field().performTextInput("es")
+        type("es")
 
-        assertEquals("panes", query)
+        assertEquals("panes", shown())
     }
 
     @Test
     fun `a letter typed in the middle leaves the cursor after it`() {
         render()
-        field().performTextInput("pn")
+        type("pn")
         field().performTextInputSelection(TextRange(1))
 
-        field().performTextInput("a")
+        type("a")
 
-        assertEquals("pan", query)
+        assertEquals("pan", shown())
         assertEquals(TextRange(2), field().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
     }
 
     @Test
     fun `moving the cursor does not ask for the same search again`() {
         render()
-        field().performTextInput("pan")
-        val before: Int = changes
+        type("pan")
 
         field().performTextInputSelection(TextRange(1))
+        composeRule.waitForIdle()
 
-        assertEquals(before, changes)
+        assertEquals(listOf("pan"), told)
     }
 
     @Test
     fun `typing after a clear starts another search`() {
         render()
-        field().performTextInput("pan")
+        type("pan")
         composeRule.onNodeWithContentDescription(CLEAR).performClick()
 
-        field().performTextInput("té")
+        type("té")
 
-        assertEquals("té", query)
+        assertEquals("té", shown())
     }
+
+    @Test
+    fun `TalkBack hears what the field searches`() {
+        render()
+
+        composeRule.onNode(hasSetTextAction() and hasContentDescription(HINT)).assertExists()
+    }
+
+    @Test
+    fun `a letter still being composed takes its accent`() {
+        render()
+        val keyboard: InputConnection = openKeyboard()
+
+        composeRule.runOnUiThread { keyboard.setComposingText("n", 1) }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { keyboard.commitText("ñ", 1) }
+        composeRule.waitForIdle()
+
+        assertEquals("ñ", shown())
+        assertEquals(listOf("n", "ñ"), told)
+    }
+
+    @Test
+    fun `a search that was cut is pasted back`() {
+        render()
+        type("pan")
+        field().performTextInputSelection(TextRange(0, 3))
+
+        run(SemanticsActions.CutText)
+        assertEquals("", shown())
+        run(SemanticsActions.PasteText)
+
+        assertEquals("pan", shown())
+    }
+
+    @Test
+    fun `a search kept by nobody else comes back after a recreation`() {
+        val activity = StateRestorationTester(composeRule)
+        activity.setContent { EmmTheme { EmmSearchField(typed = rememberSearchText(), hint = HINT) } }
+        type("pan")
+
+        activity.emulateSavedInstanceStateRestore()
+
+        assertEquals("pan", shown())
+    }
+
+    private fun run(key: SemanticsPropertyKey<AccessibilityAction<() -> Boolean>>) {
+        val action: () -> Boolean = assertNotNull(field().fetchSemanticsNode().config[key].action)
+        composeRule.runOnUiThread { check(action()) }
+        composeRule.waitForIdle()
+    }
+
+    private fun openKeyboard(): InputConnection {
+        field().performClick()
+        val view: View = (field().fetchSemanticsNode().root as ViewRootForTest).view
+        return assertNotNull(composeRule.runOnUiThread { view.onCreateInputConnection(EditorInfo()) })
+    }
+
+    private fun type(text: String) {
+        field().performTextInput(text)
+        composeRule.waitForIdle()
+    }
+
+    private fun shown(): String = field().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
 
     private fun field(): SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
 
@@ -181,11 +275,14 @@ class EmmSearchFieldTest {
     private fun SearchUnderTest() {
         EmmTheme {
             EmmSearchField(
-                query = query,
-                onQueryChange = { typed: String ->
-                    changes++
-                    query = typed
-                },
+                typed = rememberTypedText(
+                    recordId = "search",
+                    startingText = query,
+                    onTextChange = { text: String ->
+                        told += text
+                        query = text
+                    },
+                ),
                 hint = HINT,
             )
         }

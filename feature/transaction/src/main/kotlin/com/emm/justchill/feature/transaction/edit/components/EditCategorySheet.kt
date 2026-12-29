@@ -7,17 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.atoms.EmmSearchField
 import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.QuietButton
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberSearchText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -41,14 +39,17 @@ internal fun EditCategorySheet(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val exit: SheetExit = rememberSheetExit()
-    var query: String by rememberSaveable { mutableStateOf("") }
-    val scroll: ScrollState = key(query) { rememberScrollState() }
+    val word: TypedText = rememberSearchText()
+    val createWithShownName: () -> Unit = {
+        val request: NewCategoryRequest = page.newCategoryFor(word.text)
+        exit.leaveTo { onAddNewCategory(request) }
+    }
+    val scroll: ScrollState = key(word.text) { rememberScrollState() }
 
     EmmSheet(onDismissRequest = onDismiss, sheetState = exit.sheetState) {
         SheetTitle(text = page.type.editedCategoryQuestion)
         EmmSearchField(
-            query = query,
-            onQueryChange = { typed: String -> query = typed },
+            typed = word,
             hint = "Buscar o crear",
             modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s1),
         )
@@ -63,9 +64,9 @@ internal fun EditCategorySheet(
                 CategoriesOfAType(
                     page = page,
                     type = type,
-                    query = query,
+                    query = word.text,
                     onPick = { category -> exit.unlessLeaving { onPick(category) } },
-                    onAddNew = { request -> exit.leaveTo { onAddNewCategory(request) } },
+                    onAddNew = createWithShownName,
                 )
             }
         }

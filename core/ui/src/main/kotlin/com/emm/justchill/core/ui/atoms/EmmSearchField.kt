@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,9 +35,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -47,19 +47,25 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
+private const val SEARCH: String = "search"
+
 private val SearchFieldHeight: Dp = 52.dp
 
 private val SearchFieldCorner: Dp = SearchFieldHeight / 2
 
 @Composable
-fun EmmSearchField(query: String, onQueryChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+fun rememberSearchText(): TypedText {
+    var kept: String by rememberSaveable { mutableStateOf("") }
+    return rememberTypedText(recordId = SEARCH, startingText = kept, onTextChange = { text: String -> kept = text })
+}
+
+@Composable
+fun EmmSearchField(typed: TypedText, hint: String, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
     val focusManager: FocusManager = LocalFocusManager.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
-    var lastEdit: TextFieldValue by remember { mutableStateOf(query.withCursorAtEnd()) }
-    val shown: TextFieldValue = if (lastEdit.text == query) lastEdit else query.withCursorAtEnd()
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -70,33 +76,28 @@ fun EmmSearchField(query: String, onQueryChange: (String) -> Unit, hint: String,
             .background(color = colors.surface1, shape = RoundedCornerShape(SearchFieldCorner)),
     ) {
         BasicTextField(
-            value = shown,
-            onValueChange = { edit: TextFieldValue ->
-                lastEdit = edit
-                if (edit.text != query) onQueryChange(edit.text)
-            },
+            state = typed.state,
+            inputTransformation = typed.refusal,
             textStyle = type.bodyL.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.accentInk),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             interactionSource = interactionSource,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+            onKeyboardAction = { focusManager.clearFocus() },
             modifier = Modifier.weight(1f).semantics { contentDescription = hint },
-            decorationBox = { innerTextField: @Composable () -> Unit ->
-                SearchBox(hint = if (query.isEmpty()) hint else "", innerTextField = innerTextField)
+            decorator = { innerTextField: @Composable () -> Unit ->
+                SearchBox(hint = if (typed.text.isEmpty()) hint else "", innerTextField = innerTextField)
             },
         )
-        if (query.isNotEmpty()) {
+        if (typed.text.isNotEmpty()) {
             HeaderButton(
                 icon = Icons.Rounded.Close,
                 contentDescription = "Borrar búsqueda",
-                onClick = { onQueryChange("") },
+                onClick = { typed.state.clearText() },
             )
         }
     }
 }
-
-private fun String.withCursorAtEnd(): TextFieldValue = TextFieldValue(text = this, selection = TextRange(length))
 
 @Composable
 private fun SearchBox(hint: String, innerTextField: @Composable () -> Unit) {
@@ -137,8 +138,12 @@ private fun EmmSearchFieldPreview() {
             verticalArrangement = Arrangement.spacedBy(spacing.s4),
             modifier = Modifier.background(LocalEmmColors.current.bg).padding(spacing.s5),
         ) {
-            EmmSearchField(query = "", onQueryChange = {}, hint = "Buscar")
-            EmmSearchField(query = "taxi", onQueryChange = {}, hint = "Buscar")
+            EmmSearchField(typed = previewSearch(""), hint = "Buscar")
+            EmmSearchField(typed = previewSearch("taxi"), hint = "Buscar")
         }
     }
 }
+
+@Composable
+private fun previewSearch(text: String): TypedText =
+    rememberTypedText(recordId = SEARCH, startingText = text, onTextChange = {})

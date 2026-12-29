@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
@@ -24,11 +23,9 @@ import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -52,15 +49,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import android.view.KeyEvent as NativeKeyEvent
 
-private const val NOT_A_LETTER: Int = 0
 private const val CURRENCY: String = "S/\u00A0"
-
-private object CtrlZ : NativeKeyEvent(0, 0, ACTION_DOWN, KEYCODE_Z, 0, META_CTRL_ON) {
-
-    override fun getUnicodeChar(): Int = NOT_A_LETTER
-}
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -82,7 +72,7 @@ class AmountsTypingTest {
         openAmounts()
         type(smallest(), "1")
 
-        inOneFrame(smallest().typing("0"), doneButton().tapping())
+        composeRule.inOneFrame(smallest().typing("0"), doneButton().tapping())
 
         assertEquals(TransactionFilter(minAmount = Money(1_000L)), searched())
     }
@@ -92,7 +82,7 @@ class AmountsTypingTest {
         openAmounts()
         type(largest(), "5")
 
-        inOneFrame(largest().typing("0"), largest().pressingDone())
+        composeRule.inOneFrame(largest().typing("0"), largest().pressingDone())
 
         assertEquals(TransactionFilter(maxAmount = Money(5_000L)), searched())
     }
@@ -102,7 +92,7 @@ class AmountsTypingTest {
         openAmounts()
         type(smallest(), "1")
 
-        inOneFrame(smallest().typing("0"), ::goBack)
+        composeRule.inOneFrame(smallest().typing("0"), ::goBack)
 
         assertEquals(TransactionFilter(minAmount = Money(1_000L)), searched())
     }
@@ -112,7 +102,7 @@ class AmountsTypingTest {
         openAmounts()
         type(smallest(), "1")
 
-        inOneFrame(smallest().typing("0"), outside().tapping())
+        composeRule.inOneFrame(smallest().typing("0"), outside().tapping())
 
         assertEquals(TransactionFilter(minAmount = Money(1_000L)), searched())
     }
@@ -121,7 +111,7 @@ class AmountsTypingTest {
     fun `an amount brought back by undo is the one searched`() {
         openAmounts(TransactionFilter(minAmount = Money(1_000L)))
         smallest().performTextReplacement("25")
-        undoTyping()
+        composeRule.undoTypingIn(smallest())
         assertEquals("${CURRENCY}10", smallest().shownText())
 
         close()
@@ -146,7 +136,7 @@ class AmountsTypingTest {
     fun `a digit typed in the frame that quits the range does not bring it back`() {
         openAmounts(TransactionFilter(minAmount = Money(1_000L)))
 
-        inOneFrame(smallest().typing("5"), quitButton().tapping())
+        composeRule.inOneFrame(smallest().typing("5"), quitButton().tapping())
 
         assertEquals(TransactionFilter.None, searched())
         openAmounts()
@@ -340,7 +330,7 @@ class AmountsTypingTest {
     }
 
     private fun run(field: SemanticsNodeInteraction, key: SemanticsPropertyKey<AccessibilityAction<() -> Boolean>>) {
-        inOneFrame(checkNotNull(field.fetchSemanticsNode().config[key].action))
+        composeRule.inOneFrame(checkNotNull(field.fetchSemanticsNode().config[key].action))
     }
 
     private fun close() {
@@ -348,20 +338,9 @@ class AmountsTypingTest {
         composeRule.waitForIdle()
     }
 
-    private fun undoTyping() {
-        smallest().performClick()
-        smallest().performKeyPress(KeyEvent(CtrlZ))
-        composeRule.waitForIdle()
-    }
-
     private fun goBack(): Boolean {
         checkNotNull(ShadowDialog.getLatestDialog() as? ComponentDialog).onBackPressedDispatcher.onBackPressed()
         return true
-    }
-
-    private fun inOneFrame(vararg actions: () -> Boolean) {
-        composeRule.runOnUiThread { actions.forEach { action: () -> Boolean -> check(action()) } }
-        composeRule.waitForIdle()
     }
 
     private fun smallest(): SemanticsNodeInteraction = inSheet(hasSetTextAction() and hasContentDescription("Desde"))
@@ -378,20 +357,8 @@ class AmountsTypingTest {
         composeRule.onNode(matcher and hasAnyAncestor(isDialog()))
 }
 
-private fun SemanticsNodeInteraction.shownText(): String =
-    fetchSemanticsNode().config[SemanticsProperties.EditableText].text
-
 private fun SemanticsNodeInteraction.cursor(): TextRange =
     fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
-
-private fun SemanticsNodeInteraction.typing(letter: String): () -> Boolean {
-    val insert: (AnnotatedString) -> Boolean =
-        checkNotNull(fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor].action)
-    return { insert(AnnotatedString(letter)) }
-}
-
-private fun SemanticsNodeInteraction.tapping(): () -> Boolean =
-    checkNotNull(fetchSemanticsNode().config[SemanticsActions.OnClick].action)
 
 private fun SemanticsNodeInteraction.pressingDone(): () -> Boolean =
     checkNotNull(fetchSemanticsNode().config[SemanticsActions.OnImeAction].action)

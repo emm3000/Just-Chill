@@ -14,7 +14,6 @@ import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.transaction.NewCategoryRequest
 import com.emm.justchill.feature.transaction.categorychips.CategoryChipPress
 import com.emm.justchill.feature.transaction.categorychips.CategoryChipRows
 import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
@@ -29,15 +28,15 @@ internal fun CategoriesOfAType(
     type: TransactionType,
     query: String,
     onPick: (SelectableCategory) -> Unit,
-    onAddNew: (NewCategoryRequest) -> Unit,
+    onAddNew: () -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val found: List<SelectableCategory> = page.categoriesMatching(query, type)
     val isSearching: Boolean = query.isNotBlank()
     val canCreateHere: Boolean = type == page.type
-    val request: NewCategoryRequest = page.newCategoryFor(query)
+    val newName: String = page.newCategoryFor(query).name
     val newChip: @Composable (Modifier) -> Unit = { modifier: Modifier ->
-        NewCategoryChip(name = request.name, onClick = { onAddNew(request) }, modifier = modifier)
+        NewCategoryChip(name = newName, onClick = onAddNew, modifier = modifier)
     }
     if (found.isEmpty() && !canCreateHere) return
 

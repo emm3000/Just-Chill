@@ -7,10 +7,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
@@ -24,6 +20,8 @@ import com.emm.justchill.core.ui.atoms.ListRow
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.RowEnd
 import com.emm.justchill.core.ui.atoms.SectionTitle
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberSearchText
 import com.emm.justchill.core.ui.category.resolvedIcon
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -40,7 +38,7 @@ internal fun CategoriesSheet(
     chosenIds: Set<CategoryId>,
     onIntent: (SearchIntent) -> Unit,
 ) {
-    var query: String by rememberSaveable { mutableStateOf("") }
+    val word: TypedText = rememberSearchText()
 
     EmmSheet(onDismissRequest = { onIntent(SheetIntent.CategoriesClosed) }) {
         SheetTitle(text = "Categorías")
@@ -56,8 +54,7 @@ internal fun CategoriesSheet(
 
             is SearchCategories.Read -> CategoryOptions(
                 categories = categories,
-                query = query,
-                onQueryChange = { typed: String -> query = typed },
+                word = word,
                 chosenIds = chosenIds,
                 onToggle = { categoryId: CategoryId -> onIntent(SheetIntent.CategoryToggled(categoryId)) },
             )
@@ -73,18 +70,16 @@ internal fun CategoriesSheet(
 @Composable
 private fun ColumnScope.CategoryOptions(
     categories: SearchCategories.Read,
-    query: String,
-    onQueryChange: (String) -> Unit,
+    word: TypedText,
     chosenIds: Set<CategoryId>,
     onToggle: (CategoryId) -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val spends: List<SelectableCategory> = categories.matching(CategoryType.Spend, query)
-    val incomes: List<SelectableCategory> = categories.matching(CategoryType.Income, query)
+    val spends: List<SelectableCategory> = categories.matching(CategoryType.Spend, word.text)
+    val incomes: List<SelectableCategory> = categories.matching(CategoryType.Income, word.text)
 
     EmmSearchField(
-        query = query,
-        onQueryChange = onQueryChange,
+        typed = word,
         hint = "Buscar una categoría",
         modifier = Modifier.padding(horizontal = spacing.s5),
     )

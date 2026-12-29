@@ -112,6 +112,7 @@ class SearchScreenTest {
         render(SearchUiState())
 
         field().performTextInput("taxi")
+        composeRule.waitForIdle()
 
         assertEquals(listOf<SearchIntent>(SearchIntent.QueryChanged("taxi")), intents)
     }
