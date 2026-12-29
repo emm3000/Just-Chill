@@ -244,6 +244,17 @@ class EditedNoteTypingTest {
     }
 
     @Test
+    fun `the cursor in a note being typed stays when the ledger changes it`() {
+        openNote("Taxi")
+        composeRule.type(composeRule.noteField(), " a casa")
+        composeRule.noteField().performTextInputSelection(TextRange(4))
+
+        store("Menú")
+
+        assertEquals(TextRange(4), composeRule.noteField().cursor())
+    }
+
+    @Test
     fun `after the process ends the note is shown as it is stored`() {
         store("Menú")
         openNote("Taxi")
