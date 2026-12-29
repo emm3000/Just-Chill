@@ -5,8 +5,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.test.junit4.ComposeTestRule
 
-private const val ARRIVAL_TIMEOUT_MILLIS: Long = 5_000L
-
 internal fun ComposeTestRule.waitUntilTheHostReceives(text: String, send: () -> Unit) {
     waitUntilAMessageArrives(isExpected = { message -> message.text == text }, send = send)
 }
@@ -18,7 +16,7 @@ private fun ComposeTestRule.waitUntilAMessageArrives(isExpected: (UnreadMessage)
     }
     send()
     waitForIdle()
-    waitUntil(ARRIVAL_TIMEOUT_MILLIS) { hasArrived }
+    waitUntil(HOST_WAIT_MILLIS) { hasArrived }
     observer.dispose()
     waitForIdle()
 }

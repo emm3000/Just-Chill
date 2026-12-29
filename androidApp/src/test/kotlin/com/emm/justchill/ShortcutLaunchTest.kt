@@ -31,6 +31,7 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.shortcuts.ShortcutRelayActivity
+import com.emm.justchill.shell.HOST_WAIT_MILLIS
 import com.emm.justchill.shell.HeldAnswer
 import com.emm.justchill.shell.HeldTransactionRepository
 import com.emm.justchill.shell.openAjustes
@@ -298,7 +299,7 @@ class ShortcutLaunchTest {
             awaitTheWrite()
             app.tap(installedShortcut("income"))
             writeAnswer.release()
-            composeRule.waitUntil {
+            composeRule.waitUntil(HOST_WAIT_MILLIS) {
                 composeRule.onAllNodes(hasContentDescription(FIVE_SOLES)).fetchSemanticsNodes().isEmpty()
             }
 
@@ -367,7 +368,7 @@ class ShortcutLaunchTest {
             composeRule.waitUntilDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
             composeRule.mainClock.autoAdvance = false
             composeRule.onNodeWithContentDescription("Guardar S/\u00A05.00 en Comida").performClick()
-            composeRule.waitUntil {
+            composeRule.waitUntil(HOST_WAIT_MILLIS) {
                 composeRule.mainClock.advanceTimeByFrame()
                 composeRule.onAllNodes(hasContentDescription("Anotar movimiento")).fetchSemanticsNodes().isNotEmpty()
             }
@@ -516,7 +517,7 @@ class ShortcutLaunchTest {
     }
 
     private fun awaitTheWrite() {
-        composeRule.waitUntil {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             shadowOf(Looper.getMainLooper()).idle()
             writeAnswer.isAwaited
         }

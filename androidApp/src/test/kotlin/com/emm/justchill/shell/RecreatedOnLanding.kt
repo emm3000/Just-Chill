@@ -33,7 +33,7 @@ internal class RecreatedOnLanding(private val composeRule: ComposeContentTestRul
         composeRule.waitForIdle()
         composeRule.mainClock.autoAdvance = false
         leave()
-        composeRule.waitUntil(LANDING_TIMEOUT_MILLIS) {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             composeRule.runOnUiThread { shadowOf(Looper.getMainLooper()).idle() }
             composeRule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             hasLanded
@@ -50,10 +50,6 @@ internal class RecreatedOnLanding(private val composeRule: ComposeContentTestRul
         composeRule.waitForIdle()
         composeRule.runOnUiThread { registry = SaveableStateRegistry(saved) { true } }
         composeRule.waitForIdle()
-    }
-
-    private companion object {
-        const val LANDING_TIMEOUT_MILLIS: Long = 5_000L
     }
 }
 

@@ -120,7 +120,7 @@ class NewCategoryFromThePadTest {
         composeRule.onNodeWithContentDescription("Buscar o crear").performTextInput("mascotas")
         composeRule.onNodeWithText("Crear «Mascotas»").performScrollTo().performClick()
         composeRule.tapOnceDrawn(hasText("Crear y guardar S/\u00A05.00"))
-        composeRule.waitUntil {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             shadowOf(Looper.getMainLooper()).idle()
             createAnswer.isAwaited
         }

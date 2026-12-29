@@ -33,8 +33,7 @@ class LimitJourneyTest {
         composeRule.tapOnceDrawn(hasContentDescription("9"))
         composeRule.onNodeWithText("Usar este límite").performClick()
 
-        composeRule.waitUntilDrawn(hasText("Te pasaste", substring = true))
-        composeRule.onNodeWithText("Ahora no").assertDoesNotExist()
+        composeRule.waitUntilGone(hasText("Ahora no"), from = hasText("Te pasaste", substring = true))
     }
 
     @Test

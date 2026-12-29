@@ -4,12 +4,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.loan.Loan
@@ -63,18 +61,16 @@ class SplitSpendJourneyTest {
     fun `a confirmed split lands on Inicio with the reader's share`() {
         composeRule.splitWith("Ana")
 
-        waitFor(splitMessage)
+        composeRule.waitUntilDrawn(splitMessage)
         composeRule.tab("Inicio").assertIsDisplayed()
-        composeRule.waitUntilOnInicio("Almuerzo")
-        waitFor(readersShare)
-        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(readersShare)
+        composeRule.waitUntilOnInicio(readersShare)
         composeRule.onNode(readersShare).assertIsDisplayed()
     }
 
     @Test
     fun `a confirmed split lends the other share`() {
         composeRule.splitWith("Ana")
-        waitFor(splitMessage)
+        composeRule.waitUntilDrawn(splitMessage)
 
         val lent: Loan = runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.single().loan
         assertEquals(Money(4_000L), lent.totalDue)
@@ -83,21 +79,13 @@ class SplitSpendJourneyTest {
     }
 
     @Test
-    fun `a double tap on the save writes one split`() {
-        listOf(16L, 100L, 180L).forEachIndexed { round: Int, gapMillis: Long ->
-            if (round > 0) reopenTheSplit()
-            composeRule.addToTheSplit("Ana")
+    fun `a double tap on the save writes one split at 16 ms`() = assertOneSplitFromTwoTaps(gapMillis = 16L)
 
-            composeRule.mainClock.autoAdvance = false
-            composeRule.onNode(saveSplitButton).performClick()
-            composeRule.mainClock.advanceTimeBy(gapMillis)
-            composeRule.onNode(saveSplitButton).performClick()
-            composeRule.mainClock.autoAdvance = true
-            composeRule.waitForIdle()
+    @Test
+    fun `a double tap on the save writes one split at 100 ms`() = assertOneSplitFromTwoTaps(gapMillis = 100L)
 
-            assertEquals(round + 1, lentToAna().size, "$gapMillis ms apart")
-        }
-    }
+    @Test
+    fun `a double tap on the save writes one split at 180 ms`() = assertOneSplitFromTwoTaps(gapMillis = 180L)
 
     @Test
     fun `a save tapped while the page leaves writes nothing`() {
@@ -125,7 +113,7 @@ class SplitSpendJourneyTest {
             )
         }
 
-        waitFor(hasText("El gasto cambió mientras lo repartías. Revisa las partes"))
+        composeRule.waitUntilDrawn(hasText("El gasto cambió mientras lo repartías. Revisa las partes"))
         composeRule.onNode(saveSplitButton).assertIsNotEnabled().performClick()
         assertEquals(emptyList(), lentToAna())
         assertEquals(Money(9_000L), storedLunch())
@@ -137,26 +125,29 @@ class SplitSpendJourneyTest {
 
         composeRule.onNode(hasContentDescription("Volver")).performClick()
 
-        waitFor(hasContentDescription("Borrar gasto"))
+        composeRule.waitUntilDrawn(hasContentDescription("Borrar gasto"))
         assertEquals(Money(8_000L), storedLunch())
         assertEquals(emptyList(), lentToAna())
     }
 
-    private fun reopenTheSplit() {
-        composeRule.openFromInicio("Almuerzo")
-        composeRule.openTheSplit()
+    private fun assertOneSplitFromTwoTaps(gapMillis: Long) {
+        composeRule.addToTheSplit("Ana")
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNode(saveSplitButton).performClick()
+        composeRule.mainClock.advanceTimeBy(gapMillis)
+        composeRule.onNode(saveSplitButton).performClick()
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitUntilDrawn(splitMessage)
+
+        assertEquals(listOf(Money(4_000L)), lentToAna())
+        assertEquals(Money(4_000L), storedLunch())
     }
 
     private fun lentToAna(): List<Money> =
         runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.map { it.loan.totalDue }
 
     private fun storedLunch(): Money? = runBlocking { host.get<TransactionRepository>().find(lunchId)?.amount }
-
-    private fun waitFor(node: SemanticsMatcher) {
-        composeRule.waitUntil(timeoutMillis = 5_000L) {
-            composeRule.onAllNodes(node).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
 
     private suspend fun saveTheLunch() {
         host.get<AccountRepository>().create(AccountUpsert(accountId, "Yape"))

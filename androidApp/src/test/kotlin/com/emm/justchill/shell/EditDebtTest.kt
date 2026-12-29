@@ -74,6 +74,7 @@ class EditDebtTest {
         open(debtRow, deleteDebt)
         composeRule.onNode(deleteDebt).performClick()
         composeRule.waitUntilDrawn(hasText("Borraste Pasajes, S/\u00A0200.00, y su pago"))
+        composeRule.waitUntilGone(debtRow, from = hasText("Almuerzo") and hasClickAction())
         assertEquals(listOf("lunch", "luis"), debts().map(Loans::loanId))
         assertEquals(listOf("second"), payments().map(Loan_payments::paymentId))
 
@@ -90,6 +91,7 @@ class EditDebtTest {
         open(paymentRow, deletePayment)
         composeRule.onNode(deletePayment).performClick()
         composeRule.waitUntilDrawn(hasText("Borraste el pago de S/\u00A050.00 de Pasajes"))
+        composeRule.waitUntilGone(paymentRow, from = debtRow)
         assertEquals(listOf("second"), payments().map(Loan_payments::paymentId))
 
         composeRule.tapOnceDrawn(hasText(UNDO))

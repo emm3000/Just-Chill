@@ -175,6 +175,7 @@ class RetiredRouteRestoreTest {
         assertEquals(OPEN_TAB_AND_ITS_ROOT, renamed)
         composeRule.tab("Inicio").assertIsSelected()
         composeRule.openDeudas()
+        composeRule.waitUntilDrawn(hasText("Cuentas claras"))
         composeRule.onNodeWithText("Cuentas claras").assertIsDisplayed()
     }
 

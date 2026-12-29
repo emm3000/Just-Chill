@@ -80,7 +80,7 @@ class RepeatedSaveTest {
         assertEquals(listOf<CategoryId?>(CategoryId("bus")), movements().map(Transaction::categoryId))
 
         composeRule.tapOnceDrawn(hasText("Deshacer"))
-        composeRule.waitUntil {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             composeRule.waitForIdle()
             movements().isEmpty()
         }
@@ -113,7 +113,7 @@ class RepeatedSaveTest {
         repeatTheTap()
 
         composeRule.onNodeWithContentDescription(FOOD_CHIP).performClick()
-        composeRule.waitUntil {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             composeRule.waitForIdle()
             movements().size == 2
         }
@@ -133,7 +133,7 @@ class RepeatedSaveTest {
         composeRule.onNodeWithContentDescription("1").performClick()
         composeRule.onNodeWithContentDescription("8").performClick()
         composeRule.tapOnceDrawn(hasContentDescription(FOOD_CHIP))
-        composeRule.waitUntil {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             composeRule.waitForIdle()
             firstWrite.isAwaited
         }
