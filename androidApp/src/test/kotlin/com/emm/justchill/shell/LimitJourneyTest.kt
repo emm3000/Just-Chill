@@ -1,6 +1,5 @@
 package com.emm.justchill.shell
 
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -52,14 +51,14 @@ class LimitJourneyTest {
     fun `a limit removed from Ajustes comes back to Ajustes with none`() {
         runBlocking { host.get<SetMonthlyLimitUseCase>()(Money(180_000L)) }
         openInicio(answer = "Te quedan")
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.waitUntilDrawn(hasText("S/\u00A01,800"))
 
         composeRule.onNodeWithText("Límite del mes").performScrollTo().performClick()
         composeRule.tapOnceDrawn(hasText("Quitar el límite"))
 
         composeRule.waitUntilDrawn(hasText("Sin límite"))
-        composeRule.tab("Más").assertIsSelected()
+        composeRule.onNodeWithText("Límite del mes").assertExists()
     }
 
     private fun openInicio(answer: String = "Gastaste") {
