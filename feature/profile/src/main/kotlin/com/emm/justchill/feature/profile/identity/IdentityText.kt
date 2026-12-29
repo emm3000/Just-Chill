@@ -24,15 +24,28 @@ internal fun identityDeletionWarning(isCloudBackupAvailable: Boolean): String {
     return "$whatGoes Lo que tienes en este teléfono se queda aquí."
 }
 
-internal fun DomainException.toIdentityMessage(isCloudBackupAvailable: Boolean): String = when {
-    isCloudBackupAvailable -> toUserMessage()
+internal fun DomainException.toIdentityMessage(isCloudBackupAvailable: Boolean): String =
+    if (isCloudBackupAvailable) toUserMessage() else toMessageWithoutCopies()
 
-    this is DomainException.IdentityNotDeleted -> "No terminamos de eliminar tu cuenta. ${reason.toUserMessage()}"
+private fun DomainException.toMessageWithoutCopies(): String = when (this) {
+    is DomainException.IdentityNotDeleted -> "No terminamos de eliminar tu cuenta. ${reason.toUserMessage()}"
 
-    this is DomainException.BackupsNotErased && hasErasedSome ->
+    is DomainException.BackupsNotErased -> if (hasErasedSome) {
         "Empezamos a borrar lo que guarda tu cuenta y no terminamos. Tu cuenta no fue eliminada"
+    } else {
+        "No pudimos eliminar tu cuenta. Inténtalo de nuevo más tarde"
+    }
 
-    this is DomainException.BackupsNotErased -> "No pudimos eliminar tu cuenta. Inténtalo de nuevo más tarde"
-
-    else -> toUserMessage()
+    is DomainException.NotFound,
+    is DomainException.UndoRefused,
+    is DomainException.ValidationError,
+    is DomainException.DatabaseError,
+    is DomainException.DatabaseReadError,
+    is DomainException.Unauthorized,
+    is DomainException.Busy,
+    is DomainException.NetworkUnavailable,
+    is DomainException.RemoteRejected,
+    is DomainException.Unknown,
+    is DomainException.SerializationError,
+    -> toUserMessage()
 }
