@@ -48,7 +48,7 @@ A CSV that fails under the open export sheet is `ProfileUiState.csvFailure`, dra
 
 ## Screens
 
-- In Ajustes, Copia en la nube and `BringCopyEntry`, a tap that opens a sheet or the file picker ("Tema", "Guardar en un archivo", "Revisar") goes through `rememberTapsWhenResumed`; what a sheet sends does not (`SheetTappedWhileAjustesLeavesTest` and `SheetWhileThePhoneIsPausedTest` in `:androidApp`).
+- In Ajustes, Copia en la nube and `BringCopyEntry`, a tap that opens a sheet or the file picker ("Tema", "Guardar en un archivo", "Revisar") is `dropUnlessResumed`; what a sheet sends does not (`SheetTappedWhileAjustesLeavesTest` and `SheetWhileThePhoneIsPausedTest` in `:androidApp`).
 - `ReplaceSheet` and `FileRefusedSheet` use `AskSheet`.
 - An `ActionOfADialog` is an intent whose dialog the ViewModel closes before it runs, because the message is drawn behind a sheet. The export sheet's table row leaves it open and its copy row closes it itself, so neither is one; nor are the answers of `ReplaceSheet`, which stays open to say how they ended. `DialogChange` opens or closes one, and opens none while an operation runs.
 - Cuenta leaves by itself, once, when the session ends (`hasLeft`).
