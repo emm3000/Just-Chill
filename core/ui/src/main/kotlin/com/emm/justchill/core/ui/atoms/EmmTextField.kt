@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
@@ -30,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -45,56 +43,6 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 private val FieldBoxHeight: Dp = 56.dp
 
 private val FieldOutline: Dp = 2.dp
-
-@Composable
-fun EmmTextField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    placeholder: String = "",
-    error: String? = null,
-    failureCount: Int = 0,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val colors: EmmColors = LocalEmmColors.current
-    val type: EmmType = LocalEmmType.current
-    val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
-    val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
-    val toldError: String? = rememberFailureToldOncePerCount(error, failureCount)
-
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        textStyle = type.bodyL.copy(color = colors.textPrimary),
-        cursorBrush = SolidColor(colors.accentInk),
-        singleLine = true,
-        interactionSource = interactionSource,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        visualTransformation = visualTransformation,
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics {
-                contentDescription = label
-                if (toldError != null) error(toldError)
-            },
-        decorationBox = { innerTextField: @Composable () -> Unit ->
-            LabeledBox(
-                label = label,
-                placeholder = if (value.isEmpty()) placeholder else "",
-                error = error,
-                isFocused = isFocused,
-                isMultiline = false,
-                trailing = trailing,
-                innerTextField = innerTextField,
-            )
-        },
-    )
-}
 
 @Composable
 fun EmmTextField(

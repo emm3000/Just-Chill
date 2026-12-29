@@ -24,8 +24,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.ControlOnGround
@@ -186,15 +184,6 @@ class EmmTextFieldTest {
         assertEquals(56f, (outlineBottom() - outlineTop()).value, absoluteTolerance = 0.7f)
     }
 
-    @Test
-    fun `a hidden password is not written`() {
-        value = "secreto"
-        render(visualTransformation = PasswordVisualTransformation())
-
-        val written: String = field().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
-        assertEquals("•••••••", written)
-    }
-
     private fun assertOutline(color: (EmmColors) -> Color) {
         listOf(true, false).forEach { dark: Boolean ->
             isDark = dark
@@ -225,21 +214,16 @@ class EmmTextFieldTest {
     private fun visible(text: String): SemanticsNodeInteraction =
         composeRule.onNodeWithText(text, useUnmergedTree = true)
 
-    private fun render(
-        visualTransformation: VisualTransformation = VisualTransformation.None,
-        trailing: (@Composable () -> Unit)? = null,
-    ) {
+    private fun render(trailing: (@Composable () -> Unit)? = null) {
         composeRule.setContent {
             ControlOnGround(isDark = isDark) {
                 colors = LocalEmmColors.current
                 EmmTextField(
                     label = NAME,
-                    value = value,
-                    onValueChange = { value = it },
+                    typed = rememberTypedText(recordId = "", startingText = value, onTextChange = { value = it }),
                     placeholder = EXAMPLE,
                     error = error,
                     failureCount = failureCount,
-                    visualTransformation = visualTransformation,
                     trailing = trailing,
                 )
             }
