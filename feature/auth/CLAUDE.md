@@ -13,7 +13,7 @@ Sign-in and sign-up for the snapshot-backup account (ADR 009): the email/passwor
 ## Feature gotchas
 
 - `GoogleSignInLauncher` and `GoogleSignInResult` are this module's contract; the Activity-backed `ActivityGoogleSignInLauncher` and the Credential Manager client stay in `:androidApp` (`core/auth/`), bound by `androidPlatformModule` (#105 story 34). The dependency runs app-to-feature and never back.
-- `googleServerClientId` arrives as a `named("googleServerClientId")` string from `BuildConfig`. Blank when `supabase.properties` is absent: `submitWithGoogle` short-circuits and `showGoogleSignIn` hides the button, so the launcher is never reached.
+- `googleServerClientId` arrives as a `named("googleServerClientId")` string from `BuildConfig`. Blank when `supabase.properties` is absent: the button is still drawn, and `submitWithGoogle` short-circuits, so the launcher is never reached.
 - `ic_google.xml` is drawn with `Image`, not `Icon`: Google's branding requires the multicolor G untinted.
 - The resend link has two flags. `isResending` covers the network call only; `canResend` covers the 30-second cooldown that follows a success. A failed resend leaves `canResend` true.
 - Whether the password is shown lives in `remember`, never in `UiState` or `rememberSaveable`: a recreated screen hides it again (`AuthFormStepTest`).

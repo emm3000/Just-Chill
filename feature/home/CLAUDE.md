@@ -2,7 +2,7 @@
 
 Inicio, the page that answers "how am I doing this month" (ADR 028 Decisions 1 and 2): what was spent, the comparison with the month before, the month as a line, what came in with the difference, and the days of the Month with their movements; Buscar, the page its magnifier opens; and the pad of the limit. `homeModule` binds the three ViewModels and nothing else. Only the pad of the limit has an effect, the one that leaves it: a failed read is said on the page.
 
-`justchill.android.feature`, plus `androidx-lifecycle-runtime-compose` and `androidx-material-icons-extended`. `HomeRoute` is a `BottomBarRoute` and `:androidApp`'s `HOME_ROUTE`. `wiring/HomeWiring.kt` binds the two use cases that write the limit and `LimitOffer`, this feature's port of the answer to the offer of a limit, to `AppPreferences`. The Month of a movement just saved comes through `bindings.results.savedMonth`: the page applies it once and goes to its top, as it does on a tap on the open tab.
+`justchill.android.feature`, plus `androidx-lifecycle-runtime-compose` and `androidx-material-icons-extended`. `HomeRoute` is a `BottomBarRoute` and `:androidApp`'s `HOME_ROUTE`. `wiring/HomeWiring.kt` binds the two use cases that write the limit and `LimitOffer`, this feature's port of the answer to the offer of a limit, to `AppPreferences`. The Month of a movement just saved comes through `bindings.results.savedMonth`: the page applies it once and goes to its top, as it does on a tap on the open tab. "Traer una copia", on the empty page, opens the page `:androidApp` supplies as `onBringCopy`.
 
 Three packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free half sits at its root beside the screen: `HomePage` and `buildHomePage`, `MonthAnswer` and `LineReference`, `buildMonthAnswer`, `MonthDayUi` and `DayTransactionUi`, the sentences (`MonthAnswerCopy.kt`, `MonthSheetCopy.kt`) and the geometry (`MonthLineShape.kt`, `ChartScale`, `SmoothCurve.kt`, `SideOfDot.kt`). `components/` draws them. `search/` is Buscar and `limitpad/` the pad of the limit, which Inicio and Ajustes open, laid out the same way.
 
@@ -30,12 +30,6 @@ Three packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free hal
 - A day's total is what was spent, so the days add up to the figure; a day when money only came in has none.
 - `MonthPage` is a lazy list. The failure notice and the offer of a limit share the item of the answer: as an item of its own the notice would enter above the top and stay hidden.
 - `HomePage.EmptyLedger` has no figure, and a Month without movements is a `HomePage.Answered` with no days. `page` is null while nothing was read, which is neither.
-
-## A copy brought from the empty page
-
-- "Traer una copia" runs where it is pressed: `:androidApp` gives `homeEntries` the host, `:feature:profile`'s `BringCopyHost`, as it does for the welcome page.
-- `HomeUiState.isCopyHosted` is on from the first empty read, and `CopyHostedUntilTold` ends it once there are movements and the host brings nothing. The rows arrive before the host has told what landed, so an end tied to the empty page would lose that message.
-- The host reads more than the copy (`ProfileViewModel`), so it is there only when it is needed, and on this path `ProfileEffect.isAboutTheCopy` keeps the end of a backup and a failed read out of Inicio.
 
 ## The sheet of the Month
 

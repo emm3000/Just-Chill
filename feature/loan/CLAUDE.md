@@ -62,7 +62,6 @@ Stored in basis points, and written with no zeros at the end (`bpsToPercentText`
 - After the process ends, the payment pad asks whether its draft was already noted and says so before the first tap (`tellIfItWasNotedBeforeDying`).
 - `typedNote` is what the open sheet of the note shows, spaces included; `note` is what is stored, trimmed as the sheet closes. The `*NoteTypingTest` suites type in the sheet over the real ViewModels and compare what is shown with what is stored.
 - `popFrom` leaves a pad only when it is the page on top. A save that ended off screen stays `Done`, and `OnResumed` sends its exit again. The pad collects `effect` with a plain `LaunchedEffect`: `OnResumed` already sends the exit again, and `EffectsWhenResumed` would deliver it twice.
-- The buttons that open a pad come back to the one open in the tab: `openAddLoanRoute`, and `paymentPadFor` only for the same Person and direction.
 
 ## Editing a Loan or a payment
 
@@ -83,4 +82,4 @@ Only the Lent direction has one. `PersonLoansUiState.paymentRequest` is null wit
 ## Reading
 
 - Deudas and a Person's page each read both directions in one query, so their lists fail together. They read again on `ScreenShown` and `RetryClicked`, only after a failure, and tell a failed read on the page, never as a message.
-- `PersonLoansRoute` carries the name and the direction, so the page has its title before the read. The row to the other direction uses `pushToTop`, which takes the page's place, so Back leaves the Person.
+- `PersonLoansRoute` carries the name and the direction, so the page has its title before the read. The row to the other direction uses `replaceTop`, which takes the page's place, so Back leaves the Person.
