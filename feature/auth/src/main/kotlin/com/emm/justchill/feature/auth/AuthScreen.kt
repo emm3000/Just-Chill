@@ -23,12 +23,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun AuthScreen(
-    onBack: () -> Unit,
-    onOpenEmailApp: () -> Unit,
-    showGoogleSignIn: Boolean = true,
-    vm: AuthViewModel = koinViewModel(),
-) {
+fun AuthScreen(onBack: () -> Unit, onOpenEmailApp: () -> Unit, vm: AuthViewModel = koinViewModel()) {
     val state: AuthUiState by vm.state.collectAsStateWithLifecycle()
     val currentOnBack: () -> Unit by rememberUpdatedState(onBack)
     val currentOnOpenEmailApp: () -> Unit by rememberUpdatedState(onOpenEmailApp)
@@ -61,17 +56,11 @@ fun AuthScreen(
         state = state,
         onIntent = onIntent,
         onBack = goBackSavingNoPassword,
-        showGoogleSignIn = showGoogleSignIn,
     )
 }
 
 @Composable
-internal fun AuthContent(
-    state: AuthUiState,
-    onIntent: (AuthIntent) -> Unit,
-    onBack: () -> Unit = {},
-    showGoogleSignIn: Boolean = true,
-) {
+internal fun AuthContent(state: AuthUiState, onIntent: (AuthIntent) -> Unit, onBack: () -> Unit = {}) {
     val colors: EmmColors = LocalEmmColors.current
 
     Column(
@@ -85,7 +74,6 @@ internal fun AuthContent(
                 state = state,
                 onIntent = onIntent,
                 onBack = onBack,
-                showGoogleSignIn = showGoogleSignIn,
                 modifier = Modifier.weight(1f),
             )
 

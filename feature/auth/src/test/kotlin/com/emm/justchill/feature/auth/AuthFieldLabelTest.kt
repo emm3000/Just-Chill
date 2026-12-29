@@ -73,7 +73,6 @@ class AuthFieldLabelTest {
                     AuthFormStep(
                         state = form,
                         onIntent = {},
-                        showGoogleSignIn = true,
                         onBack = {},
                     )
                 }

@@ -104,7 +104,6 @@ class AuthFieldKeyboardTest {
                     AuthFormStep(
                         state = AuthUiState.Form(mode = mode),
                         onIntent = { intent -> intents.add(intent) },
-                        showGoogleSignIn = true,
                         onBack = {},
                     )
                 }

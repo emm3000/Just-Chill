@@ -141,10 +141,6 @@ fun rememberPlatformHostActions(
 
     return remember(context, scope, exportLauncher, importLauncher, io) {
         object : PlatformHostActions {
-            override val showGoogleSignIn: Boolean = true
-            override val supportsPrivacyPolicy: Boolean = true
-            override val supportsBackup: Boolean = true
-
             override val onShareText: (String, String) -> Unit = { title, text ->
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"

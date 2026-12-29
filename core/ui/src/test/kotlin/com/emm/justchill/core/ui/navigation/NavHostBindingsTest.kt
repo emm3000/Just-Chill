@@ -50,9 +50,6 @@ class NavHostBindingsTest {
 }
 
 private object SilentPlatformHostActions : PlatformHostActions {
-    override val showGoogleSignIn: Boolean = false
-    override val supportsPrivacyPolicy: Boolean = false
-    override val supportsBackup: Boolean = false
     override val onShareText: (title: String, text: String) -> Unit = { _, _ -> }
     override val onOpenEmailApp: () -> Unit = { }
     override val requestExport: (fileName: String, json: String, onResult: (FileSaveResult) -> Unit) -> Unit =

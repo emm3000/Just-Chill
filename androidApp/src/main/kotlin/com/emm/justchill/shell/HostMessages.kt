@@ -4,12 +4,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
@@ -19,18 +16,10 @@ import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
-@Stable
-internal class UnreadMessage(
-    val text: String,
-    val tone: EmmSnackbarTone,
-    val isStillTrue: () -> Boolean,
-    arrivalDepth: Int,
-) {
-    var depth: Int by mutableIntStateOf(arrivalDepth)
-    var wasHeld: Boolean = false
-}
+internal class UnreadMessage(val text: String, val tone: EmmSnackbarTone, val isWorthReadingLater: Boolean)
 
 @Stable
 internal class HostMessages(
@@ -40,11 +29,13 @@ internal class HostMessages(
     private val undoNotice: UndoNoticeLife,
 ) {
 
-    private val currentDepth: Int
-        get() = tabStacks.currentStack.size
+    private val isHolding: Boolean
+        get() = tabStacks.currentRoute is NoticeFreeRoute
 
-    fun show(text: String, tone: EmmSnackbarTone, isStillTrue: () -> Boolean = { true }) {
-        replaceEarlierCopy(UnreadMessage(text, tone, isStillTrue, arrivalDepth = currentDepth))
+    fun show(text: String, tone: EmmSnackbarTone, isWorthReadingLater: Boolean = true) {
+        if (isHolding && !isWorthReadingLater) return
+        unread.removeAll { message -> message.text == text && message.tone == tone }
+        unread += UnreadMessage(text, tone, isWorthReadingLater)
     }
 
     fun showUndoable(text: String, pageAfterUndo: AppRoute?, undo: suspend () -> Unit) {
@@ -52,32 +43,18 @@ internal class HostMessages(
     }
 
     suspend fun showInTurn(): Unit = coroutineScope {
-        launch { snapshotFlow { tabStacks.currentStack.toList() }.collect { holdWhatIsCovered() } }
         launch { snapshotFlow { tabStacks.currentRoute }.collect(undoNotice::followTopRoute) }
-        snapshotFlow { unread.firstOrNull { message -> !message.isCovered() } }.collectLatest { message ->
-            if (message != null) showUntilRead(message)
+        snapshotFlow { isHolding }.collectLatest { holding ->
+            if (holding) unread.removeAll { message -> !message.isWorthReadingLater } else showOneByOne()
         }
     }
 
-    private suspend fun showUntilRead(message: UnreadMessage) {
-        if (!message.wasHeld || message.isStillTrue()) snackbarHostState.showEmmSnackbar(message.text, message.tone)
-        unread -= message
-    }
-
-    private fun replaceEarlierCopy(arrival: UnreadMessage) {
-        unread.removeAll { message -> message.text == arrival.text && message.tone == arrival.tone }
-        unread += arrival
-        holdWhatIsCovered()
-    }
-
-    private fun holdWhatIsCovered() {
-        unread.forEach { message ->
-            if (message.isCovered()) message.wasHeld = true
-            message.depth = minOf(message.depth, currentDepth)
+    private suspend fun showOneByOne() {
+        snapshotFlow { unread.firstOrNull() }.filterNotNull().collectLatest { message ->
+            snackbarHostState.showEmmSnackbar(message.text, message.tone)
+            unread -= message
         }
     }
-
-    private fun UnreadMessage.isCovered(): Boolean = tabStacks.currentRoute is NoticeFreeRoute || currentDepth > depth
 }
 
 @Composable

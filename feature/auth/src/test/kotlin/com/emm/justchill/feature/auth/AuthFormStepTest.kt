@@ -122,7 +122,6 @@ class AuthFormStepTest {
             AuthFormStep(
                 state = state,
                 onIntent = { intent -> intents.add(intent) },
-                showGoogleSignIn = true,
                 onBack = {},
             )
         }

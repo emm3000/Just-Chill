@@ -33,7 +33,7 @@ import org.koin.core.parameter.parametersOf
 
 fun EntryProviderScope<NavKey>.categoryEntries(bindings: NavHostBindings) {
     val tellDone: (String) -> Unit = { message: String ->
-        bindings.showMessage(message, EmmSnackbarTone.Success) { false }
+        bindings.showMessage(message, EmmSnackbarTone.Success, isWorthReadingLater = false)
     }
 
     entry<CategoriesListRoute> { CategoriesEntry(nav = rememberAppNavigator(bindings.tabStacks)) }
