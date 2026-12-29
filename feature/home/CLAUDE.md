@@ -44,7 +44,7 @@ Three packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free hal
 - The Categories come in the pad's order (`GetCategoryOrderUseCase.ordersByType`), also while a word is typed.
 - Typing is read after a pause; a change with no text is read at once. A range of amounts applies when its sheet closes, with the text its two fields show, which the close carries (ADR 032). What arrives after the sheet closed is ignored.
 - The chips go through `rememberTapsWhenResumed`, as the month title of Inicio does; what their sheets send does not (`TapWhileBuscarLeavesTest` and `TapWhileInicioLeavesTest` in `:androidApp`).
-- `TextToldOnceSettled` tells TalkBack the totals once they stop changing, not on every letter.
+- `TextAnnouncedWhenStable` tells TalkBack the totals once they stop changing, not on every letter.
 
 ## Testing
 
