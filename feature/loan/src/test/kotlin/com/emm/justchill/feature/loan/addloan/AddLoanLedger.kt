@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -34,7 +35,7 @@ internal class AddLoanLedger {
     private val days: MutableStateFlow<LocalDate> = MutableStateFlow(today)
     private var now: LocalDateTime = LocalDateTime(today, LocalTime(14, 30))
     private val clock: Clock = object : Clock {
-        override fun now(): Instant = this@AddLoanLedger.now.toInstant(lima)
+        override fun now(): Instant = this@AddLoanLedger.now.toInstant(lima, TransitionHandler.USE_OFFSET_BEFORE)
     }
     private val ids: UniqueIdProvider = object : UniqueIdProvider {
         private var handedOut: Int = 0

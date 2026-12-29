@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.atoms.EmmSheet
+import com.emm.justchill.core.ui.pressBackOnTheSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -95,7 +96,7 @@ class RememberFocusOnceTheSheetIsUpTest {
     fun `a sheet closed on its way up never gives the focus`() {
         openHalfway()
 
-        composeRule.runOnUiThread { latestDialog().onBackPressed() }
+        composeRule.runOnUiThread { pressBackOnTheSheet() }
 
         repeat(times = 180) {
             composeRule.mainClock.advanceTimeByFrame()

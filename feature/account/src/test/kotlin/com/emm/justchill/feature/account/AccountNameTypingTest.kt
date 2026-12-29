@@ -262,8 +262,8 @@ class AccountNameTypingTest {
             composeRule.onNodeWithText("Guardar cambios").fetchSemanticsNode().config[SemanticsActions.OnClick].action,
         )
         composeRule.runOnUiThread {
-            typeIt()
-            saveAction()
+            check(typeIt())
+            check(saveAction())
         }
         composeRule.waitForIdle()
     }

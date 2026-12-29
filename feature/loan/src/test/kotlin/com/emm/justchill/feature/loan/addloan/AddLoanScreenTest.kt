@@ -18,12 +18,12 @@ import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.feature.loan.TypedInterest
+import com.emm.justchill.feature.loan.goBack
 import com.emm.justchill.feature.loan.loans.lentToAna
 import kotlinx.datetime.LocalTime
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.shadows.ShadowDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -346,7 +346,7 @@ class AddLoanScreenTest {
             window.state = addLoanWith(lentToAna.personName).copy(openSheet = sheet)
             composeRule.waitForIdle()
 
-            composeRule.runOnUiThread { checkNotNull(ShadowDialog.getLatestDialog()).onBackPressed() }
+            composeRule.runOnUiThread { check(goBack()) }
             composeRule.waitForIdle()
 
             val close: AddLoanIntent = when (sheet) {

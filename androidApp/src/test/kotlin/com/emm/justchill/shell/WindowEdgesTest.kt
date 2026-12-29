@@ -141,7 +141,7 @@ class WindowEdgesTest {
         give(WindowInsetsCompat.Type.navigationBars(), systemBar)
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(firstDay)
         composeRule.onNode(hasScrollToNodeAction())
-            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, PAST_THE_END) }
+            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> assertTrue(scrollBy(0f, PAST_THE_END)) }
         composeRule.waitForIdle()
 
         val bar: DpRect = composeRule.tab("Inicio").getUnclippedBoundsInRoot()
@@ -154,7 +154,7 @@ class WindowEdgesTest {
         composeRule.tab(place).performClick()
         composeRule.waitUntilDrawn(hasText(rowsNamed, substring = true))
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, PAST_THE_END) }
+            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> assertTrue(scrollBy(0f, PAST_THE_END)) }
         composeRule.waitForIdle()
 
         val bar: DpRect = composeRule.tab(place).getUnclippedBoundsInRoot()

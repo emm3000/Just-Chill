@@ -6,7 +6,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -22,7 +22,7 @@ class SetMonthlyLimitUseCaseTest {
     }
 
     private val setMonthlyLimit =
-        SetMonthlyLimitUseCase(repository, lastEveningOfNovemberInLima, TimeZone.of("America/Lima"))
+        SetMonthlyLimitUseCase(repository, lastEveningOfNovemberInLima, TimeZoneContext.System.get("America/Lima"))
 
     @Test
     fun `the limit starts in the owner's local month`() = runTest {

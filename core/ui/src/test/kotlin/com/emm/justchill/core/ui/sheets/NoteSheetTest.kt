@@ -45,6 +45,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.emm.justchill.core.ui.colorAt
 import com.emm.justchill.core.ui.isTextCut
+import com.emm.justchill.core.ui.pressBackOnTheSheet
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -446,7 +447,7 @@ class NoteSheetTest {
     }
 
     private fun pressBack() {
-        checkNotNull(ShadowDialog.getLatestDialog()).onBackPressed()
+        pressBackOnTheSheet()
         composeRule.waitForIdle()
     }
 

@@ -76,7 +76,7 @@ class BackupMappersTest {
     @Test
     fun `Account import - missing currency field in JSON uses default PEN`() {
         val minimalJson = """{"accountId":"acc-2","name":"Minimal","type":"Cash"}"""
-        val dto = Json { ignoreUnknownKeys = true }.decodeFromString<AccountDto>(minimalJson)
+        val dto = Json.decodeFromString<AccountDto>(minimalJson)
         assertEquals("PEN", dto.currency)
         val entity = dto.toEntity()
         assertEquals(AccountId("acc-2"), entity.accountId)

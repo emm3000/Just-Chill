@@ -72,7 +72,7 @@ class AppBottomBarFitTest {
             val keys: List<DpRect> = PLACES.map { name: String -> composeRule.tab(name).getUnclippedBoundsInRoot() } +
                 composeRule.onNodeWithContentDescription("Anotar movimiento").getUnclippedBoundsInRoot()
 
-            keys.zipWithNext { left: DpRect, right: DpRect ->
+            keys.zipWithNext().forEach { [left: DpRect, right: DpRect] ->
                 assertTrue(left.right <= right.left + ROUNDING, "$left meets $right in $look")
             }
             assertTrue(keys.first().left >= 12.dp && keys.last().right <= 348.dp, "$keys in $look")
@@ -81,7 +81,7 @@ class AppBottomBarFitTest {
     private fun layoutOf(text: String): TextLayoutResult {
         val layouts: MutableList<TextLayoutResult> = mutableListOf()
         composeRule.onNodeWithText(text, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> read(layouts) }
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> assertTrue(read(layouts)) }
         return layouts.single()
     }
 

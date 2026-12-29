@@ -55,7 +55,7 @@ class LimitClearOfTheBarTest {
         openInicio(shows = "¿Quieres saber cuánto te queda?")
 
         composeRule.onNode(hasScrollToNodeAction())
-            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, PAST_THE_END) }
+            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> assertTrue(scrollBy(0f, PAST_THE_END)) }
         composeRule.waitForIdle()
 
         assertAboveTheBar("Poner un límite")
@@ -66,7 +66,7 @@ class LimitClearOfTheBarTest {
     fun `the limit pad has no bar over its button`() {
         openInicio(shows = "¿Quieres saber cuánto te queda?")
         composeRule.onNode(hasScrollToNodeAction())
-            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, PAST_THE_END) }
+            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> assertTrue(scrollBy(0f, PAST_THE_END)) }
         composeRule.onNodeWithText("Poner un límite").performClick()
 
         composeRule.waitUntilDrawn(hasText("Usar este límite"))

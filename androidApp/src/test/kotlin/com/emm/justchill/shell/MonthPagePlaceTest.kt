@@ -75,7 +75,7 @@ class MonthPagePlaceTest {
         }
         composeRule.waitUntilDrawn(hasText("Gastaste", substring = true))
         list().performScrollToNode(movementOf(DEEP_DAY))
-        list().performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, CLEAR_OF_THE_BAR) }
+        list().scrollBy(CLEAR_OF_THE_BAR)
         composeRule.waitForIdle()
         assertTrue(scrolled() > 0f, "the month did not scroll, so this proves nothing")
     }
@@ -159,9 +159,13 @@ class MonthPagePlaceTest {
         assertTrue(last.bottom <= bar.top, "$last is under $bar")
     }
 
+    private fun SemanticsNodeInteraction.scrollBy(distance: Float) {
+        performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> assertTrue(scrollBy(0f, distance)) }
+    }
+
     private fun goToTheEnd(): DpRect {
         list().performScrollToNode(movementOf(FIRST_DAY))
-        list().performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, PAST_THE_END) }
+        list().scrollBy(PAST_THE_END)
         composeRule.waitForIdle()
         return lastRow()
     }

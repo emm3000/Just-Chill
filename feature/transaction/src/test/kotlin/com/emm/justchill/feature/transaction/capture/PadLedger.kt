@@ -17,6 +17,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -44,7 +45,7 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
     private val days: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, Month.AUGUST, 31))
     private var now: LocalDateTime = LocalDateTime(2026, Month.AUGUST, 31, 14, 30)
     private val clock: Clock = object : Clock {
-        override fun now(): Instant = this@PadLedger.now.toInstant(zone)
+        override fun now(): Instant = this@PadLedger.now.toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
     }
 
     fun moveTo(moment: LocalDateTime) {

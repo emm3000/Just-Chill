@@ -4,7 +4,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -21,7 +21,7 @@ class RemoveMonthlyLimitUseCaseTest {
     }
 
     private val removeMonthlyLimit =
-        RemoveMonthlyLimitUseCase(repository, lastEveningOfNovemberInLima, TimeZone.of("America/Lima"))
+        RemoveMonthlyLimitUseCase(repository, lastEveningOfNovemberInLima, TimeZoneContext.System.get("America/Lima"))
 
     @Test
     fun `removing leaves no limit from the owner's local month on`() = runTest {

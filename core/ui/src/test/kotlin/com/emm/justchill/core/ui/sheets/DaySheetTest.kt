@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.width
 import com.emm.justchill.core.ui.colorAt
 import com.emm.justchill.core.ui.isTextCut
 import com.emm.justchill.core.ui.isWordBroken
+import com.emm.justchill.core.ui.pressBackOnTheSheet
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -43,7 +44,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -201,7 +201,7 @@ class DaySheetTest {
     fun `leaving picks nothing`() {
         renderCalendar()
 
-        checkNotNull(ShadowDialog.getLatestDialog()).onBackPressed()
+        pressBackOnTheSheet()
         composeRule.waitForIdle()
 
         assertEquals(listOf("dismissed"), events)
