@@ -1,5 +1,6 @@
 package com.emm.justchill.core.ui.atoms
 
+import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
+import com.emm.justchill.core.ui.navigation.TellLiftsOnTheSheet
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -31,6 +34,7 @@ fun EmmSheet(
     content: @Composable EmmSheetScope.() -> Unit,
 ) {
     var handleHeight: Int by remember { mutableIntStateOf(0) }
+    val pageUnder: View = LocalView.current
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -51,6 +55,7 @@ fun EmmSheet(
             shouldDismissOnClickOutside = isDismissible,
         ),
     ) {
+        TellLiftsOnTheSheet(pageUnder)
         Column(modifier = Modifier.fillMaxWidth().sheetEdgeOverContent { handleHeight }) {
             val scope: EmmSheetScope = remember(this, sheetState) { EmmSheetScope(column = this, sheetState) }
             scope.content()
