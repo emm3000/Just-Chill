@@ -20,8 +20,6 @@ class SavedPadDraftTest {
 
     private val ledger: PadLedger = PadLedger()
 
-    private val emptyPad: AddTransactionUiState = shownAfter(SavedStateHandle())
-
     @Test
     fun `a draft with a missing field keeps the rest`() {
         val shown: AddTransactionUiState = shownAfter(draft("""{"amount":"18","movementId":"movement-9"}"""))
@@ -36,17 +34,17 @@ class SavedPadDraftTest {
             mapOf("amount" to "18", "type" to "Income", "movementId" to "movement-9", "alreadyNoted" to true),
         )
 
-        assertEquals(emptyPad, shownAfter(oldShape))
+        assertEquals(emptyPad(), shownAfter(oldShape))
     }
 
     @Test
     fun `a draft that is not readable opens an empty pad`() {
-        assertEquals(emptyPad, shownAfter(draft("""{"amount":""")))
+        assertEquals(emptyPad(), shownAfter(draft("""{"amount":""")))
     }
 
     @Test
     fun `a draft with an impossible amount opens an empty pad`() {
-        assertEquals(emptyPad, shownAfter(draft("""{"amount":"dieciocho"}""")))
+        assertEquals(emptyPad(), shownAfter(draft("""{"amount":"dieciocho"}""")))
     }
 
     @Test
@@ -82,10 +80,12 @@ class SavedPadDraftTest {
         )
         val savedState = SavedStateHandle()
 
-        savedState.keepDraftOf(emptyPad.copy(attempt = SaveAttempt.Done(saved)))
+        savedState.keepDraftOf(emptyPad().copy(attempt = SaveAttempt.Done(saved)))
 
         assertEquals(SaveAttempt.Done(saved), shownAfter(savedState.leftByTheProcess()).attempt)
     }
+
+    private fun emptyPad(): AddTransactionUiState = shownAfter(SavedStateHandle())
 
     private fun draft(json: String): SavedStateHandle = SavedStateHandle(mapOf("draft" to json))
 
