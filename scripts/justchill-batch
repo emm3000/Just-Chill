@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2086,SC2329
+set -euo pipefail
+export LC_ALL=C
+
+usage() {
+  echo "usage: scripts/justchill-batch [--dry-run] <pr>:<reviewed sha> [...]" >&2
+  exit 64
+}
+
+stop() {
+  echo "nothing posted: $1" >&2
+  exit "${2:-1}"
+}
+
+dry_run=0
+if [ "${1:-}" = --dry-run ]; then
+  dry_run=1
+  shift
+fi
+[ $# -ge 1 ] && [ $# -le 8 ] || usage
+slug=emm3000/Just-Chill
+pending=
+reviews=
+for argument in "$@"; do
+  [[ $argument =~ ^([1-9][0-9]*):([0-9a-f]{40})$ ]] || usage
+  [[ "$pending " != *" ${BASH_REMATCH[1]} "* ]] || usage
+  pending="$pending ${BASH_REMATCH[1]}"
+  reviews="$reviews$argument"$'\n'
+done
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+room=$(mktemp -d "${TMPDIR:-/tmp}/justchill-batch.XXXXXX")
+tree="$room/tree"
+
+clear_tree() {
+  [ ! -e "$tree" ] || git -C "$repo" worktree remove --force "$tree"
+}
+trap clear_tree EXIT
+
+gate=
+interrupted() {
+  if [ -n "$gate" ]; then
+    kill "$gate" 2>/dev/null || true
+    wait "$gate" 2>/dev/null || true
+  fi
+  stop "the run was interrupted" 143
+}
+trap interrupted HUP INT TERM
+
+reviewed() { awk -F: -v pr="$1" '$1 == pr { print $2 }' <<<"$reviews"; }
+
+on_trunk() {
+  [ $# -eq 0 ] && echo "trunk alone" || echo "trunk with $(names "$@")"
+}
+
+names() {
+  local pr list=
+  for pr in "$@"; do list="$list #$pr"; done
+  echo "${list# }"
+}
+
+left_out=0
+leave_out() {
+  echo "left out: $1"
+  left_out=1
+}
+
+is_current() {
+  local pr=$1 view state target fork head
+  view=$(gh pr view "$pr" --json state,baseRefName,headRefOid,isCrossRepository) || stop "GitHub did not describe #$pr"
+  read -r state target fork head <<<"$(jq -r '"\(.state) \(.baseRefName) \(.isCrossRepository) \(.headRefOid)"' <<<"$view")"
+  if [ "$state" != OPEN ]; then
+    leave_out "#$pr is $state"
+  elif [ "$target" != trunk ]; then
+    leave_out "#$pr targets $target, not trunk"
+  elif [ "$fork" != false ]; then
+    leave_out "#$pr comes from a fork, whose code never runs on this Mac"
+  elif [ "$head" != "$(reviewed "$pr")" ]; then
+    leave_out "#$pr is at $head, not at the reviewed $(reviewed "$pr"): review the new head"
+  else
+    return 0
+  fi
+  return 1
+}
+
+keep_current() {
+  local pr
+  current=
+  for pr in "$@"; do
+    if is_current "$pr"; then current="$current $pr"; fi
+  done
+}
+
+keep_current $pending
+pending=$current
+[ -n "$pending" ] || stop "no PR is left"
+
+refs=
+for pr in $pending; do refs="$refs refs/pull/$pr/head"; done
+git -C "$repo" fetch -q origin refs/heads/trunk $refs
+base=$(git -C "$repo" rev-parse refs/remotes/origin/trunk)
+git -C "$repo" worktree add -q --detach "$tree" "$base"
+cp "$repo/supabase.properties" "$tree/"
+
+build() {
+  local pr onto files joined=
+  conflict=
+  git -C "$tree" checkout -q --detach "$base" || stop "git could not go back to trunk"
+  for pr in "$@"; do
+    onto=$(git -C "$tree" rev-parse HEAD)
+    if ! git -C "$tree" rebase -q --no-update-refs "$onto" "$(reviewed "$pr")" >"$room/rebase.log" 2>&1; then
+      files=$(git -C "$tree" diff --name-only --diff-filter=U | paste -sd' ' -)
+      [ -n "$files" ] || stop "git could not add #$pr: $(<"$room/rebase.log")"
+      git -C "$tree" rebase --abort || stop "git could not undo the conflict of #$pr"
+      conflict=$pr
+      reason="#$pr conflicts with $(on_trunk $joined): $files"
+      return 1
+    fi
+    joined="$joined $pr"
+  done
+}
+
+run=0
+log=
+has_verdict() {
+  [ "$1" -le 128 ] && awk -v line="gate exit code: $1" '$0 == line { found = 1 } END { exit !found }' "$log"
+}
+
+is_green() {
+  local code=0
+  build "$@" || stop "$reason"
+  run=$((run + 1))
+  log="$room/run-$run.log"
+  "$tree/scripts/justchill-ci" --dry-run >"$log" 2>&1 &
+  gate=$!
+  wait "$gate" || code=$?
+  gate=
+  has_verdict "$code" || stop "run $run ended with $code and no verdict, log: $log" "$((code == 0 ? 1 : code))"
+  if [ "$code" -eq 0 ]; then
+    batch=$(git -C "$tree" rev-parse HEAD)
+    echo "run $run: green, $(on_trunk "$@")"
+    return 0
+  fi
+  echo "run $run: red, $(on_trunk "$@")"
+  return 1
+}
+
+without() {
+  local dropped=" $1 " pr
+  shift
+  for pr in "$@"; do [[ $dropped == *" $pr "* ]] || printf ' %s' "$pr"; done
+}
+
+first_half() {
+  local count=$(($# / 2))
+  echo "${@:1:count}"
+}
+
+leave_conflicts_out() {
+  until build $accepted $pending; do
+    leave_out "$reason"
+    pending=$(without "$conflict" $pending)
+  done
+}
+
+accepted=
+if [ "$dry_run" -eq 1 ]; then
+  leave_conflicts_out
+  echo "would gate $(on_trunk $pending), and post local-gate on each once it is green"
+  exit "$left_out"
+fi
+
+trunk_checked=
+settle() {
+  local suspects half red_log
+  accepted=
+  while [ -n "$pending" ]; do
+    leave_conflicts_out
+    [ -n "$pending" ] || break
+    if is_green $accepted $pending; then
+      accepted="$accepted $pending"
+      break
+    fi
+    suspects=$pending
+    while half=$(first_half $suspects) && [ -n "$half" ]; do
+      if is_green $accepted $half; then
+        accepted="$accepted $half"
+        suspects=$(without "$half" $suspects)
+      else
+        suspects=$half
+      fi
+    done
+    if is_green $accepted $suspects; then
+      accepted="$accepted $suspects"
+    else
+      red_log=$log
+      [ -n "$accepted$trunk_checked" ] || is_green || stop "trunk is red by itself, log: $log"
+      trunk_checked=yes
+      leave_out "$(names $suspects) is red on $(on_trunk $accepted), log: $red_log"
+    fi
+    pending=$(without "$accepted $suspects" $pending)
+  done
+}
+
+while :; do
+  settle
+  [ -n "$accepted" ] || stop "no PR is green"
+  git -C "$repo" fetch -q origin refs/heads/trunk
+  [ "$(git -C "$repo" rev-parse refs/remotes/origin/trunk)" = "$base" ] ||
+    stop "trunk moved during the run, so this is not what would be merged: run it again"
+  keep_current $accepted
+  [ "$(names $current)" != "$(names $accepted)" ] || break
+  pending=$current
+done
+
+description="batch ${batch:0:12} on trunk ${base:0:12}: $(names $accepted), ${SECONDS}s on $(hostname -s)"
+for pr in $accepted; do
+  jq -n --arg description "${description:0:140}" '{state: "success", context: "local-gate", description: $description}' |
+    gh api -X POST "repos/$slug/statuses/$(reviewed "$pr")" --input - --silent ||
+    leave_out "#$pr is green, but GitHub did not take its local-gate"
+done
+echo "posted on the green ones: $description"
+exit "$left_out"

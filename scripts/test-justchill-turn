@@ -184,13 +184,16 @@ gate() {
 
 sandbox
 cp "$source_scripts/justchill-ci" "$repo/scripts/"
-printf '#!/bin/sh\nexec "$STUB_DIR/gate"\n' >"$repo/gradlew"
+printf '#!/bin/sh\nexec "$STUB_DIR/gate" "$@"\n' >"$repo/gradlew"
 chmod +x "$repo/gradlew"
 git -C "$repo" add -A
 git -C "$repo" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm scripts
 gate 'echo "the gate runs with its turn $JUSTCHILL_TURN"'
 run "$repo/scripts/justchill-ci" --dry-run
 check "justchill-ci takes a turn by itself" '[ "$status" -eq 0 ] && says "with its turn taken"'
+gate 'echo "one call: $*"'
+run "$repo/scripts/justchill-ci" --dry-run
+check "justchill-ci runs the gate, lint and the dev build in one Gradle call" 'says "one call: qualityGate lintDevDebug assembleDevDebug"'
 gate 'touch "$STUB_DIR/started"; /bin/sleep 3; echo "the gate ran to its end"'
 press_ctrl_c_once started "$repo/scripts/justchill-ci" --dry-run
 check "Ctrl-C stops the gate of justchill-ci, which posts nothing" '[ "$status" -eq 143 ] && ! says "to its end" && ! says POST'
