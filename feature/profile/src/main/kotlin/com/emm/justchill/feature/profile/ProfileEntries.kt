@@ -16,11 +16,10 @@ import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
 import com.emm.justchill.feature.profile.choose.chooseCopyEntry
-import com.emm.justchill.feature.profile.cloud.CloudCopyAction
 import com.emm.justchill.feature.profile.cloud.CloudCopyRoute
+import com.emm.justchill.feature.profile.cloud.cloudCopyActionHandler
 import com.emm.justchill.feature.profile.cloud.cloudCopyEntry
 import com.emm.justchill.feature.profile.cloud.rememberSignInDoor
-import com.emm.justchill.feature.profile.cloud.run
 import com.emm.justchill.feature.profile.identity.IdentityRoute
 import com.emm.justchill.feature.profile.identity.identityEntry
 import com.emm.justchill.feature.profile.privacy.FULL_POLICY_URL
@@ -85,8 +84,6 @@ private fun ProfileEntry(
     val vm: ProfileViewModel = koinViewModel()
     val uriHandler: UriHandler = LocalUriHandler.current
     val profileState: ProfileUiState by vm.state.collectAsStateWithLifecycle()
-    // Up here because the click is picked in a plain lambda, where no composable can be called.
-    val onReviewConsent: () -> Unit = dropUnlessResumed { vm.onIntent(ProfileIntent.ConsentReviewed) }
 
     val openSignIn: () -> Unit = rememberSignInDoor(
         onOpen = { onSignInClick(nav) },
@@ -138,16 +135,14 @@ private fun ProfileEntry(
         onSignInClick = openSignIn,
         onIdentityClick = { nav.push(IdentityRoute) },
         onCloudCopyClick = { nav.push(CloudCopyRoute) },
-        onCloudCopyAction = { action: CloudCopyAction ->
-            action.run(
-                onSignIn = openSignIn,
-                onReviewConsent = onReviewConsent,
-                onDecideOnCopies = { nav.offerCopies() },
-                onCopy = { vm.onIntent(ProfileIntent.BackUpNow) },
-                onReadAgain = { vm.onIntent(ProfileIntent.CloudCopyReadAgain) },
-                onOpenIdentity = { nav.push(IdentityRoute) },
-            )
-        },
+        onCloudCopyAction = cloudCopyActionHandler(
+            onSignIn = openSignIn,
+            onReviewConsent = dropUnlessResumed { vm.onIntent(ProfileIntent.ConsentReviewed) },
+            onDecideOnCopies = { nav.offerCopies() },
+            onCopy = { vm.onIntent(ProfileIntent.BackUpNow) },
+            onReadAgain = { vm.onIntent(ProfileIntent.CloudCopyReadAgain) },
+            onOpenIdentity = { nav.push(IdentityRoute) },
+        ),
         onConsentGive = { vm.onIntent(ProfileIntent.ConsentGiven) },
         onThemeClick = dropUnlessResumed { vm.onIntent(ProfileIntent.ThemeClicked) },
         onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },

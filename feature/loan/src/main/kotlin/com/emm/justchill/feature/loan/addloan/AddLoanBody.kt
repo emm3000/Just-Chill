@@ -16,7 +16,10 @@ import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.ui.atoms.Keypad
 import com.emm.justchill.core.ui.atoms.TypedAmountLine
 import com.emm.justchill.core.ui.pad.PadFit
+import com.emm.justchill.core.ui.pad.overPadAmount
+import com.emm.justchill.core.ui.pad.overPadKeys
 import com.emm.justchill.core.ui.pad.rememberPadFit
+import com.emm.justchill.core.ui.pad.underPadOptions
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -47,15 +50,15 @@ internal fun AddLoanBody(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Uni
             TypedAmountLine(
                 typed = state.typed,
                 modifier = Modifier
-                    .padding(top = spacing.s1)
-                    .heightIn(max = with(density) { fit.tallestAmount.toDp() }),
+                    .padding(top = spacing.overPadAmount)
+                    .heightIn(max = with(density) { fit.amountMaxHeight.toDp() }),
             )
             Spacer(modifier = Modifier.height(gap))
             AddLoanOptionsRow(
                 state = state,
                 onRequestSheet = { sheet -> onIntent(AddLoanIntent.OnSheetRequested(sheet)) },
             )
-            Spacer(modifier = Modifier.height(spacing.s3))
+            Spacer(modifier = Modifier.height(spacing.underPadOptions))
             Spacer(modifier = Modifier.weight(1f))
             if (state.knownPeople != KnownPeople.Loading) {
                 AddLoanPromptLine(state.prompt, state.direction, state.attemptCount)
@@ -72,7 +75,7 @@ internal fun AddLoanBody(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Uni
                     onPick = { name -> onIntent(AddLoanIntent.OnPersonPicked(name)) },
                     onOther = { onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson)) },
                     modifier = Modifier
-                        .padding(top = gap, bottom = spacing.s1)
+                        .padding(top = gap, bottom = spacing.overPadKeys)
                         .fillMaxWidth()
                         .height(with(density) { fit.gridHeight.toDp() }),
                 )

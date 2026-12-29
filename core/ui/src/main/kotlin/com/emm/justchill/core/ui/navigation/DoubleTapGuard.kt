@@ -30,16 +30,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.window.DialogWindowProvider
 import com.emm.justchill.core.ui.R
 
-// The first tap of a double tap can close a sheet, and the second then presses the page under it: on
-// "Transferencia" that stored a payment nobody asked for (#1071). So a second tap is ignored when it comes
-// at once and in the same place, but on another page or sheet than the first.
-private class DoubleTap(private val limits: ViewConfiguration, density: Density) {
+private class SecondTapDetector(private val limits: ViewConfiguration, density: Density) {
 
     private val touchTarget: Size = with(density) { limits.minimumTouchTargetSize.toSize() }
     private var secondDown: Touch? = null
 
     fun onDown(down: Touch, lastTouch: LastTouch?, pageOrSheet: Any?) {
-        if (repeatsTheLastTouch(down, lastTouch, pageOrSheet)) {
+        val isOnAnotherPageOrSheet: Boolean = lastTouch != null && lastTouch.pageOrSheet != pageOrSheet
+        if (isOnAnotherPageOrSheet && isAtOnceAndInPlace(down, lastTouch.up)) {
             secondDown = down
         } else if (secondDown?.pointerId == down.pointerId) {
             secondDown = null
@@ -53,12 +51,10 @@ private class DoubleTap(private val limits: ViewConfiguration, density: Density)
             (up.positionOnScreen - down.positionOnScreen).getDistance() <= limits.touchSlop
     }
 
-    private fun repeatsTheLastTouch(down: Touch, lastTouch: LastTouch?, pageOrSheet: Any?): Boolean {
-        if (lastTouch == null || lastTouch.pageOrSheet == pageOrSheet) return false
-        val firstUp: Touch = lastTouch.up
-        val samePlace: Rect = Rect(firstUp.positionOnScreen - touchTarget.center, touchTarget)
-        val isInTime: Boolean = down.uptimeMillis - firstUp.uptimeMillis <= limits.doubleTapTimeoutMillis
-        return isInTime && down.positionOnScreen in samePlace
+    private fun isAtOnceAndInPlace(down: Touch, firstUp: Touch): Boolean {
+        val place: Rect = Rect(firstUp.positionOnScreen - touchTarget.center, touchTarget)
+        val isAtOnce: Boolean = down.uptimeMillis - firstUp.uptimeMillis <= limits.doubleTapTimeoutMillis
+        return isAtOnce && down.positionOnScreen in place
     }
 }
 
@@ -66,17 +62,15 @@ private class Touch(val pointerId: Long, val positionOnScreen: Offset, val uptim
 
 private class LastTouch(val up: Touch, val pageOrSheet: Any?)
 
-// A page and a sheet are two windows, and neither hears the touches of the other. The View of the page is
-// the one thing that both can reach, so each leaves its last touch there.
-private var View.lastTouchOnAPage: LastTouch?
+private var View.sharedLastTouchOnAPage: LastTouch?
     get() = getTag(R.id.last_touch_on_a_page) as? LastTouch
     set(value) = setTag(R.id.last_touch_on_a_page, value)
 
-private var View.lastTouchOnASheet: LastTouch?
+private var View.sharedLastTouchOnASheet: LastTouch?
     get() = getTag(R.id.last_touch_on_a_sheet) as? LastTouch
     set(value) = setTag(R.id.last_touch_on_a_sheet, value)
 
-private fun latestOf(one: LastTouch?, other: LastTouch?): LastTouch? =
+private fun laterOf(one: LastTouch?, other: LastTouch?): LastTouch? =
     listOfNotNull(one, other).maxByOrNull { touch: LastTouch -> touch.up.uptimeMillis }
 
 @Composable
@@ -87,20 +81,18 @@ fun Modifier.ignoreDoubleTapAcrossPages(currentPage: () -> Any?): Modifier {
 
     return onPlaced { coordinates: LayoutCoordinates -> root = coordinates }.pointerInput(view) {
         awaitPointerEventScope {
-            val doubleTap = DoubleTap(viewConfiguration, density = this)
-            // Not read from the View: a guard inside another one, as in the sign-in, writes its own page there.
-            var lastTouchHere: LastTouch? = null
+            val detector = SecondTapDetector(viewConfiguration, density = this)
+            var ownLastTouch: LastTouch? = null
             while (true) {
                 awaitPointerEvent(PointerEventPass.Initial).changes.forEach { change: PointerInputChange ->
                     val touch: Touch = change.touchIn(checkNotNull(root))
                     if (change.changedToDown()) {
-                        doubleTap.onDown(touch, latestOf(lastTouchHere, view.lastTouchOnASheet), page())
+                        detector.onDown(touch, laterOf(ownLastTouch, view.sharedLastTouchOnASheet), page())
                     }
                     if (change.changedToUp()) {
-                        lastTouchHere = LastTouch(touch, page())
-                        view.lastTouchOnAPage = lastTouchHere
-                        // Only the end of the tap is taken, so a swipe or a long press that starts at once still works.
-                        if (doubleTap.isSecondTap(touch)) change.consume()
+                        ownLastTouch = LastTouch(touch, page())
+                        view.sharedLastTouchOnAPage = ownLastTouch
+                        if (detector.isSecondTap(touch)) change.consume()
                     }
                 }
             }
@@ -111,8 +103,6 @@ fun Modifier.ignoreDoubleTapAcrossPages(currentPage: () -> Any?): Modifier {
 private fun PointerInputChange.touchIn(root: LayoutCoordinates): Touch =
     Touch(id.value, root.localToScreen(position), uptimeMillis)
 
-// It listens to the window of the sheet and not to its content, because a tap on the dark area around the
-// sheet closes it too, and that area is outside the content.
 @Composable
 internal fun IgnoreDoubleTapAcrossSheets(pageUnder: View) {
     val window: Window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
@@ -121,7 +111,7 @@ internal fun IgnoreDoubleTapAcrossSheets(pageUnder: View) {
 
     DisposableEffect(window, pageUnder, limits, density) {
         val unguarded: Window.Callback = window.callback
-        window.callback = SheetDoubleTapGuard(unguarded, pageUnder, DoubleTap(limits, density))
+        window.callback = SheetDoubleTapGuard(unguarded, pageUnder, SecondTapDetector(limits, density))
         onDispose { window.callback = unguarded }
     }
 }
@@ -129,35 +119,33 @@ internal fun IgnoreDoubleTapAcrossSheets(pageUnder: View) {
 private class SheetDoubleTapGuard(
     private val unguarded: Window.Callback,
     private val pageUnder: View,
-    private val doubleTap: DoubleTap,
+    private val detector: SecondTapDetector,
 ) : Window.Callback by unguarded {
 
     private val thisSheet: Any = Any()
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean = when (event.actionMasked) {
         MotionEvent.ACTION_DOWN -> {
-            val lastTouch: LastTouch? = latestOf(pageUnder.lastTouchOnAPage, pageUnder.lastTouchOnASheet)
-            doubleTap.onDown(event.touch(), lastTouch, thisSheet)
+            val lastTouch: LastTouch? = laterOf(pageUnder.sharedLastTouchOnAPage, pageUnder.sharedLastTouchOnASheet)
+            detector.onDown(event.touch(), lastTouch, thisSheet)
             unguarded.dispatchTouchEvent(event)
         }
 
-        // Another finger is still down, and a cancel would end its touch too, so this one is never ignored.
         MotionEvent.ACTION_POINTER_UP -> {
-            pageUnder.lastTouchOnASheet = LastTouch(event.touch(), thisSheet)
+            pageUnder.sharedLastTouchOnASheet = LastTouch(event.touch(), thisSheet)
             unguarded.dispatchTouchEvent(event)
         }
 
         MotionEvent.ACTION_UP -> {
             val touch: Touch = event.touch()
-            pageUnder.lastTouchOnASheet = LastTouch(touch, thisSheet)
-            if (doubleTap.isSecondTap(touch)) cancelThePress(event) else unguarded.dispatchTouchEvent(event)
+            pageUnder.sharedLastTouchOnASheet = LastTouch(touch, thisSheet)
+            if (detector.isSecondTap(touch)) releaseWithoutAClick(event) else unguarded.dispatchTouchEvent(event)
         }
 
         else -> unguarded.dispatchTouchEvent(event)
     }
 
-    // The sheet already heard the finger go down: with no end at all, the option would stay pressed.
-    private fun cancelThePress(up: MotionEvent): Boolean {
+    private fun releaseWithoutAClick(up: MotionEvent): Boolean {
         val cancel: MotionEvent = MotionEvent.obtain(up)
         cancel.action = MotionEvent.ACTION_CANCEL
         return unguarded.dispatchTouchEvent(cancel).also { cancel.recycle() }

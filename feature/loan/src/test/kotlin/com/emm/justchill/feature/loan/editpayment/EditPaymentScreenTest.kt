@@ -23,7 +23,7 @@ import com.emm.justchill.core.presentation.editor.EditorWrite
 import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.concertPaymentPage
-import com.emm.justchill.feature.loan.editor.LoanWriteFailure
+import com.emm.justchill.feature.loan.editor.LoanOrPaymentWriteFailure
 import com.emm.justchill.feature.loan.toRosaPaymentPage
 import com.emm.justchill.feature.loan.today
 import org.junit.Rule
@@ -129,7 +129,7 @@ class EditPaymentScreenTest {
         show(changed)
         composeRule.onNodeWithContentDescription("Borrar pago").assertIsEnabled()
 
-        page = changed.copy(writing = EditorWriting<LoanWriteFailure>().started(EditorWrite.Save))
+        page = changed.copy(writing = EditorWriting<LoanOrPaymentWriteFailure>().started(EditorWrite.Save))
 
         composeRule.onNodeWithContentDescription("Borrar pago").assertIsNotEnabled()
         composeRule.onNodeWithText(PUT_BACK).assertIsNotEnabled()
@@ -137,7 +137,11 @@ class EditPaymentScreenTest {
 
     @Test
     fun `a failed save can be tried again`() {
-        show(changed.copy(writing = EditorWriting<LoanWriteFailure>().failedWith(LoanWriteFailure.NotSaved)))
+        show(
+            changed.copy(
+                writing = EditorWriting<LoanOrPaymentWriteFailure>().failedWith(LoanOrPaymentWriteFailure.NotSaved),
+            ),
+        )
 
         composeRule.onNodeWithContentDescription("No se guardó. Prueba otra vez").assertIsDisplayed()
         composeRule.onNodeWithText(SAVE).assertIsEnabled()
@@ -145,7 +149,11 @@ class EditPaymentScreenTest {
 
     @Test
     fun `a failed delete is told at the foot`() {
-        show(saved.copy(writing = EditorWriting<LoanWriteFailure>().failedWith(LoanWriteFailure.NotDeleted)))
+        show(
+            saved.copy(
+                writing = EditorWriting<LoanOrPaymentWriteFailure>().failedWith(LoanOrPaymentWriteFailure.NotDeleted),
+            ),
+        )
 
         composeRule.onNodeWithContentDescription("No se borró. Prueba otra vez").assertIsDisplayed()
     }

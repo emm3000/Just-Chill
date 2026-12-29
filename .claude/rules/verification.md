@@ -32,7 +32,7 @@ A diff outside the first row owes no local Gradle run before the commit. Its PR 
 
 The full gate, with lint and the dev build, runs once for each ticket: after the review and before the merge, for every approved PR together.
 
-- **While it works**, a ticket runs the modules it touches: the host-test task each module's `CLAUDE.md` names and `./gradlew :<module>:detekt :<module>:checkKotlinComments`. A change to what a `:core:*` module exposes also runs `./gradlew :androidApp:testDevDebugUnitTest`, which compiles every module. None of these takes a turn.
+- **While it works**, a ticket runs the modules it touches: the host-test task each module's `CLAUDE.md` names and `./gradlew :<module>:detekt :<module>:checkCommentFreeKotlin`. A change to what a `:core:*` module exposes also runs `./gradlew :androidApp:testDevDebugUnitTest`, which compiles every module. None of these takes a turn.
 - **The PR opens and is reviewed without `local-gate`.** A missing one is normal there; a `FAILURE` is not.
 - **Once approved**, `scripts/justchill-batch` joins the PRs on `trunk`, runs the gate on the result and posts `local-gate` on each reviewed head: `docs/agents/multi-session.md`, The batch.
 - **A PR alone**, one with no ticket or with no other to wait for, gets it from `scripts/justchill-ci`, run in a checkout of its pushed head.

@@ -22,8 +22,6 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: CloudCopyViewModel = koinViewModel()
         val state: CloudCopyUiState by vm.state.collectAsStateWithLifecycle()
-        // Up here because the click is picked in a plain lambda, where no composable can be called.
-        val onReviewConsent: () -> Unit = dropUnlessResumed { vm.onIntent(CloudCopyIntent.ConsentReviewed) }
         val openSignIn: () -> Unit = rememberSignInDoor(
             onOpen = { onSignInClick(nav) },
             onReturn = { vm.onIntent(CloudCopyIntent.BackFromSignIn) },
@@ -43,16 +41,14 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
         CloudCopyScreen(
             state = state,
             onBack = { nav.pop() },
-            onAction = { action: CloudCopyAction ->
-                action.run(
-                    onSignIn = openSignIn,
-                    onReviewConsent = onReviewConsent,
-                    onDecideOnCopies = { onCopiesOffer(nav) },
-                    onCopy = { vm.onIntent(CloudCopyIntent.CopyClicked) },
-                    onReadAgain = { vm.onIntent(CloudCopyIntent.ReadAgainClicked) },
-                    onOpenIdentity = { nav.push(IdentityRoute) },
-                )
-            },
+            onAction = cloudCopyActionHandler(
+                onSignIn = openSignIn,
+                onReviewConsent = dropUnlessResumed { vm.onIntent(CloudCopyIntent.ConsentReviewed) },
+                onDecideOnCopies = { onCopiesOffer(nav) },
+                onCopy = { vm.onIntent(CloudCopyIntent.CopyClicked) },
+                onReadAgain = { vm.onIntent(CloudCopyIntent.ReadAgainClicked) },
+                onOpenIdentity = { nav.push(IdentityRoute) },
+            ),
             onConsentGive = { vm.onIntent(CloudCopyIntent.ConsentGiven) },
             onConsentPostpone = { vm.onIntent(CloudCopyIntent.ConsentPostponed) },
         )

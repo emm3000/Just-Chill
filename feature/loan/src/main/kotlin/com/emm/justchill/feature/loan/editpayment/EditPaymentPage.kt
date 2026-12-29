@@ -7,7 +7,7 @@ import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.editor.EditorWrite
 import com.emm.justchill.core.presentation.editor.EditorWriting
-import com.emm.justchill.feature.loan.editor.LoanWriteFailure
+import com.emm.justchill.feature.loan.editor.LoanOrPaymentWriteFailure
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 
@@ -27,7 +27,7 @@ sealed interface EditPaymentPage {
         val typedNote: String? = null,
         val noteRewriteCount: Int = 0,
         val sheet: EditPaymentSheet? = null,
-        val writing: EditorWriting<LoanWriteFailure> = EditorWriting(),
+        val writing: EditorWriting<LoanOrPaymentWriteFailure> = EditorWriting(),
         val isStale: Boolean = false,
     ) : EditPaymentPage {
 

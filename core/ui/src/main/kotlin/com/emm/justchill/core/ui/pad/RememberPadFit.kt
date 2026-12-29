@@ -30,17 +30,17 @@ fun <Chip> BoxWithConstraintsScope.rememberPadFit(
     val text: ChipTextMeasurer = rememberChipTextMeasurer()
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val density: Density = LocalDensity.current
-    // One cell of the last row is kept for the chip that lastLabel names.
     val mostRowsFirst: List<List<Chip>> =
-        (MOST_ROWS downTo FEWEST_ROWS).map { rows: Int -> chipsFor(rows * CHIP_COLUMNS - 1) }
+        (MOST_ROWS downTo FEWEST_ROWS).map { rows: Int -> chipsFor(rows * CHIP_COLUMNS - CELLS_OF_THE_LAST_LABEL) }
 
     return remember(mostRowsFirst, constraints, text, dateLabel, promptAndNoticeHeight) {
         with(density) {
             val chipWidth: Int = (constraints.maxWidth - spacing.s2.roundToPx()) / CHIP_COLUMNS
-            val optionsHeight: Int = text.heightOf(dateLabel, constraints.maxWidth, drawingSize = null)
-            // The spacers and paddings that PadBody and AddLoanBody draw: change them together.
-            val gaps: Int = spacing.s1.roundToPx() * 2 + spacing.s3.roundToPx()
-            val fixedHeight: Int = gaps + optionsHeight + promptAndNoticeHeight + ShortestKeypadHeight.roundToPx()
+            val dateChipHeight: Int = text.heightOf(dateLabel, constraints.maxWidth, drawingSize = null)
+            val gaps: Int = spacing.overPadAmount.roundToPx() +
+                spacing.underPadOptions.roundToPx() +
+                spacing.overPadKeys.roundToPx()
+            val fixedHeight: Int = gaps + dateChipHeight + promptAndNoticeHeight + ShortestKeypadHeight.roundToPx()
 
             val grids: List<ChipGridFit<Chip>> = mostRowsFirst.map { chips: List<Chip> ->
                 text.gridOf(chips, nameOf, lastLabel, chipWidth, drawingSize)
@@ -49,7 +49,7 @@ fun <Chip> BoxWithConstraintsScope.rememberPadFit(
             fitPadHeight(
                 mostRowsFirst = grids,
                 spareHeight = constraints.maxHeight - fixedHeight,
-                shortestAmount = spacing.s10.roundToPx(),
+                amountMinHeight = spacing.s10.roundToPx(),
                 tightGap = spacing.s1.roundToPx(),
                 looseGap = spacing.s2.roundToPx(),
             )

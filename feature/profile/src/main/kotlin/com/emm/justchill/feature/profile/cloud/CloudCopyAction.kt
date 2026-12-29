@@ -45,27 +45,29 @@ internal fun CloudCopyStatus.action(): CloudCopyAction? = when (this) {
     is CloudCopyStatus.BroughtBack -> CloudCopyAction.MakeAnother.takeIf { hasSomethingToCopy }
 }
 
-internal fun CloudCopyAction.run(
+internal fun cloudCopyActionHandler(
     onSignIn: () -> Unit,
     onReviewConsent: () -> Unit,
     onDecideOnCopies: () -> Unit,
     onCopy: () -> Unit,
     onReadAgain: () -> Unit,
     onOpenIdentity: () -> Unit,
-): Unit = when (this) {
-    CloudCopyAction.SignIn -> onSignIn()
+): (CloudCopyAction) -> Unit = { action: CloudCopyAction ->
+    when (action) {
+        CloudCopyAction.SignIn -> onSignIn()
 
-    CloudCopyAction.ReviewConsent -> onReviewConsent()
+        CloudCopyAction.ReviewConsent -> onReviewConsent()
 
-    CloudCopyAction.DecideOnCopies -> onDecideOnCopies()
+        CloudCopyAction.DecideOnCopies -> onDecideOnCopies()
 
-    CloudCopyAction.MakeTheFirst,
-    CloudCopyAction.MakeAnother,
-    CloudCopyAction.CatchUp,
-    CloudCopyAction.UploadAgain,
-    -> onCopy()
+        CloudCopyAction.MakeTheFirst,
+        CloudCopyAction.MakeAnother,
+        CloudCopyAction.CatchUp,
+        CloudCopyAction.UploadAgain,
+        -> onCopy()
 
-    CloudCopyAction.ReadAgain -> onReadAgain()
+        CloudCopyAction.ReadAgain -> onReadAgain()
 
-    CloudCopyAction.OpenIdentity -> onOpenIdentity()
+        CloudCopyAction.OpenIdentity -> onOpenIdentity()
+    }
 }

@@ -28,7 +28,7 @@ import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.TypedInterest
 import com.emm.justchill.feature.loan.concertPage
-import com.emm.justchill.feature.loan.editor.LoanWriteFailure
+import com.emm.justchill.feature.loan.editor.LoanOrPaymentWriteFailure
 import com.emm.justchill.feature.loan.fromRosaPage
 import com.emm.justchill.feature.loan.loans.lentToLuis
 import com.emm.justchill.feature.loan.today
@@ -131,7 +131,7 @@ class EditLoanScreenTest {
         show(changed)
         composeRule.onNodeWithContentDescription("Borrar deuda").assertIsEnabled()
 
-        page = changed.copy(writing = EditorWriting<LoanWriteFailure>().started(EditorWrite.Save))
+        page = changed.copy(writing = EditorWriting<LoanOrPaymentWriteFailure>().started(EditorWrite.Save))
 
         composeRule.onNodeWithContentDescription("Borrar deuda").assertIsNotEnabled()
         composeRule.onNodeWithText(PUT_BACK).assertIsNotEnabled()
@@ -139,7 +139,11 @@ class EditLoanScreenTest {
 
     @Test
     fun `a failed save can be tried again`() {
-        show(changed.copy(writing = EditorWriting<LoanWriteFailure>().failedWith(LoanWriteFailure.NotSaved)))
+        show(
+            changed.copy(
+                writing = EditorWriting<LoanOrPaymentWriteFailure>().failedWith(LoanOrPaymentWriteFailure.NotSaved),
+            ),
+        )
 
         composeRule.onNodeWithContentDescription("No se guardó. Prueba otra vez").assertIsDisplayed()
         composeRule.onNodeWithText(SAVE).assertIsEnabled()
@@ -147,7 +151,11 @@ class EditLoanScreenTest {
 
     @Test
     fun `a failed delete is told at the foot`() {
-        show(saved.copy(writing = EditorWriting<LoanWriteFailure>().failedWith(LoanWriteFailure.NotDeleted)))
+        show(
+            saved.copy(
+                writing = EditorWriting<LoanOrPaymentWriteFailure>().failedWith(LoanOrPaymentWriteFailure.NotDeleted),
+            ),
+        )
 
         composeRule.onNodeWithContentDescription("No se borró. Prueba otra vez").assertIsDisplayed()
     }

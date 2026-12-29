@@ -55,7 +55,6 @@ private fun openPadOfType(
     padType: ResultSlot<TransactionType>,
 ) {
     openPad(nav, tabStacks, route)
-    // A page that is not resumed refuses to open a pad, and a type posted then would wait
-    // for the next pad and open it on the wrong type.
-    if (tabStacks.hasAnOpenPad(tabStacks.selectedTab)) route.preselectedType?.let(padType::post)
+    val hasPadOpened: Boolean = tabStacks.hasAnOpenPad(tabStacks.selectedTab)
+    if (hasPadOpened) route.preselectedType?.let(padType::post)
 }

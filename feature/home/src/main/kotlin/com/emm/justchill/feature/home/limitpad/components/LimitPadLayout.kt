@@ -33,7 +33,7 @@ internal fun LimitPadLayout(
             }
         },
         measurePolicy = LimitPadMeasurePolicy(
-            shortestAmount = spacing.s10,
+            amountMinHeight = spacing.s10,
             shortestKeypad = ShortestKeypadHeight,
             widestKeypadMargin = spacing.s3,
         ),
@@ -42,7 +42,7 @@ internal fun LimitPadLayout(
 }
 
 private data class LimitPadMeasurePolicy(
-    private val shortestAmount: Dp,
+    private val amountMinHeight: Dp,
     private val shortestKeypad: Dp,
     private val widestKeypadMargin: Dp,
 ) : MeasurePolicy {
@@ -56,7 +56,7 @@ private data class LimitPadMeasurePolicy(
         val heights: LimitPadHeights = limitPadHeights(
             room = constraints.maxHeight - notePart.height - actionsPart.height,
             question = question.maxIntrinsicHeight(width),
-            amount = shortestAmount.roundToPx()..amount.maxIntrinsicHeight(width),
+            amount = amountMinHeight.roundToPx()..amount.maxIntrinsicHeight(width),
             keypad = shortestKeypad.roundToPx()..keypad.maxIntrinsicHeight(width),
             widestKeypadMargin = widestKeypadMargin.roundToPx(),
         )

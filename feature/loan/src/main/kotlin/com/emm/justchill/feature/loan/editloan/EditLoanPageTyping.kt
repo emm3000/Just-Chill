@@ -30,10 +30,7 @@ private fun EditLoanPage.Editing.charging(change: TypedInterest.() -> TypedInter
     return if (sheet != EditLoanSheet.Interest || changed == interest) {
         this
     } else {
-        copy(
-            edits = edits.copy(interest = changed),
-            writing = if (writing.isRunning) writing else writing.withoutFailure(),
-        )
+        copy(edits = edits.copy(interest = changed), writing = writing.withoutFailure())
     }
 }
 
@@ -43,11 +40,10 @@ private fun EditLoanPage.Editing.typingNote(text: String): EditLoanPage.Editing 
 private fun EditLoanPage.Editing.closingNote(shownText: String): EditLoanPage.Editing {
     if (sheet != EditLoanSheet.Note) return this
     val closedNote: String = noteAfterClosing(note, shownText)
-    val keepsItsWriting: Boolean = closedNote == note || writing.isRunning
     return copy(
         sheet = null,
         edits = edits.copy(note = closedNote).apartFrom(stored),
         typedNote = null,
-        writing = if (keepsItsWriting) writing else writing.withoutFailure(),
+        writing = if (closedNote == note) writing else writing.withoutFailure(),
     )
 }
