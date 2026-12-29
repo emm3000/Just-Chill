@@ -3,7 +3,6 @@ package com.emm.justchill.feature.transaction.split
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -17,11 +16,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.ext.junit.rules.ActivityScenarioRule
@@ -29,21 +26,19 @@ import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.split.SplitPerson
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.transaction.inOneFrame
+import com.emm.justchill.feature.transaction.shownText
+import com.emm.justchill.feature.transaction.tapping
+import com.emm.justchill.feature.transaction.typing
+import com.emm.justchill.feature.transaction.undoTypingIn
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import android.view.KeyEvent as NativeKeyEvent
 
-private const val NOT_A_LETTER: Int = 0
 private const val ADD: String = "Agregar"
-
-private object CtrlZ : NativeKeyEvent(0, 0, ACTION_DOWN, KEYCODE_Z, 0, META_CTRL_ON) {
-
-    override fun getUnicodeChar(): Int = NOT_A_LETTER
-}
 
 @RunWith(RobolectricTestRunner::class)
 class SplitNameTypingTest {
@@ -59,7 +54,7 @@ class SplitNameTypingTest {
     fun `a letter typed in the frame of the button goes in`() {
         open("Marí")
 
-        inOneFrame(typing("a"), tappingAdd())
+        composeRule.inOneFrame(name().typing("a"), tappingAdd())
 
         assertEquals(listOf("María"), people())
     }
@@ -68,7 +63,7 @@ class SplitNameTypingTest {
     fun `a letter typed in the frame of the done key goes in`() {
         open("Marí")
 
-        inOneFrame(typing("a"), pressingDone())
+        composeRule.inOneFrame(name().typing("a"), pressingDone())
 
         assertEquals(listOf("María"), people())
     }
@@ -77,7 +72,7 @@ class SplitNameTypingTest {
     fun `the first letter typed in the frame of the done key goes in`() {
         open("")
 
-        inOneFrame(typing("M"), pressingDone())
+        composeRule.inOneFrame(name().typing("M"), pressingDone())
 
         assertEquals(listOf("M"), people())
     }
@@ -88,7 +83,7 @@ class SplitNameTypingTest {
 
         add()
 
-        assertEquals("", shown())
+        assertEquals("", name().shownText())
         name().assertIsFocused()
     }
 
@@ -96,7 +91,7 @@ class SplitNameTypingTest {
     fun `a double tap adds the person once`() {
         open("María")
 
-        inOneFrame(tappingAdd(), tappingAdd())
+        composeRule.inOneFrame(tappingAdd(), tappingAdd())
 
         assertAddedOnce()
     }
@@ -105,7 +100,7 @@ class SplitNameTypingTest {
     fun `the button with the done key adds the person once`() {
         open("María")
 
-        inOneFrame(tappingAdd(), pressingDone())
+        composeRule.inOneFrame(tappingAdd(), pressingDone())
 
         assertAddedOnce()
     }
@@ -114,9 +109,9 @@ class SplitNameTypingTest {
     fun `a letter typed right after adding stays in the field`() {
         open("María")
 
-        inOneFrame(tappingAdd(), typing("L"), typing("u"))
+        composeRule.inOneFrame(tappingAdd(), name().typing("L"), name().typing("u"))
 
-        assertEquals("Lu", shown())
+        assertEquals("Lu", name().shownText())
         assertEquals(TextRange(2), cursor())
         assertEquals("Lu", viewModel.splitting.typed.name)
     }
@@ -141,7 +136,7 @@ class SplitNameTypingTest {
         composeRule.onNode(hasText("Luis") and isSelectable()).performClick()
         composeRule.waitForIdle()
 
-        assertEquals("" to listOf("Luis"), shown() to people())
+        assertEquals("" to listOf("Luis"), name().shownText() to people())
     }
 
     @Test
@@ -153,25 +148,25 @@ class SplitNameTypingTest {
         add()
 
         composeRule.onNodeWithText("Esa persona ya está en el reparto", useUnmergedTree = true).assertIsDisplayed()
-        assertEquals("luis", shown())
+        assertEquals("luis", name().shownText())
     }
 
     @Test
     fun `the reader named in the frame of the last letter is told why they are refused`() {
         open("T")
 
-        inOneFrame(typing("ú"), pressingDone())
+        composeRule.inOneFrame(name().typing("ú"), pressingDone())
 
         composeRule.onNodeWithText("Tú ya estás en el reparto", useUnmergedTree = true).assertIsDisplayed()
-        assertEquals("Tú", shown())
+        assertEquals("Tú", name().shownText())
     }
 
     @Test
     fun `a name brought back by undo is the one that goes in`() {
         open("María")
         name().performTextReplacement("Rosa")
-        undo()
-        assertEquals("María", shown())
+        composeRule.undoTypingIn(name())
+        assertEquals("María", name().shownText())
 
         add()
 
@@ -182,8 +177,8 @@ class SplitNameTypingTest {
     fun `a name that undo brings back after it went in is refused`() {
         open("María")
         add()
-        undo()
-        assertEquals("María" to "María", shown() to viewModel.splitting.typed.name)
+        composeRule.undoTypingIn(name())
+        assertEquals("María" to "María", name().shownText() to viewModel.splitting.typed.name)
 
         add()
 
@@ -201,11 +196,11 @@ class SplitNameTypingTest {
         ledger.writes.gate = held
         ledger.writes.refusal = DomainException.DatabaseError(IllegalStateException("disk full"), isDefect = false)
         save()
-        undo()
+        composeRule.undoTypingIn(name())
         held.complete(Unit)
         composeRule.waitForIdle()
         ledger.writes.refusal = null
-        assertEquals("María" to "María", shown() to viewModel.splitting.typed.name)
+        assertEquals("María" to "María", name().shownText() to viewModel.splitting.typed.name)
 
         add()
         save()
@@ -222,7 +217,7 @@ class SplitNameTypingTest {
 
         type("María")
 
-        assertEquals("", shown())
+        assertEquals("", name().shownText())
     }
 
     @Test
@@ -231,7 +226,7 @@ class SplitNameTypingTest {
         type("a")
         name().performTextInputSelection(TextRange(1, 3))
         recreate()
-        assertEquals("María" to TextRange(1, 3), shown() to cursor())
+        assertEquals("María" to TextRange(1, 3), name().shownText() to cursor())
 
         add()
 
@@ -245,7 +240,7 @@ class SplitNameTypingTest {
 
         recreate()
 
-        assertEquals("" to "", shown() to viewModel.splitting.typed.name)
+        assertEquals("" to "", name().shownText() to viewModel.splitting.typed.name)
     }
 
     @Test
@@ -260,7 +255,7 @@ class SplitNameTypingTest {
 
     private fun assertAddedOnce() {
         assertEquals(listOf("María"), people())
-        assertEquals("" to null, shown() to viewModel.splitting.typed.refusal)
+        assertEquals("" to null, name().shownText() to viewModel.splitting.typed.refusal)
     }
 
     private fun open(text: String) {
@@ -305,25 +300,7 @@ class SplitNameTypingTest {
         composeRule.waitForIdle()
     }
 
-    private fun undo() {
-        name().performClick()
-        name().performKeyPress(KeyEvent(CtrlZ))
-        composeRule.waitForIdle()
-    }
-
-    private fun inOneFrame(vararg actions: () -> Boolean) {
-        composeRule.runOnUiThread { actions.forEach { action: () -> Boolean -> check(action()) } }
-        composeRule.waitForIdle()
-    }
-
-    private fun typing(text: String): () -> Boolean {
-        val insert: (AnnotatedString) -> Boolean =
-            checkNotNull(name().fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor].action)
-        return { insert(AnnotatedString(text)) }
-    }
-
-    private fun tappingAdd(): () -> Boolean =
-        checkNotNull(composeRule.onNodeWithText(ADD).fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+    private fun tappingAdd(): () -> Boolean = composeRule.onNodeWithText(ADD).tapping()
 
     private fun pressingDone(): () -> Boolean =
         checkNotNull(name().fetchSemanticsNode().config[SemanticsActions.OnImeAction].action)
@@ -333,8 +310,6 @@ class SplitNameTypingTest {
     private fun storedNames(): List<String> = ledger.writes.written.single().loans.map(Loan::personName)
 
     private fun name(): SemanticsNodeInteraction = composeRule.onNode(hasSetTextAction())
-
-    private fun shown(): String = name().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
 
     private fun cursor(): TextRange = name().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
 }
