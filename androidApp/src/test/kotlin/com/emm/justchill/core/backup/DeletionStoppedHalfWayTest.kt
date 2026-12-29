@@ -532,7 +532,6 @@ private class UploadsHeard : BackupUploader {
 
 private object NoOldCopies : BackupPruner {
     override suspend fun prune(): BackupPruneReport = BackupPruneReport(
-        foundTakenAt = emptyList(),
         kept = 1,
         deleted = 0,
         failedDeletes = emptyList(),

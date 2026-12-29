@@ -486,5 +486,5 @@ private class AccountsOnThePhone : AuthRepository by SignedInAuthRepository() {
 
 private object NoOlderCopies : BackupPruner {
     override suspend fun prune(): BackupPruneReport =
-        BackupPruneReport(foundTakenAt = emptyList(), kept = 1, deleted = 0, failedDeletes = emptyList())
+        BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
 }
