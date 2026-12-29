@@ -40,7 +40,8 @@ Manual capture of income and spending in soles, in under fifteen seconds per mov
 These bind on every change, including a new file created before any Kotlin has been read.
 
 - **Readable by a human with no AI.** A person opens the tree and finds where a thing lives, what a file is for and where a new thing goes. A path that misleads blocks review. The test: `.claude/rules/principles.md`, the tree test.
-- **Zero comments in Kotlin.** No KDoc, no `//`, no banners, no commented-out code, no exceptions. A reason the code cannot show goes to a name, a test, the module's `CLAUDE.md` or an ADR: `.claude/rules/kotlin-style.md`.
+- **A comment in Kotlin says why, in three lines at most.** Only `//`, alone on its line, only for a reason that no name can carry. No KDoc, no banner, no commented-out code, nothing the code already says: `.claude/rules/kotlin-style.md`.
+- **A rare case earns no code by being possible.** It gets a ticket when it stores, changes or loses data or what somebody typed, when the app crashes or leaves no way out, or when a person reached it by hand: `.claude/rules/principles.md`, YAGNI.
 - **Explicit types** on every property and local `val` / `var`, and the supertype when the abstraction is what matters. Omit only when the right-hand side is a constructor call that already names the type.
 - **Only the repo's atoms** (`:core:ui`'s `core/ui/atoms/`) in feature screens. Never a raw Material3 control. See `.claude/rules/ui-components.md`.
 - **MVI per feature**: one `UiState` (all `val`), one `onIntent(intent)` entry point on `MviViewModel<S, I, E>`, effects consumed once and never stored in state. A ViewModel lives in its feature module and never imports Compose; `checkComposeFreeViewModels` is on the gate.

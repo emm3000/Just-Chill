@@ -43,6 +43,16 @@ Weigh every "we might need it later" against the app's own history of overbuildi
 
 A guard, a sealed member or a test for a state no production caller reaches is deleted, even when a ticket asks for it: the ticket is what is wrong.
 
+**A state that can be reached is not enough either.** A rare case gets a ticket only when one of these holds:
+
+1. It stores, changes or loses data, or what somebody typed.
+2. The app crashes, or leaves the reader with no way out.
+3. A person reached it by hand, using the app.
+
+A case that only a script reproduces, as two taps milliseconds apart, and that at worst looks odd for an instant, is told to the owner in one line and left alone.
+
+**The brake:** when a fix needs a new class with state, or a second exception to a rule, stop and ask whether the rule is what should go. The sheets of a covered page took three tickets, each an exception to the one before, and were deleted whole (#1111).
+
 ## 4. KISS
 
 The simplest design that satisfies the requirement wins. Clever wins nothing.

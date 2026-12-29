@@ -91,7 +91,7 @@ What binds every peer on every ticket is `docs/agents/peer.md`; a dispatch never
 
 ## The emulator pass
 
-Once the planned tickets are merged, the orchestrator collects what their PRs list as waiting for this pass (`gh pr view <n> --json body`) and checks all of it in one run of `trunk` on `justchill-api36`, with the screenshots `docs/agents/peer.md` (Screenshots) describes. A defect it finds becomes a ticket.
+Once the planned tickets are merged, the orchestrator collects what their PRs list as waiting for this pass (`gh pr view <n> --json body`) and checks all of it in one run of `trunk` on `justchill-api36`, with the screenshots `docs/agents/peer.md` (Screenshots) describes. A defect it finds becomes a ticket only when it passes `.claude/rules/principles.md`, YAGNI: data, a crash or no way out, or a person who got there by hand. The rest goes to the owner as one line. The pass moves at the pace of a hand: gaps of milliseconds are measured only where a tap can store something.
 
 ## Review cycle
 

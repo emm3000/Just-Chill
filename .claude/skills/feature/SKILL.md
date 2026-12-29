@@ -54,7 +54,7 @@ Placeholder copy in the screen is a literal Spanish string, tuteo. A message a V
 - UI uses **only** `core/ui/atoms/` components; `Text` and `Icon` only with a `LocalEmmType` role and a `LocalEmmColors` token. Never a raw Material3 control.
 - A feature depends on `:core:ui`, `:core:presentation` and `:core:domain` only, plus `:core:testing` on the test edge; `checkModuleBoundaries` fails anything else.
 - No Compose import in a ViewModel or a UiState; `checkComposeFreeViewModels` is on the gate.
-- Explicit types on every property and local; no comments.
+- Explicit types on every property and local; a comment only for a why (`kotlin-style.md`, Comments).
 - No nested `also/apply/run/let`; nesting, returns, length and functions per file are detekt's, on the gate — see `.claude/rules/kotlin-style.md`.
 
 After creating the files, run `./gradlew :feature:<feature>:detekt` once without `CI=true`: it rewrites the formatting that the length of the name changes. Then run what `.claude/rules/verification.md`, The gate, asks of the modules touched, `:androidApp` included.
