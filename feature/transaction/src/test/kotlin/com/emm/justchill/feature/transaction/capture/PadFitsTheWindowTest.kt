@@ -35,7 +35,7 @@ class PadFitsTheWindowTest {
     private val prompts: Map<String, AddTransactionUiState> = mapOf(
         "¿En qué? Toca y queda guardado" to longestPad(),
         "No se guardó. Toca la categoría otra vez" to longestPad().copy(attempt = SaveAttempt.Failed),
-        "Ya lo habías anotado. Toca para anotar otro" to longestPad().copy(attempt = SaveAttempt.AlreadyNoted),
+        "Ya lo habías anotado. Toca para anotar otro" to longestPad().copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = true)),
         "¿Cuánto fue?" to longestPad(typed = ""),
     )
 

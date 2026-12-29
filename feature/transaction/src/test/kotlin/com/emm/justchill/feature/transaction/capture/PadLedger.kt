@@ -71,5 +71,8 @@ internal class PadLedger(accounts: List<Account> = listOf(yape, bcp)) {
     )
 
     fun openPadAfterProcessDeath(): AddTransactionViewModel =
-        openPad(SavedStateHandle(savedState.keys().associateWith { key: String -> savedState.get<Any?>(key) }))
+        openPad(savedState.leftByTheProcess())
 }
+
+internal fun SavedStateHandle.leftByTheProcess(): SavedStateHandle =
+    SavedStateHandle(keys().associateWith { key: String -> get<Any?>(key) })
