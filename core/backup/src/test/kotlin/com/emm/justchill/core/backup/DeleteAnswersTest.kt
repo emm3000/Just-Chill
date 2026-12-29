@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.auth.exception.SessionRequiredException
 import io.github.jan.supabase.auth.exception.TokenExpiredException
 import io.github.jan.supabase.exceptions.HttpRequestException
+import io.github.jan.supabase.exceptions.RestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.HttpRequestBuilder
 import org.junit.Test
@@ -14,17 +15,39 @@ import kotlin.test.assertEquals
 class DeleteAnswersTest {
 
     @Test
-    fun `an error the storage server answered with is a refusal`() {
-        listOf(400, 401, 403, 404, 409, 429, 500).forEach { status: Int ->
+    fun `a client error of the storage server is a refusal`() {
+        listOf(400, 401, 403, 404, 409, 423, 429).forEach { status: Int ->
             assertEquals(DeleteAnswer.Refused, restException(status, "refused").toDeleteAnswer(), "HTTP $status")
         }
     }
 
     @Test
-    fun `an error of a gateway says that the storage server's answer never came`() {
-        listOf(408, 502, 503, 504, 520, 521, 522, 523, 524).forEach { status: Int ->
-            assertEquals(DeleteAnswer.NeverCame, restException(status, "gateway").toDeleteAnswer(), "HTTP $status")
+    fun `no server error proves that the copy is still there`() {
+        (500..599).forEach { status: Int ->
+            assertEquals(DeleteAnswer.NeverCame, restException(status, "failed").toDeleteAnswer(), "HTTP $status")
         }
+    }
+
+    @Test
+    fun `a request that timed out on the server proves nothing`() {
+        assertEquals(DeleteAnswer.NeverCame, restException(status = 408, error = "timeout").toDeleteAnswer())
+    }
+
+    @Test
+    fun `a server error the storage server sends inside an HTTP 400 proves nothing`() {
+        listOf(408, 500, 503, 504, 544).forEach { status: Int ->
+            val hidden: RestException = restException(status = 400, error = "failed", statusInTheBody = status)
+
+            assertEquals(DeleteAnswer.NeverCame, hidden.toDeleteAnswer(), "$status in the body")
+        }
+    }
+
+    @Test
+    fun `an error of the file store comes after the copy left the listing`() {
+        val afterTheCommit: RestException =
+            restException(status = 400, error = "AccessDenied", statusInTheBody = 403, code = "S3Error")
+
+        assertEquals(DeleteAnswer.NeverCame, afterTheCommit.toDeleteAnswer())
     }
 
     @Test

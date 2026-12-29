@@ -180,6 +180,29 @@ class DeletionStoppedHalfWayTest {
     }
 
     @Test
+    fun `coming back while a delete is on its way to a refusal leaves the record as it was`() = runBlocking {
+        val cycle: BackupOrchestrator = startedOnTheTestsClock()
+        val server = CopiesOnTheServer(TODAY).apply {
+            answersLate += TODAY
+            refusesToDelete += TODAY
+        }
+        val deletion: Job = launch(Dispatchers.Default) {
+            assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server, cycle) }
+        }
+        server.isLeftWaiting.await()
+
+        val comeback: Job = launch(start = CoroutineStart.UNDISPATCHED) { comingBack.emit(Unit) }
+        cyclesTime.runCurrent()
+        cyclesTime.advanceTimeBy(LONGER_THAN_THE_LOCK_WAITS)
+        comeback.join()
+        server.lateAnswer.complete(Unit)
+        deletion.join()
+
+        assertEquals(healthWith(copyOfToday), cycle.health.value)
+        assertEquals(0, uploader.uploads)
+    }
+
+    @Test
     fun `a delete the server refused leaves the last copy to the one after it`() = runBlocking {
         orchestrator.start()
         val server = CopiesOnTheServer(OLD, TODAY).apply {
@@ -222,7 +245,7 @@ class DeletionStoppedHalfWayTest {
     @Test
     fun `a deletion cancelled before a delete leaves keeps the last copy`() = runBlocking {
         orchestrator.start()
-        var hasLeft = false
+        var hasLeft: Boolean = false
 
         launch(start = CoroutineStart.UNDISPATCHED) {
             currentCoroutineContext().cancel()
@@ -470,14 +493,14 @@ private class CopiesOnTheServer(vararg names: String) {
 
     private suspend fun MockRequestHandleScope.answerDelete(name: String): HttpResponseData {
         deletesAsked += name
-        if (name in refusesToDelete) return json("""{"message":"boom"}""", HttpStatusCode.InternalServerError)
-        copies -= name
+        val isRefused: Boolean = name in refusesToDelete
+        if (!isRefused) copies -= name
         if (name in losesTheAnswerTo) throw IOException("connection reset")
         if (name in answersLate) {
             isLeftWaiting.complete(Unit)
             lateAnswer.await()
         }
-        return json("[]")
+        return if (isRefused) json(ACCESS_DENIED, HttpStatusCode.BadRequest) else json("[]")
     }
 
     private fun MockRequestHandleScope.json(
@@ -491,6 +514,8 @@ private class CopiesOnTheServer(vararg names: String) {
     }
 
     private companion object {
+        const val ACCESS_DENIED: String =
+            """{"statusCode":"403","code":"AccessDenied","error":"AccessDenied","message":"boom"}"""
         const val DAY: String = "2026-12-28T09:00:00Z"
     }
 }

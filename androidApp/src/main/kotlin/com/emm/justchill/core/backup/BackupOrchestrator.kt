@@ -205,7 +205,8 @@ class BackupOrchestrator(
             SnapshotOutcome.DestinationUndisclosed
         }
 
-        !manual && !backupRepository.isDue(metadata.mark(userId), clock.now(), timeZone) -> SnapshotOutcome.NotDue
+        !manual && !backupRepository.isDue(record.markUnlessDeleted(userId), clock.now(), timeZone) ->
+            SnapshotOutcome.NotDue
 
         else -> null
     }

@@ -18,6 +18,12 @@ internal class BackupRecord(
 
     private val lock = Any()
 
+    private var markAwaitingItsDelete: Pair<String, BackupMark>? = null
+
+    fun markUnlessDeleted(userId: String): BackupMark? = synchronized(lock) {
+        metadata.mark(userId) ?: markAwaitingItsDelete?.takeIf { (owner: String) -> owner == userId }?.second
+    }
+
     fun recordFailureUnlessForgotten(userId: String, reason: BackupFailureReason): BackupFailureState? =
         synchronized(lock) {
             if (metadata.destinationDisclosedAt(userId) == null) return null
@@ -39,13 +45,24 @@ internal class BackupRecord(
         currentCoroutineContext().ensureActive()
         val mark: BackupMark = metadata.mark(userId) ?: return deleteCopy()
         copyDecisions.keepThisPhone(userId)
-        metadata.clearMark(userId)
+        synchronized(lock) {
+            markAwaitingItsDelete = userId to mark
+            metadata.clearMark(userId)
+        }
+        var answer: DeleteAnswer = DeleteAnswer.NeverCame
         try {
-            val answer: DeleteAnswer = deleteCopy()
-            if (answer == DeleteAnswer.Refused) metadata.setMark(userId, mark)
+            answer = deleteCopy()
             return answer
         } finally {
-            synchronized(lock) { published.publish(userId) }
+            settle(userId, mark, answer)
+        }
+    }
+
+    private fun settle(userId: String, mark: BackupMark, answer: DeleteAnswer) {
+        synchronized(lock) {
+            if (answer == DeleteAnswer.Refused) metadata.setMark(userId, mark)
+            markAwaitingItsDelete = null
+            published.publish(userId)
         }
     }
 }
