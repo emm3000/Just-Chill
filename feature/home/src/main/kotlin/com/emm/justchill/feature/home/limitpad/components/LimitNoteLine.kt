@@ -11,7 +11,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import com.emm.justchill.core.ui.atoms.rememberFailureToldOncePerCount
+import com.emm.justchill.core.ui.atoms.rememberFailureAnnouncement
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmType
@@ -27,7 +27,7 @@ internal fun LimitNoteLine(
     modifier: Modifier = Modifier,
 ) {
     val text: String = read.note(attempt)
-    val toldText: String? = rememberFailureToldOncePerCount(text, attemptCount)
+    val toldText: String? = rememberFailureAnnouncement(text, attemptCount)
 
     Box(
         modifier = modifier

@@ -27,7 +27,7 @@ internal fun FoundSummary(totals: FoundTotals, isSomethingLeftOut: Boolean, modi
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val spoken: String = if (isSomethingLeftOut) "${totals.spokenText}. $NEWEST_ONLY" else totals.spokenText
 
-    TextToldOnceSettled(
+    TextAnnouncedWhenStable(
         spoken = spoken,
         modifier = modifier.padding(start = spacing.s5, top = spacing.s5, end = spacing.s5),
     ) {

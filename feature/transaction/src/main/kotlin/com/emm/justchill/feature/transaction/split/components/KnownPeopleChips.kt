@@ -24,7 +24,7 @@ internal fun KnownPeopleChips(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val offered: List<String> = page.offeredPeople
-    val pressOnceStill: (() -> Unit) -> Unit = rememberPressOnceStill(offered)
+    val clickWhenStill: (() -> Unit) -> Unit = rememberClickWhenStill(offered)
 
     if (offered.isEmpty()) return
 
@@ -37,7 +37,7 @@ internal fun KnownPeopleChips(
         offered.forEach { name: String ->
             EmmChip(
                 label = name,
-                onClick = { pressOnceStill { onClick(name) } },
+                onClick = { clickWhenStill { onClick(name) } },
                 isSelected = page.takesPart(name),
             )
         }

@@ -36,7 +36,7 @@ class TabBackStacks(
     val currentRoute: NavKey
         get() = currentStack.last()
 
-    val tabsOnTheWayOut: List<BottomBarRoute>
+    val homeThenSelectedTab: List<BottomBarRoute>
         get() = listOf(home, selectedTab).distinct()
 
     private val _reselections: MutableSharedFlow<BottomBarRoute> = MutableSharedFlow(extraBufferCapacity = 1)

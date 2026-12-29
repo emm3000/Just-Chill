@@ -37,7 +37,7 @@ internal fun rememberTabEntries(
             )
         }
     }
-    return tabStacks.tabsOnTheWayOut.flatMap(entriesByTab::getValue)
+    return tabStacks.homeThenSelectedTab.flatMap(entriesByTab::getValue)
 }
 
 internal data class TabPlace(val tab: BottomBarRoute, val isRoot: Boolean)

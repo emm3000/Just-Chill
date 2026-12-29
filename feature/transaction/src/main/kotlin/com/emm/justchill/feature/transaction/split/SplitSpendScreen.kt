@@ -46,7 +46,7 @@ import com.emm.justchill.feature.transaction.split.components.PersonField
 import com.emm.justchill.feature.transaction.split.components.ShareRows
 import com.emm.justchill.feature.transaction.split.components.SpendBeingSplit
 import com.emm.justchill.feature.transaction.split.components.SplitFoot
-import com.emm.justchill.feature.transaction.split.components.rememberPressOnceStill
+import com.emm.justchill.feature.transaction.split.components.rememberClickWhenStill
 import kotlin.math.roundToInt
 
 @Composable
@@ -87,14 +87,14 @@ private fun ColumnScope.SplitOnPage(
     onSave: () -> Unit,
 ) {
     val focusManager: FocusManager = LocalFocusManager.current
-    val pressOnceStill: (() -> Unit) -> Unit = rememberPressOnceStill(page.split to page.personWithOpenShare)
+    val clickWhenStill: (() -> Unit) -> Unit = rememberClickWhenStill(page.split to page.personWithOpenShare)
     val openShare: PersonShare? = page.openShare
 
     SplitScroll(page = page, onIntent = onIntent, modifier = Modifier.weight(1f))
     SplitFoot(
         page = page,
         onSave = {
-            pressOnceStill {
+            clickWhenStill {
                 focusManager.clearFocus()
                 onSave()
             }

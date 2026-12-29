@@ -19,7 +19,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.domain.transaction.TransactionType
-import com.emm.justchill.core.ui.atoms.rememberFailureToldOncePerCount
+import com.emm.justchill.core.ui.atoms.rememberFailureAnnouncement
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -40,7 +40,7 @@ internal fun PadPromptLine(
     modifier: Modifier = Modifier,
 ) {
     val text: String = prompt.textFor(type)
-    val toldText: String? = rememberFailureToldOncePerCount(text, attemptCount)
+    val toldText: String? = rememberFailureAnnouncement(text, attemptCount)
     val style: TextStyle = LocalEmmType.current.titleM
 
     Box(
