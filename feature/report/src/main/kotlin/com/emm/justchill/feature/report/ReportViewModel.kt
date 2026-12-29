@@ -104,7 +104,7 @@ class ReportViewModel(
                 )
             }
 
-    private suspend fun isLedgerEmpty(): Boolean = transactionRepository.observeTotals().first().movementCount == 0L
+    private suspend fun isLedgerEmpty(): Boolean = transactionRepository.firstDay() == null
 
     private fun limitsOf(months: List<YearMonth>): Flow<Map<YearMonth, Money?>> = combine(
         months.map { month: YearMonth ->

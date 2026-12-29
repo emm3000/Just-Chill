@@ -10,6 +10,7 @@ import com.emm.justchill.core.database.LiveTotals
 import com.emm.justchill.core.database.SearchCandidates
 import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.database.shared.nowMillis
+import com.emm.justchill.core.database.shared.toOccurredAtOrNull
 import com.emm.justchill.core.database.shared.toOccurredAtText
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
@@ -25,6 +26,7 @@ import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 
 class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val clock: Clock) {
@@ -98,6 +100,10 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
     fun observe(transactionId: String): Flow<Transaction?> = ledger.observe(
         { transactionsQueries.find(transactionId) },
     ) { rows: Query<Transactions> -> rows.executeAsOneOrNull()?.asExternalModelOrNull() }
+
+    suspend fun firstDay(): LocalDate? = ledger.onIo {
+        transactionsQueries.firstOccurredAt().executeAsOneOrNull()?.toOccurredAtOrNull()?.date
+    }
 
     suspend fun update(transactionId: String, transactionUpdate: TransactionUpdate): Long = ledger.onIo {
         transactionsQueries.update(

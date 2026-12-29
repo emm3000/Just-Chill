@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 internal class FakeMovements(var liveCount: Long = 0L) : TransactionRepository {
 
@@ -30,6 +31,8 @@ internal class FakeMovements(var liveCount: Long = 0L) : TransactionRepository {
     ): Flow<List<TransactionWithCategory>> = notNeeded()
 
     override fun observeTotals(): Flow<TransactionTotals> = notNeeded()
+
+    override suspend fun firstDay(): LocalDate? = notNeeded()
 
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit = notNeeded()
 

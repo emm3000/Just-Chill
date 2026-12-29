@@ -13,6 +13,7 @@ import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 class DefaultTransactionRepository(private val localDataSource: TransactionLocalDataSource) : TransactionRepository {
 
@@ -34,6 +35,8 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
         localDataSource.completeTransactionsByDateRange(startInclusive, endExclusive).catchAsDomainException()
 
     override fun observeTotals(): Flow<TransactionTotals> = localDataSource.liveTotals().catchAsDomainException()
+
+    override suspend fun firstDay(): LocalDate? = safeDbRead { localDataSource.firstDay() }
 
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
         safeDbWrite {

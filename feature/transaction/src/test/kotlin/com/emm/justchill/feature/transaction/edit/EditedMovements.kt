@@ -15,6 +15,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 private const val OUTSIDE_THE_EDITOR: String = "the editor never asks for this"
 
@@ -89,6 +90,8 @@ internal class EditedMovements(vararg movements: Transaction) :
         startInclusive: String,
         endExclusive: String,
     ): Flow<List<TransactionWithCategory>> = error(OUTSIDE_THE_EDITOR)
+
+    override suspend fun firstDay(): LocalDate? = error(OUTSIDE_THE_EDITOR)
 
     override suspend fun countLiveByAccount(accountId: AccountId): Long = error(OUTSIDE_THE_EDITOR)
 }
