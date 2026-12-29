@@ -8,13 +8,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 
 @Composable
-fun PageThatCanBeCovered(isCovered: () -> Boolean, content: @Composable () -> Unit) {
+fun PageThatCanBeCovered(isCovered: () -> Boolean, shortcutsOpened: () -> Int, content: @Composable () -> Unit) {
     val currentIsCovered: () -> Boolean by rememberUpdatedState(isCovered)
     val sheets: SheetsOfThePage = remember { SheetsOfThePage { currentIsCovered() } }
     val isCoveredNow: Boolean = isCovered()
+    val shortcuts: Int = shortcutsOpened()
 
-    LaunchedEffect(sheets, isCoveredNow) {
-        if (isCoveredNow) sheets.onPageCovered() else sheets.onPageOnTop()
+    LaunchedEffect(sheets, isCoveredNow, shortcuts) {
+        if (isCoveredNow) sheets.onPageCovered(shortcuts) else sheets.onPageOnTop(shortcuts)
     }
 
     CompositionLocalProvider(LocalSheetsOfThePage provides sheets, content = content)
