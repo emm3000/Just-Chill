@@ -40,8 +40,10 @@ private const val UNDO: String = "Deshacer"
 @RunWith(RobolectricTestRunner::class)
 class EditDebtTest {
 
+    private val ledgerIo: HoldableIo = HoldableIo()
+
     @get:Rule(order = 0)
-    val host: AppHostRule = AppHostRule()
+    val host: AppHostRule = AppHostRule(overrides = ledgerOver(ledgerIo))
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -117,15 +119,11 @@ class EditDebtTest {
 
     @Test
     fun `a payment tapped twice leaves one page to go back from`() {
-        listOf(16L, 100L, 180L).forEach { gapMillis: Long ->
-            tapTwice(paymentRow, gapMillis)
-            composeRule.waitUntilDrawn(deletePayment)
+        composeRule.onNode(paymentRow).performScrollTo()
 
-            composeRule.onNode(hasContentDescription("Volver")).performClick()
-            composeRule.waitForIdle()
+        composeRule.assertOneBackReturnsTo(paymentRow, ledgerIo)
 
-            composeRule.onNode(debtRow).assertIsDisplayed()
-        }
+        composeRule.onNode(debtRow).assertIsDisplayed()
     }
 
     @Test
@@ -141,16 +139,6 @@ class EditDebtTest {
     private fun open(row: SemanticsMatcher, page: SemanticsMatcher) {
         composeRule.onNode(row).performScrollTo().performClick()
         composeRule.waitUntilDrawn(page)
-        composeRule.waitForIdle()
-    }
-
-    private fun tapTwice(target: SemanticsMatcher, gapMillis: Long) {
-        composeRule.onNode(target).performScrollTo()
-        composeRule.mainClock.autoAdvance = false
-        composeRule.onNode(target).performClick()
-        composeRule.mainClock.advanceTimeBy(gapMillis)
-        composeRule.onNode(target).performClick()
-        composeRule.mainClock.autoAdvance = true
         composeRule.waitForIdle()
     }
 

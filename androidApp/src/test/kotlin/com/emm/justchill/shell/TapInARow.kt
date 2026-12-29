@@ -1,15 +1,18 @@
 package com.emm.justchill.shell
 
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 
 private const val WAY_BACK: String = "Volver"
+private const val BEFORE_THE_NEW_PAGE_COVERS_THE_ROW_MILLIS: Long = 16L
 
 internal enum class TapPlace(val acrossTheTarget: Float) { Start(0.1f), Middle(0.5f), End(0.9f) }
 
@@ -29,6 +32,18 @@ internal fun ComposeTestRule.assertOneBackReturnsTo(
             goBackTo(target, wayBack)
         }
     }
+}
+
+internal fun ComposeTestRule.assertNoSheetIsLeftOpen(
+    openingPage: SemanticsMatcher,
+    openingSheet: SemanticsMatcher,
+    ledgerIo: HoldableIo,
+) {
+    tapInARow(openingPage, openingSheet, ledgerIo, gapMillis = BEFORE_THE_NEW_PAGE_COVERS_THE_ROW_MILLIS)
+
+    goBackTo(openingPage)
+
+    onAllNodes(isRoot()).assertCountEquals(1)
 }
 
 internal fun ComposeTestRule.tapInARow(

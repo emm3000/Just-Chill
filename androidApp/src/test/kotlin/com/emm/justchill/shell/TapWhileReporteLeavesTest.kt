@@ -31,6 +31,7 @@ class TapWhileReporteLeavesTest {
     private val categoryRow: SemanticsMatcher = hasClickAction() and isRowOf("Sin categoría")
     private val movementRow: SemanticsMatcher = hasClickAction() and isRowOf("Menú") and !hasText("Nota")
     private val shareButton: SemanticsMatcher = hasContentDescription("Compartir el resumen")
+    private val monthTitle: SemanticsMatcher = hasText("Agosto", substring = true) and hasClickAction()
 
     @Before
     fun openReporte() {
@@ -63,6 +64,11 @@ class TapWhileReporteLeavesTest {
         composeRule.goBackTo(shareButton)
 
         assertEquals(emptyList(), takeOpenedScreens())
+    }
+
+    @Test
+    fun `the months tapped while a category opens are closed on the way back`() {
+        composeRule.assertNoSheetIsLeftOpen(categoryRow, monthTitle, ledgerIo)
     }
 
     @Test
