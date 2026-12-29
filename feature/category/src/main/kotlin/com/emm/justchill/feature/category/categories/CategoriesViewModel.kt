@@ -19,7 +19,7 @@ class CategoriesViewModel(
         when (intent) {
             is CategoriesIntent.TypePicked -> updateState { copy(shownType = intent.type) }
 
-            CategoriesIntent.ScreenShown, CategoriesIntent.RetryClicked -> readAgain()
+            CategoriesIntent.ScreenShown, CategoriesIntent.RetryClicked -> readAgainIfStopped()
 
             CategoriesIntent.AddCategoryClicked -> {
                 sendEffect(CategoriesEffect.NavigateToAddCategory(currentState.shownType))
@@ -42,7 +42,7 @@ class CategoriesViewModel(
             },
         )
 
-    private fun readAgain() {
+    private fun readAgainIfStopped() {
         if (currentState.page == CategoriesPageUi.Unreadable) {
             updateState { copy(counted = null, hasFailedRead = false) }
         }
