@@ -4,10 +4,12 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DefaultBackupUploaderTest {
@@ -78,7 +80,23 @@ class DefaultBackupUploaderTest {
 
         val manifest = Json.decodeFromString<BackupManifestDto>(store.objects.getValue(MANIFEST_KEY).decodeToString())
         assertEquals(sha256Hex(stored), manifest.payloadSha256)
-        assertEquals(FILE_NAME, manifest.fileName)
+    }
+
+    @Test
+    fun `the manifest says its version, the digest and the version of the payload, and nothing else`() = runTest {
+        val store = FakeBackupObjectStore()
+
+        DefaultBackupUploader(store).upload(UID, FILE_NAME, PAYLOAD)
+
+        val manifest: JsonElement = Json.parseToJsonElement(store.objects.getValue(MANIFEST_KEY).decodeToString())
+        assertEquals(
+            buildJsonObject {
+                put("manifestVersion", 1)
+                put("payloadSha256", sha256Hex(PAYLOAD.encodeToByteArray()))
+                put("payloadSchemaVersion", BACKUP_SCHEMA_VERSION)
+            },
+            manifest,
+        )
     }
 
     @Test
@@ -242,19 +260,6 @@ class DefaultBackupUploaderTest {
     }
 
     @Test
-    fun `a payload buildBackupManifest cannot decode surfaces as SerializationError, not BackupFileInvalid`() =
-        runTest {
-            val store = FakeBackupObjectStore()
-
-            val failure = assertFailsWith<DomainException.SerializationError> {
-                DefaultBackupUploader(store).upload(UID, FILE_NAME, MALFORMED_PAYLOAD)
-            }
-
-            assertEquals(emptyList(), store.calls)
-            assertNull(failure.cause)
-        }
-
-    @Test
     fun `the ten failures reachable through the seam say ten different things`() = runTest {
         val messages: List<String?> = FAILURES.map { failure ->
             val store = FakeBackupObjectStore()
@@ -382,21 +387,6 @@ private val PAYLOAD: String = """
       "accounts": [
         { "accountId": "acc-1", "name": "Ahorro año", "type": "Bank", "currency": "PEN" }
       ],
-      "categories": [],
-      "transactions": [],
-      "recurringMovements": [],
-      "loans": [],
-      "loanPayments": [],
-      "monthlyLimits": []
-    }
-""".trimIndent()
-
-private val MALFORMED_PAYLOAD: String = """
-    {
-      "schemaVersion": $BACKUP_SCHEMA_VERSION,
-      "exportedAt": 1755000000000,
-      "appVersion": "v2.4.0",
-      "accounts": "not-a-list",
       "categories": [],
       "transactions": [],
       "recurringMovements": [],

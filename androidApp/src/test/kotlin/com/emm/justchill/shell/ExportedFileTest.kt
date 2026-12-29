@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import com.emm.justchill.core.backup.decodeBackupPayloadOrNull
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.ui.navigation.PickedFile
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
@@ -18,7 +17,6 @@ import java.io.FilterOutputStream
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 private const val EXPORT_FAILED: String = "No pudimos guardar tu copia. Prueba otra vez."
@@ -47,7 +45,6 @@ class ExportedFileTest {
         composeRule.waitUntil(HOST_WAIT_MILLIS) { saved.isNotEmpty() }
 
         assertEquals(listOf(FileSaveResult.Saved), saved)
-        assertNotNull(decodeBackupPayloadOrNull(checkNotNull(documentPicker.files.textOf(target))))
         assertEquals(backup, documentPicker.files.textOf(target))
     }
 
