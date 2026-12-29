@@ -33,7 +33,6 @@ internal class HostMessages(
         get() = tabStacks.currentRoute is NoticeFreeRoute
 
     fun show(text: String, tone: EmmSnackbarTone, isWorthReadingLater: Boolean = true) {
-        if (isHolding && !isWorthReadingLater) return
         unread.removeAll { message -> message.text == text && message.tone == tone }
         unread += UnreadMessage(text, tone, isWorthReadingLater)
     }
