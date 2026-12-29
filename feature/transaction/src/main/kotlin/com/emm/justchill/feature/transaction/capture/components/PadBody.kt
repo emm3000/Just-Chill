@@ -46,7 +46,9 @@ internal fun PadBody(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val density: Density = LocalDensity.current
-    val onSheetTap: (AddTransactionIntent.OnSheetRequested) -> Unit = rememberTapsWhenResumed(onIntent)
+    val onTapWhenResumed: (AddTransactionIntent.OnSheetRequested) -> Unit = rememberTapsWhenResumed(onIntent)
+    val canOpenAPage: Boolean = state.accountSelected == null
+    val onSheetTap: (AddTransactionIntent.OnSheetRequested) -> Unit = if (canOpenAPage) onTapWhenResumed else onIntent
     val isLoaded: Boolean = state.catalog is PadCatalog.Loaded
 
     BoxWithConstraints(modifier = modifier.padding(horizontal = spacing.s5)) {
