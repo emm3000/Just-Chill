@@ -12,7 +12,7 @@ sealed interface SplitSpendPage {
 
     data object Loading : SplitSpendPage
 
-    data class Unreadable(val isRetrying: Boolean) : SplitSpendPage
+    data object Unreadable : SplitSpendPage
 
     data object Gone : SplitSpendPage
 

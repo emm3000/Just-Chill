@@ -221,7 +221,7 @@ class SplitFitsTheWindowTest {
 
     @Test
     fun `nothing is cut on a page without its spend`() {
-        window.show(SplitSpendPage.Unreadable(isRetrying = false))
+        window.show(SplitSpendPage.Unreadable)
 
         window.inBothThemes { listOf("No pudimos leer este gasto", "Reintentar").forEach(window::assertWhole) }
     }

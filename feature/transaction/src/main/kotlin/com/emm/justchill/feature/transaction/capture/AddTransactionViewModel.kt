@@ -83,7 +83,7 @@ class AddTransactionViewModel(
             is AddTransactionIntent.OnPreselected -> openWith { preselecting(intent) }
             is AddTransactionIntent.OnPadRequested -> updateState { requestedOn(intent.type) }
             is AddTransactionIntent.OnTakenBack -> openWith { bringingBack(intent.movement) }
-            AddTransactionIntent.OnRetryClicked -> retryReading()
+            AddTransactionIntent.OnRetryClicked -> readAgain()
             AddTransactionIntent.OnResumed -> comeOnScreen()
             AddTransactionIntent.OnPaused -> updateState { copy(isOnScreen = false) }
         }
@@ -133,17 +133,15 @@ class AddTransactionViewModel(
             .onEach { loaded: PadCatalog.Loaded -> updateState { copy(catalog = loaded) } }
             .launchSafeIn(
                 onError = {
-                    updateState {
-                        copy(catalog = catalog as? PadCatalog.Loaded ?: PadCatalog.Unread(isRetrying = false))
-                    }
+                    updateState { copy(catalog = catalog as? PadCatalog.Loaded ?: PadCatalog.Unread) }
                     null
                 },
             )
     }
 
-    private fun retryReading() {
-        if (currentState.catalog != PadCatalog.Unread(isRetrying = false)) return
-        updateState { copy(catalog = PadCatalog.Unread(isRetrying = true)) }
+    private fun readAgain() {
+        if (currentState.catalog != PadCatalog.Unread) return
+        updateState { copy(catalog = PadCatalog.Loading) }
         readCatalog()
     }
 

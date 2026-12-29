@@ -784,18 +784,35 @@ class AddTransactionViewModelTest {
     }
 
     @Test
-    fun `a retry reads the unreadable catalog again`() {
+    fun `a retry goes from the failure to loading and to the catalog`() {
         ledger.categories.isReadable.value = false
 
         padTest { pad ->
-            assertEquals<PadCatalog>(PadCatalog.Unread(isRetrying = false), pad.state.value.catalog)
+            assertEquals<PadCatalog>(PadCatalog.Unread, pad.state.value.catalog)
 
             ledger.categories.isReadable.value = true
             pad.onIntent(AddTransactionIntent.OnRetryClicked)
-            assertEquals<PadCatalog>(PadCatalog.Unread(isRetrying = true), pad.state.value.catalog)
+            assertEquals<PadCatalog>(PadCatalog.Loading, pad.state.value.catalog)
 
             advanceUntilIdle()
             assertEquals(listOf("Comida", "Transporte"), pad.state.value.categories.map(SelectableCategory::name))
+        }
+    }
+
+    @Test
+    fun `what is typed on the pad outlives a retry`() {
+        ledger.categories.isReadable.value = false
+
+        padTest { pad ->
+            pad.press("18")
+            pad.note("Menú")
+            ledger.categories.isReadable.value = true
+
+            pad.onIntent(AddTransactionIntent.OnRetryClicked)
+            pad.press("5")
+            advanceUntilIdle()
+
+            assertEquals("185" to "Menú", pad.state.value.typed.text to pad.state.value.note)
         }
     }
 

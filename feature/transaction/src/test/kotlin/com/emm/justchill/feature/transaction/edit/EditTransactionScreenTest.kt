@@ -162,7 +162,7 @@ class EditTransactionScreenTest {
         window.show()
         composeRule.onNodeWithContentDescription("Borrar gasto").assertIsDisplayed()
 
-        listOf(EditTransactionPage.Gone, EditTransactionPage.Unreadable(isRetrying = false)).forEach { page ->
+        listOf(EditTransactionPage.Gone, EditTransactionPage.Unreadable).forEach { page ->
             window.page = page
             composeRule.waitForIdle()
 
@@ -182,7 +182,7 @@ class EditTransactionScreenTest {
 
     @Test
     fun `an unreadable movement is asked for again`() {
-        window.show(EditTransactionPage.Unreadable(isRetrying = false))
+        window.show(EditTransactionPage.Unreadable)
 
         composeRule.onNodeWithText("Reintentar").performClick()
 

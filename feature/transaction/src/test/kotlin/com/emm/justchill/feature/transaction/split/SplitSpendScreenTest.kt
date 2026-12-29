@@ -259,7 +259,7 @@ class SplitSpendScreenTest {
 
     @Test
     fun `an unreadable spend is asked for again`() {
-        window.show(SplitSpendPage.Unreadable(isRetrying = false))
+        window.show(SplitSpendPage.Unreadable)
 
         composeRule.onNodeWithText("No pudimos leer este gasto").assertIsDisplayed()
         composeRule.onNodeWithText("Reintentar").performClick()

@@ -16,7 +16,7 @@ internal fun SplitSpendPage.afterReading(read: ReadSpend): SplitSpendPage {
 }
 
 internal fun SplitSpendPage.afterFailedRead(): SplitSpendPage = when (this) {
-    SplitSpendPage.Loading, is SplitSpendPage.Unreadable -> SplitSpendPage.Unreadable(isRetrying = false)
+    SplitSpendPage.Loading, SplitSpendPage.Unreadable -> SplitSpendPage.Unreadable
     SplitSpendPage.Gone, is SplitSpendPage.Splitting -> this
 }
 
