@@ -24,5 +24,5 @@ internal fun CloudCopyStatus.severity(): CloudCopySeverity = when (this) {
 private fun EarlierCopy.severityOfAFailure(): CloudCopySeverity = when (this) {
     EarlierCopy.NoRecord -> CloudCopySeverity.Danger
     EarlierCopy.Unread -> CloudCopySeverity.Warning
-    is EarlierCopy.Kept -> if (isStale) CloudCopySeverity.Danger else CloudCopySeverity.Warning
+    is EarlierCopy.LastKnown -> if (isStale) CloudCopySeverity.Danger else CloudCopySeverity.Warning
 }

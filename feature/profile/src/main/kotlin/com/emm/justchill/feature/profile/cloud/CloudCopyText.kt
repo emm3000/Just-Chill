@@ -91,7 +91,7 @@ internal fun daysAgoLabel(days: Int): String = when (days) {
 private fun EarlierCopy.toFailureOpening(): String = when (this) {
     EarlierCopy.NoRecord -> "No hay registro de otra copia. "
     EarlierCopy.Unread -> ""
-    is EarlierCopy.Kept -> "Tu copia anterior es ${moment.ofWhen()}. "
+    is EarlierCopy.LastKnown -> "Tu copia anterior es ${moment.ofWhen()}. "
 }
 
 private fun BackupFailureReason?.toRemedy(): String = when (this) {
