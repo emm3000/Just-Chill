@@ -161,6 +161,18 @@ class AuthSavedPasswordTest {
         verify(exactly = 0) { autofillManager.cancel() }
     }
 
+    @Test
+    fun `a password whose first letter comes in the frame of the mode change stays savable`() {
+        renderScreen()
+
+        composeRule.inOneFrame(
+            passwordField().typing("c"),
+            composeRule.onNodeWithText("No tengo cuenta").tapping(),
+        )
+
+        verify(exactly = 0) { autofillManager.cancel() }
+    }
+
     private fun submitRefused() {
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@ejemplo.com")
         passwordField().performTextInput("clave-segura-1")

@@ -26,12 +26,17 @@ import com.emm.justchill.core.ui.atoms.FailureLine
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.MainButtonGround
 import com.emm.justchill.core.ui.atoms.QuietButton
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedPassword
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+
+private const val EMAIL_FIELD: String = "email"
 
 @Composable
 internal fun AuthFormStep(
@@ -42,6 +47,16 @@ internal fun AuthFormStep(
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
+    val email: TypedText = rememberTypedText(
+        recordId = EMAIL_FIELD,
+        startingText = state.email,
+        onTextChange = { typed: String -> onIntent(AuthIntent.EmailChanged(typed)) },
+    )
+    val password: TypedText = rememberTypedPassword(
+        startingText = state.password,
+        onTextChange = { typed: String -> onIntent(AuthIntent.PasswordChanged(typed)) },
+    )
+    val submitWhatIsShown: () -> Unit = { onIntent(AuthIntent.Submit(email.text, password.text)) }
 
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = spacing.s5)) {
         Column(
@@ -55,7 +70,7 @@ internal fun AuthFormStep(
                 BackBtn(onClick = onBack, modifier = Modifier.padding(top = spacing.s2))
                 FormOpening(heading = state.heading, explanation = state.explanation)
                 if (showGoogleSignIn) GoogleSignIn(state = state, onIntent = onIntent)
-                EmailAndPassword(state = state, onIntent = onIntent)
+                EmailAndPassword(state = state, email = email, password = password, onSubmit = submitWhatIsShown)
             }
             FailureLine(
                 message = state.submitFailure,
@@ -68,10 +83,10 @@ internal fun AuthFormStep(
         MainButton(
             label = state.submitLabel,
             state = state.submitting.toButtonState(busyWhen = Submitting.Email),
-            onClick = { onIntent(AuthIntent.Submit) },
+            onClick = submitWhatIsShown,
             modifier = Modifier.padding(top = spacing.s2),
         )
-        ModeToggle(state = state, onIntent = onIntent)
+        ModeToggle(state = state, password = password, onIntent = onIntent)
     }
 }
 
@@ -127,18 +142,16 @@ private fun GoogleSignIn(state: AuthUiState.Form, onIntent: (AuthIntent) -> Unit
 }
 
 @Composable
-private fun EmailAndPassword(state: AuthUiState.Form, onIntent: (AuthIntent) -> Unit) {
+private fun EmailAndPassword(state: AuthUiState.Form, email: TypedText, password: TypedText, onSubmit: () -> Unit) {
     AuthEmailField(
-        email = state.email,
-        onEmailChange = { onIntent(AuthIntent.EmailChanged(it)) },
+        email = email,
         autofillHint = state.mode.emailAutofillHint,
         error = state.emailError,
         failureCount = state.failureCount,
     )
     AuthPasswordField(
-        password = state.password,
-        onPasswordChange = { onIntent(AuthIntent.PasswordChanged(it)) },
-        onSubmit = { onIntent(AuthIntent.Submit) },
+        password = password,
+        onSubmit = onSubmit,
         autofillHint = state.mode.passwordAutofillHint,
         error = state.passwordError,
         failureCount = state.failureCount,
@@ -146,7 +159,7 @@ private fun EmailAndPassword(state: AuthUiState.Form, onIntent: (AuthIntent) -> 
 }
 
 @Composable
-private fun ModeToggle(state: AuthUiState.Form, onIntent: (AuthIntent) -> Unit) {
+private fun ModeToggle(state: AuthUiState.Form, password: TypedText, onIntent: (AuthIntent) -> Unit) {
     val autofillManager: AutofillManager? = LocalAutofillManager.current
     val focusManager: FocusManager = LocalFocusManager.current
 
@@ -154,7 +167,7 @@ private fun ModeToggle(state: AuthUiState.Form, onIntent: (AuthIntent) -> Unit) 
         label = state.toggleLabel,
         isEnabled = state.isIdle,
         onClick = {
-            if (state.password.isEmpty()) {
+            if (password.text.isEmpty()) {
                 autofillManager?.cancel()
                 focusManager.clearFocus()
             }
