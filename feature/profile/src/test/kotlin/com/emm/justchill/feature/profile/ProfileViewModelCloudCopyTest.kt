@@ -54,7 +54,6 @@ class ProfileViewModelCloudCopyTest {
         val vm: ProfileViewModel = buildViewModel()
         assertEquals(CloudCopyStatus.Loading, vm.state.value.cloudCopy)
 
-        vm.onIntent(ProfileIntent.PageResumed)
         advanceUntilIdle()
 
         assertEquals(CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = true), vm.state.value.cloudCopy)
@@ -180,7 +179,6 @@ class ProfileViewModelCloudCopyTest {
         controller.health.value = healthOf(madeOn(day = 23))
         repository.canReadChanges = false
         val vm: ProfileViewModel = buildViewModel()
-        vm.onIntent(ProfileIntent.PageResumed)
         advanceUntilIdle()
         assertEquals(CloudCopyStatus.Unreadable, vm.state.value.cloudCopy)
 

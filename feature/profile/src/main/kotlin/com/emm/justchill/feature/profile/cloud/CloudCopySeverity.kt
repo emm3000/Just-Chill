@@ -8,7 +8,6 @@ internal fun CloudCopyStatus.severity(): CloudCopySeverity = when (this) {
     CloudCopyStatus.Uploading,
     CloudCopyStatus.NothingToCopy,
     CloudCopyStatus.NotMadeYet,
-    is CloudCopyStatus.NotConfirmed,
     is CloudCopyStatus.UpToDate,
     is CloudCopyStatus.BroughtBack,
     -> CloudCopySeverity.Normal
@@ -16,8 +15,6 @@ internal fun CloudCopyStatus.severity(): CloudCopySeverity = when (this) {
     CloudCopyStatus.ConsentPending,
     CloudCopyStatus.AwaitingDecision,
     CloudCopyStatus.Unreadable,
-    is CloudCopyStatus.TakenByAnotherPhone,
-    is CloudCopyStatus.SharedWithAnotherPhone,
     is CloudCopyStatus.Stale,
     -> CloudCopySeverity.Warning
 
@@ -25,11 +22,7 @@ internal fun CloudCopyStatus.severity(): CloudCopySeverity = when (this) {
 }
 
 private fun EarlierCopy.severityOfAFailure(): CloudCopySeverity = when (this) {
-    EarlierCopy.NoRecord, EarlierCopy.TakenByAnotherPhone -> CloudCopySeverity.Danger
+    EarlierCopy.NoRecord -> CloudCopySeverity.Danger
     EarlierCopy.Unread -> CloudCopySeverity.Warning
-    is EarlierCopy.NotConfirmed -> severityOfItsAge(isStale)
-    is EarlierCopy.Kept -> severityOfItsAge(isStale)
+    is EarlierCopy.Kept -> if (isStale) CloudCopySeverity.Danger else CloudCopySeverity.Warning
 }
-
-private fun severityOfItsAge(isStale: Boolean): CloudCopySeverity =
-    if (isStale) CloudCopySeverity.Danger else CloudCopySeverity.Warning

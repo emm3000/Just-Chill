@@ -112,6 +112,17 @@ class ThirtyDaysOfCopiesTest {
     }
 
     @Test
+    fun `uploads that fail after keeping this phone keep no names`() {
+        orchestrator.keepThisPhone(clock.now())
+        consentWithoutACopy()
+        uploader.failure = offline
+
+        liveThirtyDays()
+
+        assertEquals(emptySet(), copyDecisions.namesWrittenHere(USER_ID))
+    }
+
+    @Test
     fun `a copy of a phone whose clock is behind is told as well`() {
         consentWithoutACopy()
         cloud.copies = listOf(copyTakenAt(CONSENT_AT - 10.minutes))

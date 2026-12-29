@@ -28,12 +28,6 @@ sealed interface CloudCopyStatus {
 
     data class Stale(override val moment: CopyMoment) : OfTheLastCopy
 
-    data class TakenByAnotherPhone(override val moment: CopyMoment) : OfTheLastCopy
-
-    data class SharedWithAnotherPhone(override val moment: CopyMoment) : OfTheLastCopy
-
-    data class NotConfirmed(override val moment: CopyMoment, val hasSomethingToCopy: Boolean) : OfTheLastCopy
-
     data class UpToDate(override val moment: CopyMoment, val hasSomethingToCopy: Boolean) : OfTheLastCopy
 
     data class BroughtBack(override val moment: CopyMoment, val hasSomethingToCopy: Boolean) : OfTheLastCopy

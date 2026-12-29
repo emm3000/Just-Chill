@@ -10,13 +10,10 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
-import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
-import com.emm.justchill.core.domain.shared.backup.cloud.FindCopyInAccountUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.FakeCopyDecisionStore
-import com.emm.justchill.core.testing.FakeCopyOwnershipStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.emm.justchill.core.testing.touchedLedgerCheck
@@ -55,8 +52,6 @@ internal fun cloudCopyReaderOver(
     repository: BackupRepository = FakeBackupRepository(),
     isLedgerUntouched: CheckUntouchedLedgerUseCase = touchedLedgerCheck(),
     today: MutableStateFlow<LocalDate> = MutableStateFlow(dec27),
-    snapshots: CloudSnapshots = AccountHoldingTheLastCopy(controller),
-    copyOwnership: CopyOwnershipStore = FakeCopyOwnershipStore(),
 ): CloudCopyReader = CloudCopyReader(
     getSessionStatus = GetSessionStatusUseCase(auth),
     backupController = controller,
@@ -68,7 +63,6 @@ internal fun cloudCopyReaderOver(
         TimeZone.UTC,
     ),
     isLedgerUntouched = isLedgerUntouched,
-    findCopyInAccount = FindCopyInAccountUseCase(snapshots, copyOwnership, NoOpDiagnosticsLogger()),
     todayFlow = FakeTodayFlow(today),
     timeZone = TimeZone.UTC,
     logger = NoOpDiagnosticsLogger(),

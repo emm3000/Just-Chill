@@ -61,9 +61,9 @@ class CloudCopyTextTest {
     }
 
     @Test
-    fun `a failure names the copy that is still there`() {
+    fun `a failure names the copy before it without saying that it is still there`() {
         assertEquals(
-            "Tu copia anterior sigue ahí, es de ayer a las 9:12. Vuelve a intentar.",
+            "Tu copia anterior es de ayer a las 9:12. Vuelve a intentar.",
             CloudCopyStatus.Failed(BackupFailureReason.Unknown, keptOfYesterday).toText().detail,
         )
     }
@@ -103,12 +103,7 @@ class CloudCopyTextTest {
                 "No se pudo subir",
                 "No se pudo subir",
                 "No se pudo subir",
-                "No se pudo subir",
-                "No se pudo subir",
                 "La última, hace 12 días",
-                "La copia de este teléfono ya no está",
-                "Otro teléfono guarda en tu cuenta",
-                "Sin confirmar, la última es de hoy",
                 "La última, hoy",
                 "La última, hoy",
                 "La que trajiste, de hace 7 días",
@@ -136,12 +131,7 @@ class CloudCopyTextTest {
                 CloudCopyAction.OpenIdentity,
                 CloudCopyAction.UploadAgain,
                 CloudCopyAction.UploadAgain,
-                CloudCopyAction.UploadAgain,
-                CloudCopyAction.UploadAgain,
                 CloudCopyAction.CatchUp,
-                CloudCopyAction.DecideOnCopies,
-                CloudCopyAction.DecideOnCopies,
-                CloudCopyAction.MakeAnother,
                 CloudCopyAction.MakeAnother,
                 null,
                 CloudCopyAction.MakeAnother,
@@ -163,52 +153,6 @@ class CloudCopyTextTest {
     }
 
     @Test
-    fun `a copy that another phone took says the rule`() {
-        assertEquals(
-            CloudCopyText(
-                "La copia de este teléfono ya no está",
-                "Era de ayer a las 9:12. Otro teléfono guarda en tu cuenta y su copia tomó el lugar. " +
-                    "Anota en un solo teléfono: lo que anotes en otro no llega a este.",
-            ),
-            CloudCopyStatus.TakenByAnotherPhone(momentOn(day = 26)).toText(),
-        )
-    }
-
-    @Test
-    fun `an account shared with another phone says the rule`() {
-        assertEquals(
-            CloudCopyText(
-                "Otro teléfono guarda en tu cuenta",
-                "La última copia que conoce este es de hoy a las 9:12, y la del otro puede tomar su lugar. " +
-                    "Anota en un solo teléfono: lo que anotes en otro no llega a este.",
-            ),
-            CloudCopyStatus.SharedWithAnotherPhone(momentOn(day = 27)).toText(),
-        )
-    }
-
-    @Test
-    fun `a copy that could not be seen is neither up to date nor lost`() {
-        assertEquals(
-            CloudCopyText(
-                "No pudimos ver tu copia en la nube",
-                "La última que conoce este teléfono es de hoy a las 9:12. Se hace sola cuando hay internet.",
-            ),
-            CloudCopyStatus.NotConfirmed(momentOn(day = 27), hasSomethingToCopy = true).toText(),
-        )
-    }
-
-    @Test
-    fun `a failure does not say that a copy it could not see is still there`() {
-        assertEquals(
-            "Tu copia anterior es de ayer a las 9:12. Revisa tu internet y vuelve a intentar.",
-            CloudCopyStatus.Failed(
-                BackupFailureReason.Network,
-                EarlierCopy.NotConfirmed(momentOn(day = 26), isStale = false),
-            ).toText().detail,
-        )
-    }
-
-    @Test
     fun `a copy over an untouched ledger offers no button, because the request would be refused in silence`() {
         assertNull(CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = false).action())
     }
@@ -225,7 +169,6 @@ class CloudCopyTextTest {
                     BackupFailureReason.Network,
                     EarlierCopy.Kept(momentOn(day = 15), isStale = true),
                 ),
-                CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.TakenByAnotherPhone),
             ),
             raised[CloudCopySeverity.Danger],
         )
@@ -236,13 +179,7 @@ class CloudCopyTextTest {
                 CloudCopyStatus.Unreadable,
                 CloudCopyStatus.Failed(BackupFailureReason.Unauthorized, EarlierCopy.Unread),
                 CloudCopyStatus.Failed(null, keptOfYesterday),
-                CloudCopyStatus.Failed(
-                    BackupFailureReason.Network,
-                    EarlierCopy.NotConfirmed(momentOn(day = 26), isStale = false),
-                ),
                 CloudCopyStatus.Stale(momentOn(day = 15)),
-                CloudCopyStatus.TakenByAnotherPhone(momentOn(day = 26)),
-                CloudCopyStatus.SharedWithAnotherPhone(momentOn(day = 27)),
             ),
             raised[CloudCopySeverity.Warning],
         )

@@ -39,6 +39,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -442,6 +443,10 @@ private class UploadsThatCanFail : BackupUploader {
         duringTheUpload()
         landed += Instant.parse(payload)
     }
+}
+
+private class MovableClock(@Volatile var now: Instant) : Clock {
+    override fun now(): Instant = now
 }
 
 private class LedgerOnThePhone(private val clock: MovableClock) : BackupRepository {

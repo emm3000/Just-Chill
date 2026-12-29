@@ -15,13 +15,10 @@ class FakeCloudSnapshots(var copies: List<CloudSnapshot> = emptyList()) : CloudS
     var download: CompletableDeferred<Unit> = CompletableDeferred(Unit)
     var listFailure: DomainException? = null
     var verifyFailure: DomainException? = null
-    var listings: Int = 0
-        private set
     var verified: List<CloudSnapshot> = emptyList()
         private set
 
     override suspend fun newestFirst(): List<CloudSnapshot> {
-        listings++
         listing.await()
         listFailure?.let { failure: DomainException -> throw failure }
         return copies

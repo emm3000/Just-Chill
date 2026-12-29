@@ -53,10 +53,6 @@ class CloudCopyViewModel(
 
     override fun onIntent(intent: CloudCopyIntent) {
         when (intent) {
-            CloudCopyIntent.PageResumed -> cloudCopyReader.onPageShown()
-
-            CloudCopyIntent.PagePaused -> cloudCopyReader.onPageHidden()
-
             CloudCopyIntent.CopyClicked -> backupController.requestBackup(manual = true)
 
             CloudCopyIntent.ReadAgainClicked -> {
