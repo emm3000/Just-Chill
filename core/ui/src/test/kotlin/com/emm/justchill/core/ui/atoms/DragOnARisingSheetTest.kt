@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.core.ui.pressBackOnTheSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -51,7 +52,7 @@ private const val FALLING_MILLIS: Long = 96
 private const val SETTLED_MILLIS: Long = 3_000
 private const val STEPS: Int = 8
 
-private val FRAMES_AFTER_THE_LIFT: List<Int> = (0..13).toList()
+private val FRAMES_BETWEEN_TOUCHES: List<Int> = (0..13).toList()
 private val MOMENTS_ON_THE_WAY_UP: List<Long> = listOf(100, 150, 200, 300, 400)
 
 @RunWith(RobolectricTestRunner::class)
@@ -311,6 +312,18 @@ class DragOnARisingSheetTest {
     }
 
     @Test
+    fun `a held sheet closed from outside closes once when the finger goes on down`() {
+        assertAHeldSheetClosesOnceWith {
+            composeRule.onNode(hasContentDescription("Cerrar hoja")).performSemanticsAction(SemanticsActions.OnClick)
+        }
+    }
+
+    @Test
+    fun `a held sheet closed with Back closes once when the finger goes on down`() {
+        assertAHeldSheetClosesOnceWith { composeRule.runOnUiThread(::pressBackOnTheSheet) }
+    }
+
+    @Test
     fun `a slow touch on the list of a falling sheet does not bring it back`() {
         render()
         openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
@@ -349,7 +362,7 @@ class DragOnARisingSheetTest {
     fun `a sheet just let go comes up when it can no longer be dismissed`() {
         render()
         listOf(TITLE, LIST, HANDLE).forEach { place: String ->
-            FRAMES_AFTER_THE_LIFT.forEach { frames: Int ->
+            FRAMES_BETWEEN_TOUCHES.forEach { frames: Int ->
                 openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
                 node(place).pullDown(by = 60.dp)
                 letPass(SETTLED_MILLIS)
@@ -366,11 +379,35 @@ class DragOnARisingSheetTest {
         }
     }
 
+    private fun assertAHeldSheetClosesOnceWith(close: () -> Unit) {
+        render()
+        listOf(TITLE, HANDLE).forEach { place: String ->
+            FRAMES_BETWEEN_TOUCHES.forEach { frames: Int ->
+                openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
+                val dismissedBefore: Int = dismissed
+                node(place).pullDown(by = 30.dp)
+                close()
+                letPass(frames * FRAME_MILLIS)
+
+                if (isOpen) {
+                    node(place).performTouchInput {
+                        repeat(3) { moveBy(Offset(x = 0f, y = 15.dp.toPx()), delayMillis = FRAME_MILLIS) }
+                        up()
+                    }
+                }
+                letPass(SETTLED_MILLIS)
+
+                assertEquals(dismissedBefore + 1, dismissed, "held by the $place, $frames frames after it was closed")
+                closeForTheNext()
+            }
+        }
+    }
+
     private fun assertClosedOnceBy(secondTouch: (place: String) -> Unit) {
         render()
         listOf(TITLE, LIST, HANDLE).forEach { place: String ->
             listOf(HALFWAY_MILLIS, LATE_ON_THE_WAY_UP_MILLIS).forEach { millis: Long ->
-                FRAMES_AFTER_THE_LIFT.forEach { frames: Int ->
+                FRAMES_BETWEEN_TOUCHES.forEach { frames: Int ->
                     openAndWait(millis)
                     val dismissedBefore: Int = dismissed
                     node(place).pullDown(by = 120.dp)
@@ -380,7 +417,7 @@ class DragOnARisingSheetTest {
                     if (isOpen) secondTouch(place)
                     letPass(SETTLED_MILLIS)
 
-                    val case = "$place, $millis ms after it opened, $frames frames after the lift"
+                    val case: String = "$place, $millis ms after it opened, $frames frames after the lift"
                     assertEquals(dismissedBefore + 1, dismissed, case)
                     closeForTheNext()
                 }

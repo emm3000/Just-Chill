@@ -45,6 +45,7 @@ internal fun Modifier.dragOnARisingSheet(sheetState: SheetState, isDismissible: 
     }
 
     LaunchedEffect(sheet, isDismissible) { sheet.allowDrag(isDismissible) }
+    LaunchedEffect(sheet) { sheet.dropTheHoldWheneverItLeaves() }
 
     return nestedScroll(sheet, sheet.dispatcher).pointerInput(sheet) {
         awaitEachGesture {
@@ -95,6 +96,9 @@ private class RisingSheet(
     private val isRising: Boolean
         get() = !hasSettledUp && sheetState.isAnimationRunning && sheetState.targetValue != SheetValue.Hidden
 
+    private val isLeaving: Boolean
+        get() = sheetState.isAnimationRunning && sheetState.targetValue == SheetValue.Hidden
+
     var isDragAllowed: Boolean = false
         private set
 
@@ -106,6 +110,10 @@ private class RisingSheet(
         if (isAllowed || !isStopped || hasSettledUp) return
         isHeld = false
         scope.launch { sheetState.show() }
+    }
+
+    suspend fun dropTheHoldWheneverItLeaves() {
+        snapshotFlow { isLeaving }.collect { leaves: Boolean -> if (leaves) isHeld = false }
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
