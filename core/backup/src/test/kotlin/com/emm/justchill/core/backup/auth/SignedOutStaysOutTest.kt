@@ -2,6 +2,7 @@ package com.emm.justchill.core.backup.auth
 
 import com.emm.justchill.core.backup.SupabaseBackupObjectStore
 import com.emm.justchill.core.domain.auth.AuthRepository
+import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.annotations.SupabaseInternal
@@ -10,6 +11,7 @@ import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserSession
+import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.resumable.MemoryResumableCache
@@ -20,6 +22,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineStart
@@ -40,6 +43,8 @@ import org.junit.After
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -57,6 +62,8 @@ class SignedOutStaysOutTest {
     private var refreshAnswer: RefreshAnswer = { respond(sessionJson(OWNER_ID), headers = JSON_CONTENT) }
     private var logoutAnswer: RefreshAnswer = { respondOk() }
     private var userSigningIn: String = OTHER_ID
+    private var storageStatus: HttpStatusCode = HttpStatusCode.OK
+    private var storageCallFailure: Throwable? = null
 
     @After
     fun stopRefreshing(): Unit = clients.forEach { it.auth.authScope.cancel() }
@@ -119,6 +126,26 @@ class SignedOutStaysOutTest {
         timeout = HANG_BOUND,
     ) {
         assertEquals(Outcome(SIGN_IN_TOKEN), whileAStorageCallRefreshes { switchAccount() })
+    }
+
+    @Test
+    fun `a storage call cut by a sign-out ends as unauthorized, not as cancelled`() = runTest(timeout = HANG_BOUND) {
+        whileAStorageCallRefreshes { signOut() }
+
+        assertIs<DomainException.Unauthorized>(storageCallFailure)
+    }
+
+    @Test
+    fun `a storage call that fails on its own keeps its error and leaves the refresh scheduled`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        storageStatus = HttpStatusCode.InternalServerError
+        val client: SupabaseClient = opened(session(expiresAt = Clock.System.now() + 1.hours))
+        client.awaitScheduledRefresh()
+
+        assertFailsWith<RestException> { client.listSnapshotsOf(OWNER_ID) }
+
+        assertEquals(true, client.auth.isAutoRefreshRunning)
     }
 
     @Test
@@ -211,7 +238,9 @@ class SignedOutStaysOutTest {
         client.auth.setSessionStatus(SessionStatus.Authenticated(expired))
         val held: HeldCall = sessions.holdSaveOf(NEW_TOKEN)
         return withContext(Dispatchers.Default) {
-            val storageCall: Job = launch { val _: Result<Unit> = runCatching { client.listSnapshotsOf(OWNER_ID) } }
+            val storageCall: Job = launch {
+                storageCallFailure = runCatching { client.listSnapshotsOf(OWNER_ID) }.exceptionOrNull()
+            }
             client.outcomeOf(held, event).also { storageCall.join() }
         }
     }
@@ -293,7 +322,7 @@ class SignedOutStaysOutTest {
 
             path.contains("/storage/") -> {
                 bearersSent += request.headers[HttpHeaders.Authorization]
-                respond("[]", headers = JSON_CONTENT)
+                respond(if (storageStatus.isSuccess()) "[]" else "{}", storageStatus, JSON_CONTENT)
             }
 
             else -> respondOk()
