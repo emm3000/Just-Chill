@@ -84,7 +84,7 @@ private fun PersonChip(
         tone = if (press.hasNoAmount) ChipTone.Muted else ChipTone.Filled,
         isSelected = (press as? PersonChipPress.Choose)?.let { personKey(it.chosen) == personKey(name) },
         spokenLabel = press.spokenLabel(name),
-        leading = if (hasInitial) ({ PersonInitial(name) }) else null,
+        leading = if (hasInitial) ({ PersonInitial(name, isMuted = press.hasNoAmount) }) else null,
     )
 }
 
