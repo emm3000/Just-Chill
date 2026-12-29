@@ -120,7 +120,9 @@ class EditTransactionViewModel(
     private fun writeChanges(page: EditTransactionPage.Editing) {
         updateState { withEditing { copy(writing = writing.started(EditorWrite.Save)) } }
         launchSafe(onError = { error -> tellFailure(error, error.toSaveFailure()) }) {
-            updateTransaction(page.stored, page.edited)
+            val stored: Transaction =
+                transactionRepository.find(editedId) ?: throw DomainException.NotFound("Transaction")
+            updateTransaction(stored, page.copy(stored = stored).edited)
             sendEffect(EditTransactionEffect.MovementSaved)
         }
     }

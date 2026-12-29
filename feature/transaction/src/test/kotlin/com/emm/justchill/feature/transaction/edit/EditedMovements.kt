@@ -29,8 +29,10 @@ internal class EditedMovements(vararg movements: Transaction) :
     var isReadable: Boolean = true
     var refusal: DomainException? = null
     var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+    var readGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
     override fun observeTotals(): Flow<TransactionTotals> = stored.map { rows: List<Transaction> ->
+        readGate.await()
         if (!isReadable) throw DomainException.DatabaseReadError(IllegalStateException("unreadable"), isDefect = true)
         TransactionTotals.Empty.copy(movementCount = rows.size.toLong())
     }
