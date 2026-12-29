@@ -1,15 +1,19 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.limit.MonthlyLimit
+import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.testing.FakeMonthLedgerRepository
 import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -613,8 +617,20 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `a limit that could not be read is a month that could not be read`() = runTest(dispatcher) {
+    fun `a limit that could not be read leaves the movements on the page`() = runTest(dispatcher) {
         limits.isReadable = false
+
+        val vm: HomeViewModel = openHome()
+
+        assertNull(vm.state.value.failure)
+        assertEquals(Money(1_200L), vm.state.value.answer()?.spend)
+        assertEquals(listOf("Hoy"), vm.state.value.dayTitles())
+    }
+
+    @Test
+    fun `movements that could not be read are a failed page with the limit read`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        ledger.isReadable.value = false
 
         val vm: HomeViewModel = openHome()
 
@@ -627,13 +643,106 @@ class HomeViewModelTest {
         limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
         limits.isReadable = false
         val vm: HomeViewModel = openHome()
-        assertNotNull(vm.state.value.failure)
+        assertNull(vm.state.value.answer()?.limit)
 
         limits.isReadable = true
         vm.onIntent(HomeIntent.RetryClicked)
         advanceUntilIdle()
 
         assertEquals(Money(178_800L), vm.state.value.answer()?.limit?.left)
+    }
+
+    @Test
+    fun `a limit that could not be read is not called no limit`() = runTest(dispatcher) {
+        limits.isReadable = false
+
+        val vm: HomeViewModel = openHome()
+
+        assertNotNull(vm.state.value.answer()?.unreadableLimit)
+        assertFalse(vm.state.value.isLimitOffered())
+    }
+
+    @Test
+    fun `trying the limit again is busy until it answers`() = runTest(dispatcher) {
+        limits.isReadable = false
+        val vm: HomeViewModel = openHome()
+        val retries: List<Boolean> =
+            recordChanges(vm) { state: HomeUiState -> state.answer()?.unreadableLimit?.isRetrying == true }
+
+        vm.onIntent(HomeIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf(false, true, false), retries)
+    }
+
+    @Test
+    fun `a page shown again reads the limit that failed`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        limits.isReadable = false
+        val vm: HomeViewModel = openHome()
+
+        limits.isReadable = true
+        vm.onIntent(HomeIntent.ScreenShown)
+        advanceUntilIdle()
+
+        assertEquals(Money(178_800L), vm.state.value.answer()?.limit?.left)
+    }
+
+    @Test
+    fun `picking a month after the limit failed reads its own`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(NOVEMBER, Money(90_000L)))
+        limits.isReadable = false
+        val vm: HomeViewModel = openHome()
+        assertNotNull(vm.state.value.answer()?.unreadableLimit)
+
+        limits.isReadable = true
+        pick(vm, NOVEMBER)
+
+        assertEquals(Money(90_000L), vm.state.value.answer()?.limit?.amount)
+    }
+
+    @Test
+    fun `a limit that fails at midnight leaves the new month on the page`() = runTest(dispatcher) {
+        today.value = december(31)
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        val vm: HomeViewModel = openHome()
+        assertNotNull(vm.state.value.answer()?.limit)
+
+        limits.isReadable = false
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+
+        assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.answer()?.month)
+        assertNotNull(vm.state.value.answer()?.unreadableLimit)
+    }
+
+    @Test
+    fun `midnight after the limit failed moves the page to the new month`() = runTest(dispatcher) {
+        today.value = december(31)
+        limits.isReadable = false
+        val vm: HomeViewModel = openHome()
+        assertNotNull(vm.state.value.answer()?.unreadableLimit)
+
+        today.value = LocalDate(2027, Month.JANUARY, 1)
+        advanceUntilIdle()
+
+        assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.answer()?.month)
+    }
+
+    @Test
+    fun `a limit is never drawn as none before it is read`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        val slowLimits: MonthlyLimitRepository = object : MonthlyLimitRepository by limits {
+            override fun inForceIn(month: YearMonth): Flow<Money?> = limits.inForceIn(month).onStart { delay(100L) }
+        }
+        val vm = HomeViewModel(ledger, slowLimits, limitOffer, FakeTodayFlow(today))
+        val pagesWithoutLimit: List<Boolean> =
+            recordChanges(vm) { state: HomeUiState -> state.answer()?.let { it.limit == null } == true }
+
+        advanceUntilIdle()
+
+        assertNotNull(vm.state.value.answer()?.limit)
+        assertEquals(listOf(false), pagesWithoutLimit)
     }
 
     @Test

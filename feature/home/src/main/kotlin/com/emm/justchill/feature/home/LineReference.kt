@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.home
 
+import com.emm.justchill.core.domain.limit.LeftToSpend
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 
@@ -11,15 +12,23 @@ sealed interface LineReference {
             get() = runningSpend.any { total: Money -> total != Money.Zero }
     }
 
-    data class Limit(val amount: Money, val left: Money, val perDay: Money?, val isFirstDayOfLedger: Boolean) :
+    data class Limit(private val leftToSpend: LeftToSpend, val perDay: Money?, val isFirstDayOfLedger: Boolean) :
         LineReference {
 
+        val amount: Money
+            get() = leftToSpend.limit
+
+        val left: Money
+            get() = leftToSpend.amount
+
         val isOver: Boolean
-            get() = left.cents < 0L
+            get() = leftToSpend.isOverLimit
 
         val distance: Money
             get() = if (isOver) -left else left
     }
+
+    data class UnreadableLimit(val isRetrying: Boolean, val isFirstDayOfLedger: Boolean) : LineReference
 
     data object FirstDayOfLedger : LineReference
 

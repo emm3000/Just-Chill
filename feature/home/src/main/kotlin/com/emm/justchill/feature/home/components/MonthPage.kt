@@ -51,7 +51,7 @@ internal fun MonthPage(
             item(key = "answer", contentType = "answer") {
                 Column {
                     if (failure != null) OutdatedPageNotice(failure = failure, onRetry = onRetry)
-                    MonthAnswerSection(answer = page.answer, lineHeight = lineHeight)
+                    MonthAnswerSection(answer = page.answer, lineHeight = lineHeight, onRetry = onRetry)
                     if (page.isLimitOffered) {
                         LimitOfferCard(
                             onSetLimit = onSetLimit,

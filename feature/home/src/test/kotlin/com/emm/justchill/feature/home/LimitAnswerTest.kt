@@ -154,7 +154,7 @@ class LimitAnswerTest {
     @Test
     fun `the line is read with the limit`() {
         assertEquals(
-            "Llevas S/${NBSP}1,157.50 gastados al 27 de diciembre. " +
+            "Llevas S/${NBSP}1,157.50 gastados en diciembre. " +
                 "Tu límite es S/${NBSP}1,800 y te quedan S/${NBSP}642.50",
             comparedPage(limit).answer.spokenLine(),
         )
@@ -165,9 +165,33 @@ class LimitAnswerTest {
         val answer: MonthAnswer = answerOn(december(27), spend(december(1), 188_640L), limit = limit)
 
         assertEquals(
-            "Llevas S/${NBSP}1,886.40 gastados al 27 de diciembre. " +
+            "Llevas S/${NBSP}1,886.40 gastados en diciembre. " +
                 "Tu límite es S/${NBSP}1,800 y te pasaste S/${NBSP}86.40",
             answer.spokenLine(),
+        )
+    }
+
+    @Test
+    fun `the line is read with the total of the month when a movement is dated after today`() {
+        val answer: MonthAnswer = answerOn(
+            december(27),
+            spend(december(1), 10_000L),
+            spend(december(28), 30_000L),
+            limit = Money(10_000L),
+        )
+
+        assertEquals(
+            "Llevas S/${NBSP}400.00 gastados en diciembre. " +
+                "Tu límite es S/${NBSP}100 y te pasaste S/${NBSP}300.00",
+            answer.spokenLine(),
+        )
+    }
+
+    @Test
+    fun `with a limit that could not be read the line has only what was spent`() {
+        assertEquals(
+            "Llevas S/${NBSP}1,157.50 gastados al 27 de diciembre",
+            comparedPage().withUnreadableLimit().answer.spokenLine(),
         )
     }
 

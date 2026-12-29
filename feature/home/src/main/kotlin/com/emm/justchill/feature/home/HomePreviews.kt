@@ -2,14 +2,18 @@ package com.emm.justchill.feature.home
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.emm.justchill.core.domain.limit.LeftToSpend
+import com.emm.justchill.core.domain.report.MonthByDay
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.category.CategoryIcon
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.datetime.atTime
 
 private val previewDay: LocalDate = LocalDate(2026, Month.DECEMBER, 27)
 
@@ -77,6 +81,15 @@ private fun HomeOverLimitPreview() {
 
 @Preview
 @Composable
+private fun HomeUnreadableLimitPreview() {
+    HomePreview(
+        isDark = true,
+        state = previewStateWith(LineReference.UnreadableLimit(isRetrying = false, isFirstDayOfLedger = false)),
+    )
+}
+
+@Preview
+@Composable
 private fun HomeLimitOfferPreview() {
     HomePreview(isDark = true, state = HomeUiState(previewDay, lastRead = previewPage.copy(isLimitOffered = true)))
 }
@@ -103,18 +116,21 @@ private fun HomeFailedPreview() {
 }
 
 private fun previewStateWithLimit(limit: Money): HomeUiState {
-    val left: Money = limit - previewAnswer.spend
-    val reference = LineReference.Limit(
-        amount = limit,
-        left = left,
-        perDay = Money(left.cents / 5).takeIf { perDay: Money -> perDay.cents > 0L },
-        isFirstDayOfLedger = false,
+    val spent: Transaction = Transaction.Empty.copy(
+        type = TransactionType.Spend,
+        amount = previewAnswer.spend,
+        occurredAt = previewDay.atTime(hour = 12, minute = 0),
     )
-    return HomeUiState(
-        today = previewDay,
-        lastRead = previewPage.copy(answer = previewAnswer.copy(reference = reference)),
+    val leftToSpend = LeftToSpend(limit, MonthByDay(previewAnswer.month, listOf(spent)))
+    return previewStateWith(
+        LineReference.Limit(leftToSpend, perDay = leftToSpend.perDay(previewDay), isFirstDayOfLedger = false),
     )
 }
+
+private fun previewStateWith(reference: LineReference): HomeUiState = HomeUiState(
+    today = previewDay,
+    lastRead = previewPage.copy(answer = previewAnswer.copy(reference = reference)),
+)
 
 @Composable
 private fun HomePreview(isDark: Boolean, state: HomeUiState) {

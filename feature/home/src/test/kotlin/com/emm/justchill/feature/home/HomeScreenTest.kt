@@ -242,6 +242,29 @@ class HomeScreenTest {
     }
 
     @Test
+    fun `a limit that could not be read can be tried again`() {
+        state = answered.copy(lastRead = comparedPage().withUnreadableLimit())
+        render()
+
+        composeRule.onNodeWithText("Reintentar").performClick()
+
+        assertEquals(listOf<HomeIntent>(HomeIntent.RetryClicked), intents)
+    }
+
+    @Test
+    fun `a limit that could not be read takes the place of what is left`() {
+        state = answered.copy(lastRead = comparedPage(limit = Money(180_000L)))
+        render()
+        composeRule.onNodeWithText("Te quedan", substring = true).assertExists()
+
+        state = answered.copy(lastRead = comparedPage().withUnreadableLimit())
+
+        composeRule.onNodeWithText("No pudimos leer tu límite").assertExists()
+        composeRule.onNodeWithText("Te quedan", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("hace un mes", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `the offer opens the limit pad`() {
         state = answered.copy(lastRead = comparedPage().copy(isLimitOffered = true))
         render()
