@@ -6,7 +6,6 @@ import com.emm.justchill.core.domain.loan.balancesByDirection
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
-import com.emm.justchill.feature.loan.FailedRead
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.onEach
@@ -39,20 +38,21 @@ class PersonLoansViewModel(
                 copy(
                     personName = loans.balancesByDirection().firstOrNull()?.personName ?: personName,
                     loans = loans,
-                    failedRead = null,
+                    hasFailedRead = false,
                 ).withoutAStaleRequest()
             }
         }
         .launchSafeIn(
             onError = {
-                updateState { copy(failedRead = FailedRead.Stopped).withoutAStaleRequest() }
+                updateState { copy(hasFailedRead = true).withoutAStaleRequest() }
                 null
             },
         )
 
-    private fun readAgainIfFailed() {
-        if (currentState.failedRead != FailedRead.Stopped) return
-        updateState { copy(failedRead = FailedRead.Retrying) }
+    private fun readAgainIfStopped() {
+        if (currentState.page == PersonLoansPageUi.Unreadable) {
+            updateState { copy(loans = null, hasFailedRead = false) }
+        }
         loansRead.restartIfStopped()
     }
 
@@ -84,7 +84,7 @@ class PersonLoansViewModel(
 
     override fun onIntent(intent: PersonLoansIntent) {
         when (intent) {
-            PersonLoansIntent.ScreenShown, PersonLoansIntent.RetryClicked -> readAgainIfFailed()
+            PersonLoansIntent.ScreenShown, PersonLoansIntent.RetryClicked -> readAgainIfStopped()
 
             PersonLoansIntent.ScreenResumed -> isShareSheetOpen = false
 

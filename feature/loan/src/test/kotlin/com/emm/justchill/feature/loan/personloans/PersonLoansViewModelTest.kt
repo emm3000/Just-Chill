@@ -10,7 +10,6 @@ import com.emm.justchill.core.testing.RecoveringRead
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
-import com.emm.justchill.feature.loan.FailedRead
 import com.emm.justchill.feature.loan.today
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -104,7 +103,7 @@ class PersonLoansViewModelTest {
         val viewModel: PersonLoansViewModel = pageOver { failedRead() }
         advanceUntilIdle()
 
-        assertEquals(PersonLoansPageUi.Unreadable(isRetrying = false), viewModel.state.value.page)
+        assertEquals(PersonLoansPageUi.Unreadable, viewModel.state.value.page)
     }
 
     @Test
@@ -112,18 +111,15 @@ class PersonLoansViewModelTest {
         val viewModel: PersonLoansViewModel = pageOver { readThatFailsAfter(listOf(concertTickets)) }
         advanceUntilIdle()
 
-        assertEquals(personState(concertTickets, failedRead = FailedRead.Stopped).page, viewModel.state.value.page)
+        assertEquals(personState(concertTickets, hasFailedRead = true).page, viewModel.state.value.page)
     }
 
     @Test
-    fun `trying again says so until the read answers`() = runTest {
+    fun `a retry goes from the failure to loading and to the debts`() = runTest {
         val read: RecoveringRead<Loans> = RecoveringRead(listOf(concertTickets))
         val viewModel: PersonLoansViewModel = pageOver { read.read() }
         advanceUntilIdle()
-        val pages: MutableList<PersonLoansPageUi> = mutableListOf()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.state.collect { state -> if (pages.lastOrNull() != state.page) pages += state.page }
-        }
+        val pages: List<PersonLoansPageUi> = recordPages(viewModel)
 
         read.isReadable = true
         viewModel.onIntent(PersonLoansIntent.RetryClicked)
@@ -131,12 +127,39 @@ class PersonLoansViewModelTest {
 
         assertEquals(
             listOf(
-                PersonLoansPageUi.Unreadable(isRetrying = false),
-                PersonLoansPageUi.Unreadable(isRetrying = true),
+                PersonLoansPageUi.Unreadable,
+                PersonLoansPageUi.Loading,
                 personState(concertTickets).page,
             ),
             pages,
         )
+    }
+
+    @Test
+    fun `old debts and their notice stay in sight until the retry answers`() = runTest {
+        val repository = FakePersonLoansRepository { readThatFailsAfter(listOf(concertTickets)) }
+        val viewModel = PersonLoansViewModel("ana torres", "Ana", LoanDirection.Lent, repository, FakeTodayFlow(dates))
+        advanceUntilIdle()
+        val pages: List<PersonLoansPageUi> = recordPages(viewModel)
+
+        repository.read = { MutableStateFlow(listOf(birthdayLunch)) }
+        viewModel.onIntent(PersonLoansIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(personState(concertTickets, hasFailedRead = true).page, personState(birthdayLunch).page),
+            pages,
+        )
+    }
+
+    @Test
+    fun `a page that had no debts never says so while it is read again`() = runTest {
+        val viewModel: PersonLoansViewModel = pageOver { readThatFailsAfter(emptyList()) }
+        advanceUntilIdle()
+
+        viewModel.onIntent(PersonLoansIntent.RetryClicked)
+
+        assertEquals(PersonLoansPageUi.Loading, viewModel.state.value.page)
     }
 
     @Test
@@ -407,6 +430,14 @@ class PersonLoansViewModelTest {
                 flowOf(listOf(concertTickets, airportTaxi))
             },
         )
+    }
+
+    private fun TestScope.recordPages(viewModel: PersonLoansViewModel): List<PersonLoansPageUi> {
+        val pages: MutableList<PersonLoansPageUi> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.collect { state -> if (pages.lastOrNull() != state.page) pages += state.page }
+        }
+        return pages
     }
 
     private fun pageOver(

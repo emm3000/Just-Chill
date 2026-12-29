@@ -10,7 +10,6 @@ import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.feature.loan.FailedRead
 import com.emm.justchill.feature.loan.today
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -67,13 +66,13 @@ fun LoanWithPayments.changeLoan(change: Loan.() -> Loan): LoanWithPayments =
 fun personState(
     vararg loans: LoanWithPayments,
     direction: LoanDirection = LoanDirection.Lent,
-    failedRead: FailedRead? = null,
+    hasFailedRead: Boolean = false,
 ): PersonLoansUiState = PersonLoansUiState(
     personName = "Ana Torres",
     direction = direction,
     today = today,
     loans = loans.toList(),
-    failedRead = failedRead,
+    hasFailedRead = hasFailedRead,
 )
 
 private fun loanWithPayments(

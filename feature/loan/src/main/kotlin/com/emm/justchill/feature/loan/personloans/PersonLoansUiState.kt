@@ -9,7 +9,6 @@ import com.emm.justchill.core.domain.loan.balancesByDirection
 import com.emm.justchill.core.domain.loan.remaining
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.mvi.UiState
-import com.emm.justchill.feature.loan.FailedRead
 import kotlinx.datetime.LocalDate
 
 data class PersonLoansUiState(
@@ -17,7 +16,7 @@ data class PersonLoansUiState(
     val direction: LoanDirection,
     val today: LocalDate,
     val loans: List<LoanWithPayments>? = null,
-    val failedRead: FailedRead? = null,
+    val hasFailedRead: Boolean = false,
     val requestDraft: PaymentRequestDraft? = null,
 ) : UiState {
 
@@ -30,9 +29,7 @@ data class PersonLoansUiState(
         get() = balances.find { it.direction == direction }?.status as? PersonBalanceStatus.Open
 
     val page: PersonLoansPageUi = when {
-        loans.isNullOrEmpty() && failedRead != null -> {
-            PersonLoansPageUi.Unreadable(isRetrying = failedRead == FailedRead.Retrying)
-        }
+        loans.isNullOrEmpty() && hasFailedRead -> PersonLoansPageUi.Unreadable
 
         loans == null -> PersonLoansPageUi.Loading
 
@@ -48,13 +45,13 @@ data class PersonLoansUiState(
             otherDirection = balances.find { it.direction != direction }
                 ?.toOtherDirection(isThisDirectionOpen = openStatus != null, today = today),
             events = inDirection.toEvents(today),
-            failedRead = failedRead,
+            hasFailedRead = hasFailedRead,
         )
     }
 
     val paymentRequest: String?
         get() = openStatus
-            ?.takeIf { direction == LoanDirection.Lent && failedRead == null }
+            ?.takeIf { direction == LoanDirection.Lent && !hasFailedRead }
             ?.let { personPaymentRequest(personName, openLoans, today) }
 
     val requestText: String?

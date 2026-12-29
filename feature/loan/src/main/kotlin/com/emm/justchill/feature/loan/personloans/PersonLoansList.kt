@@ -19,7 +19,6 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.loan.FailedRead
 
 @Composable
 internal fun PersonLoansList(
@@ -32,11 +31,10 @@ internal fun PersonLoansList(
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     LazyColumn(contentPadding = PaddingValues(bottom = spacing.s6), modifier = modifier) {
-        if (page.failedRead != null) {
+        if (page.hasFailedRead) {
             item {
                 OutdatedRowsNotice(
                     text = "No pudimos volver a leer estas deudas.",
-                    isRetrying = page.failedRead == FailedRead.Retrying,
                     onRetry = { onIntent(PersonLoansIntent.RetryClicked) },
                     modifier = Modifier.padding(start = spacing.s5, end = spacing.s5, bottom = spacing.s5),
                 )
@@ -97,7 +95,7 @@ private fun PersonLoansListPreview() {
                             isMoneyReceived = true,
                         ),
                     ),
-                    failedRead = null,
+                    hasFailedRead = false,
                 ),
                 direction = LoanDirection.Borrowed,
                 canAskForMoney = false,

@@ -36,9 +36,8 @@ fun PersonLoansScreen(
         when (val page: PersonLoansPageUi = state.page) {
             PersonLoansPageUi.Loading -> LoadingState(modifier = Modifier.weight(1f))
 
-            is PersonLoansPageUi.Unreadable -> FailedState(
+            PersonLoansPageUi.Unreadable -> FailedState(
                 title = "No pudimos leer estas deudas",
-                isRetrying = page.isRetrying,
                 onRetry = { onIntent(PersonLoansIntent.RetryClicked) },
                 modifier = Modifier.weight(1f),
             )

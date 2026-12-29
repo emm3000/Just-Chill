@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performScrollToNode
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanWithPayments
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.loan.FailedRead
 import com.emm.justchill.feature.loan.isBroken
 import com.emm.justchill.feature.loan.textLayout
 import com.emm.justchill.feature.loan.words
@@ -95,7 +94,7 @@ class PersonLoansScreenFitTest(private val theme: String, private val isDark: Bo
     @Test
     fun `every word of an outdated page is whole`() {
         assertWholeToTheEnd(
-            personState(concertTickets, failedRead = FailedRead.Stopped),
+            personState(concertTickets, hasFailedRead = true),
             last = "Entradas al concierto",
         )
     }
@@ -114,7 +113,7 @@ class PersonLoansScreenFitTest(private val theme: String, private val isDark: Bo
 
     @Test
     fun `every word of an unreadable page is whole`() {
-        render(personState(failedRead = FailedRead.Stopped).copy(loans = null))
+        render(personState(hasFailedRead = true).copy(loans = null))
 
         assertNoTextIsCut()
     }
