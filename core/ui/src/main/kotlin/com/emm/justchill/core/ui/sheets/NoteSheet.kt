@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.emm.justchill.core.presentation.note.MAX_NOTE_CHARS
 import com.emm.justchill.core.presentation.note.canChangeNote
 import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.MainButton
@@ -39,7 +38,7 @@ fun NoteSheet(
             onNoteChange(text)
         },
         canChange = { from: String, to: String -> !isSaving && canChangeNote(from, to) },
-        onRefuse = { refused: String -> isSomethingLeftOut = refused.length > MAX_NOTE_CHARS },
+        onRefuse = { isSomethingLeftOut = !isSaving },
         rewriteCount = rewriteCount,
     )
     val closeWithTheNote: () -> Unit = { onClose(typed.text) }

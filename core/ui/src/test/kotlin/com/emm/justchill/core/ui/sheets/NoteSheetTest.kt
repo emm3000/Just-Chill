@@ -369,7 +369,7 @@ class NoteSheetTest {
 
     @Test
     fun `a letter refused by a save is not told as too long`() {
-        note = "Taxi"
+        note = "a".repeat(120)
         isSaving = true
         render()
 
