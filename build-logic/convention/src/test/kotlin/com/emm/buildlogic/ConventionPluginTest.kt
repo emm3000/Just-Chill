@@ -87,6 +87,19 @@ class ConventionPluginTest {
     }
 
     @Test
+    fun `a warning is an error in every compilation, tests and screenshots included`() {
+        val libraries: List<Map<String, String>> = listOf("justchill.android.library", "justchill.jvm.library")
+            .map { plugin -> fixture.report(listOf(plugin)) }
+        val application: Map<String, String> = fixture.report(
+            pluginIds = listOf("justchill.android.application", "justchill.screenshot"),
+            androidConfiguration = FLAVORED_SCREENSHOT_CONFIGURATION,
+            files = SCREENSHOT_PROPERTIES,
+        )
+
+        (libraries + application).forEach { report -> assertEquals("true", report["warningsAsErrors"]) }
+    }
+
+    @Test
     fun `a module that sets its own namespace keeps it over the derived one`() {
         val report: Map<String, String> = fixture.report(
             pluginIds = listOf("justchill.android.library"),
