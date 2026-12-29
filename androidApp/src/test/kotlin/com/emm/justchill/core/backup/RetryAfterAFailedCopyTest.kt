@@ -127,7 +127,10 @@ class RetryAfterAFailedCopyTest {
     @Test
     fun `leaving and coming back during a retry starts no other`() {
         failByHand(offline)
-        uploader.duringTheUpload = { repeat(OPENINGS) { leaveAndComeBack() } }
+        uploader.duringTheUpload = {
+            uploader.duringTheUpload = {}
+            repeat(OPENINGS) { leaveAndComeBack() }
+        }
 
         comeBackAfter(1.minutes)
 
