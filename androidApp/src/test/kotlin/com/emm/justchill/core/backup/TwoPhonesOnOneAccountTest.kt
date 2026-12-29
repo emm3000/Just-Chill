@@ -137,6 +137,31 @@ class TwoPhonesOnOneAccountTest {
     }
 
     @Test
+    fun `a phone alone never accuses itself after sixty tries offline`() {
+        phoneA.openAt(FIRST_DAY + 9.hours)
+        phoneA.losesTheNextAnswer()
+        phoneA.openAt(FIRST_DAY + 1.days + 9.hours)
+        repeat(60) { opening: Int -> failOfflineAt(FIRST_DAY + 1.days + 10.hours + opening.hours) }
+
+        phoneA.openAt(FIRST_DAY + 5.days + 9.hours)
+
+        assertEquals(upToDateAt(FIRST_DAY + 5.days + 9.hours), phoneA.page())
+    }
+
+    @Test
+    fun `a copy brought back that is stamped ahead of this clock is not of another phone`() {
+        phoneB.openAt(FIRST_DAY + 9.hours + 5.minutes)
+        clock.now = FIRST_DAY + 9.hours
+
+        phoneA.bringBackCopyTakenAt(FIRST_DAY + 9.hours + 5.minutes)
+
+        assertEquals(
+            CloudCopyStatus.BroughtBack(momentAt(FIRST_DAY + 9.hours + 5.minutes), hasSomethingToCopy = true),
+            phoneA.page(),
+        )
+    }
+
+    @Test
     fun `a list that the Retention could not read leaves the other phone in sight`() {
         liveOnBothPhones(days = 59)
         storage.isListingBroken = true

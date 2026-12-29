@@ -22,8 +22,9 @@ class DefaultCopyOwnershipStore(private val settings: Settings) : CopyOwnershipS
             .toSet()
 
     override fun rememberUnsettledUpload(userId: String, epochMillis: Long) {
-        val uploads: Set<Long> = unsettledUploads(userId) + epochMillis
-        putUnsettledUploads(userId, uploads.toList().takeLast(MOST_UNSETTLED_UPLOADS))
+        val uploads: List<Long> = (unsettledUploads(userId) + epochMillis).toList()
+        putUnsettledUploads(userId, uploads)
+        if (uploads.size > MOST_UNSETTLED_UPLOADS) settleCopiesUntil(userId, uploads.first())
     }
 
     override fun isAnotherPhoneWriting(userId: String): Boolean =
@@ -40,7 +41,7 @@ class DefaultCopyOwnershipStore(private val settings: Settings) : CopyOwnershipS
     }
 
     private fun putUnsettledUploads(userId: String, uploads: List<Long>) {
-        val key = "$KEY_UNSETTLED_UPLOADS_PREFIX$userId"
+        val key: String = "$KEY_UNSETTLED_UPLOADS_PREFIX$userId"
         if (uploads.isEmpty()) settings.remove(key) else settings.putString(key, uploads.joinToString(UPLOAD_SEPARATOR))
     }
 
@@ -48,7 +49,7 @@ class DefaultCopyOwnershipStore(private val settings: Settings) : CopyOwnershipS
         const val KEY_COPIES_SETTLED_UNTIL_PREFIX: String = "backup_copies_settled_until_"
         const val KEY_UNSETTLED_UPLOADS_PREFIX: String = "backup_unsettled_uploads_"
         const val KEY_ANOTHER_PHONE_WRITING_PREFIX: String = "backup_another_phone_writing_"
-        const val MOST_UNSETTLED_UPLOADS: Int = 50
+        const val MOST_UNSETTLED_UPLOADS: Int = 1_000
         const val UPLOAD_SEPARATOR: String = "|"
     }
 }
