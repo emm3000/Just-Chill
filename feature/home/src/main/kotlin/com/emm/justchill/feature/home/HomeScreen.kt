@@ -38,6 +38,7 @@ internal fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenTransaction: (TransactionId) -> Unit,
     onOpenLimitPad: () -> Unit,
+    isBringingCopy: Boolean,
     onBringCopy: () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberListPlaceOf(state.placeKey),
@@ -75,6 +76,7 @@ internal fun HomeScreen(
             is HomePage.EmptyLedger -> EmptyLedgerPage(
                 failure = failure,
                 onRetry = onRetry,
+                isBringingCopy = isBringingCopy,
                 onBringCopy = onBringCopy,
                 modifier = Modifier.padding(bottom = BottomBarSpace),
             )

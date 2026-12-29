@@ -101,7 +101,7 @@ class LimitPadEntriesTest {
                 bindings = bindingsOver(backStack),
                 onOpenSettings = {},
                 onOpenTransaction = { _, _ -> },
-                onBringCopy = {},
+                bringCopyHost = { page -> page(false) {} },
             )
         }
         val entry: NavEntry<NavKey> = resolveEntry(LimitPadRoute)

@@ -10,10 +10,14 @@ data class HomeUiState(
     val lastRead: HomePage? = null,
     val failure: ReadFailure? = null,
     val isMonthSheetOpen: Boolean = false,
+    val isCopyHosted: Boolean = false,
 ) : UiState {
 
     val page: HomePage?
         get() = lastRead?.takeIf { read: HomePage -> read.month == month }
+
+    val isLedgerEmpty: Boolean
+        get() = lastRead is HomePage.EmptyLedger
 
     val currentMonth: YearMonth
         get() = YearMonth.of(today)

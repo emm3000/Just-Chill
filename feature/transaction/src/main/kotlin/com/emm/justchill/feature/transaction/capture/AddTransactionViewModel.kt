@@ -118,7 +118,10 @@ class AddTransactionViewModel(
     private fun readCatalog() {
         flow { emit(loadOrNull(logger, LAST_USED_ACCOUNT_UNREAD, transactionStatsRepository::lastUsedAccountId)) }
             .flatMapLatest { lastUsedAccountId: AccountId? ->
-                combine(accountRepository.all(), getCategoryOrder.ordersByType(todayFlow())) { accounts: List<Account>, orders ->
+                combine(accountRepository.all(), getCategoryOrder.ordersByType(todayFlow())) {
+                        accounts: List<Account>,
+                        orders,
+                    ->
                     PadCatalog.Loaded(accounts, lastUsedAccountId, orders)
                 }
             }

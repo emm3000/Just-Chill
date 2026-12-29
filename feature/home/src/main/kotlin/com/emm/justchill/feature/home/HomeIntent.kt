@@ -10,6 +10,7 @@ sealed interface HomeIntent : UiIntent {
     data object MonthTitleClicked : HomeIntent
     data object MonthSheetDismissed : HomeIntent
     data object ClosedMonthLeft : HomeIntent
+    data object CopyTold : HomeIntent
     data object LimitOfferDeclined : HomeIntent
     data class MovementSaved(val month: YearMonth) : HomeIntent
     data class MonthPicked(val month: YearMonth) : HomeIntent

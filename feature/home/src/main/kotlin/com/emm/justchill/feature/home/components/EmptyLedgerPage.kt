@@ -13,6 +13,7 @@ import com.emm.justchill.feature.home.ReadFailure
 internal fun EmptyLedgerPage(
     failure: ReadFailure?,
     onRetry: () -> Unit,
+    isBringingCopy: Boolean,
     onBringCopy: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -21,7 +22,12 @@ internal fun EmptyLedgerPage(
         EmptyState(
             title = "Todavía no anotas nada",
             text = "Empieza con lo último que gastaste. Aquí verás cuánto llevas en el mes y en qué se va.",
-            action = { InlineAction(action = LabeledAction(label = "Traer una copia", onClick = onBringCopy)) },
+            action = {
+                InlineAction(
+                    action = LabeledAction(label = "Traer una copia", onClick = onBringCopy),
+                    isBusy = isBringingCopy,
+                )
+            },
             modifier = Modifier.weight(1f),
         )
     }

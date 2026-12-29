@@ -30,6 +30,12 @@ Two packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free half 
 - `MonthPage` is a lazy list. The failure notice shares the item of the answer: as an item of its own it would enter above the top and stay hidden.
 - `HomePage.EmptyLedger` has no figure, and a Month without movements is a `HomePage.Answered` with no days. `page` is null while nothing was read, which is neither.
 
+## A copy brought from the empty page
+
+- "Traer una copia" runs where it is pressed: `:androidApp` gives `homeEntries` the host, `:feature:profile`'s `BringCopyHost`, as it does for the welcome page.
+- `HomeUiState.isCopyHosted` is on from the first empty read, and `CopyHostedUntilTold` ends it once there are movements and the host brings nothing. The rows arrive before the host has told what landed, so an end tied to the empty page would lose that message.
+- The host reads more than the copy (`ProfileViewModel`), so it is there only when it is needed, and on this path `ProfileEffect.isAboutTheCopy` keeps the end of a backup and a failed read out of Inicio.
+
 ## The sheet of the Month
 
 - The title opens `MonthSheet`: the chips of the Months and the calendar of the one shown. A tap on a day closes it and takes the list to that day.
@@ -40,6 +46,7 @@ Two packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free half 
 ## Buscar
 
 - `SearchUiState.asked` is what a read answers: the filter with its text trimmed and without the Categories that no longer exist. Results and failures carry the `asked` they belong to, so one that answers something else is never shown as a failure of this one.
+- The Categories come in the pad's order (`GetCategoryOrderUseCase.ordersByType`), also while a word is typed.
 - Typing is read after a pause; a change with no text is read at once. A range of amounts applies when its sheet closes.
 - `TextToldOnceSettled` tells TalkBack the totals once they stop changing, not on every letter.
 

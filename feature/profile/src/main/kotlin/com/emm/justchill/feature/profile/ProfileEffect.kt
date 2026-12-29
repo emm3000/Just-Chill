@@ -15,6 +15,19 @@ sealed interface ProfileEffect : UiEffect {
     data class CsvReady(val fileName: String, val content: String) : ProfileEffect
 }
 
+internal val ProfileEffect.isAboutTheCopy: Boolean
+    get() = when (this) {
+        ProfileEffect.PickCopy, is ProfileEffect.ExportReady -> true
+
+        is ProfileEffect.Notify -> message !is ProfileMessage.Backup
+
+        is ProfileEffect.ShowError,
+        is ProfileEffect.ShowReadError,
+        ProfileEffect.OfferCopies,
+        is ProfileEffect.CsvReady,
+        -> false
+    }
+
 sealed interface ProfileMessage {
 
     sealed interface Backup : ProfileMessage

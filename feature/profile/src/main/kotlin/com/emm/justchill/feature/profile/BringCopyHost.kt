@@ -17,6 +17,6 @@ fun BringCopyHost(
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         page(false) { nav.push(BringCopyRoute) }
     } else {
-        BringFileHost(bindings = bindings, onLand = {}, page = page)
+        BringFileHost(bindings = bindings, onLand = {}, isTold = ProfileEffect::isAboutTheCopy, page = page)
     }
 }

@@ -14,6 +14,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun BringFileHost(
     bindings: NavHostBindings,
     onLand: () -> Unit,
+    isTold: (ProfileEffect) -> Boolean,
     page: @Composable (isBringing: Boolean, onPick: () -> Unit) -> Unit,
 ) {
     val vm: ProfileViewModel = koinViewModel()
@@ -24,11 +25,12 @@ internal fun BringFileHost(
     PickedFileEffect(vm, bindings.results.pickedFile)
     EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
         if (effect is ProfileEffect.Notify && effect.message is ProfileMessage.ImportDone) onLand()
-        bindings.handle(effect, vm)
+        if (isTold(effect)) bindings.handle(effect, vm)
     }
 
     val isFileOnItsWay: Boolean = bindings.results.pickedFile.pending != null
-    page(isFileOnItsWay || state.op == ProfileOp.Importing) { vm.onIntent(ProfileIntent.BringCopyClicked) }
+    val isBringing: Boolean = isFileOnItsWay || state.op == ProfileOp.Importing || state.hasCopyToTell
+    page(isBringing) { vm.onIntent(ProfileIntent.BringCopyClicked) }
     SheetOfACopy(
         dialog = state.dialog,
         onIntent = vm::onIntent,
