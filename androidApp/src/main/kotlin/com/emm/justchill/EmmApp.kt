@@ -5,6 +5,7 @@ import android.util.Log
 import com.emm.justchill.core.androidPlatformModule
 import com.emm.justchill.core.appModules
 import com.emm.justchill.core.bootstrapAppGraph
+import com.emm.justchill.core.crash.sendCrashesWithoutMessages
 import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.platform.CurrentActivityHolder
 import com.emm.justchill.core.session.KeystoreSessionManager
@@ -31,6 +32,7 @@ class EmmApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        sendCrashesWithoutMessages()
         val koinApp = startKoin {
             androidLogger()
             androidContext(this@EmmApp)
