@@ -46,12 +46,6 @@ fun decodeBackupPayload(json: String): DecodedBackup {
     return DecodedBackup(declaredVersion = declaredVersion, payload = payload)
 }
 
-fun decodeBackupPayloadOrNull(json: String): DecodedBackup? = try {
-    decodeBackupPayload(json)
-} catch (_: DomainException.ValidationError) {
-    null
-}
-
 private fun schemaVersionOf(root: JsonObject): Int {
     val declared = root[SCHEMA_VERSION_KEY] ?: return BACKUP_SCHEMA_VERSION_V1
     return parseSnapshotJson { declared.jsonPrimitive.intOrNull } ?: throw invalidFile(cause = null)

@@ -4,7 +4,6 @@ import com.emm.justchill.core.backup.DefaultBackupEraser
 import com.emm.justchill.core.backup.DefaultBackupPruner
 import com.emm.justchill.core.backup.DefaultBackupRepository
 import com.emm.justchill.core.backup.DefaultBackupUploader
-import com.emm.justchill.core.backup.DefaultBackupVerifier
 import com.emm.justchill.core.backup.DefaultCloudSnapshots
 import com.emm.justchill.core.backup.DefaultSnapshotFileReader
 import com.emm.justchill.core.backup.DefaultSnapshotReader
@@ -66,7 +65,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
-import com.emm.justchill.core.domain.shared.backup.BackupVerifier
 import com.emm.justchill.core.domain.shared.backup.LiveLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.backup.SnapshotReader
@@ -139,7 +137,6 @@ val dataModule: Module = module {
     factoryOf(::DefaultBackupRepository) { bind<BackupRepository>() }
 
     factory<BackupUploader> { DefaultBackupUploader(get()) }
-    factory<BackupVerifier> { DefaultBackupVerifier(get()) }
     factory<BackupPruner> { DefaultBackupPruner(get(), get(), get()) }
     factory<CloudSnapshots> { DefaultCloudSnapshots(get(), get(), get()) }
     factory<BackupEraser> { DefaultBackupEraser(get(), get()) }

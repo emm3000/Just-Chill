@@ -12,7 +12,11 @@ class DefaultBackupUploader internal constructor(private val store: BackupObject
 
     override suspend fun upload(userId: String, fileName: String, payload: String) {
         val payloadBytes = payload.encodeToByteArray()
-        val manifest = buildBackupManifest(fileName, payloadBytes)
+        val manifest = BackupManifestDto(
+            manifestVersion = BACKUP_MANIFEST_VERSION,
+            payloadSha256 = sha256Hex(payloadBytes),
+            payloadSchemaVersion = BACKUP_SCHEMA_VERSION,
+        )
         val manifestBytes = encodeAsDomainException { manifest.encodeToJson() }.encodeToByteArray()
 
         val prefix = ownedPrefixFor(userId)
