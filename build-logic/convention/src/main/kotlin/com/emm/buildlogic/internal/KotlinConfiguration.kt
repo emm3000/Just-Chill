@@ -16,6 +16,7 @@ internal fun Project.configureKotlin(optIns: List<String>) {
     }
     tasks.withType<KotlinJvmCompile>().configureEach {
         compilerOptions.optIn.addAll(optIns)
+        compilerOptions.allWarningsAsErrors.set(true)
         compilerOptions.freeCompilerArgs.add(BuildConventions.PARENTHESES_DESTRUCTURE_BY_NAME)
     }
 }

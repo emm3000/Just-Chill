@@ -6,6 +6,9 @@ plugins {
 
 kotlin {
     jvmToolchain(17)
+    compilerOptions {
+        allWarningsAsErrors = true
+    }
 }
 
 fun marker(plugin: Provider<PluginDependency>): String = plugin.get().run {
