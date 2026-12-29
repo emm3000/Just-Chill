@@ -124,7 +124,7 @@ class RouteSerializationTest {
     }
 
     @Test
-    fun `exactly the pages with a pad or a button pinned to the bottom are free of notices`() {
+    fun `exactly the pads and the pages that edit or split are free of notices`() {
         val noticeFree: Set<KClass<out AppRoute>> = registries.flatten()
             .filter { NoticeFreeRoute::class.java.isAssignableFrom(it.java) }
             .toSet()
@@ -137,8 +137,6 @@ class RouteSerializationTest {
                 CategoryRoute::class,
                 EditCategoryRoute::class,
                 SplitSpendRoute::class,
-                CloudCopyRoute::class,
-                ChooseCopyRoute::class,
             ),
             noticeFree,
         )
