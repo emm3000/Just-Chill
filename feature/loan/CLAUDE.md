@@ -50,9 +50,9 @@ Stored in basis points, and written with no zeros at the end (`bpsToPercentText`
 
 `namesTheReader` (`:core:domain`) says whether a name is "Tú". The Loan pad and the editor of a Loan refuse it in the state, under the name, and offer nobody stored that way, nor one that Deshacer brings back. A Loan already stored with "Tú" is real data: it opens, takes payments and every other change, and can be deleted. Its editor takes only the name it was stored with. Confirming carries the name the field shows.
 
-## The wait to note another
+## Already noted
 
-`isWaitingUnderItsWords` says when the words are on screen, and `:core:presentation`'s `onceAlreadyNotedIsRead` counts the 1.5 s, starting over each time they come back. Both pads need `OnResumed` without a later `OnPaused`; in a test the ledgers' `openPad` sends it. The payment pad also needs no sheet open and its Loans read. The Loan pad needs its people read or unreadable and no sheet open but that of another person, which says the words too, whatever became of the people.
+A pad told that its Loan or its payment was already noted says it again at each tap and writes nothing, until the Amount changes. Another name does not clear it. The pad answers by itself because a draft told by an older version kept no id. `OnResumed` only sends again the exit of a save that ended off screen.
 
 ## The pads
 
