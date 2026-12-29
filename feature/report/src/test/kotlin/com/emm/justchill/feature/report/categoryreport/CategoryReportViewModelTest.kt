@@ -17,11 +17,11 @@ import com.emm.justchill.feature.report.FakeCategories
 import com.emm.justchill.feature.report.FakeLedger
 import com.emm.justchill.feature.report.MonthSpendUi
 import com.emm.justchill.feature.report.MonthTiming
-import com.emm.justchill.feature.report.ReportFreshness
 import com.emm.justchill.feature.report.movement
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -239,23 +239,24 @@ class CategoryReportViewModelTest {
     fun `a category that could not be read shows the failure`() = runTest {
         ledger.isReadable = false
 
-        assertEquals(CategoryReportPage.Failed(), openedViewModel().state.value.page)
+        assertEquals(CategoryReportPage.Unreadable, openedViewModel().state.value.page)
     }
 
     @Test
-    fun `a failure stays on screen as being retried until the read answers`() = runTest {
+    fun `a retry goes from the failure to loading and to the figures`() = runTest {
+        ledger.movements = listOf(spend(december, 1_800L))
         ledger.isReadable = false
         val vm: CategoryReportViewModel = openedViewModel()
-        ledger.isReadable = true
-        ledger.gate = CompletableDeferred()
+        val pages: List<CategoryReportPage> = record(vm)
 
+        ledger.isReadable = true
         vm.onIntent(CategoryReportIntent.RetryClicked)
         advanceUntilIdle()
-        assertEquals(CategoryReportPage.Failed(isRetrying = true), vm.state.value.page)
 
-        ledger.movements = listOf(spend(december, 1_800L))
-        ledger.gate.complete(Unit)
-        advanceUntilIdle()
+        assertEquals(
+            listOf(CategoryReportPage.Unreadable, CategoryReportPage.Loading, CategoryReportPage.Loaded(vm.report())),
+            pages,
+        )
         assertEquals(Money(1_800L), vm.report().spend)
     }
 
@@ -267,21 +268,26 @@ class CategoryReportViewModelTest {
 
         breakTheLedger()
 
-        assertEquals(CategoryReportPage.Loaded(before, ReportFreshness.Outdated), vm.state.value.page)
+        assertEquals(CategoryReportPage.Loaded(before, hasFailedRead = true), vm.state.value.page)
     }
 
     @Test
-    fun `figures being retried stay on screen until the read answers`() = runTest {
+    fun `old figures and their notice stay in sight until the retry answers`() = runTest {
         ledger.movements = listOf(spend(december, 1_800L))
         val vm: CategoryReportViewModel = openedViewModel()
         val before: CategoryReportUi = vm.report()
         breakTheLedger()
-        ledger.gate = CompletableDeferred()
+        val pages: List<CategoryReportPage> = record(vm)
 
+        ledger.isReadable = true
         vm.onIntent(CategoryReportIntent.RetryClicked)
         advanceUntilIdle()
 
-        assertEquals(CategoryReportPage.Loaded(before, ReportFreshness.RetryingOutdated), vm.state.value.page)
+        assertEquals(
+            listOf(CategoryReportPage.Loaded(before, hasFailedRead = true), CategoryReportPage.Loaded(vm.report())),
+            pages,
+        )
+        assertEquals(Money(1_801L), vm.report().spend)
     }
 
     @Test
@@ -313,6 +319,14 @@ class CategoryReportViewModelTest {
 
         assertEquals(MonthTiming.Closed, vm.report().timing)
         assertEquals(Money(-8_200L), vm.report().differenceWithMonthBefore)
+    }
+
+    private fun TestScope.record(vm: CategoryReportViewModel): List<CategoryReportPage> {
+        val pages: MutableList<CategoryReportPage> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.collect { state: CategoryReportUiState -> pages += state.page }
+        }
+        return pages
     }
 
     private fun TestScope.breakTheLedger() {

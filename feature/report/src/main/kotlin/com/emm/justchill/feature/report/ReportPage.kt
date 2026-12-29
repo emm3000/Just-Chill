@@ -4,10 +4,9 @@ sealed interface ReportPage {
 
     data object Loading : ReportPage
 
-    data class Failed(val isRetrying: Boolean = false) : ReportPage
+    data object Unreadable : ReportPage
 
     data object EmptyLedger : ReportPage
 
-    data class Loaded(val report: MonthReportUi, val freshness: ReportFreshness = ReportFreshness.UpToDate) :
-        ReportPage
+    data class Loaded(val report: MonthReportUi, val hasFailedRead: Boolean = false) : ReportPage
 }

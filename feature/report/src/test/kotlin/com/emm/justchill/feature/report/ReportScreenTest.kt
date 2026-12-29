@@ -3,7 +3,6 @@ package com.emm.justchill.feature.report
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -11,7 +10,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -23,10 +21,8 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import com.emm.justchill.core.domain.shared.Money
@@ -86,14 +82,14 @@ class ReportScreenTest {
     @Test
     @Config(fontScale = 1.3f)
     fun `every word of a failure is whole on the smallest phone at font scale 1_3`() {
-        assertEveryWordIsWhole(ReportPage.Failed(), expected = FAILED)
+        assertEveryWordIsWhole(ReportPage.Unreadable, expected = FAILED)
     }
 
     @Test
     @Config(fontScale = 1.3f)
     fun `every word of an outdated month is whole on the smallest phone at font scale 1_3`() {
         assertEveryWordIsWhole(
-            ReportPage.Loaded(decemberReport, freshness = ReportFreshness.Outdated),
+            ReportPage.Loaded(decemberReport, hasFailedRead = true),
             expected = "No pudimos volver a leer este mes.",
         )
     }
@@ -249,7 +245,7 @@ class ReportScreenTest {
         render(ReportPage.Loaded(decemberReport))
         composeRule.onNodeWithContentDescription(SHARE).assertExists()
 
-        show(ReportPage.Failed())
+        show(ReportPage.Unreadable)
 
         composeRule.onNodeWithContentDescription(SHARE).assertDoesNotExist()
         composeRule.onNode(hasText("S/", substring = true)).assertDoesNotExist()
@@ -267,7 +263,7 @@ class ReportScreenTest {
 
     @Test
     fun `the button of a failure asks to read again`() {
-        render(ReportPage.Failed())
+        render(ReportPage.Unreadable)
 
         composeRule.onNodeWithText(RETRY).performClick()
 
@@ -276,26 +272,12 @@ class ReportScreenTest {
 
     @Test
     fun `an outdated month keeps its figures beside the way to read again`() {
-        render(ReportPage.Loaded(decemberReport, freshness = ReportFreshness.Outdated))
+        render(ReportPage.Loaded(decemberReport, hasFailedRead = true))
 
         composeRule.onNode(hasText("Gastaste") and hasText("S/\u00A01,157.50")).assertExists()
         composeRule.onNodeWithText(RETRY).performClick()
 
         assertEquals(listOf<ReportIntent>(ReportIntent.RetryClicked), intents)
-    }
-
-    @Test
-    fun `a failure being retried asks once`() {
-        render(ReportPage.Failed())
-
-        assertRetryAsksOnce(retrying = ReportPage.Failed(isRetrying = true))
-    }
-
-    @Test
-    fun `an outdated month being retried asks once`() {
-        render(ReportPage.Loaded(decemberReport, freshness = ReportFreshness.Outdated))
-
-        assertRetryAsksOnce(ReportPage.Loaded(decemberReport, ReportFreshness.RetryingOutdated))
     }
 
     @Test
@@ -349,16 +331,6 @@ class ReportScreenTest {
 
     private fun monthChip(spoken: String): SemanticsNodeInteraction =
         composeRule.onNode(hasContentDescription(spoken) and hasClickAction() and hasAnyAncestor(isDialog()))
-
-    private fun assertRetryAsksOnce(retrying: ReportPage) {
-        val retryCenter: Offset = composeRule.onNodeWithText(RETRY).fetchSemanticsNode().boundsInRoot.center
-        composeRule.onNodeWithText(RETRY).performClick()
-        show(retrying)
-
-        composeRule.onRoot().performTouchInput { click(retryCenter) }
-
-        assertEquals(listOf<ReportIntent>(ReportIntent.RetryClicked), intents)
-    }
 
     private fun assertEveryWordIsWhole(page: ReportPage, expected: String) {
         render(page)

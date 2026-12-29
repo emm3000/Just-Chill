@@ -11,7 +11,6 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.ComparedLedger
-import com.emm.justchill.feature.report.ReportFreshness
 import com.emm.justchill.feature.report.monthsSinceTheFirstMovement
 import com.emm.justchill.feature.report.monthsToCompare
 import kotlinx.coroutines.Job
@@ -36,22 +35,24 @@ class CategoryReportViewModel(
 
     override fun onIntent(intent: CategoryReportIntent) {
         when (intent) {
-            CategoryReportIntent.ScreenShown, CategoryReportIntent.RetryClicked -> pageRead.restartIfStopped()
+            CategoryReportIntent.ScreenShown, CategoryReportIntent.RetryClicked -> readAgainIfStopped()
         }
     }
 
-    private fun readPage(): Job {
-        updateState { copy(page = page.beingRetried()) }
-        return todayFlow()
-            .flatMapLatest(::pagesOn)
-            .onEach { page: CategoryReportPage -> updateState { copy(page = page) } }
-            .launchSafeIn(
-                onError = { _: DomainException ->
-                    updateState { copy(page = page.afterFailedRead(todayFlow.today())) }
-                    null
-                },
-            )
+    private fun readAgainIfStopped() {
+        if (currentState.page == CategoryReportPage.Unreadable) updateState { copy(page = CategoryReportPage.Loading) }
+        pageRead.restartIfStopped()
     }
+
+    private fun readPage(): Job = todayFlow()
+        .flatMapLatest(::pagesOn)
+        .onEach { page: CategoryReportPage -> updateState { copy(page = page) } }
+        .launchSafeIn(
+            onError = { _: DomainException ->
+                updateState { copy(page = page.afterFailedRead(todayFlow.today())) }
+                null
+            },
+        )
 
     private fun pagesOn(today: LocalDate): Flow<CategoryReportPage> {
         val window: List<YearMonth> = monthsToCompare(month)
@@ -75,15 +76,9 @@ class CategoryReportViewModel(
     }
 }
 
-private fun CategoryReportPage.beingRetried(): CategoryReportPage = when (this) {
-    is CategoryReportPage.Failed -> copy(isRetrying = true)
-    is CategoryReportPage.Loaded -> copy(freshness = ReportFreshness.RetryingOutdated)
-    CategoryReportPage.Loading, CategoryReportPage.DeletedCategory -> this
-}
-
 private fun CategoryReportPage.afterFailedRead(today: LocalDate): CategoryReportPage = when (this) {
-    is CategoryReportPage.Loaded -> CategoryReportPage.Loaded(report.asOf(today), ReportFreshness.Outdated)
+    is CategoryReportPage.Loaded -> CategoryReportPage.Loaded(report.asOf(today), hasFailedRead = true)
 
-    is CategoryReportPage.Failed, CategoryReportPage.Loading, CategoryReportPage.DeletedCategory ->
-        CategoryReportPage.Failed()
+    CategoryReportPage.Unreadable, CategoryReportPage.Loading, CategoryReportPage.DeletedCategory ->
+        CategoryReportPage.Unreadable
 }

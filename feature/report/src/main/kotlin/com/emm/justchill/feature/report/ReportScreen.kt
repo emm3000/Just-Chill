@@ -77,9 +77,8 @@ internal fun ReportContent(
             when (val page: ReportPage = state.page) {
                 ReportPage.Loading -> LoadingState(aboveTheBar)
 
-                is ReportPage.Failed -> FailedState(
+                ReportPage.Unreadable -> FailedState(
                     title = "No pudimos leer este mes",
-                    isRetrying = page.isRetrying,
                     onRetry = { onIntent(ReportIntent.RetryClicked) },
                     modifier = aboveTheBar,
                 )
@@ -129,7 +128,7 @@ private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit)
         ),
         actions = when (state.page) {
             is ReportPage.Loaded -> share
-            ReportPage.Loading, ReportPage.EmptyLedger, is ReportPage.Failed -> null
+            ReportPage.Loading, ReportPage.EmptyLedger, ReportPage.Unreadable -> null
         },
     )
 }
@@ -149,10 +148,9 @@ private fun LoadedPage(
             .verticalScroll(scrollState)
             .padding(bottom = BottomBarSpace + spacing.s8),
     ) {
-        if (page.freshness != ReportFreshness.UpToDate) {
+        if (page.hasFailedRead) {
             OutdatedRowsNotice(
                 text = "No pudimos volver a leer este mes.",
-                isRetrying = page.freshness == ReportFreshness.RetryingOutdated,
                 onRetry = { onIntent(ReportIntent.RetryClicked) },
                 modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
             )
