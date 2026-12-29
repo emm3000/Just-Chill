@@ -67,7 +67,10 @@ fun ListRow(
     require(action != null || end !is RowEnd.Chevron) { "A chevron says that the row opens something" }
     require(action != null || end !is RowEnd.Check) { "A check says that the row can be chosen" }
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val edgeGiveback: Dp = if (end is RowEnd.Controls) end.edgeGiveback else spacing.s0
+    val edgeGiveback: Dp = when (end) {
+        is RowEnd.Controls -> end.edgeGiveback
+        is RowEnd.Amount, is RowEnd.Check, RowEnd.Chevron, RowEnd.Bare -> spacing.s0
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,

@@ -135,7 +135,7 @@ class SearchViewModel(
 
     private fun readCategories(): Job {
         updateState {
-            copy(categories = if (categories is SearchCategories.Unreadable) retriedCategories else categories)
+            copy(categories = categories.beingRetried())
         }
         return getCategoryOrder.ordersByType(todayFlow())
             .onEach { orders: Map<CategoryType, CategoryOrder> ->
@@ -151,10 +151,15 @@ class SearchViewModel(
     }
 }
 
-private val retriedCategories: SearchCategories = SearchCategories.Unreadable(ReadFailure(isRetrying = true))
+private fun SearchCategories.beingRetried(): SearchCategories = when (this) {
+    is SearchCategories.Unreadable -> SearchCategories.Unreadable(ReadFailure(isRetrying = true))
+    SearchCategories.Reading, is SearchCategories.Read -> this
+}
 
-private fun SearchCategories.afterFailure(): SearchCategories =
-    if (this is SearchCategories.Read) this else SearchCategories.Unreadable(ReadFailure())
+private fun SearchCategories.afterFailure(): SearchCategories = when (this) {
+    is SearchCategories.Read -> this
+    SearchCategories.Reading, is SearchCategories.Unreadable -> SearchCategories.Unreadable(ReadFailure())
+}
 
 private fun FailedSearch.beingRetried(asked: TransactionFilter): FailedSearch? =
     takeIf { it.asked == asked }?.copy(failure = ReadFailure(isRetrying = true))

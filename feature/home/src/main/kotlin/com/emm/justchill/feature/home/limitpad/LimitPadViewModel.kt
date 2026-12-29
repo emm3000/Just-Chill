@@ -96,14 +96,33 @@ private fun LimitPadUiState.answeredWith(answered: LimitRead.Answered): LimitPad
         copy(read = answered, typed = answered.limit?.toTypedAmount() ?: TypedAmount())
 }
 
-private fun LimitRead.beingRetried(): LimitRead =
-    if (this is LimitRead.Unreadable) LimitRead.Unreadable(ReadFailure(isRetrying = true)) else this
+private fun LimitRead.beingRetried(): LimitRead = when (this) {
+    is LimitRead.Unreadable -> LimitRead.Unreadable(ReadFailure(isRetrying = true))
+    LimitRead.Reading, is LimitRead.Answered -> this
+}
 
-private fun LimitRead.afterFailure(): LimitRead =
-    if (this is LimitRead.Answered) this else LimitRead.Unreadable(ReadFailure())
+private fun LimitRead.afterFailure(): LimitRead = when (this) {
+    is LimitRead.Answered -> this
+    LimitRead.Reading, is LimitRead.Unreadable -> LimitRead.Unreadable(ReadFailure())
+}
 
-private fun DomainException.endOf(change: LimitChange): LimitAttempt =
-    if (this is DomainException.ValidationError) LimitAttempt.Refused else LimitAttempt.Failed(change)
+private fun DomainException.endOf(change: LimitChange): LimitAttempt = when (this) {
+    is DomainException.ValidationError -> LimitAttempt.Refused
+
+    is DomainException.NotFound,
+    is DomainException.UndoRefused,
+    is DomainException.DatabaseError,
+    is DomainException.DatabaseReadError,
+    is DomainException.Unauthorized,
+    is DomainException.Busy,
+    is DomainException.NetworkUnavailable,
+    is DomainException.RemoteRejected,
+    is DomainException.BackupsNotErased,
+    is DomainException.IdentityNotDeleted,
+    is DomainException.Unknown,
+    is DomainException.SerializationError,
+    -> LimitAttempt.Failed(change)
+}
 
 private fun MonthLedger.spentIn(month: YearMonth): Money = when (this) {
     MonthLedger.Empty -> Money.Zero

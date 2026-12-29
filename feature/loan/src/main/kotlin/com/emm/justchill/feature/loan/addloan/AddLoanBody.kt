@@ -90,7 +90,10 @@ private fun BoxWithConstraintsScope.addLoanFit(state: AddLoanUiState): AddLoanFi
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val promptHeight: Dp = padLineHeight()
     val density: Density = LocalDensity.current
-    val noticeHeight: Dp = if (state.knownPeople is KnownPeople.Unread) unreadPeopleNoticeHeight() else spacing.s0
+    val noticeHeight: Dp = when (state.knownPeople) {
+        is KnownPeople.Unread -> unreadPeopleNoticeHeight()
+        KnownPeople.Loading, is KnownPeople.Loaded -> spacing.s0
+    }
     val people: List<String> = state.people
 
     return remember(people, constraints, text, promptHeight, noticeHeight) {

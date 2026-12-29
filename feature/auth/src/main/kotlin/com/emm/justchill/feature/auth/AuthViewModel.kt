@@ -133,11 +133,19 @@ class AuthViewModel(
         }
     }
 
-    private inline fun updateForm(crossinline reducer: AuthUiState.Form.() -> AuthUiState) =
-        updateState { if (this is AuthUiState.Form) reducer() else this }
+    private inline fun updateForm(crossinline reducer: AuthUiState.Form.() -> AuthUiState) = updateState {
+        when (this) {
+            is AuthUiState.Form -> reducer()
+            is AuthUiState.CheckEmail -> this
+        }
+    }
 
-    private inline fun updateCheckEmail(crossinline reducer: AuthUiState.CheckEmail.() -> AuthUiState) =
-        updateState { if (this is AuthUiState.CheckEmail) reducer() else this }
+    private inline fun updateCheckEmail(crossinline reducer: AuthUiState.CheckEmail.() -> AuthUiState) = updateState {
+        when (this) {
+            is AuthUiState.CheckEmail -> reducer()
+            is AuthUiState.Form -> this
+        }
+    }
 
     private companion object {
         const val RESEND_COOLDOWN_MS: Long = 30_000L

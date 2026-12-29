@@ -136,6 +136,11 @@ class EditCategoryViewModel(
     private fun editing(): EditCategoryPage.Editing? = currentState.page as? EditCategoryPage.Editing
 
     private fun updateEditing(change: EditCategoryPage.Editing.() -> EditCategoryPage.Editing) {
-        updateState { if (page is EditCategoryPage.Editing) copy(page = page.change()) else this }
+        updateState {
+            when (page) {
+                is EditCategoryPage.Editing -> copy(page = page.change())
+                EditCategoryPage.Loading, EditCategoryPage.Gone, is EditCategoryPage.Unreadable -> this
+            }
+        }
     }
 }
