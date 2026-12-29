@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.feature.loan.TypedInterest
 import com.emm.justchill.feature.loan.loans.lentToAna
 import kotlinx.datetime.LocalTime
@@ -154,10 +155,37 @@ class AddLoanScreenTest {
         window.state = window.state.copy(knownPeople = KnownPeople.Unread(isRetrying = false))
         window.show()
 
-        composeRule.onNodeWithText("No pudimos leer con quién tienes deudas").assertIsDisplayed()
+        composeRule.onNode(hasContentDescription("No pudimos leer con quién tienes deudas") and isLiveRegion)
+            .assertIsDisplayed()
         composeRule.onNodeWithText("Reintentar").performClick()
 
         assertEquals(listOf<AddLoanIntent>(AddLoanIntent.OnRetryClicked), window.intents)
+    }
+
+    @Test
+    fun `without the known people the pad still takes an amount and a name`() {
+        window.state = window.state.copy(knownPeople = KnownPeople.Unread(isRetrying = false))
+        window.show()
+
+        composeRule.onNodeWithContentDescription("5").performClick()
+        composeRule.onNodeWithText("Otra persona").performClick()
+
+        assertEquals(
+            listOf(
+                AddLoanIntent.OnKeyPressed(KeypadKey.Digit(5)),
+                AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson),
+            ),
+            window.intents.toList(),
+        )
+    }
+
+    @Test
+    fun `the people being read again take no second press`() {
+        window.state = window.state.copy(knownPeople = KnownPeople.Unread(isRetrying = true))
+        window.show()
+
+        composeRule.onNodeWithText("Reintentar").assertIsNotEnabled()
+        composeRule.onNodeWithText("Otra persona").assertIsEnabled()
     }
 
     @Test

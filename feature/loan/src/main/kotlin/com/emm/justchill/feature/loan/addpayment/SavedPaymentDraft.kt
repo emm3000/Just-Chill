@@ -16,6 +16,7 @@ private const val TAKEN_BACK_TIME: String = "takenBackTime"
 private const val PAYMENT_ID: String = "paymentId"
 private const val SHEET: String = "sheet"
 private const val SAVED_CENTS: String = "savedCents"
+private const val ALREADY_NOTED: String = "alreadyNoted"
 
 internal fun SavedStateHandle.keepDraftOf(state: AddPaymentUiState) {
     set(AMOUNT, state.typed.text)
@@ -26,6 +27,7 @@ internal fun SavedStateHandle.keepDraftOf(state: AddPaymentUiState) {
     set(PAYMENT_ID, state.paymentId?.value)
     set(SHEET, state.openSheet?.name)
     set(SAVED_CENTS, (state.attempt as? AddPaymentAttempt.Done)?.payment?.amount?.cents)
+    set(ALREADY_NOTED, state.attempt is AddPaymentAttempt.AlreadyNoted)
 }
 
 internal fun AddPaymentUiState.withDraftIn(savedState: SavedStateHandle): AddPaymentUiState {
@@ -38,8 +40,17 @@ internal fun AddPaymentUiState.withDraftIn(savedState: SavedStateHandle): AddPay
         takenBackTime = savedState.get<String>(TAKEN_BACK_TIME)?.let(LocalTime::parse),
         paymentId = savedState.get<String>(PAYMENT_ID)?.let(::LoanPaymentId),
         openSheet = savedState.get<String>(SHEET)?.let(AddPaymentSheet::valueOf),
-        attempt = savedState.get<Long>(SAVED_CENTS)?.let(::savedBefore) ?: AddPaymentAttempt.None,
+        attempt = attemptIn(savedState),
     )
+}
+
+private fun AddPaymentUiState.attemptIn(savedState: SavedStateHandle): AddPaymentAttempt {
+    val savedCents: Long? = savedState.get<Long>(SAVED_CENTS)
+    return when {
+        savedCents != null -> savedBefore(savedCents)
+        savedState.get<Boolean>(ALREADY_NOTED) == true -> AddPaymentAttempt.AlreadyNoted(canNoteAnother = false)
+        else -> AddPaymentAttempt.None
+    }
 }
 
 private fun AddPaymentUiState.savedBefore(cents: Long): AddPaymentAttempt = AddPaymentAttempt.Done(

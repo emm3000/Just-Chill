@@ -10,6 +10,7 @@ import com.emm.justchill.core.presentation.amount.KeypadKey.Point
 import com.emm.justchill.core.testing.FakePersonPaymentRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.feature.loan.AddPaymentRoute
+import com.emm.justchill.feature.loan.leftByTheProcess
 import com.emm.justchill.feature.loan.lima
 import com.emm.justchill.feature.loan.personloans.airportTaxi
 import com.emm.justchill.feature.loan.personloans.birthdayLunch
@@ -64,8 +65,7 @@ internal class AddPaymentLedger {
         savedState = stateLeftByTheProcess(),
     )
 
-    fun stateLeftByTheProcess(): SavedStateHandle =
-        SavedStateHandle(savedState.keys().associateWith { key: String -> savedState.get<Any?>(key) })
+    fun stateLeftByTheProcess(): SavedStateHandle = savedState.leftByTheProcess()
 }
 
 internal val anaPays: AddPaymentRoute = AddPaymentRoute("ana torres", "Ana Torres", LoanDirection.Lent)

@@ -6,7 +6,9 @@ import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.testing.FakePersonBalanceRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
+import com.emm.justchill.core.testing.PadWarnings
 import com.emm.justchill.feature.loan.TakenBackLoan
+import com.emm.justchill.feature.loan.leftByTheProcess
 import com.emm.justchill.feature.loan.lima
 import com.emm.justchill.feature.loan.loans.borrowedFromRosa
 import com.emm.justchill.feature.loan.loans.lentToAna
@@ -25,6 +27,8 @@ internal class AddLoanLedger {
     val loans: HeldLoanRepository = HeldLoanRepository()
     val people: FakePersonBalanceRepository =
         FakePersonBalanceRepository { MutableStateFlow(listOf(lentToAna, lentToLuis, borrowedFromRosa)) }
+
+    val warnings: PadWarnings = PadWarnings()
 
     private val savedState: SavedStateHandle = SavedStateHandle()
     private val days: MutableStateFlow<LocalDate> = MutableStateFlow(today)
@@ -52,12 +56,15 @@ internal class AddLoanLedger {
             clock = clock,
             zone = lima,
             savedState = savedState,
+            logger = warnings,
         )
 
     fun openPadAfterProcessDeath(takenBack: TakenBackLoan? = null): AddLoanViewModel = openPad(
         takenBack = takenBack,
-        savedState = SavedStateHandle(savedState.keys().associateWith { key: String -> savedState.get<Any?>(key) }),
+        savedState = stateLeftByTheProcess(),
     )
+
+    fun stateLeftByTheProcess(): SavedStateHandle = savedState.leftByTheProcess()
 }
 
 internal fun AddLoanViewModel.press(keys: String) {

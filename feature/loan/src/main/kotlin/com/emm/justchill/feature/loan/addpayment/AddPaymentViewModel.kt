@@ -56,6 +56,7 @@ class AddPaymentViewModel(
         todayFlow()
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
+        if (currentState.attempt is AddPaymentAttempt.AlreadyNoted) offerAnotherOnceTold()
         tellIfItWasNotedBeforeDying()
     }
 

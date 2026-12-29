@@ -10,6 +10,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
+import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
@@ -31,6 +32,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
+private const val PEOPLE_UNREAD: String = "could not read the people with debts; the pad opens without offering them"
+
 class AddLoanViewModel(
     takenBack: TakenBackLoan?,
     private val createLoan: CreateLoanUseCase,
@@ -40,6 +43,7 @@ class AddLoanViewModel(
     private val clock: Clock,
     private val zone: TimeZone,
     private val savedState: SavedStateHandle,
+    private val logger: DiagnosticsLogger,
 ) : MviViewModel<AddLoanUiState, AddLoanIntent, AddLoanEffect>(
     AddLoanUiState(today = todayFlow.today()).bringingBack(takenBack).withDraftIn(savedState),
 ) {
@@ -51,6 +55,7 @@ class AddLoanViewModel(
         todayFlow()
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
+        if (currentState.isAskedForAnotherTooSoon) offerAnotherOnceTold()
     }
 
     override fun onIntent(intent: AddLoanIntent) {
@@ -80,7 +85,8 @@ class AddLoanViewModel(
     private fun readPeople(): Job = personBalanceRepository.balancesInBothDirections()
         .onEach { balances -> updateState { copy(knownPeople = KnownPeople.Loaded(balances)) } }
         .launchSafeIn(
-            onError = {
+            onError = { error: DomainException ->
+                logger.warn(PEOPLE_UNREAD, error)
                 updateState {
                     copy(knownPeople = knownPeople as? KnownPeople.Loaded ?: KnownPeople.Unread(isRetrying = false))
                 }

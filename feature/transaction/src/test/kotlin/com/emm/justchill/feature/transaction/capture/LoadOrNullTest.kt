@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.transaction.capture
 
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.PadWarnings
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
