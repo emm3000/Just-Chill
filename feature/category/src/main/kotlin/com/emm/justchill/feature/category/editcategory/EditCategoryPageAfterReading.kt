@@ -8,7 +8,7 @@ internal fun EditCategoryPage.afterReading(category: Category?, movementCount: I
     val editing: EditCategoryPage.Editing? = this as? EditCategoryPage.Editing
     if (category == null) return if (editing?.isDeleting == true) this else EditCategoryPage.Gone
     val start = CategoryUpdate(name = category.name, icon = category.icon, color = category.color)
-    return editing?.copy(form = editing.form.copy(start = start), movementCount = movementCount)
+    return editing?.copy(form = editing.form.withStart(start), movementCount = movementCount)
         ?: EditCategoryPage.Editing(CategoryFormUi(start), movementCount)
 }
 

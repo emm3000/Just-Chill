@@ -63,6 +63,7 @@ internal fun CategoryFormPage(
         startingText = form.name,
         onTextChange = { typed: String -> onChange(CategoryFormChange.NameTyped(typed)) },
         canChange = { _, _ -> form.canBeTyped },
+        rewriteCount = form.rewriteCount,
     )
     val saveAfterTyping: () -> Unit = {
         focusManager.clearFocus()

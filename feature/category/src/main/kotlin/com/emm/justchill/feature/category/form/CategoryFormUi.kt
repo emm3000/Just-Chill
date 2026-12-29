@@ -9,6 +9,7 @@ data class CategoryFormUi(
     val draft: CategoryDraft = CategoryDraft(),
     val iconQuery: String? = null,
     val saving: WriteAttempt = WriteAttempt(),
+    val rewriteCount: Int = 0,
 ) {
 
     val name: String get() = draft.name ?: start.name
@@ -34,6 +35,11 @@ data class CategoryFormUi(
         } else {
             AppIconCatalog.search(iconQuery)
         }
+
+    fun withStart(start: CategoryUpdate): CategoryFormUi {
+        val renewed: CategoryFormUi = copy(start = start)
+        return if (renewed.name == name) renewed else renewed.copy(rewriteCount = rewriteCount + 1)
+    }
 
     fun withName(name: String): CategoryFormUi = if (name == this.name) this else withDraft(draft.copy(name = name))
 
