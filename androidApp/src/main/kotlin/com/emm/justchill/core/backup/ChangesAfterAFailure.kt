@@ -19,7 +19,7 @@ internal class ChangesAfterAFailure(
     operator fun invoke(userId: String): Flow<Unit> = backupRepository.observeLatestLocalChangeAt()
         .distinctUntilChanged()
         .drop(1)
-        .filter { record.retryOwedNotBefore(userId) != null }
+        .filter { record.owedRetryUnlessDeleting(userId) != null }
         .map { }
         .catch { e: Throwable ->
             if (e is CancellationException) throw e

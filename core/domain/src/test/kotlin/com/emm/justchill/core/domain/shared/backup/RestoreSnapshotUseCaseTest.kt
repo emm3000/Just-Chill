@@ -9,6 +9,7 @@ import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.domain.shared.backup.preview.emptyLedger
 import com.emm.justchill.core.domain.shared.backup.preview.movement
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlinx.datetime.TimeZone
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -72,6 +74,21 @@ class RestoreSnapshotUseCaseTest {
         restoreSnapshot(copy, shown = previewRestore(copy))
 
         assertEquals(listOf(0, 1), listOf(afterARefusal, replacements))
+    }
+
+    @Test
+    fun `a restore cancelled once the copy landed still tells that the ledger was replaced`() = runTest {
+        val shown: PreviewedLedger = previewRestore(copy)
+        val restoring: Job = launch(start = CoroutineStart.LAZY) { restoreSnapshot(copy, shown) }
+        store.afterReplacing = {
+            restoring.cancel()
+            yield()
+        }
+
+        restoring.join()
+
+        assertEquals(copy.content, store.ledger)
+        assertEquals(1, replacements)
     }
 
     @Test
@@ -146,6 +163,7 @@ class RestoreSnapshotUseCaseTest {
 private class LedgerInMemory(var ledger: LocalSnapshot) : SnapshotStore {
 
     var beforeReplacing: () -> Unit = {}
+    var afterReplacing: suspend () -> Unit = {}
 
     override suspend fun export(): LocalSnapshot = ledger
 
@@ -153,6 +171,7 @@ private class LedgerInMemory(var ledger: LocalSnapshot) : SnapshotStore {
         beforeReplacing()
         if (ledger != replacing) return null
         ledger = snapshot
+        afterReplacing()
         val stats = ImportStats(
             accounts = snapshot.accounts.size,
             categories = snapshot.categories.size,

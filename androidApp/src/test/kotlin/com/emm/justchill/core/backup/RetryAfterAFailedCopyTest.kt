@@ -144,6 +144,64 @@ class RetryAfterAFailedCopyTest {
     }
 
     @Test
+    fun `a first refusal after a day with no network is tried again at once`() {
+        clock.now = NOON + 1.days
+        ledger.save()
+        uploader.failure = offline
+        comeBackAfter(1.minutes)
+        uploader.failure = refused
+        comeBackAfter(1.minutes)
+        uploader.failure = null
+
+        comeBackAfter(1.minutes)
+
+        assertEquals(listOf(MORNING, NOON + 1.days + 3.minutes), uploader.landed)
+    }
+
+    @Test
+    fun `a refusal after a copy that landed without the last change is the first again`() {
+        failByHand(refused)
+        uploader.duringTheUpload = {
+            uploader.duringTheUpload = {}
+            clock.now += 1.minutes
+            ledger.save()
+            uploader.failure = refused
+        }
+        comeBackAfter(1.minutes)
+        uploader.failure = null
+
+        comeBackAfter(1.minutes)
+
+        assertEquals(listOf(MORNING, NOON + 1.minutes, NOON + 3.minutes), uploader.landed)
+    }
+
+    @Test
+    fun `a network that fails between two refusals does not end the hour`() {
+        failByHand(refused)
+        uploader.failure = offline
+        comeBackAfter(1.minutes)
+        uploader.failure = refused
+        comeBackAfter(1.minutes)
+        uploader.failure = null
+
+        comeBackAfter(1.minutes)
+
+        assertEquals(listOf(MORNING), uploader.landed)
+    }
+
+    @Test
+    fun `a lock held twice in a row waits only for the next opportunity`() {
+        failByHand(busy)
+        uploader.failure = busy
+        comeBackAfter(1.minutes)
+        uploader.failure = null
+
+        comeBackAfter(1.minutes)
+
+        assertEquals(listOf(MORNING, NOON + 2.minutes), uploader.landed)
+    }
+
+    @Test
     fun `a clock set back a day does not hold the next try`() {
         failByHand(refused)
         uploader.failure = refused
@@ -177,6 +235,20 @@ class RetryAfterAFailedCopyTest {
     }
 
     @Test
+    fun `a copy brought back in another account is not sent over the copy of the one that failed`() {
+        failByHand(offline)
+        metadata.setDestinationDisclosed(OTHER_USER_ID, MORNING.toEpochMilliseconds())
+
+        auth.signInAs(OTHER_USER_ID)
+        orchestrator.record(OTHER_USER_ID, broughtBackNow())
+        auth.signInAs(USER_ID)
+        ledger.save()
+        comeBackAfter(1.minutes)
+
+        assertEquals(listOf(MORNING), uploader.landed)
+    }
+
+    @Test
     fun `a file brought back after a failure is not sent over the copy of that day`() {
         failByHand(offline)
 
@@ -190,7 +262,7 @@ class RetryAfterAFailedCopyTest {
     @Test
     fun `coming back while a copy is being deleted waits for no lock`() = runBlocking {
         failByHand(offline)
-        var isWaiting = true
+        var isWaiting: Boolean = true
 
         remoteWriteMutex.withLock {
             orchestrator.forgetMarkUnlessRefused(USER_ID) {
@@ -349,6 +421,7 @@ class RetryAfterAFailedCopyTest {
         val NOON: Instant = Instant.parse("2026-12-28T12:00:00Z")
         val offline: DomainException = DomainException.NetworkUnavailable(IllegalStateException("offline"))
         val refused: DomainException = DomainException.RemoteRejected("boom", 500, IllegalStateException("boom"))
+        val busy: DomainException = DomainException.Busy("the lock is held", IllegalStateException("held"))
     }
 }
 

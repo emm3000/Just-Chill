@@ -46,11 +46,11 @@ internal class SnapshotRefusals(
         }
 
     private suspend fun isDue(userId: String): Boolean {
-        val retryNotBefore: Instant? = record.retryOwedNotBefore(userId)
-        return if (retryNotBefore == null) {
+        val owedRetry: OwedRetry? = record.owedRetryUnlessDeleting(userId)
+        return if (owedRetry == null) {
             backupRepository.isDueToday(record.markUnlessDeleted(userId), clock.now(), timeZone)
         } else {
-            isRetryDue(retryNotBefore, clock.now())
+            owedRetry.isDue(clock.now())
         }
     }
 }
