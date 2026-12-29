@@ -21,14 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasurePolicy
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -56,7 +50,7 @@ fun Notice(message: String, modifier: Modifier = Modifier, action: LabeledAction
             )
             if (action != null) NoticeAction(action)
         },
-        measurePolicy = NoticeMeasurePolicy,
+        measurePolicy = TextBesideEndPolicy(gap = spacing.s0, canEndShrink = true),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = NoticeHeight)
@@ -64,31 +58,6 @@ fun Notice(message: String, modifier: Modifier = Modifier, action: LabeledAction
             .padding(start = spacing.s5, end = if (action == null) spacing.s5 else spacing.s2)
             .padding(vertical = spacing.s1),
     )
-}
-
-private object NoticeMeasurePolicy : MeasurePolicy {
-
-    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val loose: Constraints = constraints.copy(minWidth = 0, minHeight = 0)
-        val action: Placeable? = measurables.getOrNull(1)?.measure(loose)
-        val actionWidth: Int = action?.width ?: 0
-        val roomBeside: Int = (constraints.maxWidth - actionWidth).coerceAtLeast(0)
-        val isBeside: Boolean = measurables.first().minIntrinsicWidth(Constraints.Infinity) <= roomBeside
-        val messageRoom: Int = if (isBeside) roomBeside else constraints.maxWidth
-        val message: Placeable = measurables.first().measure(loose.copy(maxWidth = messageRoom))
-        val actionHeight: Int = action?.height ?: 0
-        val contentHeight: Int =
-            if (isBeside) maxOf(message.height, actionHeight) else message.height + actionHeight
-        val height: Int = contentHeight.coerceAtLeast(constraints.minHeight)
-
-        return layout(constraints.maxWidth, height) {
-            message.placeRelative(0, if (isBeside) (height - message.height) / 2 else 0)
-            action?.placeRelative(
-                x = constraints.maxWidth - action.width,
-                y = if (isBeside) (height - action.height) / 2 else message.height,
-            )
-        }
-    }
 }
 
 @Composable

@@ -100,7 +100,7 @@ fun ListRow(
                         Row(verticalAlignment = Alignment.CenterVertically, content = end.content)
                     }
                 },
-                measurePolicy = TextBesideAmountPolicy(gap = spacing.s3, canEndShrink = end is RowEnd.Controls),
+                measurePolicy = TextBesideEndPolicy(gap = spacing.s3, canEndShrink = end is RowEnd.Controls),
             )
             under?.invoke()
         }

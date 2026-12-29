@@ -1,14 +1,16 @@
 package com.emm.justchill.core.ui.atoms
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,17 +35,17 @@ fun SectionTitle(
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
 
-    Layout(
-        content = {
-            Text(text = title, style = type.labelL, color = colors.textSecondary)
-            if (total != null) SectionTotal(text = total, spokenText = spokenTotal, ink = totalTone.color(colors))
-        },
-        measurePolicy = TextBesideAmountPolicy(gap = spacing.s3),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.s3),
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) { heading() }
             .padding(start = spacing.s5, top = spacing.s6, end = spacing.s5, bottom = spacing.s1),
-    )
+    ) {
+        Text(text = title, style = type.labelL, color = colors.textSecondary, modifier = Modifier.weight(1f))
+        if (total != null) SectionTotal(text = total, spokenText = spokenTotal, ink = totalTone.color(colors))
+    }
 }
 
 @Composable

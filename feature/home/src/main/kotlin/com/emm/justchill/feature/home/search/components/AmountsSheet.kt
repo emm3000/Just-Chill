@@ -15,12 +15,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.EmmTextField
+import com.emm.justchill.core.ui.atoms.HalvesOrStack
 import com.emm.justchill.core.ui.atoms.TypedText
 import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.home.components.HalvesOrStack
 import com.emm.justchill.feature.home.search.SearchIntent
 import com.emm.justchill.feature.home.search.SearchIntent.SheetIntent
 import com.emm.justchill.feature.home.search.TypedAmountRange
@@ -60,11 +60,12 @@ internal fun AmountsSheet(range: TypedAmountRange, onIntent: (SearchIntent) -> U
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.s5),
         ) {
+            // With a space that breaks, a hint would wrap at a large font and touch the outline of its field.
             HalvesOrStack(columnGap = spacing.s2, rowGap = spacing.s4) {
                 EmmTextField(
                     label = "Desde",
                     typed = smallest,
-                    placeholder = "Sin mínimo",
+                    placeholder = "Sin\u00A0mínimo",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     outputTransformation = currencyBeforeAmount,
                     modifier = Modifier.focusRequester(rememberFocusOnFirstOpen()),
@@ -72,7 +73,7 @@ internal fun AmountsSheet(range: TypedAmountRange, onIntent: (SearchIntent) -> U
                 EmmTextField(
                     label = "Hasta",
                     typed = largest,
-                    placeholder = "Sin máximo",
+                    placeholder = "Sin\u00A0máximo",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     onKeyboardAction = { onClose() },
                     outputTransformation = currencyBeforeAmount,

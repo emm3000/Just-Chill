@@ -199,7 +199,7 @@ class SearchStatesTest(private val theme: String) {
     fun `the empty sheet of amounts is whole`() {
         render(SearchUiState(openSheet = SearchSheet.Amounts(TypedAmountRange())))
 
-        assertWhole("Sin mínimo", "Sin máximo", "Listo")
+        assertWhole("Sin\u00A0mínimo", "Sin\u00A0máximo", "Listo")
     }
 
     private fun assertWhole(vararg expected: String) {

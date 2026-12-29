@@ -380,14 +380,23 @@ class ListRowTest {
     }
 
     @Test
-    @Config(fontScale = 2f)
-    fun `a detail goes under a title when a word does not fit beside it`() {
-        render(title = "Estacionamiento", titleDetail = SHARE)
+    @Config(fontScale = 1.3f)
+    fun `a long word is whole beside its detail and over the largest amount`() {
+        render(title = "Electrodomésticos", titleDetail = "100\u00A0%", end = RowEnd.Amount(LARGEST))
 
-        assertFalse(text("Estacionamiento").isTextCut() || text("Estacionamiento").isWordBroken())
-        assertFalse(text(SHARE).isTextCut())
-        assertTrue(boundsOf("Estacionamiento").bottom <= boundsOf(SHARE).top)
-        assertEquals(boundsOf("Estacionamiento").left, boundsOf(SHARE).left)
+        assertFalse(text("Electrodomésticos").isTextCut() || text("Electrodomésticos").isWordBroken())
+        assertTrue(boundsOf("Electrodomésticos").right <= boundsOf("100\u00A0%").left)
+        assertAmountIsWhole(LARGEST)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `a detail and an amount are whole with a long word at font scale 2`() {
+        render(title = "Electrodomésticos", titleDetail = "100\u00A0%", end = RowEnd.Amount(LARGEST))
+
+        assertFalse(text("Electrodomésticos").isTextCut() || text("100\u00A0%").isTextCut())
+        assertTrue(boundsOf("100\u00A0%").right <= 340.dp)
+        assertAmountIsWhole(LARGEST)
     }
 
     @Test
