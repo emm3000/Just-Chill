@@ -67,6 +67,7 @@ class BackupOrchestratorHealthTest {
     private val uploader = mockk<BackupUploader>(relaxed = true)
     private val pruner = mockk<BackupPruner>(relaxed = true)
     private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
+    private val copyOwnership = DefaultCopyOwnershipStore(MapSettings())
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
     private val getSessionStatus = mockk<GetSessionStatusUseCase>(relaxed = true)
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
@@ -114,6 +115,7 @@ class BackupOrchestratorHealthTest {
         pruner = pruner,
         undecidedCopies = UndecidedCopies(metadata, copyDecisions, FakeCloudSnapshots()),
         copyDecisions = copyDecisions,
+        copyOwnership = copyOwnership,
         metadata = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
         getSessionStatus = getSessionStatus,

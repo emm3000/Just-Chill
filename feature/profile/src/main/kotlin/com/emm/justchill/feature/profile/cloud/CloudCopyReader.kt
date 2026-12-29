@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -34,21 +33,21 @@ class CloudCopyReader(
     private val backupRepository: BackupRepository,
     private val getBackupStaleness: GetBackupStalenessUseCase,
     private val isLedgerUntouched: CheckUntouchedLedgerUseCase,
-    private val findCopyInAccount: FindCopyInAccountUseCase,
+    findCopyInAccount: FindCopyInAccountUseCase,
     private val todayFlow: TodayFlow,
     private val timeZone: TimeZone,
     private val logger: DiagnosticsLogger,
 ) {
     private val rereads: MutableStateFlow<Int> = MutableStateFlow(0)
-    private val visits: MutableStateFlow<Int> = MutableStateFlow(0)
+    private val copyLookup = CopyLookup(findCopyInAccount)
 
     fun readAgain() {
         rereads.update { count: Int -> count + 1 }
     }
 
-    fun onPageShown() {
-        visits.update { count: Int -> count + 1 }
-    }
+    fun onPageShown(): Unit = copyLookup.onPageShown()
+
+    fun onPageHidden(): Unit = copyLookup.onPageHidden()
 
     operator fun invoke(): Flow<CloudCopyStatus> = rereads.flatMapLatest {
         flow {
@@ -62,20 +61,9 @@ class CloudCopyReader(
         backupController.health,
         backupController.isBackingUp,
         todayAtEveryLocalChange(),
-        copyFound(),
+        copyLookup(getSessionStatus(), backupController.health),
         ::statusOf,
     )
-
-    private fun copyFound(): Flow<CopyFound?> = combine(
-        getSessionStatus(),
-        backupController.health,
-        visits,
-    ) { session: SessionStatus, health: BackupHealth, visit: Int -> copyToFind(session, health, visit) }
-        .distinctUntilChanged()
-        .transformLatest { copy: CopyToFind? ->
-            emit(null)
-            if (copy != null) emit(CopyFound(copy.mark, findCopyInAccount(copy.userId, copy.mark)))
-        }
 
     private fun todayAtEveryLocalChange(): Flow<LocalDate> = combine(
         backupRepository.observeLatestLocalChangeAt().unobservedOnFailure(),
@@ -180,15 +168,4 @@ private fun earlierCopy(moment: CopyMoment, isStale: Boolean, isTaken: Boolean, 
     isTaken -> EarlierCopy.TakenByAnotherPhone
     isHeld -> EarlierCopy.Kept(moment, isStale)
     else -> EarlierCopy.NotConfirmed(moment, isStale)
-}
-
-private data class CopyToFind(val userId: String, val mark: BackupMark, val visit: Int)
-
-private data class CopyFound(val mark: BackupMark, val place: CopyInAccount)
-
-private fun copyToFind(session: SessionStatus, health: BackupHealth, visit: Int): CopyToFind? {
-    val userId: String? = (session as? SessionStatus.Authenticated)?.user?.userId
-    val mark: BackupMark? = health.mark
-    val canLook: Boolean = visit > 0 && health.canUploadToDestination
-    return if (canLook && userId != null && mark != null) CopyToFind(userId, mark, visit) else null
 }

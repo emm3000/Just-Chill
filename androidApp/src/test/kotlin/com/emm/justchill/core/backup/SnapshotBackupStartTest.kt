@@ -61,6 +61,7 @@ class SnapshotBackupStartTest {
             pruner = mockk(),
             undecidedCopies = mockk(),
             copyDecisions = mockk(),
+            copyOwnership = mockk(),
             metadata = mockk(),
             remoteWriteMutex = RemoteWriteMutex(),
             getSessionStatus = GetSessionStatusUseCase(authRepository),

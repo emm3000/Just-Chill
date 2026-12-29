@@ -13,7 +13,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
-import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.cloudSnapshotTakenAt
@@ -33,6 +33,7 @@ import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 private const val COPY_IS_GONE: String = "La copia de este teléfono ya no está"
 private val MORNING: LocalDateTime = LocalDateTime(2026, Month.AUGUST, 14, 9, 0)
@@ -59,7 +60,7 @@ class AccountSharedWithAnotherPhoneTest {
 
     @Before
     fun rememberTheUpload() {
-        host.get<CopyDecisionStore>().settleCopiesUntil("ana", lastUpload)
+        host.get<CopyOwnershipStore>().settleCopiesUntil("ana", lastUpload)
     }
 
     @Test
@@ -104,7 +105,7 @@ private class PhoneWithACopy(lastUpload: Long) : BackupController {
 
     override fun requestBackup(manual: Boolean): Unit = Unit
 
-    override fun keepThisPhone(): Unit = Unit
+    override fun keepThisPhone(newestCopySeen: Instant): Unit = Unit
 
     override fun acknowledgeDestination(requestCycle: Boolean): Unit = Unit
 }

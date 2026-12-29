@@ -1,7 +1,9 @@
 package com.emm.justchill.core.backup
 
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import com.russhwolf.settings.MapSettings
 import org.junit.Test
+import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -9,20 +11,50 @@ import kotlin.time.Instant
 class AnotherPhoneTest {
 
     private val settings = MapSettings()
-    private val copyDecisions = DefaultCopyDecisionStore(settings)
-    private val published =
-        PublishedHealth(DefaultBackupMetadataStore(settings), copyDecisions, signedInUserId = { "ana" })
-    private val anotherPhone = AnotherPhone(copyDecisions, published)
+    private val copyOwnership = DefaultCopyOwnershipStore(settings)
+    private val published = PublishedHealth(
+        metadata = DefaultBackupMetadataStore(settings),
+        copyDecisions = DefaultCopyDecisionStore(settings),
+        copyOwnership = copyOwnership,
+        signedInUserId = { "ana" },
+    )
+    private val anotherPhone = AnotherPhone(copyOwnership, published, recordLock = Any())
     private val firstUpload: Instant = Instant.parse("2026-12-27T09:00:00Z")
 
     @Test
     fun `an account forgotten before its copies are looked at keeps nothing`() {
-        anotherPhone.startUpload("ana", firstUpload)
-        val upload: UploadToAccount = anotherPhone.startUpload("ana", firstUpload + 24.hours)
-        copyDecisions.clear("ana")
+        val upload: Instant = firstUpload + 24.hours
+        anotherPhone.settleUntil("ana", firstUpload)
+        anotherPhone.rememberUpload("ana", upload)
+        copyOwnership.clear("ana")
 
-        anotherPhone.lookIn(listOf(firstUpload + 13.hours), upload)
+        anotherPhone.lookIn(listOf(firstUpload + 13.hours), "ana", upload)
+
+        assertEquals(emptySet(), settings.keys)
+    }
+
+    @Test
+    fun `an account forgotten while its copies are looked at keeps nothing`() {
+        val metadata = DefaultBackupMetadataStore(settings)
+        val copyDecisions = DefaultCopyDecisionStore(settings)
+        val recordLock = Any()
+        val record = BackupRecord(metadata, copyDecisions, copyOwnership, published, recordLock)
+        val forgetting: Thread = thread(start = false) { record.forget("ana") }
+        val forgottenMeanwhile: CopyOwnershipStore = object : CopyOwnershipStore by copyOwnership {
+            override fun copiesSettledUntil(userId: String): Long? {
+                forgetting.start()
+                forgetting.join(LONGER_THAN_A_FORGET_MS)
+                return copyOwnership.copiesSettledUntil(userId)
+            }
+        }
+        val looking = AnotherPhone(forgottenMeanwhile, published, recordLock)
+        looking.rememberUpload("ana", firstUpload)
+
+        looking.lookIn(listOf(firstUpload), "ana", firstUpload)
+        forgetting.join()
 
         assertEquals(emptySet(), settings.keys)
     }
 }
+
+private const val LONGER_THAN_A_FORGET_MS: Long = 300L

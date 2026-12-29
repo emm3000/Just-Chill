@@ -94,7 +94,7 @@ private fun ProfileEntry(
 
     LifecycleResumeEffect(vm) {
         vm.onIntent(ProfileIntent.PageResumed)
-        onPauseOrDispose {}
+        onPauseOrDispose { vm.onIntent(ProfileIntent.PagePaused) }
     }
 
     EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->

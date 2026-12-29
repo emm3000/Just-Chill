@@ -2,6 +2,7 @@ package com.emm.justchill.core.domain.shared.backup
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Instant
 
 interface BackupController {
 
@@ -13,7 +14,7 @@ interface BackupController {
 
     fun requestBackup(manual: Boolean = false)
 
-    fun keepThisPhone()
+    fun keepThisPhone(newestCopySeen: Instant)
 
     fun acknowledgeDestination(requestCycle: Boolean = true)
 }

@@ -35,6 +35,9 @@ internal class StorageOfTheAccount(private val userId: String) {
     var isOffline: Boolean = false
 
     @Volatile
+    var isListingBroken: Boolean = false
+
+    @Volatile
     var listings: Int = 0
         private set
 
@@ -67,13 +70,17 @@ internal class StorageOfTheAccount(private val userId: String) {
     private suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         if (isOffline) throw IOException("offline")
         val body: String = request.body.toByteArray().decodeToString()
-        if (request.method == HttpMethod.Delete) {
-            objects.removeIf { name: String -> "\"$userId/$name\"" in body }
-            return json("[]")
+        return when {
+            request.method == HttpMethod.Delete -> json("[]").also {
+                objects.removeIf { name: String -> "\"$userId/$name\"" in body }
+            }
+
+            isListingBroken -> respond("{}", HttpStatusCode.InternalServerError)
+
+            "\"offset\":0" in body -> json(objects.toListing()).also { listings++ }
+
+            else -> json("[]")
         }
-        val isFirstPage: Boolean = "\"offset\":0" in body
-        if (isFirstPage) listings++
-        return json(if (isFirstPage) objects.toListing() else "[]")
     }
 
     private fun MockRequestHandleScope.json(content: String): HttpResponseData =

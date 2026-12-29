@@ -19,6 +19,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
@@ -57,6 +58,7 @@ class BackupOrchestrator(
     private val pruner: BackupPruner,
     undecidedCopies: UndecidedCopies,
     private val copyDecisions: CopyDecisionStore,
+    copyOwnership: CopyOwnershipStore,
     private val metadata: BackupMetadataStore,
     private val remoteWriteMutex: RemoteWriteMutex,
     private val getSessionStatus: GetSessionStatusUseCase,
@@ -78,14 +80,17 @@ class BackupOrchestrator(
     private val _events: MutableSharedFlow<BackupEvent> = MutableSharedFlow(replay = 0, extraBufferCapacity = 1)
     override val events: Flow<BackupEvent> = _events.asSharedFlow()
 
-    private val published = PublishedHealth(metadata, copyDecisions, signedInUserId = { currentUserId })
+    private val published =
+        PublishedHealth(metadata, copyDecisions, copyOwnership, signedInUserId = { currentUserId })
     override val health: StateFlow<BackupHealth> = published.health
 
     private val firstUploadWait = FirstUploadWait(undecidedCopies, copyDecisions, published)
 
-    private val anotherPhone = AnotherPhone(copyDecisions, published)
+    private val recordLock = Any()
 
-    private val record = BackupRecord(metadata, copyDecisions, published)
+    private val anotherPhone = AnotherPhone(copyOwnership, published, recordLock)
+
+    private val record = BackupRecord(metadata, copyDecisions, copyOwnership, published, recordLock)
 
     private val requestChannel: Channel<Int> = Channel(Channel.CONFLATED)
 
@@ -111,10 +116,10 @@ class BackupOrchestrator(
         requestChannel.trySend(session)
     }
 
-    override fun keepThisPhone() {
+    override fun keepThisPhone(newestCopySeen: Instant) {
         val userId: String = currentUserId ?: return
         copyDecisions.keepThisPhone(userId)
-        anotherPhone.settleUntil(userId, clock.now().toEpochMilliseconds())
+        anotherPhone.settleUntil(userId, newestCopySeen)
     }
 
     override fun acknowledgeDestination(requestCycle: Boolean) {
@@ -196,7 +201,7 @@ class BackupOrchestrator(
         }
         if (outcome is SnapshotOutcome.Recorded) {
             val found: List<Instant>? = pruner.pruneOrWarn(logger)
-            if (found != null && currentUserId == userId) anotherPhone.lookIn(found, outcome.upload)
+            if (found != null && currentUserId == userId) anotherPhone.lookIn(found, userId, outcome.takenAt)
         }
         return outcome
     }
@@ -227,7 +232,7 @@ class BackupOrchestrator(
         if (metadata.mark(userId) == null && !copyDecisions.hasKeptThisPhone(userId)) {
             copyDecisions.rememberNameWrittenHere(userId, fileName)
         }
-        val upload: UploadToAccount = anotherPhone.startUpload(userId, takenAt)
+        anotherPhone.rememberUpload(userId, takenAt)
         uploader.upload(userId, fileName, payload)
         if (currentUserId != userId) {
             logger.warn(
@@ -241,12 +246,15 @@ class BackupOrchestrator(
         }
         metadata.clearFailures(userId)
         record.setMark(userId, BackupMark.uploadedAt(takenAt.toEpochMilliseconds()))
-        return SnapshotOutcome.Recorded(upload)
+        return SnapshotOutcome.Recorded(takenAt)
     }
 
     override fun record(userId: String, mark: BackupMark) {
         record.setMark(userId, mark)
-        anotherPhone.settleUntil(userId, mark.recordedAt)
+        anotherPhone.settleUntil(
+            userId,
+            Instant.fromEpochMilliseconds(maxOf(mark.recordedAt, mark.snapshotTakenAt)),
+        )
     }
 
     override fun forget(userId: String): Unit = record.forget(userId)
@@ -262,7 +270,7 @@ class BackupOrchestrator(
 }
 
 private sealed interface SnapshotOutcome {
-    data class Recorded(val upload: UploadToAccount) : SnapshotOutcome
+    data class Recorded(val takenAt: Instant) : SnapshotOutcome
     data object NotDue : SnapshotOutcome
     data object OwnerChanged : SnapshotOutcome
     data object DestinationUndisclosed : SnapshotOutcome

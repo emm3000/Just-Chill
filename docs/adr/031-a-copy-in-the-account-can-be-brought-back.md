@@ -110,21 +110,36 @@ Decision 5. That consent is still asked before this phone's first upload.
   one phone at 9:00 and another at 22:00, after 60 days the account holds only copies of the
   second, and whoever loses the first finds nothing of it. Nothing stops this: no upload waits,
   and no copy is kept, skipped or deleted because of it. What changes is what the page says.
-  - A phone keeps one moment per account: every copy up to it is its own or was already decided
-    about. An upload that starts, "Seguir con lo de este teléfono" and bringing a copy back move
-    it forward, and nothing moves it back. A later copy that this phone did not make is from
-    another phone.
-  - The page looks for the last copy in the account each time it is shown. When it is gone and
-    a later copy of another phone is there, it says "La copia de este teléfono ya no está".
-    When both are there, or the list that the last upload read for the Retention held one of
+  - A phone keeps, per account, one moment and the times of its own uploads after it. Every copy
+    up to the moment is its own or was already decided about. A later one that is not among its
+    uploads is from another phone. The time of an upload is kept before it leaves, so a copy whose
+    answer was lost is not taken for another phone's.
+  - The moment moves to an upload that is recorded, once the list that the Retention reads after
+    it was looked at. "Seguir con lo de este teléfono" moves it to the newest copy of the list
+    the reader saw, and bringing a copy back moves it to that day. A try that fails moves
+    nothing. Nothing moves it back, and the uploads that it covers are let go.
+  - The page looks for the last copy in the account each time it is shown, and keeps its last
+    answer until the new one arrives. When the copy is gone and a later one of another phone is
+    there, it says "La copia de este teléfono ya no está". When both are there, or the list that the last upload read for the Retention held one of
     another phone, it says "Otro teléfono guarda en tu cuenta". Both carry the rule, "Anota en
     un solo teléfono", and "Elegir" opens the list of Decision 2.
   - What is not known is not told as a loss. With no connection, no answer in ten seconds, or a
     list without the copy and with none of another phone, the page says "No pudimos ver tu
     copia en la nube", never that it is up to date.
-  - What it still misses: a phone that is never opened is told nothing, and a phone whose clock
-    is behind can write without being noticed. No new screen, notification or lock was worth it
-    for a second phone that ADR 009 does not support.
+  - What it still misses:
+    - a phone that is never opened is told nothing;
+    - a phone whose clock is behind can write without being noticed;
+    - a phone whose own clock was once ahead does not notice another one until that date, and
+      choosing after a copy of another phone that is dated ahead does the same;
+    - with the first list not read yet, no moment is kept and nobody is accused. A later list
+      that fails leaves the moment where it was, so the page and the next upload still see the
+      other phone;
+    - only the last fifty uploads after the moment are kept. A copy whose answer was lost before
+      them reads as another phone's until the next upload is recorded;
+    - after bringing a copy back, a copy of another phone dated ahead of this clock reads as new.
+
+    No new screen, notification or lock was worth it for a second phone that ADR 009 does not
+    support.
 - **`prod` shows the account to who is still signed in.** An account made with an older
   version keeps its row in Ajustes while its session lasts, to sign out and to delete it
   (#1035). Its texts speak of the account and never of a copy. Without a session nothing

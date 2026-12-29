@@ -51,6 +51,7 @@ sealed interface ProfileIntent : UiIntent {
 
     data object BackUpNow : ProfileIntent
     data object PageResumed : CloudCopyRead
+    data object PagePaused : CloudCopyRead
     data object CloudCopyReadAgain : CloudCopyRead
     data object BackFromSignIn : ProfileIntent
     data object ConsentReviewed : ProfileIntent

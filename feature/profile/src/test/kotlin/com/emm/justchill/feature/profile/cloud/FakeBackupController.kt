@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Instant
 
 internal class FakeBackupController(health: BackupHealth = BackupHealth.None) : BackupController {
 
@@ -19,8 +20,8 @@ internal class FakeBackupController(health: BackupHealth = BackupHealth.None) : 
         asked += if (manual) "manual copy" else "automatic copy"
     }
 
-    override fun keepThisPhone() {
-        asked += "keep this phone"
+    override fun keepThisPhone(newestCopySeen: Instant) {
+        asked += "keep this phone, copies seen until $newestCopySeen"
         health.value = health.value.copy(isAwaitingCopyDecision = false)
     }
 

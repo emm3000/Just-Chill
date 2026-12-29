@@ -117,6 +117,7 @@ class BackgroundBackupTest {
     private val sessions = MemorySessionManager()
     private val server = FakeSupabase()
     private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
+    private val copyOwnership = DefaultCopyOwnershipStore(MapSettings())
     private val metadata = RecordingBackupMetadataStore(DefaultBackupMetadataStore(MapSettings()))
     private val exportEnd: CompletableDeferred<Unit> = CompletableDeferred()
     private val client: SupabaseClient by lazy {
@@ -605,6 +606,7 @@ class BackgroundBackupTest {
             pruner = NothingToPrune,
             undecidedCopies = UndecidedCopies(metadata, copyDecisions, FakeCloudSnapshots()),
             copyDecisions = copyDecisions,
+            copyOwnership = copyOwnership,
             metadata = metadata,
             remoteWriteMutex = RemoteWriteMutex(),
             getSessionStatus = GetSessionStatusUseCase(RepositoryShowing(status, DefaultAuthRepository(client))),

@@ -49,6 +49,7 @@ class ThirtyDaysOfCopiesTest {
     private val settings = MapSettings()
     private val metadata = DefaultBackupMetadataStore(settings)
     private val copyDecisions = DefaultCopyDecisionStore(settings)
+    private val copyOwnership = DefaultCopyOwnershipStore(settings)
     private var orchestrator: BackupOrchestrator = startedPhone()
 
     @After
@@ -97,7 +98,7 @@ class ThirtyDaysOfCopiesTest {
         cloud.copies = listOf(copyTakenAt(CONSENT_AT + 10.minutes))
         cloud.listFailure = offline
         uploader.failure = offline
-        orchestrator.keepThisPhone()
+        orchestrator.keepThisPhone(clock.now())
         orchestrator.acknowledgeDestination(requestCycle = true)
         assertEquals(emptyList(), uploader.landed)
 
@@ -160,6 +161,7 @@ class ThirtyDaysOfCopiesTest {
         pruner = EveryCopyKept,
         undecidedCopies = UndecidedCopies(metadata, copyDecisions, cloud),
         copyDecisions = copyDecisions,
+        copyOwnership = copyOwnership,
         metadata = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
         getSessionStatus = GetSessionStatusUseCase(SignedInAuthRepository()),
