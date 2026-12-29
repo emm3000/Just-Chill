@@ -53,7 +53,7 @@ fun EmmSheet(
                 SheetDragHandle(
                     modifier = Modifier
                         .onSizeChanged { size: IntSize -> handleHeight = size.height }
-                        .then(if (isDismissible) Modifier.dragOnARisingSheet(sheetState) else Modifier),
+                        .dragOnARisingSheet(sheetState, isDismissible),
                 )
             },
             properties = ModalBottomSheetProperties(
@@ -65,7 +65,7 @@ fun EmmSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (isDismissible) Modifier.dragOnARisingSheet(sheetState) else Modifier)
+                    .dragOnARisingSheet(sheetState, isDismissible)
                     .sheetEdgeOverContent { handleHeight },
             ) {
                 val scope: EmmSheetScope = remember(this, sheetState) { EmmSheetScope(column = this, sheetState) }
