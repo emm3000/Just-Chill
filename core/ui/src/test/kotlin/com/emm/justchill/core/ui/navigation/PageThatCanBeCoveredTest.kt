@@ -41,6 +41,7 @@ class PageThatCanBeCoveredTest {
 
     private var isCovered: Boolean by mutableStateOf(false)
     private var isSheetOpen: Boolean by mutableStateOf(false)
+    private var isSheetOpenedByTheSameTap: Boolean = false
     private var isWriting: Boolean by mutableStateOf(false)
     private var tapsHeard: Int = 0
     private var dismissals: Int = 0
@@ -64,10 +65,9 @@ class PageThatCanBeCoveredTest {
 
     @Test
     fun `a sheet asked for in the same frame as the page that covers it is told to close`() {
-        composeRule.runOnIdle {
-            isSheetOpen = true
-            isCovered = true
-        }
+        isSheetOpenedByTheSameTap = true
+
+        composeRule.onNodeWithTag(PAGE).performTouchInput { click() }
         composeRule.waitForIdle()
 
         assertEquals(1, dismissals)
@@ -139,7 +139,12 @@ class PageThatCanBeCoveredTest {
     private fun ProbePage() {
         onSheetTap = rememberTapsWhenResumed { tapsHeard++ }
         Box(Modifier.fillMaxSize().ignoreDoubleTapAcrossPages { PAGE }) {
-            Box(Modifier.fillMaxSize().testTag(PAGE).clickable { isCovered = true })
+            Box(
+                Modifier.fillMaxSize().testTag(PAGE).clickable {
+                    if (isSheetOpenedByTheSameTap) isSheetOpen = true
+                    isCovered = true
+                },
+            )
         }
         if (isSheetOpen) {
             EmmSheet(
