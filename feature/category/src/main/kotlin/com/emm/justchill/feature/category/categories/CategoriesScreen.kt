@@ -63,9 +63,8 @@ fun CategoriesScreen(
         when (val page: CategoriesPageUi = state.page) {
             CategoriesPageUi.Loading -> LoadingState(modifier = Modifier.weight(1f))
 
-            is CategoriesPageUi.Unreadable -> FailedState(
+            CategoriesPageUi.Unreadable -> FailedState(
                 title = "No pudimos leer tus categorías",
-                isRetrying = page.isRetrying,
                 onRetry = onRetry,
                 modifier = Modifier.weight(1f),
             )
@@ -144,11 +143,10 @@ private fun CategoryList(
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     LazyColumn(contentPadding = PaddingValues(bottom = spacing.s6), modifier = modifier) {
-        if (page.failedRead != null) {
+        if (page.hasFailedRead) {
             item {
                 OutdatedRowsNotice(
                     text = "No pudimos volver a leer tus categorías.",
-                    isRetrying = page.failedRead == FailedRead.Retrying,
                     onRetry = onRetry,
                     modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
                 )

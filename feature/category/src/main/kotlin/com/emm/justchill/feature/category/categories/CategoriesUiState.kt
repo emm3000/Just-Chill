@@ -6,20 +6,15 @@ import com.emm.justchill.core.presentation.mvi.UiState
 data class CategoriesUiState(
     val shownType: CategoryType = CategoryType.Spend,
     val counted: CountedCategories? = null,
-    val failedRead: FailedRead? = null,
+    val hasFailedRead: Boolean = false,
 ) : UiState {
 
     val page: CategoriesPageUi = pageOf(rows = counted?.rowsOf(shownType))
 
     private fun pageOf(rows: List<CategoryRowUi>?): CategoriesPageUi = when {
-        rows.isNullOrEmpty() && failedRead != null -> {
-            CategoriesPageUi.Unreadable(isRetrying = failedRead == FailedRead.Retrying)
-        }
-
+        rows.isNullOrEmpty() && hasFailedRead -> CategoriesPageUi.Unreadable
         rows == null -> CategoriesPageUi.Loading
-
         rows.isEmpty() -> CategoriesPageUi.Empty(counted?.uncategorizedCountOf(shownType))
-
-        else -> CategoriesPageUi.Rows(rows, counted?.uncategorizedCountOf(shownType), failedRead)
+        else -> CategoriesPageUi.Rows(rows, counted?.uncategorizedCountOf(shownType), hasFailedRead)
     }
 }

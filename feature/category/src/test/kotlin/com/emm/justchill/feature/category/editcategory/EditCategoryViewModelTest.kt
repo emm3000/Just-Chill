@@ -13,6 +13,7 @@ import com.emm.justchill.feature.category.form.CategoryWriteFailure
 import com.emm.justchill.feature.category.transport
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -341,16 +342,16 @@ class EditCategoryViewModelTest {
     }
 
     @Test
-    fun `a read that failed is retried`() = runTest {
+    fun `a retry goes from the failure to loading and to the form`() = runTest {
         repository.isReadable = false
         val viewModel: EditCategoryViewModel = openEditor()
-        assertEquals(EditCategoryPage.Unreadable(isRetrying = false), viewModel.state.value.page)
-
+        val pages: List<EditCategoryPage> = pagesOf(viewModel)
         repository.isReadable = true
+
         viewModel.onIntent(EditCategoryIntent.RetryClicked)
-        assertEquals(EditCategoryPage.Unreadable(isRetrying = true), viewModel.state.value.page)
         advanceUntilIdle()
 
+        assertEquals(listOf(EditCategoryPage.Unreadable, EditCategoryPage.Loading, viewModel.editing()), pages)
         assertEquals("Comida", viewModel.editing().form.name)
     }
 
@@ -422,6 +423,14 @@ class EditCategoryViewModelTest {
 
     private fun EditCategoryViewModel.change(change: CategoryFormChange) {
         onIntent(EditCategoryIntent.FormChanged(change))
+    }
+
+    private fun TestScope.pagesOf(viewModel: EditCategoryViewModel): List<EditCategoryPage> {
+        val pages: MutableList<EditCategoryPage> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.map { state: EditCategoryUiState -> state.page }.toList(pages)
+        }
+        return pages
     }
 
     private fun TestScope.effectsOf(viewModel: EditCategoryViewModel): List<EditCategoryEffect> {

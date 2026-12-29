@@ -11,7 +11,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
-fun OutdatedRowsNotice(text: String, isRetrying: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun OutdatedRowsNotice(text: String, onRetry: () -> Unit, modifier: Modifier = Modifier, isRetrying: Boolean = false) {
     NoticeBlock(
         title = "Puede que falte lo último",
         text = text,
@@ -26,7 +26,7 @@ fun OutdatedRowsNotice(text: String, isRetrying: Boolean, onRetry: () -> Unit, m
 private fun OutdatedRowsNoticePreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg).padding(LocalEmmSpacing.current.s5)) {
-            OutdatedRowsNotice(text = "No pudimos volver a leer tus deudas.", isRetrying = false, onRetry = {})
+            OutdatedRowsNotice(text = "No pudimos volver a leer tus deudas.", onRetry = {})
         }
     }
 }

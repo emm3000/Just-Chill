@@ -10,15 +10,21 @@ import com.emm.justchill.feature.category.salary
 import com.emm.justchill.feature.category.transport
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CategoriesViewModelTest {
@@ -88,29 +94,98 @@ class CategoriesViewModelTest {
     fun `a read that failed is read again when the page is shown`() = runTest {
         repository.isReadable = false
         val viewModel: CategoriesViewModel = openPage()
-        assertEquals(CategoriesPageUi.Unreadable(isRetrying = false), viewModel.state.value.page)
-
         repository.isReadable = true
+
         viewModel.onIntent(CategoriesIntent.ScreenShown)
-        assertEquals(CategoriesPageUi.Unreadable(isRetrying = true), viewModel.state.value.page)
         advanceUntilIdle()
 
-        assertNull(viewModel.rows().failedRead)
+        assertFalse(viewModel.rows().hasFailedRead)
+    }
+
+    @Test
+    fun `a retry goes from the failure to loading and to the rows`() = runTest {
+        repository.isReadable = false
+        val viewModel: CategoriesViewModel = openPage()
+        val pages: List<CategoriesPageUi> = pagesOf(viewModel)
+        repository.isReadable = true
+
+        viewModel.onIntent(CategoriesIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf(CategoriesPageUi.Unreadable, CategoriesPageUi.Loading, viewModel.rows()), pages)
+    }
+
+    @Test
+    fun `a retry that fails too goes back to the failure`() = runTest {
+        repository.isReadable = false
+        val viewModel: CategoriesViewModel = openPage()
+        val pages: List<CategoriesPageUi> = pagesOf(viewModel)
+
+        viewModel.onIntent(CategoriesIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(CategoriesPageUi.Unreadable, CategoriesPageUi.Loading, CategoriesPageUi.Unreadable),
+            pages,
+        )
+    }
+
+    @Test
+    fun `old rows and their notice stay in sight until the retry answers`() = runTest {
+        val viewModel: CategoriesViewModel = openPage()
+        failTheNextRead()
+        val oldRows: CategoriesPageUi.Rows = viewModel.rows()
+        val pages: List<CategoriesPageUi> = pagesOf(viewModel)
+        repository.isReadable = true
+
+        viewModel.onIntent(CategoriesIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertTrue(oldRows.hasFailedRead)
+        assertEquals(listOf("Comida", "Transporte"), oldRows.rows.map(CategoryRowUi::name))
+        assertEquals(listOf<CategoriesPageUi>(oldRows, viewModel.rows()), pages)
+        assertEquals(listOf("Comida"), viewModel.rows().rows.map(CategoryRowUi::name))
+    }
+
+    @Test
+    fun `a list that had no categories never says so while it is read again`() = runTest {
+        repository.ledger.value = listOf(food, transport)
+        val viewModel: CategoriesViewModel = openPage()
+        viewModel.onIntent(CategoriesIntent.TypePicked(CategoryType.Income))
+        failTheNextRead()
+
+        viewModel.onIntent(CategoriesIntent.RetryClicked)
+
+        assertEquals(CategoriesPageUi.Loading, viewModel.state.value.page)
     }
 
     @Test
     fun `rows already read stay under a failed read`() {
         val counted = CountedCategories(listOf(food), counts.counts.value)
 
-        val page: CategoriesPageUi = CategoriesUiState(counted = counted, failedRead = FailedRead.Stopped).page
+        val page: CategoriesPageUi = CategoriesUiState(counted = counted, hasFailedRead = true).page
 
-        assertEquals(FailedRead.Stopped, assertIs<CategoriesPageUi.Rows>(page).failedRead)
+        assertTrue(assertIs<CategoriesPageUi.Rows>(page).hasFailedRead)
     }
 
     private fun TestScope.openPage(): CategoriesViewModel {
         val viewModel = CategoriesViewModel(repository, counts)
         advanceUntilIdle()
         return viewModel
+    }
+
+    private fun TestScope.failTheNextRead() {
+        repository.isReadable = false
+        repository.ledger.value = listOf(food)
+        advanceUntilIdle()
+    }
+
+    private fun TestScope.pagesOf(viewModel: CategoriesViewModel): List<CategoriesPageUi> {
+        val pages: MutableList<CategoriesPageUi> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.map { state: CategoriesUiState -> state.page }.toList(pages)
+        }
+        return pages
     }
 
     private fun CategoriesViewModel.rows(): CategoriesPageUi.Rows = assertIs<CategoriesPageUi.Rows>(state.value.page)

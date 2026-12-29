@@ -40,7 +40,7 @@ private const val WHAT_TO_DO: String = "Prueba otra vez. Si sigue igual, cierra 
 private val FailureTileSize: Dp = 56.dp
 
 @Composable
-fun FailedState(title: String, isRetrying: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun FailedState(title: String, onRetry: () -> Unit, modifier: Modifier = Modifier, isRetrying: Boolean = false) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
@@ -84,7 +84,7 @@ fun FailedState(title: String, isRetrying: Boolean, onRetry: () -> Unit, modifie
 private fun FailedStatePreview() {
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
-            FailedState(title = "No pudimos leer tus deudas", isRetrying = false, onRetry = {})
+            FailedState(title = "No pudimos leer tus deudas", onRetry = {})
         }
     }
 }

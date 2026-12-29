@@ -26,7 +26,6 @@ import com.emm.justchill.feature.category.addcategory.AddCategoryUiState
 import com.emm.justchill.feature.category.categories.CategoriesScreen
 import com.emm.justchill.feature.category.categories.CategoriesUiState
 import com.emm.justchill.feature.category.categories.CountedCategories
-import com.emm.justchill.feature.category.categories.FailedRead
 import com.emm.justchill.feature.category.editcategory.EditCategoryPage
 import com.emm.justchill.feature.category.editcategory.EditCategoryScreen
 import com.emm.justchill.feature.category.editcategory.EditCategorySheet
@@ -71,11 +70,11 @@ class CategoryScreensFitTest(private val theme: String, private val isDark: Bool
     fun `the list being read`() = assertWholeList(CategoriesUiState())
 
     @Test
-    fun `the list that could not be read`() = assertWholeList(CategoriesUiState(failedRead = FailedRead.Stopped))
+    fun `the list that could not be read`() = assertWholeList(CategoriesUiState(hasFailedRead = true))
 
     @Test
     fun `the list that could not be read again`() =
-        assertWholeList(CategoriesUiState(counted = counted(food), failedRead = FailedRead.Stopped))
+        assertWholeList(CategoriesUiState(counted = counted(food), hasFailedRead = true))
 
     @Test
     fun `the new category with no name`() = assertWholeForm(CategoryFormUi(CategoryUpdate("", "food", "blue")))
@@ -180,8 +179,7 @@ class CategoryScreensFitTest(private val theme: String, private val isDark: Bool
     fun `the editor of a category that is gone`() = assertWholeEditor(EditCategoryUiState(EditCategoryPage.Gone))
 
     @Test
-    fun `the editor that could not read`() =
-        assertWholeEditor(EditCategoryUiState(EditCategoryPage.Unreadable(isRetrying = false)))
+    fun `the editor that could not read`() = assertWholeEditor(EditCategoryUiState(EditCategoryPage.Unreadable))
 
     @Test
     fun `the icons are reached under the colours`() {

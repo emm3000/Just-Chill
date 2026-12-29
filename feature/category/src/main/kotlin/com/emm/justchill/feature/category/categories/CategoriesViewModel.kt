@@ -19,7 +19,7 @@ class CategoriesViewModel(
         when (intent) {
             is CategoriesIntent.TypePicked -> updateState { copy(shownType = intent.type) }
 
-            CategoriesIntent.ScreenShown, CategoriesIntent.RetryClicked -> readAgainIfFailed()
+            CategoriesIntent.ScreenShown, CategoriesIntent.RetryClicked -> readAgain()
 
             CategoriesIntent.AddCategoryClicked -> {
                 sendEffect(CategoriesEffect.NavigateToAddCategory(currentState.shownType))
@@ -34,17 +34,18 @@ class CategoriesViewModel(
         movementCountsRepository.movementCounts(),
         ::CountedCategories,
     )
-        .onEach { counted: CountedCategories -> updateState { copy(counted = counted, failedRead = null) } }
+        .onEach { counted: CountedCategories -> updateState { copy(counted = counted, hasFailedRead = false) } }
         .launchSafeIn(
             onError = {
-                updateState { copy(failedRead = FailedRead.Stopped) }
+                updateState { copy(hasFailedRead = true) }
                 null
             },
         )
 
-    private fun readAgainIfFailed() {
-        if (currentState.failedRead != FailedRead.Stopped) return
-        updateState { copy(failedRead = FailedRead.Retrying) }
+    private fun readAgain() {
+        if (currentState.page == CategoriesPageUi.Unreadable) {
+            updateState { copy(counted = null, hasFailedRead = false) }
+        }
         categoriesRead.restartIfStopped()
     }
 }
