@@ -2,7 +2,6 @@ package com.emm.justchill.core.di
 
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.BackupRecord
-import com.emm.justchill.core.backup.BackupRecordLock
 import com.emm.justchill.core.backup.ChangesAfterAFailure
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
@@ -69,8 +68,6 @@ val backupModule: Module = module {
     single { RemoteWriteMutex() }
 
     singleOf(::SignedInAccount)
-
-    singleOf(::BackupRecordLock)
 
     singleOf(::PublishedHealth)
 

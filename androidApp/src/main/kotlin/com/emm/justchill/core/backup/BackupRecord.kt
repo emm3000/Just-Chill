@@ -18,10 +18,11 @@ internal class BackupRecord(
     private val copyDecisions: CopyDecisionStore,
     private val owedRetries: OwedRetryStore,
     private val published: PublishedHealth,
-    private val lock: BackupRecordLock,
     private val clock: Clock,
 ) : BackupMarkRecorder,
     BackupRecordEraser {
+
+    private val lock = Any()
 
     private var markAwaitingItsDelete: Pair<String, BackupMark>? = null
 

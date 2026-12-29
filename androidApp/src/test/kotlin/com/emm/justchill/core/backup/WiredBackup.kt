@@ -51,14 +51,12 @@ internal fun wiredBackup(
     owedRetries: OwedRetryStore = OwedRetryStore(MapSettings()),
 ): WiredBackup {
     val account = SignedInAccount()
-    val lock = BackupRecordLock()
     val published = PublishedHealth(metadata, copyDecisions, account)
     val record = BackupRecord(
         metadata = metadata,
         copyDecisions = copyDecisions,
         owedRetries = owedRetries,
         published = published,
-        lock = lock,
         clock = clock,
     )
     val firstUploadWait = FirstUploadWait(undecidedCopies, metadata, copyDecisions, published)
