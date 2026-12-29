@@ -14,9 +14,9 @@ Categorías: the list by type with how many movements each has, the page that ad
 ## Feature gotchas
 
 - The type of a Category is chosen by where it is created, `CategoryRoute.initialType`, and never changes: no form offers it.
-- `CategoryFormUi` holds what is stored in `start` and only what the user changed in `draft`, so a read that arrives while the form is open renews the first and keeps the second.
-- `WriteAttempt` stays running after a write that worked, until the page leaves, so a second tap writes nothing. While it runs the form takes no change and Back does nothing. `failureCount` makes the same words twice two announcements.
-- Leaving with changes asks first (`LeaveUnsavedSheet`).
+- `CategoryFormUi` holds what is stored in `start` and only what the user changed in `draft`, so a read that arrives while the form is open renews the first and keeps the second. A read that changes a name nobody typed raises `rewriteCount`, and the field takes the new one.
+- `WriteAttempt` stays running after a write that worked, until the page leaves, so a second tap writes nothing. While it runs the fields refuse what is typed, a tap on a colour or a drawing does nothing, and neither does Back. The copy of the name still follows its field, because undo skips the field's rules (ADR 032). `failureCount` makes the same words twice two announcements.
+- Leaving with changes asks first (`LeaveUnsavedSheet`). Back carries the name its field shows, as the save does, because the copy can be a frame late.
 - `EditCategoryPage.Gone` is a Category that no longer exists, whether a read or the save found it out. While it is being deleted the page stays `Editing`, so it does not say so on its way out.
 - A failed read is a state of the page, never a message. `ScreenShown` and `RetryClicked` start the list's read again only after it failed.
 - The question before a delete says how many movements are left without a Category, or that none is, so a harmless cleanup does not read as losing history (`DeleteCategorySheet.kt`).
@@ -26,4 +26,4 @@ Categorías: the list by type with how many movements each has, the page that ad
 
 `./gradlew :feature:category:testDebugUnitTest`, which the gate runs. `MainDispatcherRule` comes from `:core:testing`; the Koin graph and route serialization suites stay in `:androidApp`.
 
-The suites that compose, on Robolectric, follow `:feature:loan`'s `## Composition tests` recipe. `CategoryScreensFitTest` draws the states of the three screens and checks that no text is cut; a new state goes there.
+The suites that compose, on Robolectric, follow `:feature:loan`'s `## Composition tests` recipe. `CategoryScreensFitTest` draws the states of the three screens and checks that no text is cut; a new state goes there. `EditedNameTypingTest` and `NewNameTypingTest` type on the page over the real ViewModel and compare what is shown with what is stored.
