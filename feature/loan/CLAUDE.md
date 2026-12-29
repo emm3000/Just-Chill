@@ -68,6 +68,7 @@ Stored in basis points. `percentTextToBps` does not clamp. `isInterest` is the o
 - `LoanEdits` and `PaymentEdits` hold only what differs from what is stored, and null means untouched, so a new read renews the rest.
 - Every edit, save and delete is dropped while a write runs (`EditorWriting`), but the texts told by the sheets of the interest and of another person, because undo skips the rules of a field.
 - A read that changes an untouched interest raises `interestRewriteCount`, and the open field takes the new one.
+- Once leaving without saving is confirmed, the ViewModel ignores every intent (`isLeaving`), because the page still takes taps while it animates out. While the question is open (`isAskingToLeave`) it takes no save and no delete.
 - `isStale` is a read that failed under the page: a save over it is refused as `NotSaved`, and any intent starts the read again.
 - The use cases take the record that was shown and write nothing when the stored one differs (`LoansChangedMeanwhile`, told as `EditorWriteFailure.ChangedMeanwhile`).
 - `Gone` is a record that no longer exists. The page does not say it while its own delete runs.

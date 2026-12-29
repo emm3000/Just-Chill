@@ -18,6 +18,7 @@ Every route here is a plain `AppRoute`, listed in `profileRoutes`, which `RouteS
 
 ## Backup
 
+- A file saved from the list of copies that fails after the page closes is told by the entry (`ChooseCopyEntry.kt`), on the page that is open.
 - `BackupAvailability` (`:core:domain`) reaches `ProfileViewModel` injected and lands once in `ProfileUiState.isCloudBackupAvailable`: `dev` true, `prod` false. Where it is false nothing speaks of the cloud, and bringing a copy opens the file picker instead of `BringCopyRoute`. Turning it on for `prod` is a disclosure change first — see `androidApp/CLAUDE.md` `## Backup` and ADR 009.
 - `hasIdentitySection` asks only for a session, never for `isCloudBackupAvailable`: where the cloud copy is off, an account made with an older version keeps its row, to sign out and to delete it. Its texts come in two sets: `identity/IdentityText.kt` has most of them, `IdentityUiState.signOutLine` the sign-out line, and `IdentityNotice.kt` the notices of a sign-out or a deletion that worked, the same in both. With the cloud copy off they speak of the account and never of a copy.
 - A backup failure never signs out and reaches the UI only as `ProfileEffect.Notify`, never `ShowError`, which would read as expired credentials.
