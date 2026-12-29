@@ -2,14 +2,12 @@ package com.emm.justchill.feature.loan
 
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.Loan
-import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
 import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.LoanWithPayments
-import com.emm.justchill.core.domain.loan.PersonBalance
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
@@ -91,10 +89,6 @@ internal class StoredLedger(vararg stored: LoanWithPayments) {
             awaitWrite()
             loans.value = loans.value.map { if (it.id == loan.id) loan else it }
         }
-
-        override fun balancesByPerson(): Flow<List<PersonBalance>> = notAskedByAnEditor()
-
-        override fun loansWithBalance(personKey: String): Flow<List<LoanBalance>> = notAskedByAnEditor()
 
         override suspend fun create(loan: Loan) {
             loans.value += loan

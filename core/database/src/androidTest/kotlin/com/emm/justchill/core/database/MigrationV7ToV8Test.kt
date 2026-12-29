@@ -11,17 +11,25 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.emm.justchill.core.database.loan.DefaultLoanRepository
+import com.emm.justchill.core.database.loan.DefaultPersonBalanceRepository
+import com.emm.justchill.core.database.loan.DefaultPersonLoansRepository
 import com.emm.justchill.core.database.loan.LoanLocalDataSource
+import com.emm.justchill.core.database.loan.PersonBalanceLocalDataSource
+import com.emm.justchill.core.database.loan.PersonLoansLocalDataSource
+import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanRepository
-import com.emm.justchill.core.domain.loan.PersonBalance
+import com.emm.justchill.core.domain.loan.PersonBalanceRepository
+import com.emm.justchill.core.domain.loan.PersonBalanceStatus
+import com.emm.justchill.core.domain.loan.PersonLoansRepository
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import org.junit.After
@@ -219,6 +227,8 @@ class MigrationV7ToV8Test {
 
     private lateinit var driver: AndroidSqliteDriver
     private lateinit var loans: LoanRepository
+    private lateinit var balances: PersonBalanceRepository
+    private lateinit var personLoans: PersonLoansRepository
 
     private val oldDebt = Loan(
         id = LoanId("L1"),
@@ -261,9 +271,10 @@ class MigrationV7ToV8Test {
                 }
             },
         )
-        loans = DefaultLoanRepository(
-            LoanLocalDataSource(LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined), Clock.System),
-        )
+        val ledger = LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined)
+        loans = DefaultLoanRepository(LoanLocalDataSource(ledger, Clock.System))
+        balances = DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(ledger))
+        personLoans = DefaultPersonLoansRepository(PersonLoansLocalDataSource(ledger))
         rowsV7.forEach { row: String -> driver.execute(null, row, 0) }
     }
 
@@ -312,14 +323,27 @@ class MigrationV7ToV8Test {
     fun migration_v7_to_current_keeps_an_old_debt_in_what_its_person_owes() = runBlocking {
         migrate()
 
-        assertEquals(listOf(PersonBalance("ana", "Ana", Money(35_000L))), loans.balancesByPerson().first())
+        assertEquals(
+            listOf(
+                DirectedPersonBalance(
+                    personKey = "ana",
+                    personName = "Ana",
+                    direction = LoanDirection.Lent,
+                    status = PersonBalanceStatus.Open(Money(35_000L), since = LocalDate(2026, Month.AUGUST, 20)),
+                ),
+            ),
+            balances.balancesInBothDirections().first(),
+        )
     }
 
     @Test
     fun migration_v7_to_current_keeps_an_old_debt_in_the_list_of_its_person() = runBlocking {
         migrate()
 
-        assertEquals(listOf(LoanBalance(oldDebt, Money(20_000L))), loans.loansWithBalance("ana").first())
+        assertEquals(
+            listOf(LoanBalance(oldDebt, Money(20_000L))),
+            personLoans.loansInBothDirections("ana").first().map { it.balance },
+        )
     }
 
     @Test

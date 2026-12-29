@@ -7,12 +7,13 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
-import com.emm.justchill.core.database.loan.DefaultLoanRepository
-import com.emm.justchill.core.database.loan.LoanLocalDataSource
+import com.emm.justchill.core.database.loan.DefaultPersonPaymentRepository
+import com.emm.justchill.core.database.loan.PersonPaymentLocalDataSource
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
-import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.LoansWithPerson
+import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import kotlinx.coroutines.Dispatchers
@@ -180,8 +181,8 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
     @Test
     fun an_old_database_reads_its_debt_as_lent() = runBlocking {
         assumeTrue(writtenVersion >= FIRST_VERSION_WITH_LOANS)
-        val loans: LoanRepository = DefaultLoanRepository(
-            LoanLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), Clock.System),
+        val personPayments: PersonPaymentRepository = DefaultPersonPaymentRepository(
+            PersonPaymentLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), Clock.System),
         )
 
         val expected = Loan(
@@ -195,7 +196,10 @@ class ShippedCallbackUpgradeTest(private val writtenVersion: Int) {
             lentAt = LocalDateTime(2026, Month.AUGUST, 20, 9, 30),
             direction = LoanDirection.Lent,
         )
-        assertEquals(listOf(LoanBalance(expected, Money.Zero)), loans.loansWithBalance("rosa").first())
+        assertEquals(
+            LoansWithPerson("rosa", LoanDirection.Lent, listOf(LoanBalance(expected, Money.Zero))),
+            personPayments.loansWithPerson("rosa", LoanDirection.Lent).first(),
+        )
     }
 
     @Test

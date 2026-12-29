@@ -3,16 +3,20 @@ package com.emm.justchill.core.database.loan
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
+import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanRepository
-import com.emm.justchill.core.domain.loan.PersonBalance
+import com.emm.justchill.core.domain.loan.PersonBalanceRepository
+import com.emm.justchill.core.domain.loan.PersonBalanceStatus
+import com.emm.justchill.core.domain.loan.PersonLoansRepository
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import org.junit.After
@@ -34,6 +38,8 @@ class OldDebtAfterMigrationTest {
 
     private lateinit var driver: JdbcSqliteDriver
     private lateinit var loans: LoanRepository
+    private lateinit var balances: PersonBalanceRepository
+    private lateinit var personLoans: PersonLoansRepository
 
     private val oldDebt = Loan(
         id = LoanId("old-debt"),
@@ -60,9 +66,10 @@ class OldDebtAfterMigrationTest {
                 "VALUES ('first-payment', 'old-debt', 20000, 'Cash', '2026-08-21T18:00:00', 1, 1)",
         )
         JustChillDatabase.Schema.migrate(driver, VERSION_BEFORE_DIRECTIONS, JustChillDatabase.Schema.version)
-        loans = DefaultLoanRepository(
-            LoanLocalDataSource(LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined), Clock.System),
-        )
+        val ledger = LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined)
+        loans = DefaultLoanRepository(LoanLocalDataSource(ledger, Clock.System))
+        balances = DefaultPersonBalanceRepository(PersonBalanceLocalDataSource(ledger))
+        personLoans = DefaultPersonLoansRepository(PersonLoansLocalDataSource(ledger))
     }
 
     @After
@@ -77,12 +84,25 @@ class OldDebtAfterMigrationTest {
 
     @Test
     fun `an old debt stays in what its person owes`() = runTest {
-        assertEquals(listOf(PersonBalance("ana", "Ana", Money(35_000L))), loans.balancesByPerson().first())
+        assertEquals(
+            listOf(
+                DirectedPersonBalance(
+                    personKey = "ana",
+                    personName = "Ana",
+                    direction = LoanDirection.Lent,
+                    status = PersonBalanceStatus.Open(Money(35_000L), since = LocalDate(2026, Month.AUGUST, 20)),
+                ),
+            ),
+            balances.balancesInBothDirections().first(),
+        )
     }
 
     @Test
     fun `an old debt stays in the list of its person`() = runTest {
-        assertEquals(listOf(LoanBalance(oldDebt, Money(20_000L))), loans.loansWithBalance("ana").first())
+        assertEquals(
+            listOf(LoanBalance(oldDebt, Money(20_000L))),
+            personLoans.loansInBothDirections("ana").first().map { it.balance },
+        )
     }
 
     private fun databaseOfVersion(version: Long): File {

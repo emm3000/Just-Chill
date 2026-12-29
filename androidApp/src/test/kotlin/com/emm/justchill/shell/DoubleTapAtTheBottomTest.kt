@@ -9,7 +9,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
-import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.PersonPaymentRepository
 import com.emm.justchill.core.preferences.AppPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -83,7 +84,9 @@ class DoubleTapAtTheBottomTest(private val gapMillis: Long) {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
     }
 
-    private fun splitsWithAna(): Int = runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.size
+    private fun splitsWithAna(): Int = runBlocking {
+        host.get<PersonPaymentRepository>().loansWithPerson("ana", LoanDirection.Lent).first().balances.size
+    }
 
     private fun saveTheSplitTwice() {
         openASplitWithAna()

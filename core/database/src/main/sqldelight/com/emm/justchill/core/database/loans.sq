@@ -31,8 +31,7 @@ SELECT * FROM loans WHERE loanId = ? AND deletedAt IS NULL;
 
 -- No `GROUP BY`: the subquery already collapses payments to one row per loan, so this join can't
 -- fan out. `paidSoFar` must stay unaggregated here: the subquery's SUM(amount) is already `Long?`,
--- and wrapping it in an outer SUM degrades to `Double` — the money-through-a-float defect `3374dbf8`
--- fixed in `balancesByPerson`.
+-- and wrapping it in an outer SUM would degrade it to `Double`: money through a float.
 loansWithBalance:
 SELECT
     l.*,
@@ -69,29 +68,6 @@ WHERE loanId = ? AND deletedAt IS NULL;
 
 softDelete:
 UPDATE loans SET deletedAt = ?, updatedAt = ?, syncState = 'Pending' WHERE loanId = ?;
-
--- `personName` is a bare column: SQLite takes it from the row holding the max(), making it the name
--- from this person's most recent loan — which matters because several spellings fold to one
--- `personKey`. That guarantee holds only while this query has exactly ONE min/max aggregate; a
--- second one silently picks the wrong row (verified in sqlite3 3.51). `lastLentAt` is selected to
--- drive it. Undefined when one person has two loans sharing a `lentAt`: cosmetic, never an amount.
-balancesByPerson:
-SELECT
-    l.personKey AS personKey,
-    l.personName AS personName,
-    MAX(l.lentAt) AS lastLentAt,
-    CAST(COALESCE(SUM(l.totalDue), 0) AS INTEGER) AS totalDue,
-    CAST(COALESCE(SUM(paid.paidSoFar), 0) AS INTEGER) AS paidSoFar
-FROM loans l
-LEFT JOIN (
-    SELECT loanId, SUM(amount) AS paidSoFar
-    FROM loan_payments
-    WHERE deletedAt IS NULL
-    GROUP BY loanId
-) paid ON paid.loanId = l.loanId
-WHERE l.direction = :direction AND l.deletedAt IS NULL
-GROUP BY l.personKey
-ORDER BY (SUM(l.totalDue) - COALESCE(SUM(paid.paidSoFar), 0)) DESC, l.personName;
 
 -- Both directions in one read, so the two lists of Deudas can never disagree. As in `loansWithBalance`,
 -- the subquery already collapses payments to one row per loan, so `paidSoFar` stays unaggregated here.
