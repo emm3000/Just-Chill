@@ -1,8 +1,11 @@
 package com.emm.justchill.core.backup
 
+import com.emm.justchill.core.backup.auth.FakeBackupMetadataStore
+import com.emm.justchill.core.backup.auth.ForgettingRecordEraser
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -113,7 +116,7 @@ class DefaultBackupEraserTest {
     }
 
     @Test
-    fun `when every delete fails nothing is said to be erased`() = runTest {
+    fun `when the server refuses every delete nothing is said to be erased`() = runTest {
         val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY, PINNED_KEY)
         store.failDeleteOf += listOf(PAYLOAD_KEY, PINNED_KEY)
 
@@ -122,6 +125,17 @@ class DefaultBackupEraserTest {
         assertEquals(2, failure.failedCount)
         assertFalse(failure.hasErasedSome)
         assertEquals(listOf(PAYLOAD_KEY, PINNED_KEY), store.remaining())
+    }
+
+    @Test
+    fun `a delete whose answer never came still stops the account from being deleted`() = runTest {
+        val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY)
+        store.loseTheAnswerTo += PAYLOAD_KEY
+
+        val failure: DomainException.BackupsNotErased = assertFailsWith { eraserOver(store).eraseOwnedBackups(UID) }
+
+        assertEquals(1, failure.failedCount)
+        assertTrue(failure.hasErasedSome)
     }
 
     @Test
@@ -217,7 +231,8 @@ class DefaultBackupEraserTest {
     }
 }
 
-private fun eraserOver(store: FakeErasableObjectStore): DefaultBackupEraser = DefaultBackupEraser(store)
+private fun eraserOver(store: FakeErasableObjectStore): DefaultBackupEraser =
+    DefaultBackupEraser(store, ForgettingRecordEraser(FakeBackupMetadataStore()))
 
 private fun storeOf(vararg keys: String): FakeErasableObjectStore = FakeErasableObjectStore(keys.toList())
 
@@ -241,6 +256,8 @@ private class FakeErasableObjectStore(keys: List<String>) : BackupObjectStore {
     val failListOf: MutableSet<String> = mutableSetOf()
 
     val failDeleteOf: MutableSet<String> = mutableSetOf()
+
+    val loseTheAnswerTo: MutableSet<String> = mutableSetOf()
 
     val survivesDeleteSilently: MutableSet<String> = mutableSetOf()
 
@@ -268,7 +285,8 @@ private class FakeErasableObjectStore(keys: List<String>) : BackupObjectStore {
 
     override suspend fun delete(key: String) {
         calls += "delete $key"
-        if (key in failDeleteOf) error("boom")
+        if (key in failDeleteOf) throw restException(status = 500, error = "boom")
+        if (key in loseTheAnswerTo) throw IOException("connection reset")
         if (key in survivesDeleteSilently) return
         objects -= key
     }

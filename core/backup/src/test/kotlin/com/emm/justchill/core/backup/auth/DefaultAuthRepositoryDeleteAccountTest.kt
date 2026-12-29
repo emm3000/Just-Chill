@@ -44,6 +44,7 @@ import io.github.jan.supabase.auth.status.SessionStatus as SupabaseSessionStatus
 class DefaultAuthRepositoryDeleteAccountTest {
 
     private val metadata = FakeBackupMetadataStore().apply { setDestinationDisclosed(USER_ID, DISCLOSED_AT) }
+    private val recordEraser = ForgettingRecordEraser(metadata)
 
     @Test
     fun `deleteAccount clears the session when the RPC succeeds but the revoke POST fails`() = runTest {
@@ -165,8 +166,8 @@ class DefaultAuthRepositoryDeleteAccountTest {
 
     private fun deleteUserAccount(client: SupabaseClient): DeleteUserAccountUseCase = DeleteUserAccountUseCase(
         authRepository = DefaultAuthRepository(client),
-        backupEraser = DefaultBackupEraser(client),
-        backupRecordEraser = ForgettingRecordEraser(metadata),
+        backupEraser = DefaultBackupEraser(client, recordEraser),
+        backupRecordEraser = recordEraser,
         remoteWriteMutex = RemoteWriteMutex(),
         logger = NoOpDiagnosticsLogger(),
     )

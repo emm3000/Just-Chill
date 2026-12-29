@@ -142,5 +142,5 @@ val dataModule: Module = module {
     factory<BackupVerifier> { DefaultBackupVerifier(get()) }
     factory<BackupPruner> { DefaultBackupPruner(get(), get(), get()) }
     factory<CloudSnapshots> { DefaultCloudSnapshots(get(), get(), get()) }
-    factory<BackupEraser> { DefaultBackupEraser(get()) }
+    factory<BackupEraser> { DefaultBackupEraser(get(), get()) }
 }

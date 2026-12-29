@@ -10,6 +10,7 @@ import com.emm.justchill.core.auth.GoogleCredentialClient
 import com.emm.justchill.core.backup.FlavorBackupAvailability
 import com.emm.justchill.core.database.provideDb
 import com.emm.justchill.core.database.provideSqlDriver
+import com.emm.justchill.core.di.durableSettingsQualifier
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.platform.CurrentActivityHolder
@@ -39,6 +40,10 @@ val androidPlatformModule = module {
     single { provideDb(get()) }
 
     single<Settings> { SharedPreferencesSettings(provideSharedPreferences(androidContext())) }
+
+    single<Settings>(durableSettingsQualifier) {
+        SharedPreferencesSettings(provideSharedPreferences(androidContext()), commit = true)
+    }
 
     single {
         KeystoreSessionManager(

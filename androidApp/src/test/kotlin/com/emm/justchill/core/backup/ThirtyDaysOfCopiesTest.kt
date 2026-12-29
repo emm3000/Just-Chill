@@ -8,6 +8,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
+import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshot
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -61,7 +62,7 @@ class ThirtyDaysOfCopiesTest {
         metadata.setMark(USER_ID, BackupMark.uploadedAt(CONSENT_AT.toEpochMilliseconds()))
         cloud.copies = listOf(copyTakenAt(CONSENT_AT + 10.minutes))
 
-        orchestrator.forgetMark(USER_ID)
+        runBlocking { orchestrator.forgetMarkUnlessRefused(USER_ID) { DeleteAnswer.Deleted } }
         liveThirtyDays()
 
         assertEquals(30, uploader.landed.size)

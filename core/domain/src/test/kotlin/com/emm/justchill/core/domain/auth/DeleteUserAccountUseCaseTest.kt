@@ -74,7 +74,6 @@ class DeleteUserAccountUseCaseTest {
         assertTrue(thrown.failedCount == 2, "the survivor count must reach the caller: ${thrown.failedCount}")
         coVerify(exactly = 0) { authRepository.deleteAccount() }
         verify(exactly = 0) { backupRecordEraser.forget(any()) }
-        verify(exactly = 0) { backupRecordEraser.forgetMark(any()) }
     }
 
     @Test

@@ -16,6 +16,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
+import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
@@ -80,6 +81,8 @@ class BackupOrchestrator(
     override val health: StateFlow<BackupHealth> = published.health
 
     private val firstUploadWait = FirstUploadWait(undecidedCopies, copyDecisions, published)
+
+    private val record = BackupRecord(metadata, copyDecisions, published)
 
     private val requestChannel: Channel<Int> = Channel(Channel.CONFLATED)
 
@@ -161,10 +164,12 @@ class BackupOrchestrator(
             val kind: String = if (manual) "manual" else "auto"
             val failure: DomainException = e.asDomainException()
             val reason: BackupFailureReason = failure.toBackupFailureReason()
+            val state: BackupFailureState? = userId?.let { record.recordFailureUnlessForgotten(it, reason) }
+            if (state == null) {
+                logger.warn("backup cycle failed ($kind) for an account already forgotten: reason=$reason", e)
+                return
+            }
             if (manual) _events.tryEmit(BackupEvent.Failed(failure))
-            val state: BackupFailureState =
-                if (userId == null) BackupFailureState.None else metadata.recordFailure(userId, reason)
-            if (userId != null) published.publish(userId, state)
             logger.warn(
                 "backup cycle failed ($kind): reason=$reason, consecutive failures=${state.consecutiveFailures}, " +
                     "${e::class.simpleName}. " +
@@ -234,17 +239,12 @@ class BackupOrchestrator(
         published.publish(userId)
     }
 
-    override fun forget(userId: String) {
-        metadata.clear(userId)
-        copyDecisions.clear(userId)
-        published.publish(userId)
-    }
+    override fun forget(userId: String): Unit = record.forget(userId)
 
-    override fun forgetMark(userId: String) {
-        if (metadata.mark(userId) != null) copyDecisions.keepThisPhone(userId)
-        metadata.clearMark(userId)
-        published.publish(userId)
-    }
+    override suspend fun forgetMarkUnlessRefused(
+        userId: String,
+        deleteCopy: suspend () -> DeleteAnswer,
+    ): DeleteAnswer = record.forgetMarkUnlessRefused(userId, deleteCopy)
 
     private companion object {
         const val NO_SESSION: String = "Snapshot backup requested with no session; the request was discarded"

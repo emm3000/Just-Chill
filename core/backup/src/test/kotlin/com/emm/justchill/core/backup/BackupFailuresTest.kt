@@ -3,14 +3,10 @@ package com.emm.justchill.core.backup
 import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.auth.exception.SessionRequiredException
 import io.github.jan.supabase.exceptions.HttpRequestException
-import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.exceptions.UnauthorizedRestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.statement.HttpResponse
-import io.ktor.http.HttpStatusCode
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -92,13 +88,4 @@ class BackupFailuresTest {
 
         assertEquals(original, original.asBackupFailure(REASON))
     }
-}
-
-private fun restException(status: Int, error: String): RestException =
-    object : RestException(error = error, description = null, response = responseWith(status)) {}
-
-private fun responseWith(status: Int): HttpResponse {
-    val response = mockk<HttpResponse>(relaxed = true)
-    every { response.status } returns HttpStatusCode(status, "test")
-    return response
 }

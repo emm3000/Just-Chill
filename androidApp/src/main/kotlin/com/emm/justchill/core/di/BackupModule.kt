@@ -41,7 +41,7 @@ val backupModule: Module = module {
 
     factoryOf(::GetBackupStalenessUseCase)
 
-    factoryOf(::DefaultBackupMetadataStore) {
+    factory { DefaultBackupMetadataStore(get(durableSettingsQualifier)) } withOptions {
         bind<BackupMetadataStore>()
         bind<BackupMarkReader>()
     }
