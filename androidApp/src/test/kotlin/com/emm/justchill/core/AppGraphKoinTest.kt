@@ -7,7 +7,6 @@ import app.cash.sqldelight.Transacter
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.BackupRecord
-import com.emm.justchill.core.backup.BackupRecordLock
 import com.emm.justchill.core.backup.PublishedHealth
 import com.emm.justchill.core.backup.SignedInAccount
 import com.emm.justchill.core.backup.SnapshotCycle
@@ -195,12 +194,11 @@ class AppGraphKoinTest {
         .get(owner)
 
     @Test
-    fun `every part of the backup shares one account, one health, one record and one lock`() {
+    fun `every part of the backup shares one account, one health and one record`() {
         val shared: Set<Class<*>> = setOf(
             SignedInAccount::class.java,
             PublishedHealth::class.java,
             BackupRecord::class.java,
-            BackupRecordLock::class.java,
         )
 
         val holders: List<Pair<Any, Field>> = koin.ownFields { type: Class<*> -> type in shared }
