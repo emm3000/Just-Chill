@@ -562,22 +562,20 @@ class AddTransactionViewModelTest {
     }
 
     @Test
-    fun `a pad requested during the write is empty once the movement is saved`() = padTest { pad ->
+    fun `a pad requested during the write leaves one movement`() = padTest { pad ->
         ledger.transactions.gate = CompletableDeferred()
-        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp.accountId))
-        pad.note("Menú")
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(pad)
         pad.press("18")
         pad.tap(food)
         advanceUntilIdle()
 
         pad.onIntent(AddTransactionIntent.OnPadRequested(TransactionType.Income))
+        pad.tap(food)
         ledger.transactions.gate.complete(Unit)
         advanceUntilIdle()
 
-        val written: TransactionInsert = ledger.transactions.written.single()
-        assertEquals(TransactionType.Spend, written.type)
-        assertEquals("Menú", written.description)
-        assertIsEmptyIncomeOnBcp(pad.state.value)
+        assertEquals(TransactionType.Spend, ledger.transactions.rows.values.single().type)
+        assertEquals<SaveAttempt>(SaveAttempt.Done(exits.single().movement), pad.state.value.attempt)
     }
 
     @Test
@@ -593,7 +591,7 @@ class AddTransactionViewModelTest {
     }
 
     @Test
-    fun `a pad requested during a write that fails keeps the draft on the type asked for`() = padTest { pad ->
+    fun `a pad requested during a write that fails keeps the draft as it was`() = padTest { pad ->
         ledger.transactions.refusals = 1
         pad.press("18")
         pad.tap(food)
@@ -601,7 +599,7 @@ class AddTransactionViewModelTest {
         advanceUntilIdle()
 
         assertEquals("18", pad.state.value.typed.text)
-        assertEquals(TransactionType.Income, pad.state.value.transactionType)
+        assertEquals(TransactionType.Spend, pad.state.value.transactionType)
         assertEquals(PadPrompt.SaveFailed, pad.state.value.prompt)
     }
 

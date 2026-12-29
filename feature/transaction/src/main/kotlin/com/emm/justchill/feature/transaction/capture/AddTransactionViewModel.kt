@@ -178,7 +178,7 @@ class AddTransactionViewModel(
             val ready: AddTransactionUiState = state.first { it.catalog !is PadCatalog.Loading }
             val account: Account? = ready.accountSelected
             if (account == null) {
-                updateState { unsaved(ready.attemptWithoutAccount()) }
+                updateState { copy(attempt = ready.attemptWithoutAccount()) }
             } else {
                 val written: TransactionInsert = ready.toInsert(category, account, occurredAt)
                 createTransaction(movementId, written)
@@ -188,7 +188,7 @@ class AddTransactionViewModel(
                     categoryName = category?.name,
                     undoable = UndoableSave(movementId, written),
                 )
-                updateState { requestedType?.let(::emptiedOn) ?: copy(attempt = SaveAttempt.Done(movement)) }
+                updateState { copy(attempt = SaveAttempt.Done(movement)) }
                 sendEffect(movement.toEffect(transactionUndoRepository))
             }
         }
@@ -233,9 +233,9 @@ private fun AddTransactionUiState.refusedWith(error: DomainException): AddTransa
     val isAlreadyNoted: Boolean =
         error is DomainException.ValidationError && error.code == ValidationCode.MovementAlreadyNoted
     return if (isAlreadyNoted) {
-        unsaved(SaveAttempt.AlreadyNoted(canNoteAnother = false)).copy(movementId = null)
+        copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = false), movementId = null)
     } else {
-        unsaved(SaveAttempt.Failed)
+        copy(attempt = SaveAttempt.Failed)
     }
 }
 

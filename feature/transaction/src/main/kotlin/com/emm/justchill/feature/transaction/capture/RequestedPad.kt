@@ -3,7 +3,7 @@ package com.emm.justchill.feature.transaction.capture
 import com.emm.justchill.core.domain.transaction.TransactionType
 
 internal fun AddTransactionUiState.requestedOn(type: TransactionType): AddTransactionUiState = when (attempt) {
-    SaveAttempt.Running -> copy(requestedType = type)
+    SaveAttempt.Running -> this
 
     is SaveAttempt.Done -> emptiedOn(type)
 
@@ -11,7 +11,7 @@ internal fun AddTransactionUiState.requestedOn(type: TransactionType): AddTransa
         copy(transactionType = type)
 }
 
-internal fun AddTransactionUiState.emptiedOn(type: TransactionType): AddTransactionUiState = AddTransactionUiState(
+private fun AddTransactionUiState.emptiedOn(type: TransactionType): AddTransactionUiState = AddTransactionUiState(
     today = today,
     transactionType = type,
     accountId = accountSelected?.accountId,
@@ -19,9 +19,6 @@ internal fun AddTransactionUiState.emptiedOn(type: TransactionType): AddTransact
     isPreselectConsumed = true,
     isOnScreen = isOnScreen,
 )
-
-internal fun AddTransactionUiState.unsaved(attempt: SaveAttempt): AddTransactionUiState =
-    copy(attempt = attempt, transactionType = requestedType ?: transactionType, requestedType = null)
 
 internal fun AddTransactionUiState.preselecting(request: AddTransactionIntent.OnPreselected): AddTransactionUiState =
     copy(
