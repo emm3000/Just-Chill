@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.account.accountSuggestions
@@ -39,11 +40,13 @@ fun AccountSuggestionChips(
             verticalArrangement = Arrangement.spacedBy(spacing.s2),
         ) {
             suggestions.forEach { suggestion: AccountSuggestion ->
-                AddChip(
-                    label = suggestion.name,
-                    spokenLabel = "Agregar ${suggestion.name}",
-                    onClick = { onAdd(suggestion) },
-                )
+                key(suggestion.name) {
+                    AddChip(
+                        label = suggestion.name,
+                        spokenLabel = "Agregar ${suggestion.name}",
+                        onClick = { onAdd(suggestion) },
+                    )
+                }
             }
             AddChip(
                 label = "Otra",

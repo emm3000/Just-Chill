@@ -69,17 +69,17 @@ class AccountsViewModel(
     }
 
     private fun addSuggested(suggestion: AccountSuggestion) {
-        if (currentState.suggestionAdd.isAdding) return
-        updateSuggestionAdd { copy(isAdding = true, failure = null) }
+        if (suggestion in currentState.suggestionAdd.adding) return
+        updateSuggestionAdd { started(suggestion) }
         launchSafe(
             onError = { error: DomainException ->
-                updateSuggestionAdd { afterFailure(error) }
+                updateSuggestionAdd { failed(suggestion, error) }
                 null
             },
         ) {
             createAccount(name = suggestion.name, type = suggestion.type)
-            updateSuggestionAdd { copy(isAdding = false) }
-            sendEffect(AccountsEffect.AccountAdded)
+            updateSuggestionAdd { ended(suggestion) }
+            if (currentState.suggestionAdd.adding.isEmpty()) sendEffect(AccountsEffect.AccountAdded)
         }
     }
 
