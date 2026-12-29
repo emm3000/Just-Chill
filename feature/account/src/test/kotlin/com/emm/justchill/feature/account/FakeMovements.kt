@@ -5,7 +5,6 @@ import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.Flow
@@ -21,16 +20,12 @@ internal class FakeMovements(var liveCount: Long = 0L) : TransactionRepository {
 
     override fun observe(transactionId: TransactionId): Flow<Transaction?> = notNeeded()
 
-    override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> = notNeeded()
-
     override fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>> = notNeeded()
 
     override fun fetchAllWithCategoryInRange(
         startInclusive: String,
         endExclusive: String,
     ): Flow<List<TransactionWithCategory>> = notNeeded()
-
-    override fun observeTotals(): Flow<TransactionTotals> = notNeeded()
 
     override suspend fun firstDay(): LocalDate? = notNeeded()
 

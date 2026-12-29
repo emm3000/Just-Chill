@@ -6,7 +6,6 @@ import app.cash.sqldelight.db.SqlCursor
 import com.emm.justchill.core.database.CompleteTransactions
 import com.emm.justchill.core.database.CompleteTransactionsByDateRange
 import com.emm.justchill.core.database.LedgerDatabase
-import com.emm.justchill.core.database.LiveTotals
 import com.emm.justchill.core.database.SearchCandidates
 import com.emm.justchill.core.database.Transactions
 import com.emm.justchill.core.database.shared.nowMillis
@@ -20,7 +19,6 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionSearch
-import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.CoroutineScope
@@ -58,14 +56,6 @@ class TransactionLocalDataSource(private val ledger: LedgerDatabase, private val
     ) { rows: Query<CompleteTransactionsByDateRange> ->
         rows.executeAsList().map(CompleteTransactionsByDateRange::asEntity).toDomain()
     }
-
-    fun byDateRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> = ledger.observe(
-        { transactionsQueries.transactionsByDateRange(startInclusive, endExclusive) },
-    ) { rows: Query<Transactions> -> rows.executeAsList().asExternalModel() }
-
-    fun liveTotals(): Flow<TransactionTotals> = ledger.observe(
-        { transactionsQueries.liveTotals() },
-    ) { rows: Query<LiveTotals> -> rows.executeAsOne().toDomain() }
 
     fun newestMatches(filter: TransactionFilter, rowLimit: Int): Flow<List<TransactionWithCategory>> {
         val search = TransactionSearch(filter.query)

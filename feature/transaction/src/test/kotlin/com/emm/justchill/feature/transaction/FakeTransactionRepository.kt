@@ -5,7 +5,6 @@ import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.Flow
@@ -26,8 +25,6 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
     ): Flow<List<TransactionWithCategory>> =
         rowsWhere { row -> row.occurredAt.date.toString() in startInclusive..<endExclusive }
 
-    override fun observeTotals(): Flow<TransactionTotals> = error(NOT_ASKED_HERE)
-
     override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert): Unit =
         error(NOT_ASKED_HERE)
 
@@ -35,9 +32,6 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
         ledger.first().find { row -> row.transactionId == transactionId }?.withoutCategory()
 
     override fun observe(transactionId: TransactionId): Flow<Transaction?> = error(NOT_ASKED_HERE)
-
-    override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> =
-        error(NOT_ASKED_HERE)
 
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
         error(NOT_ASKED_HERE)

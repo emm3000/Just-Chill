@@ -7,7 +7,6 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
@@ -36,8 +35,6 @@ internal class EditedMovements(vararg movements: Transaction) :
         readGate.await()
         find(transactionId)
     }
-
-    override fun observeTotals(): Flow<TransactionTotals> = error(OUTSIDE_THE_EDITOR)
 
     override suspend fun find(transactionId: TransactionId): Transaction? {
         failIfUnreadable()
@@ -79,9 +76,6 @@ internal class EditedMovements(vararg movements: Transaction) :
         error(OUTSIDE_THE_EDITOR)
 
     override suspend fun create(transactionId: TransactionId, transactionInsert: TransactionInsert): Unit =
-        error(OUTSIDE_THE_EDITOR)
-
-    override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> =
         error(OUTSIDE_THE_EDITOR)
 
     override fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>> = error(OUTSIDE_THE_EDITOR)

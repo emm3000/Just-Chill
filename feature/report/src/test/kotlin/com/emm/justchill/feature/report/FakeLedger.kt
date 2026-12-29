@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.report
 
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.MonthLedger
@@ -9,7 +8,6 @@ import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.testing.failedRead
@@ -58,23 +56,6 @@ internal class FakeLedger :
         startInclusive: String,
         endExclusive: String,
     ): Flow<List<TransactionWithCategory>> = read { between(startInclusive, endExclusive) }
-
-    override fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>> = read {
-        between(startInclusive, endExclusive).map { movement: TransactionWithCategory ->
-            Transaction(
-                transactionId = movement.transactionId,
-                type = movement.type,
-                amount = movement.amount,
-                description = movement.description,
-                occurredAt = movement.occurredAt,
-                accountId = movement.accountId,
-                categoryId = movement.category?.categoryId,
-            )
-        }
-    }
-
-    override fun observeTotals(): Flow<TransactionTotals> =
-        read { TransactionTotals(balance = Money.Zero, movementCount = movements.size.toLong()) }
 
     override suspend fun firstDay(): LocalDate? {
         if (!isFirstDayReadable) failedRead().first()
