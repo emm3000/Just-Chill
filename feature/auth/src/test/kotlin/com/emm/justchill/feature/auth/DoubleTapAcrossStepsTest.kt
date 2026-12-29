@@ -69,13 +69,32 @@ class DoubleTapAcrossStepsTest {
         assertEquals(0, timesLeft)
     }
 
-    private fun tapTwice(position: Offset, apartMillis: Long) {
+    @Test
+    fun `a double tap on No tengo cuenta changes the step once`() {
+        openSignIn()
+
+        tapTwice(centerOf("No tengo cuenta"), apartMillis = WITHIN_A_DOUBLE_TAP_MILLIS, stepAfterTheFirst = SIGN_UP)
+
+        composeRule.onNodeWithText(SIGN_UP).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a double tap on Ya tengo cuenta changes the step once`() {
+        openSignIn()
+        composeRule.onNodeWithText("No tengo cuenta").performClick()
+
+        tapTwice(centerOf("Ya tengo cuenta"), apartMillis = WITHIN_A_DOUBLE_TAP_MILLIS)
+
+        composeRule.onNodeWithText(SIGN_IN).assertIsDisplayed()
+    }
+
+    private fun tapTwice(position: Offset, apartMillis: Long, stepAfterTheFirst: String = SIGN_IN) {
         composeRule.onRoot().performTouchInput {
             advanceEventTime(AFTER_A_DOUBLE_TAP_MILLIS)
             click(position)
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText(SIGN_IN).assertIsDisplayed()
+        composeRule.onNodeWithText(stepAfterTheFirst).assertIsDisplayed()
         composeRule.onRoot().performTouchInput {
             advanceEventTime(apartMillis)
             click(position)
@@ -86,12 +105,16 @@ class DoubleTapAcrossStepsTest {
     private fun centerOf(label: String): Offset =
         composeRule.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.center
 
-    private fun openCheckEmail() {
+    private fun openSignIn() {
         val unconfirmed = DomainException.ValidationError("refused", ValidationCode.EmailNotConfirmed)
         val vm: AuthViewModel = buildAuthViewModel(RefusingAuthRepository(unconfirmed))
         composeRule.setContent {
             EmmTheme { AuthScreen(onBack = { timesLeft++ }, onOpenEmailApp = {}, vm = vm) }
         }
+    }
+
+    private fun openCheckEmail() {
+        openSignIn()
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@example.com")
         composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("clave-segura-1")
         composeRule.onNodeWithText("Entrar").performClick()

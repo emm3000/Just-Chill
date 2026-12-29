@@ -78,7 +78,7 @@ internal fun AuthContent(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg)
-            .ignoreDoubleTapAcrossPages { state::class },
+            .ignoreDoubleTapAcrossPages { state.step },
     ) {
         when (state) {
             is AuthUiState.Form -> AuthFormStep(
@@ -98,6 +98,18 @@ internal fun AuthContent(
         }
     }
 }
+
+private enum class AuthStep { SignIn, SignUp, CheckEmail }
+
+private val AuthUiState.step: AuthStep
+    get() = when (this) {
+        is AuthUiState.Form -> when (mode) {
+            AuthMode.SignIn -> AuthStep.SignIn
+            AuthMode.SignUp -> AuthStep.SignUp
+        }
+
+        is AuthUiState.CheckEmail -> AuthStep.CheckEmail
+    }
 
 private val AuthIntent.startsSignIn: Boolean
     get() = this is AuthIntent.Submit || this == AuthIntent.GoogleSignInClicked
