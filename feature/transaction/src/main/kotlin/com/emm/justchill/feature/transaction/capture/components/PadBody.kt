@@ -13,10 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.atoms.Keypad
 import com.emm.justchill.core.ui.atoms.TypedAmountLine
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.pad.PadFit
 import com.emm.justchill.core.ui.pad.rememberPadFit
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -40,9 +40,9 @@ internal fun PadBody(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val density: Density = LocalDensity.current
-    val onTapWhenResumed: (AddTransactionIntent.OnSheetRequested) -> Unit = rememberTapsWhenResumed(onIntent)
-    val canOpenAPage: Boolean = state.accountSelected == null
-    val onSheetTap: (AddTransactionIntent.OnSheetRequested) -> Unit = if (canOpenAPage) onTapWhenResumed else onIntent
+    val openCategories: () -> Unit = {
+        onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category))
+    }
     val isLoaded: Boolean = state.catalog is PadCatalog.Loaded
 
     BoxWithConstraints(modifier = modifier.padding(horizontal = spacing.s5)) {
@@ -67,7 +67,7 @@ internal fun PadBody(
             if (isLoaded) {
                 PadDetailsRow(
                     state = state,
-                    onRequestSheet = { sheet -> onSheetTap(AddTransactionIntent.OnSheetRequested(sheet)) },
+                    onRequestSheet = { sheet -> onIntent(AddTransactionIntent.OnSheetRequested(sheet)) },
                     onAddNewAccount = onAddNewAccount,
                 )
             }
@@ -80,7 +80,14 @@ internal fun PadBody(
                     rowGap = gap,
                     amount = state.typed.money,
                     onPick = { category -> onIntent(AddTransactionIntent.OnCategoryPicked(category)) },
-                    onMore = { onSheetTap(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category)) },
+                    // Guarded only while "Crear cuenta", which opens a page, is beside it: see PadDetailsRow.
+                    onMore = if (state.accountSelected ==
+                        null
+                    ) {
+                        dropUnlessResumed { openCategories() }
+                    } else {
+                        openCategories
+                    },
                     modifier = Modifier
                         .padding(top = gap, bottom = spacing.s1)
                         .fillMaxWidth()

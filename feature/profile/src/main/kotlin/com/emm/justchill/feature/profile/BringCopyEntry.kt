@@ -5,13 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
 import com.emm.justchill.feature.profile.replace.ReplaceSheet
 import org.koin.compose.viewmodel.koinViewModel
@@ -22,7 +22,6 @@ internal fun EntryProviderScope<NavKey>.bringCopyEntry(bindings: NavHostBindings
         val vm: ProfileViewModel = koinViewModel()
         val uriHandler: UriHandler = LocalUriHandler.current
         val state: ProfileUiState by vm.state.collectAsStateWithLifecycle()
-        val onPickTap: (ProfileIntent.BringCopyClicked) -> Unit = rememberTapsWhenResumed(vm::onIntent)
         val isFileOnItsWay: Boolean = bindings.results.pickedFile.pending != null
 
         ScreenVisibilityEffect(vm)
@@ -37,7 +36,7 @@ internal fun EntryProviderScope<NavKey>.bringCopyEntry(bindings: NavHostBindings
             isBringing = isFileOnItsWay || state.op == ProfileOp.Importing,
             onBack = { nav.pop() },
             onFromIdentityClick = { nav.push(ChooseCopyRoute()) },
-            onFromFileClick = { onPickTap(ProfileIntent.BringCopyClicked) },
+            onFromFileClick = dropUnlessResumed { vm.onIntent(ProfileIntent.BringCopyClicked) },
         )
         SheetOfACopy(
             dialog = state.dialog,

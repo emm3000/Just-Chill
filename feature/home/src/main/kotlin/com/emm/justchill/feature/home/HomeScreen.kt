@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderButton
@@ -21,7 +22,6 @@ import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarSpace
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.home.components.EmptyLedgerPage
 import com.emm.justchill.feature.home.components.MonthPage
@@ -45,7 +45,6 @@ internal fun HomeScreen(
 ) {
     val failure: ReadFailure? = state.failure
     val onRetry: () -> Unit = { onIntent(HomeIntent.RetryClicked) }
-    val onMonthTitleTap: (HomeIntent.MonthTitleClicked) -> Unit = rememberTapsWhenResumed(onIntent)
 
     val scope: CoroutineScope = rememberCoroutineScope()
 
@@ -56,7 +55,7 @@ internal fun HomeScreen(
             title = state.month.pageTitle(state.currentMonth),
             titleAction = LabeledAction(
                 label = "Cambiar de mes",
-                onClick = { onMonthTitleTap(HomeIntent.MonthTitleClicked) },
+                onClick = dropUnlessResumed { onIntent(HomeIntent.MonthTitleClicked) },
             ).takeIf { state.canPickMonth },
             actions = {
                 HeaderButton(icon = Icons.Rounded.Search, contentDescription = "Buscar", onClick = onOpenSearch)

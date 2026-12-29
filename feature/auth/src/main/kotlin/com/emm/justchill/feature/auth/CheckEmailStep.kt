@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.ui.atoms.FailureLine
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.InlineAction
@@ -25,7 +26,6 @@ import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.atoms.ScreenHeader
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmType
@@ -43,7 +43,6 @@ internal fun CheckEmailStep(
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val onOpenEmailAppTap: (AuthIntent.OpenEmailApp) -> Unit = rememberTapsWhenResumed(onIntent)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -70,7 +69,7 @@ internal fun CheckEmailStep(
         }
         MainButton(
             label = "Abrir mi correo",
-            onClick = { onOpenEmailAppTap(AuthIntent.OpenEmailApp) },
+            onClick = dropUnlessResumed { onIntent(AuthIntent.OpenEmailApp) },
             modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s2),
         )
         QuietButton(

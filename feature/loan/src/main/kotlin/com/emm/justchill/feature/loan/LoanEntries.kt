@@ -23,7 +23,6 @@ import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.loan.addloan.AddLoanEntry
 import com.emm.justchill.feature.loan.addpayment.AddPaymentEntry
 import com.emm.justchill.feature.loan.editloan.EditLoanEntry
@@ -113,7 +112,7 @@ private fun LoansEntry(
 
     LoansScreen(
         state = state,
-        onIntent = rememberTapsWhenResumed(vm::onIntent),
+        onIntent = vm::onIntent,
         modifier = Modifier.fillMaxSize(),
         reselections = reselections,
     )
@@ -170,7 +169,7 @@ private fun PersonLoansEntry(
 
     PersonLoansScreen(
         state = state,
-        onIntent = rememberTapsWhenResumed(vm::onIntent),
+        onIntent = vm::onIntent,
         onBack = onBack,
         modifier = Modifier.fillMaxSize(),
     )

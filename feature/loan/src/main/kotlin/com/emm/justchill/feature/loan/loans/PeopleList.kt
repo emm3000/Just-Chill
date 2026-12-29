@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.atoms.SectionTitle
@@ -65,7 +66,7 @@ private fun LazyListScope.openPeople(title: String, people: List<PersonRowUi>, o
 
 private fun LazyListScope.personRows(people: List<PersonRowUi>, onOpenPerson: (PersonRowUi) -> Unit) {
     items(people, key = { person -> "${person.direction}-${person.personKey}" }) { person ->
-        PersonRow(person = person, onOpen = { onOpenPerson(person) })
+        PersonRow(person = person, onOpen = dropUnlessResumed { onOpenPerson(person) })
     }
 }
 
