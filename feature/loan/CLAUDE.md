@@ -44,7 +44,7 @@ The ViewModel of a pad takes `Clock` and `TimeZone` as two parameters: a holder 
 
 ## Interest
 
-Stored in basis points. `percentTextToBps` does not clamp. `isInterest` is the one rule of what can be typed: up to `:core:domain`'s `MAX_INTEREST_BPS`, two decimals and one separator, with a `%` or spaces around it when pasted. The field refuses the rest whole, and `TypedInterest` says so only when it is a number above the limit, so a rate is never lowered in silence. Closing its sheet carries the text (ADR 032).
+Stored in basis points. `percentTextToBps` does not clamp. `canChangeInterest` is the one rule of what can be typed: up to `:core:domain`'s `MAX_INTEREST_BPS`, two decimals and one separator, with a `%` or spaces around it only when they come with a number, as in a paste. The field refuses the rest whole, and `TypedInterest` says so only when it is a number above the limit, so a rate is never lowered in silence. Closing its sheet carries the text (ADR 032).
 
 ## The reader is never the other person
 
@@ -60,15 +60,15 @@ Stored in basis points. `percentTextToBps` does not clamp. `isInterest` is the o
 - The Loan pad opens without the people it could not read: `KnownPeople.Unread` offers Reintentar, and "another person" still saves.
 - A payment is noted against the Loans on screen. When they changed meanwhile, `LoansChangedMeanwhile` refuses it and the pad shows the new ones. While a save runs, the pad draws the Loans it was sent with (`shownLoans`), so its figures do not move as the rows land.
 - After the process ends, the payment pad asks whether its draft was already noted and says so before the first tap (`tellIfItWasNotedBeforeDying`).
-- `typedNote` is what the open sheet of the note shows, spaces included; `note` is what is stored, trimmed as the sheet closes. A read that changes an untouched note raises `noteRewriteCount`. The `*NoteTypingTest` suites type in the sheet over the real ViewModels and compare what is shown with what is stored.
+- `typedNote` is what the open sheet of the note shows, spaces included; `note` is what is stored, trimmed as the sheet closes. The `*NoteTypingTest` suites type in the sheet over the real ViewModels and compare what is shown with what is stored.
 - `popFrom` leaves a pad only when it is the page on top. A save that ended off screen stays `Done`, and `OnResumed` sends its exit again. The pad collects `effect` with a plain `LaunchedEffect`: `OnResumed` already sends the exit again, and `EffectsWhenResumed` would deliver it twice.
 - The buttons that open a pad come back to the one open in the tab: `openAddLoanRoute`, and `paymentPadFor` only for the same Person and direction.
 
 ## Editing a Loan or a payment
 
 - `LoanEdits` and `PaymentEdits` hold only what differs from what is stored, and null means untouched, so a new read renews the rest.
-- Every edit, save and delete is dropped while a write runs (`EditorWriting`), but the texts told by the sheets of the interest and of another person, because undo skips the rules of a field.
-- A read that changes an untouched interest raises `interestRewriteCount`, and the open field takes the new one.
+- Every edit, save and delete is dropped while a write runs (`EditorWriting`), but what the sheets of the note, the interest and another person tell, because undo skips the rules of a field.
+- A read that changes an untouched interest or note raises its count (`interestRewriteCount`, `noteRewriteCount`), and the open field takes the new text.
 - Once leaving without saving is confirmed, the ViewModel ignores every intent (`isLeaving`), because the page still takes taps while it animates out. While the question is open (`isAskingToLeave`) it takes no save and no delete.
 - `isStale` is a read that failed under the page: a save over it is refused as `NotSaved`, and any intent starts the read again.
 - The use cases take the record that was shown and write nothing when the stored one differs (`LoansChangedMeanwhile`, told as `EditorWriteFailure.ChangedMeanwhile`).
