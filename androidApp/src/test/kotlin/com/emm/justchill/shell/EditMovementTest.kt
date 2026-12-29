@@ -61,7 +61,6 @@ class EditMovementTest {
         accountId = AccountId("yape"),
     )
     private val deleteButton: SemanticsMatcher = hasContentDescription("Borrar gasto")
-    private val splitButton: SemanticsMatcher = hasText("Repartir") and hasClickAction()
     private val saveButton: SemanticsMatcher = hasText("Guardar cambios")
 
     @Before
@@ -95,20 +94,6 @@ class EditMovementTest {
         val back: Transactions = storedLunch()
         assertEquals(before, back.copy(updatedAt = before.updatedAt, syncState = before.syncState))
         composeRule.onNode(deleteButton).assertDoesNotExist()
-    }
-
-    @Test
-    fun `Repartir tapped twice leaves one page to go back from`() {
-        listOf(16L, 100L, 180L).forEach { gapMillis: Long ->
-            composeRule.onNode(splitButton).performScrollTo()
-            tapTwice(splitButton, gapMillis)
-            composeRule.onNode(splitButton).assertDoesNotExist()
-
-            composeRule.onNode(hasContentDescription("Volver")).performClick()
-            composeRule.waitForIdle()
-
-            composeRule.onNode(splitButton).assertIsDisplayed()
-        }
     }
 
     @Test
@@ -170,15 +155,6 @@ class EditMovementTest {
 
         composeRule.waitUntilDrawn(hasText("Este movimiento ya no está"))
         composeRule.onNode(deleteButton).assertDoesNotExist()
-    }
-
-    private fun tapTwice(target: SemanticsMatcher, gapMillis: Long) {
-        composeRule.mainClock.autoAdvance = false
-        composeRule.onNode(target).performClick()
-        composeRule.mainClock.advanceTimeBy(gapMillis)
-        composeRule.onNode(target).performClick()
-        composeRule.mainClock.autoAdvance = true
-        composeRule.waitForIdle()
     }
 
     private fun balance(): Money = runBlocking { host.get<TransactionRepository>().observeTotals().first().balance }

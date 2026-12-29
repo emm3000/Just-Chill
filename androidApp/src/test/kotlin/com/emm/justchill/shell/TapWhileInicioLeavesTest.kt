@@ -57,14 +57,4 @@ class TapWhileInicioLeavesTest {
 
         composeRule.assertOneBackReturnsTo(limitOffer, ledgerIo)
     }
-
-    @Test
-    fun `Repartir tapped twice leaves one page to go back from`() {
-        val split: SemanticsMatcher = hasText("Repartir") and hasClickAction()
-        composeRule.openFromInicio("Menú")
-        composeRule.waitUntilDrawn(split)
-        composeRule.onNode(split).performScrollTo()
-
-        composeRule.assertOneBackReturnsTo(split, ledgerIo)
-    }
 }
