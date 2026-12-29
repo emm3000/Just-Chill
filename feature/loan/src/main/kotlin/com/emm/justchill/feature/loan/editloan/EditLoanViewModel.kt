@@ -46,6 +46,7 @@ class EditLoanViewModel(
         if (currentState.editing != null) loanRead.restartIfStopped()
         when (intent) {
             is EditLoanIntent.LoanEdit -> updateUnlessWriting { after(intent) }
+            is EditLoanIntent.FieldTold -> updateState { withEditing { following(intent) } }
             is EditLoanIntent.SheetRequested -> updateUnlessWriting { opening(intent.sheet) }
             EditLoanIntent.SheetDismissed -> updateState { withEditing { withoutSheet() } }
             EditLoanIntent.SaveClicked -> saveChanges()
@@ -135,28 +136,20 @@ class EditLoanViewModel(
 private fun EditLoanPage.Editing.opening(sheet: EditLoanSheet): EditLoanPage.Editing =
     copy(sheet = sheet, otherPersonName = "", readerRefusals = 0)
 
-private fun EditLoanPage.Editing.withoutSheet(): EditLoanPage.Editing =
+internal fun EditLoanPage.Editing.withoutSheet(): EditLoanPage.Editing =
     copy(sheet = null, edits = edits.apartFrom(stored))
 
 private fun EditLoanPage.Editing.after(edit: EditLoanIntent.LoanEdit): EditLoanPage.Editing = when (edit) {
     is EditLoanIntent.AmountTyped -> copy(sheet = null).editedTo(edits.copy(amount = edit.amount))
-
     is EditLoanIntent.PersonPicked -> naming(edit.name)
-
-    is EditLoanIntent.OtherPersonNameChanged -> copy(otherPersonName = edit.name, readerRefusals = 0)
-
-    EditLoanIntent.OtherPersonConfirmed ->
-        if (otherPersonName.isBlank()) this else naming(typedPerson())
-
+    is EditLoanIntent.OtherPersonConfirmed -> typing(edit.name).confirmingThePerson()
     is EditLoanIntent.DayPicked -> editedTo(edits.copy(date = edit.date))
-
     is EditLoanIntent.NoteChanged -> editedTo(edits.copy(note = edit.note))
-
-    is EditLoanIntent.InterestChanged ->
-        copy(edits = edits.copy(interest = interest.edited(edit.percentText)), writing = writing.withoutFailure())
-
     EditLoanIntent.EditsDiscarded -> editedTo(LoanEdits())
 }
+
+private fun EditLoanPage.Editing.confirmingThePerson(): EditLoanPage.Editing =
+    if (sheet != EditLoanSheet.OtherPerson || otherPersonName.isBlank()) this else naming(typedPerson())
 
 private fun EditLoanPage.Editing.naming(person: String): EditLoanPage.Editing =
     if (namesTheReader(person) && person != stored.personName) {

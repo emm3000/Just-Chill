@@ -12,17 +12,23 @@ sealed interface EditLoanIntent : UiIntent {
 
     data class PersonPicked(val name: String) : LoanEdit
 
-    data class OtherPersonNameChanged(val name: String) : LoanEdit
-
-    data object OtherPersonConfirmed : LoanEdit
+    data class OtherPersonConfirmed(val name: String) : LoanEdit
 
     data class DayPicked(val date: LocalDate) : LoanEdit
 
     data class NoteChanged(val note: String) : LoanEdit
 
-    data class InterestChanged(val percentText: String) : LoanEdit
-
     data object EditsDiscarded : LoanEdit
+
+    sealed interface FieldTold : EditLoanIntent
+
+    data class OtherPersonNameChanged(val name: String) : FieldTold
+
+    data class InterestChanged(val percentText: String) : FieldTold
+
+    data class InterestRefused(val percentText: String) : FieldTold
+
+    data class InterestClosed(val percentText: String) : FieldTold
 
     data class SheetRequested(val sheet: EditLoanSheet) : EditLoanIntent
 

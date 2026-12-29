@@ -161,7 +161,7 @@ class AddLoanScreenFitTest(private val theme: String, private val isDark: Boolea
             attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = false),
         ),
         fullPad.copy(openSheet = AddLoanSheet.Interest),
-        fullPad.copy(openSheet = AddLoanSheet.Interest, interest = TypedInterest("100").edited("1000")),
+        fullPad.copy(openSheet = AddLoanSheet.Interest, interest = TypedInterest("100").refusing("1000")),
     )
 
     private fun boundsOf(name: String): Rect = composeRule.onNodeWithText(name).fetchSemanticsNode().boundsInRoot

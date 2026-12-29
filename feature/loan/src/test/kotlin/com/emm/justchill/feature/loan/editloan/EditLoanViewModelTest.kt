@@ -62,7 +62,7 @@ class EditLoanViewModelTest {
                 listOf(EditLoanIntent.DayPicked(christmas)),
             edited.copy(note = "Otra") to listOf(EditLoanIntent.NoteChanged("Otra")),
             edited.copy(interestBps = 1_050, totalDue = Money(19_890L)) to
-                listOf("1", "10", "10.", "10.5").map { EditLoanIntent.InterestChanged(it) },
+                chargingInterest("10.5"),
         )
 
         changes.forEach { (expected: Loan, intents: List<EditLoanIntent>) ->
@@ -99,7 +99,7 @@ class EditLoanViewModelTest {
         val withoutInterest: Boolean = vm.editing.isBelowPaid
 
         val belowAtEach: List<Boolean> = listOf("9.99", "10").map { percent: String ->
-            vm.onIntent(EditLoanIntent.InterestChanged(percent))
+            chargingInterest(percent).forEach(vm::onIntent)
             vm.editing.isBelowPaid
         }
 
@@ -115,7 +115,7 @@ class EditLoanViewModelTest {
         val vm: EditLoanViewModel = EditedLedger(lentWithInterest).openLoan()
         val asSaved: Boolean = vm.editing.isBelowPaid
 
-        vm.onIntent(EditLoanIntent.InterestChanged(""))
+        chargingInterest("").forEach(vm::onIntent)
 
         assertEquals(listOf(false, true), listOf(asSaved, vm.editing.isBelowPaid))
     }
@@ -125,23 +125,113 @@ class EditLoanViewModelTest {
         val vm: EditLoanViewModel = open()
 
         val taken: List<Int> = listOf("100", "100.01").map { percent: String ->
-            vm.onIntent(EditLoanIntent.InterestChanged(percent))
+            chargingInterest(percent).forEach(vm::onIntent)
             vm.editing.interest.bps
         }
 
         assertEquals(listOf(10_000, 10_000), taken)
-        assertEquals(true, vm.editing.interest.isLastEditRefused)
     }
 
     @Test
     fun `the refused interest is forgotten once its sheet closes`() = runTest {
         val vm: EditLoanViewModel = open()
         vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.Interest))
-        listOf("50", "500").forEach { vm.onIntent(EditLoanIntent.InterestChanged(it)) }
+        vm.onIntent(EditLoanIntent.InterestChanged("50"))
+        vm.onIntent(EditLoanIntent.InterestRefused("500"))
+        val isRefused: Boolean = vm.editing.interest.isLastEditRefused
 
-        vm.onIntent(EditLoanIntent.SheetDismissed)
+        vm.onIntent(EditLoanIntent.InterestClosed("50"))
 
+        assertEquals(true, isRefused)
         assertEquals(5_000 to false, vm.editing.interest.run { bps to isLastEditRefused })
+    }
+
+    @Test
+    fun `the interest of the page is the one that came as its sheet closed`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.Interest))
+        vm.onIntent(EditLoanIntent.InterestChanged("1"))
+
+        vm.onIntent(EditLoanIntent.InterestClosed("10"))
+
+        assertEquals("10" to null, vm.editing.run { interest.text to sheet })
+    }
+
+    @Test
+    fun `nothing told by the sheet of interest after it closed changes the page`() = runTest {
+        val vm: EditLoanViewModel = open()
+        chargingInterest("10").forEach(vm::onIntent)
+        val closed: EditLoanPage.Editing = vm.editing
+
+        listOf(
+            EditLoanIntent.InterestChanged("20"),
+            EditLoanIntent.InterestRefused("101"),
+            EditLoanIntent.InterestClosed("20"),
+        ).forEach { late: EditLoanIntent ->
+            vm.onIntent(late)
+
+            assertEquals(closed, vm.editing, "$late")
+        }
+    }
+
+    @Test
+    fun `nothing told by the sheet of another person after it closed changes the page`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
+        vm.onIntent(EditLoanIntent.PersonPicked("Luis"))
+        val closed: EditLoanPage.Editing = vm.editing
+
+        listOf(EditLoanIntent.OtherPersonNameChanged("Beto"), EditLoanIntent.OtherPersonConfirmed("Beto"))
+            .forEach { late: EditLoanIntent ->
+                vm.onIntent(late)
+
+                assertEquals(closed, vm.editing, "$late")
+            }
+    }
+
+    @Test
+    fun `the name that is taken is the one that came with the confirmation`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Bet"))
+
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed("Beto"))
+
+        assertEquals("Beto", vm.editing.personName)
+    }
+
+    @Test
+    fun `a name told again keeps its refusal`() = runTest {
+        val vm: EditLoanViewModel = openRefusingTheReader()
+
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
+
+        assertEquals(1, vm.editing.readerRefusals)
+    }
+
+    @Test
+    fun `closing the interest as it was keeps the failure of the save`() = runTest {
+        ledger.rows.refusal = locked
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        chargingInterest("").forEach(vm::onIntent)
+
+        assertEquals(EditorWriteFailure.NotSaved, vm.editing.writing.failure)
+    }
+
+    @Test
+    fun `an interest told while a save runs does not end it`() = runTest {
+        ledger.rows.gate = CompletableDeferred()
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.Interest))
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        vm.onIntent(EditLoanIntent.InterestChanged("10"))
+
+        assertEquals("10" to true, vm.editing.run { interest.text to writing.isRunning })
     }
 
     @Test
@@ -175,11 +265,11 @@ class EditLoanViewModelTest {
         val vm: EditLoanViewModel = open()
         vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
         vm.onIntent(EditLoanIntent.OtherPersonNameChanged("  "))
-        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.confirmTheName()
         val leftBlank: EditLoanSheet? = vm.editing.sheet
 
         vm.onIntent(EditLoanIntent.OtherPersonNameChanged(" Pedro "))
-        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.confirmTheName()
 
         assertEquals(EditLoanSheet.OtherPerson, leftBlank)
         assertEquals("Pedro" to null, vm.editing.run { personName to sheet })
@@ -191,8 +281,9 @@ class EditLoanViewModelTest {
         ledger.rows.loans.value += edited.copy(id = LoanId("luis"), personName = "Luis", personKey = "luis")
         val vm: EditLoanViewModel = open()
 
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
         vm.onIntent(EditLoanIntent.OtherPersonNameChanged("LUIS"))
-        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.confirmTheName()
 
         assertEquals("Luis", vm.editing.personName)
     }
@@ -201,8 +292,9 @@ class EditLoanViewModelTest {
     fun `the spelling of the person of the debt can be corrected`() = runTest {
         val vm: EditLoanViewModel = open()
 
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
         vm.onIntent(EditLoanIntent.OtherPersonNameChanged(" Ána Torres "))
-        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.confirmTheName()
         vm.onIntent(EditLoanIntent.SaveClicked)
 
         assertEquals(edited.copy(personName = "Ána Torres"), saved)
@@ -215,7 +307,7 @@ class EditLoanViewModelTest {
 
         listOf("Tú", " tu ", "TÚ", "Tu\u0301").forEach { spelling: String ->
             vm.onIntent(EditLoanIntent.OtherPersonNameChanged(spelling))
-            repeat(2) { vm.onIntent(EditLoanIntent.OtherPersonConfirmed) }
+            repeat(2) { vm.confirmTheName() }
             vm.onIntent(EditLoanIntent.SaveClicked)
 
             assertEquals(0, ledger.rows.writes, spelling)
@@ -227,7 +319,7 @@ class EditLoanViewModelTest {
     fun `each refused try to name the reader counts, so it can be told again`() = runTest {
         val vm: EditLoanViewModel = openRefusingTheReader()
 
-        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.confirmTheName()
 
         assertEquals(2, vm.editing.readerRefusals)
     }
@@ -256,10 +348,10 @@ class EditLoanViewModelTest {
         val vm: EditLoanViewModel = open()
         vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
         vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
-        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.confirmTheName()
 
         vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tulio"))
-        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.confirmTheName()
         vm.onIntent(EditLoanIntent.SaveClicked)
 
         assertEquals("Tulio", saved.personName)
@@ -280,20 +372,20 @@ class EditLoanViewModelTest {
     @Test
     fun `a debt stored with the reader takes every other change`() = runTest {
         val christmas = LocalDate(2026, Month.DECEMBER, 25)
-        val changes: Map<Loan, EditLoanIntent> = mapOf(
+        val changes: Map<Loan, List<EditLoanIntent>> = mapOf(
             withTheReader.copy(principal = Money(9_000L), totalDue = Money(9_000L)) to
-                EditLoanIntent.AmountTyped(Money(9_000L)),
+                listOf(EditLoanIntent.AmountTyped(Money(9_000L))),
             withTheReader.copy(lentAt = LocalDateTime(christmas, LocalTime(12, 0))) to
-                EditLoanIntent.DayPicked(christmas),
-            withTheReader.copy(note = "Otra") to EditLoanIntent.NoteChanged("Otra"),
-            withTheReader.copy(interestBps = 1_000, totalDue = Money(19_800L)) to EditLoanIntent.InterestChanged("10"),
-            withTheReader.copy(personName = "Luis", personKey = "luis") to EditLoanIntent.PersonPicked("Luis"),
+                listOf(EditLoanIntent.DayPicked(christmas)),
+            withTheReader.copy(note = "Otra") to listOf(EditLoanIntent.NoteChanged("Otra")),
+            withTheReader.copy(interestBps = 1_000, totalDue = Money(19_800L)) to chargingInterest("10"),
+            withTheReader.copy(personName = "Luis", personKey = "luis") to listOf(EditLoanIntent.PersonPicked("Luis")),
         )
 
-        changes.forEach { (expected: Loan, change: EditLoanIntent) ->
+        changes.forEach { (expected: Loan, change: List<EditLoanIntent>) ->
             storeWithTheReader()
             val vm: EditLoanViewModel = open()
-            vm.onIntent(change)
+            change.forEach(vm::onIntent)
             vm.onIntent(EditLoanIntent.SaveClicked)
 
             assertEquals(expected, saved)
@@ -305,7 +397,10 @@ class EditLoanViewModelTest {
         storeWithTheReader()
         val goingBack: List<List<EditLoanIntent>> = listOf(
             listOf(EditLoanIntent.PersonPicked("Tú")),
-            listOf(EditLoanIntent.OtherPersonNameChanged("Tú"), EditLoanIntent.OtherPersonConfirmed),
+            listOf(
+                EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson),
+                EditLoanIntent.OtherPersonConfirmed("Tú"),
+            ),
         )
 
         goingBack.forEach { intents: List<EditLoanIntent> ->
@@ -614,6 +709,13 @@ class EditLoanViewModelTest {
         }
     }
 
+    private fun chargingInterest(percent: String): List<EditLoanIntent> =
+        listOf(EditLoanIntent.SheetRequested(EditLoanSheet.Interest), EditLoanIntent.InterestClosed(percent))
+
+    private fun EditLoanViewModel.confirmTheName() {
+        onIntent(EditLoanIntent.OtherPersonConfirmed(editing.otherPersonName))
+    }
+
     private fun storeWithTheReader() {
         ledger.rows.loans.value = listOf(withTheReader)
     }
@@ -622,7 +724,7 @@ class EditLoanViewModelTest {
         val vm: EditLoanViewModel = open()
         vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
         vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
-        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.confirmTheName()
         assertEquals(1, vm.editing.readerRefusals)
         return vm
     }

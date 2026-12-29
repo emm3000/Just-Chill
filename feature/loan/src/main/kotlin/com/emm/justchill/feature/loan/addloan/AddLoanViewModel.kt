@@ -65,6 +65,10 @@ class AddLoanViewModel(
         updateState { copy(today = todayFlow.today()) }
         when (intent) {
             is IgnoredWhileSaving -> if (!currentState.isSaving) onDraftIntent(intent)
+            is AddLoanIntent.OnInterestChange -> updateState { charging { typed(intent.value) } }
+            is AddLoanIntent.OnInterestRefused -> updateState { charging { refusing(intent.value) } }
+            is AddLoanIntent.OnInterestClosed -> updateState { closingTheInterest(intent.value) }
+            is AddLoanIntent.OnOtherPersonNameChange -> updateState { naming(intent.value) }
             AddLoanIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
             AddLoanIntent.OnRetryClicked -> retryReading()
             AddLoanIntent.OnResumed -> comeOnScreen()
@@ -78,10 +82,8 @@ class AddLoanViewModel(
             is AddLoanIntent.OnDirectionChange -> updateState { copy(direction = intent.value) }
             is AddLoanIntent.OnDateSelected -> updateState { copy(date = intent.value) }
             is AddLoanIntent.OnNoteChange -> updateState { copy(note = intent.value) }
-            is AddLoanIntent.OnInterestChange -> updateState { copy(interest = interest.edited(intent.value)) }
-            is AddLoanIntent.OnOtherPersonNameChange -> updateState { naming(intent.value) }
             is AddLoanIntent.OnPersonPicked -> save(intent.name)
-            AddLoanIntent.OnOtherPersonConfirmed -> saveWithTheOtherPerson()
+            is AddLoanIntent.OnOtherPersonConfirmed -> saveWithTheOtherPerson(intent.name)
             is AddLoanIntent.OnSheetRequested -> updateState { opening(intent.sheet) }
         }
     }
@@ -104,9 +106,11 @@ class AddLoanViewModel(
         peopleRead.restartIfStopped()
     }
 
-    private fun saveWithTheOtherPerson() {
-        if (currentState.otherPersonName.isBlank()) return
-        save(currentState.people.spellingOf(currentState.otherPersonName))
+    private fun saveWithTheOtherPerson(name: String) {
+        if (currentState.openSheet != AddLoanSheet.OtherPerson) return
+        updateState { naming(name) }
+        if (name.isBlank()) return
+        save(currentState.people.spellingOf(name))
     }
 
     private fun save(personName: String) {
@@ -206,8 +210,6 @@ private fun AddLoanUiState.refusedWith(error: DomainException): AddLoanUiState {
 private fun AddLoanUiState.refusedAs(attempt: AddLoanAttempt): AddLoanUiState =
     copy(attempt = attempt, attemptCount = attemptCount + 1)
 
-private fun AddLoanUiState.naming(name: String): AddLoanUiState = withoutRefusal().copy(otherPersonName = name)
-
 private fun AddLoanUiState.opening(sheet: AddLoanSheet): AddLoanUiState =
     if (sheet == AddLoanSheet.OtherPerson && !hasAmount) {
         refusedAs(AddLoanAttempt.AmountMissing)
@@ -224,13 +226,6 @@ private fun AddLoanUiState.opening(sheet: AddLoanSheet): AddLoanUiState =
             interest = interest.copy(isLastEditRefused = false),
         )
     }
-
-private fun AddLoanUiState.withoutRefusal(): AddLoanUiState = when (attempt) {
-    AddLoanAttempt.Failed, AddLoanAttempt.NamedTheReader, is AddLoanAttempt.AlreadyNoted ->
-        copy(attempt = AddLoanAttempt.None)
-
-    AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> this
-}
 
 private fun AddLoanUiState.toInsert(personName: String, lentAt: LocalDateTime): LoanInsert = LoanInsert(
     direction = direction,

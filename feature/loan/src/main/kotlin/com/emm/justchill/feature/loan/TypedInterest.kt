@@ -2,19 +2,36 @@ package com.emm.justchill.feature.loan
 
 import com.emm.justchill.core.domain.loan.MAX_INTEREST_BPS
 
+private const val PERCENT_SIGN: String = "%"
+
 data class TypedInterest(val text: String = "", val isLastEditRefused: Boolean = false, val refusalCount: Int = 0) {
 
     val bps: Int get() = percentTextToBps(text)
 
-    fun edited(newText: String): TypedInterest {
-        val writable: String = sanitizeInterestPercentInput(newText)
-        return if (percentTextToBps(writable) > MAX_INTEREST_BPS) {
-            copy(isLastEditRefused = true, refusalCount = refusalCount + 1)
-        } else {
-            copy(text = writable, isLastEditRefused = false)
-        }
+    fun typed(newText: String): TypedInterest =
+        if (newText == text) this else copy(text = newText, isLastEditRefused = false)
+
+    fun refusing(refusedText: String): TypedInterest = if (isAboveTheLimit(refusedText)) {
+        copy(isLastEditRefused = true, refusalCount = refusalCount + 1)
+    } else {
+        this
     }
+
+    fun closedWith(shownText: String): TypedInterest = if (isInterest(shownText)) typed(shownText) else this
 }
+
+internal fun canChangeInterest(from: String, to: String): Boolean {
+    val addsNoNumber: Boolean =
+        to.length > from.length && sanitizeInterestPercentInput(to) == sanitizeInterestPercentInput(from)
+    return !addsNoNumber && isInterest(to)
+}
+
+private fun isInterest(text: String): Boolean {
+    val number: String = text.trim().removeSuffix(PERCENT_SIGN).trimEnd()
+    return number == sanitizeInterestPercentInput(number) && !isAboveTheLimit(number)
+}
+
+private fun isAboveTheLimit(text: String): Boolean = percentTextToBps(text) > MAX_INTEREST_BPS
 
 internal fun typedInterestOf(bps: Int): TypedInterest = TypedInterest(if (bps == 0) "" else bpsToPercentText(bps))
 

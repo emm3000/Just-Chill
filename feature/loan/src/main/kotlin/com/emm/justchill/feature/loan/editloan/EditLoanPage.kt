@@ -31,6 +31,7 @@ sealed interface EditLoanPage {
         val edits: LoanEdits = LoanEdits(),
         val otherPersonName: String = "",
         val readerRefusals: Int = 0,
+        val interestRewriteCount: Int = 0,
         val sheet: EditLoanSheet? = null,
         val writing: EditorWriting = EditorWriting(),
         val isStale: Boolean = false,

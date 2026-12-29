@@ -21,6 +21,8 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.loan.InterestSheet
 
+internal const val NEW_LOAN: String = "newLoan"
+
 @Composable
 internal fun AddLoanScreen(vm: AddLoanViewModel, onClose: () -> Unit, onSave: (SavedLoan) -> Unit) {
     val state: AddLoanUiState by vm.state.collectAsStateWithLifecycle()
@@ -84,9 +86,12 @@ private fun OpenSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Unit) 
         )
 
         AddLoanSheet.Interest -> InterestSheet(
+            recordId = NEW_LOAN,
             interest = state.interest,
+            isSaving = state.isSaving,
             onInterestChange = { text -> onIntent(AddLoanIntent.OnInterestChange(text)) },
-            onDismiss = onDismiss,
+            onRefuse = { text -> onIntent(AddLoanIntent.OnInterestRefused(text)) },
+            onClose = { text -> onIntent(AddLoanIntent.OnInterestClosed(text)) },
         )
 
         AddLoanSheet.OtherPerson -> OtherPersonSheet(state = state, onIntent = onIntent)
