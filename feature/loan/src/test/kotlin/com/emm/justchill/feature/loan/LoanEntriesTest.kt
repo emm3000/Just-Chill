@@ -138,15 +138,6 @@ class LoanEntriesTest {
         paidAt = LocalDateTime(2026, Month.AUGUST, 10, 12, 0),
         note = "",
     )
-    private val takenBackFromLuis = TakenBackLoan(
-        loanId = "loan-luis",
-        direction = LoanDirection.Lent,
-        personName = "Luis",
-        cents = 5_000L,
-        interestBps = 0,
-        lentAt = LocalDateTime(2026, Month.AUGUST, 9, 12, 0),
-        note = "",
-    )
 
     private val graph: KoinApplication = koinApplication {
         modules(
@@ -264,27 +255,6 @@ class LoanEntriesTest {
     }
 
     @Test
-    fun `noting a payment goes back to the pad that was left under the person`() {
-        val kept: AddPaymentRoute = anaPays.copy(takenBack = takenBackFromAna)
-        render(whatAnaOwes, under = listOf(kept))
-
-        composeRule.onNodeWithText("Me pagó").performClick()
-        composeRule.waitForIdle()
-
-        assertEquals(listOf<NavKey>(HomeRoute, kept), backStack.toList())
-    }
-
-    @Test
-    fun `the pad left for the other direction is not taken for this one`() {
-        render(whatAnaOwes, under = listOf(anaPays.copy(direction = LoanDirection.Borrowed)))
-
-        composeRule.onNodeWithText("Me pagó").performClick()
-        composeRule.waitForIdle()
-
-        assertEquals<NavKey>(anaPays, backStack.last())
-    }
-
-    @Test
     fun `a payment saved goes back to the person with Deshacer`() {
         render(anaPays, under = listOf(whatAnaOwes))
 
@@ -342,17 +312,6 @@ class LoanEntriesTest {
         composeRule.waitForIdle()
 
         assertEquals<NavKey>(AddLoanRoute(), backStack.last())
-    }
-
-    @Test
-    fun `noting a debt goes back to the pad that was left under Deudas`() {
-        val kept = AddLoanRoute(takenBack = takenBackFromLuis)
-        render(LoansRoute, under = listOf(kept))
-
-        composeRule.onNodeWithContentDescription("Anotar una deuda").performClick()
-        composeRule.waitForIdle()
-
-        assertEquals(listOf<NavKey>(HomeRoute, kept), backStack.toList())
     }
 
     @Test

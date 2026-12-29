@@ -25,9 +25,7 @@ import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.loan.addloan.AddLoanEntry
-import com.emm.justchill.feature.loan.addloan.openAddLoanRoute
 import com.emm.justchill.feature.loan.addpayment.AddPaymentEntry
-import com.emm.justchill.feature.loan.addpayment.paymentPadFor
 import com.emm.justchill.feature.loan.editloan.EditLoanEntry
 import com.emm.justchill.feature.loan.editpayment.EditPaymentEntry
 import com.emm.justchill.feature.loan.loans.LoansEffect
@@ -57,7 +55,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
             onNavigateToPerson = { person ->
                 nav.push(PersonLoansRoute(person.personKey, person.personName, person.direction))
             },
-            onNavigateToAddLoan = { nav.pushToTop(bindings.tabStacks.openAddLoanRoute() ?: AddLoanRoute()) },
+            onNavigateToAddLoan = { nav.push(AddLoanRoute()) },
             reselections = bindings.tabStacks.reselections,
         )
     }
@@ -68,10 +66,10 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
             person = key,
             onOpenRecord = { record -> nav.push(record.editorRoute()) },
             onNavigateToOtherDirection = { other ->
-                nav.pushToTop(PersonLoansRoute(key.personKey, other.personName, other.direction))
+                nav.replaceTop(PersonLoansRoute(key.personKey, other.personName, other.direction))
             },
             onNavigateToPaymentPad = { personName ->
-                nav.pushToTop(bindings.tabStacks.paymentPadFor(key.personKey, personName, key.direction))
+                nav.push(AddPaymentRoute(key.personKey, personName, key.direction))
             },
             onSharePaymentRequest = sharePaymentRequest,
             onCopyPaymentRequest = bindings::tellTheCopyWhereThePhoneDoesNot,

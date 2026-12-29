@@ -2,10 +2,7 @@ package com.emm.justchill.shell
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.emm.justchill.core.domain.shared.TransactionId
-import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
-import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.feature.account.AccountsRoute
 import com.emm.justchill.feature.account.AddAccountRoute
 import com.emm.justchill.feature.account.accountEntries
@@ -51,7 +48,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     homeEntries(
         bindings = bindings,
         onOpenSettings = { nav -> nav.push(ProfileRoute) },
-        onOpenTransaction = { nav, transactionId -> openMovement(transactionId, nav, bindings.tabStacks) },
+        onOpenTransaction = { nav, transactionId -> nav.push(EditTransactionRoute(transactionId.value)) },
         onBringCopy = { nav -> nav.push(BringCopyRoute) },
     )
     accountEntries(bindings)
@@ -60,7 +57,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     splitSpendEntries(bindings)
     transactionEntries(
         bindings = bindings,
-        onAddNewAccount = { nav -> nav.pushToTopKeepingCaptures(AddAccountRoute) },
+        onAddNewAccount = { nav -> nav.push(AddAccountRoute) },
         onAddNewCategory = { nav, request -> nav.push(request.toRoute()) },
     )
     reportEntries(
@@ -71,19 +68,10 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         bindings = bindings,
         appVersion = appVersion,
         onLimitClick = { nav -> nav.push(LimitPadRoute) },
-        onCategoriesClick = { nav -> nav.pushToTop(CategoriesListRoute) },
+        onCategoriesClick = { nav -> nav.push(CategoriesListRoute) },
         onAccountsClick = { nav -> nav.push(AccountsRoute) },
         onSignInClick = { nav -> nav.push(AuthRoute) },
     )
-}
-
-private fun openMovement(transactionId: TransactionId, nav: AppNavigator, tabStacks: TabBackStacks) {
-    val movement = EditTransactionRoute(transactionId.value)
-    if (movement in tabStacks.currentStack) {
-        nav.returnToCapture(tabStacks.selectedTab) { capture -> capture == movement }
-    } else {
-        nav.push(movement)
-    }
 }
 
 private fun NewCategoryRequest.toRoute(): CategoryRoute = CategoryRoute(

@@ -62,7 +62,10 @@ fun rememberTabBackStacks(home: BottomBarRoute, tabs: List<BottomBarRoute>, firs
         rememberBackStackFrom(if (tab == home) firstRoute else tab)
     }
     return remember {
-        stacks.forEach { [tab, stack] -> stack.goToRootIfSavedForAnotherTab(tab, home) }
+        stacks.forEach { [tab, stack] ->
+            stack.goToRootIfSavedForAnotherTab(tab, home)
+            stack.keepOnlyTheFirstRoot(tab)
+        }
         TabBackStacks(home = home, stacks = stacks, selectedTab = selectedTab)
     }
 }

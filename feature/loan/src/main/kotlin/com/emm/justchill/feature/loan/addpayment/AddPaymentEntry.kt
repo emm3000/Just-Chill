@@ -1,14 +1,12 @@
 package com.emm.justchill.feature.loan.addpayment
 
 import androidx.compose.runtime.Composable
-import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPayment
 import com.emm.justchill.core.domain.loan.LoanPaymentUndoRepository
 import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
-import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.loan.AddPaymentRoute
 import com.emm.justchill.feature.loan.TakenBackPayment
@@ -29,15 +27,6 @@ internal fun AddPaymentEntry(route: AddPaymentRoute, bindings: NavHostBindings) 
         onSave = { payment -> if (bindings.popFrom(route, nav)) bindings.tell(payment, route, undoRepository) },
     )
 }
-
-internal fun TabBackStacks.paymentPadFor(
-    personKey: String,
-    personName: String,
-    direction: LoanDirection,
-): AddPaymentRoute = currentStack.filterIsInstance<AddPaymentRoute>()
-    .lastOrNull()
-    ?.takeIf { pad: AddPaymentRoute -> pad.personKey == personKey && pad.direction == direction }
-    ?: AddPaymentRoute(personKey, personName, direction)
 
 private fun NavHostBindings.tell(
     payment: SavedPayment,

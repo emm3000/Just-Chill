@@ -34,18 +34,20 @@ internal fun openShortcut(
     when (val route: AppRoute? = routeForShortcutAction(shortcut)) {
         null -> Unit
         is AddTransactionRoute -> openPadOfType(route, nav, tabStacks, padType)
-        is BottomBarRoute -> nav.openTabKeepingCaptures(route)
-        else -> nav.pushToTopKeepingCaptures(route)
+        is BottomBarRoute -> nav.openTab(route)
     }
 }
 
 internal fun openPad(nav: AppNavigator, tabStacks: TabBackStacks, route: AddTransactionRoute = AddTransactionRoute()) {
     val tab: BottomBarRoute? = tabStacks.tabWithAnOpenPad()
-    if (tab == null) nav.push(route) else nav.returnToCapture(tab) { capture -> capture is AddTransactionRoute }
+    if (tab == null) nav.push(route) else nav.openTab(tab)
 }
 
 private fun TabBackStacks.tabWithAnOpenPad(): BottomBarRoute? =
-    (listOf(selectedTab) + stacks.keys).find { tab -> stacks.getValue(tab).any { page -> page is AddTransactionRoute } }
+    (listOf(selectedTab) + stacks.keys).find { tab -> hasAnOpenPad(tab) }
+
+private fun TabBackStacks.hasAnOpenPad(tab: BottomBarRoute): Boolean =
+    stacks.getValue(tab).any { page -> page is AddTransactionRoute }
 
 private fun openPadOfType(
     route: AddTransactionRoute,
@@ -54,5 +56,5 @@ private fun openPadOfType(
     padType: ResultSlot<TransactionType>,
 ) {
     openPad(nav, tabStacks, route)
-    if (tabStacks.currentRoute is AddTransactionRoute) route.preselectedType?.let(padType::post)
+    if (tabStacks.hasAnOpenPad(tabStacks.selectedTab)) route.preselectedType?.let(padType::post)
 }

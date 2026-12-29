@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountType
@@ -191,47 +193,37 @@ class ShortcutLaunchTest {
     }
 
     @Test
-    fun `a shortcut comes back to the pad under the form it opened`() {
+    fun `Ingreso leaves a new category half typed in sight and turns the pad under it`() {
         createWhatThePadNeeds()
         launchFromTheIcon { app ->
             composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
             typeFive()
             composeRule.tapOnceDrawn(hasContentDescription("Más categorías"))
             composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
-            composeRule.onNodeWithText("ej. Comida").assertIsDisplayed()
+            composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
 
             app.tap(installedShortcut("income"))
+            composeRule.onNode(hasText("Zapatos") and hasSetTextAction()).assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("Volver").performClick()
+            composeRule.tapOnceDrawn(hasText("Salir sin guardar") and hasClickAction())
 
-            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+            composeRule.waitUntilDrawn(hasContentDescription(FIVE_SOLES))
+            typeOf("Ingreso").assertIsSelected()
         }
     }
 
     @Test
-    fun `Deudas from a pad opened over the debts keeps its amount behind them`() {
+    fun `Deudas opens on the pad left over the debts`() {
         launchFromTheIcon { app ->
             app.tap(installedShortcut("loans"))
             app.tap(installedShortcut("spend"))
             typeFive()
 
             app.tap(installedShortcut("loans"))
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("Cerrar").performClick()
             composeRule.tab("Deudas").assertIsSelected()
-            app.pressBack()
-
-            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
-        }
-    }
-
-    @Test
-    fun `Anotar on the debts comes back to the pad left behind them`() {
-        launchFromTheIcon { app ->
-            app.tap(installedShortcut("loans"))
-            app.tap(installedShortcut("spend"))
-            typeFive()
-            app.tap(installedShortcut("loans"))
-
-            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
-
-            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
         }
     }
 
@@ -272,19 +264,18 @@ class ShortcutLaunchTest {
     }
 
     @Test
-    fun `the debts and the pad behind them come back after a recreation`() {
+    fun `the pad left over the debts comes back after a recreation`() {
         launchFromTheIcon { app ->
             app.tap(installedShortcut("loans"))
             app.tap(installedShortcut("spend"))
             typeFive()
-            app.tap(installedShortcut("loans"))
 
             app.recreate()
             composeRule.waitForIdle()
-            composeRule.tab("Deudas").assertIsSelected()
-            app.pressBack()
 
             composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("Cerrar").performClick()
+            composeRule.tab("Deudas").assertIsSelected()
         }
     }
 
