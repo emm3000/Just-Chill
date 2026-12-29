@@ -17,8 +17,6 @@ complexity:
     excludes: *testSources
 
 exceptions:
-  InstanceOfCheckForException:
-    excludes: *testSources
   ThrowingExceptionsWithoutMessageOrCause:
     excludes: *testSources
   TooGenericExceptionCaught:
@@ -30,14 +28,6 @@ naming:
     excludes: *testSources
   MatchingDeclarationName:
     active: false
-
-performance:
-  SpreadOperator:
-    excludes: *testSources
-
-potential-bugs:
-  UnsafeCallOnNullableType:
-    excludes: *testSources
 
 standard-library:
   ForEachOnRange:
