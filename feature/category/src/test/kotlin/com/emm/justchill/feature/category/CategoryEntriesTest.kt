@@ -31,8 +31,8 @@ import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
-import com.emm.justchill.core.ui.navigation.CaptureRoute
 import com.emm.justchill.core.ui.navigation.CreatedCategory
+import com.emm.justchill.core.ui.navigation.FormAwaitingResultRoute
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ResultSlot
@@ -54,7 +54,7 @@ import kotlin.test.assertEquals
 private data object TabRoute : BottomBarRoute
 
 @Serializable
-private data object PadRoute : CaptureRoute
+private data object PadRoute : FormAwaitingResultRoute
 
 private object FixedId : UniqueIdProvider {
     override val id: String = "new"

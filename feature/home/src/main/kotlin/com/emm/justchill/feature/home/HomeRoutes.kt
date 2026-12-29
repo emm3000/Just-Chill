@@ -2,7 +2,7 @@ package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
-import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
+import com.emm.justchill.core.ui.navigation.FormRoute
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
@@ -13,7 +13,7 @@ data object HomeRoute : BottomBarRoute
 data object SearchRoute : AppRoute
 
 @Serializable
-data object LimitPadRoute : NoticeFreeRoute
+data object LimitPadRoute : FormRoute
 
 val homeRoutes: List<KClass<out AppRoute>> = listOf(
     HomeRoute::class,

@@ -15,11 +15,11 @@ import kotlin.test.assertTrue
 
 private data object LedgerRoute : AppRoute
 
-private data class CaptureFormRoute(val preselection: String? = null) : CaptureRoute
+private data class CaptureFormRoute(val preselection: String? = null) : FormAwaitingResultRoute
 
-private data class CaptureDetailRoute(val id: String) : CaptureRoute
+private data class CaptureDetailRoute(val id: String) : FormAwaitingResultRoute
 
-private data object EditPageRoute : NoticeFreeRoute
+private data object EditPageRoute : FormRoute
 
 private data class PickerRoute(val propagates: Boolean = false) : AppRoute
 
@@ -182,8 +182,8 @@ class AppNavigatorTest {
         assertEquals(frozen, backStack.toList(), "pop ran mid-transition")
         navigator.replaceAll(LedgerRoute)
         assertEquals(frozen, backStack.toList(), "replaceAll ran mid-transition")
-        assertNull(navigator.popToCapture(), "popToCapture claimed a landing it did not make")
-        assertEquals(frozen, backStack.toList(), "popToCapture ran mid-transition")
+        assertNull(navigator.popToFormAwaitingResult(), "popToFormAwaitingResult claimed a landing it did not make")
+        assertEquals(frozen, backStack.toList(), "popToFormAwaitingResult ran mid-transition")
         navigator.replaceTop(DeepRoute)
         assertEquals(frozen, backStack.toList(), "replaceTop ran mid-transition")
         assertFalse(navigator.popToHome(), "popToHome claimed an exit it did not make")
@@ -218,24 +218,24 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `popToCapture truncates back down to the capture screen`() {
+    fun `popToFormAwaitingResult truncates back down to the capture screen`() {
         navigator.push(CaptureFormRoute())
         navigator.push(PickerRoute(propagates = true))
 
-        val landed: CaptureRoute? = navigator.popToCapture()
+        val landed: FormAwaitingResultRoute? = navigator.popToFormAwaitingResult()
 
         assertEquals(CaptureFormRoute(), landed)
         assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
     }
 
     @Test
-    fun `popToCapture returns to the nearest marked form, not to one buried under a list`() {
+    fun `popToFormAwaitingResult returns to the nearest marked form, not to one buried under a list`() {
         navigator.push(CaptureDetailRoute("buried"))
         navigator.push(ListRoute)
         navigator.push(CaptureFormRoute())
         navigator.push(PickerRoute(propagates = true))
 
-        navigator.popToCapture()
+        navigator.popToFormAwaitingResult()
 
         assertEquals(
             listOf<NavKey>(root, CaptureDetailRoute("buried"), ListRoute, CaptureFormRoute()),
@@ -245,12 +245,12 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `popToCapture leaves the stack untouched when no capture screen is on it`() {
+    fun `popToFormAwaitingResult leaves the stack untouched when no capture screen is on it`() {
         navigator.push(ListRoute)
         navigator.push(PickerRoute())
         val frozen: List<NavKey> = backStack.toList()
 
-        assertNull(navigator.popToCapture())
+        assertNull(navigator.popToFormAwaitingResult())
 
         assertEquals(frozen, backStack.toList(), "with no capture screen to reach, the stack was drained empty")
     }

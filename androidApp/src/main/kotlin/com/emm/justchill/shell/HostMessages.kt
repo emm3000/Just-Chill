@@ -12,7 +12,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.navigation.AppRoute
-import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
+import com.emm.justchill.core.ui.navigation.FormRoute
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -30,7 +30,7 @@ internal class HostMessages(
 ) {
 
     private val isHolding: Boolean
-        get() = tabStacks.currentRoute is NoticeFreeRoute
+        get() = tabStacks.currentRoute is FormRoute
 
     fun show(text: String, tone: EmmSnackbarTone, isWorthReadingLater: Boolean = true) {
         unread.removeAll { message -> message.text == text && message.tone == tone }

@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private data class FormRoute(val id: String) : CaptureRoute
+private data class MovementFormRoute(val id: String) : FormAwaitingResultRoute
 
 @RunWith(RobolectricTestRunner::class)
 class ScreenResultsTest {
@@ -41,13 +41,13 @@ class ScreenResultsTest {
     @Test
     fun `a created category comes back whole from a restore, for the form that asked for it`() {
         val restoration: StateRestorationTester = renderResults()
-        composeRule.runOnIdle { results.createdCategory.post(CreatedCategory(shoes, FormRoute("pad"))) }
+        composeRule.runOnIdle { results.createdCategory.post(CreatedCategory(shoes, MovementFormRoute("pad"))) }
 
         restoration.emulateSavedInstanceStateRestore()
 
         val restored: CreatedCategory = checkNotNull(results.createdCategory.pending)
         assertEquals(shoes, restored.category)
-        assertTrue(restored.isFor(FormRoute("pad")))
+        assertTrue(restored.isFor(MovementFormRoute("pad")))
     }
 
     @Test
@@ -83,20 +83,20 @@ class ScreenResultsTest {
     @Test
     fun `a result for a hidden form waits for it and is applied once`() {
         val applied: MutableList<String> = mutableListOf()
-        var shown: FormRoute by mutableStateOf(FormRoute("pad"))
+        var shown: MovementFormRoute by mutableStateOf(MovementFormRoute("pad"))
         composeRule.setContent {
             results = rememberScreenResults()
-            val form: FormRoute = shown
+            val form: MovementFormRoute = shown
             ResultEffect(results.createdCategory, isMine = { it.isFor(form) }) { created ->
                 applied += "${created.category.name} on ${form.id}"
             }
         }
 
-        composeRule.runOnIdle { results.createdCategory.post(CreatedCategory(shoes, FormRoute("edit"))) }
+        composeRule.runOnIdle { results.createdCategory.post(CreatedCategory(shoes, MovementFormRoute("edit"))) }
         composeRule.waitForIdle()
         val whileHidden: List<String> = applied.toList()
         listOf("edit", "pad", "edit").forEach { form ->
-            composeRule.runOnIdle { shown = FormRoute(form) }
+            composeRule.runOnIdle { shown = MovementFormRoute(form) }
             composeRule.waitForIdle()
         }
 

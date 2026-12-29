@@ -17,8 +17,8 @@ import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
-import com.emm.justchill.core.ui.navigation.CaptureRoute
-import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
+import com.emm.justchill.core.ui.navigation.FormAwaitingResultRoute
+import com.emm.justchill.core.ui.navigation.FormRoute
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.feature.account.AccountsRoute
@@ -84,7 +84,7 @@ class RouteSerializationTest {
 
     private var open: OpenTabs? by mutableStateOf(null)
     private lateinit var stacks: TabBackStacks
-    private val captures: Set<KClass<out AppRoute>> = setOf(
+    private val formsAwaitingAResult: Set<KClass<out AppRoute>> = setOf(
         AddTransactionRoute::class,
         EditTransactionRoute::class,
         AddLoanRoute::class,
@@ -124,13 +124,13 @@ class RouteSerializationTest {
     }
 
     @Test
-    fun `exactly the pads and the pages that edit or split are free of notices`() {
-        val noticeFree: Set<KClass<out AppRoute>> = registries.flatten()
-            .filter { NoticeFreeRoute::class.java.isAssignableFrom(it.java) }
+    fun `exactly the pads and the pages that edit or split are forms`() {
+        val forms: Set<KClass<out AppRoute>> = registries.flatten()
+            .filter { FormRoute::class.java.isAssignableFrom(it.java) }
             .toSet()
 
         assertEquals(
-            captures + setOf(
+            formsAwaitingAResult + setOf(
                 LimitPadRoute::class,
                 EditLoanRoute::class,
                 EditPaymentRoute::class,
@@ -138,17 +138,17 @@ class RouteSerializationTest {
                 EditCategoryRoute::class,
                 SplitSpendRoute::class,
             ),
-            noticeFree,
+            forms,
         )
     }
 
     @Test
-    fun `exactly the forms that can be come back to are captures`() {
+    fun `exactly the pads that write and the page of a movement can await a result`() {
         val marked: Set<KClass<out AppRoute>> = registries.flatten()
-            .filter { CaptureRoute::class.java.isAssignableFrom(it.java) }
+            .filter { FormAwaitingResultRoute::class.java.isAssignableFrom(it.java) }
             .toSet()
 
-        assertEquals(captures, marked)
+        assertEquals(formsAwaitingAResult, marked)
     }
 
     @Test
