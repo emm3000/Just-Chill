@@ -20,7 +20,8 @@ internal fun percentTextToBps(rawText: String): Int {
 internal fun bpsToPercentText(bps: Int): String {
     val whole = bps / BPS_PER_PERCENT_POINT
     val fraction = bps % BPS_PER_PERCENT_POINT
-    return if (fraction == 0) whole.toString() else "$whole.${fraction.toString().padStart(PERCENT_DECIMALS, '0')}"
+    val decimals: String = fraction.toString().padStart(PERCENT_DECIMALS, '0').trimEnd('0')
+    return if (decimals.isEmpty()) whole.toString() else "$whole.$decimals"
 }
 
 internal fun sanitizeInterestPercentInput(rawText: String): String {

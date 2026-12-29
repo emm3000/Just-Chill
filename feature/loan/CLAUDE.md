@@ -44,7 +44,7 @@ The ViewModel of a pad takes `Clock` and `TimeZone` as two parameters: a holder 
 
 ## Interest
 
-Stored in basis points. `percentTextToBps` does not clamp. `canChangeInterest` is the one rule of what can be typed: up to `:core:domain`'s `MAX_INTEREST_BPS`, two decimals and one separator, with a `%` or spaces around it only when they come with a number, as in a paste. The field refuses the rest whole, and `TypedInterest` says so only when it is a number above the limit, so a rate is never lowered in silence. Closing its sheet carries the text (ADR 032).
+Stored in basis points, and written with no zeros at the end (`bpsToPercentText`): 7.5%, 7.25%, 10%. `percentTextToBps` does not clamp. `canChangeInterest` is the one rule of what can be typed: up to `:core:domain`'s `MAX_INTEREST_BPS`, two decimals and one separator, with a `%` or spaces around it only when they come with a number, as in a paste. The field refuses the rest whole, and `TypedInterest` says so only when it is a number above the limit, so a rate is never lowered in silence. Closing its sheet carries the text (ADR 032).
 
 ## The reader is never the other person
 

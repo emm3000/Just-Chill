@@ -75,6 +75,19 @@ class TypedInterestTest {
 
     @Test
     fun `an interest of nothing has no percentage to show`() {
-        assertEquals(listOf(null, null, "7.50%"), listOf("", "0", "7,5").map { TypedInterest(it).percentLabel })
+        assertEquals(listOf(null, null), listOf("", "0").map { TypedInterest(it).percentLabel })
+    }
+
+    @Test
+    fun `an interest is shown as it is written, with no zeros at the end`() {
+        val shown: Map<String, String> =
+            mapOf("7.5" to "7.5%", "7,50" to "7.5%", "7.25" to "7.25%", "7.05" to "7.05%", "10" to "10%")
+
+        assertEquals(shown.values.toList(), shown.keys.map { TypedInterest(it).percentLabel })
+    }
+
+    @Test
+    fun `a stored interest opens in its field with no zeros at the end`() {
+        assertEquals(listOf("7.5", "7.25", "10"), listOf(750, 725, 1_000).map { typedInterestOf(it).text })
     }
 }
