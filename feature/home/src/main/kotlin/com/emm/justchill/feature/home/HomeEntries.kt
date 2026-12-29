@@ -39,7 +39,10 @@ fun EntryProviderScope<NavKey>.homeEntries(
         }
         TabReselectedEffect(HomeRoute, bindings.tabStacks.reselections) { listState.animateScrollToItem(0) }
 
-        CopyHostedUntilTold(state = state, onIntent = vm::onIntent, host = bringCopyHost) { isBringing: Boolean, onBringCopy: () -> Unit ->
+        CopyHostedUntilTold(state = state, onIntent = vm::onIntent, host = bringCopyHost) {
+                isBringing: Boolean,
+                onBringCopy: () -> Unit,
+            ->
             HomeScreen(
                 state = state,
                 onIntent = vm::onIntent,
