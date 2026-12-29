@@ -3,9 +3,11 @@ package com.emm.justchill.shell
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -41,6 +43,8 @@ import kotlin.test.assertTrue
 private const val COPIES_FOUND: String = "Tu cuenta ya tiene copias"
 private const val CONSENT: String = "Tu copia va a llevar todo"
 private const val QUESTION: String = "¿Reemplazar todo lo de este teléfono?"
+private const val CUT_FILE: String =
+    "El archivo quedó incompleto y no sirve como copia. Lo de este teléfono no cambió."
 private const val LANDED: String = "Volvió tu copia del 14 de agosto, con 1 movimiento"
 
 @RunWith(RobolectricTestRunner::class)
@@ -131,18 +135,7 @@ class BringCopyFromTheAccountTest {
 
     @Test
     fun `a file cut halfway after leaving the copies is told in Ajustes`() {
-        val target: Uri = Uri.parse("content://cloud/copy")
-        documentPicker.files.hold(target, text = "")
-        val write = HeldWrite(documentPicker.files.truncated(target))
-        documentPicker.openForWriting(target) { write }
-        openApp()
-        signInFromAjustes()
-        composeRule.tapOnceDrawn(hasText("Ayer") and hasClickAction())
-        composeRule.tapOnceDrawn(hasText("Guardar antes en un archivo") and hasClickAction())
-        composeRule.waitUntilOpen(documentPicker)
-        composeRule.runOnUiThread { documentPicker.saveOver(target) }
-        composeRule.waitForIdle()
-        write.awaitHalf()
+        val write: HeldWrite = savePhoneFirstHeldHalfway()
         composeRule.onNodeWithText("Cancelar").performClick()
         composeRule.onNodeWithContentDescription("Volver").performClick()
         composeRule.waitUntilDrawn(hasText("Copia en la nube"))
@@ -150,9 +143,18 @@ class BringCopyFromTheAccountTest {
 
         write.breakIt()
 
-        composeRule.waitUntilDrawn(
-            hasText("El archivo quedó incompleto y no sirve como copia. Lo de este teléfono no cambió."),
-        )
+        composeRule.waitUntilDrawn(hasText(CUT_FILE))
+    }
+
+    @Test
+    fun `a file cut halfway under the open question is told only in it`() {
+        val write: HeldWrite = savePhoneFirstHeldHalfway()
+
+        write.breakIt()
+
+        composeRule.waitUntilDrawn(hasText(CUT_FILE) and hasAnyAncestor(isDialog()))
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText(CUT_FILE) and !hasAnyAncestor(isDialog())).assertDoesNotExist()
     }
 
     @Test
@@ -202,6 +204,22 @@ class BringCopyFromTheAccountTest {
         composeRule.waitUntilDrawn(hasText("Volvió tu copia", substring = true))
         composeRule.tab("Inicio").assertIsSelected()
         assertTrue(host.get<AppPreferences>().firstLaunchSeen)
+    }
+
+    private fun savePhoneFirstHeldHalfway(): HeldWrite {
+        val target: Uri = Uri.parse("content://cloud/copy")
+        documentPicker.files.hold(target, text = "")
+        val write = HeldWrite(documentPicker.files.truncated(target))
+        documentPicker.openForWriting(target) { write }
+        openApp()
+        signInFromAjustes()
+        composeRule.tapOnceDrawn(hasText("Ayer") and hasClickAction())
+        composeRule.tapOnceDrawn(hasText("Guardar antes en un archivo") and hasClickAction())
+        composeRule.waitUntilOpen(documentPicker)
+        composeRule.runOnUiThread { documentPicker.saveOver(target) }
+        composeRule.waitForIdle()
+        write.awaitHalf()
+        return write
     }
 
     private fun openApp() {
