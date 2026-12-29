@@ -10,9 +10,9 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.MonthRange
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
-import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -74,7 +74,7 @@ class SavedMovementIdTest {
 
         createTransaction(TransactionId("coffee"), coffee)
 
-        val stored: List<Transaction> = ledger.transactions.allInRange(START, END).first()
+        val stored: List<TransactionWithCategory> = ledger.transactions.fetchAllWithCategoryInRange(START, END).first()
         assertEquals(1, stored.count { it.transactionId == TransactionId("coffee") })
     }
 
@@ -91,8 +91,8 @@ class SavedMovementIdTest {
     }
 
     private suspend fun readTheLedger(): Map<String, Any?> = mapOf(
-        "movements" to ledger.transactions.allInRange(START, END).first(),
-        "totals" to ledger.transactions.observeTotals().first(),
+        "movement" to ledger.transactions.observe(TransactionId("coffee")).first(),
+        "whole ledger" to ledger.transactions.fetchAllWithCategory().first(),
         "category counts" to ledger.movementCounts.movementCounts().first(),
         "month by category" to ledger.transactions.fetchAllWithCategoryInRange(START, END).first(),
         "category usages" to ledger.categoryUsages

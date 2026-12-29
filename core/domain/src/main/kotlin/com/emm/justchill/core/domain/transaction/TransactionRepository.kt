@@ -13,13 +13,9 @@ interface TransactionRepository {
 
     fun observe(transactionId: TransactionId): Flow<Transaction?>
 
-    fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>>
-
     fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>>
 
     fun fetchAllWithCategoryInRange(startInclusive: String, endExclusive: String): Flow<List<TransactionWithCategory>>
-
-    fun observeTotals(): Flow<TransactionTotals>
 
     suspend fun firstDay(): LocalDate?
 

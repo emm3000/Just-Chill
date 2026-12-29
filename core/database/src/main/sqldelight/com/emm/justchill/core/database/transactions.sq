@@ -116,33 +116,6 @@ SELECT occurredAt FROM transactions
 WHERE deletedAt IS NULL AND type IN ('Income', 'Spend')
 ORDER BY occurredAt DESC LIMIT 1;
 
--- Same lexicographic-bound shape as completeTransactionsByDateRange, but no joins. An unknown type
--- value never reaches the caller -- TransactionMappers.asExternalModelOrNull() already drops a row it
--- cannot parse, the same skip-row policy liveTotals enforces with a CASE WHEN because ITS caller never
--- goes through that mapper.
-transactionsByDateRange:
-SELECT * FROM transactions
-WHERE deletedAt IS NULL
-  AND occurredAt >= :startInclusive
-  AND occurredAt < :endExclusive
-ORDER BY occurredAt DESC;
-
--- The running balance and "has the user ever recorded anything" in one aggregate row, backing
--- TransactionRepository.observeTotals(). Folding the whole table in memory on every emission was
--- O(rows) per insert; this is O(1) work for the caller. Unknown type values contribute 0 to the
--- balance and are not counted, matching the mapper skip-row policy that hides them from every
--- list in the app. The COUNT is cast because SQLDelight 2.4.0 types every non-aggregate column as
--- nullable once an ungrouped query exposes a bare aggregate, which would widen the COALESCE to
--- Long?; the cast keeps that rule off.
-liveTotals:
-SELECT
-    COALESCE(
-        SUM(CASE WHEN type = 'Income' THEN amount WHEN type = 'Spend' THEN -amount ELSE 0 END), 0
-    ) AS balance,
-    CAST(COUNT(CASE WHEN type IN ('Income', 'Spend') THEN 1 END) AS INTEGER) AS movementCount
-FROM transactions
-WHERE deletedAt IS NULL;
-
 insert:
 INSERT INTO transactions(transactionId, type, amount, description, occurredAt, categoryId, accountId, createdAt, updatedAt, syncState)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending');
