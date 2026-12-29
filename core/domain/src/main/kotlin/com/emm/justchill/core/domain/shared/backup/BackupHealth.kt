@@ -5,6 +5,7 @@ data class BackupHealth(
     val consecutiveFailures: Int,
     val lastFailureReason: BackupFailureReason?,
     val canUploadToDestination: Boolean,
+    val isAwaitingCopyDecision: Boolean,
 ) {
     fun hasSnapshotNewerThan(earlier: BackupHealth): Boolean = mark != null && mark != earlier.mark
 
@@ -14,6 +15,7 @@ data class BackupHealth(
             consecutiveFailures = 0,
             lastFailureReason = null,
             canUploadToDestination = false,
+            isAwaitingCopyDecision = false,
         )
     }
 }

@@ -38,6 +38,7 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
                 action.run(
                     onSignIn = openSignIn,
                     onReviewConsent = { vm.onIntent(CloudCopyIntent.ConsentReviewed) },
+                    onDecideOnCopies = { onCopiesOffer(nav) },
                     onCopy = { vm.onIntent(CloudCopyIntent.CopyClicked) },
                     onReadAgain = { vm.onIntent(CloudCopyIntent.ReadAgainClicked) },
                     onOpenIdentity = { nav.push(IdentityRoute) },

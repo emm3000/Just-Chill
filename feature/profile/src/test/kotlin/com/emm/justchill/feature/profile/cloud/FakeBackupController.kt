@@ -19,6 +19,11 @@ internal class FakeBackupController(health: BackupHealth = BackupHealth.None) : 
         asked += if (manual) "manual copy" else "automatic copy"
     }
 
+    override fun keepThisPhone() {
+        asked += "keep this phone"
+        health.value = health.value.copy(isAwaitingCopyDecision = false)
+    }
+
     override fun acknowledgeDestination(requestCycle: Boolean) {
         asked += if (requestCycle) "consent and copy" else "consent"
         health.value = health.value.copy(canUploadToDestination = true)

@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 enum class CloudCopyAction(val label: String) {
     SignIn("Entrar"),
     ReviewConsent("Revisar"),
+    DecideOnCopies("Elegir"),
     MakeTheFirst("Hacerla ahora"),
     MakeAnother("Hacer una copia ahora"),
     CatchUp("Hacer una copia"),
@@ -23,6 +24,8 @@ internal fun CloudCopyStatus.action(): CloudCopyAction? = when (this) {
 
     CloudCopyStatus.ConsentPending -> CloudCopyAction.ReviewConsent
 
+    CloudCopyStatus.AwaitingDecision -> CloudCopyAction.DecideOnCopies
+
     CloudCopyStatus.NotMadeYet -> CloudCopyAction.MakeTheFirst
 
     CloudCopyStatus.Unreadable -> CloudCopyAction.ReadAgain
@@ -40,6 +43,7 @@ internal fun CloudCopyStatus.action(): CloudCopyAction? = when (this) {
 internal fun CloudCopyAction.run(
     onSignIn: () -> Unit,
     onReviewConsent: () -> Unit,
+    onDecideOnCopies: () -> Unit,
     onCopy: () -> Unit,
     onReadAgain: () -> Unit,
     onOpenIdentity: () -> Unit,
@@ -47,6 +51,8 @@ internal fun CloudCopyAction.run(
     CloudCopyAction.SignIn -> onSignIn()
 
     CloudCopyAction.ReviewConsent -> onReviewConsent()
+
+    CloudCopyAction.DecideOnCopies -> onDecideOnCopies()
 
     CloudCopyAction.MakeTheFirst,
     CloudCopyAction.MakeAnother,

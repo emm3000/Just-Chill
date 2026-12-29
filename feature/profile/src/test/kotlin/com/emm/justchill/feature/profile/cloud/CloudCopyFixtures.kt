@@ -10,8 +10,10 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
+import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.testing.FakeCloudSnapshots
+import com.emm.justchill.core.testing.FakeCopyDecisionStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.emm.justchill.core.testing.touchedLedgerCheck
@@ -40,6 +42,7 @@ internal fun healthOf(mark: BackupMark?, failures: Int = 0, reason: BackupFailur
         consecutiveFailures = failures,
         lastFailureReason = reason,
         canUploadToDestination = true,
+        isAwaitingCopyDecision = false,
     )
 
 internal fun cloudCopyReaderOver(
@@ -70,6 +73,9 @@ internal fun copiesFromElsewhereOver(
     snapshots: CloudSnapshots = FakeCloudSnapshots(),
 ): CheckCopiesFromElsewhereUseCase = CheckCopiesFromElsewhereUseCase(
     authRepository = auth,
-    backupMarkReader = { controller.health.value.mark },
-    cloudSnapshots = snapshots,
+    undecidedCopies = UndecidedCopies(
+        backupMarkReader = { controller.health.value.mark },
+        copyDecisions = FakeCopyDecisionStore(),
+        cloudSnapshots = snapshots,
+    ),
 )

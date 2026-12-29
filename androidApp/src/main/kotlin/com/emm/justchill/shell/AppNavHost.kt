@@ -24,7 +24,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import com.emm.justchill.core.backup.BackupDisclosureSignal
+import com.emm.justchill.core.backup.CloudCopyDecisionSignal
 import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.ui.atoms.EmmSnackbarHost
@@ -61,8 +61,8 @@ fun AppNavHost(
         val colors: EmmColors = LocalEmmColors.current
         val appPrefs: AppPreferences = koinInject()
         val appVersion: String = koinInject(named("appVersion"))
-        val disclosureSignal: BackupDisclosureSignal = koinInject()
-        val disclosurePending: Boolean by disclosureSignal.isPending.collectAsStateWithLifecycle(false)
+        val decisionSignal: CloudCopyDecisionSignal = koinInject()
+        val isCloudCopyPending: Boolean by decisionSignal.isPending.collectAsStateWithLifecycle(false)
 
         val firstRoute: NavKey = remember {
             if (appPrefs.firstLaunchSeen) HOME_ROUTE else WelcomeRoute
@@ -116,7 +116,7 @@ fun AppNavHost(
                 if (currentTab != null && !imeVisible) {
                     AppBottomBar(
                         current = currentTab,
-                        profileNeedsAttention = disclosurePending,
+                        profileNeedsAttention = isCloudCopyPending,
                         onSelectTab = hostNav::selectTab,
                         onAdd = { hostNav.push(AddTransactionRoute()) },
                     )

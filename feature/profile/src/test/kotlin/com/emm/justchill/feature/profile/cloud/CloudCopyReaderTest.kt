@@ -58,6 +58,15 @@ class CloudCopyReaderTest {
     }
 
     @Test
+    fun `copies still to decide about win over a cycle and over the failures before it`() = runTest {
+        controller.health.value = healthOf(mark = null, failures = 2, reason = BackupFailureReason.Network)
+            .copy(isAwaitingCopyDecision = true)
+        controller.isBackingUp.value = true
+
+        assertEquals(CloudCopyStatus.AwaitingDecision, statusNow())
+    }
+
+    @Test
     fun `with nothing noted and no record there is nothing to copy`() = runTest {
         assertEquals(CloudCopyStatus.NothingToCopy, statusNow(readerOver(isUntouched = true)))
     }

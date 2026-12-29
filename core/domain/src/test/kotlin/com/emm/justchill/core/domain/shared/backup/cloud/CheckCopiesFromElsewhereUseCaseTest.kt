@@ -22,8 +22,12 @@ class CheckCopiesFromElsewhereUseCaseTest {
     private val session = SettledSession(SessionStatus.Authenticated(ANA))
     private val account = AccountWithCopies(listOf(COPY))
     private val marks: MutableMap<String, BackupMark> = mutableMapOf()
+    private val decisions = DecisionsInMemory()
     private val hasCopiesFromElsewhere =
-        CheckCopiesFromElsewhereUseCase(session, { userId: String -> marks[userId] }, account)
+        CheckCopiesFromElsewhereUseCase(
+            session,
+            UndecidedCopies({ userId: String -> marks[userId] }, decisions, account),
+        )
 
     @Test
     fun `copies that this phone never made come from elsewhere`() = runTest {
@@ -47,6 +51,35 @@ class CheckCopiesFromElsewhereUseCaseTest {
     @Test
     fun `a phone that brought a copy of the account back knows them`() = runTest {
         marks[ANA.userId] = BackupMark(snapshotTakenAt = 1L, recordedAt = 2L, holdsWholeLedger = true)
+
+        assertFalse(hasCopiesFromElsewhere())
+    }
+
+    @Test
+    fun `a copy whose name this phone wrote is its own`() = runTest {
+        decisions.rememberNameWrittenHere(ANA.userId, COPY.fileName)
+
+        assertFalse(hasCopiesFromElsewhere())
+    }
+
+    @Test
+    fun `a copy of its own does not hide the one of another phone`() = runTest {
+        decisions.rememberNameWrittenHere(ANA.userId, COPY.fileName)
+        account.copies = listOf(COPY, COPY.copy(fileName = "backup-v6-2026-12-28T14-12-00Z.json"))
+
+        assertTrue(hasCopiesFromElsewhere())
+    }
+
+    @Test
+    fun `a phone that was kept has decided about them`() = runTest {
+        decisions.keepThisPhone(ANA.userId)
+
+        assertFalse(hasCopiesFromElsewhere())
+    }
+
+    @Test
+    fun `a decision taken while the list was on its way counts`() = runTest {
+        account.onListing = { decisions.keepThisPhone(ANA.userId) }
 
         assertFalse(hasCopiesFromElsewhere())
     }
@@ -85,16 +118,42 @@ class CheckCopiesFromElsewhereUseCaseTest {
 private class AccountWithCopies(var copies: List<CloudSnapshot>) : CloudSnapshots {
 
     var failure: DomainException? = null
+    var onListing: () -> Unit = {}
     var listings: Int = 0
         private set
 
     override suspend fun newestFirst(): List<CloudSnapshot> {
         listings++
+        onListing()
         failure?.let { refusal: DomainException -> throw refusal }
         return copies
     }
 
     override suspend fun verify(snapshot: CloudSnapshot): VerifiedCloudSnapshot = error("a check downloads nothing")
+}
+
+private class DecisionsInMemory : CopyDecisionStore {
+
+    private val kept: MutableSet<String> = mutableSetOf()
+    private val names: MutableMap<String, Set<String>> = mutableMapOf()
+
+    override fun hasKeptThisPhone(userId: String): Boolean = userId in kept
+
+    override fun keepThisPhone(userId: String) {
+        kept += userId
+    }
+
+    override fun isAwaitingDecision(userId: String): Boolean = error("a check reads no wait")
+
+    override fun setAwaitingDecision(userId: String, isAwaiting: Boolean): Unit = error("a check writes no wait")
+
+    override fun namesWrittenHere(userId: String): Set<String> = names[userId].orEmpty()
+
+    override fun rememberNameWrittenHere(userId: String, fileName: String) {
+        names[userId] = namesWrittenHere(userId) + fileName
+    }
+
+    override fun clear(userId: String): Unit = error("a check forgets nothing")
 }
 
 private class SettledSession(status: SessionStatus) : AuthRepository {

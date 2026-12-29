@@ -15,6 +15,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshot
+import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
@@ -24,6 +25,7 @@ import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.cloudSnapshotTakenAt
 import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.emm.justchill.core.testing.untouchedLedgerCheck
+import com.russhwolf.settings.MapSettings
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -53,6 +55,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -70,6 +73,7 @@ class BackupOrchestratorTest {
     private val uploader = mockk<BackupUploader>(relaxed = true)
     private val pruner = mockk<BackupPruner>(relaxed = true)
     private val cloudSnapshots = FakeCloudSnapshots()
+    private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
     private val getSessionStatus = mockk<GetSessionStatusUseCase>(relaxed = true)
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
@@ -107,7 +111,8 @@ class BackupOrchestratorTest {
             isLedgerUntouched = isLedgerUntouched,
             uploader = uploader,
             pruner = pruner,
-            cloudSnapshots = cloudSnapshots,
+            undecidedCopies = UndecidedCopies(metadata, copyDecisions, cloudSnapshots),
+            copyDecisions = copyDecisions,
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
             getSessionStatus = getSessionStatus,
@@ -149,22 +154,29 @@ class BackupOrchestratorTest {
         }
 
     @Test
-    fun `an automatic backup waits while a copy newer than the consent is undecided`() = runTest(testDispatcher) {
+    fun `an automatic backup waits for a decision about copies it did not make`() = runTest(testDispatcher) {
         cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
 
-        backUpBySelf()
+        val orchestrator: BackupOrchestrator = backUpBySelf()
+
+        assertTrue(orchestrator.health.value.isAwaitingCopyDecision)
 
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
         verify(exactly = 0) { metadata.recordFailure(any(), any()) }
     }
 
     @Test
-    fun `a copy the consent already knew of holds no automatic backup`() = runTest(testDispatcher) {
-        cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT))
+    fun `a backup asked for by hand waits for the same decision`() = runTest(testDispatcher) {
+        cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT - 1))
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
 
-        backUpBySelf()
+        orchestrator.requestBackup(manual = true)
+        advanceUntilIdle()
 
-        coVerify(exactly = 1) { uploader.upload(USER_ID, any(), any()) }
+        coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
+        assertTrue(orchestrator.health.value.isAwaitingCopyDecision)
     }
 
     @Test
@@ -188,24 +200,31 @@ class BackupOrchestratorTest {
     }
 
     @Test
-    fun `accepting the destination decides about the copies it was shown with`() = runTest(testDispatcher) {
+    fun `keeping this phone ends the wait`() = runTest(testDispatcher) {
         cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
         val orchestrator: BackupOrchestrator = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
-        orchestrator.acknowledgeDestination(requestCycle = true)
+        orchestrator.requestBackup()
+        advanceUntilIdle()
+
+        orchestrator.keepThisPhone()
+        assertFalse(orchestrator.health.value.isAwaitingCopyDecision)
+        orchestrator.requestBackup(manual = true)
         advanceUntilIdle()
 
         coVerify(exactly = 1) { uploader.upload(USER_ID, any(), any()) }
     }
 
-    private suspend fun TestScope.backUpBySelf() {
+    private suspend fun TestScope.backUpBySelf(): BackupOrchestrator {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        buildOrchestrator().start()
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
         authenticate()
         backgroundFlow.emit(Unit)
         advanceUntilIdle()
+        return orchestrator
     }
 
     private fun copyTakenAt(epochMillis: Long): CloudSnapshot =

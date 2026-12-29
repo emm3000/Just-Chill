@@ -135,6 +135,7 @@ private fun ProfileEntry(
             action.run(
                 onSignIn = openSignIn,
                 onReviewConsent = { vm.onIntent(ProfileIntent.ConsentReviewed) },
+                onDecideOnCopies = { nav.offerCopies() },
                 onCopy = { vm.onIntent(ProfileIntent.BackUpNow) },
                 onReadAgain = { vm.onIntent(ProfileIntent.CloudCopyReadAgain) },
                 onOpenIdentity = { nav.push(IdentityRoute) },

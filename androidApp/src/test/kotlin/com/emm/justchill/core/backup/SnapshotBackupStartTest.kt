@@ -7,7 +7,6 @@ import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.testing.FakeBackupAvailability
-import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import io.mockk.every
 import io.mockk.mockk
@@ -60,7 +59,8 @@ class SnapshotBackupStartTest {
             isLedgerUntouched = mockk(),
             uploader = mockk(),
             pruner = mockk(),
-            cloudSnapshots = FakeCloudSnapshots(),
+            undecidedCopies = mockk(),
+            copyDecisions = mockk(),
             metadata = mockk(),
             remoteWriteMutex = RemoteWriteMutex(),
             getSessionStatus = GetSessionStatusUseCase(authRepository),

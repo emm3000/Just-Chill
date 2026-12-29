@@ -170,9 +170,9 @@ private fun ChooseCopyScreenOn(isDark: Boolean, isAfterSignIn: Boolean) {
         ChooseCopyScreen(
             state = ChooseCopyUiState(
                 isAfterSignIn = isAfterSignIn,
-                today = todayInPreview,
+                today = sampleToday,
                 session = SessionUiState.SignedIn("ana@example.com"),
-                copies = AccountCopies.Listed(copiesInPreview),
+                copies = AccountCopies.Listed(sampleCopies),
             ),
             actions = ChooseCopyActions(
                 onBack = {},

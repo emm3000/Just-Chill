@@ -69,6 +69,7 @@ class CloudCopyReader(
         session == SessionStatus.Initializing -> CloudCopyStatus.Loading
         session == SessionStatus.NotAuthenticated -> CloudCopyStatus.NeedsAccount
         !health.canUploadToDestination -> CloudCopyStatus.ConsentPending
+        health.isAwaitingCopyDecision -> CloudCopyStatus.AwaitingDecision
         isUploading -> CloudCopyStatus.Uploading
         else -> statusOfTheLastCopy(health, today)
     }

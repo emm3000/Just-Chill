@@ -14,12 +14,14 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
+import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.touchedLedgerCheck
+import com.russhwolf.settings.MapSettings
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -64,6 +66,7 @@ class BackupOrchestratorHealthTest {
     private val backupRepository = mockk<BackupRepository>(relaxed = true)
     private val uploader = mockk<BackupUploader>(relaxed = true)
     private val pruner = mockk<BackupPruner>(relaxed = true)
+    private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
     private val getSessionStatus = mockk<GetSessionStatusUseCase>(relaxed = true)
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
@@ -104,7 +107,8 @@ class BackupOrchestratorHealthTest {
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
         pruner = pruner,
-        cloudSnapshots = FakeCloudSnapshots(),
+        undecidedCopies = UndecidedCopies(metadata, copyDecisions, FakeCloudSnapshots()),
+        copyDecisions = copyDecisions,
         metadata = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
         getSessionStatus = getSessionStatus,
@@ -384,7 +388,13 @@ class BackupOrchestratorHealthTest {
         authenticate()
 
         assertEquals(
-            BackupHealth(BackupMark.uploadedAt(LAST_SUCCESS), 0, null, canUploadToDestination = false),
+            BackupHealth(
+                BackupMark.uploadedAt(LAST_SUCCESS),
+                0,
+                null,
+                canUploadToDestination = false,
+                isAwaitingCopyDecision = false,
+            ),
             orchestrator.health.value,
         )
 
@@ -410,7 +420,10 @@ class BackupOrchestratorHealthTest {
 
         orchestrator.forget(USER_ID)
 
-        assertEquals(BackupHealth(null, 0, null, canUploadToDestination = false), orchestrator.health.value)
+        assertEquals(
+            BackupHealth(null, 0, null, canUploadToDestination = false, isAwaitingCopyDecision = false),
+            orchestrator.health.value,
+        )
     }
 
     private fun health(snapshotTakenAt: Long?, consecutiveFailures: Int, lastFailureReason: BackupFailureReason?) =
@@ -419,6 +432,7 @@ class BackupOrchestratorHealthTest {
             consecutiveFailures,
             lastFailureReason,
             canUploadToDestination = true,
+            isAwaitingCopyDecision = false,
         )
 
     private class CycleWatch {

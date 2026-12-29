@@ -7,9 +7,9 @@ import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 
-internal val todayInPreview: LocalDate = LocalDate(2026, Month.DECEMBER, 27)
+internal val sampleToday: LocalDate = LocalDate(2026, Month.DECEMBER, 27)
 
-internal val copiesInPreview: List<CloudSnapshot> = listOf(
+internal val sampleCopies: List<CloudSnapshot> = listOf(
     LocalDateTime(2026, Month.DECEMBER, 27, 9, 12),
     LocalDateTime(2026, Month.DECEMBER, 26, 21, 40),
     LocalDateTime(2026, Month.DECEMBER, 25, 22, 5),
