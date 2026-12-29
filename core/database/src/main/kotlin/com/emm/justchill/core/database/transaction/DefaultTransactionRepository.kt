@@ -47,4 +47,7 @@ class DefaultTransactionRepository(private val localDataSource: TransactionLocal
     override suspend fun find(transactionId: TransactionId): Transaction? = safeDbRead {
         localDataSource.find(transactionId.value)
     }
+
+    override fun observe(transactionId: TransactionId): Flow<Transaction?> =
+        localDataSource.observe(transactionId.value).catchAsDomainException()
 }

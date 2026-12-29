@@ -10,6 +10,8 @@ interface TransactionRepository {
 
     suspend fun find(transactionId: TransactionId): Transaction?
 
+    fun observe(transactionId: TransactionId): Flow<Transaction?>
+
     fun allInRange(startInclusive: String, endExclusive: String): Flow<List<Transaction>>
 
     fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>>

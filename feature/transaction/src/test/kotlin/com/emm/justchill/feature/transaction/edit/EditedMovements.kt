@@ -31,11 +31,12 @@ internal class EditedMovements(vararg movements: Transaction) :
     var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
     var readGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
-    override fun observeTotals(): Flow<TransactionTotals> = stored.map { rows: List<Transaction> ->
+    override fun observe(transactionId: TransactionId): Flow<Transaction?> = stored.map {
         readGate.await()
-        failIfUnreadable()
-        TransactionTotals.Empty.copy(movementCount = rows.size.toLong())
+        find(transactionId)
     }
+
+    override fun observeTotals(): Flow<TransactionTotals> = error(OUTSIDE_THE_EDITOR)
 
     override suspend fun find(transactionId: TransactionId): Transaction? {
         failIfUnreadable()
