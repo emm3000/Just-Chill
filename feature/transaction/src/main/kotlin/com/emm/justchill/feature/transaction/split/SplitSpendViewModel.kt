@@ -95,20 +95,5 @@ class SplitSpendViewModel(
     }
 }
 
-private fun SplitSaving.after(error: DomainException): SplitSaving = when (error) {
-    is DomainException.ValidationError -> refusedWith(error.code)
-
-    is DomainException.NotFound,
-    is DomainException.UndoRefused,
-    is DomainException.DatabaseError,
-    is DomainException.DatabaseReadError,
-    is DomainException.Unauthorized,
-    is DomainException.Busy,
-    is DomainException.NetworkUnavailable,
-    is DomainException.RemoteRejected,
-    is DomainException.BackupsNotErased,
-    is DomainException.IdentityNotDeleted,
-    is DomainException.Unknown,
-    is DomainException.SerializationError,
-    -> failed()
-}
+private fun SplitSaving.after(error: DomainException): SplitSaving =
+    if (error is DomainException.ValidationError) refusedWith(error.code) else failed()
