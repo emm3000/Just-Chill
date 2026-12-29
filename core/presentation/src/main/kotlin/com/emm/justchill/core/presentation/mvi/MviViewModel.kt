@@ -61,10 +61,15 @@ abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(protected v
         } catch (e: CancellationException) {
             throw e
         } catch (e: DomainException) {
-            onError(e)?.let(::sendEffect)
+            tell(e, onError)
         } catch (e: Exception) {
-            onError(DomainException.Unknown(e))?.let(::sendEffect)
+            tell(DomainException.Unknown(e), onError)
         }
+    }
+
+    private fun tell(failure: DomainException, onError: (DomainException) -> E?) {
+        if (failure.isDefect) DefectReports.report(failure)
+        onError(failure)?.let(::sendEffect)
     }
 
     abstract fun onIntent(intent: I)
