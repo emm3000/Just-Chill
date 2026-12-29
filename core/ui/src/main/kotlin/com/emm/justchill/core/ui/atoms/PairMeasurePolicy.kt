@@ -8,6 +8,8 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 
+// A Row cannot put the second under the first when a label does not fit on one line. On one line each keeps
+// the width of its label and half of what is left, so a long label beside a short one is not cut.
 internal data class PairMeasurePolicy(private val gap: Dp, private val isAlwaysFilling: Boolean) : MeasurePolicy {
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {

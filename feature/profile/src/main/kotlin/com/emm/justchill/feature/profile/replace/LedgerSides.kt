@@ -6,10 +6,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerFigures
 import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
 import com.emm.justchill.core.presentation.format.NumberFormatEs
 import com.emm.justchill.core.ui.atoms.Block
+import com.emm.justchill.core.ui.atoms.HalvesOrStack
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
@@ -22,8 +24,9 @@ import kotlinx.datetime.LocalDate
 @Composable
 internal fun LedgerSides(preview: RestorePreview, today: LocalDate, modifier: Modifier = Modifier) {
     val hasDebts: Boolean = preview.copy.debts > 0 || preview.phone.debts > 0
+    val gap: Dp = LocalEmmSpacing.current.s2
 
-    HalvesWhileWordsFit(gap = LocalEmmSpacing.current.s2, modifier = modifier) {
+    HalvesOrStack(columnGap = gap, rowGap = gap, modifier = modifier) {
         LedgerSide(
             name = "La copia",
             moment = copyMomentText(preview.copyTakenAt, today),
