@@ -18,7 +18,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
         val composeFree: TaskProvider<CheckComposeFreeViewModelsTask> = target.registerComposeCheck()
         val snapshots: TaskProvider<CheckSqlDelightSnapshotsTask> = target.registerSnapshotCheck()
         val lazyKeys: TaskProvider<CheckLazyListKeysTask> = target.registerLazyKeyCheck()
-        val commentFree: TaskProvider<CheckCommentFreeKotlinTask> = target.registerCommentCheck()
+        val comments: TaskProvider<CheckKotlinCommentsTask> = target.registerCommentCheck()
 
         target.tasks.register(GATE_TASK) {
             group = LifecycleBasePlugin.VERIFICATION_GROUP
@@ -26,7 +26,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
                 "Runs every check that must pass before pushing: " +
                     "detekt, compileDebugAndroidTestKotlin, compileReleaseKotlin, verifySqlDelightMigration, " +
                     ":build-logic:convention:test on the root, " +
-                    "checkCommentFreeKotlin, which on the root also reads build-logic, " +
+                    "checkKotlinComments, which on the root also reads build-logic, " +
                     "checkModuleBoundaries, checkComposeFreeViewModels, checkSqlDelightSnapshots, " +
                     "checkLazyListKeys and validateDebugScreenshotTest where justchill.screenshot applies, " +
                     "the unit tests the library plugins name (test where justchill.jvm.library applies), " +
@@ -34,7 +34,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
                     "validation and the prodRelease compile :androidApp adds. " +
                     "Invoked by CI."
 
-            dependsOn(boundaries, composeFree, snapshots, lazyKeys, commentFree)
+            dependsOn(boundaries, composeFree, snapshots, lazyKeys, comments)
             dependsOn(target.provider { target.tasks.names.filter(::gates).map(target.tasks::named) })
 
             if (target.isRootWithoutCrossProjectAccess()) {
@@ -105,13 +105,14 @@ class QualityGateConventionPlugin : Plugin<Project> {
             report.set(layout.buildDirectory.file("reports/$LAZY_KEY_TASK.txt"))
         }
 
-    private fun Project.registerCommentCheck(): TaskProvider<CheckCommentFreeKotlinTask> =
-        tasks.register<CheckCommentFreeKotlinTask>(COMMENT_TASK) {
+    private fun Project.registerCommentCheck(): TaskProvider<CheckKotlinCommentsTask> =
+        tasks.register<CheckKotlinCommentsTask>(COMMENT_TASK) {
             group = LifecycleBasePlugin.VERIFICATION_GROUP
             description =
-                "Fails when a Kotlin source or script of this module holds a comment, test sources " +
-                    "included. On the root it also reads the scripts and sources of build-logic."
-            sources.from(commentFreeSources())
+                "Fails when a Kotlin source or script of this module, test sources included, holds a " +
+                    "comment other than a // alone on up to three consecutive lines. " +
+                    "On the root it also reads the scripts and sources of build-logic."
+            sources.from(commentSources())
             report.set(layout.buildDirectory.file("reports/$COMMENT_TASK.txt"))
         }
 
@@ -132,7 +133,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
             exclude(TEST_SOURCE_SETS)
         }
 
-    private fun Project.commentFreeSources(): FileCollection {
+    private fun Project.commentSources(): FileCollection {
         val own: FileCollection = fileTree(projectDir) { include(MODULE_KOTLIN) }
         if (!isRootWithoutCrossProjectAccess()) return own
         return own + fileTree(BUILD_LOGIC_BUILD) { include(MODULE_KOTLIN + INCLUDED_MODULE_KOTLIN) }
@@ -144,7 +145,7 @@ class QualityGateConventionPlugin : Plugin<Project> {
         const val COMPOSE_TASK: String = "checkComposeFreeViewModels"
         const val SNAPSHOT_TASK: String = "checkSqlDelightSnapshots"
         const val LAZY_KEY_TASK: String = "checkLazyListKeys"
-        const val COMMENT_TASK: String = "checkCommentFreeKotlin"
+        const val COMMENT_TASK: String = "checkKotlinComments"
         const val SNAPSHOT_EXTENSION: String = "sqlDelightSnapshots"
 
         private const val BUILD_LOGIC_BUILD: String = "build-logic"
