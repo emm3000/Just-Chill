@@ -570,7 +570,7 @@ class AddTransactionViewModelTest {
         advanceUntilIdle()
 
         pad.onIntent(AddTransactionIntent.OnPadRequested(TransactionType.Income))
-        pad.tap(food)
+        pad.onIntent(AddTransactionIntent.OnNoCategoryPicked)
         ledger.transactions.gate.complete(Unit)
         advanceUntilIdle()
 
