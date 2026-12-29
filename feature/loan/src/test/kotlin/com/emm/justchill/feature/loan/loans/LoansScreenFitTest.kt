@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performScrollToNode
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.loan.FailedRead
 import com.emm.justchill.feature.loan.isBroken
 import com.emm.justchill.feature.loan.textLayout
 import com.emm.justchill.feature.loan.today
@@ -68,7 +67,7 @@ class LoansScreenFitTest(private val theme: String, private val isDark: Boolean)
 
     @Test
     fun `every word of an outdated page is whole`() {
-        render(LoansUiState(today = today, balances = listOf(lentToAna), failedRead = FailedRead.Stopped))
+        render(LoansUiState(today = today, balances = listOf(lentToAna), hasFailedRead = true))
 
         assertNoTextIsCut()
     }
@@ -82,7 +81,7 @@ class LoansScreenFitTest(private val theme: String, private val isDark: Boolean)
 
     @Test
     fun `every word of an unreadable page is whole`() {
-        render(LoansUiState(today = today, failedRead = FailedRead.Stopped))
+        render(LoansUiState(today = today, hasFailedRead = true))
 
         assertNoTextIsCut()
     }

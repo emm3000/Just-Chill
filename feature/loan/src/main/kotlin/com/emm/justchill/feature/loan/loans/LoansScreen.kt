@@ -59,9 +59,8 @@ fun LoansScreen(
         when (page) {
             LoansPageUi.Loading -> LoadingState(modifier = aboveTheBar.weight(1f))
 
-            is LoansPageUi.Unreadable -> FailedState(
+            LoansPageUi.Unreadable -> FailedState(
                 title = "No pudimos leer tus deudas",
-                isRetrying = page.isRetrying,
                 onRetry = onRetry,
                 modifier = aboveTheBar.weight(1f),
             )

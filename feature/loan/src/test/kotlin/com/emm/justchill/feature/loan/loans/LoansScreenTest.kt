@@ -7,7 +7,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -19,7 +18,6 @@ import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.loan.FailedRead
 import com.emm.justchill.feature.loan.today
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -158,7 +156,7 @@ class LoansScreenTest {
 
     @Test
     fun `a page that could not be read shows no figure`() {
-        render(LoansUiState(today = today, failedRead = FailedRead.Stopped))
+        render(LoansUiState(today = today, hasFailedRead = true))
 
         composeRule.onNodeWithText("No pudimos leer tus deudas").assertIsDisplayed()
         composeRule.onNodeWithText("S/", substring = true).assertDoesNotExist()
@@ -166,7 +164,7 @@ class LoansScreenTest {
 
     @Test
     fun `a page that could not be read can be tried again`() {
-        render(LoansUiState(today = today, failedRead = FailedRead.Stopped))
+        render(LoansUiState(today = today, hasFailedRead = true))
 
         composeRule.onNodeWithText("Reintentar").performClick()
 
@@ -175,7 +173,7 @@ class LoansScreenTest {
 
     @Test
     fun `people read before a failure stay under its notice`() {
-        render(LoansUiState(today = today, balances = listOf(lentToAna), failedRead = FailedRead.Stopped))
+        render(LoansUiState(today = today, balances = listOf(lentToAna), hasFailedRead = true))
 
         composeRule.onNodeWithText("No pudimos volver a leer tus deudas.").assertIsDisplayed()
         rowSaying("te debe S/\u00A0245.00").assertIsDisplayed()
@@ -183,18 +181,11 @@ class LoansScreenTest {
 
     @Test
     fun `the notice can be tried again`() {
-        render(LoansUiState(today = today, balances = listOf(lentToAna), failedRead = FailedRead.Stopped))
+        render(LoansUiState(today = today, balances = listOf(lentToAna), hasFailedRead = true))
 
         composeRule.onNodeWithText("Reintentar").performClick()
 
         assertEquals(listOf<LoansIntent>(LoansIntent.RetryClicked), intents)
-    }
-
-    @Test
-    fun `the notice is busy while it tries again`() {
-        render(LoansUiState(today = today, balances = listOf(lentToAna), failedRead = FailedRead.Retrying))
-
-        composeRule.onNodeWithText("Reintentar").assertIsNotEnabled()
     }
 
     @Test

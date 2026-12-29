@@ -21,7 +21,6 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.loan.FailedRead
 
 @Composable
 internal fun PeopleList(
@@ -39,11 +38,10 @@ internal fun PeopleList(
         contentPadding = PaddingValues(bottom = BottomBarSpace + spacing.s6),
         modifier = modifier,
     ) {
-        if (page.failedRead != null) {
+        if (page.hasFailedRead) {
             item {
                 OutdatedRowsNotice(
                     text = "No pudimos volver a leer tus deudas.",
-                    isRetrying = page.failedRead == FailedRead.Retrying,
                     onRetry = onRetry,
                     modifier = Modifier.padding(start = spacing.s5, end = spacing.s5, bottom = spacing.s5),
                 )
@@ -95,7 +93,7 @@ private fun PeopleListPreview() {
                         borrowed = null,
                         settled = emptyList(),
                     ),
-                    failedRead = FailedRead.Stopped,
+                    hasFailedRead = true,
                 ),
                 onRetry = {},
                 onOpenPerson = {},
