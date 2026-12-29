@@ -28,8 +28,10 @@ class EditCategoryViewModel(
 
     private val editedId: CategoryId = CategoryId(categoryId)
     private val categoryRead: RestartableRead = RestartableRead(::readCategory)
+    private var isLeaving: Boolean = false
 
     override fun onIntent(intent: EditCategoryIntent) {
+        if (isLeaving) return
         when (intent) {
             is EditCategoryIntent.FormChanged -> updateEditing { copy(form = form.after(intent.change)) }
             is EditCategoryIntent.SaveClicked -> saveChanges(intent.name)
@@ -91,13 +93,15 @@ class EditCategoryViewModel(
 
     private fun leave() {
         if (editing()?.sheet != EditCategorySheet.LeaveUnsaved) return
+        isLeaving = true
         updateEditing { copy(sheet = null) }
         sendEffect(EditCategoryEffect.NavigateBack)
     }
 
     private fun saveChanges(name: String) {
-        val form: CategoryFormUi = editing()?.form?.withName(name) ?: return
-        if (form.saving.isRunning || !form.hasChanges) return
+        val page: EditCategoryPage.Editing = editing() ?: return
+        val form: CategoryFormUi = page.form.withName(name)
+        if (page.sheet != null || form.saving.isRunning || !form.hasChanges) return
         updateEditing { copy(form = form.copy(saving = form.saving.started())) }
         launchSafe(onError = ::tellSaveFailure) {
             updateCategory(editedId, form.edited)

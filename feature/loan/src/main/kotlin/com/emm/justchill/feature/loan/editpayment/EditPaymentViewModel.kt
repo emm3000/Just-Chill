@@ -38,6 +38,7 @@ class EditPaymentViewModel(
 
     private val editedId: LoanPaymentId = LoanPaymentId(paymentId)
     private val paymentRead: RestartableRead = RestartableRead(::readPayment)
+    private var isLeaving: Boolean = false
 
     init {
         todayFlow()
@@ -46,6 +47,7 @@ class EditPaymentViewModel(
     }
 
     override fun onIntent(intent: EditPaymentIntent) {
+        if (isLeaving) return
         if (currentState.editing != null) paymentRead.restartIfStopped()
         when (intent) {
             is EditPaymentIntent.PaymentEdit -> updateUnlessWriting { after(intent) }
@@ -90,7 +92,7 @@ class EditPaymentViewModel(
     private fun saveChanges() {
         val page: EditPaymentPage.Editing = currentState.editing ?: return
         when {
-            !page.canSave -> Unit
+            !page.canSave || page.isAskingToLeave -> Unit
             page.isStale -> updateState { withEditing { refusedAsStale() } }
             else -> writeChanges(page)
         }
@@ -106,7 +108,7 @@ class EditPaymentViewModel(
 
     private fun deletePayment() {
         val page: EditPaymentPage.Editing = currentState.editing ?: return
-        if (page.writing.isRunning) return
+        if (page.writing.isRunning || page.isAskingToLeave) return
         updateState { withEditing { copy(writing = writing.started(EditorWrite.Delete)) } }
         launchSafe(onError = { error -> tellFailure(error, EditorWriteFailure.NotDeleted) }) {
             val undo: Undo = loanPaymentUndoRepository.deleteWithUndo(editedId)
@@ -130,7 +132,8 @@ class EditPaymentViewModel(
     }
 
     private fun leave() {
-        if (currentState.editing?.sheet != EditPaymentSheet.LeaveUnsaved) return
+        if (currentState.editing?.isAskingToLeave != true) return
+        isLeaving = true
         updateState { withEditing { copy(sheet = null) } }
         sendEffect(EditPaymentEffect.NavigateBack)
     }

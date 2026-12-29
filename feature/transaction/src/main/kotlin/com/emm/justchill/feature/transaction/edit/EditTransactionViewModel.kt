@@ -41,6 +41,7 @@ class EditTransactionViewModel(
 
     private val editedId: TransactionId = TransactionId(transactionId)
     private val movementRead: RestartableRead = RestartableRead(::readMovement)
+    private var isLeaving: Boolean = false
 
     init {
         todayFlow()
@@ -49,6 +50,7 @@ class EditTransactionViewModel(
     }
 
     override fun onIntent(intent: EditTransactionIntent) {
+        if (isLeaving) return
         if (currentState.editing != null) movementRead.restartIfStopped()
         when (intent) {
             is EditTransactionIntent.MovementEdit -> updateUnlessWriting { after(intent) }
@@ -108,7 +110,7 @@ class EditTransactionViewModel(
     private fun saveChanges() {
         val page: EditTransactionPage.Editing = currentState.editing ?: return
         when {
-            !page.canSave -> Unit
+            !page.canSave || page.isAskingToLeave -> Unit
             page.isStale -> updateState { withEditing { refusedAsStale() } }
             else -> writeChanges(page)
         }
@@ -124,7 +126,7 @@ class EditTransactionViewModel(
 
     private fun deleteMovement() {
         val page: EditTransactionPage.Editing = currentState.editing ?: return
-        if (page.writing.isRunning) return
+        if (page.writing.isRunning || page.isAskingToLeave) return
         updateState { withEditing { copy(writing = writing.started(MovementWrite.Delete)) } }
         launchSafe(onError = { error -> tellFailure(error, MovementWriteFailure.NotDeleted) }) {
             val undo: Undo = transactionUndoRepository.deleteWithUndo(editedId)
@@ -148,7 +150,8 @@ class EditTransactionViewModel(
     }
 
     private fun leave() {
-        if (currentState.editing?.sheet != EditTransactionSheet.LeaveUnsaved) return
+        if (currentState.editing?.isAskingToLeave != true) return
+        isLeaving = true
         updateState { withEditing { copy(sheet = null) } }
         sendEffect(EditTransactionEffect.NavigateBack)
     }

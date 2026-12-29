@@ -114,6 +114,62 @@ class AddCategoryViewModelTest {
     }
 
     @Test
+    fun `nothing is created once leaving is confirmed`() = runTest {
+        val viewModel: AddCategoryViewModel = openForm()
+        val effects: List<AddCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Mascotas"))
+        viewModel.onIntent(AddCategoryIntent.BackClicked("Mascotas"))
+        viewModel.onIntent(AddCategoryIntent.LeaveConfirmed)
+
+        viewModel.onIntent(AddCategoryIntent.SaveClicked("Mascotas"))
+
+        assertEquals(emptyList(), repository.created)
+        assertEquals(listOf<AddCategoryEffect>(AddCategoryEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `leaving is confirmed once`() = runTest {
+        val viewModel: AddCategoryViewModel = openForm()
+        val effects: List<AddCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Mascotas"))
+
+        repeat(2) {
+            viewModel.onIntent(AddCategoryIntent.BackClicked("Mascotas"))
+            viewModel.onIntent(AddCategoryIntent.LeaveConfirmed)
+        }
+
+        assertEquals(listOf<AddCategoryEffect>(AddCategoryEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is created while it asks before it leaves`() = runTest {
+        val viewModel: AddCategoryViewModel = openForm()
+        val effects: List<AddCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Mascotas"))
+        viewModel.onIntent(AddCategoryIntent.BackClicked("Mascotas"))
+
+        viewModel.onIntent(AddCategoryIntent.SaveClicked("Mascotas"))
+        viewModel.onIntent(AddCategoryIntent.LeaveConfirmed)
+
+        assertEquals(emptyList(), repository.created)
+        assertEquals(listOf<AddCategoryEffect>(AddCategoryEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `a save after staying is written at once`() = runTest {
+        val viewModel: AddCategoryViewModel = openForm()
+        val effects: List<AddCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Mascotas"))
+        viewModel.onIntent(AddCategoryIntent.BackClicked("Mascotas"))
+        viewModel.onIntent(AddCategoryIntent.LeaveDismissed)
+
+        viewModel.onIntent(AddCategoryIntent.SaveClicked("Mascotas"))
+
+        assertEquals("Mascotas", repository.created.single().name)
+        assertIs<AddCategoryEffect.CategorySaved>(effects.single())
+    }
+
+    @Test
     fun `staying keeps what was picked`() = runTest {
         val viewModel: AddCategoryViewModel = openForm()
         viewModel.change(CategoryFormChange.ColorPicked("red"))

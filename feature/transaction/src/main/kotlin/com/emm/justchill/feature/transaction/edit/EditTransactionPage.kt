@@ -75,6 +75,8 @@ sealed interface EditTransactionPage {
 
         val canSave: Boolean get() = hasChanges && account != null && !writing.isRunning
 
+        val isAskingToLeave: Boolean get() = sheet == EditTransactionSheet.LeaveUnsaved
+
         val splitOffer: SplitOffer
             get() = when {
                 type != TransactionType.Spend -> SplitOffer.None

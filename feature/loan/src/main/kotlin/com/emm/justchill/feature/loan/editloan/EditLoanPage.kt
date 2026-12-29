@@ -72,6 +72,8 @@ sealed interface EditLoanPage {
             get() = hasChanges && !writing.isRunning && totalDue(amount, interest.bps).cents < paid.cents
 
         val canSave: Boolean get() = hasChanges && !isBelowPaid && !writing.isRunning
+
+        val isAskingToLeave: Boolean get() = sheet == EditLoanSheet.LeaveUnsaved
     }
 }
 
