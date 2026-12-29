@@ -147,14 +147,21 @@ class ProfileScreenTest {
     }
 
     @Test
-    fun `where the cloud copy is off a signed-in reader finds the account and no word of a copy in it`() {
+    fun `where the cloud copy is off the row of the account says no word of a copy`() {
         render(signedInProfile.copy(cloudCopy = CloudCopyStatus.ConsentPending))
 
         composeRule.onNodeWithText("La app ya no la necesita").assertExists()
         for (word: String in listOf("nube", "permiso", "tu copia")) {
             composeRule.onAllNodes(speaksOf(word)).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun `where the cloud copy is off the row of the account opens its page`() {
+        render(signedInProfile)
+
         press("qa@example.com")
+
         assertEquals(listOf("identity"), pressed)
     }
 
