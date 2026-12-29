@@ -122,12 +122,10 @@ class WelcomeScreenFitTest {
         render()
         val grounds: MutableSet<Color> = mutableSetOf()
         for (isDark: Boolean in listOf(true, false)) {
-            for (isBringingCopy: Boolean in listOf(true, false)) {
-                shown = window.copy(isDark = isDark, isBringingCopy = isBringingCopy)
-                composeRule.waitForIdle()
-                grounds += colors.bg
-                check(shown.toString())
-            }
+            shown = window.copy(isDark = isDark)
+            composeRule.waitForIdle()
+            grounds += colors.bg
+            check(shown.toString())
         }
         assertEquals(2, grounds.size)
     }
@@ -151,7 +149,6 @@ class WelcomeScreenFitTest {
                         colors = LocalEmmColors.current
                         Box(modifier = Modifier.requiredSize(width = 360.dp, height = shown.height).testTag(PAGE)) {
                             WelcomeScreen(
-                                isBringingCopy = shown.isBringingCopy,
                                 onFirstSpendClick = {},
                                 onBringCopyClick = {},
                             )
@@ -173,10 +170,5 @@ class WelcomeScreenFitTest {
         return (0 until lineCount - 1).any { line: Int -> !text[getLineEnd(line) - 1].isWhitespace() }
     }
 
-    private data class Shown(
-        val height: Dp,
-        val fontScale: Float,
-        val isDark: Boolean = true,
-        val isBringingCopy: Boolean = false,
-    )
+    private data class Shown(val height: Dp, val fontScale: Float, val isDark: Boolean = true)
 }

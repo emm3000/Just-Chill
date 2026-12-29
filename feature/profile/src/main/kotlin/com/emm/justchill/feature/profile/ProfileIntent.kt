@@ -38,7 +38,6 @@ sealed interface ProfileIntent : UiIntent {
     data object BringCopyClicked : Replacement
     data object PickerClosed : Replacement
     data class CopyPicked(val text: String) : Replacement
-    data object LandedCopyTold : Replacement
     data class FileRefused(val reason: RefusedFile) : Replacement
     data object SavePhoneFirstClicked : AnswerToTheQuestion {
         override val step: ReplaceStep = ReplaceStep.SavingFirst

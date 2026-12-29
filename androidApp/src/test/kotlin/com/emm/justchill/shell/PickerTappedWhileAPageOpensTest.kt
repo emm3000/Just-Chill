@@ -2,13 +2,10 @@ package com.emm.justchill.shell
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -49,16 +46,6 @@ class PickerTappedWhileAPageOpensTest {
     }
 
     @Test
-    fun `the files of an empty Inicio tapped while a page opens never open on the way back`() {
-        openApp()
-
-        assertNoPickerOpens(
-            openingPage = hasContentDescription("Buscar") and !hasSetTextAction(),
-            openingPicker = bringACopy,
-        )
-    }
-
-    @Test
     fun `the files of the page of origins tapped while a page opens never open on the way back`() {
         availability = FakeBackupAvailability(isAvailable = true)
         openApp()
@@ -69,23 +56,6 @@ class PickerTappedWhileAPageOpensTest {
             openingPage = hasText("Desde tu cuenta") and hasClickAction(),
             openingPicker = hasText("Desde un archivo") and hasClickAction(),
         )
-    }
-
-    @Test
-    fun `the files of the welcome page tapped while the first spend opens never open`() {
-        host.get<AppPreferences>().firstLaunchSeen = false
-        openApp()
-
-        composeRule.tapInARow(
-            first = hasText("Anotar mi primer gasto") and hasClickAction(),
-            second = hasText("Ya tengo una copia") and hasClickAction(),
-            ledgerIo = ledgerIo,
-            wayBack = "Cerrar",
-            gapMillis = 16L,
-        )
-        composeRule.goBackTo(bringACopy, wayBack = "Cerrar")
-
-        assertEquals(0, documentPicker.openings)
     }
 
     private fun assertNoPickerOpens(openingPage: SemanticsMatcher, openingPicker: SemanticsMatcher) {

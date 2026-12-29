@@ -1,10 +1,7 @@
 package com.emm.justchill.feature.onboarding
 
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -36,6 +33,9 @@ private data object HomeRoute : BottomBarRoute
 @Serializable
 private data object PadRoute : AppRoute
 
+@Serializable
+private data object CopyRoute : AppRoute
+
 private object SilentPlatformHostActions : PlatformHostActions {
     override val showGoogleSignIn: Boolean = false
     override val supportsPrivacyPolicy: Boolean = false
@@ -55,7 +55,6 @@ class OnboardingEntriesTest {
 
     private var firstLaunchSeenWrites: Int = 0
     private val isFirstLaunchSeen: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    private var isBringing: Boolean by mutableStateOf(false)
 
     @Test
     fun `the first spend opens its pad over the home list`() {
@@ -81,32 +80,15 @@ class OnboardingEntriesTest {
     }
 
     @Test
-    fun `a page seen while a copy is on its way waits for it`() {
-        val backStack: NavBackStack<NavKey> = NavBackStack(WelcomeRoute)
-        renderWelcomeEntry(backStack)
-        composeRule.onNodeWithText("Ya tengo una copia").performClick()
-        composeRule.waitForIdle()
-
-        isFirstLaunchSeen.value = true
-        composeRule.waitForIdle()
-        val stackMeanwhile: List<NavKey> = backStack.toList()
-        isBringing = false
-        composeRule.waitForIdle()
-
-        assertEquals(listOf<NavKey>(WelcomeRoute), stackMeanwhile)
-        assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
-    }
-
-    @Test
-    fun `asking for a copy stays on the page until it lands`() {
+    fun `whoever has a copy opens the page that brings it`() {
         val backStack: NavBackStack<NavKey> = NavBackStack(WelcomeRoute)
         renderWelcomeEntry(backStack)
 
         composeRule.onNodeWithText("Ya tengo una copia").performClick()
 
-        composeRule.onNodeWithText("Trayendo tu copia…").assertIsDisplayed()
+        composeRule.waitForIdle()
         assertEquals(0, firstLaunchSeenWrites)
-        assertEquals(listOf<NavKey>(WelcomeRoute), backStack.toList())
+        assertEquals(listOf<NavKey>(WelcomeRoute, CopyRoute), backStack.toList())
     }
 
     private fun renderWelcomeEntry(backStack: NavBackStack<NavKey>) {
@@ -137,7 +119,7 @@ class OnboardingEntriesTest {
                     isFirstLaunchSeen.value = true
                 },
                 onFirstSpend = { nav -> nav.push(PadRoute) },
-                bringCopyHost = { page -> page(isBringing) { isBringing = true } },
+                onBringCopy = { nav -> nav.push(CopyRoute) },
             )
         }
         val welcomeEntry: NavEntry<NavKey> = resolveEntry(backStack.last())

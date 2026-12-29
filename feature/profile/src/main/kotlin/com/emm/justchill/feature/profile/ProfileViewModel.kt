@@ -61,7 +61,7 @@ class ProfileViewModel(
         today = todayFlow::today,
         show = { question: ReplaceQuestion -> updateState { withDialog(ProfileDialog.Replace(question)) } },
         land = { landed: LandedCopy ->
-            updateState { withDialog(ProfileDialog.None).copy(hasCopyToTell = true) }
+            updateState { withDialog(ProfileDialog.None) }
             outbox.post(ProfileEffect.Notify(ProfileMessage.ImportDone(landed)))
         },
     )
@@ -326,8 +326,6 @@ class ProfileViewModel(
                     }
                 }
             }
-
-            ProfileIntent.LandedCopyTold -> updateState { copy(hasCopyToTell = false) }
 
             is ProfileIntent.FileRefused -> updateState { withDialog(ProfileDialog.FileRefused(intent.reason)) }
 
