@@ -27,7 +27,10 @@ class DeleteCategoryUseCaseTest {
 
     @Test
     fun `delete should propagate DomainException from repository`() = runTest {
-        coEvery { repository.delete(any()) } throws DomainException.DatabaseError(RuntimeException("nope"))
+        coEvery { repository.delete(any()) } throws DomainException.DatabaseError(
+            RuntimeException("nope"),
+            isDefect = true,
+        )
 
         assertFailsWith<DomainException.DatabaseError> { useCase(CategoryId("cat-1")) }
     }

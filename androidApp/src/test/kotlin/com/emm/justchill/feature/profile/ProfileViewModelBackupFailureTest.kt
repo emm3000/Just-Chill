@@ -185,7 +185,7 @@ class ProfileViewModelBackupFailureTest {
     @Test
     fun `a ledger the device could not read names the phone, not the network`() = runTest(testDispatcher) {
         coEvery { backupRepository.exportToJson(any(), any()) } throws
-            DomainException.DatabaseError(RuntimeException("disk I O error"))
+            DomainException.DatabaseError(RuntimeException("disk I O error"), isDefect = true)
 
         assertEquals(
             "No pudimos leer lo que hay en este teléfono para copiarlo.",

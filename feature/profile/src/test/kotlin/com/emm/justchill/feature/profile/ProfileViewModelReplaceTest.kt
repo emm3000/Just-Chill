@@ -832,6 +832,9 @@ class ProfileViewModelReplaceTest {
                 debts = 0,
             ),
         )
-        val unreadableDisk: DomainException = DomainException.DatabaseReadError(IllegalStateException("disk"))
+        val unreadableDisk: DomainException = DomainException.DatabaseReadError(
+            IllegalStateException("disk"),
+            isDefect = true,
+        )
     }
 }

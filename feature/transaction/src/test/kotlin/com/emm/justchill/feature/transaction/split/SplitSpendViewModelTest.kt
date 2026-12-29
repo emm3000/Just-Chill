@@ -319,7 +319,7 @@ class SplitSpendViewModelTest {
 
     @Test
     fun `a failed save can be tried again as it was`() = runTest(dispatcher) {
-        ledger.writes.refusal = DomainException.DatabaseError(IllegalStateException("disk full"))
+        ledger.writes.refusal = DomainException.DatabaseError(IllegalStateException("disk full"), isDefect = false)
         val vm: SplitSpendViewModel = openedPage()
         vm.type("Ana Torres")
 

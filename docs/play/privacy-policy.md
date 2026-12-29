@@ -67,7 +67,7 @@ para que podamos encontrar y corregir fallas. Google recibe:
 
 - los errores que cierran la app y algunos de los que la app logra
   manejar: el tipo de error, en qué parte del código ocurrieron y
-  cuándo, y en las versiones 2.7.0 y anteriores también su mensaje;
+  cuándo, y en algunos casos su mensaje, como explicamos más abajo;
 - el modelo de tu teléfono, la versión de Android y la de la app, la
   memoria y el espacio de almacenamiento, y si el teléfono está rooteado;
 - identificadores al azar de la instalación y de la sesión de uso, que
@@ -84,8 +84,10 @@ El mensaje de un error, en cambio, lo escribe a veces Android u otro
 componente, y puede citar un dato que la app estaba usando en ese momento:
 
 - **Versiones posteriores a la 2.7.0**: la app quita ese mensaje antes de
-  entregar el error. Google recibe el tipo de error y en qué parte del
-  código ocurrió, nunca lo que anotaste.
+  entregar el error. Solo puede quedar si la app falla apenas empieza a
+  abrirse, cuando todavía no ha leído nada de lo que anotaste. Así, Google
+  recibe el tipo de error y en qué parte del código ocurrió, nunca lo que
+  anotaste.
 - **Versiones 2.7.0 y anteriores**: el error se envía con su mensaje, y no
   podemos asegurar que nunca cite uno de tus datos.
 

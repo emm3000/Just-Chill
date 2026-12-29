@@ -18,5 +18,8 @@ internal class UnwritableAccountRepository : AccountRepository {
 
     override suspend fun delete(accountId: AccountId): Unit = failToWrite()
 
-    private fun failToWrite(): Nothing = throw DomainException.DatabaseError(IllegalStateException("disk full"))
+    private fun failToWrite(): Nothing = throw DomainException.DatabaseError(
+        IllegalStateException("disk full"),
+        isDefect = false,
+    )
 }

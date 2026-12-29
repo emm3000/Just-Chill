@@ -42,7 +42,9 @@ class ProfileEffectOutboxTest {
 
     @Test
     fun `a read error posted while hidden is not read later`() {
-        val readError = ProfileEffect.ShowReadError(DomainException.DatabaseReadError(IllegalStateException("disk")))
+        val readError = ProfileEffect.ShowReadError(
+            DomainException.DatabaseReadError(IllegalStateException("disk"), isDefect = true),
+        )
 
         assertEquals(emptyList(), readAfterHiding(readError))
     }

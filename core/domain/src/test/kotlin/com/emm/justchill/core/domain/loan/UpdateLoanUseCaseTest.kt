@@ -186,7 +186,10 @@ class UpdateLoanUseCaseTest {
     fun `update should propagate DomainException from repository`() = runTest {
         every { loanRepository.byId(loanId) } returns flowOf(loan)
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money.Zero
-        coEvery { loanRepository.update(any()) } throws DomainException.DatabaseError(RuntimeException("nope"))
+        coEvery { loanRepository.update(any()) } throws DomainException.DatabaseError(
+            RuntimeException("nope"),
+            isDefect = true,
+        )
 
         assertFailsWith<DomainException.DatabaseError> { useCase(loan, anyUpdate) }
     }
@@ -194,7 +197,7 @@ class UpdateLoanUseCaseTest {
     @Test
     fun `an update whose loan cannot be read is a failed write`() = runTest {
         every { loanRepository.byId(loanId) } returns
-            flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
+            flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error"), isDefect = true) }
 
         assertFailsWith<DomainException.DatabaseError> { useCase(loan, anyUpdate) }
     }

@@ -14,7 +14,12 @@ class FakeCategoryRepository(var stored: List<Category> = emptyList()) : Categor
     var lastDeleted: CategoryId? = null
 
     override fun all(): Flow<List<Category>> = flow {
-        if (!isReadable) throw DomainException.DatabaseReadError(IllegalStateException("disk I/O error"))
+        if (!isReadable) {
+            throw DomainException.DatabaseReadError(
+                IllegalStateException("disk I/O error"),
+                isDefect = true,
+            )
+        }
         emit(stored)
     }
 

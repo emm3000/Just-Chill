@@ -15,7 +15,9 @@ class AsDatabaseWriteTest {
 
     @Test
     fun `a lock met on the way to a write is still no defect`() = runTest {
-        assertFalse(writeOver(DomainException.DatabaseReadError(RuntimeException("database is locked"))))
+        assertFalse(
+            writeOver(DomainException.DatabaseReadError(RuntimeException("database is locked"), isDefect = false)),
+        )
     }
 
     private suspend fun writeOver(failedRead: DomainException.DatabaseReadError): Boolean =

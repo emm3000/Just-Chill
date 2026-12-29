@@ -14,10 +14,10 @@ sealed class DomainException(message: String, cause: Throwable? = null) : Except
         cause: Throwable? = null,
     ) : DomainException(message, cause)
 
-    class DatabaseError(cause: Throwable, override val isDefect: Boolean = false) :
+    class DatabaseError(cause: Throwable, override val isDefect: Boolean) :
         DomainException(cause.message ?: "Database error", cause)
 
-    class DatabaseReadError(cause: Throwable, override val isDefect: Boolean = false) :
+    class DatabaseReadError(cause: Throwable, override val isDefect: Boolean) :
         DomainException(cause.message ?: "Database read error", cause)
 
     class Unauthorized(message: String, cause: Throwable? = null) : DomainException(message, cause)

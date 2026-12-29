@@ -108,7 +108,9 @@ class RegisterPersonPaymentUseCaseTest {
 
     @Test
     fun `a failed write is not taken for a saved payment`() = runTest {
-        val broken = RecordingPersonPaymentRepository(DomainException.DatabaseError(RuntimeException("disk full")))
+        val broken = RecordingPersonPaymentRepository(
+            DomainException.DatabaseError(RuntimeException("disk full"), isDefect = false),
+        )
 
         assertFailsWith<DomainException.DatabaseError> { registerIn(broken)(chosenId, insert) }
     }

@@ -72,7 +72,10 @@ class CreateTransactionUseCaseTest {
 
     @Test
     fun `create should propagate DomainException from repository`() = runTest {
-        coEvery { repository.create(any(), any()) } throws DomainException.DatabaseError(RuntimeException("boom"))
+        coEvery { repository.create(any(), any()) } throws DomainException.DatabaseError(
+            RuntimeException("boom"),
+            isDefect = true,
+        )
 
         val ex = assertFailsWith<DomainException.DatabaseError> { useCase(transactionId, anyInsert) }
         assertEquals("boom", ex.message)

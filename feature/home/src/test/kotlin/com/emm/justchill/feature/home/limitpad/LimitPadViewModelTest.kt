@@ -356,7 +356,10 @@ class LimitPadViewModelTest {
         assertEquals(Money(159_000L), readOf(vm).spentMonthBefore)
     }
 
-    private fun brokenDatabase(): DomainException = DomainException.DatabaseError(IllegalStateException("disk full"))
+    private fun brokenDatabase(): DomainException = DomainException.DatabaseError(
+        IllegalStateException("disk full"),
+        isDefect = false,
+    )
 
     private fun readOf(vm: LimitPadViewModel): LimitRead.Answered = assertIs(vm.state.value.read)
 

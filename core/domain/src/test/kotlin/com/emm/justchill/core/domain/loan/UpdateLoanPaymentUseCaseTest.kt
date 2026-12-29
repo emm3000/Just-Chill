@@ -170,7 +170,10 @@ class UpdateLoanPaymentUseCaseTest {
         every { loanRepository.byId(loanId) } returns flowOf(loan)
         every { loanPaymentRepository.byId(paymentId) } returns flowOf(existingPayment(amount = 4_000L))
         coEvery { loanPaymentRepository.paidSoFar(loanId) } returns Money(6_000L)
-        coEvery { loanPaymentRepository.update(any()) } throws DomainException.DatabaseError(RuntimeException("boom"))
+        coEvery { loanPaymentRepository.update(any()) } throws DomainException.DatabaseError(
+            RuntimeException("boom"),
+            isDefect = true,
+        )
 
         val ex = assertFailsWith<DomainException.DatabaseError> { useCase(existingPayment(amount = 4_000L), anyUpdate) }
         assertEquals("boom", ex.message)
@@ -179,7 +182,7 @@ class UpdateLoanPaymentUseCaseTest {
     @Test
     fun `an update whose payment cannot be read is a failed write`() = runTest {
         every { loanPaymentRepository.byId(paymentId) } returns
-            flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error")) }
+            flow { throw DomainException.DatabaseReadError(RuntimeException("disk I/O error"), isDefect = true) }
 
         assertFailsWith<DomainException.DatabaseError> { useCase(existingPayment(amount = 4_000L), anyUpdate) }
     }
