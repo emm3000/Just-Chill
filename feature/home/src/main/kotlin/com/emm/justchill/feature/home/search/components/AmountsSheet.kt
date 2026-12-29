@@ -3,16 +3,20 @@ package com.emm.justchill.feature.home.search.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.EmmTextField
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -20,11 +24,31 @@ import com.emm.justchill.feature.home.components.HalvesOrStack
 import com.emm.justchill.feature.home.search.SearchIntent
 import com.emm.justchill.feature.home.search.SearchIntent.SheetIntent
 import com.emm.justchill.feature.home.search.TypedAmountRange
+import com.emm.justchill.feature.home.search.canBeAmount
+
+private const val SMALLEST_AMOUNT: String = "smallestAmount"
+private const val LARGEST_AMOUNT: String = "largestAmount"
+
+private val currencyBeforeAmount: OutputTransformation = OutputTransformation {
+    if (asCharSequence().isNotBlank()) insert(0, CURRENCY_PREFIX)
+}
 
 @Composable
 internal fun AmountsSheet(range: TypedAmountRange, onIntent: (SearchIntent) -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val onClose: () -> Unit = { onIntent(SheetIntent.SheetClosed) }
+    val smallest: TypedText = rememberTypedText(
+        recordId = SMALLEST_AMOUNT,
+        startingText = range.smallest.text,
+        onTextChange = { text: String -> onIntent(SheetIntent.SmallestAmountTyped(text)) },
+        canChange = ::canBeAmount,
+    )
+    val largest: TypedText = rememberTypedText(
+        recordId = LARGEST_AMOUNT,
+        startingText = range.largest.text,
+        onTextChange = { text: String -> onIntent(SheetIntent.LargestAmountTyped(text)) },
+        canChange = ::canBeAmount,
+    )
+    val onClose: () -> Unit = { onIntent(SheetIntent.AmountsClosed(smallest.text, largest.text)) }
 
     EmmSheet(onDismissRequest = onClose) {
         SheetTitle(text = "Monto")
@@ -37,21 +61,19 @@ internal fun AmountsSheet(range: TypedAmountRange, onIntent: (SearchIntent) -> U
             HalvesOrStack(columnGap = spacing.s2, rowGap = spacing.s4) {
                 EmmTextField(
                     label = "Desde",
-                    value = range.smallest.text,
-                    onValueChange = { text: String -> onIntent(SheetIntent.SmallestAmountTyped(text)) },
+                    typed = smallest,
                     placeholder = "Sin mínimo",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                    visualTransformation = CurrencyBeforeAmount,
+                    outputTransformation = currencyBeforeAmount,
                     modifier = Modifier.focusRequester(rememberFocusOnFirstOpen()),
                 )
                 EmmTextField(
                     label = "Hasta",
-                    value = range.largest.text,
-                    onValueChange = { text: String -> onIntent(SheetIntent.LargestAmountTyped(text)) },
+                    typed = largest,
                     placeholder = "Sin máximo",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onClose() }),
-                    visualTransformation = CurrencyBeforeAmount,
+                    onKeyboardAction = { onClose() },
+                    outputTransformation = currencyBeforeAmount,
                 )
             }
         }

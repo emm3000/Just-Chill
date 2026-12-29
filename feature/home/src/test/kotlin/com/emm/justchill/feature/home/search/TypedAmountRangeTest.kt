@@ -4,6 +4,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TypedAmountRangeTest {
@@ -53,6 +54,17 @@ class TypedAmountRangeTest {
     @Test
     fun `text that is not an amount is not taken`() {
         assertTrue(TypedAmountRange().withSmallest("abc").isEmpty)
+    }
+
+    @Test
+    fun `a space typed beside an amount is refused`() {
+        assertFalse(canBeAmount(from = "12", to = "12 "))
+        assertFalse(canBeAmount(from = "", to = " "))
+    }
+
+    @Test
+    fun `an amount pasted between spaces is taken`() {
+        assertTrue(canBeAmount(from = "", to = " 12.5 "))
     }
 
     private fun applied(smallest: String, largest: String): TransactionFilter =

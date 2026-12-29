@@ -60,6 +60,8 @@ class SearchViewModel(
             SheetIntent.CategoriesCleared ->
                 updateState { copy(filter = filter.copy(categoryIds = emptySet()), openSheet = null) }
 
+            SheetIntent.CategoriesClosed -> updateState { copy(openSheet = null) }
+
             SheetIntent.AmountsClicked ->
                 updateState { copy(openSheet = SearchSheet.Amounts(filter.toTypedAmountRange())) }
 
@@ -70,7 +72,7 @@ class SearchViewModel(
             SheetIntent.AmountsCleared ->
                 updateState { copy(filter = filter.within(TypedAmountRange()), openSheet = null) }
 
-            SheetIntent.SheetClosed -> closeSheet()
+            is SheetIntent.AmountsClosed -> closeAmounts(intent)
         }
     }
 
@@ -79,14 +81,10 @@ class SearchViewModel(
         updateState { copy(openSheet = SearchSheet.Amounts(sheet.range.edit())) }
     }
 
-    private fun closeSheet() {
-        val sheet: SearchSheet? = currentState.openSheet
-        updateState {
-            copy(
-                filter = if (sheet is SearchSheet.Amounts) filter.within(sheet.range) else filter,
-                openSheet = null,
-            )
-        }
+    private fun closeAmounts(shown: SheetIntent.AmountsClosed) {
+        val sheet: SearchSheet.Amounts = currentState.openSheet as? SearchSheet.Amounts ?: return
+        val range: TypedAmountRange = sheet.range.withSmallest(shown.smallest).withLargest(shown.largest)
+        updateState { copy(filter = filter.within(range), openSheet = null) }
     }
 
     private fun readAgainWhatFailed() {

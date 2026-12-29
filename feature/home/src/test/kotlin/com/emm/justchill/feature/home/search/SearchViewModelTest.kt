@@ -232,7 +232,7 @@ class SearchViewModelTest {
         advanceUntilIdle()
         assertTrue(ledger.asked.isEmpty())
 
-        vm.onIntent(SheetIntent.SheetClosed)
+        vm.onIntent(SheetIntent.AmountsClosed(smallest = "15", largest = ""))
         advanceUntilIdle()
 
         assertEquals(listOf(TransactionFilter(minAmount = Money(1_500L))), ledger.asked)
@@ -244,11 +244,48 @@ class SearchViewModelTest {
         val vm: SearchViewModel = openSearch()
         vm.onIntent(SheetIntent.AmountsClicked)
         vm.onIntent(SheetIntent.LargestAmountTyped("20.5"))
-        vm.onIntent(SheetIntent.SheetClosed)
+        vm.onIntent(SheetIntent.AmountsClosed(smallest = "", largest = "20.5"))
 
         vm.onIntent(SheetIntent.AmountsClicked)
 
         assertEquals("20.50", assertIs<SearchSheet.Amounts>(vm.state.value.openSheet).range.largest.text)
+    }
+
+    @Test
+    fun `the range that applies is the one that came with the close`() = runTest(dispatcher) {
+        val vm: SearchViewModel = openSearch()
+        vm.onIntent(SheetIntent.AmountsClicked)
+        vm.onIntent(SheetIntent.SmallestAmountTyped("1"))
+
+        vm.onIntent(SheetIntent.AmountsClosed(smallest = "10", largest = "20,5"))
+
+        assertEquals(
+            TransactionFilter(minAmount = Money(1_000L), maxAmount = Money(2_050L)),
+            vm.state.value.filter,
+        )
+    }
+
+    @Test
+    fun `a sheet that closes twice keeps the range`() = runTest(dispatcher) {
+        val vm: SearchViewModel = openSearch()
+        vm.onIntent(SheetIntent.AmountsClicked)
+        vm.onIntent(SheetIntent.AmountsClosed(smallest = "10", largest = ""))
+
+        vm.onIntent(SheetIntent.AmountsClosed(smallest = "", largest = ""))
+
+        assertEquals(TransactionFilter(minAmount = Money(1_000L)), vm.state.value.filter)
+    }
+
+    @Test
+    fun `an amount told after the range was quit does not bring it back`() = runTest(dispatcher) {
+        val vm: SearchViewModel = openSearch()
+        vm.onIntent(SheetIntent.AmountsClicked)
+        vm.onIntent(SheetIntent.AmountsCleared)
+
+        vm.onIntent(SheetIntent.SmallestAmountTyped("10"))
+
+        assertNull(vm.state.value.openSheet)
+        assertEquals(TransactionFilter.None, vm.state.value.filter)
     }
 
     @Test

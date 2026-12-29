@@ -13,10 +13,11 @@ sealed interface SearchIntent : UiIntent {
         data object CategoriesClicked : SheetIntent
         data class CategoryToggled(val categoryId: CategoryId) : SheetIntent
         data object CategoriesCleared : SheetIntent
+        data object CategoriesClosed : SheetIntent
         data object AmountsClicked : SheetIntent
         data class SmallestAmountTyped(val text: String) : SheetIntent
         data class LargestAmountTyped(val text: String) : SheetIntent
         data object AmountsCleared : SheetIntent
-        data object SheetClosed : SheetIntent
+        data class AmountsClosed(val smallest: String, val largest: String) : SheetIntent
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -17,12 +19,14 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -33,9 +37,11 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
@@ -50,6 +56,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private const val LIMIT: Int = 5
+private const val LONGER_THAN_A_DOUBLE_TAP_MS: Long = 1_000
 private const val CLOSE: String = "close"
 
 @RunWith(RobolectricTestRunner::class)
@@ -266,6 +273,26 @@ class EmmTextFieldTypingTest {
     }
 
     @Test
+    fun `what is drawn around the text is not told as typed`() {
+        render(outputTransformation = { insert(0, "S/") })
+
+        type("10")
+
+        assertEquals("S/10", shown())
+        assertEquals(listOf("10"), told)
+    }
+
+    @Test
+    fun `a tap never leaves the cursor inside what is drawn before the text`() {
+        render(outputTransformation = { insert(0, "S/ ") })
+        type("10")
+
+        val reached: Set<TextRange> = (0..60 step 4).map { x: Int -> cursorAfterATapAt(x.dp) }.toSet()
+
+        assertEquals(setOf(TextRange(0), TextRange(3), TextRange(4), TextRange(5)), reached)
+    }
+
+    @Test
     fun `what ends the field is drawn and can be tapped`() {
         var closeCount: Int = 0
         render(
@@ -309,6 +336,13 @@ class EmmTextFieldTypingTest {
         assertEquals("Yape de Ana", told.last())
     }
 
+    private fun cursorAfterATapAt(x: Dp): TextRange {
+        composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_DOUBLE_TAP_MS)
+        field().performTouchInput { click(Offset(x = (20.dp + x).toPx(), y = bottom - 28.dp.toPx())) }
+        composeRule.waitForIdle()
+        return cursor()
+    }
+
     private fun rewriteTo(text: String) {
         kept = text
         rewriteCount++
@@ -340,6 +374,7 @@ class EmmTextFieldTypingTest {
         registry: SaveableStateRegistry? = null,
         canChange: (from: String, to: String) -> Boolean = { _, _ -> true },
         onKeyboardAction: KeyboardActionHandler? = null,
+        outputTransformation: OutputTransformation? = null,
         trailing: (@Composable () -> Unit)? = null,
         onTold: (String) -> Unit = {},
     ) {
@@ -366,6 +401,7 @@ class EmmTextFieldTypingTest {
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         onKeyboardAction = onKeyboardAction,
+                        outputTransformation = outputTransformation,
                         trailing = trailing,
                     )
                 }
