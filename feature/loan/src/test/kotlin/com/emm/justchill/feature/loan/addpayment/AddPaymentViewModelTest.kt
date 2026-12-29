@@ -27,6 +27,7 @@ import com.emm.justchill.feature.loan.personloans.birthdayLunch
 import com.emm.justchill.feature.loan.personloans.concertTickets
 import com.emm.justchill.feature.loan.personloans.december
 import com.emm.justchill.feature.loan.personloans.lent
+import com.emm.justchill.feature.loan.stateWithDraft
 import com.emm.justchill.feature.loan.today
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -626,8 +627,54 @@ class AddPaymentViewModelTest {
     }
 
     @Test
+    fun `a draft with a missing field keeps the rest`() = padTest {
+        val withNoAmount: SavedStateHandle = stateWithDraft(
+            """{"note":"Entradas","method":"Transfer","sheet":"Note"}""",
+        )
+
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = withNoAmount)
+        advanceUntilIdle()
+
+        val shown: AddPaymentUiState = reopened.state.value
+        assertEquals("" to "Entradas", shown.typed.text to shown.note)
+        assertEquals(PaymentMethod.Transfer to AddPaymentSheet.Note, shown.method to shown.openSheet)
+    }
+
+    @Test
+    fun `a draft in the old shape opens an empty pad`() = padTest { pad ->
+        val oldShape = SavedStateHandle(mapOf("amount" to "50", "method" to "Transfer", "note" to "Entradas"))
+
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = oldShape)
+        advanceUntilIdle()
+
+        assertEquals(pad.state.value, reopened.state.value)
+    }
+
+    @Test
+    fun `a draft that cannot be read opens an empty pad`() = padTest { pad ->
+        listOf("", "not a draft", """{"amount":"50","date":"yesterday"}""").forEach { unreadable: String ->
+            val reopened: AddPaymentViewModel = ledger.openPad(savedState = stateWithDraft(unreadable))
+            advanceUntilIdle()
+
+            assertEquals(pad.state.value, reopened.state.value, unreadable)
+        }
+    }
+
+    @Test
+    fun `an unknown method or sheet in a draft reads as the default one`() = padTest {
+        val unknown: SavedStateHandle = stateWithDraft("""{"amount":"50","method":"Other","sheet":"Other"}""")
+
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = unknown)
+        advanceUntilIdle()
+
+        val shown: AddPaymentUiState = reopened.state.value
+        assertEquals("50" to PaymentMethod.Cash, shown.typed.text to shown.method)
+        assertNull(shown.openSheet)
+    }
+
+    @Test
     fun `a draft kept before the pad remembered what it told still opens`() = padTest {
-        val olderDraft: SavedStateHandle = SavedStateHandle(mapOf("amount" to "50", "method" to "Transfer"))
+        val olderDraft: SavedStateHandle = stateWithDraft("""{"amount":"50","method":"Transfer"}""")
 
         val reopened: AddPaymentViewModel = ledger.openPad(savedState = olderDraft)
         advanceUntilIdle()
