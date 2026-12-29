@@ -6,9 +6,9 @@ Bienvenida: the page a fresh install opens on, and nothing opens it again. One C
 
 ## Navigation
 
-- `onboardingEntries` takes `home`, the flag of the first launch and its write, the pad of the first Spend and the host that brings a copy from `:androidApp`: a feature module never names another feature's route, and `AppPreferences` is `:androidApp`'s.
+- `onboardingEntries` takes `home`, the flag of the first launch and its write, the pad of the first Spend and the page that brings a copy from `:androidApp`: a feature module never names another feature's route, and `AppPreferences` is `:androidApp`'s.
 - Leaving is `nav.replaceAll(home)`, never `pop()`: the page is the root of the home tab, and `pop()` there changes nothing. The first Spend opens the pad over that new root.
-- After a copy lands the page leaves by reading `isFirstLaunchSeen` while it is RESUMED and the host brings nothing. It does not leave from an effect, which can be lost.
+- The page leaves by reading `isFirstLaunchSeen` while it is RESUMED. A copy lands from the page over it, which goes to Inicio by itself; this covers a process that died before that.
 - `MarkInTheRoomLeftPolicy` scales the mark into the room the words leave, and drops it when not even its smallest size fits.
 
 ## Testing

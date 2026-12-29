@@ -14,12 +14,12 @@ The packages import one way: the root imports the rest and none imports the root
 
 ## Routes and cross-feature navigation
 
-Every route here is a plain `AppRoute`, listed in `profileRoutes`, which `RouteSerializationTest` concatenates. The limit, the categories, the accounts and sign-in all leave this feature, so each arrives as an `(AppNavigator) -> Unit` callback supplied by `AppEntryGraph.kt`, never as a route value. Categorías takes `pushToTop`, never `push`, which silently does nothing on a buried route. `rememberPlatformHostActions` stays in `:androidApp`'s `shell/`: the SAF launchers must be registered at the nav host root, or a picker result arriving after its entry left composition is dropped.
+Every route here is a plain `AppRoute`, listed in `profileRoutes`, which `RouteSerializationTest` concatenates. The limit, the categories, the accounts and sign-in all leave this feature, so each arrives as an `(AppNavigator) -> Unit` callback supplied by `AppEntryGraph.kt`, never as a route value. `rememberPlatformHostActions` stays in `:androidApp`'s `shell/`: the SAF launchers must be registered at the nav host root, or a picker result arriving after its entry left composition is dropped.
 
 ## Backup
 
 - A file saved from the list of copies that fails after the page closes is told by the entry (`ChooseCopyEntry.kt`), on the page that is open.
-- `BackupAvailability` (`:core:domain`) reaches `ProfileViewModel` injected and lands once in `ProfileUiState.isCloudBackupAvailable`: `dev` true, `prod` false. Where it is false nothing speaks of the cloud, and bringing a copy opens the file picker instead of `BringCopyRoute`. Turning it on for `prod` is a disclosure change first — see `androidApp/CLAUDE.md` `## Backup` and ADR 009.
+- `BackupAvailability` (`:core:domain`) reaches `ProfileViewModel` injected and lands once in `ProfileUiState.isCloudBackupAvailable`: `dev` true, `prod` false. Where it is false nothing speaks of the cloud: Ajustes opens the file picker instead of `BringCopyRoute`, and that page, which Inicio and Bienvenida open, offers only the file. Turning it on for `prod` is a disclosure change first — see `androidApp/CLAUDE.md` `## Backup` and ADR 009.
 - `hasIdentitySection` asks only for a session, never for `isCloudBackupAvailable`: where the cloud copy is off, an account made with an older version keeps its row, to sign out and to delete it. Its texts come in two sets: `identity/IdentityText.kt` has most of them, `IdentityUiState.signOutLine` the sign-out line, and `IdentityNotice.kt` the notices of a sign-out or a deletion that worked, the same in both. With the cloud copy off they speak of the account and never of a copy.
 - A backup failure never signs out and reaches the UI only as `ProfileEffect.Notify`, never `ShowError`, which would read as expired credentials.
 - `CloudCopyReader` looks for the last copy in the account through `CopyLookup`, once each time its page is resumed and never while it is paused. It says `Loading` until the first answer and keeps the last one for the same copy until the next. `UpToDate` needs the copy to have been seen in the list. One that was not seen is `TakenByAnotherPhone`, which says it is gone, only when a later copy of another phone is there; else, if nothing worse is known (`withRecord` holds the order), it is `NotConfirmed`, never lost.
@@ -32,7 +32,6 @@ Every route here is a plain `AppRoute`, listed in `profileRoutes`, which `RouteS
 - `ExportHistory` (`:core:domain`) is the export watermark seam; its Settings-backed `LocalExportHistory` is `:androidApp`'s `core/backup/`. A saved export records itself only when the whole file was written. A provider that fails after the file was closed, such as an upload to the cloud, reports nothing, so that file still reads "Listo".
 - A copy replaces everything, so `ReplaceSheet` asks first, with both sides in figures; only an Untouched ledger takes the copy with no question. The file arrives through `bindings.results.pickedFile`, cleared as soon as it is taken, and `CopyReplacement` keeps the copy in hand until the question is answered or closed.
 - The question is about the ledger it shows. `RestoreSnapshotUseCase` compares the whole ledger with it and writes nothing when they differ, and the question comes back with the new figures (`ReplaceFailure.PhoneChanged`). It is checked on coming back to the page and after saving the phone first too.
-- `BringCopyHost` runs the flow on another feature's page: the welcome page and the empty Inicio. There only what is about the copy is told (`ProfileEffect.isAboutTheCopy`). `isBringing` stays on until `ImportDone` has been shown (`hasCopyToTell`), because the operation ends before its message is read and a page that left earlier would lose it.
 
 ## Effects while the page is covered
 
@@ -44,12 +43,12 @@ A CSV that fails under the open export sheet is `ProfileUiState.csvFailure`, dra
 
 - Dropped: a finished success, a refused tap, and `BackupFailed`, because an automatic backup can succeed later without an event and `CloudCopyStatus.Failed` already shows a live failure. `ShowReadError` too: coming back reads the categories again. A failed read of the accounts sends no effect: its row says it.
 - Kept: the failures only this screen can retry, and `ImportDone`, because nothing later makes it false. `ExportIncomplete` is one of those failures: the picked file existed and was no copy. The ViewModel tells how an export ended from the host's `FileSaveResult`; the host itself tells only the `ExportFailed` of an export whose request was lost with the process (`:androidApp`'s `PlatformHostActions.kt`).
-- The same list decides for a message the host holds while another screen covers Ajustes: `ProfileEntries` hands `showMessage` the effect's `isWorthReadingLater`.
+- The same list decides for a message the host holds while a pad or an edit page covers Ajustes: `ProfileEffectHandling.kt` hands `showMessage` the effect's `isWorthReadingLater`.
 - A file that was ready becomes the "No pude exportar…" notice: its picker or share sheet never opened, so nothing was saved.
 
 ## Screens
 
-- In Ajustes, Copia en la nube and `BringFileHost`, a tap that opens a sheet or the file picker ("Tema", "Guardar en un archivo", "Revisar") goes through `rememberTapsWhenResumed`; what a sheet sends does not (`SheetTappedWhileAjustesLeavesTest` and `SheetWhileThePhoneIsPausedTest` in `:androidApp`).
+- In Ajustes, Copia en la nube and `BringCopyEntry`, a tap that opens a sheet or the file picker ("Tema", "Guardar en un archivo", "Revisar") goes through `rememberTapsWhenResumed`; what a sheet sends does not (`SheetTappedWhileAjustesLeavesTest` and `SheetWhileThePhoneIsPausedTest` in `:androidApp`).
 - `ReplaceSheet` and `FileRefusedSheet` use `AskSheet`.
 - An `ActionOfADialog` is an intent whose dialog the ViewModel closes before it runs, because the message is drawn behind a sheet. The export sheet's table row leaves it open and its copy row closes it itself, so neither is one; nor are the answers of `ReplaceSheet`, which stays open to say how they ended. `DialogChange` opens or closes one, and opens none while an operation runs.
 - Cuenta leaves by itself, once, when the session ends (`hasLeft`).
