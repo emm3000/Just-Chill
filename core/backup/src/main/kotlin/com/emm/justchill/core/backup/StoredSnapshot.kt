@@ -9,6 +9,6 @@ internal fun storedSnapshotsNewestFirst(names: List<String>): List<StoredSnapsho
     val present: Set<String> = flat.toSet()
     return flat
         .mapNotNull { name -> parseBackupSnapshotTakenAt(name)?.let { name to it } }
-        .sortedByDescending { (_, takenAt) -> takenAt }
-        .map { (name, takenAt) -> StoredSnapshot(name, takenAt, hasManifest = manifestNameFor(name) in present) }
+        .sortedByDescending { [_, takenAt] -> takenAt }
+        .map { [name, takenAt] -> StoredSnapshot(name, takenAt, hasManifest = manifestNameFor(name) in present) }
 }

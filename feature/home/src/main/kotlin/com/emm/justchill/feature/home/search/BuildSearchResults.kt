@@ -20,7 +20,7 @@ internal fun buildSearchResults(asked: TransactionFilter, found: FoundTransactio
         totals = found.newest.totals(),
         months = found.newest
             .groupBy { transaction: TransactionWithCategory -> YearMonth.of(transaction.occurredAt.date) }
-            .map { (month: YearMonth, transactions: List<TransactionWithCategory>) ->
+            .map { [month: YearMonth, transactions: List<TransactionWithCategory>] ->
                 val totals: FoundTotals = transactions.totals()
 
                 FoundMonthUi(

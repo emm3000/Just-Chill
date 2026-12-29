@@ -40,7 +40,7 @@ class CoreGraphKoinTest {
     fun `every core definition resolves with nothing but a platform module beside it`() {
         val boundTypes: List<Pair<KClass<*>, Qualifier?>> = koin.boundTypes()
 
-        val failures: List<String> = boundTypes.mapNotNull { (type, qualifier) ->
+        val failures: List<String> = boundTypes.mapNotNull { [type, qualifier] ->
             runCatching { koin.get<Any>(type, qualifier) }
                 .exceptionOrNull()
                 ?.let { "${type.simpleName}(${qualifier?.value.orEmpty()}) -> ${it.rootCause().message}" }

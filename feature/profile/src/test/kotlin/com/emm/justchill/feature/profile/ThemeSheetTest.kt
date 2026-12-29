@@ -49,7 +49,7 @@ class ThemeSheetTest {
     fun `the row of Ajustes says the current choice`() {
         render()
 
-        for ((choice: ThemeChoice, name: String) in names) {
+        for ([choice: ThemeChoice, name: String] in names) {
             state = ProfileUiState(theme = choice)
 
             composeRule.onNode(hasText("Tema") and hasClickAction()).assert(hasText(name))

@@ -15,7 +15,7 @@ internal val createdCategorySaver: Saver<CreatedCategory?, Any> = listSaver(
 
 internal val savedMonthSaver: Saver<YearMonth?, Any> = listSaver(
     save = { saved -> saved?.let { listOf(it.year, it.month.ordinal) }.orEmpty() },
-    restore = { (year, monthOrdinal) -> YearMonth(year, Month.entries[monthOrdinal]) },
+    restore = { [year, monthOrdinal] -> YearMonth(year, Month.entries[monthOrdinal]) },
 )
 
 private fun CreatedCategory.toFields(): List<String> = listOf(

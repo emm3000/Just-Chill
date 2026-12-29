@@ -22,13 +22,13 @@ private val DirectedPersonBalance.lastPaidOn: LocalDate?
 
 fun List<LoanWithLastPayment>.balancesByPersonAndDirection(): List<DirectedPersonBalance> =
     groupBy { it.balance.loan.personKey }
-        .flatMap { (personKey: String, loans: List<LoanWithLastPayment>) -> balancesOf(personKey, loans) }
+        .flatMap { [personKey: String, loans: List<LoanWithLastPayment>] -> balancesOf(personKey, loans) }
         .sortedWith(largestOpenThenLastSettled)
 
 private fun balancesOf(personKey: String, loans: List<LoanWithLastPayment>): List<DirectedPersonBalance> {
     val personName: String = loans.maxBy { it.balance.loan.lentAt }.balance.loan.personName
     return loans.groupBy { it.balance.loan.direction }
-        .map { (direction: LoanDirection, inDirection: List<LoanWithLastPayment>) ->
+        .map { [direction: LoanDirection, inDirection: List<LoanWithLastPayment>] ->
             DirectedPersonBalance(personKey, personName, direction, inDirection.status())
         }
 }

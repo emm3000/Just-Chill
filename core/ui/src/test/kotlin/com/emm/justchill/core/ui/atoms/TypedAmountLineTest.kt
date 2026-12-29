@@ -89,7 +89,7 @@ class TypedAmountLineTest {
         render("")
 
         inBothThemes {
-            listOf("" to "0", "0" to "0", "0." to "0.", "0.0" to "0.0").forEach { (text: String, shown: String) ->
+            listOf("" to "0", "0" to "0", "0." to "0.", "0.0" to "0.0").forEach { [text: String, shown: String] ->
                 typed = TypedAmount(text)
                 composeRule.waitForIdle()
                 assertEquals(colors.textSecondary, inkOf(shown), "typed is \"$text\", dark is $isDark")

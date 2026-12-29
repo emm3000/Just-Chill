@@ -8,7 +8,7 @@ internal fun List<CountPerLiveCategory>.asExternalModel(): MovementCounts {
     val countById: Map<String?, Int> =
         associate { row: CountPerLiveCategory -> row.categoryId to row.movementCount.toInt() }
     return MovementCounts(
-        byCategory = countById.mapNotNull { (id: String?, count: Int) -> id?.let { CategoryId(it) to count } }.toMap(),
+        byCategory = countById.mapNotNull { [id: String?, count: Int] -> id?.let { CategoryId(it) to count } }.toMap(),
         uncategorizedSpends = countById[null] ?: 0,
     )
 }

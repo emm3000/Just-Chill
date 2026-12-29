@@ -117,7 +117,7 @@ class RouteSerializationTest {
 
     @Test
     fun `every route survives being saved and restored by the tabs`() {
-        samplesWithNonDefaultFields.forEach { (routeClass, route) ->
+        samplesWithNonDefaultFields.forEach { [routeClass, route] ->
             assertEquals(
                 listOf<NavKey>(route),
                 restoreAfterSaving(route),

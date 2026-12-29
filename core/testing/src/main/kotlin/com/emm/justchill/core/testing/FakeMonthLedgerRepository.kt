@@ -25,7 +25,7 @@ class FakeMonthLedgerRepository(vararg transactions: TransactionWithCategory) : 
         reads++
         return readable(month)
             .combine(isHeld, ::Pair)
-            .transform { (ledger: MonthLedger, isHeld: Boolean) -> if (!isHeld) emit(ledger) }
+            .transform { [ledger: MonthLedger, isHeld: Boolean] -> if (!isHeld) emit(ledger) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

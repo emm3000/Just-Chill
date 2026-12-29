@@ -197,7 +197,7 @@ class EmmTextFieldTest {
 
     private fun outlineBottom(): Dp {
         val rows: List<Dp> = outlineRows()
-        val inside: Int = rows.zipWithNext().indexOfFirst { (row: Dp, next: Dp) -> next - row > 1.dp }
+        val inside: Int = rows.zipWithNext().indexOfFirst { [row: Dp, next: Dp] -> next - row > 1.dp }
         val bottomEdge: Dp = rows[inside + 1]
         return rows.last { row: Dp -> row - bottomEdge < 2.dp } + 0.33.dp
     }

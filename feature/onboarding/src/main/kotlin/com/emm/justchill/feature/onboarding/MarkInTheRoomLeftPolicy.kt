@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 internal class MarkInTheRoomLeftPolicy(private val smallestScale: Float) : MeasurePolicy {
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val (name: Measurable, mark: Measurable, promise: Measurable) = measurables
+        val [name: Measurable, mark: Measurable, promise: Measurable] = measurables
         val width: Int = constraints.maxWidth
         val asTallAsNeeded: Constraints = Constraints(maxWidth = width)
         val placedName: Placeable = name.measure(asTallAsNeeded)

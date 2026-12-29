@@ -32,7 +32,7 @@ class AuthFieldLabelTest {
     fun `every field carries its label whatever it holds`() {
         renderForm()
 
-        FORMS.forEach { (description: String, shown: AuthUiState.Form) ->
+        FORMS.forEach { [description: String, shown: AuthUiState.Form] ->
             form = shown
 
             val labels: List<List<String>?> = composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
@@ -46,7 +46,7 @@ class AuthFieldLabelTest {
     fun `no label is said a second time beside its field`() {
         renderForm()
 
-        FORMS.forEach { (description: String, shown: AuthUiState.Form) ->
+        FORMS.forEach { [description: String, shown: AuthUiState.Form] ->
             form = shown
 
             val spoken: List<String> =

@@ -120,7 +120,7 @@ class TypedAmountTest {
             "9999999.99" to 999_999_999L,
         )
 
-        cents.forEach { (text: String, expected: Long) -> assertEquals(Money(expected), TypedAmount(text).money, text) }
+        cents.forEach { [text: String, expected: Long] -> assertEquals(Money(expected), TypedAmount(text).money, text) }
     }
 
     @Test
@@ -137,7 +137,7 @@ class TypedAmountTest {
             "9999999.99" to "9,999,999.99",
         )
 
-        shown.forEach { (text: String, expected: String) -> assertEquals(expected, TypedAmount(text).shown, text) }
+        shown.forEach { [text: String, expected: String] -> assertEquals(expected, TypedAmount(text).shown, text) }
     }
 
     @Test

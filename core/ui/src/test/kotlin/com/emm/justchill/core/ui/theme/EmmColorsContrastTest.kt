@@ -16,8 +16,8 @@ class EmmColorsContrastTest {
 
     @Test
     fun `every readable token clears 4 dot 5 to 1 on every ground`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
-            readableTokens(colors).forEach { (name: String, token: Color) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
+            readableTokens(colors).forEach { [name: String, token: Color] ->
                 assertClearsOnEveryGround(TEXT_MINIMUM_RATIO, token, colors, "$theme $name")
             }
         }
@@ -25,8 +25,8 @@ class EmmColorsContrastTest {
 
     @Test
     fun `every hue's ink clears 4 dot 5 to 1 on each ground it is drawn on`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
-            hues(colors).forEach { (name: String, hue: TagHue) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
+            hues(colors).forEach { [name: String, hue: TagHue] ->
                 assertClears(TEXT_MINIMUM_RATIO, hue.ink, hue.ground, "$theme $name ink on its ground")
                 assertClearsOnEveryGround(TEXT_MINIMUM_RATIO, hue.ink, colors, "$theme $name ink")
             }
@@ -35,14 +35,14 @@ class EmmColorsContrastTest {
 
     @Test
     fun `borderFocus clears the 3 to 1 of an outline on every ground`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             assertClearsOnEveryGround(NON_TEXT_MINIMUM_RATIO, colors.borderFocus, colors, "$theme borderFocus")
         }
     }
 
     @Test
     fun `the dotted limit clears 3 to 1 over the area under the month line`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             val area: Color = colors.accentArea.compositeOver(colors.bg)
 
             assertClears(NON_TEXT_MINIMUM_RATIO, colors.borderFocus, area, "$theme borderFocus on accentArea")
@@ -51,21 +51,21 @@ class EmmColorsContrastTest {
 
     @Test
     fun `what is chosen reads at 4 dot 5 to 1`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             assertClears(TEXT_MINIMUM_RATIO, colors.bg, colors.textPrimary, "$theme bg on textPrimary")
         }
     }
 
     @Test
     fun `what sits on the accent clears 4 dot 5 to 1`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             assertClears(TEXT_MINIMUM_RATIO, colors.onAccent, colors.accent, "$theme onAccent on accent")
         }
     }
 
     @Test
     fun `the month line clears 4 dot 5 to 1 over the area under it`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             val area: Color = colors.accentArea.compositeOver(colors.bg)
 
             assertClears(TEXT_MINIMUM_RATIO, colors.accentInk, area, "$theme accentInk on accentArea")
@@ -74,7 +74,7 @@ class EmmColorsContrastTest {
 
     @Test
     fun `the amount being typed clears 4 dot 5 to 1 on its ground`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             val ground: Color = colors.typedGround.compositeOver(colors.bg)
 
             assertClears(TEXT_MINIMUM_RATIO, colors.typedInk, ground, "$theme typedInk on typedGround")
@@ -83,7 +83,7 @@ class EmmColorsContrastTest {
 
     @Test
     fun `what surrounds the amount being typed clears 4 dot 5 to 1 on its ground`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             val ground: Color = colors.typedGround.compositeOver(colors.bg)
 
             assertClears(TEXT_MINIMUM_RATIO, colors.typedCurrencyInk, ground, "$theme typedCurrencyInk")
@@ -93,17 +93,17 @@ class EmmColorsContrastTest {
 
     @Test
     fun `the ground of the amount being typed is painted where a palette says so`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             assertEquals(colors.isTypedGroundPainted, colors.typedGround.alpha > 0f, theme)
         }
     }
 
     @Test
     fun `a notice block reads at 4 dot 5 to 1 on the ground of its status`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
+        palettes.forEach { [theme: String, colors: EmmColors] ->
             val blocks: List<Pair<Color, Color>> =
                 listOf(colors.warning to colors.warningGround, colors.danger to colors.dangerGround)
-            blocks.forEach { (status: Color, ground: Color) ->
+            blocks.forEach { [status: Color, ground: Color] ->
                 listOf(status, colors.textPrimary, colors.textSecondary).forEach { ink: Color ->
                     assertClears(TEXT_MINIMUM_RATIO, ink, ground, "$theme $ink on $ground")
                 }

@@ -94,11 +94,11 @@ class MonthSheetTest(private val theme: String) {
             880_000_000L to "8.8M",
         )
         val days: List<TransactionWithCategory> =
-            widest.mapIndexed { index: Int, (cents: Long, _: String) -> spend(december(index + 1), cents) }
+            widest.mapIndexed { index: Int, [cents: Long, _: String] -> spend(december(index + 1), cents) }
         state = openOn(pageOn(december(27), *days.toTypedArray()))
         render()
 
-        widest.forEach { (_: Long, shown: String) -> composeRule.assertShownWithNoTextCut(shown) }
+        widest.forEach { [_: Long, shown: String] -> composeRule.assertShownWithNoTextCut(shown) }
     }
 
     @Test

@@ -237,7 +237,7 @@ class MigrationV6ToV7Test {
         migrate()
 
         assertEquals(rowsBefore, storedRows(columnsBefore))
-        assertEquals(tablesV6.associateWith { 1 }, rowsBefore.mapValues { (_, rows: List<List<String?>>) -> rows.size })
+        assertEquals(tablesV6.associateWith { 1 }, rowsBefore.mapValues { [_, rows: List<List<String?>>] -> rows.size })
     }
 
     @Test
@@ -274,7 +274,7 @@ class MigrationV6ToV7Test {
         query("SELECT name FROM pragma_table_info('$table') ORDER BY cid", columnCount = 1).flatten().filterNotNull()
 
     private fun storedRows(columns: Map<String, List<String>>): Map<String, List<List<String?>>> =
-        columns.mapValues { (table: String, names: List<String>) ->
+        columns.mapValues { [table: String, names: List<String>] ->
             query("SELECT ${names.joinToString()} FROM $table", names.size)
         }
 

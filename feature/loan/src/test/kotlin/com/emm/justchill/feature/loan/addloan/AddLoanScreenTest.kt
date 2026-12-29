@@ -91,7 +91,7 @@ class AddLoanScreenTest {
                 listOf("¿Quién te prestó? Toca y queda guardado", "Ya no está guardado. ¿Quién te prestó?"),
         )
 
-        questions.forEach { (direction: LoanDirection, words: List<String>) ->
+        questions.forEach { [direction: LoanDirection, words: List<String>] ->
             val shown: List<String> = listOf(null, takenBackFromLuis).map { takenBack: TakenBackPersonAndHour? ->
                 window.state = window.state.copy(direction = direction, takenBack = takenBack)
                 composeRule.waitForIdle()

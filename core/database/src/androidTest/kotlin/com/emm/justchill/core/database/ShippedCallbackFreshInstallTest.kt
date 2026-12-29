@@ -45,7 +45,7 @@ class ShippedCallbackFreshInstallTest {
 
         val namesByType: Map<String, Set<String>> = defaults
             .groupBy(Categories::categoryType)
-            .mapValues { (_, categories: List<Categories>) -> categories.map(Categories::name).toSet() }
+            .mapValues { [_, categories: List<Categories>] -> categories.map(Categories::name).toSet() }
         assertEquals(mapOf("Spend" to SPEND_NAMES, "Income" to INCOME_NAMES), namesByType)
         assertEquals(SPEND_NAMES.size + INCOME_NAMES.size, defaults.size)
     }

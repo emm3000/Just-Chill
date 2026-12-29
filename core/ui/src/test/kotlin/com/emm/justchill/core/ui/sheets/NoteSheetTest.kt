@@ -319,7 +319,7 @@ class NoteSheetTest {
         )
         render()
 
-        ways.forEach { (_, way: () -> () -> Boolean) ->
+        ways.forEach { [_, way: () -> () -> Boolean] ->
             replace("Tax")
             val insert: (AnnotatedString) -> Boolean =
                 assertNotNull(field().fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor].action)

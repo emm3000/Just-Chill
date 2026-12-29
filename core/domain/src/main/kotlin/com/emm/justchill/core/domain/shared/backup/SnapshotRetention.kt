@@ -15,13 +15,13 @@ object SnapshotRetention {
 
     fun select(candidates: List<RetentionCandidate>, now: Instant, zone: TimeZone): RetentionDecision {
         val nowMillis: Long = now.toEpochMilliseconds()
-        val (future, eligible) = candidates.partition { it.takenAtEpochMillis > nowMillis }
+        val [future, eligible] = candidates.partition { it.takenAtEpochMillis > nowMillis }
 
         val survivors: MutableSet<String> = mutableSetOf()
         survivors += eligible.newestPerSlot(zone)
         survivors += future.newestPerSlot(zone)
 
-        val (keep, delete) = candidates.sortedWith(CHRONOLOGICAL).partition { it.id in survivors }
+        val [keep, delete] = candidates.sortedWith(CHRONOLOGICAL).partition { it.id in survivors }
         return RetentionDecision(keep = keep.map { it.id }, delete = delete.map { it.id })
     }
 
@@ -45,7 +45,7 @@ private fun List<RetentionCandidate>.newestPerBucket(
     .entries
     .sortedByDescending { it.key }
     .take(slots)
-    .map { (_, inBucket) -> inBucket.maxWith(CHRONOLOGICAL).id }
+    .map { [_, inBucket] -> inBucket.maxWith(CHRONOLOGICAL).id }
 
 private fun RetentionCandidate.dayIn(zone: TimeZone): LocalDate =
     Instant.fromEpochMilliseconds(takenAtEpochMillis).toLocalDateTime(zone).date

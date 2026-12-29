@@ -46,7 +46,7 @@ class PadFitsTheWindowTest {
         window.fontScale = 1.3f
         window.show()
 
-        prompts.forEach { (prompt: String, state: AddTransactionUiState) ->
+        prompts.forEach { [prompt: String, state: AddTransactionUiState] ->
             listOf(true, false).forEach { isDark: Boolean ->
                 window.state = state
                 window.isDark = isDark
@@ -65,7 +65,7 @@ class PadFitsTheWindowTest {
         window.state = longestPad()
         window.show()
 
-        listOf(360 to 568, 360 to 496, 320 to 568, 360 to 656, 390 to 772, 412 to 843).forEach { (width, height) ->
+        listOf(360 to 568, 360 to 496, 320 to 568, 360 to 656, 390 to 772, 412 to 843).forEach { [width, height] ->
             listOf(1f, 1.3f).forEach { fontScale: Float ->
                 window.width = width.dp
                 window.height = height.dp
@@ -102,7 +102,7 @@ class PadFitsTheWindowTest {
             starts.single() == START_WITH_DRAWING
         }
 
-        val expected: Map<Int, Boolean> = drawnByWidth.mapValues { (width: Int, _) ->
+        val expected: Map<Int, Boolean> = drawnByWidth.mapValues { [width: Int, _] ->
             val roomForTheWord: Int = (width - 40 - 8) / 2 - 44 - 16
             wordWidth <= roomForTheWord
         }

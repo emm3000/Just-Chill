@@ -210,7 +210,7 @@ class IdentityScreenTest {
     private fun render(fontScale: Float = LARGE_FONT_SCALE) {
         RuntimeEnvironment.setFontScale(fontScale)
         composeRule.setContent {
-            val (state: IdentityUiState, isDark: Boolean) = drawn
+            val [state: IdentityUiState, isDark: Boolean] = drawn
             key(drawn) {
                 WithFontScale(fontScale, isDark) {
                     IdentityScreen(

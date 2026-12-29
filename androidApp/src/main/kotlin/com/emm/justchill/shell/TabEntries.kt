@@ -16,7 +16,7 @@ internal fun rememberTabEntries(
     tabStacks: TabBackStacks,
     entryProvider: (NavKey) -> NavEntry<NavKey>,
 ): List<NavEntry<NavKey>> {
-    val entriesByTab: Map<BottomBarRoute, List<NavEntry<NavKey>>> = tabStacks.stacks.mapValues { (tab, backStack) ->
+    val entriesByTab: Map<BottomBarRoute, List<NavEntry<NavKey>>> = tabStacks.stacks.mapValues { [tab, backStack] ->
         key(tab) {
             rememberDecoratedNavEntries(
                 backStack = backStack,

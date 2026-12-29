@@ -48,7 +48,7 @@ private data class LimitPadMeasurePolicy(
 ) : MeasurePolicy {
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val (question: Measurable, amount: Measurable, note: Measurable, keypad: Measurable, actions: Measurable) =
+        val [question: Measurable, amount: Measurable, note: Measurable, keypad: Measurable, actions: Measurable] =
             measurables
         val width: Int = constraints.maxWidth
         val notePart: Placeable = note.measure(Constraints.fixedWidth(width))

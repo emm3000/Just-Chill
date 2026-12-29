@@ -13,7 +13,7 @@ class SessionPayloadCodecTest {
         val iv = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
         val ciphertext = byteArrayOf(9, 8, 7, 6, 5, 4, 3, 2, 1)
 
-        val (unwrappedIv, unwrappedCiphertext) = SessionPayloadCodec.unwrap(SessionPayloadCodec.wrap(iv, ciphertext))
+        val [unwrappedIv, unwrappedCiphertext] = SessionPayloadCodec.unwrap(SessionPayloadCodec.wrap(iv, ciphertext))
 
         assertContentEquals(iv, unwrappedIv)
         assertContentEquals(ciphertext, unwrappedCiphertext)
@@ -23,7 +23,7 @@ class SessionPayloadCodecTest {
     fun `a ciphertext half that is empty still round-trips`() {
         val iv = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
 
-        val (unwrappedIv, unwrappedCiphertext) = SessionPayloadCodec.unwrap(SessionPayloadCodec.wrap(iv, byteArrayOf()))
+        val [unwrappedIv, unwrappedCiphertext] = SessionPayloadCodec.unwrap(SessionPayloadCodec.wrap(iv, byteArrayOf()))
 
         assertContentEquals(iv, unwrappedIv)
         assertContentEquals(byteArrayOf(), unwrappedCiphertext)
@@ -35,7 +35,7 @@ class SessionPayloadCodecTest {
         val ivs: List<ByteArray> = everySymbol.chunked(16).map(Base64.getDecoder()::decode)
 
         ivs.forEach { iv ->
-            val (unwrappedIv, _) = SessionPayloadCodec.unwrap(SessionPayloadCodec.wrap(iv, byteArrayOf(1, 2, 3)))
+            val [unwrappedIv, _] = SessionPayloadCodec.unwrap(SessionPayloadCodec.wrap(iv, byteArrayOf(1, 2, 3)))
 
             assertContentEquals(iv, unwrappedIv)
         }

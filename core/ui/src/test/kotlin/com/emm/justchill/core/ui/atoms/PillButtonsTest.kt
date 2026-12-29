@@ -267,7 +267,7 @@ class PillButtonsTest {
             NEUTRAL to Pair(EmmColors::surface2, EmmColors::textPrimary),
             DANGER to Pair(EmmColors::danger, EmmColors::bg),
         )
-        kinds.forEach { (kind: String, paint: Pair<(EmmColors) -> Color, (EmmColors) -> Color>) ->
+        kinds.forEach { [kind: String, paint: Pair<(EmmColors) -> Color, (EmmColors) -> Color>] ->
             label = kind
             inBothThemes { check(paint.first, paint.second) }
         }

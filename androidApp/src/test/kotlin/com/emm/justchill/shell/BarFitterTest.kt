@@ -59,7 +59,7 @@ class BarFitterTest {
             val icon: Int = if (fit.hasActionIcon) spaces.actionIconAndGap else 0
             val action: Int = measurer.measure("Anotar", fit.actionStyle).size.width + spaces.besideAction * 2 + icon
 
-            names.zip(fit.placeWidths).forEach { (name: String, place: Int) ->
+            names.zip(fit.placeWidths).forEach { [name: String, place: Int] ->
                 val width: Int = measurer.measure(name, fit.nameStyle).size.width
                 assertTrue(place - width >= spaces.besideName * 2, "$name takes $width of $place at $scale")
             }

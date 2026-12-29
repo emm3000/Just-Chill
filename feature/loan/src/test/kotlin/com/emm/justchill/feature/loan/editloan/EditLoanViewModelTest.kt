@@ -65,7 +65,7 @@ class EditLoanViewModelTest {
                 chargingInterest("10.5"),
         )
 
-        changes.forEach { (expected: Loan, intents: List<EditLoanIntent>) ->
+        changes.forEach { [expected: Loan, intents: List<EditLoanIntent>] ->
             val fresh = EditedLedger()
             val vm: EditLoanViewModel = fresh.openLoan()
 
@@ -79,7 +79,7 @@ class EditLoanViewModelTest {
     fun `a debt never goes under what was paid`() = runTest {
         val refusals: Map<Long, Boolean> = mapOf(5_499L to true, 5_500L to false)
 
-        refusals.forEach { (cents: Long, isRefused: Boolean) ->
+        refusals.forEach { [cents: Long, isRefused: Boolean] ->
             val fresh = EditedLedger()
             val vm: EditLoanViewModel = fresh.openLoan()
             vm.onIntent(EditLoanIntent.AmountTyped(Money(cents)))
@@ -382,7 +382,7 @@ class EditLoanViewModelTest {
             withTheReader.copy(personName = "Luis", personKey = "luis") to listOf(EditLoanIntent.PersonPicked("Luis")),
         )
 
-        changes.forEach { (expected: Loan, change: List<EditLoanIntent>) ->
+        changes.forEach { [expected: Loan, change: List<EditLoanIntent>] ->
             storeWithTheReader()
             val vm: EditLoanViewModel = open()
             change.forEach(vm::onIntent)
@@ -429,7 +429,7 @@ class EditLoanViewModelTest {
         )
         val vm: EditLoanViewModel = open()
 
-        picks.forEach { (sheet: EditLoanSheet, pick: EditLoanIntent) ->
+        picks.forEach { [sheet: EditLoanSheet, pick: EditLoanIntent] ->
             vm.onIntent(EditLoanIntent.SheetRequested(sheet))
             val opened: EditLoanSheet? = vm.editing.sheet
             vm.onIntent(pick)
@@ -538,7 +538,7 @@ class EditLoanViewModelTest {
         val refused: Map<LocalDate, EditorWriteFailure?> =
             mapOf(today to null, LocalDate(2026, Month.DECEMBER, 29) to EditorWriteFailure.DayAhead)
 
-        refused.forEach { (day: LocalDate, failure: EditorWriteFailure?) ->
+        refused.forEach { [day: LocalDate, failure: EditorWriteFailure?] ->
             val vm: EditLoanViewModel = EditedLedger().openLoan()
             vm.onIntent(EditLoanIntent.DayPicked(day))
 

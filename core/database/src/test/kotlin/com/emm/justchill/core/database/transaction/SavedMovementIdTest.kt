@@ -86,7 +86,7 @@ class SavedMovementIdTest {
         val saved: Map<String, Any?> = readTheLedger()
         ledger.transactionUndo.deleteWithUndo(TransactionId("coffee"))
 
-        before.forEach { (read: String, value: Any?) -> assertNotEquals(value, saved[read], read) }
+        before.forEach { [read: String, value: Any?] -> assertNotEquals(value, saved[read], read) }
         assertEquals(before, readTheLedger())
     }
 

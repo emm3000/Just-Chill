@@ -36,7 +36,7 @@ class ReplaceQuestionTextTest {
                 "1 abono solo está aquí. Se borra y no se puede recuperar.",
         )
 
-        for ((lost: OnlyOnPhone, sentence: String) in lossByLedger) {
+        for ([lost: OnlyOnPhone, sentence: String] in lossByLedger) {
             assertEquals(sentence, questionOf(onlyOnPhone = lost).lossSentence())
         }
     }
@@ -93,7 +93,7 @@ class ReplaceQuestionTextTest {
             nothingLost to emptyList(),
         )
 
-        for ((lost: OnlyOnPhone, lines: List<String>) in linesByLimit) assertEquals(lines, lost.namedLines())
+        for ([lost: OnlyOnPhone, lines: List<String>] in linesByLimit) assertEquals(lines, lost.namedLines())
     }
 
     @Test
@@ -140,7 +140,7 @@ class ReplaceQuestionTextTest {
             ),
         )
 
-        for ((leftAlone: LeftAlone, words: List<String>) in textByLeftAlone) {
+        for ([leftAlone: LeftAlone, words: List<String>] in textByLeftAlone) {
             val text: LeftAloneText? = leftAlone.toText()
             assertEquals(words, listOf(text?.title, text?.detail))
         }

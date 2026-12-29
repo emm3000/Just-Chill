@@ -73,7 +73,7 @@ class ChooseCopyScreenTest {
         )
         render()
 
-        for ((state: ChooseCopyUiState, label: String) in labelByState) {
+        for ([state: ChooseCopyUiState, label: String] in labelByState) {
             draw(state)
 
             composeRule.onNode(hasText(label) and hasClickAction()).assertIsDisplayed().performClick()
@@ -148,7 +148,7 @@ class ChooseCopyScreenTest {
         )
         render()
 
-        for ((reason: CopyRefusal, expected: List<Any>) in answers) {
+        for ([reason: CopyRefusal, expected: List<Any>] in answers) {
             pressed = emptyList()
             val refused: RefusedCopy = refusalOf(reason)
             draw(listed.copy(sheet = ChooseCopySheet.Refused(refused)))
@@ -195,7 +195,7 @@ class ChooseCopyScreenTest {
     private fun render() {
         RuntimeEnvironment.setFontScale(LARGE_FONT_SCALE)
         composeRule.setContent {
-            val (state: ChooseCopyUiState, isDark: Boolean) = drawn
+            val [state: ChooseCopyUiState, isDark: Boolean] = drawn
             key(drawn) {
                 WithFontScale(LARGE_FONT_SCALE, isDark) {
                     ChooseCopyScreen(

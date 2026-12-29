@@ -33,7 +33,7 @@ val profileModule: Module = module {
 
     viewModelOf(::IdentityViewModel)
 
-    viewModel { (route: ChooseCopyRoute) ->
+    viewModel { [route: ChooseCopyRoute] ->
         ChooseCopyViewModel(
             route = route,
             getSessionStatus = get(),

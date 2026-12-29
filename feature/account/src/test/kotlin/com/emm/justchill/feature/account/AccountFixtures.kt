@@ -9,5 +9,5 @@ internal val cash: Account = Account(AccountId("cash"), "Efectivo", AccountType.
 internal val bcp: Account = Account(AccountId("bcp"), "BCP", AccountType.Bank)
 
 internal fun loadedWith(vararg rows: Pair<Account, Int>): AccountsUiState = AccountsUiState(
-    page = AccountsPage.Loaded(rows.map { (account: Account, count: Int) -> AccountRowUi(account, count) }),
+    page = AccountsPage.Loaded(rows.map { [account: Account, count: Int] -> AccountRowUi(account, count) }),
 )

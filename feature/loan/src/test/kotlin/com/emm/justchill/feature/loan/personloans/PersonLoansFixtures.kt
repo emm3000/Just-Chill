@@ -96,9 +96,9 @@ private fun loanWithPayments(
             lentAt = on.atTime(noon),
             direction = direction,
         ),
-        paidSoFar = Money(payments.sumOf { (paid: Long, _: LocalDate) -> paid }),
+        paidSoFar = Money(payments.sumOf { [paid: Long, _: LocalDate] -> paid }),
     ),
-    payments = payments.mapIndexed { index: Int, (paid: Long, paidOn: LocalDate) ->
+    payments = payments.mapIndexed { index: Int, [paid: Long, paidOn: LocalDate] ->
         LoanPayment(
             id = LoanPaymentId("$id-$index"),
             loanId = LoanId(id),

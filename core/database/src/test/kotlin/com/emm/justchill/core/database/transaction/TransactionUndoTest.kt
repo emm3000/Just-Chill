@@ -279,7 +279,7 @@ class TransactionUndoTest {
             "category deleted" to { ledger.categories.delete(food.categoryId) },
         )
 
-        changes.forEach { (name: String, change: suspend () -> Unit) ->
+        changes.forEach { [name: String, change: suspend () -> Unit] ->
             val undo: Undo = ledger.transactionUndo.deleteWithUndo(lunchId)
             change()
 

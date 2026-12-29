@@ -171,7 +171,7 @@ class SplitFitsTheWindowTest {
         window.show(equal)
         window.openKeyboard()
 
-        pages.forEach { (words: String, page: SplitSpendPage.Splitting) ->
+        pages.forEach { [words: String, page: SplitSpendPage.Splitting] ->
             window.page = page
             window.inBothThemes { listOf(words, SAVE).forEach(window::assertWhole) }
         }

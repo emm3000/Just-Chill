@@ -66,7 +66,7 @@ class EditCategoryViewModel(
         val edited: Category? = categories.firstOrNull { category: Category -> category.categoryId == editedId }
         edited to (counts.byCategory[editedId] ?: 0)
     }
-        .onEach { (edited: Category?, movementCount: Int) ->
+        .onEach { [edited: Category?, movementCount: Int] ->
             updateState { copy(page = page.afterReading(edited, movementCount)) }
         }
         .launchSafeIn(
