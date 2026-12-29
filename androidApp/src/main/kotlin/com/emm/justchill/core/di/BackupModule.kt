@@ -57,9 +57,7 @@ val backupModule: Module = module {
 
     factoryOf(::DefaultCopyDecisionStore) { bind<CopyDecisionStore>() }
 
-    factory { OwedRetryStore(get(durableSettingsQualifier)) } withOptions {
-        bind<LedgerReplacementListener>()
-    }
+    factory { OwedRetryStore(get(durableSettingsQualifier)) }
 
     factoryOf(::UndecidedCopies)
 
@@ -74,6 +72,7 @@ val backupModule: Module = module {
     singleOf(::BackupRecord) {
         bind<BackupMarkRecorder>()
         bind<BackupRecordEraser>()
+        bind<LedgerReplacementListener>()
     }
 
     factoryOf(::FirstUploadWait)

@@ -21,11 +21,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 
-internal class WiredBackup(val orchestrator: BackupOrchestrator, record: BackupRecord, owedRetries: OwedRetryStore) :
+internal class WiredBackup(val orchestrator: BackupOrchestrator, record: BackupRecord) :
     BackupController by orchestrator,
     BackupMarkRecorder by record,
     BackupRecordEraser by record,
-    LedgerReplacementListener by owedRetries {
+    LedgerReplacementListener by record {
 
     fun start(): Unit = orchestrator.start()
 }
@@ -98,5 +98,5 @@ internal fun wiredBackup(
         resumeEvents = resumeEvents,
         logger = logger,
     )
-    return WiredBackup(orchestrator, record, owedRetries)
+    return WiredBackup(orchestrator, record)
 }

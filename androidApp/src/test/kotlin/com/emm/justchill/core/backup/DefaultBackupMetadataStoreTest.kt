@@ -110,6 +110,21 @@ class DefaultBackupMetadataStoreTest {
     }
 
     @Test
+    fun `clearing the failures of every account keeps their marks and their consents`() {
+        store.setMark("user-a", BackupMark.uploadedAt(100L))
+        store.setDestinationDisclosed("user-b", 200L)
+        store.recordFailure("user-a", BackupFailureReason.Network)
+        store.recordFailure("user-b", BackupFailureReason.Unverified)
+
+        store.clearFailuresOfEveryAccount()
+
+        assertEquals(BackupFailureState.None, store.failureState("user-a"))
+        assertEquals(BackupFailureState.None, store.failureState("user-b"))
+        assertEquals(BackupMark.uploadedAt(100L), store.mark("user-a"))
+        assertEquals(200L, store.destinationDisclosedAt("user-b"))
+    }
+
+    @Test
     fun `both halves of the streak are stored under a single key`() {
         store.recordFailure("user-a", BackupFailureReason.Network)
 

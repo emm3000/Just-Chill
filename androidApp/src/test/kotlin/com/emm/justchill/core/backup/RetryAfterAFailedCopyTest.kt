@@ -39,6 +39,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -257,6 +258,40 @@ class RetryAfterAFailedCopyTest {
         ledger.save()
         comeBackAfter(1.minutes)
 
+        assertEquals(listOf(MORNING), uploader.landed)
+    }
+
+    @Test
+    fun `a file brought back ends the notice of the copy that failed`() {
+        failByHand(offline)
+
+        orchestrator.onLedgerReplaced()
+
+        assertEquals(0, orchestrator.health.value.consecutiveFailures)
+    }
+
+    @Test
+    fun `a copy of another account ends the notice of the one that failed`() {
+        failByHand(offline)
+
+        auth.signInAs(OTHER_USER_ID)
+        orchestrator.record(OTHER_USER_ID, broughtBackNow())
+        auth.signInAs(USER_ID)
+
+        assertEquals(0, orchestrator.health.value.consecutiveFailures)
+    }
+
+    @Test
+    fun `a try that waited for a file to come back is not sent over the copy of that day`(): Unit = runBlocking {
+        failByHand(offline)
+
+        remoteWriteMutex.withLock {
+            comingBack.emit(Unit)
+            assertTrue(orchestrator.isBackingUp.value)
+            orchestrator.onLedgerReplaced()
+        }
+
+        assertFalse(orchestrator.isBackingUp.value)
         assertEquals(listOf(MORNING), uploader.landed)
     }
 

@@ -43,6 +43,10 @@ class DefaultBackupMetadataStore(private val settings: Settings) : BackupMetadat
 
     override fun clearFailures(userId: String) = writeFailure(userId, BackupFailureState.None)
 
+    override fun clearFailuresOfEveryAccount() {
+        settings.keys.filter { key: String -> key.startsWith(KEY_BACKUP_FAILURE_PREFIX) }.forEach(settings::remove)
+    }
+
     override fun destinationDisclosedAt(userId: String): Long? {
         val value: Long = settings.getLong(userKey(KEY_DESTINATION_DISCLOSED_AT_PREFIX, userId), NEVER)
         return if (value == NEVER) null else value
