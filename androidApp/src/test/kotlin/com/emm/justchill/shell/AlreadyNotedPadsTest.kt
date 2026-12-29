@@ -227,8 +227,7 @@ class AlreadyNotedPadsTest {
         )
     }
 
-    private suspend fun movements(): List<Transaction> =
-        host.get<TransactionRepository>().allInRange("2026-01-01", "2027-01-01").first()
+    private suspend fun movements(): List<Transaction> = host.liveMovements()
 
     private suspend fun debts(): List<LoanWithPayments> =
         host.get<PersonLoansRepository>().loansInBothDirections("ana").first()

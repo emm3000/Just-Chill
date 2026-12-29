@@ -217,9 +217,7 @@ class UndoSavedMovementTest {
         composeRule.waitUntilDrawn(hasText(ASKS_AGAIN))
     }
 
-    private fun movements(): List<Transaction> = runBlocking {
-        host.get<TransactionRepository>().allInRange("2026-01-01", "2027-01-01").first()
-    }
+    private fun movements(): List<Transaction> = runBlocking { host.liveMovements() }
 
     private fun Transaction.withAmount(amount: Money): TransactionUpdate = TransactionUpdate(
         type = type,

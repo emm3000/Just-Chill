@@ -17,10 +17,14 @@ import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.report.MonthByDay
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.transaction.MonthLedger
+import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionRepository
@@ -38,6 +42,7 @@ import org.koin.compose.KoinIsolatedContext
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 private const val UNDO: String = "Deshacer"
 private const val DELETED: String = "Borraste Almuerzo, S/\u00A018.00"
@@ -171,7 +176,11 @@ class EditMovementTest {
         composeRule.onNode(deleteButton).assertDoesNotExist()
     }
 
-    private fun balance(): Money = runBlocking { host.get<TransactionRepository>().observeTotals().first().balance }
+    private fun balance(): Money = runBlocking {
+        val august = YearMonth(2026, Month.AUGUST)
+        val ledger: MonthLedger.Noted = assertIs(host.get<MonthLedgerRepository>().observe(august).first())
+        MonthByDay(august, ledger.monthAndMonthBefore).net
+    }
 
     private fun storedLunch(): Transactions =
         host.get<JustChillDatabase>().transactionsQueries.find(lunchId.value).executeAsOne()

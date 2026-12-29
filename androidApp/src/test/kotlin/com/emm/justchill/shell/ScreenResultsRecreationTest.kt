@@ -22,10 +22,8 @@ import com.emm.justchill.core.domain.category.CategoryUpsert
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.transaction.Transaction
-import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.feature.home.HomeRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -85,9 +83,7 @@ class ScreenResultsRecreationTest {
         composeRule.waitUntilDrawn(monthHeader("Agosto"))
     }
 
-    private fun movements(): List<Transaction> = runBlocking {
-        host.get<TransactionRepository>().allInRange("2026-01-01", "2027-01-01").first()
-    }
+    private fun movements(): List<Transaction> = runBlocking { host.liveMovements() }
 
     private fun saveASpendOfJuly() {
         composeRule.onNodeWithContentDescription("5").performClick()

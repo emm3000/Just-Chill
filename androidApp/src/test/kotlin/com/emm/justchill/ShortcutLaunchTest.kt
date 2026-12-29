@@ -36,6 +36,7 @@ import com.emm.justchill.core.shortcuts.ShortcutRelayActivity
 import com.emm.justchill.shell.HOST_WAIT_MILLIS
 import com.emm.justchill.shell.HeldAnswer
 import com.emm.justchill.shell.HeldTransactionRepository
+import com.emm.justchill.shell.liveMovements
 import com.emm.justchill.shell.openAjustes
 import com.emm.justchill.shell.tab
 import com.emm.justchill.shell.tapOnceDrawn
@@ -293,7 +294,7 @@ class ShortcutLaunchTest {
             writeAnswer.release()
             composeRule.waitUntilDrawn(hasText(SAVED_FIVE))
 
-            assertEquals(1L, storedMovements())
+            assertEquals(1, storedMovements())
         }
     }
 
@@ -335,7 +336,7 @@ class ShortcutLaunchTest {
             composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
 
             typeOf("Gasto").assertIsSelected()
-            assertEquals(1L, storedMovements())
+            assertEquals(1, storedMovements())
         }
     }
 
@@ -357,7 +358,7 @@ class ShortcutLaunchTest {
 
             typeOf("Ingreso").assertIsSelected()
             composeRule.onNodeWithContentDescription(FIVE_SOLES).assertDoesNotExist()
-            assertEquals(1L, storedMovements())
+            assertEquals(1, storedMovements())
         }
     }
 
@@ -545,9 +546,7 @@ class ShortcutLaunchTest {
         )
     }
 
-    private fun storedMovements(): Long = runBlocking {
-        graph.host.get<TransactionRepository>().observeTotals().first().movementCount
-    }
+    private fun storedMovements(): Int = runBlocking { graph.host.liveMovements().size }
 
     private fun awaitTheWrite() {
         composeRule.waitUntil(HOST_WAIT_MILLIS) {

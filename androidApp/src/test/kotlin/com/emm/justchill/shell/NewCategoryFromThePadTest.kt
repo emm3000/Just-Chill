@@ -33,7 +33,6 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.Transaction
-import com.emm.justchill.core.domain.transaction.TransactionRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -169,9 +168,7 @@ class NewCategoryFromThePadTest {
         composeRule.waitForIdle()
     }
 
-    private fun movements(): List<Transaction> = runBlocking {
-        host.get<TransactionRepository>().allInRange("2026-01-01", "2027-01-01").first()
-    }
+    private fun movements(): List<Transaction> = runBlocking { host.liveMovements() }
 
     private fun categoryNamed(name: String): Category = runBlocking {
         host.get<CategoryRepository>().all().first().single { category: Category -> category.name == name }
