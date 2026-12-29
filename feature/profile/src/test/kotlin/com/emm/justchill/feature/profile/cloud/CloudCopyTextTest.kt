@@ -10,12 +10,13 @@ class CloudCopyTextTest {
     private val keptOfYesterday: EarlierCopy = EarlierCopy.Kept(momentOn(day = 26), isStale = false)
 
     @Test
-    fun `a copy that is up to date says when it was made`() {
+    fun `a copy that is up to date ends with the rule of one phone`() {
         assertEquals(
             CloudCopyText(
                 "Tu copia está al día",
                 "La última es de hoy a las 9:12. Se hace sola cuando hay internet. " +
-                    "En otro teléfono, entra con la misma cuenta y tráela.",
+                    "En otro teléfono, entra con la misma cuenta y tráela. " +
+                    "Anota en un solo teléfono: lo que anotes en otro no llega a este.",
             ),
             CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = true).toText(),
         )
