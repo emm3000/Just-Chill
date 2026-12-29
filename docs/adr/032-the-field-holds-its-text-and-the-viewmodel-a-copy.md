@@ -89,6 +89,7 @@ its record, and one saved for another record is dropped.
 |---|---|---|
 | The text of a form | Comes back, from `UiState` | Dies |
 | The draft of a pad | Comes back, from `UiState` | Comes back, from its mirror in the `SavedStateHandle`, the only one |
+| The word of a search in a sheet | Comes back, from `rememberSaveable` | Comes back the next time its sheet is open: at once in Anotar, whose draft keeps the sheet, and when it is opened again in Buscar and in editing |
 | The password | Comes back, from `UiState` | Dies, and was never in saved state |
 | The selection | Comes back | Comes back on the same record, cut to the text there is |
 | The selection of a password | Goes to the end | Dies, and was never in saved state |
