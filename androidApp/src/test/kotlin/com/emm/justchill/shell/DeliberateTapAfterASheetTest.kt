@@ -52,8 +52,9 @@ class DeliberateTapAfterASheetTest {
         openTheDaySheet()
         val finger: Offset = composeRule.spotOn(yesterday)
         composeRule.onNode(yesterday).performClick()
+        val awayFromTheFinger: Map<Int, Offset> = spots.filterValues { it !in touchTargetAround(finger) }
 
-        spots.filterValues { spot: Offset -> spot !in touchTargetAround(finger) }.forEach { (digit: Int, spot: Offset) ->
+        awayFromTheFinger.forEach { (digit: Int, spot: Offset) ->
             openTheDaySheet()
             closeTheDaySheetThenTap(finger, spot)
 
