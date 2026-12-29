@@ -296,6 +296,21 @@ class ProfileViewModelRowDataTest {
     }
 
     @Test
+    fun `a new day of the same month goes on with the limit it was reading`() = runTest(testDispatcher) {
+        limits.changes = listOf(MonthlyLimit(august, Money(180_000L)))
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        limits.isReadable = false
+        today.value = LocalDate(2026, Month.AUGUST, 29)
+        advanceUntilIdle()
+        limits.changes = listOf(MonthlyLimit(august, Money(200_000L)))
+        advanceUntilIdle()
+
+        assertEquals(MonthlyLimitUi.Answered(Money(200_000L)), vm.state.value.monthlyLimit)
+    }
+
+    @Test
     fun `a limit that could not be read is not called none`() = runTest(testDispatcher) {
         limits.isReadable = false
 
