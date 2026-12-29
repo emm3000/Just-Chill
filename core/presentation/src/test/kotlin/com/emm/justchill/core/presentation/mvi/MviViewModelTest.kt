@@ -8,6 +8,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -203,6 +204,25 @@ class MviViewModelTest {
         assertEquals(300, subscriptions, "one read each 200 ms, and never faster")
         assertTrue(isStillRunning, "a read that keeps delivering never stops")
         assertEquals(emptyList(), effects, "a read that did not stop has nothing to tell")
+    }
+
+    @Test
+    fun `a value whose handler throws gives no retries back`() = runTest {
+        val viewModel = FunnelViewModel()
+        val effects: List<TestEffect> = collectEffects(viewModel)
+        var subscriptions: Int = 0
+
+        val job: Job = viewModel.collectSafe(
+            flow {
+                subscriptions++
+                emit(Unit)
+            }.onEach { throw lockedDatabase() },
+        )
+        advanceTimeBy(1.minutes)
+        job.cancel()
+
+        assertEquals(4, subscriptions, "a value nobody could handle was not delivered")
+        assertEquals(1, effects.size, "a stop is told once")
     }
 
     @Test

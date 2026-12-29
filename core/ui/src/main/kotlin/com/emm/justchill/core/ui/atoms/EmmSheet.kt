@@ -61,7 +61,7 @@ fun EmmSheet(
 private fun EmmSheetPreview() {
     EmmTheme {
         EmmSheet(onDismissRequest = {}) {
-            SectionHeader(title = "Exportar", level = SectionLevel.Group)
+            SectionTitle(title = "Exportar")
         }
     }
 }

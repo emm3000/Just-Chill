@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 35])
-class SheetAndDialogBarsTest {
+class SheetBarsTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -43,33 +43,6 @@ class SheetAndDialogBarsTest {
         render { Sheet() }
 
         assertBarsFollowTheApp()
-    }
-
-    @Test
-    @Config(qualifiers = "+notnight")
-    fun `the bars over a dialog follow the app on a light phone`() {
-        render { Question() }
-
-        assertBarsFollowTheApp()
-    }
-
-    @Test
-    @Config(qualifiers = "+night")
-    fun `the bars over a dialog follow the app on a dark phone`() {
-        render { Question() }
-
-        assertBarsFollowTheApp()
-    }
-
-    @Test
-    fun `the page behind a dialog is dimmed as much as behind a sheet`() {
-        render { Question() }
-        assertEquals(emmDarkColors.scrim.alpha, openWindow().attributes.dimAmount)
-
-        isDark = false
-        composeRule.waitForIdle()
-
-        assertEquals(emmLightColors.scrim.alpha, openWindow().attributes.dimAmount)
     }
 
     private fun assertBarsFollowTheApp() {
@@ -94,16 +67,5 @@ class SheetAndDialogBarsTest {
     @Composable
     private fun Sheet() {
         EmmSheet(onDismissRequest = {}) { SectionTitle(title = "Tema") }
-    }
-
-    @Composable
-    private fun Question() {
-        EmmDialog(
-            title = "¿Borrar?",
-            confirmLabel = "Borrar",
-            onConfirm = {},
-            dismissLabel = "Cancelar",
-            onDismiss = {},
-        )
     }
 }

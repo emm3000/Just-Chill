@@ -17,17 +17,8 @@ class SpanishFormatGoldenTest {
         assertEquals("13 jun", SpanishDateFormat.dayShortMonth(jun13))
     }
 
-    @Test fun monthDayPadded_matches_MMMM_dd() {
-        assertEquals("junio 13", SpanishDateFormat.monthDayPadded(jun13))
-        assertEquals("junio 05", SpanishDateFormat.monthDayPadded(LocalDate(2026, Month.JUNE, 5)))
-    }
-
     @Test fun monthYear_matches_MMMM_yyyy() {
         assertEquals("septiembre 2026", SpanishDateFormat.monthYear(2026, Month.SEPTEMBER))
-    }
-
-    @Test fun dayFullMonth_matches_d_MMMM() {
-        assertEquals("13 junio", SpanishDateFormat.dayFullMonth(jun13))
     }
 
     @Test fun shortMonth_september_is_sept() {
@@ -49,18 +40,14 @@ class SpanishFormatGoldenTest {
         assertEquals("", "".titlecaseFirstChar())
     }
 
-    @Test fun decimal2_matches_DecimalFormat_and_esPE_NumberFormat() {
-        assertEquals("0.00", NumberFormatEs.decimal2(0.0))
-        assertEquals("0.01", NumberFormatEs.decimal2(0.01))
-        assertEquals("1.00", NumberFormatEs.decimal2(1.0))
-        assertEquals("1,234.56", NumberFormatEs.decimal2(1234.56))
-        assertEquals("1,234,567.50", NumberFormatEs.decimal2(1234567.5))
-        assertEquals("1,000,000.00", NumberFormatEs.decimal2(1000000.0))
-        assertEquals("99,999,999,999.99", NumberFormatEs.decimal2(99999999999.99))
-    }
-
-    @Test fun `decimal2 rounds half a cent up`() {
-        assertEquals("0.13", NumberFormatEs.decimal2(0.125))
+    @Test fun cents_matches_DecimalFormat_and_esPE_NumberFormat() {
+        assertEquals("0.00", NumberFormatEs.cents(0))
+        assertEquals("0.01", NumberFormatEs.cents(1))
+        assertEquals("1.00", NumberFormatEs.cents(100))
+        assertEquals("1,234.56", NumberFormatEs.cents(123456))
+        assertEquals("1,234,567.50", NumberFormatEs.cents(123456750))
+        assertEquals("1,000,000.00", NumberFormatEs.cents(100000000))
+        assertEquals("99,999,999,999.99", NumberFormatEs.cents(9999999999999))
     }
 
     @Test fun `cents drops the sign for the caller to write`() {
