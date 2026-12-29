@@ -33,6 +33,7 @@ import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.shortcuts.ShortcutRelayActivity
 import com.emm.justchill.shell.HeldAnswer
 import com.emm.justchill.shell.HeldTransactionRepository
+import com.emm.justchill.shell.openAjustes
 import com.emm.justchill.shell.tab
 import com.emm.justchill.shell.tapOnceDrawn
 import com.emm.justchill.shell.waitUntilDrawn
@@ -79,21 +80,20 @@ class ShortcutLaunchTest {
     @Test
     fun `Deudas opens a closed app on the debts`() {
         launchFrom(installedShortcut("loans")) {
-            composeRule.onNodeWithContentDescription("Volver").assertIsDisplayed()
-            composeRule.onNodeWithText("Deudas").assertIsDisplayed()
+            composeRule.tab("Deudas").assertIsSelected()
         }
     }
 
     @Test
     fun `a shortcut opens over the tab an open app was on`() {
         launchFromTheIcon { app ->
-            composeRule.tab("Cuentas").performClick()
+            composeRule.tab("Deudas").performClick()
 
             app.tap(installedShortcut("income"))
             typeOf("Ingreso").assertIsSelected()
             composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-            composeRule.tab("Cuentas").assertIsSelected()
+            composeRule.tab("Deudas").assertIsSelected()
         }
     }
 
@@ -140,7 +140,8 @@ class ShortcutLaunchTest {
             typeFive()
 
             app.tap(installedShortcut("loans"))
-            composeRule.onNodeWithContentDescription("Volver").performClick()
+            composeRule.tab("Deudas").assertIsSelected()
+            app.pressBack()
 
             composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
         }
@@ -212,7 +213,75 @@ class ShortcutLaunchTest {
             typeFive()
 
             app.tap(installedShortcut("loans"))
-            composeRule.onNodeWithContentDescription("Volver").performClick()
+            composeRule.tab("Deudas").assertIsSelected()
+            app.pressBack()
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Anotar on the debts comes back to the pad left behind them`() {
+        launchFromTheIcon { app ->
+            app.tap(installedShortcut("loans"))
+            app.tap(installedShortcut("spend"))
+            typeFive()
+            app.tap(installedShortcut("loans"))
+
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Anotar on the debts comes back to the pad left over Inicio`() {
+        launchFromTheIcon { app ->
+            leaveFiveOverInicioForTheDebts(app)
+
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("Cerrar").performClick()
+            composeRule.tab("Inicio").assertIsSelected()
+        }
+    }
+
+    @Test
+    fun `Gasto on the debts comes back to the pad left over Inicio`() {
+        launchFromTheIcon { app ->
+            leaveFiveOverInicioForTheDebts(app)
+
+            app.tap(installedShortcut("spend"))
+
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `Ingreso on the debts turns the pad left over Inicio to an income`() {
+        launchFromTheIcon { app ->
+            leaveFiveOverInicioForTheDebts(app)
+
+            app.tap(installedShortcut("income"))
+
+            typeOf("Ingreso").assertIsSelected()
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `the debts and the pad behind them come back after a recreation`() {
+        launchFromTheIcon { app ->
+            app.tap(installedShortcut("loans"))
+            app.tap(installedShortcut("spend"))
+            typeFive()
+            app.tap(installedShortcut("loans"))
+
+            app.recreate()
+            composeRule.waitForIdle()
+            composeRule.tab("Deudas").assertIsSelected()
+            app.pressBack()
 
             composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
         }
@@ -326,7 +395,7 @@ class ShortcutLaunchTest {
     @Test
     fun `a shortcut opens the pad over a page with a sheet open`() {
         launchFromTheIcon { app ->
-            composeRule.tab("Más").performClick()
+            composeRule.openAjustes()
             composeRule.onNode(hasText("Tema") and hasClickAction()).performScrollTo().performClick()
             composeRule.onNode(hasText("Claro") and hasClickAction()).assertIsDisplayed()
 
@@ -424,6 +493,18 @@ class ShortcutLaunchTest {
         pause()
         newIntent(relayed(shortcut))
         resume()
+        composeRule.waitForIdle()
+    }
+
+    private fun leaveFiveOverInicioForTheDebts(app: ActivityController<MainActivity>) {
+        composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+        typeFive()
+        app.tap(installedShortcut("loans"))
+        composeRule.tab("Deudas").assertIsSelected()
+    }
+
+    private fun ActivityController<MainActivity>.pressBack() {
+        composeRule.runOnUiThread { get().onBackPressedDispatcher.onBackPressed() }
         composeRule.waitForIdle()
     }
 

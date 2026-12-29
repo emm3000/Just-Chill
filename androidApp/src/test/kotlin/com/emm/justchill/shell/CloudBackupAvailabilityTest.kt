@@ -2,10 +2,7 @@ package com.emm.justchill.shell
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -49,11 +46,11 @@ class CloudBackupAvailabilityTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `Más offers the cloud copy while it is available`() {
+    fun `Ajustes offers the cloud copy while it is available`() {
         availability = FakeBackupAvailability(isAvailable = true)
         authRepository = SignedInAuthRepository()
 
-        openMore()
+        openTheSettings()
 
         for (cloudText: SemanticsMatcher in CLOUD_TEXTS) {
             composeRule.onAllNodes(cloudText).onFirst().assertExists()
@@ -61,10 +58,10 @@ class CloudBackupAvailabilityTest {
     }
 
     @Test
-    fun `Más never mentions the cloud copy while it is off, even signed in`() {
+    fun `Ajustes never mentions the cloud copy while it is off, even signed in`() {
         authRepository = SignedInAuthRepository()
 
-        openMore()
+        openTheSettings()
 
         for (cloudText: SemanticsMatcher in CLOUD_TEXTS + SESSION_TEXT) {
             composeRule.onAllNodes(cloudText).assertCountEquals(0)
@@ -87,33 +84,14 @@ class CloudBackupAvailabilityTest {
         composeRule.onAllNodes(hasText("cuenta", substring = true, ignoreCase = true)).assertCountEquals(0)
     }
 
-    @Test
-    fun `the bar asks for the pending disclosure while the cloud copy is available`() {
-        availability = FakeBackupAvailability(isAvailable = true)
-        authRepository = SignedInAuthRepository()
-
+    private fun openTheSettings() {
         openApp()
-
-        composeRule.tab("Más, requiere tu atención").assertIsDisplayed()
-    }
-
-    @Test
-    fun `the bar asks for no attention while the cloud copy is off`() {
-        authRepository = SignedInAuthRepository()
-
-        openApp()
-
-        composeRule.tab("Más").assertIsDisplayed()
-    }
-
-    private fun openMore() {
-        openApp()
-        composeRule.onNode(hasContentDescription("Más", substring = true) and isSelectable()).performClick()
+        composeRule.openAjustes()
         composeRule.waitUntilDrawn(hasText(PRIVACY_ROW))
     }
 
     private fun openPrivacy() {
-        openMore()
+        openTheSettings()
         composeRule.onNode(hasText(PRIVACY_ROW)).performScrollTo().performClick()
         composeRule.waitUntilDrawn(hasText("Leer la política completa"))
     }

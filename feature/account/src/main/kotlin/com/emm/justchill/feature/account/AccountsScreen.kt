@@ -18,25 +18,18 @@ import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.ScreenHeader
-import com.emm.justchill.core.ui.navigation.BottomBarRoute
-import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 
 @Composable
 internal fun AccountsScreen(
     state: AccountsUiState,
     onIntent: (AccountsIntent) -> Unit,
-    exit: HeaderExit?,
+    exit: HeaderExit,
     modifier: Modifier = Modifier,
-    reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val scrollState: ScrollState = rememberScrollState()
-
-    TabReselectedEffect(AccountsRoute, reselections) { scrollState.animateScrollTo(0) }
 
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         ScreenHeader(title = "Con qué pagas", exit = exit)
@@ -94,7 +87,7 @@ private val previewState: AccountsUiState = AccountsUiState(
 @PreviewAtom
 @Composable
 private fun AccountsScreenPreview() {
-    EmmTheme { AccountsScreen(state = previewState, onIntent = {}, exit = null) }
+    EmmTheme { AccountsScreen(state = previewState, onIntent = {}, exit = HeaderExit.Back {}) }
 }
 
 @PreviewAtom

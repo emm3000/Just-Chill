@@ -14,7 +14,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
+import com.emm.justchill.core.domain.loan.CreateLoanUseCase
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -63,6 +68,17 @@ class TabReselectionTest {
                     accountId = account.accountId,
                 ),
             )
+            val _: Loan = host.get<CreateLoanUseCase>()(
+                LoanId("loan-$row"),
+                LoanInsert(
+                    direction = LoanDirection.Lent,
+                    personName = "Ana $row",
+                    principal = Money(1_000L),
+                    interestBps = 0,
+                    note = "",
+                    lentAt = LocalDateTime(2026, Month.AUGUST, 1, 9, 0),
+                ),
+            )
         }
     }
 
@@ -70,13 +86,10 @@ class TabReselectionTest {
     fun `a tap on Inicio while it is open scrolls it to the top`() = scrollsToTheTop("Inicio")
 
     @Test
-    fun `a tap on Reporte while it is open scrolls it to the top`() = scrollsToTheTop("Reporte")
+    fun `a tap on Resumen while it is open scrolls it to the top`() = scrollsToTheTop("Resumen")
 
     @Test
-    fun `a tap on Cuentas while it is open scrolls it to the top`() = scrollsToTheTop("Cuentas")
-
-    @Test
-    fun `a tap on Más while it is open scrolls it to the top`() = scrollsToTheTop("Más")
+    fun `a tap on Deudas while it is open scrolls it to the top`() = scrollsToTheTop("Deudas")
 
     private fun scrollsToTheTop(tab: String) {
         composeRule.setContent {

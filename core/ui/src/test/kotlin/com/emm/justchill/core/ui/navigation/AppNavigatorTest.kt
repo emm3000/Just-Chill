@@ -81,6 +81,55 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun `opening a tab from outside leaves the pages that were over it`() {
+        reportStack.addAll(listOf(DeepRoute, DeepDetailRoute("ana")))
+
+        navigator.openTabKeepingCaptures(reportTab)
+
+        assertEquals(reportTab, tabStacks.selectedTab)
+        assertEquals(listOf<NavKey>(reportTab), reportStack.toList())
+    }
+
+    @Test
+    fun `opening a tab from outside keeps the form open in it behind its root`() {
+        reportStack.addAll(listOf(DeepRoute, CaptureFormRoute(), PickerRoute()))
+
+        navigator.openTabKeepingCaptures(reportTab)
+
+        assertEquals(listOf<NavKey>(reportTab, CaptureFormRoute(), reportTab), reportStack.toList())
+    }
+
+    @Test
+    fun `opening a tab from outside twice adds nothing`() {
+        reportStack.add(CaptureFormRoute())
+        navigator.openTabKeepingCaptures(reportTab)
+
+        navigator.openTabKeepingCaptures(reportTab)
+
+        assertEquals(listOf<NavKey>(reportTab, CaptureFormRoute(), reportTab), reportStack.toList())
+    }
+
+    @Test
+    fun `opening a tab from outside leaves the form of the tab it left`() {
+        backStack.add(CaptureFormRoute())
+
+        navigator.openTabKeepingCaptures(reportTab)
+
+        assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
+    }
+
+    @Test
+    fun `returning to a form selects its tab without the pages over it`() {
+        backStack.addAll(listOf(CaptureFormRoute(), PickerRoute()))
+        tabStacks.selectedTab = reportTab
+
+        navigator.returnToCapture(root) { true }
+
+        assertEquals(root, tabStacks.selectedTab)
+        assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
+    }
+
+    @Test
     fun `push puts the route on top`() {
         navigator.push(CaptureFormRoute())
 
@@ -173,6 +222,11 @@ class AppNavigatorTest {
         ready = false
         navigator.selectTab(accountsTab)
         assertEquals(root, tabStacks.selectedTab, "selectTab ran mid-transition")
+        navigator.openTabKeepingCaptures(accountsTab)
+        assertEquals(root, tabStacks.selectedTab, "openTabKeepingCaptures ran mid-transition")
+        reportStack.add(CaptureFormRoute())
+        navigator.returnToCapture(reportTab) { true }
+        assertEquals(root, tabStacks.selectedTab, "returnToCapture ran mid-transition")
     }
 
     @Test

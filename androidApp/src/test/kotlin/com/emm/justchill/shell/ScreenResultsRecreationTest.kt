@@ -79,7 +79,7 @@ class ScreenResultsRecreationTest {
         composeRule.runOnUiThread { backDispatcher.onBackPressed() }
         composeRule.waitUntilDrawn(monthHeader("Agosto"))
 
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Deudas").performClick()
         composeRule.tab("Inicio").performClick()
 
         composeRule.waitUntilDrawn(monthHeader("Agosto"))

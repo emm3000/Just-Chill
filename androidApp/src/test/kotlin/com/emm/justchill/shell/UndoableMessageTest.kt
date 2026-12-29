@@ -15,7 +15,7 @@ import com.emm.justchill.core.ledger.LedgerWrites
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.loan.LoansRoute
+import com.emm.justchill.feature.account.AccountsRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,14 +85,14 @@ class UndoableMessageTest {
     fun `a message is not restored after the process ends`() {
         val process = StateRestorationTester(composeRule)
         process.setContent { Host() }
-        composeRule.runOnIdle { tabStacks.currentStack.add(LoansRoute) }
+        composeRule.runOnIdle { tabStacks.currentStack.add(AccountsRoute) }
         composeRule.runOnIdle { messages.showUndoable(SAVED, pageAfterUndo = null) { undone++ } }
         composeRule.onNodeWithText(SAVED).assertIsDisplayed()
 
         life = newLife()
         process.emulateSavedInstanceStateRestore()
 
-        composeRule.runOnIdle { assertEquals(LoansRoute, tabStacks.currentRoute) }
+        composeRule.runOnIdle { assertEquals(AccountsRoute, tabStacks.currentRoute) }
         composeRule.onNodeWithText(SAVED).assertDoesNotExist()
     }
 

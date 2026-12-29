@@ -16,7 +16,7 @@ import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.feature.account.AccountsRoute
 import com.emm.justchill.feature.loan.LoansRoute
-import com.emm.justchill.feature.profile.ProfileRoute
+import com.emm.justchill.feature.report.ReportRoute
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,15 +29,15 @@ class ScreenTransitionsTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val more: NavBackStack<NavKey> = NavBackStack(ProfileRoute)
-    private val selected: MutableState<BottomBarRoute> = mutableStateOf(ProfileRoute)
+    private val debts: NavBackStack<NavKey> = NavBackStack(LoansRoute)
+    private val selected: MutableState<BottomBarRoute> = mutableStateOf(LoansRoute)
     private val played: MutableList<ScreenTransition> = mutableListOf()
 
     @Test
     fun `a tab that kept a pushed screen opens as a tab change, not as a push`() {
         openTabs()
 
-        change { selected.value = AccountsRoute }
+        change { selected.value = ReportRoute }
 
         assertEquals(listOf(ScreenTransition.TabChange), played)
     }
@@ -55,8 +55,8 @@ class ScreenTransitionsTest {
     fun `a screen opened over a tab is a push and closing it is a back`() {
         openTabs()
 
-        change { more.add(LoansRoute) }
-        change { more.removeAt(more.lastIndex) }
+        change { debts.add(AccountsRoute) }
+        change { debts.removeAt(debts.lastIndex) }
 
         assertEquals(listOf(ScreenTransition.Push, ScreenTransition.Back), played)
     }
@@ -64,12 +64,12 @@ class ScreenTransitionsTest {
     @Test
     fun `leaving a pushed screen for the home tab is a back`() {
         openTabs()
-        change { more.add(LoansRoute) }
+        change { debts.add(AccountsRoute) }
         played.clear()
 
         change {
             selected.value = HOME_ROUTE
-            more.removeAt(more.lastIndex)
+            debts.removeAt(debts.lastIndex)
         }
 
         assertEquals(listOf(ScreenTransition.Back), played)
@@ -80,8 +80,8 @@ class ScreenTransitionsTest {
             home = HOME_ROUTE,
             stacks = mapOf(
                 HOME_ROUTE to NavBackStack(HOME_ROUTE),
-                AccountsRoute to NavBackStack(AccountsRoute, LoansRoute),
-                ProfileRoute to more,
+                ReportRoute to NavBackStack(ReportRoute, AccountsRoute),
+                LoansRoute to debts,
             ),
             selectedTab = selected,
         )

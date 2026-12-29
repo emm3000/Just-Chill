@@ -68,7 +68,7 @@ class ConsentAfterSignInTest {
 
     private fun openSignIn() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
         composeRule.waitUntilDrawn(hasText("Entra a tu cuenta"))
     }

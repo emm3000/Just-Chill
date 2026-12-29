@@ -2,12 +2,13 @@ package com.emm.justchill.feature.loan
 
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.navigation.AppRoute
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.CaptureRoute
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
 @Serializable
-data object LoansRoute : AppRoute
+data object LoansRoute : BottomBarRoute
 
 @Serializable
 data class PersonLoansRoute(

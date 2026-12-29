@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.shared.AccountId
@@ -52,27 +54,27 @@ class AppNavHostTest {
     private lateinit var backDispatcher: OnBackPressedDispatcher
 
     @Test
-    fun `Reporte keeps the month it was on after a visit to Cuentas`() {
+    fun `Resumen keeps the month it was on after a visit to Deudas`() {
         openApp()
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
         composeRule.tapOnceDrawn(hasText("Agosto") and hasClickAction())
         composeRule.tapOnceDrawn(hasText("Jul"))
         composeRule.waitUntilDrawn(hasText("Julio"))
 
-        composeRule.tab("Cuentas").performClick()
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Deudas").performClick()
+        composeRule.tab("Resumen").performClick()
 
         composeRule.onNodeWithText("Julio").assertIsDisplayed()
     }
 
     @Test
-    fun `Reporte counts a movement saved after its first visit`() {
+    fun `Resumen counts a movement saved after its first visit`() {
         openApp()
-        composeRule.tab("Reporte").performClick()
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Resumen").performClick()
+        composeRule.tab("Deudas").performClick()
         saveSpendOf(Money(4_500L))
 
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
 
         composeRule.waitUntilDrawn(hasText("Sin categoría", substring = true))
     }
@@ -81,30 +83,53 @@ class AppNavHostTest {
     fun `the selected tab and what is open over it survive a restore`() {
         val restoration = StateRestorationTester(composeRule)
         restoration.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.tab("Más").performClick()
-        composeRule.onNodeWithText("Deudas").performClick()
+        composeRule.openDeudas()
+        composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
 
         restoration.emulateSavedInstanceStateRestore()
 
-        composeRule.onNodeWithContentDescription("Volver").performClick()
-        composeRule.tab("Más").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
+        composeRule.tab("Deudas").assertIsSelected()
     }
 
     @Test
-    fun `what you pay with opens in its own tab`() {
+    fun `what you pay with opens over Ajustes and goes back to it`() {
         openApp()
-        composeRule.tab("Más").performClick()
-
+        composeRule.openAjustes()
         composeRule.onNodeWithText("Con qué pagas").performClick()
+        composeRule.onNodeWithText("Tu mes").assertDoesNotExist()
 
-        composeRule.tab("Cuentas").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        composeRule.onNodeWithText("Tu mes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Anotar pressed twice opens one pad`() {
+        openApp()
+        composeRule.onNodeWithContentDescription("Anotar movimiento").performTouchInput { doubleClick() }
+
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
+
+        composeRule.tab("Inicio").assertIsSelected()
+    }
+
+    @Test
+    fun `a page opened over a place hides the bar`() {
+        openApp()
+        composeRule.tab("Inicio").assertIsDisplayed()
+
+        composeRule.openAjustes()
+
+        composeRule.tab("Inicio").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Anotar movimiento").assertDoesNotExist()
     }
 
     @Test
     fun `back from a tab returns to Inicio and leaves the app from there`() {
         openApp()
-        composeRule.tab("Reporte").performClick()
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Resumen").performClick()
+        composeRule.tab("Deudas").performClick()
 
         composeRule.runOnUiThread { backDispatcher.onBackPressed() }
 
@@ -119,13 +144,13 @@ class AppNavHostTest {
         composeRule.setContent {
             KoinIsolatedContext(host.app) { AppNavHost(shortcut = shortcut, shortcutRequestId = requestId) }
         }
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Deudas").performClick()
 
         shortcut = ShortcutIntent(action = ACTION_ADD_TRANSACTION)
         requestId = 1
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-        composeRule.tab("Cuentas").assertIsSelected()
+        composeRule.tab("Deudas").assertIsSelected()
     }
 
     @Test

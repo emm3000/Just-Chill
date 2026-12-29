@@ -28,7 +28,7 @@ class CategoryReportJourneyTest {
     fun openTheCategoryInJuly() {
         host.saveASpend(Month.JULY)
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
         composeRule.tapOnceDrawn(hasText("Agosto") and hasClickAction())
         composeRule.tapOnceDrawn(hasText("Jul"))
         composeRule.tapOnceDrawn(hasText("Sin categoría") and hasClickAction())
@@ -40,7 +40,7 @@ class CategoryReportJourneyTest {
         composeRule.onNode(hasContentDescription("Volver")).performClick()
 
         composeRule.waitUntilDrawn(hasText("Gastaste en julio"))
-        composeRule.tab("Reporte").assertIsDisplayed()
+        composeRule.tab("Resumen").assertIsDisplayed()
     }
 
     @Test

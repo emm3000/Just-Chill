@@ -36,7 +36,7 @@ class TapWhileReporteLeavesTest {
         host.saveASpend()
         composeRule.runOnUiThread(phone::resume)
         composeRule.setContent { phone.Content(host.app) }
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
         composeRule.waitUntilDrawn(categoryRow)
         composeRule.onNode(categoryRow).performScrollTo()
         composeRule.waitForIdle()

@@ -24,6 +24,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.core.app.ActivityScenario
 import com.emm.justchill.core.preferences.ThemePreference
 import com.emm.justchill.core.presentation.theme.ThemeChoice
+import com.emm.justchill.shell.openAjustes
 import com.emm.justchill.shell.tab
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -95,7 +96,7 @@ class MainActivityThemeTest {
     @Test
     fun `picking Claro in Ajustes repaints the window, its bars and the page that is open`() {
         launch { scenario: ActivityScenario<MainActivity> ->
-            composeRule.tab("Más").performClick()
+            composeRule.openAjustes()
             composeRule.onNode(hasText("Tema") and hasClickAction()).performScrollTo().performClick()
             composeRule.onNode(hasText("Claro") and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
             composeRule.waitForIdle()

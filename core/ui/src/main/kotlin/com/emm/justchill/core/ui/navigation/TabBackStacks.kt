@@ -53,7 +53,10 @@ fun rememberTabBackStacks(home: BottomBarRoute, tabs: List<BottomBarRoute>, firs
     val stacks: Map<BottomBarRoute, NavBackStack<NavKey>> = tabs.associateWith { tab ->
         rememberBackStackFrom(if (tab == home) firstRoute else tab)
     }
-    return remember { TabBackStacks(home = home, stacks = stacks, selectedTab = selectedTab) }
+    return remember {
+        stacks.forEach { (tab, stack) -> stack.goToRootIfSavedForAnotherTab(tab, home) }
+        TabBackStacks(home = home, stacks = stacks, selectedTab = selectedTab)
+    }
 }
 
 private val savedBackStack: KSerializer<NavBackStack<NavKey>> =

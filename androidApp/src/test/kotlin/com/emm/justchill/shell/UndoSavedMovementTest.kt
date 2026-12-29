@@ -131,12 +131,12 @@ class UndoSavedMovementTest {
     fun `closing the pad that came back over another tab returns to that tab`() {
         openApp()
         saveTheMenu()
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Deudas").performClick()
 
         undo()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-        composeRule.tab("Cuentas").assertIsSelected()
+        composeRule.tab("Deudas").assertIsSelected()
     }
 
     @Test

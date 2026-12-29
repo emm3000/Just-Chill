@@ -1,5 +1,8 @@
 package com.emm.justchill.shell
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -44,10 +47,12 @@ class HostMessagesTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private var addShortcutTaps: Int by mutableIntStateOf(0)
+
     @Test
     fun `a message still waiting its turn when the pad opens is read when the pad closes`() {
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         failAnExport(DomainException.DatabaseReadError(IllegalStateException("disk I/O error")))
         failAnExport()
         composeRule.onNodeWithText(UNREADABLE).assertIsDisplayed()
@@ -65,7 +70,7 @@ class HostMessagesTest {
     @Test
     fun `an error the pad interrupted is read in full when the pad closes, and only once`() {
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         failAnExport()
         composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
 
@@ -85,7 +90,7 @@ class HostMessagesTest {
     fun `a file refused while the pad is open is told once the pad closes`() {
         val document = HeldDocument(id = "msf:1", json = null)
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.openTheImportPicker()
         openThePad()
 
@@ -101,7 +106,7 @@ class HostMessagesTest {
     @Test
     fun `an error waits under any screen opened over it and is read on the way back`() {
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         failAnExport()
 
         composeRule.onNodeWithText("Categorías").performClick()
@@ -123,7 +128,7 @@ class HostMessagesTest {
     }
 
     private fun saveACategory() {
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.onNodeWithText("Categorías").performClick()
         composeRule.onNodeWithContentDescription("Nueva categoría").performClick()
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
@@ -139,12 +144,19 @@ class HostMessagesTest {
     }
 
     private fun openThePad() {
-        composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+        addShortcutTaps += 1
         composeRule.waitUntilDrawn(hasText("Crear cuenta"))
         composeRule.onNodeWithText("Crear cuenta").assertIsDisplayed()
     }
 
     private fun openApp() {
-        composeRule.setContent { KoinIsolatedContext(host.app) { documentPicker.Provide { AppNavHost() } } }
+        composeRule.setContent {
+            KoinIsolatedContext(host.app) {
+                val action: String? = if (addShortcutTaps > 0) ACTION_ADD_TRANSACTION else null
+                documentPicker.Provide {
+                    AppNavHost(shortcut = ShortcutIntent(action = action), shortcutRequestId = addShortcutTaps)
+                }
+            }
+        }
     }
 }

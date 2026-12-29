@@ -82,15 +82,15 @@ class RouteSerializationTest {
     }
 
     @Test
-    fun `exactly the four tab roots carry the bottom bar`() {
+    fun `exactly the three places carry the bottom bar`() {
         val tabRoots: Set<KClass<out AppRoute>> = registries.flatten()
             .filter { BottomBarRoute::class.java.isAssignableFrom(it.java) }
             .toSet()
 
         assertEquals(
-            setOf(HomeRoute::class, ReportRoute::class, AccountsRoute::class, ProfileRoute::class),
+            setOf(HomeRoute::class, ReportRoute::class, LoansRoute::class),
             tabRoots,
-            "the bar has five slots, four of them tabs: a new BottomBarRoute swaps a tab out or it is a pushed screen",
+            "the bar has three places: a new BottomBarRoute swaps one out or it is a pushed screen",
         )
     }
 

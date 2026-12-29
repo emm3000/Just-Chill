@@ -19,6 +19,7 @@ import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.AppRoute
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
@@ -41,6 +42,7 @@ import com.emm.justchill.feature.loan.personloans.PersonLoansIntent
 import com.emm.justchill.feature.loan.personloans.PersonLoansScreen
 import com.emm.justchill.feature.loan.personloans.PersonLoansUiState
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
+import kotlinx.coroutines.flow.Flow
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -56,7 +58,7 @@ fun EntryProviderScope<NavKey>.loanEntries(bindings: NavHostBindings) {
                 nav.push(PersonLoansRoute(person.personKey, person.personName, person.direction))
             },
             onNavigateToAddLoan = { nav.pushToTop(bindings.tabStacks.openAddLoanRoute() ?: AddLoanRoute()) },
-            onBack = { nav.pop() },
+            reselections = bindings.tabStacks.reselections,
         )
     }
 
@@ -95,7 +97,7 @@ private fun LoanRecord.editorRoute(): AppRoute = when (this) {
 private fun LoansEntry(
     onNavigateToPerson: (LoansEffect.NavigateToPerson) -> Unit,
     onNavigateToAddLoan: () -> Unit,
-    onBack: () -> Unit,
+    reselections: Flow<BottomBarRoute>,
 ) {
     val vm: LoansViewModel = koinViewModel()
     val state: LoansUiState by vm.state.collectAsStateWithLifecycle()
@@ -114,8 +116,8 @@ private fun LoansEntry(
     LoansScreen(
         state = state,
         onIntent = rememberTapsWhenResumed(vm::onIntent),
-        onBack = onBack,
         modifier = Modifier.fillMaxSize(),
+        reselections = reselections,
     )
 }
 

@@ -23,9 +23,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val DENSITY: Float = 3f
-private const val MARGIN: Int = 12
-private const val SIDE_AT_360DP: Int = 432
-private const val SIDE_AT_600DP: Int = 720
+private const val WIDTH_AT_360DP: Int = 966
+private const val NARROWEST_PLACE: Int = 144
+private val FONT_SCALES: List<Float> = listOf(1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -35,54 +35,77 @@ class BarFitterTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private lateinit var caption: TextStyle
-    private val leading: List<String> = listOf("Inicio", "Reporte")
-    private val trailing: List<String> = listOf("Cuentas", "Más")
+    private lateinit var title: TextStyle
+    private val names: List<String> = listOf("Inicio", "Resumen", "Deudas")
+    private val spaces: BarSpaces =
+        BarSpaces(besideName = 12, narrowestPlace = NARROWEST_PLACE, besideAction = 48, actionIconAndGap = 84)
 
     @Before
-    fun readTheAppsCaption() {
-        composeRule.setContent { EmmTheme { caption = LocalEmmType.current.caption } }
+    fun readTheStylesOfTheApp() {
+        composeRule.setContent {
+            EmmTheme {
+                caption = LocalEmmType.current.caption
+                title = LocalEmmType.current.titleM
+            }
+        }
         composeRule.waitForIdle()
     }
 
     @Test
-    fun `every label keeps its margins at every font scale`() {
-        listOf(1f, 1.3f, 2f).forEach { scale: Float ->
-            val (fit: BarFit, measurer: TextMeasurer) = fitAt(scale)
+    fun `every name keeps its margins beside the whole action at every font scale`() {
+        FONT_SCALES.forEach { scale: Float ->
+            val fit: BarFit = fitAt(scale)
+            val measurer: TextMeasurer = measurerAt(scale)
+            val icon: Int = if (fit.hasActionIcon) spaces.actionIconAndGap else 0
+            val action: Int = measurer.measure("Anotar", fit.actionStyle).size.width + spaces.besideAction * 2 + icon
 
-            (leading + trailing).zip(fit.leadingSlots + fit.trailingSlots).forEach { (label: String, slot: Int) ->
-                val width: Int = measurer.measure(label, fit.labelStyle).size.width
-                assertTrue(slot - width >= MARGIN * 2, "$label takes $width of $slot at $scale")
+            names.zip(fit.placeWidths).forEach { (name: String, place: Int) ->
+                val width: Int = measurer.measure(name, fit.nameStyle).size.width
+                assertTrue(place - width >= spaces.besideName * 2, "$name takes $width of $place at $scale")
             }
+            assertTrue(fit.placeWidths.sum() + action <= WIDTH_AT_360DP, "the action does not fit at $scale")
         }
     }
 
     @Test
-    fun `at font scale 1 the labels are at full size`() {
-        val (fit: BarFit) = fitAt(1f)
-
-        assertEquals(12f, fit.labelStyle.fontSize.value)
+    fun `no place is narrower than a target`() {
+        FONT_SCALES.forEach { scale: Float ->
+            assertTrue(fitAt(scale).placeWidths.all { place: Int -> place >= NARROWEST_PLACE }, "at $scale")
+        }
     }
 
     @Test
-    fun `a larger font never draws a smaller label`() {
-        val drawnSizes: List<Float> = listOf(1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)
-            .map { scale: Float -> fitAt(scale).first.labelStyle.fontSize.value * scale }
+    fun `at font scale 1 everything is at full size with its icon`() {
+        val fit: BarFit = fitAt(1f)
 
-        assertTrue(drawnSizes.all { it >= drawnSizes.first() }, "$drawnSizes")
+        assertEquals(12f, fit.nameStyle.fontSize.value)
+        assertTrue(fit.hasActionIcon)
     }
 
     @Test
-    fun `slots whose labels fit are equal`() {
-        val (fit: BarFit) = fitAt(2f, side = SIDE_AT_600DP * 2)
+    fun `the icon of the action leaves before a name shrinks`() {
+        val fits: List<BarFit> = FONT_SCALES.map { scale: Float -> fitAt(scale) }
+        val shrunk: List<BarFit> = fits.filter { fit: BarFit -> fit.nameStyle.fontSize.value < 12f }
 
-        assertEquals(listOf(SIDE_AT_600DP, SIDE_AT_600DP), fit.leadingSlots)
+        assertTrue(shrunk.isNotEmpty())
+        assertTrue(shrunk.none(BarFit::hasActionIcon))
     }
 
-    private fun fitAt(scale: Float, side: Int = SIDE_AT_360DP): Pair<BarFit, TextMeasurer> {
+    @Test
+    fun `a larger font never draws a smaller name`() {
+        val drawnSizes: List<Float> = FONT_SCALES
+            .map { scale: Float -> fitAt(scale).nameStyle.fontSize.value * scale }
+
+        assertTrue(drawnSizes.all { size: Float -> size >= drawnSizes.first() }, "$drawnSizes")
+    }
+
+    private fun fitAt(scale: Float): BarFit =
+        BarFitter(measurerAt(scale), nameStyle = caption, actionStyle = title, spaces = spaces)
+            .fit(names = names, action = "Anotar", width = WIDTH_AT_360DP)
+
+    private fun measurerAt(scale: Float): TextMeasurer {
         val resolver: FontFamily.Resolver =
             createFontFamilyResolver(ApplicationProvider.getApplicationContext<Context>())
-        val measurer: TextMeasurer =
-            TextMeasurer(resolver, LocaleList("es"), Density(DENSITY, scale), LayoutDirection.Ltr)
-        return BarFitter(measurer, caption, MARGIN).fit(leading, trailing, side) to measurer
+        return TextMeasurer(resolver, LocaleList("es"), Density(DENSITY, scale), LayoutDirection.Ltr)
     }
 }

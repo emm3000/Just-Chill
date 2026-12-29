@@ -32,7 +32,6 @@ fun EntryProviderScope<NavKey>.profileEntries(
     appVersion: String,
     onCategoriesClick: (AppNavigator) -> Unit,
     onAccountsClick: (AppNavigator) -> Unit,
-    onLoansClick: (AppNavigator) -> Unit,
     onSignInClick: (AppNavigator) -> Unit,
 ) {
     entry<ProfileRoute> {
@@ -41,7 +40,6 @@ fun EntryProviderScope<NavKey>.profileEntries(
             appVersion = appVersion,
             onCategoriesClick = onCategoriesClick,
             onAccountsClick = onAccountsClick,
-            onLoansClick = onLoansClick,
             onSignInClick = onSignInClick,
         )
     }
@@ -76,7 +74,6 @@ private fun ProfileEntry(
     appVersion: String,
     onCategoriesClick: (AppNavigator) -> Unit,
     onAccountsClick: (AppNavigator) -> Unit,
-    onLoansClick: (AppNavigator) -> Unit,
     onSignInClick: (AppNavigator) -> Unit,
 ) {
     val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
@@ -92,7 +89,7 @@ private fun ProfileEntry(
     ScreenVisibilityEffect(vm)
 
     EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
-        bindings.handle(effect, vm::onIntent, onCopiesOffer = { nav.offerCopies() })
+        bindings.handle(effect, vm, onCopiesOffer = { nav.offerCopies() })
     }
 
     PickedFileEffect(vm, bindings.results.pickedFile)
@@ -102,7 +99,6 @@ private fun ProfileEntry(
         appVersion = appVersion,
         onCategoriesClick = { onCategoriesClick(nav) },
         onAccountsClick = { onAccountsClick(nav) },
-        onLoansClick = { onLoansClick(nav) },
         onExportClick = { vm.onIntent(ProfileIntent.ExportClicked) },
         onCopyExportClick = {
             vm.onIntent(ProfileIntent.DialogDismissed)
@@ -144,7 +140,7 @@ private fun ProfileEntry(
         onConsentGive = { vm.onIntent(ProfileIntent.ConsentGiven) },
         onThemeClick = { vm.onIntent(ProfileIntent.ThemeClicked) },
         onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },
-        reselections = bindings.tabStacks.reselections,
+        onBack = nav::pop,
     )
 }
 

@@ -24,7 +24,7 @@ internal fun BringFileHost(
     PickedFileEffect(vm, bindings.results.pickedFile)
     EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
         if (effect is ProfileEffect.Notify && effect.message is ProfileMessage.ImportDone) onLand()
-        bindings.handle(effect, vm::onIntent)
+        bindings.handle(effect, vm)
     }
 
     val isFileOnItsWay: Boolean = bindings.results.pickedFile.pending != null

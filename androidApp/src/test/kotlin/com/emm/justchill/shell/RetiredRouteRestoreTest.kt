@@ -18,6 +18,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.preferences.AppPreferences
+import com.emm.justchill.core.ui.navigation.AppRoute
+import com.emm.justchill.feature.account.AccountsRoute
+import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.onboarding.WelcomeRoute
 import com.emm.justchill.feature.profile.ProfileRoute
 import kotlinx.serialization.Serializable
@@ -63,7 +66,7 @@ class RetiredRouteRestoreTest {
     @Test
     fun `a retired route in one tab leaves the draft of another tab`() {
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openDeudas()
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
         composeRule.onNodeWithContentDescription("5").performClick()
         composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
@@ -120,10 +123,10 @@ class RetiredRouteRestoreTest {
     @Test
     fun `a selected tab saved under the name of a page that is no tab opens on Inicio`() {
         openApp()
-        composeRule.tab("Más").performClick()
-        composeRule.tab("Más").assertIsSelected()
+        composeRule.openDeudas()
+        composeRule.tab("Deudas").assertIsSelected()
 
-        val renamed: Int = restoreRenaming(ProfileRoute::class.java.name, to = WelcomeRoute::class.java.name)
+        val renamed: Int = restoreRenaming(LoansRoute::class.java.name, to = WelcomeRoute::class.java.name)
 
         assertEquals(OPEN_TAB_AND_ITS_ROOT, renamed)
         composeRule.tab("Inicio").assertIsSelected()
@@ -131,7 +134,7 @@ class RetiredRouteRestoreTest {
 
     private fun assertOpensOnInicio(routesSavedAs: String) {
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openDeudas()
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
         composeRule.onNodeWithContentDescription("Cerrar").assertIsDisplayed()
 
@@ -142,6 +145,37 @@ class RetiredRouteRestoreTest {
         assertEquals(openRoutes + selectedTab, renamed)
         composeRule.onNodeWithContentDescription("Cerrar").assertDoesNotExist()
         composeRule.tab("Inicio").assertIsSelected()
+    }
+
+    @Test
+    fun `an app left on Cuentas while it was a tab comes back on Inicio`() = comesBackOnInicioFrom(AccountsRoute)
+
+    @Test
+    fun `an app left on Más while it was a tab comes back on Inicio`() = comesBackOnInicioFrom(ProfileRoute)
+
+    @Test
+    fun `debts opened over Inicio before they had a place come back on Inicio`() {
+        host.saveASpend()
+        openApp()
+        composeRule.openAjustes()
+
+        val renamed: Int = restoreRenaming(ProfileRoute::class.java.name, to = LoansRoute::class.java.name)
+
+        assertEquals(1, renamed)
+        composeRule.waitUntilDrawn(hasText("Gastaste", substring = true))
+        composeRule.tab("Inicio").assertIsSelected()
+    }
+
+    private fun comesBackOnInicioFrom(formerTab: AppRoute) {
+        openApp()
+        composeRule.openDeudas()
+
+        val renamed: Int = restoreRenaming(LoansRoute::class.java.name, to = formerTab::class.java.name)
+
+        assertEquals(OPEN_TAB_AND_ITS_ROOT, renamed)
+        composeRule.tab("Inicio").assertIsSelected()
+        composeRule.openDeudas()
+        composeRule.onNodeWithText("Cuentas claras").assertIsDisplayed()
     }
 
     private fun openApp() {

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.home.HomePage
 import com.emm.justchill.feature.home.LineReference
@@ -34,11 +35,12 @@ internal fun MonthPage(
     val isFirstDay: Boolean = page.answer.reference == LineReference.FirstDayOfLedger
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val lineHeight: Dp = if (isFirstDay || maxHeight < RoomForTheTallLine) ShortLineHeight else TallLineHeight
+        val isShortForTheLine: Boolean = maxHeight - BottomBarSpace < RoomForTheTallLine
+        val lineHeight: Dp = if (isFirstDay || isShortForTheLine) ShortLineHeight else TallLineHeight
 
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = LocalEmmSpacing.current.s6),
+            contentPadding = PaddingValues(bottom = BottomBarSpace + LocalEmmSpacing.current.s6),
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "answer", contentType = "answer") {

@@ -38,7 +38,7 @@ class ShareSheetTest {
     fun `the share sheet of a report is titled as a report`() {
         host.saveASpend()
         openApp()
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
 
         composeRule.tapOnceDrawn(hasContentDescription("Compartir el resumen"))
 

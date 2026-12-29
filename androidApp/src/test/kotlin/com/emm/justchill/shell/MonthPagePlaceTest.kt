@@ -1,11 +1,16 @@
 package com.emm.justchill.shell
 
+import androidx.activity.BackEventCompat
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -15,7 +20,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
@@ -44,6 +51,9 @@ import kotlin.test.assertTrue
 private val SHORT_WINDOW: Dp = 640.dp
 private const val DAYS: Int = 14
 private const val DEEP_DAY: Int = 5
+private const val FIRST_DAY: Int = 1
+private const val CLEAR_OF_THE_BAR: Float = 150f
+private const val PAST_THE_END: Float = 10_000f
 
 @RunWith(RobolectricTestRunner::class)
 class MonthPagePlaceTest {
@@ -54,14 +64,19 @@ class MonthPagePlaceTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private lateinit var backDispatcher: OnBackPressedDispatcher
+
     @Before
     fun openAMonthScrolledDown() {
         runBlocking { fillAugust() }
         composeRule.setContent {
+            backDispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             KoinIsolatedContext(host.app) { AppNavHost(Modifier.requiredHeight(SHORT_WINDOW)) }
         }
         composeRule.waitUntilDrawn(hasText("Gastaste", substring = true))
         list().performScrollToNode(movementOf(DEEP_DAY))
+        list().performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, CLEAR_OF_THE_BAR) }
+        composeRule.waitForIdle()
         assertTrue(scrolled() > 0f, "the month did not scroll, so this proves nothing")
     }
 
@@ -80,7 +95,7 @@ class MonthPagePlaceTest {
     fun `the month keeps its place after a visit to another tab`() {
         val place: Float = scrolled()
 
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Deudas").performClick()
         composeRule.tab("Inicio").performClick()
 
         composeRule.onNode(movementOf(DEEP_DAY)).assertIsDisplayed()
@@ -98,6 +113,65 @@ class MonthPagePlaceTest {
         composeRule.onNode(dayOfTheSavedRow).assertIsDisplayed()
         assertEquals(0f, scrolled())
     }
+
+    @Test
+    fun `the end of the month keeps its place after opening a movement and coming back`() {
+        val place: DpRect = goToTheEnd()
+
+        composeRule.onNode(movementOf(FIRST_DAY)).performClick()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        assertEquals(place, lastRow())
+    }
+
+    @Test
+    fun `the end of the month keeps its place after the add key and its close key`() {
+        val place: DpRect = goToTheEnd()
+
+        composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
+
+        assertEquals(place, lastRow())
+    }
+
+    @Test
+    fun `the end of the month is in its place under the back gesture`() {
+        val place: DpRect = goToTheEnd()
+        composeRule.onNode(movementOf(FIRST_DAY)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.runOnUiThread {
+            backDispatcher.dispatchOnBackStarted(backAt(progress = 0f))
+            backDispatcher.dispatchOnBackProgressed(backAt(progress = 0.5f))
+        }
+        composeRule.waitForIdle()
+        assertEquals(place, lastRow())
+        composeRule.runOnUiThread { backDispatcher.onBackPressed() }
+
+        assertEquals(place, lastRow())
+    }
+
+    @Test
+    fun `the last row of the month ends above the bar`() {
+        val last: DpRect = goToTheEnd()
+
+        val bar: DpRect = composeRule.tab("Inicio").getUnclippedBoundsInRoot()
+        assertTrue(last.bottom <= bar.top, "$last is under $bar")
+    }
+
+    private fun goToTheEnd(): DpRect {
+        list().performScrollToNode(movementOf(FIRST_DAY))
+        list().performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, PAST_THE_END) }
+        composeRule.waitForIdle()
+        return lastRow()
+    }
+
+    private fun lastRow(): DpRect = composeRule
+        .onNode(movementOf(FIRST_DAY) and hasContentDescription("Gasto S/\u00A010.00"))
+        .getUnclippedBoundsInRoot()
+
+    private fun backAt(progress: Float): BackEventCompat =
+        BackEventCompat(touchX = 0f, touchY = 0f, progress = progress, swipeEdge = BackEventCompat.EDGE_LEFT)
 
     private suspend fun fillAugust() {
         val account = AccountUpsert(AccountId("yape"), "Yape")

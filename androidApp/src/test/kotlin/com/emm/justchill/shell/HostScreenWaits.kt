@@ -4,8 +4,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -54,9 +54,12 @@ internal fun ComposeTestRule.openTheImportPicker() {
     waitForIdle()
 }
 
-internal fun ComposeContentTestRule.openDeudas() {
-    tab("Más").performClick()
-    onNodeWithText("Deudas").performScrollTo().performClick()
+internal fun ComposeTestRule.openDeudas() {
+    tab("Deudas").performClick()
+}
+
+internal fun ComposeTestRule.openAjustes() {
+    onNodeWithContentDescription("Ajustes").performClick()
 }
 
 internal fun ComposeTestRule.askForAFullBackup() {

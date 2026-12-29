@@ -75,7 +75,7 @@ class BringCopyFromTheAccountTest {
     fun `signing in to an account with copies opens the list before the consent`() {
         openApp()
 
-        signInFromMore()
+        signInFromAjustes()
 
         composeRule.waitUntilDrawn(hasText(COPIES_FOUND))
         composeRule.onNodeWithText(CONSENT).assertDoesNotExist()
@@ -84,7 +84,7 @@ class BringCopyFromTheAccountTest {
     @Test
     fun `keeping the phone goes on to the consent`() {
         openApp()
-        signInFromMore()
+        signInFromAjustes()
 
         composeRule.tapOnceDrawn(hasText("Seguir con lo de este teléfono"))
 
@@ -106,7 +106,7 @@ class BringCopyFromTheAccountTest {
         orchestrator.requestBackup(manual = true)
         openApp()
 
-        composeRule.tapOnceDrawn(isTab("Más, requiere tu atención"))
+        composeRule.openAjustes()
         composeRule.waitUntilDrawn(hasText(COPIES_FOUND))
         composeRule.onNode(hasText("Elegir") and hasClickAction()).performScrollTo().performClick()
 
@@ -117,7 +117,7 @@ class BringCopyFromTheAccountTest {
     @Test
     fun `the copy that was chosen lands on Inicio`() {
         openApp()
-        signInFromMore()
+        signInFromAjustes()
 
         composeRule.tapOnceDrawn(hasText("Ayer") and hasClickAction())
         composeRule.waitUntilDrawn(hasText(QUESTION))
@@ -131,7 +131,7 @@ class BringCopyFromTheAccountTest {
     @Test
     fun `without a session the list sends to sign in then shows the copies`() {
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
         composeRule.tapOnceDrawn(hasText("Desde tu cuenta"))
         composeRule.waitUntilDrawn(hasText("Entra para ver tus copias"))
@@ -182,8 +182,8 @@ class BringCopyFromTheAccountTest {
         composeRule.waitForIdle()
     }
 
-    private fun signInFromMore() {
-        composeRule.tab("Más").performClick()
+    private fun signInFromAjustes() {
+        composeRule.openAjustes()
         composeRule.onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
         signIn()
     }

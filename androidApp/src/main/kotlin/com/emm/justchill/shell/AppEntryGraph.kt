@@ -14,7 +14,6 @@ import com.emm.justchill.feature.category.MovementToSave
 import com.emm.justchill.feature.category.categoryEntries
 import com.emm.justchill.feature.home.HomeRoute
 import com.emm.justchill.feature.home.homeEntries
-import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.loan.loanEntries
 import com.emm.justchill.feature.onboarding.onboardingEntries
 import com.emm.justchill.feature.profile.BringCopyHost
@@ -47,9 +46,9 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
     authEntries(bindings)
     homeEntries(
         bindings = bindings,
-        onOpenSettings = { nav -> nav.selectTab(ProfileRoute) },
+        onOpenSettings = { nav -> nav.push(ProfileRoute) },
         onOpenTransaction = { nav, transactionId -> nav.push(EditTransactionRoute(transactionId.value)) },
-        onBringCopy = { nav -> nav.selectTab(ProfileRoute) },
+        onBringCopy = { nav -> nav.push(ProfileRoute) },
     )
     accountEntries(bindings)
     loanEntries(bindings)
@@ -68,8 +67,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         bindings = bindings,
         appVersion = appVersion,
         onCategoriesClick = { nav -> nav.pushToTop(CategoriesListRoute) },
-        onAccountsClick = { nav -> nav.selectTab(AccountsRoute) },
-        onLoansClick = { nav -> nav.pushToTop(LoansRoute) },
+        onAccountsClick = { nav -> nav.push(AccountsRoute) },
         onSignInClick = { nav -> nav.push(AuthRoute) },
     )
 }
