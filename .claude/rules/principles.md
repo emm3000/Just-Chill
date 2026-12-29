@@ -38,7 +38,7 @@ A function reads top to bottom, with its happy path at the lowest indentation.
 - **Guards first.** Each precondition, refusal and empty case leaves the function at the top; the happy path comes last.
 - **No `else` after a branch that left.** Once a branch returns, throws, breaks or continues, the code that follows sits outside any `else`.
 - **A two-way choice of a value is one expression**, `if (...) a else b`, with no nested choice. More values are a `when` or a named step.
-- **A closed set is matched exhaustively**: a `when` over the `sealed interface` with no `else`, never an `if` chain over the same cases.
+- **A closed set is matched exhaustively**: a `when` over the `sealed interface` with no `else`, never an `if` chain over the same cases. The one exception is a single `DomainException` that matters: `kotlin-style.md`, Kotlin idioms.
 - **A named step instead of nesting.** When nesting hides the happy path, the inner block becomes a function named for what it does.
 
 **Test:** point at the line where the happy path is indented deeper than a refusal, or at the `else` that follows a branch that left. detekt caps nesting and returns, guards included; a function that needs more guards than it allows does several things, so split it.

@@ -55,7 +55,7 @@ When you delete code, delete it. Git has the history.
 - Prefer `sealed interface` over `enum` when the variants carry data.
 - Use `require` / `check` in `init` to reject invalid state at construction — see `principles.md`, fail fast.
 - A dependency is a constructor parameter with no default value. A default lets a forgotten argument compile against the real dependency.
-- A choice over a sealed type is a `when` that names every member, never `else` and never `if (x is A) … else …`: both swallow the member added next.
+- A choice over a sealed type is a `when` that names every member, never `else` and never `if (x is A) … else …`: both swallow the member added next. One case is different: when a single error of `DomainException` gets its own answer and every other one the general one, write `if (error is X)`. A list of the twelve others says nothing.
 - A compiler warning is an error, in tests too. Solve it at its cause, never with `@Suppress`. An unused return value is read before it is discarded with `val _: Type`, because it can be a failure that nobody hears.
 - Destructure by position with square brackets, `val [keep: List<A>, delete: List<A>] = ...` and `{ [name: String, count: Int] -> }`. Parentheses match by property name, and the compiler rejects a name that is not a property. `build-logic` keeps parentheses: its language version is older than 2.5.
 - A signature that fits in 120 columns sits on one line; detekt's formatting rules rewrite a hand-wrapped short one.
