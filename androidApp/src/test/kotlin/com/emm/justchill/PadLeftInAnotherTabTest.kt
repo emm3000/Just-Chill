@@ -158,6 +158,22 @@ class PadLeftInAnotherTabTest {
     }
 
     @Test
+    fun `a pad reached with back and saved leaves the movement edited over Inicio`() {
+        leaveTheMenuEditedOverInicio()
+        saveFiveFromDeudas()
+        leaveFiveOverInicio()
+        splitTheMenuFromResumen()
+        pressBack()
+        composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
+
+        composeRule.tapOnceDrawn(hasContentDescription(SAVE_FIVE))
+        composeRule.waitUntilDrawn(hasText("Guardaste S/\u00A05.00 en Comida"))
+        openTheMenuUnderTheBar()
+
+        composeRule.waitUntilDrawn(saveChanges)
+    }
+
+    @Test
     fun `a movement edited over Inicio and split in Resumen is saved with its new share`() {
         leaveTheMenuEditedOverInicio()
         saveFiveFromDeudas()

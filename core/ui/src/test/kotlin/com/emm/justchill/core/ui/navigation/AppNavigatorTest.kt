@@ -534,4 +534,33 @@ class AppNavigatorTest {
 
         assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
     }
+
+    @Test
+    fun `a pad reached with back from Inicio leaves the movement behind it when it is saved`() {
+        backStack.addAll(listOf(CaptureDetailRoute("tx-1"), CaptureFormRoute(), root))
+        navigator.pop()
+
+        navigator.popToHome()
+
+        assertEquals(listOf<NavKey>(root, CaptureDetailRoute("tx-1"), root), backStack.toList())
+    }
+
+    @Test
+    fun `a movement reached with back from Inicio leaves the pad behind it when it is saved`() {
+        backStack.addAll(listOf(CaptureFormRoute(), CaptureDetailRoute("tx-1"), root))
+        navigator.pop()
+
+        navigator.popToHome()
+
+        assertEquals(listOf<NavKey>(root, CaptureFormRoute(), root), backStack.toList())
+    }
+
+    @Test
+    fun `back from the root shows the last form left behind it`() {
+        backStack.addAll(listOf(CaptureDetailRoute("tx-1"), CaptureFormRoute(), root))
+
+        navigator.pop()
+
+        assertEquals(CaptureFormRoute(), tabStacks.currentRoute)
+    }
 }
