@@ -28,6 +28,7 @@ private const val PERSON_TO_ADD: String = "personToAdd"
 internal fun PersonField(
     typed: TypedPerson,
     isLocked: Boolean,
+    isUnderASheet: Boolean,
     onNameChange: (String) -> Unit,
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -47,6 +48,7 @@ internal fun PersonField(
         placeholder = "ej. María",
         error = typed.refusal?.message,
         failureCount = typed.refusalCount,
+        isUnderASheet = isUnderASheet,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
         onKeyboardAction = { if (name.text.isBlank()) focusManager.clearFocus() else onAdd(name.text) },
         trailing = if (typed.isPending) {
@@ -72,11 +74,24 @@ private fun AddButton(name: String, onClick: () -> Unit) {
 private fun PersonFieldPreview() {
     EmmTheme {
         Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4)) {
-            PersonField(typed = TypedPerson(), isLocked = false, onNameChange = {}, onAdd = {})
-            PersonField(typed = TypedPerson("María"), isLocked = false, onNameChange = {}, onAdd = {})
+            PersonField(
+                typed = TypedPerson(),
+                isLocked = false,
+                isUnderASheet = false,
+                onNameChange = {},
+                onAdd = {},
+            )
+            PersonField(
+                typed = TypedPerson("María"),
+                isLocked = false,
+                isUnderASheet = false,
+                onNameChange = {},
+                onAdd = {},
+            )
             PersonField(
                 typed = TypedPerson("ana torres", refusal = NameRefusal.AlreadyIn),
                 isLocked = false,
+                isUnderASheet = false,
                 onNameChange = {},
                 onAdd = {},
             )

@@ -19,12 +19,15 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -53,6 +56,7 @@ fun EmmTextField(
     error: String? = null,
     failureCount: Int = 0,
     isMultiline: Boolean = false,
+    isUnderASheet: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
     outputTransformation: OutputTransformation? = null,
@@ -61,7 +65,12 @@ fun EmmTextField(
     val colors: EmmColors = LocalEmmColors.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
+    val focusManager: FocusManager = LocalFocusManager.current
     val toldError: String? = rememberFailureToldOncePerCount(error, failureCount)
+
+    LaunchedEffect(isUnderASheet, isFocused) {
+        if (isUnderASheet && isFocused) focusManager.clearFocus()
+    }
 
     BasicTextField(
         state = typed.state,

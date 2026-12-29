@@ -47,6 +47,7 @@ internal fun CategoryFormPage(
     form: CategoryFormUi,
     save: CategoryFormSave,
     namePlaceholder: String,
+    isUnderASheet: Boolean,
     onChange: (CategoryFormChange) -> Unit,
     onBack: (name: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -89,11 +90,13 @@ internal fun CategoryFormPage(
                 placeholder = namePlaceholder,
                 onDone = saveAfterTyping,
                 isFocusedAtFirst = isNameFocusedAtFirst,
+                isUnderASheet = isUnderASheet,
                 modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s3),
             )
             CategoryColorPicker(form = form, onChange = onChange)
             CategoryIconPicker(
                 form = form,
+                isUnderASheet = isUnderASheet,
                 onChange = onChange,
                 modifier = Modifier.onPlaced { icons: LayoutCoordinates ->
                     iconsTop = icons.positionInParent().y.roundToInt()
@@ -128,6 +131,7 @@ private fun CategoryFormPagePreview() {
             form = CategoryFormUi(start = CategoryUpdate(name = "Comida", icon = "food", color = "orange")),
             save = CategoryFormSave(label = "Guardar cambios", canSave = false, onSave = {}),
             namePlaceholder = "ej. Comida",
+            isUnderASheet = false,
             onChange = {},
             onBack = {},
         )

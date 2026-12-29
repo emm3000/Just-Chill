@@ -8,14 +8,17 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
@@ -37,8 +40,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 private const val ADD: String = "Agregar"
+private const val LONGER_THAN_A_DOUBLE_TAP_MILLIS: Long = 1_000
 
 @RunWith(RobolectricTestRunner::class)
 class SplitNameTypingTest {
@@ -127,6 +132,24 @@ class SplitNameTypingTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf("María", "Lucho", "Rosa"), people())
+    }
+
+    @Test
+    fun `a share changed in its sheet leaves the name without the focus`() {
+        open("Luis")
+        add()
+        name().assertIsFocused()
+        composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_DOUBLE_TAP_MILLIS)
+        composeRule.onNodeWithContentDescription("cambiar la parte de Luis", substring = true)
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("¿Cuánto le toca a Luis?").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Listo").performClick()
+        composeRule.waitForIdle()
+
+        assertNull(viewModel.splitting.openShare)
+        name().assertIsNotFocused()
     }
 
     @Test

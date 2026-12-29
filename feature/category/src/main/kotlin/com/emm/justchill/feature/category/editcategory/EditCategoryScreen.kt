@@ -92,6 +92,7 @@ private fun EditingForm(
             onSave = { name: String -> onIntent(EditCategoryIntent.SaveClicked(name)) },
         ),
         namePlaceholder = form.start.name,
+        isUnderASheet = page.sheet != null,
         onChange = { change: CategoryFormChange -> onIntent(EditCategoryIntent.FormChanged(change)) },
         onBack = { name: String -> onIntent(EditCategoryIntent.FormBackClicked(name)) },
         underSave = {

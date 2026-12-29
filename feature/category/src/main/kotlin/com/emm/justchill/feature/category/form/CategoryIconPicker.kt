@@ -41,6 +41,7 @@ private const val ICON_SEARCH: String = "iconSearch"
 @Composable
 internal fun CategoryIconPicker(
     form: CategoryFormUi,
+    isUnderASheet: Boolean,
     onChange: (CategoryFormChange) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -50,7 +51,12 @@ internal fun CategoryIconPicker(
         if (form.iconQuery == null) {
             IconsTitle(onSearch = { onChange(CategoryFormChange.IconSearchOpened) })
         } else {
-            IconSearch(query = form.iconQuery, canBeTyped = form.canBeTyped, onChange = onChange)
+            IconSearch(
+                query = form.iconQuery,
+                canBeTyped = form.canBeTyped,
+                isUnderASheet = isUnderASheet,
+                onChange = onChange,
+            )
         }
         if (form.offeredIcons.isEmpty()) {
             NoIconFound(query = form.iconQuery.orEmpty())
@@ -76,7 +82,12 @@ private fun IconsTitle(onSearch: () -> Unit) {
 }
 
 @Composable
-private fun IconSearch(query: String, canBeTyped: Boolean, onChange: (CategoryFormChange) -> Unit) {
+private fun IconSearch(
+    query: String,
+    canBeTyped: Boolean,
+    isUnderASheet: Boolean,
+    onChange: (CategoryFormChange) -> Unit,
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val focus: FocusRequester = remember { FocusRequester() }
     val typed: TypedText = rememberTypedText(
@@ -92,6 +103,7 @@ private fun IconSearch(query: String, canBeTyped: Boolean, onChange: (CategoryFo
         label = "Buscar un dibujo",
         typed = typed,
         placeholder = "ej. perro",
+        isUnderASheet = isUnderASheet,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         trailing = {
             HeaderButton(
@@ -128,6 +140,7 @@ private fun CategoryIconPickerNoneFoundPreview() {
                     start = CategoryUpdate(name = "Mascotas", icon = "pets", color = "teal"),
                     iconQuery = "dinosaurio",
                 ),
+                isUnderASheet = false,
                 onChange = {},
             )
         }

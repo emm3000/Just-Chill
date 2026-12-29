@@ -32,6 +32,7 @@ fun AddCategoryScreen(
             onSave = { name: String -> onIntent(AddCategoryIntent.SaveClicked(name)) },
         ),
         namePlaceholder = state.categoryType.exampleName(),
+        isUnderASheet = state.isLeaveAsked,
         onChange = { change: CategoryFormChange -> onIntent(AddCategoryIntent.FormChanged(change)) },
         onBack = { name: String -> onIntent(AddCategoryIntent.BackClicked(name)) },
         isNameFocusedAtFirst = true,
