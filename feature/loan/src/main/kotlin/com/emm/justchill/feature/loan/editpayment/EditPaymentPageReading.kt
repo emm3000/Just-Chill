@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.loan.editpayment
 
 import com.emm.justchill.core.domain.loan.LoanPayment
-import com.emm.justchill.feature.loan.editor.EditorWrite
+import com.emm.justchill.core.presentation.editor.EditorWrite
 
 internal fun EditPaymentPage.afterReading(read: ReadPayment?): EditPaymentPage {
     val editing: EditPaymentPage.Editing? = this as? EditPaymentPage.Editing

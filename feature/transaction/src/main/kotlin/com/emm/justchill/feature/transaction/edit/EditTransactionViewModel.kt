@@ -17,6 +17,7 @@ import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
 import com.emm.justchill.core.presentation.category.toSelectable
+import com.emm.justchill.core.presentation.editor.EditorWrite
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import kotlinx.coroutines.Job
@@ -117,7 +118,7 @@ class EditTransactionViewModel(
     }
 
     private fun writeChanges(page: EditTransactionPage.Editing) {
-        updateState { withEditing { copy(writing = writing.started(MovementWrite.Save)) } }
+        updateState { withEditing { copy(writing = writing.started(EditorWrite.Save)) } }
         launchSafe(onError = { error -> tellFailure(error, error.toSaveFailure()) }) {
             updateTransaction(page.stored, page.edited)
             sendEffect(EditTransactionEffect.MovementSaved)
@@ -127,7 +128,7 @@ class EditTransactionViewModel(
     private fun deleteMovement() {
         val page: EditTransactionPage.Editing = currentState.editing ?: return
         if (page.writing.isRunning || page.isAskingToLeave) return
-        updateState { withEditing { copy(writing = writing.started(MovementWrite.Delete)) } }
+        updateState { withEditing { copy(writing = writing.started(EditorWrite.Delete)) } }
         launchSafe(onError = { error -> tellFailure(error, MovementWriteFailure.NotDeleted) }) {
             val undo: Undo = transactionUndoRepository.deleteWithUndo(editedId)
             sendEffect(EditTransactionEffect.MovementDeleted(page.deletedWith(undo)))

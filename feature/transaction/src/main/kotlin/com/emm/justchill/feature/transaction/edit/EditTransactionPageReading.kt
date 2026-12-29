@@ -3,10 +3,11 @@ package com.emm.justchill.feature.transaction.edit
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.presentation.category.SelectableCategory
+import com.emm.justchill.core.presentation.editor.EditorWrite
 
 internal fun EditTransactionPage.afterReading(read: ReadMovement): EditTransactionPage {
     val editing: EditTransactionPage.Editing? = this as? EditTransactionPage.Editing
-    val isDeleting: Boolean = editing?.writing?.isRunning(MovementWrite.Delete) == true
+    val isDeleting: Boolean = editing?.writing?.isRunning(EditorWrite.Delete) == true
     return when {
         read.stored == null -> if (isDeleting) this else EditTransactionPage.Gone
 

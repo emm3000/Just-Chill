@@ -18,6 +18,8 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
+import com.emm.justchill.core.presentation.editor.EditorWrite
+import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.feature.transaction.capture.food
 import com.emm.justchill.feature.transaction.capture.salary
 import org.junit.Rule
@@ -92,7 +94,7 @@ class EditorFitsTheWindowTest {
     fun `nothing is cut when a write fails`() {
         MovementWriteFailure.entries.forEach { failure: MovementWriteFailure ->
             if (failure == MovementWriteFailure.entries.first()) window.show(changed)
-            window.page = changed.copy(writing = MovementWriting().failedWith(failure))
+            window.page = changed.copy(writing = EditorWriting<MovementWriteFailure>().failedWith(failure))
 
             window.inBothThemes { listOf(failure.message, SAVE, PUT_BACK).forEach(window::assertWhole) }
         }
@@ -112,7 +114,7 @@ class EditorFitsTheWindowTest {
 
     @Test
     fun `the save button is whole while it saves`() {
-        window.show(changed.copy(writing = MovementWriting().started(MovementWrite.Save)))
+        window.show(changed.copy(writing = EditorWriting<MovementWriteFailure>().started(EditorWrite.Save)))
 
         window.inBothThemes {
             composeRule.onNode(isBusy).assert(hasText(SAVE))

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.emm.justchill.core.presentation.editor.EditorWrite
 import com.emm.justchill.core.presentation.format.balanceFormatted
 import com.emm.justchill.core.ui.atoms.ButtonState
 import com.emm.justchill.core.ui.atoms.EmptyState
@@ -31,7 +32,6 @@ import com.emm.justchill.feature.loan.editor.DayRow
 import com.emm.justchill.feature.loan.editor.DeleteButton
 import com.emm.justchill.feature.loan.editor.EditorHeader
 import com.emm.justchill.feature.loan.editor.EditorRow
-import com.emm.justchill.feature.loan.editor.EditorWrite
 import com.emm.justchill.feature.loan.editor.NoteRow
 import com.emm.justchill.feature.loan.percentLabel
 import kotlinx.datetime.LocalDate
