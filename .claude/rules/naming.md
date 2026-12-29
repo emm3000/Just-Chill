@@ -68,7 +68,7 @@ It binds a new screen and a new file. Older packages do not comply yet (`:featur
 | Presentation model | `<Thing>Ui` with a `toUi` mapper | `TransactionUi` |
 | Koin module | `<feature>Module` in the feature root; its `:androidApp` half is `<feature>Wiring` in `wiring/<Feature>Wiring.kt` | `authModule`, `authWiring` |
 | Screen / entries / route | `<Feature>Screen`, `<Feature>Entries.kt`, `<Feature>Route` | `AuthScreen`, `authEntries`, `AuthRoute` |
-| Atom | role name, file matches, under `core/ui/atoms/` | `IconBtn`, `MainButton`, `ListRow` |
+| Atom | role name, file matches, under `core/ui/atoms/` | `HeaderButton`, `MainButton`, `ListRow` |
 | Exposed Flow/StateFlow | name without the `Flow` suffix | `val accounts: Flow<List<Account>>`, not `accountsFlow` |
 | Booleans | `is`, `has`, `can`, `should` prefix | `isLoading`, `hasLoans`, `canResend` |
 | Callbacks in a Composable | `on` prefix | `onIntent`, `onBack`, `onDismiss` |
