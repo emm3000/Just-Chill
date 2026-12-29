@@ -2,6 +2,7 @@ package com.emm.justchill.core.ui.atoms
 
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -16,7 +17,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @Stable
-class TypedText internal constructor(startingText: String, startingSelection: TextRange) {
+class TypedText internal constructor(
+    startingText: String,
+    startingSelection: TextRange,
+    private var takenRewriteCount: Int,
+) {
 
     internal val state: TextFieldState = TextFieldState(startingText, startingSelection)
 
@@ -52,6 +57,12 @@ class TypedText internal constructor(startingText: String, startingSelection: Te
         snapshotFlow { text }.collect { tell() }
     }
 
+    internal fun takeRewrite(rewritten: String, rewriteCount: Int) {
+        if (rewriteCount == takenRewriteCount) return
+        takenRewriteCount = rewriteCount
+        state.setTextAndPlaceCursorAtEnd(rewritten)
+    }
+
     private fun tell() {
         val current: String = text
         if (current == toldText) return
@@ -67,22 +78,29 @@ fun rememberTypedText(
     onTextChange: (String) -> Unit,
     canChange: (from: String, to: String) -> Boolean = { _, _ -> true },
     onRefuse: (String) -> Unit = {},
+    rewriteCount: Int = 0,
 ): TypedText {
-    val typed: TypedText = rememberSaveable(recordId, saver = selectionSaver(recordId, startingText)) {
-        TypedText(startingText, TextRange(startingText.length))
+    val typed: TypedText = rememberSaveable(recordId, saver = selectionSaver(recordId, startingText, rewriteCount)) {
+        TypedText(startingText, TextRange(startingText.length), rewriteCount)
     }
     SideEffect {
         typed.canChange = canChange
         typed.onTextChange = onTextChange
         typed.onRefuse = onRefuse
+        typed.takeRewrite(startingText, rewriteCount)
     }
     LaunchedEffect(typed) { typed.tellEveryChange() }
     return typed
 }
 
-private fun selectionSaver(recordId: String, startingText: String): Saver<TypedText, Any> = listSaver(
-    save = { typed: TypedText -> listOf(recordId, typed.state.selection.start, typed.state.selection.end) },
-    restore = { (savedId: Any, start: Any, end: Any) ->
-        if (savedId == recordId) TypedText(startingText, TextRange(start as Int, end as Int)) else null
-    },
-)
+private fun selectionSaver(recordId: String, startingText: String, rewriteCount: Int): Saver<TypedText, Any> =
+    listSaver(
+        save = { typed: TypedText -> listOf(recordId, typed.state.selection.start, typed.state.selection.end) },
+        restore = { (savedId: Any, start: Any, end: Any) ->
+            if (savedId == recordId) {
+                TypedText(startingText, TextRange(start as Int, end as Int), rewriteCount)
+            } else {
+                null
+            }
+        },
+    )

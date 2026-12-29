@@ -51,10 +51,25 @@ class CategoryFormUiTest {
     fun `what was not touched follows the ledger`() {
         val typed: CategoryFormUi = form.after(CategoryFormChange.NameTyped("Almuerzos"))
 
-        val followed: CategoryFormUi = typed.copy(start = form.start.copy(name = "Cena", color = "red"))
+        val followed: CategoryFormUi = typed.withStart(form.start.copy(name = "Cena", color = "red"))
 
         assertEquals("Almuerzos", followed.name)
         assertEquals("red", followed.colorId)
+    }
+
+    @Test
+    fun `an untouched name that the ledger changes is a rewrite`() {
+        val renamed: CategoryFormUi = form.withStart(form.start.copy(name = "Cena"))
+
+        assertEquals("Cena", renamed.name)
+        assertEquals(1, renamed.rewriteCount)
+    }
+
+    @Test
+    fun `a typed name is not rewritten by the ledger`() {
+        val typed: CategoryFormUi = form.after(CategoryFormChange.NameTyped("Almuerzos"))
+
+        assertEquals(0, typed.withStart(form.start.copy(name = "Cena")).rewriteCount)
     }
 
     @Test

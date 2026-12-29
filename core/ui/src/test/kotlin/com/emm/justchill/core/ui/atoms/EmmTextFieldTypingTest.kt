@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
@@ -18,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,7 @@ class EmmTextFieldTypingTest {
     private val heard: MutableList<String> = mutableListOf()
     private val refused: MutableList<String> = mutableListOf()
     private var kept: String by mutableStateOf("")
+    private var rewriteCount: Int by mutableIntStateOf(0)
     private var recordId: String by mutableStateOf("yape")
 
     @Test
@@ -252,7 +256,7 @@ class EmmTextFieldTypingTest {
 
     @Test
     fun `the action of the keyboard runs what the field was given`() {
-        var doneCount = 0
+        var doneCount: Int = 0
         render(onKeyboardAction = { doneCount++ })
         type("Yape")
 
@@ -263,7 +267,7 @@ class EmmTextFieldTypingTest {
 
     @Test
     fun `what ends the field is drawn and can be tapped`() {
-        var closeCount = 0
+        var closeCount: Int = 0
         render(
             trailing = {
                 Box(modifier = Modifier.testTag(CLOSE).size(48.dp).clickable { closeCount++ })
@@ -273,6 +277,42 @@ class EmmTextFieldTypingTest {
         composeRule.onNodeWithTag(CLOSE).performClick()
 
         composeRule.runOnIdle { assertEquals(1, closeCount) }
+    }
+
+    @Test
+    fun `a text rewritten under the field is taken with the cursor at its end`() {
+        kept = "Yape"
+        render()
+        field().performTextInputSelection(TextRange(1))
+
+        rewriteTo("Yape de Ana")
+
+        assertEquals("Yape de Ana", shown())
+        assertEquals(TextRange("Yape de Ana".length), cursor())
+    }
+
+    @Test
+    fun `a text rewritten in the frame of a letter is the last one told`() {
+        kept = "Yape"
+        render()
+        val insert: (AnnotatedString) -> Boolean =
+            assertNotNull(field().fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor].action)
+
+        composeRule.runOnUiThread {
+            insert(AnnotatedString("s"))
+            kept = "Yape de Ana"
+            rewriteCount++
+        }
+        composeRule.waitForIdle()
+
+        assertEquals("Yape de Ana", shown())
+        assertEquals("Yape de Ana", told.last())
+    }
+
+    private fun rewriteTo(text: String) {
+        kept = text
+        rewriteCount++
+        composeRule.waitForIdle()
     }
 
     private fun fits(from: String, to: String): Boolean = to.length <= LIMIT || to.length <= from.length
@@ -318,6 +358,7 @@ class EmmTextFieldTypingTest {
                                 onTold(text)
                             },
                             canChange = canChange,
+                            rewriteCount = rewriteCount,
                             onRefuse = { text: String ->
                                 refused += text
                                 heard += "refused $text"

@@ -256,6 +256,59 @@ class EditedNameTypingTest {
     }
 
     @Test
+    fun `a rename under an untouched page is shown and stored`() {
+        show()
+
+        renameInTheLedger()
+
+        assertEquals("Renombrada", composeRule.nameField().shownText())
+        pickRed()
+        save()
+        assertEquals(food.copy(name = "Renombrada", color = "red"), repository.ledger.value.first())
+    }
+
+    @Test
+    fun `a rename under an untouched page leaves without a question`() {
+        show()
+        renameInTheLedger()
+
+        backButton().performClick()
+
+        assertLeftWithoutAQuestion()
+    }
+
+    @Test
+    fun `a rename under a name being typed keeps what was typed`() {
+        show()
+        composeRule.nameField().performTextReplacement("Cena")
+        composeRule.waitForIdle()
+
+        renameInTheLedger()
+
+        assertEquals("Cena", composeRule.nameField().shownText())
+        save()
+        assertEquals("Cena", stored())
+    }
+
+    @Test
+    fun `a letter in the frame of a rename leaves on the page what is stored`() {
+        show()
+        val typeAnS: () -> Boolean = composeRule.nameField().typing("s")
+        composeRule.runOnUiThread {
+            repository.ledger.value = listOf(food.copy(name = "Renombrada"), transport)
+            typeAnS()
+        }
+        composeRule.waitForIdle()
+        val shown: String = composeRule.nameField().shownText()
+        assertEquals(shown, editing().form.name)
+        pickRed()
+
+        save()
+
+        assertEquals(shown, stored())
+    }
+
+    @Test
     fun `a search closed in the frame of its last letter stays closed`() {
         show()
         composeRule.onNodeWithContentDescription("Buscar un dibujo").performClick()
@@ -331,6 +384,11 @@ class EditedNameTypingTest {
 
     private fun save() {
         saveButton().performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun renameInTheLedger() {
+        repository.ledger.value = listOf(food.copy(name = "Renombrada"), transport)
         composeRule.waitForIdle()
     }
 
