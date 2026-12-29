@@ -57,7 +57,7 @@ form that was read, a sheet that opens, and Deshacer, which opens a new pad with
 already in its draft. Only a text rewritten under a field on screen needs more, as when
 Repartir takes a name and empties the field. Then `UiState` carries a `rewriteCount` beside
 the text, as it carries `failureCount` beside an error, and the field takes the text again
-when the count changes. No field moved so far needs it: the first that does brings it.
+when the count changes. The name of a category brought it (#1046).
 
 ### 4. A text that does not fit is refused in the field, and told apart
 
