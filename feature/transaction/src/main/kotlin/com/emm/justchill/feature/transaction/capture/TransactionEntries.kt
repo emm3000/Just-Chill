@@ -42,13 +42,7 @@ fun EntryProviderScope<NavKey>.transactionEntries(
         AddTransactionScreen(
             vm = vm,
             onClose = { nav.pop() },
-            onSave = { saved ->
-                val isPadWanted: Boolean = bindings.results.padType.pending != null || !vm.state.value.isSaved
-                when {
-                    isPadWanted -> bindings.tell(saved.copy(undo = null))
-                    nav.popToHome() -> bindings.tell(saved)
-                }
-            },
+            onSave = { saved -> if (nav.popToHome()) bindings.tell(saved) },
             onAddNewCategory = { request -> onAddNewCategory(nav, request) },
             onAddNewAccount = { onAddNewAccount(nav) },
         )

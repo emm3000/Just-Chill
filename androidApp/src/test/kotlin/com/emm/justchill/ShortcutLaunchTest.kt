@@ -40,6 +40,7 @@ import com.emm.justchill.shell.openAjustes
 import com.emm.justchill.shell.tab
 import com.emm.justchill.shell.tapOnceDrawn
 import com.emm.justchill.shell.waitUntilDrawn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -280,7 +281,7 @@ class ShortcutLaunchTest {
     }
 
     @Test
-    fun `Ingreso pressed while a spend is being written opens an empty pad once it is saved`() {
+    fun `Ingreso pressed while a spend is being written leaves one movement`() {
         createWhatThePadNeeds()
         writeAnswer = HeldAnswer()
         launchFrom(installedShortcut("spend")) { app ->
@@ -290,19 +291,33 @@ class ShortcutLaunchTest {
             awaitTheWrite()
             app.tap(installedShortcut("income"))
             writeAnswer.release()
-            composeRule.waitUntil(HOST_WAIT_MILLIS) {
-                composeRule.onAllNodes(hasContentDescription(FIVE_SOLES)).fetchSemanticsNodes().isEmpty()
-            }
-
-            typeOf("Ingreso").assertIsSelected()
-            composeRule.onNodeWithContentDescription("Cerrar").performClick()
             composeRule.waitUntilDrawn(hasText(SAVED_FIVE))
-            composeRule.onNodeWithText("Deshacer").assertDoesNotExist()
+
+            assertEquals(1L, storedMovements())
         }
     }
 
     @Test
-    fun `Ingreso stays on the pad when the spend is saved before the pad reads the request`() {
+    fun `Ingreso pressed while a spend is being written does not turn the next pad`() {
+        createWhatThePadNeeds()
+        writeAnswer = HeldAnswer()
+        launchFrom(installedShortcut("spend")) { app ->
+            typeFive()
+            composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
+            awaitTheWrite()
+            app.tap(installedShortcut("income"))
+            writeAnswer.release()
+            composeRule.waitUntilDrawn(hasText(SAVED_FIVE))
+
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+
+            typeOf("Gasto").assertIsSelected()
+            composeRule.onNodeWithContentDescription(FIVE_SOLES).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `Ingreso does not turn the next pad when the spend is saved before its pad reads the request`() {
         createWhatThePadNeeds()
         writeAnswer = HeldAnswer()
         launchFrom(installedShortcut("spend")) { app ->
@@ -317,9 +332,32 @@ class ShortcutLaunchTest {
             shadowOf(Looper.getMainLooper()).idle()
             composeRule.mainClock.autoAdvance = true
             composeRule.waitForIdle()
+            composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+
+            typeOf("Gasto").assertIsSelected()
+            assertEquals(1L, storedMovements())
+        }
+    }
+
+    @Test
+    fun `Ingreso finds an empty pad when the spend was saved under the debts`() {
+        createWhatThePadNeeds()
+        writeAnswer = HeldAnswer()
+        launchFrom(installedShortcut("spend")) { app ->
+            typeFive()
+            composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
+            awaitTheWrite()
+            app.tap(installedShortcut("loans"))
+            composeRule.tab("Deudas").assertIsSelected()
+            writeAnswer.release()
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.waitForIdle()
+
+            app.tap(installedShortcut("income"))
 
             typeOf("Ingreso").assertIsSelected()
             composeRule.onNodeWithContentDescription(FIVE_SOLES).assertDoesNotExist()
+            assertEquals(1L, storedMovements())
         }
     }
 
@@ -505,6 +543,10 @@ class ShortcutLaunchTest {
         graph.host.get<CategoryRepository>().create(
             CategoryUpsert(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend),
         )
+    }
+
+    private fun storedMovements(): Long = runBlocking {
+        graph.host.get<TransactionRepository>().observeTotals().first().movementCount
     }
 
     private fun awaitTheWrite() {
