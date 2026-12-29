@@ -3,9 +3,6 @@ package com.emm.justchill.core.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import com.emm.justchill.core.ui.atoms.AmountTone
-import com.emm.justchill.core.ui.atoms.DECIMALS_ALPHA
-import com.emm.justchill.core.ui.atoms.color
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -109,19 +106,6 @@ class EmmColorsContrastTest {
             blocks.forEach { (status: Color, ground: Color) ->
                 listOf(status, colors.textPrimary, colors.textSecondary).forEach { ink: Color ->
                     assertClears(TEXT_MINIMUM_RATIO, ink, ground, "$theme $ink on $ground")
-                }
-            }
-        }
-    }
-
-    @Test
-    fun `the deemphasised decimals of a hero amount clear the 3 to 1 of large text`() {
-        palettes.forEach { (theme: String, colors: EmmColors) ->
-            AmountTone.entries.forEach { tone: AmountTone ->
-                listOf("bg" to colors.bg, "surface1" to colors.surface1).forEach { (ground: String, fill: Color) ->
-                    val decimals: Color = tone.color(colors).copy(alpha = DECIMALS_ALPHA).compositeOver(fill)
-
-                    assertClears(NON_TEXT_MINIMUM_RATIO, decimals, fill, "$theme $tone decimals on $ground")
                 }
             }
         }

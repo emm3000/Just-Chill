@@ -37,14 +37,7 @@ object SpanishDateFormat {
 
     fun dayShortMonth(date: LocalDate): String = "${date.day} ${shortMonth(date.month)}"
 
-    fun monthDayPadded(date: LocalDate): String {
-        val day: String = date.day.toString().padStart(2, '0')
-        return "${fullMonth(date.month)} $day"
-    }
-
     fun monthYear(year: Int, month: Month): String = "${fullMonth(month)} $year"
-
-    fun dayFullMonth(date: LocalDate): String = "${date.day} ${fullMonth(date.month)}"
 }
 
 fun String.titlecaseFirstChar(): String = if (isEmpty()) this else this[0].uppercaseChar() + substring(1)

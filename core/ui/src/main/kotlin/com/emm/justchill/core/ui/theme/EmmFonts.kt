@@ -14,9 +14,7 @@ val GabaritoFontFamily: FontFamily = FontFamily(
 )
 
 val FigtreeFontFamily: FontFamily = FontFamily(
-    variableFont(R.font.figtree, FontWeight.W400),
     variableFont(R.font.figtree, FontWeight.W500),
-    variableFont(R.font.figtree, FontWeight.W600),
     variableFont(R.font.figtree, FontWeight.W700),
 )
 

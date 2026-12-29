@@ -9,9 +9,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-const val TABULAR_FIGURES: String = "tnum"
+private const val TABULAR_FIGURES: String = "tnum"
 
-internal val HERO_TRACKING: TextUnit = (-0.01).em
+private val HERO_TRACKING: TextUnit = (-0.01).em
 
 @Immutable
 data class EmmType(

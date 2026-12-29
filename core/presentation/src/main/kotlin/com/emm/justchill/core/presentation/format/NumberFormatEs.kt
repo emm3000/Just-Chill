@@ -2,7 +2,6 @@ package com.emm.justchill.core.presentation.format
 
 import kotlin.math.abs
 import kotlin.math.floor
-import kotlin.math.roundToLong
 
 object NumberFormatEs {
 
@@ -54,6 +53,4 @@ object NumberFormatEs {
         val centsStr: String = (abs % CENTS_PER_SOL).toString().padStart(2, '0')
         return "$grouped$DECIMAL$centsStr"
     }
-
-    fun decimal2(value: Double): String = cents((abs(value) * CENTS_PER_SOL).roundToLong())
 }
