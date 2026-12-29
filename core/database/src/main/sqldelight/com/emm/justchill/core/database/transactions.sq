@@ -104,9 +104,10 @@ ORDER BY t.occurredAt DESC;
 
 -- The first and the last movement of the whole ledger, for the pages that read a few months and still
 -- have to know how old the ledger is: Inicio, which reads two, and Resumen and the report of a
--- category, which read six and ask only for the first. Each one walks transactions_occurred_idx from its end and stops at
--- the first live row; MIN and MAX in one query would read the whole table. An unknown type is skipped,
--- as the mappers do. Two queries, because SQLDelight types a scalar subquery as never null.
+-- category, which read six and ask only for the first. Each one walks transactions_occurred_idx from
+-- its end and stops at the first live row; MIN and MAX in one query would read the whole table. An
+-- unknown type is skipped, as the mappers do. Two queries, because SQLDelight types a scalar subquery
+-- as never null.
 firstOccurredAt:
 SELECT occurredAt FROM transactions
 WHERE deletedAt IS NULL AND type IN ('Income', 'Spend')
