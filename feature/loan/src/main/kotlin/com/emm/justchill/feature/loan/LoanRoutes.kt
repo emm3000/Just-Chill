@@ -4,6 +4,7 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.CaptureRoute
+import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
@@ -29,10 +30,10 @@ data class AddPaymentRoute(
 ) : CaptureRoute
 
 @Serializable
-data class EditLoanRoute(val loanId: String) : AppRoute
+data class EditLoanRoute(val loanId: String) : NoticeFreeRoute
 
 @Serializable
-data class EditPaymentRoute(val paymentId: String) : AppRoute
+data class EditPaymentRoute(val paymentId: String) : NoticeFreeRoute
 
 val loanRoutes: List<KClass<out AppRoute>> = listOf(
     LoansRoute::class,

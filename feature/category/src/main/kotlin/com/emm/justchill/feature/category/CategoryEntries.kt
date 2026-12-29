@@ -48,8 +48,8 @@ fun EntryProviderScope<NavKey>.categoryEntries(bindings: NavHostBindings) {
                         bindings.results.createdCategory.post(CreatedCategory(created.toSelectable(), capture))
                     }
                 } else {
-                    tellDone("Categoría «${created.name}» creada")
                     nav.pop()
+                    tellDone("Categoría «${created.name}» creada")
                 }
             },
             onBack = { nav.pop() },
@@ -106,12 +106,12 @@ private fun EditCategoryEntry(route: EditCategoryRoute, nav: AppNavigator, onDon
     val state: EditCategoryUiState by vm.state.collectAsStateWithLifecycle()
 
     EffectsWhenResumed(vm.effect) { effect: EditCategoryEffect ->
+        nav.pop()
         when (effect) {
             EditCategoryEffect.CategorySaved -> onDone("Cambios guardados")
             is EditCategoryEffect.CategoryDeleted -> onDone("Categoría «${effect.name}» borrada")
             EditCategoryEffect.NavigateBack -> Unit
         }
-        nav.pop()
     }
 
     EditCategoryScreen(state = state, onIntent = vm::onIntent)

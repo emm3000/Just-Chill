@@ -3,7 +3,7 @@ package com.emm.justchill.shell
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ledger.LedgerWrites
 import com.emm.justchill.core.ui.navigation.AppRoute
-import com.emm.justchill.core.ui.navigation.CaptureRoute
+import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -37,7 +37,7 @@ internal class UndoNoticeLife(
     private var timeLimit: Duration = NOTICE_TIME
     private var startedAt: TimeMark = timeSource.markNow()
     private var writesWhenShown: Long = ledgerWrites.count.value
-    private var senderPad: CaptureRoute? = null
+    private var senderPage: NoticeFreeRoute? = null
     private var ending: Job? = null
 
     private val isTimeOver: Boolean
@@ -47,7 +47,7 @@ internal class UndoNoticeLife(
         get() = ledgerWrites.count.value != writesWhenShown
 
     fun show(notice: UndoNotice, sentFrom: NavKey) {
-        senderPad = sentFrom as? CaptureRoute
+        senderPage = sentFrom as? NoticeFreeRoute
         writesWhenShown = ledgerWrites.count.value
         showWithItsWholeTime(UndoNoticeState(notice, UndoProgress.Offered))
     }
@@ -59,9 +59,9 @@ internal class UndoNoticeLife(
     }
 
     fun followTopRoute(route: NavKey) {
-        val pad: CaptureRoute? = route as? CaptureRoute
-        if (pad == null) senderPad = null
-        if (pad != senderPad) end()
+        val page: NoticeFreeRoute? = route as? NoticeFreeRoute
+        if (page == null) senderPage = null
+        if (page != senderPage) end()
     }
 
     fun undo(notice: UndoNotice) {

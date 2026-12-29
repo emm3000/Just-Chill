@@ -15,7 +15,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.navigation.AppRoute
-import com.emm.justchill.core.ui.navigation.CaptureRoute
+import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -77,7 +77,7 @@ internal class HostMessages(
         }
     }
 
-    private fun UnreadMessage.isCovered(): Boolean = tabStacks.currentRoute is CaptureRoute || currentDepth > depth
+    private fun UnreadMessage.isCovered(): Boolean = tabStacks.currentRoute is NoticeFreeRoute || currentDepth > depth
 }
 
 @Composable

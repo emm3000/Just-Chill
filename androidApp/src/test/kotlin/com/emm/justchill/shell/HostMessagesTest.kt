@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -125,6 +126,18 @@ class HostMessagesTest {
         composeRule.mainClock.advanceTimeBy(1_000L)
 
         composeRule.onNodeWithText(CATEGORY_CREATED).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the message of a changed category is read when its form closes`() {
+        openApp()
+        saveACategory()
+        composeRule.tapOnceDrawn(hasText("Zapatos") and hasClickAction())
+        composeRule.typeTheName("Zapatillas")
+
+        composeRule.onNodeWithText("Guardar cambios").performClick()
+
+        composeRule.waitUntilDrawn(hasText("Cambios guardados"))
     }
 
     private fun saveACategory() {
