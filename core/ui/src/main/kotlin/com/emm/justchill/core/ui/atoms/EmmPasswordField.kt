@@ -48,7 +48,7 @@ fun EmmPasswordField(
     val colors: EmmColors = LocalEmmColors.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
-    val toldError: String? = rememberFailureToldOncePerCount(error, failureCount)
+    val toldError: String? = rememberFailureAnnouncement(error, failureCount)
     val unsavedScroll: ScrollState = remember { ScrollState(initial = 0) }
 
     BasicSecureTextField(

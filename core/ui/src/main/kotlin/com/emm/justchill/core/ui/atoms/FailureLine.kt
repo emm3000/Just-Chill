@@ -20,7 +20,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
 fun FailureLine(message: String?, failureCount: Int, modifier: Modifier = Modifier) {
-    val toldMessage: String? = rememberFailureToldOncePerCount(message, failureCount)
+    val toldMessage: String? = rememberFailureAnnouncement(message, failureCount)
 
     Box(
         modifier = modifier

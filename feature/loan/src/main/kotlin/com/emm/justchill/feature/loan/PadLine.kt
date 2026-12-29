@@ -18,7 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import com.emm.justchill.core.ui.atoms.rememberFailureToldOncePerCount
+import com.emm.justchill.core.ui.atoms.rememberFailureAnnouncement
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -35,7 +35,7 @@ internal fun PadLine(
     modifier: Modifier = Modifier,
     announcementCount: Int = 0,
 ) {
-    val toldText: String? = rememberFailureToldOncePerCount(text, announcementCount)
+    val toldText: String? = rememberFailureAnnouncement(text, announcementCount)
     val style: TextStyle = LocalEmmType.current.titleM
 
     Box(

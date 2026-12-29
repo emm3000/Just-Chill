@@ -19,7 +19,7 @@ import kotlinx.coroutines.delay
 private const val SETTLED_AFTER_MS: Long = 1_500L
 
 @Composable
-internal fun TextToldOnceSettled(
+internal fun TextAnnouncedWhenStable(
     spoken: String,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,

@@ -66,7 +66,7 @@ fun EmmTextField(
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
     val focusManager: FocusManager = LocalFocusManager.current
-    val toldError: String? = rememberFailureToldOncePerCount(error, failureCount)
+    val toldError: String? = rememberFailureAnnouncement(error, failureCount)
 
     LaunchedEffect(isUnderASheet, isFocused) {
         if (isUnderASheet && isFocused) focusManager.clearFocus()

@@ -44,7 +44,7 @@ internal fun NothingFoundMessage(
 
     ScrollingMessage(modifier = modifier) {
         if (page.failure != null) OutdatedPageNotice(failure = page.failure, onRetry = onRetry)
-        TextToldOnceSettled(
+        TextAnnouncedWhenStable(
             spoken = page.title,
             modifier = Modifier.padding(horizontal = spacing.s5).semantics { heading() },
         ) {

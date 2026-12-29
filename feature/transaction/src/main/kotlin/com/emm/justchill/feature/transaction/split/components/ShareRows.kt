@@ -36,7 +36,7 @@ internal fun ShareRows(
     onIntent: (SplitSpendIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pressOnceStill: (() -> Unit) -> Unit = rememberPressOnceStill(page.people.map(SplitPerson::name))
+    val clickWhenStill: (() -> Unit) -> Unit = rememberClickWhenStill(page.people.map(SplitPerson::name))
 
     Column(modifier = modifier) {
         OwnShareRow(share = page.ownShare)
@@ -44,8 +44,8 @@ internal fun ShareRows(
             key(share.personName) {
                 PersonShareRow(
                     share = share,
-                    onShareClick = { pressOnceStill { onIntent(SplitSpendIntent.ShareClicked(share.personName)) } },
-                    onRemove = { pressOnceStill { onIntent(SplitSpendIntent.PersonRemoved(share.personName)) } },
+                    onShareClick = { clickWhenStill { onIntent(SplitSpendIntent.ShareClicked(share.personName)) } },
+                    onRemove = { clickWhenStill { onIntent(SplitSpendIntent.PersonRemoved(share.personName)) } },
                 )
             }
         }

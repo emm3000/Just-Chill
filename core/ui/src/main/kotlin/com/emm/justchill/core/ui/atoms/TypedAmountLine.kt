@@ -72,7 +72,7 @@ fun TypedAmountLine(typed: TypedAmount, modifier: Modifier = Modifier) {
     val inset: PaddingValues =
         if (colors.isTypedGroundPainted) PaddingValues(spacing.s4, spacing.s1) else PaddingValues()
     val tallestLine: Dp = with(LocalDensity.current) { LocalEmmType.current.amountTyped.fontSize.toDp() } * LINE_BOX_EM
-    val toldAmount: String? = rememberFailureToldOncePerCount(typed.spoken, typed.refusedKeyCount)
+    val toldAmount: String? = rememberFailureAnnouncement(typed.spoken, typed.refusedKeyCount)
 
     BoxWithConstraints(
         contentAlignment = Alignment.CenterStart,

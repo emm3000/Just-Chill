@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun rememberPressOnceStill(whatMoves: Any): (() -> Unit) -> Unit {
+internal fun rememberClickWhenStill(whatMoves: Any): (() -> Unit) -> Unit {
     val doubleTapMillis: Long = LocalViewConfiguration.current.doubleTapTimeoutMillis
     var settled: Any by remember { mutableStateOf(whatMoves) }
 
