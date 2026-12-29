@@ -78,6 +78,8 @@ data class AddTransactionUiState(
 
     val isSaving: Boolean get() = attempt is SaveAttempt.Running || attempt is SaveAttempt.Done
 
+    val isAskedForAnotherTooSoon: Boolean get() = attempt == SaveAttempt.AlreadyNoted(canNoteAnother = false)
+
     val prompt: PadPrompt
         get() = when {
             !hasAmount -> if (attempt.lacks(MissingField.Amount)) PadPrompt.AmountMissing else PadPrompt.AskAmount

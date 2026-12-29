@@ -22,6 +22,7 @@ private const val TAKEN_BACK_TIME: String = "takenBackTime"
 private const val SAVED_DAY_ONE: String = "savedDayOne"
 private const val SAVED_CENTS: String = "savedCents"
 private const val SAVED_CATEGORY: String = "savedCategory"
+private const val ALREADY_NOTED: String = "alreadyNoted"
 
 internal fun SavedStateHandle.keepDraftOf(state: AddTransactionUiState) {
     set(AMOUNT, state.typed.text)
@@ -33,6 +34,7 @@ internal fun SavedStateHandle.keepDraftOf(state: AddTransactionUiState) {
     set(MOVEMENT_ID, state.movementId?.value)
     set(SHEET, state.openSheet?.name)
     set(TAKEN_BACK_TIME, state.takenBackTime?.toString())
+    set(ALREADY_NOTED, state.attempt is SaveAttempt.AlreadyNoted)
     keepSavedMovement((state.attempt as? SaveAttempt.Done)?.movement)
 }
 
@@ -52,8 +54,17 @@ internal fun AddTransactionUiState.withDraftIn(savedState: SavedStateHandle): Ad
     movementId = savedState.get<String>(MOVEMENT_ID)?.let(::TransactionId),
     openSheet = savedState.get<String>(SHEET)?.let(AddTransactionSheet::valueOf),
     takenBackTime = savedState.get<String>(TAKEN_BACK_TIME)?.let(LocalTime::parse),
-    attempt = savedState.savedMovement()?.let(SaveAttempt::Done) ?: SaveAttempt.None,
+    attempt = savedState.savedAttempt(),
 )
+
+private fun SavedStateHandle.savedAttempt(): SaveAttempt {
+    val movement: SavedMovement? = savedMovement()
+    return when {
+        movement != null -> SaveAttempt.Done(movement)
+        get<Boolean>(ALREADY_NOTED) == true -> SaveAttempt.AlreadyNoted(canNoteAnother = false)
+        else -> SaveAttempt.None
+    }
+}
 
 private fun SavedStateHandle.savedMovement(): SavedMovement? = get<String>(SAVED_DAY_ONE)?.let { dayOne: String ->
     SavedMovement(

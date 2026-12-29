@@ -28,6 +28,7 @@ import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.capture.AddTransactionIntent.IgnoredWhileSaving
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,6 +46,8 @@ import kotlin.time.Clock
 
 private const val LAST_USED_ACCOUNT_UNREAD: String =
     "could not read the last used account; the pad opens without suggesting it"
+
+internal const val TIME_TO_READ_ALREADY_NOTED_MS: Long = 1_500L
 
 class AddTransactionViewModel(
     private val createTransaction: CreateTransactionUseCase,
@@ -68,6 +71,7 @@ class AddTransactionViewModel(
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
         readCatalog()
+        if (currentState.isAskedForAnotherTooSoon) offerAnotherOnceTold()
     }
 
     override fun onIntent(intent: AddTransactionIntent) {
@@ -151,6 +155,7 @@ class AddTransactionViewModel(
 
     private fun save(category: SelectableCategory?) {
         if (category != null && category.categoryType != currentState.transactionType.categoryType) return
+        if (currentState.isAskedForAnotherTooSoon) return updateState { copy(openSheet = null) }
         val hasAmount: Boolean = currentState.hasAmount
         val movementId: TransactionId = currentState.movementId ?: TransactionId(uniqueIdProvider.id)
         updateState {
@@ -173,6 +178,7 @@ class AddTransactionViewModel(
         launchSafe(
             onError = { error: DomainException ->
                 updateState { refusedWith(error) }
+                if (currentState.isAskedForAnotherTooSoon) offerAnotherOnceTold()
                 null
             },
         ) {
@@ -195,6 +201,17 @@ class AddTransactionViewModel(
         }
     }
 
+    private fun offerAnotherOnceTold() {
+        launchSafe(onError = { null }) {
+            state.first { it.catalog is PadCatalog.Loaded }
+            delay(TIME_TO_READ_ALREADY_NOTED_MS)
+            updateState {
+                if (attempt !is SaveAttempt.AlreadyNoted) return@updateState this
+                copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = true))
+            }
+        }
+    }
+
     private fun resendExit() {
         val done: SaveAttempt.Done = currentState.attempt as? SaveAttempt.Done ?: return
         sendEffect(AddTransactionEffect.TransactionSaved(done.movement))
@@ -205,7 +222,7 @@ private fun AddTransactionUiState.typing(key: KeypadKey): AddTransactionUiState 
     val next: TypedAmount = typed.after(key)
     val isAnswered: Boolean = when (attempt) {
         is SaveAttempt.Refused -> next.money != Money.Zero
-        SaveAttempt.AlreadyNoted -> next.money != typed.money
+        is SaveAttempt.AlreadyNoted -> next.money != typed.money
         SaveAttempt.None, SaveAttempt.Running, SaveAttempt.Failed, is SaveAttempt.Done -> false
     }
     return copy(
@@ -219,7 +236,7 @@ private fun AddTransactionUiState.refusedWith(error: DomainException): AddTransa
     val isAlreadyNoted: Boolean =
         error is DomainException.ValidationError && error.code == ValidationCode.MovementAlreadyNoted
     return if (isAlreadyNoted) {
-        unsaved(SaveAttempt.AlreadyNoted).copy(movementId = null)
+        unsaved(SaveAttempt.AlreadyNoted(canNoteAnother = false)).copy(movementId = null)
     } else {
         unsaved(SaveAttempt.Failed)
     }
