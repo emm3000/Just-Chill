@@ -361,6 +361,26 @@ class LoanEntriesTest {
     }
 
     @Test
+    fun `a debt saved while the app was away leaves its pad on the way back`() {
+        render(AddLoanRoute(), under = listOf(LoansRoute))
+        composeRule.onNodeWithContentDescription("5").performClick()
+
+        leavesOnTheWayBack(tap = "Ana Torres", told = "Guardaste S/\u00A05.00 que le prestaste a Ana Torres")
+
+        assertEquals(listOf<NavKey>(HomeRoute, LoansRoute), backStack.toList())
+    }
+
+    @Test
+    fun `a payment saved while the app was away leaves its pad on the way back`() {
+        render(anaPays, under = listOf(whatAnaOwes))
+        composeRule.onNodeWithContentDescription("5").performClick()
+
+        leavesOnTheWayBack(tap = "Guardar el pago", told = "Guardaste S/\u00A05.00 que te pagó Ana Torres")
+
+        assertEquals(listOf<NavKey>(HomeRoute, whatAnaOwes), backStack.toList())
+    }
+
+    @Test
     fun `closing the pad saves nothing`() {
         render(AddLoanRoute(), under = listOf(LoansRoute))
         composeRule.onNodeWithContentDescription("5").performClick()
@@ -452,6 +472,18 @@ class LoanEntriesTest {
         renderAskingAna()
 
         sharesAgainAfterTheShareSheet(hasText("Enviar por…"))
+    }
+
+    private fun leavesOnTheWayBack(tap: String, told: String) {
+        composeRule.runOnUiThread { page.lifecycle.currentState = Lifecycle.State.STARTED }
+        composeRule.onNodeWithText(tap).performClick()
+        composeRule.waitForIdle()
+        assertEquals(emptyList(), undoables)
+
+        composeRule.runOnUiThread { page.lifecycle.currentState = Lifecycle.State.RESUMED }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(told), undoables.map { it.first })
     }
 
     private fun saveFiftyFor(personName: String) {
