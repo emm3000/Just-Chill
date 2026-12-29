@@ -35,7 +35,6 @@ sealed interface EditTransactionPage {
         val noteRewriteCount: Int = 0,
         val sheet: EditTransactionSheet? = null,
         val writing: EditorWriting<MovementWriteFailure> = EditorWriting(),
-        val isStale: Boolean = false,
     ) : EditTransactionPage {
 
         val type: TransactionType
