@@ -31,8 +31,9 @@ The Compose vocabulary every feature shares (ADR 015), on top of `:core:presenta
 
 ## Navigation
 
-- `rememberTapsWhenResumed` drops a tap while the page is not resumed, and `EffectsWhenResumed` keeps an effect until it is. Which one is owed: `.claude/rules/architecture.md`, Routes and the back stack.
+- `rememberTapsWhenResumed` drops a tap while the page is not resumed or is already covered, and `EffectsWhenResumed` keeps an effect until it is. Which one is owed: `.claude/rules/architecture.md`, Routes and the back stack.
 - `ignoreDoubleTapAcrossPages` consumes the lift and not the press, so a swipe and a long press go on. Its area is 24dp to each side because the centre of the 9 of the pad is 42dp above the centre of Anotar.
+- `SheetsOfThePage` closes nothing on a page that was never on top since it was drawn: the back gesture draws a page while another still covers it.
 - `IgnoreDoubleTapAcrossSheets` guards the sheet's window and not its content, because the scrim is outside the content. It turns the lift of a second tap into `ACTION_CANCEL`: dropping the lift would leave the option pressed. While another finger is held it lets the tap through, because a cancel ends every finger. The page and the sheets leave their last lifts in two tags of the page's `View`, the one thing that both sides see, and the later one decides. The limits are in `SecondTap`, once for both. Positions are compared on the screen: each window has its own origin.
 - Saved stacks come back by position. When `TAB_ROUTES` changes, `goToRootIfSavedForAnotherTab` (`RestoredTabs.kt`) sends one saved for another tab to its own root.
 - `pushToTopKeepingCaptures` is `pushToTop` for a route that sits under an open capture form: it keeps the form, with what is typed, behind the route.
