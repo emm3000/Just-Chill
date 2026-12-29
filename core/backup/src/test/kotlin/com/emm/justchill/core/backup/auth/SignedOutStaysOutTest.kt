@@ -6,6 +6,7 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.annotations.SupabaseInternal
+import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.auth.auth
@@ -25,9 +26,13 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
@@ -36,6 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -133,6 +139,23 @@ class SignedOutStaysOutTest {
         whileAStorageCallRefreshes { signOut() }
 
         assertIs<DomainException.Unauthorized>(storageCallFailure)
+    }
+
+    @Test
+    fun `a storage call that starts right before the session ends is cut too`() = runTest(timeout = HANG_BOUND) {
+        val busyScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val auth: Auth = sessionClient(authScope = busyScope) { respondOk() }.also { clients += it }.settled().auth
+        val call: Deferred<Throwable?> = async(start = CoroutineStart.UNDISPATCHED) {
+            runCatching { auth.untilSessionIsForgotten { awaitCancellation() } }.exceptionOrNull()
+        }
+
+        auth.forgetSession()
+        val failure: Throwable? = withContext(Dispatchers.Default) {
+            withTimeoutOrNull(TIME_TO_FINISH_WITHOUT_WAITING) { call.await() }
+        }
+        call.cancel()
+
+        assertIs<DomainException.Unauthorized>(failure)
     }
 
     @Test
