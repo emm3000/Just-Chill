@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.ui.atoms.EmmChip
 import com.emm.justchill.core.ui.chips.ChipTextMeasurer
@@ -42,10 +41,6 @@ internal fun PadDetailsRow(
     val account: Account? = state.accountSelected
     val accountLabel: String = account?.name ?: NEW_ACCOUNT
     val noteLabel: String = state.note.ifBlank { EMPTY_NOTE }
-    // Only "Crear cuenta" opens a page beside the day and the note, and their sheet must not stay open under it.
-    // With an account they are not guarded: a tap while the pad is still coming in must count.
-    val openDays: () -> Unit = { onRequestSheet(AddTransactionSheet.Day) }
-    val openNote: () -> Unit = { onRequestSheet(AddTransactionSheet.Note) }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val fit: PadDetailsFit = rememberDetailsFit(constraints.maxWidth, accountLabel, state.dateLabel, noteLabel)
@@ -67,7 +62,7 @@ internal fun PadDetailsRow(
                 icon = Icons.Rounded.CalendarToday,
                 width = fit.day,
                 hasDrawing = fit.hasDrawings,
-                onClick = if (account == null) dropUnlessResumed { openDays() } else openDays,
+                onClick = { onRequestSheet(AddTransactionSheet.Day) },
             )
             DetailChip(
                 label = noteLabel,
@@ -77,7 +72,7 @@ internal fun PadDetailsRow(
                 width = fit.note,
                 hasDrawing = fit.hasDrawings,
                 maxLines = 1,
-                onClick = if (account == null) dropUnlessResumed { openNote() } else openNote,
+                onClick = { onRequestSheet(AddTransactionSheet.Note) },
             )
         }
     }

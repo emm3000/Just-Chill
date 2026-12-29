@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.atoms.Keypad
 import com.emm.justchill.core.ui.atoms.TypedAmountLine
@@ -40,9 +39,6 @@ internal fun PadBody(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val density: Density = LocalDensity.current
-    val openCategories: () -> Unit = {
-        onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category))
-    }
     val isLoaded: Boolean = state.catalog is PadCatalog.Loaded
 
     BoxWithConstraints(modifier = modifier.padding(horizontal = spacing.s5)) {
@@ -80,12 +76,7 @@ internal fun PadBody(
                     rowGap = gap,
                     amount = state.typed.money,
                     onPick = { category -> onIntent(AddTransactionIntent.OnCategoryPicked(category)) },
-                    // Guarded only while "Crear cuenta", which opens a page, is beside it: see PadDetailsRow.
-                    onMore = if (state.accountSelected == null) {
-                        dropUnlessResumed { openCategories() }
-                    } else {
-                        openCategories
-                    },
+                    onMore = { onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category)) },
                     modifier = Modifier
                         .padding(top = gap, bottom = spacing.s1)
                         .fillMaxWidth()
