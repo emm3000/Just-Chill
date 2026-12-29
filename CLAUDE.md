@@ -47,7 +47,7 @@ These bind on every change, including a new file created before any Kotlin has b
 - **`:core:domain` stays pure Kotlin.** If it needs to reach outward, invert with an interface in `:core:domain`. Failure modes extend sealed `DomainException`, never a new exception type.
 - **Dates take an injected `Clock` and `TimeZone`, no defaults.**
 - **Rebuild, never adapt.** When existing code, config or structure does not fit the target architecture, replace it with a clean implementation. No shims, wrappers or compatibility patches over legacy.
-- **`./gradlew qualityGate assembleDevDebug` green** before every commit that touches Kotlin, a resource or a build file. `qualityGate` is the gate; its task list is the `qualityGate` task `description`, never a prose copy.
+- **The full gate is green before every merge**, and the tests of the touched modules before every commit: `.claude/rules/verification.md`, The gate. `qualityGate` is the gate; its task list is the `qualityGate` task `description`, never a prose copy.
 - **Every route the nav host can push is `@Serializable`.** The crash is on process-death restore only, invisible to the compiler; `RouteSerializationTest` is the net.
 - **A `CREATE TABLE` change ships its three artifacts**: the `.sq` edit, the `N.sqm`, the `databases/(N+1).db`, plus an instrumented test per starting version. See `.claude/rules/sqldelight.md`.
 - **English for every identifier; Spanish only in user-facing values**, addressing the reader as tú, never vos.
@@ -77,7 +77,8 @@ Kotlin, Jetpack Compose, Navigation 3, Koin, SQLDelight 2, supabase-kt with Ktor
 
 ## Commands
 
-- `scripts/justchill-ci` — waits for its turn, runs `CI=true ./gradlew qualityGate assembleDevDebug` on a clean, pushed HEAD and posts the `local-gate` status PRs require; `--dry-run` prints it instead.
+- `scripts/justchill-batch <pr>:<reviewed sha> ...` — joins up to eight approved PRs on `trunk`, runs the gate once for all, finds the red ones by halves and posts the `local-gate` status PRs require on the green ones; `--dry-run` only joins them.
+- `scripts/justchill-ci` — the same for a PR alone: waits for its turn, runs `CI=true ./gradlew qualityGate lintDevDebug assembleDevDebug` on a clean, pushed HEAD and posts `local-gate`; `--dry-run` prints it instead.
 - `scripts/justchill-turn <command>` — runs a full gate when one of the two turns of this Mac is free, the second only with 55 % of memory free. Module tasks take no turn.
 - `scripts/justchill-merge`, `scripts/justchill-wave-close`, `scripts/justchill-orphans` — merge a reviewed SHA and log it, close one peer, list what closed peers left behind; each takes `--dry-run`. Their use: `docs/agents/multi-session.md`, Between tickets.
 - `scripts/test-justchill-*` — the tests of those scripts and of the attribution hook, outside the gate.

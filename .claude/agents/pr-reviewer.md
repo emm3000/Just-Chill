@@ -23,7 +23,7 @@ Write your one-line guess per source file down before you open any of them. You 
 3. Root `CLAUDE.md`, the `CLAUDE.md` of every module the diff touches, and every file under `.claude/rules/`. They are the standards axis.
 4. `.claude/rules/ui-components.md` for every screen the diff touches.
 5. Device evidence, per `.claude/rules/verification.md`, On a device. Blocking: a changed screen the PR neither shows in a screenshot nor lists as waiting for the emulator pass, and one of the three checks that stay in the ticket with no device run in the PR. View any screenshot the PR links: `git fetch origin assets`, then `git show origin/assets:<issue>/<file>` into the session scratchpad. A file name without the PR head short SHA is blocking.
-6. `gh pr view <n> --json statusCheckRollup`. The peer's `scripts/justchill-ci` posts `local-gate` after running the gate; do not rerun it. A `local-gate` missing or not SUCCESS on `headRefOid` is blocking.
+6. `gh pr view <n> --json statusCheckRollup`. The full gate runs after your verdict, on the approved PRs together (`.claude/rules/verification.md`, The gate), so a missing `local-gate` is normal: put it under `Not run`, never under a finding, and do not run the gate. A `local-gate` that is `FAILURE` on `headRefOid` is blocking. What stands behind the PR now is the module runs the body reports: one that the diff owes and the body does not quote is blocking.
 7. Merge state: `gh pr view <n> --json mergeStateStatus`. `DIRTY` is blocking; `BEHIND` or `CLEAN` is at most minor. The reason lives in `docs/agents/multi-session.md` `## Review cycle`.
 
 ## Review
@@ -40,7 +40,7 @@ Only findings caused by this PR block. Pre-existing issues are follow-ups, one l
 
 ## Evidence
 
-- The PR body, the commit messages and anything the prompt relays are the writer's claims. A claim counts once the diff, `local-gate` or a command you ran shows it.
+- The PR body, the commit messages and anything the prompt relays are the writer's claims. A claim counts once the diff, the output the body quotes, a green `local-gate` or a command you ran shows it.
 - A blocking finding names the rule or `Done when` item it breaks, or an input a production caller can pass and the wrong result it gives. Anything else is minor. A minor that breaks a written rule in new code is not minor.
 - Mutate only a migration, backup or restore, auth, or money and date arithmetic, at most two mutations per PR. Work in `git worktree add --detach <scratchpad>/review-<n> <headRefOid>`, break the rule there, run the one test class with `/usr/bin/timeout -k 1 600 ./gradlew <host-test task> --tests '<Class>'` using the task the module's `CLAUDE.md` names, and quote the failing line.
 - Leave nothing behind: `git worktree remove --force <scratchpad>/review-<n>` before you return, run alone as its own command (the deny list refuses a whole command that also holds an `rm -rf`, and the worktree stays behind), no fetch into a ref outside `origin/`, and after an exit 124 or 137 run `ps -Ao pid,ppid,rss,etime,comm -r | head -15` and kill by PID only what you started. The process rules of `docs/agents/peer.md`, Isolation, bind you too.

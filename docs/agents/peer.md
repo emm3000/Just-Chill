@@ -34,8 +34,8 @@ The one playbook a dispatched peer session reads, beside its issue and the docs 
 - Behavior is written test first (`mattpocock-skills:tdd`): a use case, a ViewModel rule, a derived `UiState` field. The PR body quotes, per rule, the test's name and the failing line its red step printed. Layout and restyle tickets skip it.
 - While iterating, run one class: `./gradlew <host-test task> --tests '<Class>'`, with the task the module's `CLAUDE.md` names.
 - What each changed area owes is `.claude/rules/verification.md`.
-- `./gradlew qualityGate assembleDevDebug` is green before every commit that touches Kotlin, a resource or a build file. `scripts/justchill-ci` runs after every push, before `gh pr create`: it posts `local-gate` on that one SHA, so a push without a rerun leaves the head without it.
-- A full gate takes a turn on this Mac: `scripts/justchill-turn ./gradlew qualityGate assembleDevDebug`. `scripts/justchill-ci` takes its own. Two run at a time, the second only while there is memory to spare. Yours can wait up to an hour, so run it in the background; exit code 75 means that no turn came: report it as a named blocker. A gate has 30 minutes once it starts. Exit code 124, or 137, means that it was killed there, and then `justchill-ci` posts nothing. Module tasks take no turn.
+- You run the tests and the lint of the modules you touch, not the full gate: `.claude/rules/verification.md`, The gate. Quote those runs in the PR body, because the review has no `local-gate` to lean on. The orchestrator gates your PR with the other approved ones, and a PR that turns out red comes back to you with the log of its run.
+- A full gate, when your dispatch asks for `scripts/justchill-ci` or a fix needs one, takes a turn on this Mac: `scripts/justchill-turn <command>`; `scripts/justchill-ci` takes its own and posts `local-gate` on that one SHA. Two run at a time, the second only while there is memory to spare. Yours can wait up to an hour, so run it in the background; exit code 75 means that no turn came: report it as a named blocker. A gate has 30 minutes once it starts. Exit code 124, or 137, means that it was killed there, and then `justchill-ci` posts nothing. Module tasks take no turn.
 - Conventional commits, no AI attribution in a commit, a PR, an issue or a comment: `scripts/justchill-trailer-check` blocks it. English code and docs, Spanish only in UI strings.
 - A reference file you copy from passes on its debt. Check it against `.claude/rules/` first.
 
@@ -78,12 +78,12 @@ They are published under the folder `<n>/`, the issue number, on the one orphan 
 
 ## The PR
 
-- Push the branch, run `scripts/justchill-ci`, then `gh pr create` with `Closes #<n>`. Your ticket branch, a `--force-with-lease` on it after a rebase and your append to `assets` are yours to push without asking. `trunk` is never yours. Do not merge and do not watch CI.
+- Push the branch, then `gh pr create` with `Closes #<n>`. Your ticket branch, a `--force-with-lease` on it after a rebase and your append to `assets` are yours to push without asking. `trunk` is never yours. Do not merge and do not watch CI.
 - Evidence a criterion turns on goes in the PR body in full: for a measurement such as a uiautomator `bounds`, the lines themselves. State only what a run showed.
 - A deleted test is listed with the rule it covered and the test that still covers it, or why the rule is gone.
 
 ## The reply
 
-- Before the PR URL, the orchestrator hears nothing but a named blocker. Then 1-2 lines: the PR URL and the exit code of `scripts/justchill-ci`.
+- Before the PR URL, the orchestrator hears nothing but a named blocker. Then 1-2 lines: the PR URL and the exit code of the module runs.
 - After that, one message per orchestrator message. A fix report quotes, for each blocking item, the command and the output line that shows the fix. A claim without output is not a report.
 - After the merge, shut down any emulator you booted, leave the worktree clean and say so. The orchestrator closes the cycle.
