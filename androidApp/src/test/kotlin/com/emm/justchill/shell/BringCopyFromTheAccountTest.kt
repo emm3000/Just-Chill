@@ -1,5 +1,6 @@
 package com.emm.justchill.shell
 
+import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
@@ -126,6 +127,32 @@ class BringCopyFromTheAccountTest {
         composeRule.waitUntilDrawn(hasText(LANDED))
         composeRule.tab("Inicio").assertIsSelected()
         assertEquals(listOf("of-the-copy"), movements())
+    }
+
+    @Test
+    fun `a file cut halfway after leaving the copies is told in Ajustes`() {
+        val target: Uri = Uri.parse("content://cloud/copy")
+        documentPicker.files.hold(target, text = "")
+        val write = HeldWrite(documentPicker.files.truncated(target))
+        documentPicker.openForWriting(target) { write }
+        openApp()
+        signInFromAjustes()
+        composeRule.tapOnceDrawn(hasText("Ayer") and hasClickAction())
+        composeRule.tapOnceDrawn(hasText("Guardar antes en un archivo") and hasClickAction())
+        composeRule.waitUntilOpen(documentPicker)
+        composeRule.runOnUiThread { documentPicker.saveOver(target) }
+        composeRule.waitForIdle()
+        write.awaitHalf()
+        composeRule.onNodeWithText("Cancelar").performClick()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.waitUntilDrawn(hasText("Copia en la nube"))
+        composeRule.onNodeWithText("Ayer").assertDoesNotExist()
+
+        write.breakIt()
+
+        composeRule.waitUntilDrawn(
+            hasText("El archivo quedó incompleto y no sirve como copia. Lo de este teléfono no cambió."),
+        )
     }
 
     @Test
