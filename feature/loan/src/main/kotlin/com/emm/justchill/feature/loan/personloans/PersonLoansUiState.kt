@@ -60,6 +60,12 @@ data class PersonLoansUiState(
     val requestText: String?
         get() = requestDraft?.let { draft -> draft.typedText ?: paymentRequest }
 
+    fun messageToSend(typedText: String?): String? {
+        val isBeingChanged: Boolean = requestDraft?.isBeingChanged ?: return null
+        val message: String? = typedText?.takeIf { isBeingChanged } ?: requestText
+        return message?.takeIf(String::isNotBlank)
+    }
+
     private val openLoans: List<LoanBalance>
         get() = inDirection.map(LoanWithPayments::balance).filter { it.remaining != Money.Zero }
 }

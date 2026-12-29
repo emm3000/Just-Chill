@@ -196,7 +196,7 @@ class PersonLoansViewModelTest {
         val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
         val effects: List<PersonLoansEffect> = recordEffects(viewModel)
 
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked(typedText = null))
         runCurrent()
 
         val shown: String = checkNotNull(viewModel.state.value.requestText)
@@ -218,11 +218,65 @@ class PersonLoansViewModelTest {
         val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
         val effects: List<PersonLoansEffect> = recordEffects(viewModel)
 
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestTextChanged("Ana, ¿me pagas?"))
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestChangeClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked("Ana, ¿me pagas?"))
         runCurrent()
 
         assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.SharePaymentRequest("Ana, ¿me pagas?")), effects)
+    }
+
+    @Test
+    fun `a changed message is the one that is copied`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        val effects: List<PersonLoansEffect> = recordEffects(viewModel)
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestChangeClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestCopyClicked("Ana, ¿me pagas?"))
+        runCurrent()
+
+        assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.CopyPaymentRequest("Ana, ¿me pagas?")), effects)
+    }
+
+    @Test
+    fun `a text that no field shows is not the one that is shared`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        val effects: List<PersonLoansEffect> = recordEffects(viewModel)
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked("Otra cosa"))
+        runCurrent()
+
+        val asked: String = checkNotNull(personState(concertTickets).paymentRequest)
+        assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.SharePaymentRequest(asked)), effects)
+    }
+
+    @Test
+    fun `a text told late does not stay in a message that nobody is changing`() = runTest {
+        val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestTextChanged("Otra cosa"))
+
+        assertEquals(PaymentRequestDraft(), viewModel.state.value.requestDraft)
+    }
+
+    @Test
+    fun `nothing told after the debt was paid changes the page`() = runTest {
+        val loans: MutableStateFlow<Loans> = MutableStateFlow(listOf(concertTickets))
+        val viewModel: PersonLoansViewModel = askingOver { loans }
+        val effects: List<PersonLoansEffect> = recordEffects(viewModel)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestChangeClicked)
+        loans.value = listOf(paidSneakers)
+        advanceUntilIdle()
+        val settled: PersonLoansUiState = viewModel.state.value
+
+        listOf(
+            PersonLoansIntent.PaymentRequestTextChanged("Otra cosa"),
+            PersonLoansIntent.PaymentRequestSendClicked("Otra cosa"),
+            PersonLoansIntent.PaymentRequestCopyClicked("Otra cosa"),
+        ).forEach(viewModel::onIntent)
+        runCurrent()
+
+        assertEquals(settled, viewModel.state.value)
+        assertEquals(emptyList(), effects)
     }
 
     @Test
@@ -230,9 +284,9 @@ class PersonLoansViewModelTest {
         val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
         val effects: List<PersonLoansEffect> = recordEffects(viewModel)
 
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestTextChanged(" "))
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestCopyClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestChangeClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked(" "))
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestCopyClicked(" "))
         runCurrent()
 
         assertEquals(emptyList(), effects)
@@ -244,7 +298,7 @@ class PersonLoansViewModelTest {
         val effects: List<PersonLoansEffect> = recordEffects(viewModel)
         val shown: String = checkNotNull(viewModel.state.value.requestText)
 
-        repeat(2) { viewModel.onIntent(PersonLoansIntent.PaymentRequestCopyClicked) }
+        repeat(2) { viewModel.onIntent(PersonLoansIntent.PaymentRequestCopyClicked(typedText = null)) }
         runCurrent()
 
         assertEquals(listOf<PersonLoansEffect>(PersonLoansEffect.CopyPaymentRequest(shown)), effects)
@@ -254,6 +308,7 @@ class PersonLoansViewModelTest {
     @Test
     fun `a dismissed message starts again from the debts`() = runTest {
         val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestChangeClicked)
         viewModel.onIntent(PersonLoansIntent.PaymentRequestTextChanged("Otra cosa"))
 
         viewModel.onIntent(PersonLoansIntent.PaymentRequestDismissed)
@@ -299,7 +354,7 @@ class PersonLoansViewModelTest {
         val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
         val effects: List<PersonLoansEffect> = recordEffects(viewModel)
 
-        repeat(2) { viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked) }
+        repeat(2) { viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked(typedText = null)) }
         runCurrent()
 
         assertEquals(1, effects.size)
@@ -310,9 +365,9 @@ class PersonLoansViewModelTest {
         val viewModel: PersonLoansViewModel = askingOver { flowOf(listOf(concertTickets)) }
         val effects: List<PersonLoansEffect> = recordEffects(viewModel)
 
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked(typedText = null))
         viewModel.onIntent(PersonLoansIntent.ScreenResumed)
-        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked)
+        viewModel.onIntent(PersonLoansIntent.PaymentRequestSendClicked(typedText = null))
         runCurrent()
 
         assertEquals(2, effects.size)

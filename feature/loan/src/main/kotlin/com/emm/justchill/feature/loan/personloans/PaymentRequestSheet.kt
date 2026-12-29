@@ -21,6 +21,8 @@ import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.EmmTextField
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.QuietButton
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheWindowHasIt
@@ -29,6 +31,8 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+
+private const val PAYMENT_REQUEST: String = "paymentRequest"
 
 @Composable
 internal fun PaymentRequestSheet(
@@ -40,6 +44,15 @@ internal fun PaymentRequestSheet(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val inTheColumn: Modifier = Modifier.padding(horizontal = spacing.s5)
+    val typedMessage: TypedText? = if (isBeingChanged) {
+        rememberTypedText(
+            recordId = PAYMENT_REQUEST,
+            startingText = text,
+            onTextChange = { typed: String -> onIntent(PersonLoansIntent.PaymentRequestTextChanged(typed)) },
+        )
+    } else {
+        null
+    }
 
     EmmSheet(onDismissRequest = { onIntent(PersonLoansIntent.PaymentRequestDismissed) }, modifier = modifier) {
         SheetTitle(text = "Pídele la plata a $personName")
@@ -51,33 +64,26 @@ internal fun PaymentRequestSheet(
         )
         RequestText(
             text = text,
-            isBeingChanged = isBeingChanged,
-            onTextChange = { typed -> onIntent(PersonLoansIntent.PaymentRequestTextChanged(typed)) },
+            typedMessage = typedMessage,
             modifier = inTheColumn.weight(1f, fill = false).padding(top = spacing.s4),
         )
         MainButton(
             label = "Enviar por…",
-            onClick = { onIntent(PersonLoansIntent.PaymentRequestSendClicked) },
+            onClick = { onIntent(PersonLoansIntent.PaymentRequestSendClicked(typedMessage?.text)) },
             state = if (text.isBlank()) ButtonState.Disabled else ButtonState.Enabled,
             leading = { Icon(imageVector = Icons.Rounded.Share, contentDescription = null) },
             modifier = inTheColumn.padding(top = spacing.s4),
         )
-        RequestActions(isBeingChanged = isBeingChanged, onIntent = onIntent)
+        RequestActions(typedMessage = typedMessage, onIntent = onIntent)
     }
 }
 
 @Composable
-private fun RequestText(
-    text: String,
-    isBeingChanged: Boolean,
-    onTextChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (isBeingChanged) {
+private fun RequestText(text: String, typedMessage: TypedText?, modifier: Modifier = Modifier) {
+    if (typedMessage != null) {
         EmmTextField(
             label = "Mensaje",
-            value = text,
-            onValueChange = onTextChange,
+            typed = typedMessage,
             isMultiline = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = modifier.focusRequester(rememberFocusOnceTheWindowHasIt()),
@@ -95,18 +101,21 @@ private fun RequestText(
 }
 
 @Composable
-private fun RequestActions(isBeingChanged: Boolean, onIntent: (PersonLoansIntent) -> Unit) {
+private fun RequestActions(typedMessage: TypedText?, onIntent: (PersonLoansIntent) -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxWidth().padding(vertical = LocalEmmSpacing.current.s1),
     ) {
-        if (!isBeingChanged) {
+        if (typedMessage == null) {
             QuietButton(
                 label = "Cambiar el texto",
                 onClick = { onIntent(PersonLoansIntent.PaymentRequestChangeClicked) },
             )
         }
-        QuietButton(label = "Copiar", onClick = { onIntent(PersonLoansIntent.PaymentRequestCopyClicked) })
+        QuietButton(
+            label = "Copiar",
+            onClick = { onIntent(PersonLoansIntent.PaymentRequestCopyClicked(typedMessage?.text)) },
+        )
     }
 }
 
