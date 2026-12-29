@@ -97,7 +97,6 @@ class ProfileViewModelBackupFailureTest {
         every { getSessionStatus.invoke() } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
         coEvery { pruner.prune() } returns BackupPruneReport(
-            foundTakenAt = emptyList(),
             kept = 1,
             deleted = 0,
             failedDeletes = emptyList(),
