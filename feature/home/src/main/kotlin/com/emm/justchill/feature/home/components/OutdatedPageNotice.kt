@@ -8,16 +8,11 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
-internal fun OutdatedPageNotice(
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
-    isRetrying: Boolean = false,
-) {
+internal fun OutdatedPageNotice(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     OutdatedRowsNotice(
         text = "No pudimos volver a leer tus movimientos.",
-        isRetrying = isRetrying,
         onRetry = onRetry,
         modifier = modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
     )

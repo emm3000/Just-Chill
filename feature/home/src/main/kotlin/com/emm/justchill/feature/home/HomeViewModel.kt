@@ -29,7 +29,7 @@ class HomeViewModel(
 
     override fun onIntent(intent: HomeIntent) {
         when (intent) {
-            HomeIntent.ScreenShown, HomeIntent.RetryClicked -> pageRead.restartIfStopped()
+            HomeIntent.ScreenShown, HomeIntent.RetryClicked -> readAgainIfStopped()
             HomeIntent.MonthTitleClicked -> updateState { copy(isMonthSheetOpen = true) }
             HomeIntent.MonthSheetDismissed -> updateState { copy(isMonthSheetOpen = false) }
             HomeIntent.ClosedMonthLeft -> showMonth(YearMonth.of(todayFlow.today()))
@@ -49,26 +49,34 @@ class HomeViewModel(
         if (month == currentState.month) return
 
         chosenClosedMonth.value = month.takeIf { picked: YearMonth -> picked < YearMonth.of(todayFlow.today()) }
-        updateState { copy(month = month, failure = null) }
+        updateState { copy(month = month, hasFailedRead = false) }
+        readAgainIfStopped()
+    }
+
+    private fun readAgainIfStopped() {
+        if (currentState.page !is HomePage.Read) showLoading()
         pageRead.restartIfStopped()
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun readPage(): Job {
+    private fun showLoading() {
         val today: LocalDate = todayFlow.today()
-        updateState { beingReadOn(today, month = monthShownOn(today, chosenClosedMonth.value)) }
-        return combine(todayFlow(), chosenClosedMonth, ::observePage)
-            .flatMapLatest { page: Flow<HomePage> -> page }
-            .onEach(::showPage)
-            .launchSafeIn(
-                onError = { _: DomainException ->
-                    updateState { copy(failure = ReadFailure()) }
-                    null
-                },
-            )
+        updateState {
+            copy(today = today, month = monthShownOn(today, chosenClosedMonth.value), hasFailedRead = false)
+        }
     }
 
-    private fun observePage(today: LocalDate, closedMonth: YearMonth?): Flow<HomePage> {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun readPage(): Job = combine(todayFlow(), chosenClosedMonth, ::observePage)
+        .flatMapLatest { page: Flow<HomePage.Read> -> page }
+        .onEach(::showPage)
+        .launchSafeIn(
+            onError = { _: DomainException ->
+                updateState { copy(hasFailedRead = true) }
+                null
+            },
+        )
+
+    private fun observePage(today: LocalDate, closedMonth: YearMonth?): Flow<HomePage.Read> {
         val month: YearMonth = monthShownOn(today, closedMonth)
         return combine(
             monthLedgerRepository.observe(month),
@@ -76,7 +84,7 @@ class HomeViewModel(
         ) { ledger: MonthLedger, limit: LimitOfMonth -> buildHomePage(today, month, ledger, limit) }
     }
 
-    private fun showPage(page: HomePage) {
+    private fun showPage(page: HomePage.Read) {
         val isLedgerEmpty: Boolean = page is HomePage.EmptyLedger
         if (isLedgerEmpty) chosenClosedMonth.value = null
         updateState {
@@ -84,7 +92,7 @@ class HomeViewModel(
                 today = page.today,
                 month = monthShownOn(page.today, chosenClosedMonth.value),
                 lastRead = page,
-                failure = null,
+                hasFailedRead = false,
                 isMonthSheetOpen = isMonthSheetOpen && !isLedgerEmpty,
             )
         }

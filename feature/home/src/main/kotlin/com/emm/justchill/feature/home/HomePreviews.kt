@@ -103,7 +103,7 @@ private fun HomeEmptyLedgerPreview() {
 @Preview
 @Composable
 private fun HomeFailedPreview() {
-    HomePreview(isDark = true, state = HomeUiState(today = previewDay, failure = ReadFailure()))
+    HomePreview(isDark = true, state = HomeUiState(today = previewDay, hasFailedRead = true))
 }
 
 private fun previewStateWithLimit(limit: Money): HomeUiState {

@@ -173,8 +173,8 @@ class MonthSheetTest(private val theme: String) {
 
     @Test
     fun `the month keeps its place when its weeks change`() {
-        val fourWeeks: HomePage = pageOf(YearMonth(2027, Month.FEBRUARY))
-        val sixWeeks: HomePage = pageOf(YearMonth(2027, Month.MAY))
+        val fourWeeks: HomePage.Read = pageOf(YearMonth(2027, Month.FEBRUARY))
+        val sixWeeks: HomePage.Read = pageOf(YearMonth(2027, Month.MAY))
         state = openOn(fourWeeks)
         render()
         val before: Dp = topOf(hasText("Febrero 2027"))
@@ -205,7 +205,7 @@ class MonthSheetTest(private val theme: String) {
     @Test
     fun `the row of months opens on the one shown`() {
         val old = YearMonth(2024, Month.JUNE)
-        val page: HomePage = closedPage(
+        val page: HomePage.Read = closedPage(
             spend(LocalDate(2021, Month.JANUARY, 1), 100L),
             spend(LocalDate(2024, Month.JUNE, 1), 100L),
             month = old,
@@ -240,7 +240,7 @@ class MonthSheetTest(private val theme: String) {
 
     @Test
     fun `a month that could not be read can be tried again`() {
-        state = state.copy(month = NOVEMBER, failure = ReadFailure())
+        state = state.copy(month = NOVEMBER, hasFailedRead = true)
         render()
 
         inSheet(hasText("No pudimos leer este mes")).assertIsDisplayed()
@@ -251,7 +251,7 @@ class MonthSheetTest(private val theme: String) {
 
     @Test
     fun `another month can be picked over a failure`() {
-        state = state.copy(month = NOVEMBER, failure = ReadFailure())
+        state = state.copy(month = NOVEMBER, hasFailedRead = true)
         render()
 
         monthChip("Diciembre 2026").performClick()
@@ -261,16 +261,16 @@ class MonthSheetTest(private val theme: String) {
 
     @Test
     fun `a month that could not be read again keeps its days under the notice`() {
-        state = state.copy(failure = ReadFailure())
+        state = state.copy(hasFailedRead = true)
         render()
 
         inSheet(hasText("Puede que falte lo último")).assertIsDisplayed()
         day("jueves 24 de diciembre").performScrollTo().assertIsDisplayed()
     }
 
-    private fun openOn(page: HomePage): HomeUiState = stateOf(page, isMonthSheetOpen = true)
+    private fun openOn(page: HomePage.Read): HomeUiState = stateOf(page, isMonthSheetOpen = true)
 
-    private fun pageOf(month: YearMonth): HomePage =
+    private fun pageOf(month: YearMonth): HomePage.Read =
         closedPage(spend(month.dates().first(), 100L), month = month, today = LocalDate(2027, Month.JUNE, 1))
 
     private fun inSheet(matcher: SemanticsMatcher): SemanticsNodeInteraction =

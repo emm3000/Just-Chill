@@ -172,7 +172,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `the largest limit is whole`() {
-        val page: HomePage = pageOn(
+        val page: HomePage.Read = pageOn(
             december(27),
             income(december(3), 999_999_999L),
             spend(december(4), 1_999_999_899L),
@@ -235,7 +235,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `amounts of seven digits are whole`() {
-        val page: HomePage = pageOn(
+        val page: HomePage.Read = pageOn(
             december(27),
             spend(november(2), 1L),
             income(december(3), 999_999_999L),
@@ -335,7 +335,7 @@ class HomeStatesTest(private val theme: String) {
 
     @Test
     fun `a month that could not be read is whole`() {
-        render(HomeUiState(today = december(27), failure = ReadFailure()))
+        render(HomeUiState(today = december(27), hasFailedRead = true))
 
         assertWhole("Diciembre", "No pudimos leer tus movimientos", "Reintentar")
     }
@@ -343,7 +343,7 @@ class HomeStatesTest(private val theme: String) {
     @Test
     fun `a month that could not be read again is whole`() {
         render(
-            HomeUiState(today = december(27), lastRead = comparedPage(), failure = ReadFailure()),
+            HomeUiState(today = december(27), lastRead = comparedPage(), hasFailedRead = true),
         )
 
         assertWhole(

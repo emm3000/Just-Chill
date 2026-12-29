@@ -8,13 +8,17 @@ import kotlinx.datetime.LocalDate
 data class HomeUiState(
     val today: LocalDate,
     val month: YearMonth = YearMonth.of(today),
-    val lastRead: HomePage? = null,
-    val failure: ReadFailure? = null,
+    val lastRead: HomePage.Read? = null,
+    val hasFailedRead: Boolean = false,
     val isMonthSheetOpen: Boolean = false,
 ) : UiState {
 
-    val page: HomePage?
-        get() = lastRead?.takeIf { read: HomePage -> read.month == month }
+    val page: HomePage
+        get() = when {
+            lastRead?.month == month -> lastRead
+            hasFailedRead -> HomePage.Unreadable
+            else -> HomePage.Loading
+        }
 
     val currentMonth: YearMonth
         get() = YearMonth.of(today)
@@ -33,9 +37,4 @@ data class HomeUiState(
             val firstMonth: YearMonth = (lastRead as? HomePage.Answered)?.firstMonth ?: return emptyList()
             return pickableMonths(firstMonth = firstMonth, shownMonth = month, currentMonth = currentMonth)
         }
-}
-
-internal fun HomeUiState.beingReadOn(today: LocalDate, month: YearMonth): HomeUiState {
-    val retried: HomeUiState = copy(failure = failure?.copy(isRetrying = true))
-    return if (page != null) retried else retried.copy(today = today, month = month)
 }
