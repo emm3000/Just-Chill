@@ -22,7 +22,8 @@ check() {
 mkdir -p "$work/bin"
 printf '#!/usr/bin/env bash\necho "System-wide memory free percentage: $(<"$STUB_DIR/free")%%"\n' >"$work/bin/memory_pressure"
 printf '#!/usr/bin/env bash\nexec /bin/sleep 0.01\n' >"$work/bin/sleep"
-chmod +x "$work/bin/memory_pressure" "$work/bin/sleep"
+printf '#!/bin/zsh -f\ntrap - INT\nexec "$@"\n' >"$work/bin/heeding_ctrl_c"
+chmod +x "$work/bin/memory_pressure" "$work/bin/sleep" "$work/bin/heeding_ctrl_c"
 
 sandbox() {
   repo="$work/repo-$total"
@@ -48,7 +49,7 @@ turn() { run "$repo/scripts/justchill-turn" "$@"; }
 press_ctrl_c_once() {
   status=0
   { appears "$1" && printf '\003' && /bin/sleep 1; } |
-    PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 60 script -q /dev/null "${@:2}" >"$work/output" 2>&1 || status=$?
+    PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 60 heeding_ctrl_c script -q /dev/null "${@:2}" >"$work/output" 2>&1 || status=$?
 }
 
 holder=''
