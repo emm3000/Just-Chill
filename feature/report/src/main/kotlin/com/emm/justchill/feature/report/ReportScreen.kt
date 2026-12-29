@@ -110,12 +110,12 @@ internal fun ReportContent(
 
 @Composable
 private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit) {
-    val onShareTap: (ReportIntent.ShareClicked) -> Unit = rememberTapsWhenResumed(onIntent)
+    val onOpen: (ReportIntent) -> Unit = rememberTapsWhenResumed(onIntent)
     val share: @Composable RowScope.() -> Unit = {
         HeaderButton(
             icon = Icons.Rounded.Share,
             contentDescription = ReportCopy.SHARE,
-            onClick = { onShareTap(ReportIntent.ShareClicked) },
+            onClick = { onOpen(ReportIntent.ShareClicked) },
         )
     }
 
@@ -123,7 +123,7 @@ private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit)
         title = reportTitle(state.month, state.currentMonth),
         titleAction = LabeledAction(
             label = "Cambiar de mes",
-            onClick = { onIntent(ReportIntent.MonthTitleClicked) },
+            onClick = { onOpen(ReportIntent.MonthTitleClicked) },
         ),
         actions = if (state.page is ReportPage.Loaded) share else null,
     )

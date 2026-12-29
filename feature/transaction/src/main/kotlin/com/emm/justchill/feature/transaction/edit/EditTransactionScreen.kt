@@ -21,6 +21,7 @@ import com.emm.justchill.core.ui.atoms.NeutralButton
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.atoms.QuietButtonTone
 import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -99,7 +100,8 @@ private fun MovementOnPage(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val scroll: ScrollState = rememberScrollState()
-    val onOpen: (EditTransactionSheet) -> Unit = { sheet -> onIntent(EditTransactionIntent.SheetRequested(sheet)) }
+    val onSheetTap: (EditTransactionIntent.SheetRequested) -> Unit = rememberTapsWhenResumed(onIntent)
+    val onOpen: (EditTransactionSheet) -> Unit = { sheet -> onSheetTap(EditTransactionIntent.SheetRequested(sheet)) }
 
     Column(modifier = modifier.scrollThumb(scroll).verticalScroll(scroll)) {
         MovementAmount(
