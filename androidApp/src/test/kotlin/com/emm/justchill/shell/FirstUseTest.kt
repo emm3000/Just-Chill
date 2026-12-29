@@ -1,9 +1,10 @@
 package com.emm.justchill.shell
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -55,6 +56,8 @@ class FirstUseTest {
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private val fromAFile: SemanticsMatcher = hasText("Desde un archivo") and hasClickAction()
 
     private lateinit var appLifecycle: LifecycleRegistry
 
@@ -134,7 +137,7 @@ class FirstUseTest {
     }
 
     @Test
-    fun `a file still being read turns the page off`() {
+    fun `a file still being read leaves nothing to tap on the page that brings it`() {
         openApp()
         val document = HeldDocument(id = "msf:1", json = "fecha,monto")
         openThePicker()
@@ -142,21 +145,22 @@ class FirstUseTest {
         composeRule.runOnUiThread { documentPicker.pick(document) }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText(FIRST_SPEND).assertIsNotEnabled()
-        composeRule.onNodeWithText("Trayendo tu copia…").assertIsNotEnabled()
+        composeRule.onNodeWithText("Trayendo tu copia…").assertIsDisplayed()
+        composeRule.onNode(fromAFile).assertDoesNotExist()
         composeRule.finishReading(document)
     }
 
     @Test
-    fun `coming back from the picker without a file lands on the welcome page`() {
+    fun `coming back from the picker without a file can open it again or go back to the welcome page`() {
         openApp()
         openThePicker()
 
         composeRule.runOnUiThread { documentPicker.cancel() }
 
-        assertOnTheWelcomePage()
-        openThePicker()
+        tapTheFile()
         assertEquals(2, documentPicker.openings)
+        composeRule.runOnUiThread { documentPicker.cancel() }
+        assertBackOnTheWelcomePage()
     }
 
     @Test
@@ -167,7 +171,7 @@ class FirstUseTest {
 
         composeRule.onNodeWithText("Cancelar").performClick()
 
-        assertOnTheWelcomePage()
+        assertBackOnTheWelcomePage()
     }
 
     @Test
@@ -180,13 +184,15 @@ class FirstUseTest {
 
         composeRule.onNodeWithText("Cancelar").performClick()
 
-        assertOnTheWelcomePage()
+        assertBackOnTheWelcomePage()
         assertEquals(before, ledger())
     }
 
-    private fun assertOnTheWelcomePage() {
+    private fun assertBackOnTheWelcomePage() {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Cancelar").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(FIRST_SPEND).assertIsDisplayed()
         assertFalse(isWelcomePageSeen())
     }
@@ -199,6 +205,11 @@ class FirstUseTest {
 
     private fun openThePicker() {
         composeRule.onNodeWithText(HAS_A_COPY).performClick()
+        tapTheFile()
+    }
+
+    private fun tapTheFile() {
+        composeRule.tapOnceDrawn(fromAFile)
         composeRule.waitForIdle()
         assertTrue(documentPicker.isOpen)
     }

@@ -36,7 +36,6 @@ data class ProfileUiState(
     val isLookingForCopies: Boolean = false,
     val theme: ThemeChoice = ThemeChoice.Dark,
     val isChoosingFile: Boolean = false,
-    val hasCopyToTell: Boolean = false,
 ) : UiState {
 
     val limitLine: String?

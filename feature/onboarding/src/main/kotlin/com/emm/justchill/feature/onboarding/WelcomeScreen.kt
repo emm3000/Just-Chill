@@ -21,7 +21,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.atoms.BrandMark
-import com.emm.justchill.core.ui.atoms.ButtonState
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.theme.EmmColors
@@ -41,16 +40,10 @@ private val markInTheRoomLeft: MeasurePolicy = MarkInTheRoomLeftPolicy(smallestS
 private const val WELCOME_MARK_END: Float = 0.94f
 
 @Composable
-fun WelcomeScreen(
-    isBringingCopy: Boolean,
-    onFirstSpendClick: () -> Unit,
-    onBringCopyClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun WelcomeScreen(onFirstSpendClick: () -> Unit, onBringCopyClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         WelcomePromise(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()))
         WaysIn(
-            isBringingCopy = isBringingCopy,
             onFirstSpendClick = onFirstSpendClick,
             onBringCopyClick = onBringCopyClick,
         )
@@ -95,19 +88,17 @@ private fun WelcomePromise(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WaysIn(isBringingCopy: Boolean, onFirstSpendClick: () -> Unit, onBringCopyClick: () -> Unit) {
+private fun WaysIn(onFirstSpendClick: () -> Unit, onBringCopyClick: () -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(modifier = Modifier.fillMaxWidth().padding(start = spacing.s5, end = spacing.s5, bottom = spacing.s5)) {
         MainButton(
             label = "Anotar mi primer gasto",
             onClick = onFirstSpendClick,
-            state = if (isBringingCopy) ButtonState.Disabled else ButtonState.Enabled,
         )
         QuietButton(
-            label = if (isBringingCopy) "Trayendo tu copia…" else "Ya tengo una copia",
+            label = "Ya tengo una copia",
             onClick = onBringCopyClick,
-            isEnabled = !isBringingCopy,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
@@ -123,17 +114,17 @@ private fun WaysIn(isBringingCopy: Boolean, onFirstSpendClick: () -> Unit, onBri
 @Preview
 @Composable
 private fun WelcomeScreenPreview() {
-    EmmTheme { WelcomeScreen(isBringingCopy = false, onFirstSpendClick = {}, onBringCopyClick = {}) }
+    EmmTheme { WelcomeScreen(onFirstSpendClick = {}, onBringCopyClick = {}) }
 }
 
 @Preview
 @Composable
 private fun WelcomeScreenLightPreview() {
-    EmmTheme(isDark = false) { WelcomeScreen(isBringingCopy = false, onFirstSpendClick = {}, onBringCopyClick = {}) }
+    EmmTheme(isDark = false) { WelcomeScreen(onFirstSpendClick = {}, onBringCopyClick = {}) }
 }
 
 @Preview(widthDp = 360, heightDp = 640, fontScale = 1.3f)
 @Composable
 private fun WelcomeScreenSmallPhonePreview() {
-    EmmTheme { WelcomeScreen(isBringingCopy = true, onFirstSpendClick = {}, onBringCopyClick = {}) }
+    EmmTheme { WelcomeScreen(onFirstSpendClick = {}, onBringCopyClick = {}) }
 }

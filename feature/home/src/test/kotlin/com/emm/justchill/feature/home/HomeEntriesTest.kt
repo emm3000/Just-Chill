@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.home
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.SaveableStateHolder
@@ -9,7 +8,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -60,8 +58,6 @@ import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 private const val LONGER_THAN_THE_RETRIES_MILLIS: Long = 10_000L
 private const val HOME_SCREEN: String = "home"
@@ -69,6 +65,9 @@ private const val FAILED: String = "No pudimos leer tus movimientos"
 
 @Serializable
 private data object SettingsRoute : AppRoute
+
+@Serializable
+private data object CopyRoute : AppRoute
 
 @Serializable
 private data class TransactionRoute(val transactionId: String) : AppRoute
@@ -85,9 +84,6 @@ class HomeEntriesTest {
     private val bindings: NavHostBindings = bindingsOver(backStack)
     private lateinit var navigator: AppNavigator
     private var isPageShown: Boolean by mutableStateOf(true)
-    private var isCopyHosted: Boolean = false
-    private var copiesAsked: Int = 0
-    private var isBringingCopy: Boolean by mutableStateOf(false)
     private val graph: KoinApplication = koinApplication {
         modules(
             homeModule,
@@ -174,68 +170,13 @@ class HomeEntriesTest {
     }
 
     @Test
-    fun `an empty ledger brings a copy without leaving the page`() {
+    fun `an empty ledger opens the page that brings a copy once`() {
         ledger.transactions.value = emptyList()
         render()
 
-        composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
+        composeRule.onNodeWithText("Traer una copia").performScrollTo().performTouchInput { doubleClick() }
 
-        assertEquals(1, copiesAsked)
-        assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
-    }
-
-    @Test
-    fun `the button waits while the copy is brought`() {
-        ledger.transactions.value = emptyList()
-        isBringingCopy = true
-
-        render()
-
-        composeRule.onNodeWithText("Traer una copia").assertIsNotEnabled()
-    }
-
-    @Test
-    fun `a copy is hosted only while the ledger is empty`() {
-        render()
-        assertFalse(isCopyHosted)
-
-        ledger.transactions.value = emptyList()
-        composeRule.waitForIdle()
-        assertTrue(isCopyHosted)
-
-        ledger.transactions.value = listOf(spend(december(27), 1_200L))
-        composeRule.waitForIdle()
-        assertFalse(isCopyHosted)
-    }
-
-    @Test
-    fun `a copy is hosted over its own movements until it has told what landed`() {
-        ledger.transactions.value = emptyList()
-        render()
-        isBringingCopy = true
-
-        ledger.transactions.value = listOf(spend(december(27), 1_200L))
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
-        assertTrue(isCopyHosted)
-
-        isBringingCopy = false
-        composeRule.waitForIdle()
-        assertFalse(isCopyHosted)
-    }
-
-    @Test
-    fun `a page recreated before the copy has told what landed hosts it again`() {
-        val restoration = StateRestorationTester(composeRule)
-        ledger.transactions.value = emptyList()
-        render(restoration::setContent)
-        isBringingCopy = true
-        ledger.transactions.value = listOf(spend(december(27), 1_200L))
-        composeRule.waitForIdle()
-
-        restoration.emulateSavedInstanceStateRestore()
-
-        assertTrue(isCopyHosted)
+        assertEquals(listOf<NavKey>(HomeRoute, CopyRoute), backStack.toList())
     }
 
     @Test
@@ -445,15 +386,6 @@ class HomeEntriesTest {
     private fun topOfRow(spoken: String): Dp =
         composeRule.onNodeWithContentDescription(spoken).getUnclippedBoundsInRoot().top
 
-    @Composable
-    private fun HostOfACopy(page: @Composable (isBringing: Boolean, onBringCopy: () -> Unit) -> Unit) {
-        DisposableEffect(Unit) {
-            isCopyHosted = true
-            onDispose { isCopyHosted = false }
-        }
-        page(isBringingCopy) { copiesAsked++ }
-    }
-
     private fun render(setContent: (@Composable () -> Unit) -> Unit = composeRule::setContent) {
         val resolveEntry: (NavKey) -> NavEntry<NavKey> =
             entryProvider {
@@ -461,7 +393,7 @@ class HomeEntriesTest {
                     bindings = bindings,
                     onOpenSettings = { nav -> nav.push(SettingsRoute) },
                     onOpenTransaction = { nav, transactionId -> nav.push(TransactionRoute(transactionId.value)) },
-                    bringCopyHost = { page -> HostOfACopy(page) },
+                    onBringCopy = { nav -> nav.push(CopyRoute) },
                 )
             }
         val entry: NavEntry<NavKey> = resolveEntry(HomeRoute)

@@ -7,8 +7,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
@@ -78,10 +80,11 @@ class FirstUseSurvivalTest {
     }
 
     @Test
-    fun `a copy that lands before the process dies opens on the movements from the saved state`() {
+    fun `a copy that lands before the process dies is behind the page that brought it from the saved state`() {
         val savedState: Map<String, List<Any?>> = landInTheBackgroundThenDie()
 
         showProcess(AppProcess(savedState))
+        composeRule.onNodeWithContentDescription("Volver").performClick()
 
         assertOnTheMovements()
     }
@@ -118,6 +121,7 @@ class FirstUseSurvivalTest {
     private fun pickACopy() {
         val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
         composeRule.onNodeWithText("Ya tengo una copia").performClick()
+        composeRule.tapOnceDrawn(hasText("Desde un archivo"))
         composeRule.waitUntilOpen(documentPicker)
         composeRule.runOnUiThread { documentPicker.pick(document) }
         composeRule.finishReading(document)

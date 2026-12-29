@@ -1,18 +1,18 @@
 package com.emm.justchill.shell
 
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.emm.justchill.core.database.category.DefaultCategoryRepository
-import com.emm.justchill.core.domain.category.Category
-import com.emm.justchill.core.domain.category.CategoryRepository
+import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
+import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
+import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.testing.FakeBackupAvailability
-import com.emm.justchill.core.testing.RecoveringRead
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,25 +20,21 @@ import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 private const val EMPTY: String = "Todavía no anotas nada"
 private const val LANDED: String = "Volvió tu copia del 12 de agosto de 2025, con 1 movimiento y 2 deudas"
-private const val UNREADABLE: String = "No pudimos leer tu data"
-private const val ATTEMPTS_OF_A_READ: Int = 4
 
 @RunWith(RobolectricTestRunner::class)
 class BringCopyFromInicioTest {
 
     private val documentPicker = DocumentPicker()
     private var availability = FakeBackupAvailability(isAvailable = false)
-    private val categories: RecoveringRead<List<Category>> = RecoveringRead<List<Category>>(emptyList())
-        .apply { isReadable = true }
 
     @get:Rule(order = 0)
     val host = AppHostRule(
         overrides = module {
             factory<BackupAvailability> { availability }
-            factory<CategoryRepository> { RecoveringCategoryRepository(DefaultCategoryRepository(get()), categories) }
         },
     )
 
@@ -46,102 +42,85 @@ class BringCopyFromInicioTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `the button of an empty Inicio opens the files`() {
+    fun `an empty Inicio opens the page that brings a copy, which offers only a file without the cloud copy`() {
         openApp()
 
-        composeRule.waitUntilDrawn(hasText(EMPTY))
-        composeRule.openTheImportPicker()
+        openTheCopyPage()
 
-        composeRule.waitUntilOpen(documentPicker)
-        composeRule.tab("Inicio").assertIsSelected()
+        composeRule.onNodeWithText("Desde un archivo").assertIsDisplayed()
+        composeRule.onNodeWithText("Desde tu cuenta").assertDoesNotExist()
+        assertFalse(documentPicker.isOpen)
     }
 
     @Test
-    fun `where an account can hold copies the button opens both origins`() {
+    fun `where an account can hold copies the page offers both origins`() {
         availability = FakeBackupAvailability(isAvailable = true)
         openApp()
 
-        composeRule.waitUntilDrawn(hasText(EMPTY))
-        composeRule.openTheImportPicker()
+        openTheCopyPage()
 
-        composeRule.waitUntilDrawn(hasText("Desde tu cuenta"))
+        composeRule.onNodeWithText("Desde un archivo").assertIsDisplayed()
+        composeRule.onNodeWithText("Desde tu cuenta").assertIsDisplayed()
     }
 
     @Test
-    fun `the button is busy while the copy is brought`() {
-        val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
+    fun `the copy that lands is told on Inicio over its movements`() {
         openApp()
 
-        bring(document)
-
-        composeRule.onNodeWithText("Traer una copia").assertIsNotEnabled()
-        composeRule.finishReading(document)
-    }
-
-    @Test
-    fun `the copy that lands on an empty Inicio is told over its movements`() {
-        val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
-        openApp()
-
-        bring(document)
-        composeRule.finishReading(document)
+        bring(copyFile("snapshot-v6.json"))
         composeRule.tapOnceDrawn(hasText("Reemplazar todo"))
 
         composeRule.waitUntilDrawn(hasText(LANDED))
         composeRule.waitUntilGone(hasText(EMPTY), from = isTab("Inicio"))
+        composeRule.tab("Inicio").assertIsSelected()
     }
 
     @Test
-    fun `a copy that lands over a paused Inicio is told on the way back`() {
+    fun `a copy that lands over a paused app is told on the way back`() {
         val pausable = PausableHost().apply { resume() }
-        val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
         composeRule.setContent { documentPicker.Provide { pausable.Content(host.app) } }
-        bring(document)
-        composeRule.finishReading(document)
+        bring(copyFile("snapshot-v6.json"))
         composeRule.waitUntilDrawn(hasText("Reemplazar todo"))
         composeRule.runOnUiThread { pausable.pause() }
         composeRule.onNodeWithText("Reemplazar todo").performClick()
-        composeRule.waitUntilGone(hasText(EMPTY), from = isTab("Inicio"))
-        composeRule.waitForIdle()
+        composeRule.waitUntilGone(hasText("Reemplazar todo"), from = hasText("Desde un archivo"))
 
         composeRule.runOnUiThread { pausable.resume() }
 
         composeRule.waitUntilDrawn(hasText(LANDED))
+        composeRule.tab("Inicio").assertIsSelected()
     }
 
     @Test
-    fun `an empty Inicio does not say that the categories were not read`() {
-        categories.isReadable = false
+    fun `a file that is no copy is refused on the page and changes nothing`() {
         openApp()
         composeRule.waitUntilDrawn(hasText(EMPTY))
+        val before: LocalSnapshot = ledger()
 
-        composeRule.waitUntil(HOST_WAIT_MILLIS) {
-            composeRule.waitForIdle()
-            categories.attempts == ATTEMPTS_OF_A_READ
-        }
-        composeRule.waitForIdle()
+        bring("fecha,monto")
+        composeRule.waitUntilDrawn(hasText("Ese archivo no es una copia de JustChill"))
+        composeRule.onNodeWithText("Cancelar").performClick()
 
-        composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
+        composeRule.onNodeWithText("Desde un archivo").assertIsDisplayed()
+        assertEquals(before, ledger())
     }
 
-    @Test
-    fun `an Inicio with movements reads nothing for a copy`() {
-        host.saveASpend()
-        openApp()
-
-        composeRule.waitUntilDrawn(hasText("Gastaste", substring = true))
-        composeRule.waitForIdle()
-
-        assertEquals(0, categories.attempts)
-    }
-
-    private fun bring(document: HeldDocument) {
+    private fun openTheCopyPage() {
         composeRule.waitUntilDrawn(hasText(EMPTY))
-        composeRule.openTheImportPicker()
+        composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
+        composeRule.waitUntilDrawn(hasText("Desde un archivo"))
+    }
+
+    private fun bring(file: String) {
+        val document = HeldDocument(id = "msf:1", json = file)
+        openTheCopyPage()
+        composeRule.onNodeWithText("Desde un archivo").performClick()
         composeRule.waitUntilOpen(documentPicker)
         composeRule.runOnUiThread { documentPicker.pick(document) }
-        composeRule.waitForIdle()
+        composeRule.finishReading(document)
     }
+
+    private fun ledger(): LocalSnapshot = runBlocking { host.get<SnapshotStore>().export() }
 
     private fun openApp() {
         composeRule.setContent { KoinIsolatedContext(host.app) { documentPicker.Provide { AppNavHost() } } }

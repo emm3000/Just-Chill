@@ -142,7 +142,6 @@ private fun HomePreview(isDark: Boolean, state: HomeUiState) {
             onOpenSettings = {},
             onOpenTransaction = {},
             onOpenLimitPad = {},
-            isBringingCopy = false,
             onBringCopy = {},
         )
     }

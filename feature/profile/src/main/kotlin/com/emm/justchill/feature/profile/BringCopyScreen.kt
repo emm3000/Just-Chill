@@ -28,6 +28,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
 internal fun BringCopyScreen(
+    isCloudBackupAvailable: Boolean,
     isBringing: Boolean,
     onBack: () -> Unit,
     onFromIdentityClick: () -> Unit,
@@ -45,13 +46,15 @@ internal fun BringCopyScreen(
                 color = LocalEmmColors.current.textSecondary,
                 modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s1, bottom = spacing.s2),
             )
-            SourceRow(
-                icon = Icons.Rounded.CloudDone,
-                title = "Desde tu cuenta",
-                secondLine = "Las copias que se guardan solas",
-                action = LabeledAction(label = "Ver tus copias", onClick = onFromIdentityClick)
-                    .takeUnless { isBringing },
-            )
+            if (isCloudBackupAvailable) {
+                SourceRow(
+                    icon = Icons.Rounded.CloudDone,
+                    title = "Desde tu cuenta",
+                    secondLine = "Las copias que se guardan solas",
+                    action = LabeledAction(label = "Ver tus copias", onClick = onFromIdentityClick)
+                        .takeUnless { isBringing },
+                )
+            }
             SourceRow(
                 icon = Icons.Rounded.Description,
                 title = "Desde un archivo",
@@ -78,7 +81,13 @@ private fun SourceRow(icon: ImageVector, title: String, secondLine: String, acti
 @Composable
 private fun BringCopyScreenPreview() {
     EmmTheme {
-        BringCopyScreen(isBringing = false, onBack = {}, onFromIdentityClick = {}, onFromFileClick = {})
+        BringCopyScreen(
+            isCloudBackupAvailable = true,
+            isBringing = false,
+            onBack = {},
+            onFromIdentityClick = {},
+            onFromFileClick = {},
+        )
     }
 }
 
@@ -86,6 +95,12 @@ private fun BringCopyScreenPreview() {
 @Composable
 private fun BringCopyScreenLightPreview() {
     EmmTheme(isDark = false) {
-        BringCopyScreen(isBringing = true, onBack = {}, onFromIdentityClick = {}, onFromFileClick = {})
+        BringCopyScreen(
+            isCloudBackupAvailable = false,
+            isBringing = true,
+            onBack = {},
+            onFromIdentityClick = {},
+            onFromFileClick = {},
+        )
     }
 }

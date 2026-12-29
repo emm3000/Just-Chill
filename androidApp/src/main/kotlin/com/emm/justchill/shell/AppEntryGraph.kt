@@ -20,7 +20,7 @@ import com.emm.justchill.feature.home.LimitPadRoute
 import com.emm.justchill.feature.home.homeEntries
 import com.emm.justchill.feature.loan.loanEntries
 import com.emm.justchill.feature.onboarding.onboardingEntries
-import com.emm.justchill.feature.profile.BringCopyHost
+import com.emm.justchill.feature.profile.BringCopyRoute
 import com.emm.justchill.feature.profile.ProfileRoute
 import com.emm.justchill.feature.profile.profileEntries
 import com.emm.justchill.feature.report.reportEntries
@@ -45,14 +45,14 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         isFirstLaunchSeen = isFirstLaunchSeen,
         onFirstLaunchSeen = onFirstLaunchSeen,
         onFirstSpend = { nav -> nav.push(AddTransactionRoute()) },
-        bringCopyHost = { page -> BringCopyHost(bindings, page) },
+        onBringCopy = { nav -> nav.push(BringCopyRoute) },
     )
     authEntries(bindings)
     homeEntries(
         bindings = bindings,
         onOpenSettings = { nav -> nav.push(ProfileRoute) },
         onOpenTransaction = { nav, transactionId -> openMovement(transactionId, nav, bindings.tabStacks) },
-        bringCopyHost = { page -> BringCopyHost(bindings, page) },
+        onBringCopy = { nav -> nav.push(BringCopyRoute) },
     )
     accountEntries(bindings)
     loanEntries(bindings)

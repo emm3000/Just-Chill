@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.onboarding
 
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -23,7 +22,7 @@ class WelcomeScreenTest {
 
     @Test
     fun `the main button asks for the first spend`() {
-        render(isBringingCopy = false)
+        render()
 
         composeRule.onNodeWithText("Anotar mi primer gasto").assertIsEnabled().performClick()
 
@@ -32,26 +31,17 @@ class WelcomeScreenTest {
 
     @Test
     fun `whoever has a copy can bring it`() {
-        render(isBringingCopy = false)
+        render()
 
         composeRule.onNodeWithText("Ya tengo una copia").assertIsEnabled().performClick()
 
         assertEquals(listOf("copy"), pressed)
     }
 
-    @Test
-    fun `nothing can be pressed while the copy lands`() {
-        render(isBringingCopy = true)
-
-        composeRule.onNodeWithText("Anotar mi primer gasto").assertIsNotEnabled()
-        composeRule.onNodeWithText("Trayendo tu copia…").assertIsNotEnabled()
-    }
-
-    private fun render(isBringingCopy: Boolean) {
+    private fun render() {
         composeRule.setContent {
             EmmTheme {
                 WelcomeScreen(
-                    isBringingCopy = isBringingCopy,
                     onFirstSpendClick = { pressed += "spend" },
                     onBringCopyClick = { pressed += "copy" },
                 )

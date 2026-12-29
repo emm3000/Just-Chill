@@ -32,10 +32,7 @@ internal fun NavHostBindings.handle(effect: ProfileEffect, vm: ProfileViewModel,
             vm.onIntent(ProfileIntent.CsvShareFailed)
         }
 
-        is ProfileEffect.Notify -> {
-            show(effect)
-            if (effect.message is ProfileMessage.ImportDone) vm.onIntent(ProfileIntent.LandedCopyTold)
-        }
+        is ProfileEffect.Notify -> show(effect)
     }
 }
 

@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.home
 
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,9 +21,7 @@ fun EntryProviderScope<NavKey>.homeEntries(
     bindings: NavHostBindings,
     onOpenSettings: (AppNavigator) -> Unit,
     onOpenTransaction: (AppNavigator, TransactionId) -> Unit,
-    bringCopyHost: @Composable (
-        page: @Composable (isBringing: Boolean, onBringCopy: () -> Unit) -> Unit,
-    ) -> Unit,
+    onBringCopy: (AppNavigator) -> Unit,
 ) {
     entry<HomeRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
@@ -39,22 +36,16 @@ fun EntryProviderScope<NavKey>.homeEntries(
         }
         TabReselectedEffect(HomeRoute, bindings.tabStacks.reselections) { listState.animateScrollToItem(0) }
 
-        CopyHostedUntilTold(state = state, onIntent = vm::onIntent, host = bringCopyHost) {
-                isBringing: Boolean,
-                onBringCopy: () -> Unit,
-            ->
-            HomeScreen(
-                state = state,
-                onIntent = vm::onIntent,
-                onOpenSearch = { nav.push(SearchRoute) },
-                onOpenSettings = { onOpenSettings(nav) },
-                onOpenTransaction = { transactionId: TransactionId -> onOpenTransaction(nav, transactionId) },
-                onOpenLimitPad = { nav.push(LimitPadRoute) },
-                isBringingCopy = isBringing,
-                onBringCopy = onBringCopy,
-                listState = listState,
-            )
-        }
+        HomeScreen(
+            state = state,
+            onIntent = vm::onIntent,
+            onOpenSearch = { nav.push(SearchRoute) },
+            onOpenSettings = { onOpenSettings(nav) },
+            onOpenTransaction = { transactionId: TransactionId -> onOpenTransaction(nav, transactionId) },
+            onOpenLimitPad = { nav.push(LimitPadRoute) },
+            onBringCopy = { onBringCopy(nav) },
+            listState = listState,
+        )
     }
     searchEntries(bindings = bindings, onOpenTransaction = onOpenTransaction)
     limitPadEntries(bindings)

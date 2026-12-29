@@ -23,28 +23,21 @@ fun EntryProviderScope<NavKey>.onboardingEntries(
     isFirstLaunchSeen: StateFlow<Boolean>,
     onFirstLaunchSeen: () -> Unit,
     onFirstSpend: (AppNavigator) -> Unit,
-    bringCopyHost: @Composable (
-        page: @Composable (isBringing: Boolean, onBringCopy: () -> Unit) -> Unit,
-    ) -> Unit,
+    onBringCopy: (AppNavigator) -> Unit,
 ) {
     entry<WelcomeRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
 
-        bringCopyHost { isBringing: Boolean, onBringCopy: () -> Unit ->
-            WelcomeScreen(
-                isBringingCopy = isBringing,
-                onFirstSpendClick = {
-                    nav.replaceAll(home)
-                    onFirstSpend(nav)
-                    onFirstLaunchSeen()
-                },
-                onBringCopyClick = onBringCopy,
-            )
-            if (!isBringing) {
-                OnceSeen(isFirstLaunchSeen) {
-                    if (bindings.tabStacks.currentRoute == WelcomeRoute) nav.replaceAll(home)
-                }
-            }
+        WelcomeScreen(
+            onFirstSpendClick = {
+                nav.replaceAll(home)
+                onFirstSpend(nav)
+                onFirstLaunchSeen()
+            },
+            onBringCopyClick = { onBringCopy(nav) },
+        )
+        OnceSeen(isFirstLaunchSeen) {
+            if (bindings.tabStacks.currentRoute == WelcomeRoute) nav.replaceAll(home)
         }
     }
 }

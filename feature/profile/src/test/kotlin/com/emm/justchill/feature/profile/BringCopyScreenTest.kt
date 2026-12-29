@@ -29,6 +29,7 @@ class BringCopyScreenTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private var pressed: List<String> = emptyList()
+    private var isCloudBackupAvailable: Boolean by mutableStateOf(true)
     private var isBringing: Boolean by mutableStateOf(false)
     private var isDark: Boolean by mutableStateOf(true)
 
@@ -67,12 +68,24 @@ class BringCopyScreenTest {
         composeRule.onAllNodes(hasText("Desde", substring = true) and hasClickAction()).assertCountEquals(0)
     }
 
+    @Test
+    fun `without the cloud copy a file is the only source and nothing speaks of the account`() {
+        isCloudBackupAvailable = false
+
+        render()
+
+        composeRule.onNodeWithText("Desde un archivo").assertExists()
+        composeRule.onNodeWithText("Desde tu cuenta").assertDoesNotExist()
+        composeRule.onNodeWithText("Las copias que se guardan solas").assertDoesNotExist()
+    }
+
     private fun render() {
         RuntimeEnvironment.setFontScale(LARGE_FONT_SCALE)
         composeRule.setContent {
             key(isDark) {
                 WithFontScale(LARGE_FONT_SCALE, isDark) {
                     BringCopyScreen(
+                        isCloudBackupAvailable = isCloudBackupAvailable,
                         isBringing = isBringing,
                         onBack = { pressed += "back" },
                         onFromIdentityClick = { pressed += "account" },
