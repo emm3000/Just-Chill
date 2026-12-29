@@ -53,9 +53,8 @@ internal fun EditTransactionScreen(
         when (page) {
             EditTransactionPage.Loading -> LoadingState(modifier = Modifier.weight(1f))
 
-            is EditTransactionPage.Unreadable -> FailedState(
+            EditTransactionPage.Unreadable -> FailedState(
                 title = "No pudimos leer este movimiento",
-                isRetrying = page.isRetrying,
                 onRetry = { onIntent(EditTransactionIntent.RetryClicked) },
                 modifier = Modifier.weight(1f),
             )

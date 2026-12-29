@@ -124,17 +124,6 @@ class EditorFitsTheWindowTest {
     }
 
     @Test
-    fun `Reintentar is whole while it retries`() {
-        window.show(EditTransactionPage.Unreadable(isRetrying = true))
-
-        window.inBothThemes {
-            composeRule.onNode(isBusy).assert(hasText("Reintentar"))
-            window.assertWhole("Reintentar")
-            window.assertIsATarget("Reintentar", composeRule.onNodeWithText("Reintentar"))
-        }
-    }
-
-    @Test
     fun `nothing is cut on a page without a movement`() {
         window.show(EditTransactionPage.Gone)
         window.inBothThemes {
@@ -142,7 +131,7 @@ class EditorFitsTheWindowTest {
             window.assertWhole("Lo borraste, o trajiste una copia que no lo tenía.")
         }
 
-        window.page = EditTransactionPage.Unreadable(isRetrying = false)
+        window.page = EditTransactionPage.Unreadable
 
         window.inBothThemes { listOf("No pudimos leer este movimiento", "Reintentar").forEach(window::assertWhole) }
     }

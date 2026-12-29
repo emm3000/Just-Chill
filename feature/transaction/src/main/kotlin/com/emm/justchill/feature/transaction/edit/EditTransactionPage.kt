@@ -22,7 +22,7 @@ sealed interface EditTransactionPage {
 
     data object Loading : EditTransactionPage
 
-    data class Unreadable(val isRetrying: Boolean) : EditTransactionPage
+    data object Unreadable : EditTransactionPage
 
     data object Gone : EditTransactionPage
 

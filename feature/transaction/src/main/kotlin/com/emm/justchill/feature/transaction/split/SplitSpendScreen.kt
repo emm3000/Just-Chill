@@ -66,9 +66,8 @@ internal fun SplitSpendScreen(
         when (page) {
             SplitSpendPage.Loading -> LoadingState(modifier = Modifier.weight(1f))
 
-            is SplitSpendPage.Unreadable -> FailedState(
+            SplitSpendPage.Unreadable -> FailedState(
                 title = "No pudimos leer este gasto",
-                isRetrying = page.isRetrying,
                 onRetry = { onIntent(SplitSpendIntent.RetryClicked) },
                 modifier = Modifier.weight(1f),
             )

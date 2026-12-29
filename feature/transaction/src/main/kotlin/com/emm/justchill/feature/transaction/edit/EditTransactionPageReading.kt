@@ -29,7 +29,7 @@ private fun EditTransactionPage.Editing.rewritesOfNoteAfter(read: Transaction): 
 }
 
 internal fun EditTransactionPage.afterFailedRead(): EditTransactionPage =
-    this as? EditTransactionPage.Editing ?: EditTransactionPage.Unreadable(isRetrying = false)
+    this as? EditTransactionPage.Editing ?: EditTransactionPage.Unreadable
 
 private fun EditTransactionPage.Editing.editsStillPossible(read: ReadMovement): MovementEdits = edits.copy(
     accountId = edits.accountId?.takeIf { id -> read.accounts.any { account: Account -> account.accountId == id } },

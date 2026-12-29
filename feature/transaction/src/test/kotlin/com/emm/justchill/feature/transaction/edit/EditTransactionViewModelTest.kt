@@ -752,16 +752,17 @@ class EditTransactionViewModelTest {
     }
 
     @Test
-    fun `a failed read can be tried again`() = runTest {
+    fun `a retry goes from the failure to loading and to the movement`() = runTest {
         ledger.movements.isReadable = false
         val vm: EditTransactionViewModel = open()
         advanceUntilIdle()
-        val failed: EditTransactionPage = vm.state.value.page
+        val pages: MutableList<EditTransactionPage> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { pages += it.page } }
         ledger.movements.isReadable = true
 
         vm.onIntent(EditTransactionIntent.RetryClicked)
 
-        assertEquals(EditTransactionPage.Unreadable(isRetrying = false), failed)
+        assertEquals(listOf(EditTransactionPage.Unreadable, EditTransactionPage.Loading, vm.editing), pages)
         assertEquals(lunch, vm.editing.stored)
     }
 

@@ -538,18 +538,32 @@ class SplitSpendViewModelTest {
     }
 
     @Test
-    fun `a failed read can be tried again`() = runTest(dispatcher) {
+    fun `a retry goes from the failure to loading and to the spend`() = runTest(dispatcher) {
         ledger.movements.isReadable = false
         val vm: SplitSpendViewModel = ledger.openPage()
         advanceUntilIdle()
-        assertEquals(SplitSpendPage.Unreadable(isRetrying = false), vm.state.value.page)
+        assertEquals<SplitSpendPage>(SplitSpendPage.Unreadable, vm.state.value.page)
 
         ledger.movements.isReadable = true
         vm.onIntent(SplitSpendIntent.RetryClicked)
-        assertEquals(SplitSpendPage.Unreadable(isRetrying = true), vm.state.value.page)
+        assertEquals<SplitSpendPage>(SplitSpendPage.Loading, vm.state.value.page)
         runCurrent()
 
         assertEquals(dinner, vm.splitting.spend)
+    }
+
+    @Test
+    fun `a spend found gone by a retry closes the page`() = runTest(dispatcher) {
+        ledger.movements.isReadable = false
+        val vm: SplitSpendViewModel = openedPage()
+        advanceUntilIdle()
+        ledger.movements.isReadable = true
+        ledger.spend = null
+
+        vm.onIntent(SplitSpendIntent.RetryClicked)
+        runCurrent()
+
+        assertEquals(listOf<SplitSpendEffect>(SplitSpendEffect.SpendGone), effects)
     }
 
     @Test
@@ -559,7 +573,7 @@ class SplitSpendViewModelTest {
 
         advanceUntilIdle()
 
-        assertEquals(SplitSpendPage.Unreadable(isRetrying = false), vm.state.value.page)
+        assertEquals<SplitSpendPage>(SplitSpendPage.Unreadable, vm.state.value.page)
     }
 
     private fun TestScope.openedPage(): SplitSpendViewModel {

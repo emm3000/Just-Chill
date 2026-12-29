@@ -137,7 +137,7 @@ internal fun AddTransactionAmountMissingScreenshot() {
 internal fun AddTransactionUnreadScreenshot() {
     EmmTheme(isDark = isSystemInDarkTheme()) {
         AddTransactionScreenContent(
-            state = populatedCaptureState().copy(catalog = PadCatalog.Unread(isRetrying = false)),
+            state = populatedCaptureState().copy(catalog = PadCatalog.Unread),
             onIntent = {},
             onClose = {},
         )

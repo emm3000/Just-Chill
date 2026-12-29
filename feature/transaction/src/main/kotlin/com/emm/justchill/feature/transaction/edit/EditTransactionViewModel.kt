@@ -92,8 +92,8 @@ class EditTransactionViewModel(
         )
 
     private fun readAgain() {
-        if (currentState.page != EditTransactionPage.Unreadable(isRetrying = false)) return
-        updateState { copy(page = EditTransactionPage.Unreadable(isRetrying = true)) }
+        if (currentState.page != EditTransactionPage.Unreadable) return
+        updateState { copy(page = EditTransactionPage.Loading) }
         movementRead.restartIfStopped()
     }
 

@@ -83,9 +83,8 @@ fun AddTransactionScreenContent(
             )
         }
         when (catalog) {
-            is PadCatalog.Unread -> FailedState(
+            PadCatalog.Unread -> FailedState(
                 title = "No pudimos leer tus cuentas y categorías",
-                isRetrying = catalog.isRetrying,
                 onRetry = { onIntent(AddTransactionIntent.OnRetryClicked) },
             )
 

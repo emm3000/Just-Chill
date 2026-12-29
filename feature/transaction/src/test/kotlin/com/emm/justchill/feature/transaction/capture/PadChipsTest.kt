@@ -194,7 +194,7 @@ class PadChipsTest {
 
     @Test
     fun `an unreadable catalog offers to read it again`() {
-        window.state = padWith().copy(catalog = PadCatalog.Unread(isRetrying = false))
+        window.state = padWith().copy(catalog = PadCatalog.Unread)
         window.show()
 
         composeRule.onNodeWithText("Reintentar").performClick()

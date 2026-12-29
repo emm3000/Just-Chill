@@ -63,8 +63,8 @@ class SplitSpendViewModel(
     }
 
     private fun retryReading() {
-        if (currentState.page != SplitSpendPage.Unreadable(isRetrying = false)) return
-        updateState { copy(page = SplitSpendPage.Unreadable(isRetrying = true)) }
+        if (currentState.page != SplitSpendPage.Unreadable) return
+        updateState { copy(page = SplitSpendPage.Loading) }
         spendRead.restartIfStopped()
     }
 

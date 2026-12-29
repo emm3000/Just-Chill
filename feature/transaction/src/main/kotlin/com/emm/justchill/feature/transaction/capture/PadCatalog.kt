@@ -9,7 +9,7 @@ sealed interface PadCatalog {
 
     data object Loading : PadCatalog
 
-    data class Unread(val isRetrying: Boolean) : PadCatalog
+    data object Unread : PadCatalog
 
     data class Loaded(
         val accounts: List<Account>,
