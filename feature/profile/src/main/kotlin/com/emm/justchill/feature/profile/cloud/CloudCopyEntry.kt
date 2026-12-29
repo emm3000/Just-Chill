@@ -9,6 +9,7 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.profile.identity.IdentityRoute
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -21,6 +22,7 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: CloudCopyViewModel = koinViewModel()
         val state: CloudCopyUiState by vm.state.collectAsStateWithLifecycle()
+        val onReviewTap: (CloudCopyIntent.ConsentReviewed) -> Unit = rememberTapsWhenResumed(vm::onIntent)
         val openSignIn: () -> Unit = rememberSignInDoor(
             onOpen = { onSignInClick(nav) },
             onReturn = { vm.onIntent(CloudCopyIntent.BackFromSignIn) },
@@ -43,7 +45,7 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
             onAction = { action: CloudCopyAction ->
                 action.run(
                     onSignIn = openSignIn,
-                    onReviewConsent = { vm.onIntent(CloudCopyIntent.ConsentReviewed) },
+                    onReviewConsent = { onReviewTap(CloudCopyIntent.ConsentReviewed) },
                     onDecideOnCopies = { onCopiesOffer(nav) },
                     onCopy = { vm.onIntent(CloudCopyIntent.CopyClicked) },
                     onReadAgain = { vm.onIntent(CloudCopyIntent.ReadAgainClicked) },

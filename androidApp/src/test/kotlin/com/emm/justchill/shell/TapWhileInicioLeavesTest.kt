@@ -27,6 +27,8 @@ class TapWhileInicioLeavesTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val movement: SemanticsMatcher = movementRow("Menú") and !hasText("Nota")
+    private val searchButton: SemanticsMatcher = hasContentDescription("Buscar") and !hasSetTextAction()
+    private val monthTitle: SemanticsMatcher = hasText("Agosto") and hasClickAction()
     private val limitOffer: SemanticsMatcher = hasText("Poner un límite") and hasClickAction()
 
     @Before
@@ -43,7 +45,7 @@ class TapWhileInicioLeavesTest {
 
     @Test
     fun `Buscar tapped twice leaves one page to go back from`() {
-        composeRule.assertOneBackReturnsTo(hasContentDescription("Buscar") and !hasSetTextAction(), ledgerIo)
+        composeRule.assertOneBackReturnsTo(searchButton, ledgerIo)
     }
 
     @Test
@@ -56,5 +58,20 @@ class TapWhileInicioLeavesTest {
         composeRule.waitUntilOnInicio(limitOffer)
 
         composeRule.assertOneBackReturnsTo(limitOffer, ledgerIo)
+    }
+
+    @Test
+    fun `the months tapped while Buscar opens are closed on the way back`() {
+        composeRule.assertNoSheetIsLeftOpen(searchButton, monthTitle, ledgerIo)
+    }
+
+    @Test
+    fun `the months tapped while Ajustes opens are closed on the way back`() {
+        composeRule.assertNoSheetIsLeftOpen(hasContentDescription("Ajustes"), monthTitle, ledgerIo)
+    }
+
+    @Test
+    fun `the months tapped while a movement opens are closed on the way back`() {
+        composeRule.assertNoSheetIsLeftOpen(movement, monthTitle, ledgerIo)
     }
 }
