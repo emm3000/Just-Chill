@@ -57,11 +57,9 @@ class EditTransactionViewModel(
 
             is EditTransactionIntent.CategoryCreated -> pickOnceRead(intent)
 
-            is EditTransactionIntent.FieldTold -> updateState { withEditing { following(intent) } }
+            is EditTransactionIntent.SheetTold -> updateState { withEditing { following(intent) } }
 
             is EditTransactionIntent.SheetRequested -> updateUnlessWriting { copy(sheet = intent.sheet) }
-
-            EditTransactionIntent.SheetDismissed -> updateState { withEditing { copy(sheet = null) } }
 
             EditTransactionIntent.SaveClicked -> saveChanges()
 

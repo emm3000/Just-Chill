@@ -3,10 +3,11 @@ package com.emm.justchill.feature.transaction.edit
 import com.emm.justchill.core.presentation.note.noteAfterClosing
 
 internal fun EditTransactionPage.Editing.following(
-    told: EditTransactionIntent.FieldTold,
+    told: EditTransactionIntent.SheetTold,
 ): EditTransactionPage.Editing = when (told) {
     is EditTransactionIntent.NoteChanged -> typingNote(told.note)
     is EditTransactionIntent.NoteClosed -> closingNote(told.note)
+    EditTransactionIntent.SheetDismissed -> copy(sheet = null)
 }
 
 private fun EditTransactionPage.Editing.typingNote(text: String): EditTransactionPage.Editing =
