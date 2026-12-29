@@ -33,6 +33,7 @@ The Compose vocabulary every feature shares (ADR 015), on top of `:core:presenta
 - `ignoreDoubleTapAcrossPages` consumes the lift and not the press, so a swipe and a long press go on. Its area is 24dp to each side because the centre of the 9 of the pad is 42dp above the centre of Anotar.
 - Saved stacks come back by position. When `TAB_ROUTES` changes, `goToRootIfSavedForAnotherTab` (`RestoredTabs.kt`) sends one saved for another tab to its own root.
 - `pushToTopKeepingCaptures` is `pushToTop` for a route that sits under an open capture form: it keeps the form, with what is typed, behind the route.
+- `popToHome` keeps the forms of Inicio behind a second root, so the same root can be twice in a stack: look for the last one.
 
 ## Results between screens
 

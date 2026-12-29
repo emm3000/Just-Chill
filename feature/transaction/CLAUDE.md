@@ -39,6 +39,7 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - The type of a movement is its Category's. `CategoryEdit.Removed` keeps the type when the Category goes.
 - `EditTransactionPage.Gone` is a movement that no longer exists; the page does not say it while its own delete runs.
 - Deleting asks nothing: it deletes at once and offers Deshacer.
+- Once leaving without saving is confirmed, the ViewModel ignores every intent (`isLeaving`), because the page still takes taps while it animates out. While the question is open (`isAskingToLeave`) it takes no save and no delete.
 - After a failed read the page is `isStale`: a save over it is refused, and any intent starts the read again.
 - A Category created from this page is picked, not saved.
 - Repartir opens only over a Spend with no unsaved changes (`SplitOffer.Ready`).
