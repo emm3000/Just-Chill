@@ -90,5 +90,5 @@ private fun SavedPadDraft.attempt(): SaveAttempt {
             SavedMovement(YearMonth.of(savedDayOne), Money(savedCents), savedCategory, undoable = null),
         )
     }
-    return if (isAlreadyNoted) SaveAttempt.AlreadyNoted(canNoteAnother = false) else SaveAttempt.None
+    return if (isAlreadyNoted) SaveAttempt.AlreadyNoted else SaveAttempt.None
 }

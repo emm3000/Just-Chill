@@ -41,8 +41,8 @@ import kotlin.time.Instant
 
 private const val FOOD_CHIP: String = "Guardar S/\u00A018.00 en Comida"
 private const val BUS_CHIP: String = "Guardar S/\u00A018.00 en Transporte"
-private const val ALREADY_NOTED: String = "Ya lo habías anotado. Toca para anotar otro"
-private val TIME_TO_READ_THE_WORDS: Duration = Duration.ofSeconds(2)
+private const val ALREADY_NOTED: String = "Ya lo habías anotado"
+private val LONGER_THAN_A_WRITE: Duration = Duration.ofSeconds(2)
 
 @RunWith(RobolectricTestRunner::class)
 class RepeatedSaveTest {
@@ -111,25 +111,26 @@ class RepeatedSaveTest {
     }
 
     @Test
-    fun `the tap after being told notes another movement`() {
+    fun `the tap after being told notes nothing`() {
         dieAfterTheFirstWrite()
         val edited: Transaction = editTheMovement()
         repeatTheTap()
-        composeRule.runOnUiThread { shadowOf(Looper.getMainLooper()).idleFor(TIME_TO_READ_THE_WORDS) }
-        composeRule.waitForIdle()
+        waitLongerThanAWrite()
 
         composeRule.onNodeWithContentDescription(FOOD_CHIP).performClick()
-        composeRule.waitUntil(HOST_WAIT_MILLIS) {
-            composeRule.waitForIdle()
-            movements().size == 2
-        }
+        waitLongerThanAWrite()
 
-        assertEquals(setOf(edited.amount, Money(1_800L)), movements().map(Transaction::amount).toSet())
+        assertEquals(listOf(edited), movements())
     }
 
     private fun repeatTheTap() {
         composeRule.tapOnceDrawn(hasContentDescription(FOOD_CHIP))
         composeRule.waitUntilDrawn(hasText(ALREADY_NOTED))
+    }
+
+    private fun waitLongerThanAWrite() {
+        composeRule.runOnUiThread { shadowOf(Looper.getMainLooper()).idleFor(LONGER_THAN_A_WRITE) }
+        composeRule.waitForIdle()
     }
 
     private fun dieAfterTheFirstWrite() {

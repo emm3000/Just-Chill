@@ -44,6 +44,4 @@ sealed interface AddTransactionIntent : UiIntent {
     data object OnRetryClicked : AddTransactionIntent
 
     data object OnResumed : AddTransactionIntent
-
-    data object OnPaused : AddTransactionIntent
 }

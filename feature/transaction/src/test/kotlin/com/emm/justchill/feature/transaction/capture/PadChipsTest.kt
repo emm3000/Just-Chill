@@ -123,10 +123,10 @@ class PadChipsTest {
 
     @Test
     fun `a movement that was already noted is read aloud`() {
-        window.state = padWith("Comida").copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = true))
+        window.state = padWith("Comida").copy(attempt = SaveAttempt.AlreadyNoted)
         window.show()
 
-        prompt("Ya lo habías anotado. Toca para anotar otro").assert(isLiveRegion)
+        prompt("Ya lo habías anotado").assert(isLiveRegion)
     }
 
     @Test

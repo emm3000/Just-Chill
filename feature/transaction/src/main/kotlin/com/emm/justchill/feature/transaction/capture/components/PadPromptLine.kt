@@ -81,7 +81,7 @@ private fun PadPrompt.textFor(type: TransactionType): String = when (this) {
 
     PadPrompt.SaveFailed -> "No se guardó. Toca la categoría otra vez"
 
-    PadPrompt.AlreadyNoted -> "Ya lo habías anotado. Toca para anotar otro"
+    PadPrompt.AlreadyNoted -> "Ya lo habías anotado"
 
     PadPrompt.AskCategory -> type.savingCategoryQuestion
 
