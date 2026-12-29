@@ -514,6 +514,16 @@ class SplitSpendViewModelTest {
     }
 
     @Test
+    fun `a spend deleted elsewhere closes the page that nobody touches`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+
+        ledger.spend = null
+        runCurrent()
+
+        assertEquals(SplitSpendPage.Gone, vm.state.value.page)
+    }
+
+    @Test
     fun `a spend deleted while the save ran closes the page once`() = runTest(dispatcher) {
         val vm: SplitSpendViewModel = openedPage()
         vm.type("Ana Torres")
