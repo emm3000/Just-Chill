@@ -38,12 +38,12 @@ internal fun ProfileEffect.Notify.isWorthReadingLater(): Boolean = message.isWor
 
 private fun ProfileMessage.isWorthReadingLater(): Boolean = when (this) {
     ProfileMessage.ExportDone,
-    is ProfileMessage.ImportDone,
     ProfileMessage.OperationInProgress,
     ProfileMessage.BackupDone,
     is ProfileMessage.BackupFailed,
     -> false
 
+    is ProfileMessage.ImportDone,
     ProfileMessage.ExportFailed,
     ProfileMessage.ExportIncomplete,
     ProfileMessage.CsvExportFailed,

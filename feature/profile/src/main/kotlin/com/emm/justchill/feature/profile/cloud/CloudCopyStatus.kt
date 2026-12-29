@@ -10,6 +10,8 @@ sealed interface CloudCopyStatus {
 
     data object ConsentPending : CloudCopyStatus
 
+    data object AwaitingDecision : CloudCopyStatus
+
     data object Uploading : CloudCopyStatus
 
     data object NothingToCopy : CloudCopyStatus

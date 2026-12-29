@@ -1,8 +1,9 @@
 package com.emm.justchill.core.di
 
-import com.emm.justchill.core.backup.BackupDisclosureSignal
 import com.emm.justchill.core.backup.BackupOrchestrator
+import com.emm.justchill.core.backup.CloudCopyDecisionSignal
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
+import com.emm.justchill.core.backup.DefaultCopyDecisionStore
 import com.emm.justchill.core.backup.LocalExportHistory
 import com.emm.justchill.core.backup.auth.sessionBoundWork
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -15,7 +16,9 @@ import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
 import com.emm.justchill.core.domain.shared.backup.cloud.RestoreCloudSnapshotUseCase
+import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.lifecycle.backgroundEvents
@@ -44,6 +47,10 @@ val backupModule: Module = module {
         bind<BackupMarkReader>()
     }
 
+    factoryOf(::DefaultCopyDecisionStore) { bind<CopyDecisionStore>() }
+
+    factoryOf(::UndecidedCopies)
+
     factoryOf(::LocalExportHistory) { bind<ExportHistory>() }
 
     single { RemoteWriteMutex() }
@@ -54,7 +61,8 @@ val backupModule: Module = module {
             isLedgerUntouched = get(),
             uploader = get(),
             pruner = get(),
-            cloudSnapshots = get(),
+            undecidedCopies = get(),
+            copyDecisions = get(),
             metadata = get(),
             remoteWriteMutex = get(),
             getSessionStatus = get(),
@@ -77,5 +85,5 @@ val backupModule: Module = module {
 
     factoryOf(::CheckCopiesFromElsewhereUseCase)
 
-    singleOf(::BackupDisclosureSignal)
+    singleOf(::CloudCopyDecisionSignal)
 }

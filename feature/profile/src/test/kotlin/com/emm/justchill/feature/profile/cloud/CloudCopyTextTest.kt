@@ -93,6 +93,7 @@ class CloudCopyTextTest {
                 "Viendo cómo está tu copia…",
                 "Entra con tu cuenta para guardar una copia",
                 "Falta tu permiso",
+                "Tu cuenta ya tiene copias",
                 "Subiendo tu copia…",
                 "Todavía no hay nada que copiar",
                 "Falta una copia de este teléfono",
@@ -120,6 +121,7 @@ class CloudCopyTextTest {
                 null,
                 CloudCopyAction.SignIn,
                 CloudCopyAction.ReviewConsent,
+                CloudCopyAction.DecideOnCopies,
                 null,
                 null,
                 CloudCopyAction.MakeTheFirst,
@@ -135,6 +137,17 @@ class CloudCopyTextTest {
                 null,
             ),
             actions,
+        )
+    }
+
+    @Test
+    fun `a copy that waits for a decision promises no upload by itself`() {
+        assertEquals(
+            CloudCopyText(
+                "Tu cuenta ya tiene copias",
+                "Son de otro teléfono o de antes de instalar la app. La de aquí no se sube hasta que elijas.",
+            ),
+            CloudCopyStatus.AwaitingDecision.toText(),
         )
     }
 
@@ -161,6 +174,7 @@ class CloudCopyTextTest {
         assertEquals(
             listOf(
                 CloudCopyStatus.ConsentPending,
+                CloudCopyStatus.AwaitingDecision,
                 CloudCopyStatus.Unreadable,
                 CloudCopyStatus.Failed(BackupFailureReason.Unauthorized, EarlierCopy.Unread),
                 CloudCopyStatus.Failed(null, keptOfYesterday),

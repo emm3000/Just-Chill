@@ -11,9 +11,12 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
+import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshot
+import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
+import com.emm.justchill.core.testing.cloudSnapshotTakenAt
 import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.emm.justchill.shell.SignedInAuthRepository
 import com.russhwolf.settings.MapSettings
@@ -46,6 +49,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.junit.After
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -66,12 +70,15 @@ class DeletionStoppedHalfWayTest {
         setMark(USER_ID, copyOfToday)
         setDestinationDisclosed(USER_ID, DISCLOSED_AT)
     }
+    private val survivors = FakeCloudSnapshots()
+    private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
     private val orchestrator: BackupOrchestrator = BackupOrchestrator(
         backupRepository = LedgerChangedAfterTheCopy,
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
         pruner = NoOldCopies,
-        cloudSnapshots = FakeCloudSnapshots(),
+        undecidedCopies = UndecidedCopies(metadata, copyDecisions, survivors),
+        copyDecisions = copyDecisions,
         metadata = metadata,
         remoteWriteMutex = remoteWriteMutex,
         getSessionStatus = GetSessionStatusUseCase(authRepository),
@@ -98,7 +105,8 @@ class DeletionStoppedHalfWayTest {
         assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server) }
 
         assertEquals(listOf(OLD), server.copies)
-        assertEquals(BackupHealth(null, 0, null, canUploadToDestination = true), orchestrator.health.value)
+        survivors.copies = listOf(copyNamed(OLD, Instant.parse("2026-12-01T09:00:00Z")))
+        assertEquals(healthWith(mark = null), orchestrator.health.value)
         comingBack.emit(Unit)
         assertEquals(1, uploader.uploads)
     }
@@ -112,10 +120,21 @@ class DeletionStoppedHalfWayTest {
 
         assertEquals(listOf(TODAY, OLD), server.deletesAsked)
         assertEquals(listOf(TODAY, OLD), server.copies)
-        assertEquals(BackupHealth(copyOfToday, 0, null, canUploadToDestination = true), orchestrator.health.value)
+        assertEquals(healthWith(copyOfToday), orchestrator.health.value)
         comingBack.emit(Unit)
         assertEquals(0, uploader.uploads)
     }
+
+    private fun healthWith(mark: BackupMark?): BackupHealth = BackupHealth(
+        mark = mark,
+        consecutiveFailures = 0,
+        lastFailureReason = null,
+        canUploadToDestination = true,
+        isAwaitingCopyDecision = false,
+    )
+
+    private fun copyNamed(fileName: String, takenAt: Instant): CloudSnapshot =
+        cloudSnapshotTakenAt(takenAt.toLocalDateTime(TimeZone.UTC), USER_ID).copy(fileName = fileName)
 
     private suspend fun deleteAccountOn(server: CopiesOnTheServer) {
         DeleteUserAccountUseCase(

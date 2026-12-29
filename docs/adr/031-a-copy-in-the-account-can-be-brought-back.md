@@ -91,3 +91,18 @@ Decision 5. That consent is still asked before this phone's first upload.
   only by a test.
 - It is reviewed as the owner's data: its ticket owes the restore drill of
   `.claude/rules/sqldelight.md` from the account as well as from a file.
+
+## Amendments (2026-12-28)
+
+- **A phone knows its own copies by the names it wrote.** It records each name before the
+  upload, so a first copy whose answer was lost is still its own. No clock decides: two
+  phones do not share one. The file of the copy carries nothing new.
+- **The first upload waits for a decision, and the page says so.** While a phone has no
+  record of a copy made or brought back, and the account holds one whose name it did not
+  write, neither an automatic Backup nor one asked for by hand uploads. Ajustes and the page
+  of the copy say "Tu cuenta ya tiene copias", with a button to the list of Decision 2.
+- **A decision is remembered.** Bringing a copy back is one. "Seguir con lo de este
+  teléfono" is the other, and it holds when it was pressed with no connection. A phone that
+  had already made or brought back a copy keeps its decision when a deletion that stopped
+  half way takes that record.
+- **Decision 7 stands.** Once a phone has decided, nothing detects another one.

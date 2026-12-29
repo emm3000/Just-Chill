@@ -12,9 +12,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
+import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
@@ -91,6 +93,25 @@ class BringCopyFromTheAccountTest {
         composeRule.waitUntilDrawn(hasText("Traer una copia"))
         composeRule.onNode(hasText("Revisar") and hasClickAction()).performScrollTo().assertIsDisplayed()
         assertEquals(listOf("menu"), movements())
+    }
+
+    @Test
+    fun `copies found after the consent are told in Ajustes, where the button opens the list`() {
+        repository.answerSignIn()
+        runBlocking { repository.signIn("ana@example.com", "clave-segura-1") }
+        host.get<BackupMetadataStore>().setDestinationDisclosed("ana", epochMillis = 1L)
+        val orchestrator: BackupOrchestrator = host.get()
+        orchestrator.start()
+        composeRule.waitUntil { orchestrator.health.value.canUploadToDestination }
+        orchestrator.requestBackup(manual = true)
+        openApp()
+
+        composeRule.tapOnceDrawn(isTab("Más, requiere tu atención"))
+        composeRule.waitUntilDrawn(hasText(COPIES_FOUND))
+        composeRule.onNode(hasText("Elegir") and hasClickAction()).performScrollTo().performClick()
+
+        composeRule.waitUntilDrawn(hasText("Seguir con lo de este teléfono"))
+        composeRule.onNodeWithText("Ayer").assertIsDisplayed()
     }
 
     @Test

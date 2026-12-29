@@ -126,7 +126,7 @@ class ChooseCopyScreenTest {
 
     @Test
     fun `only after signing in the phone can be kept, with its cost`() {
-        val cost = "La copia de hoy pasa a ser la de este teléfono. Las de antes se quedan."
+        val cost: String = "La copia de hoy pasa a ser la de este teléfono. Las de antes se quedan."
         render()
         draw(afterSignIn)
         composeRule.onNodeWithText("Tu cuenta ya tiene copias").assertExists()

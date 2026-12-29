@@ -13,5 +13,15 @@ internal fun DomainException.toCopyRefusal(): CopyRefusal = when (this) {
 
     is DomainException.RemoteRejected -> CopyRefusal.CloudRefused
 
-    else -> CopyRefusal.Unexplained
+    is DomainException.NotFound,
+    is DomainException.UndoRefused,
+    is DomainException.DatabaseError,
+    is DomainException.DatabaseReadError,
+    is DomainException.Unauthorized,
+    is DomainException.Busy,
+    is DomainException.BackupsNotErased,
+    is DomainException.IdentityNotDeleted,
+    is DomainException.Unknown,
+    is DomainException.SerializationError,
+    -> CopyRefusal.Unexplained
 }

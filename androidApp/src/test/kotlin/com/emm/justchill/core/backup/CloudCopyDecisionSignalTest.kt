@@ -17,43 +17,48 @@ import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class BackupDisclosureSignalTest {
+class CloudCopyDecisionSignalTest {
 
     @Test
     fun `a signed out device has no destination to disclose`() {
-        assertFalse(disclosureIsPending(SessionStatus.NotAuthenticated, UNDISCLOSED))
+        assertFalse(cloudCopyAwaitsTheReader(SessionStatus.NotAuthenticated, UNDISCLOSED))
     }
 
     @Test
     fun `a session still resolving has no destination to disclose`() {
-        assertFalse(disclosureIsPending(SessionStatus.Initializing, UNDISCLOSED))
+        assertFalse(cloudCopyAwaitsTheReader(SessionStatus.Initializing, UNDISCLOSED))
     }
 
     @Test
     fun `an account that acknowledged the destination is not pending`() {
-        assertFalse(disclosureIsPending(AUTHENTICATED, DISCLOSED))
+        assertFalse(cloudCopyAwaitsTheReader(AUTHENTICATED, DISCLOSED))
     }
 
     @Test
     fun `an account that never acknowledged the destination is pending`() {
-        assertTrue(disclosureIsPending(AUTHENTICATED, UNDISCLOSED))
+        assertTrue(cloudCopyAwaitsTheReader(AUTHENTICATED, UNDISCLOSED))
+    }
+
+    @Test
+    fun `an account with copies still to decide about is pending`() {
+        assertTrue(cloudCopyAwaitsTheReader(AUTHENTICATED, DISCLOSED.copy(isAwaitingCopyDecision = true)))
     }
 
     @Test
     fun `an available backup announces an undisclosed destination`() = runBlocking {
-        val signal: BackupDisclosureSignal = signedInUndisclosedSignal(isAvailable = true)
+        val signal: CloudCopyDecisionSignal = signedInUndisclosedSignal(isAvailable = true)
 
         assertTrue(signal.isPending.first())
     }
 
     @Test
     fun `an unavailable backup never announces a destination it cannot upload to`() = runBlocking {
-        val signal: BackupDisclosureSignal = signedInUndisclosedSignal(isAvailable = false)
+        val signal: CloudCopyDecisionSignal = signedInUndisclosedSignal(isAvailable = false)
 
         assertFalse(signal.isPending.first())
     }
 
-    private fun signedInUndisclosedSignal(isAvailable: Boolean): BackupDisclosureSignal = BackupDisclosureSignal(
+    private fun signedInUndisclosedSignal(isAvailable: Boolean): CloudCopyDecisionSignal = CloudCopyDecisionSignal(
         getSessionStatus = GetSessionStatusUseCase(
             mockk<AuthRepository> { every { sessionStatus } returns flowOf(AUTHENTICATED) },
         ),

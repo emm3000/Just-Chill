@@ -2,6 +2,7 @@ package com.emm.justchill.feature.profile
 
 import androidx.lifecycle.ViewModelStore
 import com.emm.justchill.core.backup.BackupOrchestrator
+import com.emm.justchill.core.backup.DefaultCopyDecisionStore
 import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
@@ -18,6 +19,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
+import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
@@ -69,6 +71,8 @@ class ProfileViewModelBackupFailureTest {
     private val uploader = mockk<BackupUploader>(relaxed = true)
     private val pruner = mockk<BackupPruner>(relaxed = true)
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
+    private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
+    private val undecidedCopies = UndecidedCopies(metadata, copyDecisions, FakeCloudSnapshots())
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
     private val remoteWriteMutex = RemoteWriteMutex()
 
@@ -232,7 +236,8 @@ class ProfileViewModelBackupFailureTest {
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
         pruner = pruner,
-        cloudSnapshots = FakeCloudSnapshots(),
+        undecidedCopies = undecidedCopies,
+        copyDecisions = copyDecisions,
         metadata = metadata,
         remoteWriteMutex = remoteWriteMutex,
         getSessionStatus = getSessionStatus,
@@ -256,8 +261,7 @@ class ProfileViewModelBackupFailureTest {
         backupController = orchestrator,
         hasCopiesFromElsewhere = CheckCopiesFromElsewhereUseCase(
             authRepository = mockk(),
-            backupMarkReader = metadata,
-            cloudSnapshots = FakeCloudSnapshots(),
+            undecidedCopies = undecidedCopies,
         ),
         cloudCopyReader = CloudCopyReader(
             getSessionStatus = getSessionStatus,

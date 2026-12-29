@@ -393,6 +393,40 @@ class ChooseCopyViewModelTest {
     }
 
     @Test
+    fun `a session that ends while an untouched phone is written still tells what landed`() = runTest(testDispatcher) {
+        store.ledger = ledgerOf()
+        store.writing = CompletableDeferred()
+        val vm: ChooseCopyViewModel = shownPage()
+        vm.onIntent(ChooseCopyIntent.CopyChosen(older))
+        advanceUntilIdle()
+
+        auth.sessionStatus.value = SessionStatus.NotAuthenticated
+        advanceUntilIdle()
+        store.writing.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(copy, store.ledger)
+        assertEquals(listOf<ChooseCopyEffect>(landed), effects)
+    }
+
+    @Test
+    fun `a session that ends while a copy comes brings nothing`() = runTest(testDispatcher) {
+        store.ledger = ledgerOf()
+        snapshots.download = CompletableDeferred()
+        val vm: ChooseCopyViewModel = shownPage()
+        vm.onIntent(ChooseCopyIntent.CopyChosen(older))
+        advanceUntilIdle()
+
+        auth.sessionStatus.value = SessionStatus.NotAuthenticated
+        advanceUntilIdle()
+        snapshots.download.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ledgerOf(), store.ledger)
+        assertEquals(AccountCopies.NeedsSession, vm.state.value.copies)
+    }
+
+    @Test
     fun `leaving while a copy comes writes nothing`() = runTest(testDispatcher) {
         store.ledger = ledgerOf()
         snapshots.download = CompletableDeferred()
@@ -431,7 +465,7 @@ class ChooseCopyViewModelTest {
         repeat(2) { vm.onIntent(ChooseCopyIntent.ConsentGiven) }
         advanceUntilIdle()
 
-        assertEquals(listOf("consent and copy"), controller.asked)
+        assertEquals(listOf("keep this phone", "consent and copy"), controller.asked)
         assertEquals(listOf<ChooseCopyEffect>(ChooseCopyEffect.Leave), effects)
     }
 
@@ -456,7 +490,7 @@ class ChooseCopyViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ChooseCopySheet.None, vm.state.value.sheet)
-        assertEquals(listOf("consent and copy"), controller.asked)
+        assertEquals(listOf("keep this phone", "consent and copy"), controller.asked)
         assertEquals(listOf<ChooseCopyEffect>(ChooseCopyEffect.Leave), effects)
     }
 
@@ -467,6 +501,8 @@ class ChooseCopyViewModelTest {
         val vm: ChooseCopyViewModel = shownPage(isAfterSignIn = true)
 
         assertEquals(ChooseCopySheet.CloudConsent, vm.state.value.sheet)
+        vm.onIntent(ChooseCopyIntent.ConsentGiven)
+        assertEquals(listOf("consent and copy"), controller.asked)
     }
 
     private fun TestScope.pageThatAsks(): ChooseCopyViewModel {

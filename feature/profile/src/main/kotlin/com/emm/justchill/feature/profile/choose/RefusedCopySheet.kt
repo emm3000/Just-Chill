@@ -41,11 +41,11 @@ internal fun RefusedCopySheet(
 private fun RefusedCopySheetPreview() {
     val before = CopyMoment(
         takenAt = LocalDateTime(2026, Month.DECEMBER, 24, 13, 18),
-        today = todayInPreview,
+        today = sampleToday,
     )
     EmmTheme {
         RefusedCopySheet(
-            refused = RefusedCopy(copiesInPreview.first(), CopyRefusal.Damaged, before, hasOthers = true),
+            refused = RefusedCopy(sampleCopies.first(), CopyRefusal.Damaged, before, hasOthers = true),
             onTryAgain = {},
             onUpdateApp = {},
             onDismiss = {},

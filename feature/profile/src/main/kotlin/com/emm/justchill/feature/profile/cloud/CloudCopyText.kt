@@ -18,6 +18,11 @@ internal fun CloudCopyStatus.toText(): CloudCopyText = when (this) {
     CloudCopyStatus.ConsentPending ->
         CloudCopyText("Falta tu permiso", "Antes de subir nada te decimos dónde queda.")
 
+    CloudCopyStatus.AwaitingDecision -> CloudCopyText(
+        "Tu cuenta ya tiene copias",
+        "Son de otro teléfono o de antes de instalar la app. La de aquí no se sube hasta que elijas.",
+    )
+
     CloudCopyStatus.Uploading -> CloudCopyText("Subiendo tu copia…", "Puedes seguir usando la app.")
 
     CloudCopyStatus.NothingToCopy ->
@@ -63,6 +68,7 @@ internal fun CloudCopyStatus.toLine(): String = when (this) {
 
     CloudCopyStatus.Loading,
     CloudCopyStatus.ConsentPending,
+    CloudCopyStatus.AwaitingDecision,
     CloudCopyStatus.Uploading,
     CloudCopyStatus.NothingToCopy,
     CloudCopyStatus.NotMadeYet,

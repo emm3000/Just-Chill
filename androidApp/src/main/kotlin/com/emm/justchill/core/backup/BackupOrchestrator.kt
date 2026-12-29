@@ -16,7 +16,8 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
-import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.backup.toBackupFailureReason
@@ -52,7 +53,8 @@ class BackupOrchestrator(
     private val isLedgerUntouched: CheckUntouchedLedgerUseCase,
     private val uploader: BackupUploader,
     private val pruner: BackupPruner,
-    cloudSnapshots: CloudSnapshots,
+    undecidedCopies: UndecidedCopies,
+    private val copyDecisions: CopyDecisionStore,
     private val metadata: BackupMetadataStore,
     private val remoteWriteMutex: RemoteWriteMutex,
     private val getSessionStatus: GetSessionStatusUseCase,
@@ -74,10 +76,10 @@ class BackupOrchestrator(
     private val _events: MutableSharedFlow<BackupEvent> = MutableSharedFlow(replay = 0, extraBufferCapacity = 1)
     override val events: Flow<BackupEvent> = _events.asSharedFlow()
 
-    private val _health: MutableStateFlow<BackupHealth> = MutableStateFlow(BackupHealth.None)
-    override val health: StateFlow<BackupHealth> = _health.asStateFlow()
+    private val published = PublishedHealth(metadata, copyDecisions, signedInUserId = { currentUserId })
+    override val health: StateFlow<BackupHealth> = published.health
 
-    private val undecidedCopies = UndecidedCopies(metadata, cloudSnapshots)
+    private val firstUploadWait = FirstUploadWait(undecidedCopies, copyDecisions, published)
 
     private val requestChannel: Channel<Int> = Channel(Channel.CONFLATED)
 
@@ -103,10 +105,16 @@ class BackupOrchestrator(
         requestChannel.trySend(session)
     }
 
+    override fun keepThisPhone() {
+        val userId: String = currentUserId ?: return
+        copyDecisions.keepThisPhone(userId)
+        published.publish(userId)
+    }
+
     override fun acknowledgeDestination(requestCycle: Boolean) {
         val userId: String = currentUserId ?: return
         metadata.setDestinationDisclosed(userId, clock.now().toEpochMilliseconds())
-        publishHealth(userId, metadata.failureState(userId))
+        published.publish(userId)
         if (requestCycle) requestBackup(manual = true)
     }
 
@@ -123,10 +131,10 @@ class BackupOrchestrator(
             getSessionStatus().settledUserId().flatMapLatest { userId ->
                 currentUserId = userId
                 if (userId == null) {
-                    _health.value = BackupHealth.None
+                    published.withdraw()
                     emptyFlow()
                 } else {
-                    publishHealth(userId, metadata.failureState(userId))
+                    published.publish(userId)
                     merge(backgroundEvents, resumeEvents)
                 }
             }.collect { requestBackup() }
@@ -156,7 +164,7 @@ class BackupOrchestrator(
             if (manual) _events.tryEmit(BackupEvent.Failed(failure))
             val state: BackupFailureState =
                 if (userId == null) BackupFailureState.None else metadata.recordFailure(userId, reason)
-            if (userId != null) publishHealth(userId, state)
+            if (userId != null) published.publish(userId, state)
             logger.warn(
                 "backup cycle failed ($kind): reason=$reason, consecutive failures=${state.consecutiveFailures}, " +
                     "${e::class.simpleName}. " +
@@ -168,25 +176,13 @@ class BackupOrchestrator(
         }
     }
 
-    private fun publishHealth(userId: String, state: BackupFailureState) {
-        if (currentUserId != userId) return
-        val published = BackupHealth(
-            mark = metadata.mark(userId),
-            consecutiveFailures = state.consecutiveFailures,
-            lastFailureReason = state.lastReason,
-            canUploadToDestination = metadata.destinationDisclosedAt(userId) != null,
-        )
-        _health.value = published
-        if (currentUserId != userId) _health.withdrawUnlessReplaced(published)
-    }
-
     private suspend fun takeSnapshot(userId: String, manual: Boolean): SnapshotOutcome {
         refusalOf(userId, manual)?.let { refusal: SnapshotOutcome -> return refusal }
 
         val outcome: SnapshotOutcome = remoteWriteMutex.withLock {
             refusalOf(userId, manual) ?: when {
                 isLedgerUntouched() -> SnapshotOutcome.LedgerUntouched
-                !manual && undecidedCopies.isAnyFor(userId) -> SnapshotOutcome.CopiesUndecided
+                firstUploadWait.isNeededFor(userId) -> SnapshotOutcome.CopiesUndecided
                 else -> uploadLedger(userId)
             }
         }
@@ -215,7 +211,9 @@ class BackupOrchestrator(
             exportedAt = takenAt.toEpochMilliseconds(),
             appVersion = appVersion,
         )
-        uploader.upload(userId, backupSnapshotName(takenAt), payload)
+        val fileName: String = backupSnapshotName(takenAt)
+        if (metadata.mark(userId) == null) copyDecisions.rememberNameWrittenHere(userId, fileName)
+        uploader.upload(userId, fileName, payload)
         if (currentUserId != userId) {
             logger.warn(
                 "backup upload finished for an account that is no longer signed in; the watermark " +
@@ -233,17 +231,19 @@ class BackupOrchestrator(
 
     override fun record(userId: String, mark: BackupMark) {
         metadata.setMark(userId, mark)
-        publishHealth(userId, metadata.failureState(userId))
+        published.publish(userId)
     }
 
     override fun forget(userId: String) {
         metadata.clear(userId)
-        publishHealth(userId, metadata.failureState(userId))
+        copyDecisions.clear(userId)
+        published.publish(userId)
     }
 
     override fun forgetMark(userId: String) {
+        if (metadata.mark(userId) != null) copyDecisions.keepThisPhone(userId)
         metadata.clearMark(userId)
-        publishHealth(userId, metadata.failureState(userId))
+        published.publish(userId)
     }
 
     private companion object {
@@ -278,10 +278,6 @@ private fun Flow<SessionStatus>.settledUserId(): Flow<String?> = this
     .filter { status -> status !is SessionStatus.Initializing }
     .map { status -> (status as? SessionStatus.Authenticated)?.user?.userId }
     .distinctUntilChanged()
-
-private fun MutableStateFlow<BackupHealth>.withdrawUnlessReplaced(published: BackupHealth) {
-    compareAndSet(published, BackupHealth.None)
-}
 
 private fun Exception.asDomainException(): DomainException = this as? DomainException ?: DomainException.Unknown(this)
 

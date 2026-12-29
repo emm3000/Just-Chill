@@ -6,6 +6,7 @@ internal val everyCloudCopyStatus: List<CloudCopyStatus> = listOf(
     CloudCopyStatus.Loading,
     CloudCopyStatus.NeedsAccount,
     CloudCopyStatus.ConsentPending,
+    CloudCopyStatus.AwaitingDecision,
     CloudCopyStatus.Uploading,
     CloudCopyStatus.NothingToCopy,
     CloudCopyStatus.NotMadeYet,

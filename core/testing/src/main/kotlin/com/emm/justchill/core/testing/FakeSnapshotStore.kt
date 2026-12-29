@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -13,6 +14,7 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
     var onRead: () -> Unit = {}
     var readFailure: DomainException? = null
     var restoreFailure: DomainException? = null
+    var writing: CompletableDeferred<Unit> = CompletableDeferred(Unit)
     var restoreCount: Int = 0
         private set
 
@@ -27,6 +29,7 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
         restoreFailure?.let { failure: DomainException -> throw failure }
         restoreCount++
         ledger = snapshot
+        writing.await()
         val stats = ImportStats(
             accounts = snapshot.accounts.size,
             categories = snapshot.categories.size,

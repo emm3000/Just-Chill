@@ -34,7 +34,10 @@ internal fun ChooseCopyUiState.askingAgainWithPhoneNotCompared(failure: ReplaceF
         is ChooseCopySheet.Replace ->
             copy(sheet = ChooseCopySheet.Replace(sheet.question.askingAgainWithPhoneNotCompared(failure)))
 
-        else -> this
+        ChooseCopySheet.None,
+        ChooseCopySheet.CloudConsent,
+        is ChooseCopySheet.Refused,
+        -> this
     }
 
 internal fun ChooseCopyUiState.failingToBring(copy: CloudSnapshot, error: DomainException): ChooseCopyUiState =

@@ -23,6 +23,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
+import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.lifecycle.backgroundEvents
 import com.emm.justchill.core.lifecycle.resumeEvents
 import com.emm.justchill.core.testing.FakeCloudSnapshots
@@ -115,6 +116,7 @@ class BackgroundBackupTest {
     private val process = FakeProcess()
     private val sessions = MemorySessionManager()
     private val server = FakeSupabase()
+    private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
     private val metadata = RecordingBackupMetadataStore(DefaultBackupMetadataStore(MapSettings()))
     private val exportEnd: CompletableDeferred<Unit> = CompletableDeferred()
     private val client: SupabaseClient by lazy {
@@ -601,7 +603,8 @@ class BackgroundBackupTest {
             isLedgerUntouched = touchedLedgerCheck(),
             uploader = DefaultBackupUploader(client),
             pruner = NothingToPrune,
-            cloudSnapshots = FakeCloudSnapshots(),
+            undecidedCopies = UndecidedCopies(metadata, copyDecisions, FakeCloudSnapshots()),
+            copyDecisions = copyDecisions,
             metadata = metadata,
             remoteWriteMutex = RemoteWriteMutex(),
             getSessionStatus = GetSessionStatusUseCase(RepositoryShowing(status, DefaultAuthRepository(client))),

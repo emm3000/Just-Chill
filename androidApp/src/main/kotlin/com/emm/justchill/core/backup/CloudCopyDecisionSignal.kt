@@ -10,18 +10,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 
-class BackupDisclosureSignal(
+class CloudCopyDecisionSignal(
     getSessionStatus: GetSessionStatusUseCase,
     backupController: BackupController,
     backupAvailability: BackupAvailability,
 ) {
 
     val isPending: Flow<Boolean> = if (backupAvailability.isAvailable) {
-        combine(getSessionStatus(), backupController.health, ::disclosureIsPending).distinctUntilChanged()
+        combine(getSessionStatus(), backupController.health, ::cloudCopyAwaitsTheReader).distinctUntilChanged()
     } else {
         flowOf(false)
     }
 }
 
-fun disclosureIsPending(session: SessionStatus, health: BackupHealth): Boolean =
-    session is SessionStatus.Authenticated && !health.canUploadToDestination
+fun cloudCopyAwaitsTheReader(session: SessionStatus, health: BackupHealth): Boolean =
+    session is SessionStatus.Authenticated && (!health.canUploadToDestination || health.isAwaitingCopyDecision)

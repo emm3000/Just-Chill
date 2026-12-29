@@ -13,6 +13,7 @@ internal fun CloudCopyStatus.severity(): CloudCopySeverity = when (this) {
     -> CloudCopySeverity.Normal
 
     CloudCopyStatus.ConsentPending,
+    CloudCopyStatus.AwaitingDecision,
     CloudCopyStatus.Unreadable,
     is CloudCopyStatus.Stale,
     -> CloudCopySeverity.Warning

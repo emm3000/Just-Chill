@@ -62,11 +62,19 @@ class ProfileEffectOutboxTest {
     fun `a success that finished while hidden is never read`() {
         val successes: List<ProfileEffect> = listOf(
             ProfileMessage.ExportDone,
-            ProfileMessage.ImportDone(LandedCopy(aDay, aDay, movements = 1, debts = 0)),
             ProfileMessage.BackupDone,
         ).map { message -> ProfileEffect.Notify(message) }
 
         assertEquals(emptyList(), readAfterHiding(*successes.toTypedArray()))
+    }
+
+    @Test
+    fun `a copy that landed while hidden is told on the way back`() {
+        val landed = ProfileEffect.Notify(
+            ProfileMessage.ImportDone(LandedCopy(aDay, aDay, movements = 1, debts = 0)),
+        )
+
+        assertEquals(listOf<ProfileEffect>(landed), readAfterHiding(landed))
     }
 
     @Test
@@ -77,7 +85,7 @@ class ProfileEffectOutboxTest {
     }
 
     @Test
-    fun `a notice is worth reading later only when it reports a failure`() {
+    fun `a notice of a file that was not exported is worth reading later`() {
         assertTrue(ProfileEffect.Notify(ProfileMessage.ExportFailed).isWorthReadingLater())
         assertFalse(ProfileEffect.Notify(ProfileMessage.ExportDone).isWorthReadingLater())
     }

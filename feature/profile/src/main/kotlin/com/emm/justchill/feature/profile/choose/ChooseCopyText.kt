@@ -24,7 +24,7 @@ internal fun whoseCopies(session: SessionUiState): String {
 
 internal fun noCopiesText(session: SessionUiState): String {
     val email: String? = session.emailOrNull()
-    val question = "¿Las guardaste con otro correo?"
+    val question: String = "¿Las guardaste con otro correo?"
     return if (email == null) question else "Entraste con $email. $question"
 }
 
