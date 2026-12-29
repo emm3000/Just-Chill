@@ -23,6 +23,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private const val WRITE_FAILURE: String = "Hubo un problema guardando tu data"
 
@@ -220,7 +221,7 @@ class AccountsViewModelTest {
 
                 val stored: String = if (isFirstWritten) "Plin" else "BBVA"
                 assertEquals(listOf("Yape", "Efectivo", stored), namesStored())
-                assertEquals(WRITE_FAILURE, viewModel.state.value.suggestionAdd.failure)
+                assertTrue(viewModel.state.value.suggestionAdd.hasFailed)
                 assertEquals(emptyList(), effects, stored)
             }
         }
@@ -233,7 +234,38 @@ class AccountsViewModelTest {
         send(viewModel, AccountsIntent.SuggestionClicked(plin))
 
         assertEquals(listOf("Yape", "Efectivo", "Plin"), namesStored())
-        assertEquals(SuggestionAddUi(), viewModel.state.value.suggestionAdd)
+        assertEquals(SuggestionAddUi(tapped = setOf(plin)), viewModel.state.value.suggestionAdd)
+    }
+
+    @Test
+    fun `an account just added keeps its suggestion, marked, until the next visit`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+        val offered: List<AccountSuggestion> = viewModel.state.value.suggestions
+
+        send(viewModel, AccountsIntent.SuggestionClicked(plin))
+
+        val open: AccountsUiState = viewModel.state.value
+        assertEquals(offered, open.suggestions)
+        assertEquals(setOf(plin), open.suggestionsAdded)
+        assertEquals(listOf("Yape", "Efectivo"), open.listed.map { row: AccountRowUi -> row.account.name })
+        assertEquals(listOf("Plin"), open.justAdded.map { row: AccountRowUi -> row.account.name })
+        val nextVisit: AccountsUiState = openPage().state.value
+        assertEquals(offered - plin, nextVisit.suggestions)
+        assertEquals(emptySet(), nextVisit.suggestionsAdded)
+        assertEquals(listOf("Yape", "Efectivo", "Plin"), nextVisit.listed.map { row -> row.account.name })
+    }
+
+    @Test
+    fun `an account just added joins the list once the editor writes`() = runTest(dispatcher) {
+        accounts.stored.value = listOf(cash)
+        val viewModel: AccountsViewModel = openPage()
+        send(viewModel, AccountsIntent.SuggestionClicked(plin))
+
+        send(viewModel, AccountsIntent.AccountClicked(cash), AccountsIntent.DeleteClicked)
+
+        val left: AccountsUiState = viewModel.state.value
+        assertEquals(listOf("Plin"), left.listed.map { row: AccountRowUi -> row.account.name })
+        assertEquals(emptyList(), left.justAdded)
     }
 
     @Test
@@ -246,7 +278,7 @@ class AccountsViewModelTest {
         send(viewModel, AccountsIntent.SuggestionClicked(plin))
 
         assertEquals(
-            SuggestionAddUi(failure = WRITE_FAILURE, failureCount = 2),
+            SuggestionAddUi(tapped = setOf(plin), hasFailed = true, failureCount = 2),
             viewModel.state.value.suggestionAdd,
         )
         assertEquals(emptyList(), effects)

@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.ui.account.AccountSuggestionChips
 import com.emm.justchill.core.ui.atoms.EmmSheet
-import com.emm.justchill.core.ui.atoms.SectionTitle
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -23,8 +22,6 @@ import com.emm.justchill.feature.transaction.capture.AddTransactionIntent
 import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
 import com.emm.justchill.feature.transaction.rememberSheetExit
-
-private const val ADD_FAILED: String = "No se agregó. Prueba otra vez"
 
 @Composable
 internal fun AccountSheet(
@@ -54,16 +51,17 @@ internal fun AccountSheet(
                     }
                 },
             )
-            SectionTitle(title = "Agregar con un toque")
             AccountSuggestionChips(
                 suggestions = state.accountSuggestions,
-                failure = ADD_FAILED.takeIf { state.accountAdd.progress == AccountAddProgress.Failed },
+                hasFailed = state.accountAdd.progress == AccountAddProgress.Failed,
                 failureCount = state.accountAdd.failureCount,
                 onAdd = { suggestion ->
                     exit.unlessLeaving { onIntent(AddTransactionIntent.OnAccountSuggested(suggestion)) }
                 },
                 onOther = { exit.leaveTo(onAddNewAccount) },
-                modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s1),
+                modifier = Modifier
+                    .padding(horizontal = spacing.s5)
+                    .padding(top = spacing.s6, bottom = spacing.s1),
             )
         }
     }

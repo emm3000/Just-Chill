@@ -25,6 +25,8 @@ internal class FakeAccounts(vararg stored: Account) :
     var heldWrite: CompletableDeferred<Unit>? = null
     var countReads: Int = 0
         private set
+    var writesAsked: Int = 0
+        private set
 
     override fun all(): Flow<List<Account>> = stored
 
@@ -54,6 +56,7 @@ internal class FakeAccounts(vararg stored: Account) :
     }
 
     private suspend fun write(change: (List<Account>) -> List<Account>) {
+        writesAsked++
         heldWrite?.await()
         if (!canWrite) throw DomainException.DatabaseError(IllegalStateException("disk full"), isDefect = false)
         stored.update(change)

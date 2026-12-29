@@ -3,6 +3,7 @@ package com.emm.justchill.feature.account
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
@@ -14,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.presentation.account.accountSuggestions
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
@@ -35,11 +37,18 @@ class AccountsScreenFitTest {
         Account(AccountId("long"), "Tarjeta de crédito Interbank 2", AccountType.CreditCard)
     private val page: AccountsUiState = loadedWith(yape to 214, longest to 1_234, bcp to 0)
     private val failedAdd: SuggestionAddUi =
-        SuggestionAddUi(failure = "Hubo un problema guardando tu data", failureCount = 1)
+        SuggestionAddUi(hasFailed = true, failureCount = 1)
+
+    private val everyChipAdded: SuggestionAddUi = SuggestionAddUi(tapped = accountSuggestions.toSet())
+    private val everySuggested: Array<Pair<Account, Int>> = accountSuggestions
+        .map { suggestion -> Account(AccountId(suggestion.name), suggestion.name, suggestion.type) to 0 }
+        .toTypedArray()
 
     private val pages: Map<String, AccountsUiState> = mapOf(
         "list" to page,
         "list-failed-add" to page.copy(suggestionAdd = failedAdd),
+        "list-just-added" to loadedWith(longest to 1_234, *everySuggested).copy(suggestionAdd = everyChipAdded),
+        "empty-just-added" to loadedWith(*everySuggested).copy(suggestionAdd = everyChipAdded),
         "outdated" to page.copy(page = page.page.afterAFailedRead()),
         "outdated-retrying" to page.copy(page = page.page.whileItRetries()),
         "failed" to AccountsUiState(page = AccountsPage.Failed()),
@@ -65,6 +74,7 @@ class AccountsScreenFitTest {
         ("edit-last" to loadedWith(yape to 214).copy(editor = AccountEditorUi(yape)))
 
     private var drawn: Pair<AccountsUiState, Boolean> by mutableStateOf(page to true)
+    private var fontScale: Float by mutableFloatStateOf(1.3f)
 
     @Test
     fun `no text of the page is cut or broken on a small phone with large letters`() {
@@ -90,11 +100,14 @@ class AccountsScreenFitTest {
 
     private fun assertEveryStateIsWhole(states: Map<String, AccountsUiState>) {
         render()
-        states.forEach { [name: String, state: AccountsUiState] ->
-            listOf(true, false).forEach { isDark: Boolean ->
-                drawn = state to isDark
-                composeRule.waitForIdle()
-                composeRule.assertEveryTextIsWhole("$name, dark: $isDark")
+        listOf(1.3f, 2f).forEach { scale: Float ->
+            fontScale = scale
+            states.forEach { [name: String, state: AccountsUiState] ->
+                listOf(true, false).forEach { isDark: Boolean ->
+                    drawn = state to isDark
+                    composeRule.waitForIdle()
+                    composeRule.assertEveryTextIsWhole("$name, dark: $isDark, font scale $scale")
+                }
             }
         }
     }
@@ -103,7 +116,7 @@ class AccountsScreenFitTest {
         composeRule.setContent {
             val [state: AccountsUiState, isDark: Boolean] = drawn
             key(drawn) {
-                val largeLetters: Density = Density(LocalDensity.current.density, fontScale = 1.3f)
+                val largeLetters: Density = Density(LocalDensity.current.density, fontScale = fontScale)
                 CompositionLocalProvider(LocalDensity provides largeLetters) {
                     EmmTheme(isDark = isDark) {
                         AccountsScreen(state = state, onIntent = {}, exit = HeaderExit.Back {})

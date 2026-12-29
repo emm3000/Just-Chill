@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.account
 
+import com.emm.justchill.core.domain.account.hasOneNamed
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.account.suggestionsMissingFrom
 import com.emm.justchill.core.presentation.mvi.UiState
@@ -12,8 +13,18 @@ data class AccountsUiState(
 
     private val rows: List<AccountRowUi> get() = (page as? AccountsPage.Loaded)?.accounts.orEmpty()
 
+    val justAdded: List<AccountRowUi>
+        get() = rows.filter { row: AccountRowUi -> suggestionAdd.tapped.any(row::isNamedAs) }
+
+    val listed: List<AccountRowUi> get() = rows - justAdded.toSet()
+
     val suggestions: List<AccountSuggestion>
-        get() = suggestionsMissingFrom(rows.map(AccountRowUi::account))
+        get() = suggestionsMissingFrom(listed.map(AccountRowUi::account))
+
+    val suggestionsAdded: Set<AccountSuggestion>
+        get() = suggestionAdd.tapped.filterTo(mutableSetOf()) { suggestion: AccountSuggestion ->
+            justAdded.any { row: AccountRowUi -> row.isNamedAs(suggestion) }
+        }
 
     val deletion: AccountDeletion?
         get() {
@@ -27,5 +38,8 @@ data class AccountsUiState(
         }
 
     fun opening(editor: AccountEditorUi): AccountsUiState =
-        copy(editor = editor, suggestionAdd = suggestionAdd.copy(failure = null))
+        copy(editor = editor, suggestionAdd = suggestionAdd.copy(hasFailed = false))
 }
+
+private fun AccountRowUi.isNamedAs(suggestion: AccountSuggestion): Boolean =
+    listOf(account).hasOneNamed(suggestion.name)

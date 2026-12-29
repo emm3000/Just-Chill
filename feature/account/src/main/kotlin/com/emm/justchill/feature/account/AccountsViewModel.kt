@@ -105,6 +105,7 @@ class AccountsViewModel(
 
     private fun writeThenClose(task: AccountEditorTask, done: AccountsEffect? = null, write: suspend () -> Unit) {
         updateEditor { copy(task = task, problem = null) }
+        updateSuggestionAdd { settled() }
         launchSafe(
             onError = { error: DomainException ->
                 updateEditor { withProblem(error.toEditorProblem()) }
