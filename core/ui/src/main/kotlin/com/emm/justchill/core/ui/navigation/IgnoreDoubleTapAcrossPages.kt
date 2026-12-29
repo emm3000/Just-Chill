@@ -34,7 +34,7 @@ fun Modifier.ignoreDoubleTapAcrossPages(currentPage: () -> Any?): Modifier {
             var secondDown: PointerInputChange? = null
             while (true) {
                 awaitPointerEvent(PointerEventPass.Initial).changes.forEach { change: PointerInputChange ->
-                    val onScreen: Offset = root?.localToScreen(change.position) ?: change.position
+                    val onScreen: Offset = checkNotNull(root).localToScreen(change.position)
                     val lifted: LiftedFinger? = latestOf(liftedHere, view.lastLiftOnASheet)
                     if (change.changedToDown() && repeatsOnAnotherPage(lifted, change, onScreen, page())) {
                         secondDown = change
