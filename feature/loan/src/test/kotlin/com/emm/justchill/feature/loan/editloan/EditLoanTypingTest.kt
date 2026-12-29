@@ -95,7 +95,7 @@ class EditLoanTypingTest {
     }
 
     @Test
-    fun `a name is still on the page and stored after a save that fails`() {
+    fun `a name is stored as it is shown after a save that fails`() {
         openName("")
         composeRule.type(composeRule.nameField(), "Beto")
         tapDone()
@@ -165,7 +165,7 @@ class EditLoanTypingTest {
     }
 
     @Test
-    fun `an interest is still shown and stored after a save that fails`() {
+    fun `an interest is stored as it is shown after a save that fails`() {
         openInterest("")
         composeRule.type(composeRule.interestField(), "7,5")
         tapDone()
@@ -247,6 +247,16 @@ class EditLoanTypingTest {
         changeInterestElsewhere()
 
         assertEquals("20", composeRule.interestField().shownText())
+    }
+
+    @Test
+    fun `the cursor in an interest being typed stays when the ledger changes it`() {
+        openInterest("20")
+        composeRule.interestField().performTextInputSelection(TextRange(1))
+
+        changeInterestElsewhere()
+
+        assertEquals(TextRange(1), composeRule.interestField().cursor())
     }
 
     private fun changeInterestElsewhere() {

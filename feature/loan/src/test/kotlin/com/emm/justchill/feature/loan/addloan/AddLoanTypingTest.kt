@@ -193,7 +193,7 @@ class AddLoanTypingTest {
     }
 
     @Test
-    fun `an interest is still shown and saved after a save that fails`() {
+    fun `an interest is saved as it is shown after a save that fails`() {
         openInterest("")
         composeRule.type(composeRule.interestField(), "7,5")
         closeTheInterest()
