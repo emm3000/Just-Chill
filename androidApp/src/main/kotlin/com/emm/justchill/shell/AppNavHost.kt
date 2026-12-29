@@ -38,6 +38,7 @@ import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ScreenResults
 import com.emm.justchill.core.ui.navigation.TabBackStacks
+import com.emm.justchill.core.ui.navigation.ignoreDoubleTapAcrossPages
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.core.ui.navigation.rememberScreenResults
 import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
@@ -105,7 +106,7 @@ fun AppNavHost(
         val messagesLift: Dp = if (barTab == null) LocalEmmSpacing.current.s0 else BottomBarSpace
 
         Scaffold(
-            modifier = modifier.background(colors.bg),
+            modifier = modifier.background(colors.bg).ignoreDoubleTapAcrossPages { tabStacks.currentRoute },
             snackbarHost = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2),
