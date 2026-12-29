@@ -216,10 +216,7 @@ class ProfileViewModel(
             ProfileIntent.BackUpNow ->
                 outbox.unlessBusy(currentState.op) { backupController.requestBackup(manual = true) }
 
-            ProfileIntent.CloudCopyReadAgain -> {
-                cloudCopyReader.readAgain()
-                cloudCopyRead.restartIfStopped()
-            }
+            is ProfileIntent.CloudCopyRead -> cloudCopyReader.answer(intent, cloudCopyRead)
 
             ProfileIntent.BackFromSignIn -> beforeTheFirstUpload.decideOnceSignedIn()
 
@@ -422,4 +419,15 @@ private fun ExportHistory.toLastExportUi(today: LocalDate): LastExportUi =
 private fun BackupEvent.toProfileMessage(): ProfileMessage = when (this) {
     BackupEvent.Succeeded -> ProfileMessage.BackupDone
     is BackupEvent.Failed -> ProfileMessage.BackupFailed(cause.toBackupFailureReason())
+}
+
+private fun CloudCopyReader.answer(intent: ProfileIntent.CloudCopyRead, read: RestartableRead) {
+    when (intent) {
+        ProfileIntent.PageResumed -> onPageShown()
+
+        ProfileIntent.CloudCopyReadAgain -> {
+            readAgain()
+            read.restartIfStopped()
+        }
+    }
 }

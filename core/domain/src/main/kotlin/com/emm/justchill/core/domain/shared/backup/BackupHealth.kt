@@ -6,6 +6,7 @@ data class BackupHealth(
     val lastFailureReason: BackupFailureReason?,
     val canUploadToDestination: Boolean,
     val isAwaitingCopyDecision: Boolean,
+    val isAnotherPhoneWriting: Boolean,
 ) {
     companion object {
         val None = BackupHealth(
@@ -14,6 +15,7 @@ data class BackupHealth(
             lastFailureReason = null,
             canUploadToDestination = false,
             isAwaitingCopyDecision = false,
+            isAnotherPhoneWriting = false,
         )
     }
 }

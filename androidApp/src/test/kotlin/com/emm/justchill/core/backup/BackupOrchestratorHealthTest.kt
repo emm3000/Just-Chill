@@ -87,7 +87,12 @@ class BackupOrchestratorHealthTest {
         }
         every { getSessionStatus.invoke() } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
-        coEvery { pruner.prune() } returns BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
+        coEvery { pruner.prune() } returns BackupPruneReport(
+            foundTakenAt = emptyList(),
+            kept = 1,
+            deleted = 0,
+            failedDeletes = emptyList(),
+        )
         every { metadata.mark(any()) } returns null
         every { metadata.failureState(any()) } answers { failures[firstArg()] ?: BackupFailureState.None }
         every { metadata.recordFailure(any(), any()) } answers {
@@ -394,6 +399,7 @@ class BackupOrchestratorHealthTest {
                 null,
                 canUploadToDestination = false,
                 isAwaitingCopyDecision = false,
+                isAnotherPhoneWriting = false,
             ),
             orchestrator.health.value,
         )
@@ -421,7 +427,7 @@ class BackupOrchestratorHealthTest {
         orchestrator.forget(USER_ID)
 
         assertEquals(
-            BackupHealth(null, 0, null, canUploadToDestination = false, isAwaitingCopyDecision = false),
+            BackupHealth.None,
             orchestrator.health.value,
         )
     }
@@ -433,6 +439,7 @@ class BackupOrchestratorHealthTest {
             lastFailureReason,
             canUploadToDestination = true,
             isAwaitingCopyDecision = false,
+            isAnotherPhoneWriting = false,
         )
 
     private class CycleWatch {

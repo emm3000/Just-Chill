@@ -205,7 +205,7 @@ private class UploadsToTheCloud(private val cloud: FakeCloudSnapshots) : BackupU
 
 private object EveryCopyKept : BackupPruner {
     override suspend fun prune(): BackupPruneReport =
-        BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
+        BackupPruneReport(foundTakenAt = emptyList(), kept = 1, deleted = 0, failedDeletes = emptyList())
 }
 
 private class LedgerThatChangesEveryDay(private val clock: Clock) : BackupRepository {

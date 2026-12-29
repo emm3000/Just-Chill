@@ -38,11 +38,16 @@ class DefaultBackupPruner internal constructor(
                 failures += "$name could not be deleted: ${e.message ?: e::class.simpleName}"
             }
         }
-        return BackupPruneReport(kept = plan.kept, deleted = deleted, failedDeletes = failures)
+        return BackupPruneReport(
+            foundTakenAt = plan.foundTakenAt,
+            kept = plan.kept,
+            deleted = deleted,
+            failedDeletes = failures,
+        )
     }
 }
 
-private class PrunePlan(val kept: Int, val delete: List<String>)
+private class PrunePlan(val foundTakenAt: List<Instant>, val kept: Int, val delete: List<String>)
 
 private fun planPrune(names: List<String>, now: Instant, zone: TimeZone): PrunePlan {
     val flat: List<String> = names.filterNot { it.contains('/') }
@@ -67,6 +72,7 @@ private fun planPrune(names: List<String>, now: Instant, zone: TimeZone): PruneP
     val evicted: List<String> = decision.delete.flatMap { listOf(sidecars.getValue(it), it) }
 
     return PrunePlan(
+        foundTakenAt = verified.map { (_, takenAt) -> takenAt },
         kept = decision.keep.size,
         delete = orphanSidecars + orphanPayloads.map { it.first } + evicted,
     )

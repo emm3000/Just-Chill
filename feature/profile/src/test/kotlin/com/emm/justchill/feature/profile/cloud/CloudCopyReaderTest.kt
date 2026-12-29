@@ -272,6 +272,7 @@ class CloudCopyReaderTest {
     private fun TestScope.recorded(of: CloudCopyReader = reader): List<CloudCopyStatus> {
         val statuses: MutableList<CloudCopyStatus> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { of().toList(statuses) }
+        of.onPageShown()
         return statuses
     }
 }

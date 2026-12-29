@@ -153,6 +153,15 @@ private class DecisionsInMemory : CopyDecisionStore {
         names[userId] = namesWrittenHere(userId) + fileName
     }
 
+    override fun copiesSettledUntil(userId: String): Long? = error("a check settles nothing")
+
+    override fun settleCopiesUntil(userId: String, epochMillis: Long): Unit = error("a check settles nothing")
+
+    override fun isAnotherPhoneWriting(userId: String): Boolean = error("a check asks for no other phone")
+
+    override fun setAnotherPhoneWriting(userId: String, isWriting: Boolean): Unit =
+        error("a check looks for no other phone")
+
     override fun clear(userId: String): Unit = error("a check forgets nothing")
 }
 

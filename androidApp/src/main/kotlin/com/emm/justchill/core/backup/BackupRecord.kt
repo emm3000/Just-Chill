@@ -20,6 +20,11 @@ internal class BackupRecord(
 
     private var markAwaitingItsDelete: Pair<String, BackupMark>? = null
 
+    fun setMark(userId: String, mark: BackupMark) {
+        metadata.setMark(userId, mark)
+        published.publish(userId)
+    }
+
     fun markUnlessDeleted(userId: String): BackupMark? = synchronized(lock) {
         metadata.mark(userId) ?: markAwaitingItsDelete?.takeIf { (owner: String) -> owner == userId }?.second
     }

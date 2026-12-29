@@ -28,6 +28,7 @@ internal class PublishedHealth(
             isAwaitingCopyDecision = mark == null &&
                 !copyDecisions.hasKeptThisPhone(userId) &&
                 copyDecisions.isAwaitingDecision(userId),
+            isAnotherPhoneWriting = copyDecisions.isAnotherPhoneWriting(userId),
         )
         _health.value = published
         if (signedInUserId() != userId) _health.compareAndSet(published, BackupHealth.None)

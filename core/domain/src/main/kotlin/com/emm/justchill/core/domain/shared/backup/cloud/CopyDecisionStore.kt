@@ -14,5 +14,13 @@ interface CopyDecisionStore {
 
     fun rememberNameWrittenHere(userId: String, fileName: String)
 
+    fun copiesSettledUntil(userId: String): Long?
+
+    fun settleCopiesUntil(userId: String, epochMillis: Long)
+
+    fun isAnotherPhoneWriting(userId: String): Boolean
+
+    fun setAnotherPhoneWriting(userId: String, isWriting: Boolean)
+
     fun clear(userId: String)
 }
