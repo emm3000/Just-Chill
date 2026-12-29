@@ -31,6 +31,8 @@ One flat package plus `privacy/`: the backup rows are fields of `ProfileUiState`
 - A copy replaces everything, so `ReplaceSheet` asks first, with both sides in figures; only an Untouched ledger takes the copy with no question. The file arrives through `bindings.results.pickedFile`, cleared as soon as it is taken, and `CopyReplacement` keeps the copy in hand until the question is answered or closed.
 - The question is about the ledger it shows. `RestoreSnapshotUseCase` compares the whole ledger with it and writes nothing when they differ, and the question comes back with the new figures (`ReplaceFailure.PhoneChanged`). It is checked on coming back to the page and after saving the phone first too.
 
+- `BringCopyHost` runs the flow on another feature's page: the welcome page and the empty Inicio. There only what is about the copy is told (`ProfileEffect.isAboutTheCopy`). `isBringing` stays on until `ImportDone` has been shown (`hasCopyToTell`), because the operation ends before its message is read and a page that left earlier would lose it.
+
 ## Effects while the tab is hidden
 
 `ProfileEntry` reports its visibility with `ScreenVisibilityChanged`, and `ProfileEffectOutbox` decides what an operation that finishes meanwhile leaves for the next visit. The question per effect is whether something that happens later can make it false before it is read.
