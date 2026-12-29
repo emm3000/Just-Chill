@@ -59,7 +59,7 @@ private fun AddPaymentUiState.showing(draft: SavedPaymentDraft): AddPaymentUiSta
 
 private fun AddPaymentUiState.attemptIn(draft: SavedPaymentDraft): AddPaymentAttempt = when {
     draft.savedCents != null -> savedBefore(draft.savedCents)
-    draft.isAlreadyNoted -> AddPaymentAttempt.AlreadyNoted(canNoteAnother = false)
+    draft.isAlreadyNoted -> AddPaymentAttempt.AlreadyNoted
     else -> AddPaymentAttempt.None
 }
 

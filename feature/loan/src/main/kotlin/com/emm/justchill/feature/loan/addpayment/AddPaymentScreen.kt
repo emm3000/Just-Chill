@@ -42,7 +42,7 @@ internal fun AddPaymentScreen(
 
     LifecycleResumeEffect(vm) {
         vm.onIntent(AddPaymentIntent.OnResumed)
-        onPauseOrDispose { vm.onIntent(AddPaymentIntent.OnPaused) }
+        onPauseOrDispose { }
     }
 
     AddPaymentScreenContent(state = state, onIntent = vm::onIntent, onClose = onClose)

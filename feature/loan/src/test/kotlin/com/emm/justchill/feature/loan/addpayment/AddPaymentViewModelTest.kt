@@ -15,7 +15,6 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.KeypadKey.DeleteAll
 import com.emm.justchill.core.presentation.amount.KeypadKey.DeleteLast
-import com.emm.justchill.core.presentation.amount.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
@@ -30,18 +29,13 @@ import com.emm.justchill.feature.loan.personloans.lent
 import com.emm.justchill.feature.loan.stateWithDraft
 import com.emm.justchill.feature.loan.today
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -415,7 +409,6 @@ class AddPaymentViewModelTest {
     fun `a save that ended off screen offers Deshacer when the pad comes back`() = padTest { pad ->
         pad.press("200")
         pad.save()
-        pad.onIntent(AddPaymentIntent.OnPaused)
         advanceUntilIdle()
         val exits: List<AddPaymentEffect.PaymentSaved> = exitsOf(pad)
 
@@ -479,55 +472,53 @@ class AddPaymentViewModelTest {
 
         assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
         assertEquals<AddPaymentAttempt>(
-            AddPaymentAttempt.AlreadyNoted(canNoteAnother = true),
+            AddPaymentAttempt.AlreadyNoted,
             reopened.state.value.attempt,
         )
     }
 
     @Test
-    fun `the tap after being told notes another payment on purpose`() = padTest { pad ->
-        val reopened: AddPaymentViewModel = reopenedBeforeTheWriteEnds(pad)
-        reopened.save()
-        advanceUntilIdle()
+    fun `every tap on a told pad says it again and notes nothing`() = padTest { pad ->
+        val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
+        val timesTold: Int = reopened.state.value.attemptCount
 
-        reopened.save()
-        advanceUntilIdle()
-
-        assertEquals(listOf(CONCERT to 5_000L, CONCERT to 5_000L), savedAmounts)
-    }
-
-    @Test
-    fun `a second tap before the words can be read notes nothing`() = padTest { pad ->
-        val reopened: AddPaymentViewModel = reopenedBeforeTheWriteEnds(pad)
-        reopened.save()
-        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
-
-        reopened.save()
-        advanceUntilIdle()
+        repeat(3) {
+            reopened.save()
+            advanceUntilIdle()
+        }
 
         assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
+        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.AlreadyNoted, reopened.state.value.attempt)
+        assertEquals(timesTold + 3, reopened.state.value.attemptCount)
     }
 
     @Test
-    fun `the first tap after coming back told notes another payment`() = padTest { pad ->
+    fun `another amount after being told is another payment`() = padTest { pad ->
         val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad)
 
+        reopened.onIntent(AddPaymentIntent.OnKeyPressed(KeypadKey.DeleteLast))
         reopened.save()
         advanceUntilIdle()
 
-        assertEquals(listOf(CONCERT to 5_000L, CONCERT to 5_000L), savedAmounts)
+        assertEquals(listOf(CONCERT to 5_000L, CONCERT to 500L), savedAmounts)
     }
 
     @Test
-    fun `a tap before the words of a pad that came back can be read notes nothing`() = padTest { pad ->
-        val reopened: AddPaymentViewModel = ledger.openPad(savedState = leftDuringTheWrite(pad))
-        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
-        assertIs<AddPaymentAttempt.AlreadyNoted>(reopened.state.value.attempt)
+    fun `a draft told by the version before, which kept no id, notes nothing until the amount changes`() = padTest {
+        val told: SavedStateHandle = stateWithDraft("""{"amount":"50","note":"Entradas","isAlreadyNoted":true}""")
+        val reopened: AddPaymentViewModel = ledger.openPad(savedState = told)
+        advanceUntilIdle()
+        assertEquals("50" to "Entradas", reopened.state.value.typed.text to reopened.state.value.note)
 
         reopened.save()
         advanceUntilIdle()
+        assertEquals(emptyList(), savedAmounts)
+        assertEquals<AddPaymentAttempt>(AddPaymentAttempt.AlreadyNoted, reopened.state.value.attempt)
 
-        assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
+        reopened.onIntent(AddPaymentIntent.OnKeyPressed(KeypadKey.DeleteLast))
+        reopened.save()
+        advanceUntilIdle()
+        assertEquals(listOf(CONCERT to 500L), savedAmounts)
     }
 
     @Test
@@ -538,7 +529,7 @@ class AddPaymentViewModelTest {
         advanceUntilIdle()
 
         assertEquals<AddPaymentAttempt>(
-            AddPaymentAttempt.AlreadyNoted(canNoteAnother = true),
+            AddPaymentAttempt.AlreadyNoted,
             reopened.state.value.attempt,
         )
     }
@@ -546,7 +537,7 @@ class AddPaymentViewModelTest {
     @Test
     fun `a tap as a told pad comes back a second time notes nothing`() = padTest { pad ->
         val reopened: AddPaymentViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
-        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+        advanceUntilIdle()
 
         reopened.save()
         advanceUntilIdle()
@@ -558,7 +549,7 @@ class AddPaymentViewModelTest {
     fun `a tap as a pad whose repeat was refused comes back notes nothing`() = padTest { pad ->
         val refused: SavedStateHandle = leftAfterTheRepeatWasRefused(pad)
         val reopened: AddPaymentViewModel = ledger.openPad(savedState = refused)
-        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+        advanceUntilIdle()
 
         reopened.save()
         advanceUntilIdle()
@@ -576,54 +567,6 @@ class AddPaymentViewModelTest {
         advanceUntilIdle()
 
         assertEquals<AddPaymentAttempt>(AddPaymentAttempt.None, reopened.state.value.attempt)
-    }
-
-    @Test
-    fun `the time a sheet covers the words is not time to read them`() = padTest { pad ->
-        val told: SavedStateHandle = leftAfterBeingTold(pad)
-
-        AddPaymentSheet.entries.forEach { sheet: AddPaymentSheet ->
-            val savedBefore: Int = ledger.payments.savedTogether.size
-            val reopened: AddPaymentViewModel = ledger.openPad(savedState = told.leftByTheProcess())
-            reopened.onIntent(AddPaymentIntent.OnSheetRequested(sheet))
-            advanceUntilIdle()
-
-            reopened.onIntent(AddPaymentIntent.OnSheetDismissed)
-
-            assertOnlyTheTapAfterTheWaitSaves(reopened, savedBefore, "$sheet")
-        }
-    }
-
-    @Test
-    fun `the time the debts load is not time to read the words`() = padTest { pad ->
-        val told: SavedStateHandle = leftAfterBeingTold(pad)
-        val stored: Flow<LoansWithPerson> = ledger.payments.loansWithPerson("ana torres", LoanDirection.Lent)
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
-        ledger.payments.brokenRead = flow {
-            gate.await()
-            emitAll(stored)
-        }
-        val reopened: AddPaymentViewModel = ledger.openPad(savedState = told)
-        advanceUntilIdle()
-
-        gate.complete(Unit)
-        runCurrent()
-
-        assertOnlyTheTapAfterTheWaitSaves(reopened, savedBefore = 1)
-    }
-
-    @Test
-    fun `the time the debts cannot be read is not time to read the words`() = padTest { pad ->
-        val told: SavedStateHandle = leftAfterBeingTold(pad)
-        ledger.payments.brokenRead = failedRead()
-        val reopened: AddPaymentViewModel = ledger.openPad(savedState = told)
-        advanceUntilIdle()
-
-        ledger.payments.brokenRead = null
-        reopened.onIntent(AddPaymentIntent.OnRetryClicked)
-        runCurrent()
-
-        assertOnlyTheTapAfterTheWaitSaves(reopened, savedBefore = 1)
     }
 
     @Test
@@ -709,7 +652,7 @@ class AddPaymentViewModelTest {
         val reopened: AddPaymentViewModel = reopenedAfterDyingInTheWrite(pad, keys = "245")
 
         assertEquals<AddPaymentAttempt>(
-            AddPaymentAttempt.AlreadyNoted(canNoteAnother = true),
+            AddPaymentAttempt.AlreadyNoted,
             reopened.state.value.attempt,
         )
     }
@@ -844,20 +787,6 @@ class AddPaymentViewModelTest {
         ledger.payments.brokenRead = readThatFailsAfter(loans)
 
         padTest { pad -> assertEquals<OwedLoans>(OwedLoans.Loaded(loans), pad.state.value.owed) }
-    }
-
-    private fun TestScope.assertOnlyTheTapAfterTheWaitSaves(
-        pad: AddPaymentViewModel,
-        savedBefore: Int,
-        where: String? = null,
-    ) {
-        pad.save()
-        advanceUntilIdle()
-        assertEquals(savedBefore, ledger.payments.savedTogether.size, where)
-
-        pad.save()
-        advanceUntilIdle()
-        assertEquals(savedBefore + 1, ledger.payments.savedTogether.size, where)
     }
 
     private fun assertSavedInOneTry(pad: AddPaymentViewModel) {
