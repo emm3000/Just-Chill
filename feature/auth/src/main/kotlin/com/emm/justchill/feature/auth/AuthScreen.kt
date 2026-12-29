@@ -36,7 +36,7 @@ fun AuthScreen(
     val autofillManager: AutofillManager? = LocalAutofillManager.current
     var signsInWithGoogle: Boolean by rememberSaveable { mutableStateOf(false) }
     val onIntent: (AuthIntent) -> Unit = { intent ->
-        if (state.canStartSignIn) signsInWithGoogle = intent == AuthIntent.GoogleSignInClicked
+        if (state.canStartSignIn && intent.startsSignIn) signsInWithGoogle = intent == AuthIntent.GoogleSignInClicked
         vm.onIntent(intent)
     }
     val goBackSavingNoPassword: () -> Unit = {
@@ -98,6 +98,9 @@ internal fun AuthContent(
         }
     }
 }
+
+private val AuthIntent.startsSignIn: Boolean
+    get() = this is AuthIntent.Submit || this == AuthIntent.GoogleSignInClicked
 
 private val AuthUiState.canStartSignIn: Boolean
     get() = when (this) {

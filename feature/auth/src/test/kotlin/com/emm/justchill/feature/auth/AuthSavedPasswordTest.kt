@@ -3,6 +3,7 @@ package com.emm.justchill.feature.auth
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.autofill.AutofillManager
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -117,6 +118,26 @@ class AuthSavedPasswordTest {
     }
 
     @Test
+    fun `a letter told after the Google tap does not make the refused password savable`() {
+        val held: CompletableDeferred<GoogleSignInResult> = CompletableDeferred()
+        answerGoogle = { held.await() }
+        renderScreen()
+        submitRefused()
+        repository.isRefusing = false
+
+        composeRule.inOneFrame(
+            passwordField().typing("2"),
+            ::applyWhatWasTyped,
+            composeRule.onNodeWithText("Continuar con Google").tapping(),
+        )
+        held.complete(googleAccount)
+        composeRule.waitForIdle()
+
+        verify(exactly = 1) { autofillManager.cancel() }
+        assertEquals(1, exits)
+    }
+
+    @Test
     fun `signing in with the password after giving up on Google keeps the pair savable`() {
         renderScreen()
         submitRefused()
@@ -171,6 +192,11 @@ class AuthSavedPasswordTest {
         )
 
         verify(exactly = 0) { autofillManager.cancel() }
+    }
+
+    private fun applyWhatWasTyped(): Boolean {
+        Snapshot.sendApplyNotifications()
+        return true
     }
 
     private fun submitRefused() {
