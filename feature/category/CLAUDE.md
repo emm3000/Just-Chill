@@ -10,6 +10,7 @@ Categorías: the list by type with how many movements each has, the page that ad
 - Each entry of `categoryEntries` calls `rememberAppNavigator(bindings.tabStacks)` in its own body: hoisting it would read the Activity's lifecycle owner instead of nav3's per-scene one and silently drop the mid-transition guard.
 - `categoryModule` binds the three ViewModels and nothing else. The use cases are bound in `:androidApp`'s `wiring/CategoryWiring.kt`, which `includes` it. `AddCategoryViewModel` and `EditCategoryViewModel` take Koin parameters, so each is a `viewModel { parameters -> }` block, never `viewModelOf`.
 - `CategoryRoute.forMovement` says that a movement waits for the Category, and its `cents` the amount the button promises, null when the pad has none. Saving with it calls `AppNavigator.popToCapture()`, which pops to whatever implements `:core:ui`'s `CaptureRoute` and returns it. The feature never names a transaction route, and the created category reaches the capture screen through `bindings.results.createdCategory`, addressed to that route, not through the back stack.
+- The taps of Categorías that open a page go through `rememberTapsWhenResumed` (`TapWhileCategoriasLeavesTest` in `:androidApp`).
 
 ## Feature gotchas
 
