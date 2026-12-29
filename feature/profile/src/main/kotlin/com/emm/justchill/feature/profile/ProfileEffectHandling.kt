@@ -14,7 +14,7 @@ internal fun NavHostBindings.handle(effect: ProfileEffect, vm: ProfileViewModel,
         is ProfileEffect.ShowError -> showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error)
 
         is ProfileEffect.ShowReadError ->
-            showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error) { false }
+            showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error, isWorthReadingLater = false)
 
         is ProfileEffect.ExportReady ->
             platform.requestExport(effect.fileName, effect.json) { result: FileSaveResult ->
@@ -22,11 +22,7 @@ internal fun NavHostBindings.handle(effect: ProfileEffect, vm: ProfileViewModel,
                 if (vm.isClosed()) showFailureOf(result)
             }
 
-        ProfileEffect.PickCopy -> if (platform.supportsBackup) {
-            platform.requestImport { vm.onIntent(ProfileIntent.PickerClosed) }
-        } else {
-            vm.onIntent(ProfileIntent.PickerClosed)
-        }
+        ProfileEffect.PickCopy -> platform.requestImport { vm.onIntent(ProfileIntent.PickerClosed) }
 
         is ProfileEffect.CsvReady -> platform.shareCsv(effect.fileName, effect.content) {
             vm.onIntent(ProfileIntent.CsvShareFailed)
@@ -52,7 +48,7 @@ private fun NavHostBindings.show(notice: ProfileEffect.Notify) {
     showMessage(
         text = notice.message.toText(),
         tone = notice.message.tone(),
-        isStillTrue = notice::isWorthReadingLater,
+        isWorthReadingLater = notice.isWorthReadingLater(),
     )
 }
 

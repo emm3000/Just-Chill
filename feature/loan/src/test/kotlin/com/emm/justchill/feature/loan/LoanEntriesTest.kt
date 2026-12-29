@@ -92,9 +92,6 @@ private data object HomeRoute : BottomBarRoute
 private class RecordingPlatformHostActions : PlatformHostActions {
     val shares: MutableList<Pair<String, String>> = mutableListOf()
 
-    override val showGoogleSignIn: Boolean = false
-    override val supportsPrivacyPolicy: Boolean = false
-    override val supportsBackup: Boolean = false
     override val onShareText: (String, String) -> Unit = { title, text -> shares += title to text }
     override val onOpenEmailApp: () -> Unit = {}
     override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = { _, _, _ -> }
@@ -122,7 +119,7 @@ class LoanEntriesTest {
     private val platform: RecordingPlatformHostActions = RecordingPlatformHostActions()
     private val page: PageLifecycleOwner = PageLifecycleOwner()
     private var isPageShown: Boolean by mutableStateOf(true)
-    private val messagesTrueOnceHeld: MutableList<Boolean> = mutableListOf()
+    private val messages: MutableList<String> = mutableListOf()
     private val undoables: MutableList<Pair<String, AppRoute?>> = mutableListOf()
     private val clipboard: ClipboardManager
         get() = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
@@ -469,7 +466,7 @@ class LoanEntriesTest {
         copyTheMessageForAna()
 
         assertTrue(copiedText().startsWith("Hola, Ana Torres."), copiedText())
-        assertEquals(emptyList(), messagesTrueOnceHeld)
+        assertEquals(emptyList(), messages)
     }
 
     @Test
@@ -478,7 +475,7 @@ class LoanEntriesTest {
         copyTheMessageForAna()
 
         assertTrue(copiedText().startsWith("Hola, Ana Torres."), copiedText())
-        assertEquals(1, messagesTrueOnceHeld.size)
+        assertEquals(listOf("Mensaje copiado"), messages)
     }
 
     @Test
@@ -567,7 +564,7 @@ class LoanEntriesTest {
                 pickedFile = ResultSlot(mutableStateOf(null)),
                 padType = ResultSlot(mutableStateOf(null)),
             ),
-            onMessage = { _, _, isStillTrue -> messagesTrueOnceHeld += isStillTrue() },
+            onMessage = { text, _, _ -> messages += text },
             onUndoable = { text, pageAfterUndo, undo ->
                 undoables += text to pageAfterUndo
                 undos += undo

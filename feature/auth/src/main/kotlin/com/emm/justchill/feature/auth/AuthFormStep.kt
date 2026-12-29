@@ -44,7 +44,6 @@ internal fun AuthFormStep(
     state: AuthUiState.Form,
     onIntent: (AuthIntent) -> Unit,
     onBack: () -> Unit,
-    showGoogleSignIn: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -74,7 +73,7 @@ internal fun AuthFormStep(
                     modifier = Modifier.padding(horizontal = spacing.s5),
                 ) {
                     FormOpening(heading = state.heading, explanation = state.explanation)
-                    if (showGoogleSignIn) GoogleSignIn(state = state, onIntent = onIntent)
+                    GoogleSignIn(state = state, onIntent = onIntent)
                     EmailAndPassword(state = state, email = email, password = password, onSubmit = submitWhatIsShown)
                 }
             }

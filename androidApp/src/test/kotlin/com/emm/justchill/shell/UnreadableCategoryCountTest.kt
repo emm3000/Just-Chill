@@ -1,6 +1,10 @@
 package com.emm.justchill.shell
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -47,6 +51,8 @@ class UnreadableCategoryCountTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private var addShortcutTaps: Int by mutableIntStateOf(0)
+
     @Test
     fun `coming back to Ajustes counts the categories that could not be read`() {
         failToReadAjustes()
@@ -60,20 +66,26 @@ class UnreadableCategoryCountTest {
     }
 
     @Test
-    fun `a read error held under another screen is not repeated once Ajustes is read`() {
+    fun `a read error covered by the pad is not repeated once Ajustes is read`() {
         failToReadAjustes()
-        composeRule.onNodeWithText("Privacidad").performScrollTo().performClick()
+        addShortcutTaps += 1
+        composeRule.waitUntilDrawn(hasContentDescription("Cerrar"))
         composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
 
         categories.isReadable = true
-        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
         composeRule.onNodeWithText("1 categoría").assertExists()
         composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
     }
 
     private fun failToReadAjustes() {
-        composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
+        composeRule.setContent {
+            KoinIsolatedContext(host.app) {
+                val action: String? = if (addShortcutTaps > 0) ACTION_ADD_TRANSACTION else null
+                AppNavHost(shortcut = ShortcutIntent(action = action), shortcutRequestId = addShortcutTaps)
+            }
+        }
         composeRule.openAjustes()
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
             composeRule.onAllNodesWithText(UNREADABLE).fetchSemanticsNodes().isNotEmpty()

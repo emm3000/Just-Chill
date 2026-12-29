@@ -12,7 +12,6 @@ fun EntryProviderScope<NavKey>.authEntries(bindings: NavHostBindings) {
         AuthScreen(
             onBack = { nav.pop() },
             onOpenEmailApp = bindings.platform.onOpenEmailApp,
-            showGoogleSignIn = bindings.platform.showGoogleSignIn,
         )
     }
 }

@@ -12,9 +12,6 @@ import com.emm.justchill.core.ui.navigation.ScreenResults
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 
 private object SilentPlatformHostActions : PlatformHostActions {
-    override val showGoogleSignIn: Boolean = false
-    override val supportsPrivacyPolicy: Boolean = false
-    override val supportsBackup: Boolean = false
     override val onShareText: (String, String) -> Unit = { _, _ -> }
     override val onOpenEmailApp: () -> Unit = {}
     override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = { _, _, _ -> }

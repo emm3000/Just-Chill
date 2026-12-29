@@ -117,7 +117,7 @@ private fun ProfileEntry(
         onExportClick = { onOpen(ProfileIntent.ExportClicked) },
         onCopyExportClick = {
             vm.onIntent(ProfileIntent.DialogDismissed)
-            if (bindings.platform.supportsBackup) vm.onIntent(ProfileIntent.ExportRequested)
+            vm.onIntent(ProfileIntent.ExportRequested)
         },
         onCsvExportClick = { vm.onIntent(ProfileIntent.CsvExportRequested) },
         onCsvFailureShow = { vm.onIntent(ProfileIntent.CsvFailureShown) },
@@ -136,9 +136,7 @@ private fun ProfileEntry(
             bindings.openInBrowser(STORE_PAGE_URL, uriHandler)
         },
         onDialogDismiss = { vm.onIntent(ProfileIntent.DialogDismissed) },
-        onPrivacyClick = {
-            if (bindings.platform.supportsPrivacyPolicy) nav.push(PrivacyPolicyRoute)
-        },
+        onPrivacyClick = { nav.push(PrivacyPolicyRoute) },
         onSignInClick = openSignIn,
         onIdentityClick = { nav.push(IdentityRoute) },
         onCloudCopyClick = { nav.push(CloudCopyRoute) },

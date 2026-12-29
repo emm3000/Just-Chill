@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -105,16 +106,28 @@ class HostMessagesTest {
     }
 
     @Test
-    fun `an error waits under any screen opened over it and is read on the way back`() {
+    fun `an error stays in sight on a normal page opened over the one where it arrived`() {
         openApp()
         composeRule.openAjustes()
         failAnExport()
 
         composeRule.onNodeWithText("Categorías").performClick()
-        composeRule.onNodeWithText(UNREACHABLE).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.waitUntilDrawn(hasContentDescription("Nueva categoría"))
 
         composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a message not worth reading later is gone once a pad covered it`() {
+        openApp()
+        saveACategory()
+        composeRule.waitUntilDrawn(hasText(CATEGORY_CREATED))
+
+        openThePad()
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
+        composeRule.waitUntilDrawn(hasContentDescription("Nueva categoría"))
+
+        composeRule.onNodeWithText(CATEGORY_CREATED).assertDoesNotExist()
     }
 
     @Test
