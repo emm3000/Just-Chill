@@ -15,8 +15,7 @@ internal fun EditLoanPage.afterReading(read: ReadLoan): EditLoanPage {
             stored = read.stored,
             payments = read.payments,
             balances = read.balances,
-            interestRewriteCount =
-            editing.rewritesOfInterestAfter(read.stored),
+            interestRewriteCount = editing.rewritesOfInterestAfter(read.stored),
             isStale = false,
         )
     }
