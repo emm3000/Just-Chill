@@ -6,7 +6,7 @@ sealed interface KnownPeople {
 
     data object Loading : KnownPeople
 
-    data class Unread(val isRetrying: Boolean) : KnownPeople
+    data object Unread : KnownPeople
 
     data class Loaded(val balances: List<DirectedPersonBalance>) : KnownPeople
 }

@@ -884,7 +884,7 @@ class AddLoanViewModelTest {
         ledger.people.read = { failedRead() }
 
         padTest { pad ->
-            assertEquals<KnownPeople>(KnownPeople.Unread(isRetrying = false), pad.state.value.knownPeople)
+            assertEquals<KnownPeople>(KnownPeople.Unread, pad.state.value.knownPeople)
             pad.press("50")
             pad.nameAnother("Beto")
             pad.confirmTheName()
@@ -916,6 +916,22 @@ class AddLoanViewModelTest {
     }
 
     @Test
+    fun `a retry goes from the failure to loading and to the people`() {
+        ledger.people.read = { failedRead() }
+
+        padTest { pad ->
+            assertEquals<KnownPeople>(KnownPeople.Unread, pad.state.value.knownPeople)
+
+            ledger.people.read = { flowOf(listOf(lentToAna)) }
+            pad.onIntent(AddLoanIntent.OnRetryClicked)
+            assertEquals<KnownPeople>(KnownPeople.Loading, pad.state.value.knownPeople)
+
+            advanceUntilIdle()
+            assertEquals<KnownPeople>(KnownPeople.Loaded(listOf(lentToAna)), pad.state.value.knownPeople)
+        }
+    }
+
+    @Test
     fun `people read on a retry come to what was already typed`() {
         ledger.people.read = { failedRead() }
 
@@ -927,7 +943,7 @@ class AddLoanViewModelTest {
 
             ledger.people.read = { flowOf(listOf(lentToAna)) }
             pad.onIntent(AddLoanIntent.OnRetryClicked)
-            assertEquals(typed.copy(knownPeople = KnownPeople.Unread(isRetrying = true)), pad.state.value)
+            assertEquals(typed.copy(knownPeople = KnownPeople.Loading), pad.state.value)
             advanceUntilIdle()
 
             assertEquals(typed.copy(knownPeople = KnownPeople.Loaded(listOf(lentToAna))), pad.state.value)

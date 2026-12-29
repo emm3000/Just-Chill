@@ -75,7 +75,7 @@ class AddLoanViewModel(
             is AddLoanIntent.OnNoteChange -> updateState { typingNote(intent.value) }
             is AddLoanIntent.OnNoteClosed -> updateState { closingNote(intent.value) }
             AddLoanIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
-            AddLoanIntent.OnRetryClicked -> retryReading()
+            AddLoanIntent.OnRetryClicked -> readAgain()
             AddLoanIntent.OnResumed -> comeOnScreen()
             AddLoanIntent.OnPaused -> updateState { copy(isOnScreen = false) }
         }
@@ -97,16 +97,14 @@ class AddLoanViewModel(
         .launchSafeIn(
             onError = { error: DomainException ->
                 logger.warn(PEOPLE_UNREAD, error)
-                updateState {
-                    copy(knownPeople = knownPeople as? KnownPeople.Loaded ?: KnownPeople.Unread(isRetrying = false))
-                }
+                updateState { copy(knownPeople = knownPeople as? KnownPeople.Loaded ?: KnownPeople.Unread) }
                 null
             },
         )
 
-    private fun retryReading() {
-        if (currentState.knownPeople != KnownPeople.Unread(isRetrying = false)) return
-        updateState { copy(knownPeople = KnownPeople.Unread(isRetrying = true)) }
+    private fun readAgain() {
+        if (currentState.knownPeople != KnownPeople.Unread) return
+        updateState { copy(knownPeople = KnownPeople.Loading) }
         peopleRead.restartIfStopped()
     }
 

@@ -152,7 +152,7 @@ class AddLoanScreenTest {
 
     @Test
     fun `people that cannot be read offer to read them again`() {
-        window.state = window.state.copy(knownPeople = KnownPeople.Unread(isRetrying = false))
+        window.state = window.state.copy(knownPeople = KnownPeople.Unread)
         window.show()
 
         composeRule.onNode(hasContentDescription("No pudimos leer con quién tienes deudas") and isLiveRegion)
@@ -164,7 +164,7 @@ class AddLoanScreenTest {
 
     @Test
     fun `without the known people the pad still takes an amount and a name`() {
-        window.state = window.state.copy(knownPeople = KnownPeople.Unread(isRetrying = false))
+        window.state = window.state.copy(knownPeople = KnownPeople.Unread)
         window.show()
 
         composeRule.onNodeWithContentDescription("5").performClick()
@@ -177,15 +177,6 @@ class AddLoanScreenTest {
             ),
             window.intents.toList(),
         )
-    }
-
-    @Test
-    fun `the people being read again take no second press`() {
-        window.state = window.state.copy(knownPeople = KnownPeople.Unread(isRetrying = true))
-        window.show()
-
-        composeRule.onNodeWithText("Reintentar").assertIsNotEnabled()
-        composeRule.onNodeWithText("Otra persona").assertIsEnabled()
     }
 
     @Test
@@ -307,7 +298,7 @@ class AddLoanScreenTest {
         )
         window.show()
 
-        listOf(KnownPeople.Loading, KnownPeople.Unread(isRetrying = false), told.knownPeople).forEach { people ->
+        listOf(KnownPeople.Loading, KnownPeople.Unread, told.knownPeople).forEach { people ->
             window.state = told.copy(knownPeople = people)
             composeRule.waitForIdle()
 

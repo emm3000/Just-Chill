@@ -62,11 +62,8 @@ internal fun AddLoanBody(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Uni
             Spacer(modifier = Modifier.weight(1f))
             if (state.knownPeople != KnownPeople.Loading) {
                 AddLoanPromptLine(state.prompt, state.direction, state.attemptCount)
-                if (state.knownPeople is KnownPeople.Unread) {
-                    UnreadPeopleNotice(
-                        isRetrying = state.knownPeople.isRetrying,
-                        onRetry = { onIntent(AddLoanIntent.OnRetryClicked) },
-                    )
+                if (state.knownPeople == KnownPeople.Unread) {
+                    UnreadPeopleNotice(onRetry = { onIntent(AddLoanIntent.OnRetryClicked) })
                 }
                 PersonChipGrid(
                     fit = fit.grid,
@@ -88,7 +85,7 @@ internal fun AddLoanBody(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Uni
 @Composable
 private fun promptAndNoticeHeight(knownPeople: KnownPeople): Int = with(LocalDensity.current) {
     val noticeHeight: Dp = when (knownPeople) {
-        is KnownPeople.Unread -> unreadPeopleNoticeHeight()
+        KnownPeople.Unread -> unreadPeopleNoticeHeight()
         KnownPeople.Loading, is KnownPeople.Loaded -> LocalEmmSpacing.current.s0
     }
     padLineHeight().roundToPx() + noticeHeight.roundToPx()
