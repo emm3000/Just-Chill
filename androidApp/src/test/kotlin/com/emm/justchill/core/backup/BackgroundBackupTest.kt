@@ -511,7 +511,9 @@ class BackgroundBackupTest {
             copyOwnership = copyOwnership,
             metadata = metadata,
             remoteWriteMutex = RemoteWriteMutex(),
-            getSessionStatus = GetSessionStatusUseCase(RepositoryShowing(status, DefaultAuthRepository(client, sessionBoundWork))),
+            getSessionStatus = GetSessionStatusUseCase(
+                RepositoryShowing(status, DefaultAuthRepository(client, sessionBoundWork)),
+            ),
             sessionBoundWork = sessionBoundWork,
             appVersion = "2.4.0",
             clock = FixedClock,

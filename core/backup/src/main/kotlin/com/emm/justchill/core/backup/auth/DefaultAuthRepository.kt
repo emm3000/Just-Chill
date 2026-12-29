@@ -33,10 +33,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import io.github.jan.supabase.auth.status.SessionStatus as SupabaseSessionStatus
 
-class DefaultAuthRepository(
-    private val client: SupabaseClient,
-    private val sessionBoundWork: SessionBoundWork,
-) : AuthRepository {
+class DefaultAuthRepository(private val client: SupabaseClient, private val sessionBoundWork: SessionBoundWork) :
+    AuthRepository {
 
     override val sessionStatus: Flow<SessionStatus>
         get() = client.auth.sessionStatus
@@ -119,18 +117,17 @@ class DefaultAuthRepository(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend inline fun <T> authCall(crossinline block: suspend () -> T): T =
-        withContext(ioDispatcher) {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: DomainException) {
-                throw e
-            } catch (e: Throwable) {
-                throw e.toAuthDomainException()
-            }
+    private suspend inline fun <T> authCall(crossinline block: suspend () -> T): T = withContext(ioDispatcher) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: DomainException) {
+            throw e
+        } catch (e: Throwable) {
+            throw e.toAuthDomainException()
         }
+    }
 }
 
 internal suspend fun SupabaseSessionStatus.toDomain(storedSession: suspend () -> UserSession?): SessionStatus =

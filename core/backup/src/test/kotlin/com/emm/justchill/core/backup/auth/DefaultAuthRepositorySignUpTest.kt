@@ -27,7 +27,10 @@ class DefaultAuthRepositorySignUpTest {
     fun `signUp answers the user of the session it opened`() = runTest {
         val client: SupabaseClient = clientAnswering(SESSION)
 
-        assertEquals(AuthUser(userId = "user-1", email = EMAIL), DefaultAuthRepository(client, SessionBoundWork()).signUp(EMAIL, PASSWORD))
+        assertEquals(
+            AuthUser(userId = "user-1", email = EMAIL),
+            DefaultAuthRepository(client, SessionBoundWork()).signUp(EMAIL, PASSWORD),
+        )
     }
 
     private suspend fun clientAnswering(body: String): SupabaseClient = createSupabaseClient(
