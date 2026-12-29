@@ -56,6 +56,7 @@ When you delete code, delete it. Git has the history.
 - Use `require` / `check` in `init` to reject invalid state at construction — see `principles.md`, fail fast.
 - A dependency is a constructor parameter with no default value. A default lets a forgotten argument compile against the real dependency.
 - A `when` over a sealed type has no `else`: the `else` swallows the member added next.
+- Destructure by position with square brackets, `val [keep: List<A>, delete: List<A>] = ...` and `{ [name: String, count: Int] -> }`. Parentheses match by property name, and the compiler rejects a name that is not a property. `build-logic` keeps parentheses: its language version is older than 2.5.
 - A signature that fits in 120 columns sits on one line; detekt's formatting rules rewrite a hand-wrapped short one.
 
 ## Forbidden in production
