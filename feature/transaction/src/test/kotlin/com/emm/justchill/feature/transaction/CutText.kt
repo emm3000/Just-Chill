@@ -11,7 +11,7 @@ internal fun SemanticsNodeInteraction.isTextCut(): Boolean {
     return isNarrowed || layout.didOverflowHeight || layout.isLineEllipsized(layout.lineCount - 1)
 }
 
-private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
+internal fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
     val layouts: MutableList<TextLayoutResult> = mutableListOf()
     performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read -> val _: Boolean = read(layouts) }
     return layouts.single()

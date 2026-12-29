@@ -3,10 +3,14 @@ package com.emm.justchill.core.ui.atoms
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -33,6 +37,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private val WindowHeight: Dp = 640.dp
+private val ShortWindowHeight: Dp = 600.dp
 private val BarHeight: Dp = 48.dp
 
 private val KeyNames: List<String> = (0..9).map(Int::toString) + "Punto decimal" + "Borrar"
@@ -44,6 +49,8 @@ class KeypadWindowTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private var windowHeight: Dp by mutableStateOf(WindowHeight)
 
     @Test
     fun `no key leaves a window with three rows of chips`() {
@@ -75,20 +82,43 @@ class KeypadWindowTest {
         assertFalse(amount.isTextCut())
     }
 
-    private fun renderPad() {
-        composeRule.setContent { EmmTheme { Pad() } }
+    @Test
+    fun `the amount is whole while a keyboard shortens the window and as large as before once it closes`() {
+        renderPad(text = "18.50")
+        val heightBefore: Float = drawnAmountHeight()
+
+        resizeWindowTo(ShortWindowHeight)
+        assertFalse(shownAmount().isTextCut())
+        assertTrue(drawnAmountHeight() < heightBefore)
+
+        resizeWindowTo(WindowHeight)
+        assertEquals(heightBefore, drawnAmountHeight())
+    }
+
+    private fun shownAmount(): SemanticsNodeInteraction =
+        composeRule.onNodeWithText("18.50", substring = true, useUnmergedTree = true)
+
+    private fun drawnAmountHeight(): Float = shownAmount().textLayout().multiParagraph.height
+
+    private fun resizeWindowTo(height: Dp) {
+        windowHeight = height
+        composeRule.waitForIdle()
+    }
+
+    private fun renderPad(text: String = "9999999.99") {
+        composeRule.setContent { EmmTheme { Pad(text = text, modifier = Modifier.height(windowHeight)) } }
         composeRule.waitForIdle()
     }
 }
 
 @Composable
-private fun Pad() {
+private fun Pad(text: String, modifier: Modifier = Modifier) {
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = BarHeight),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = BarHeight),
     ) {
         TwoWayControl(first = "Gasto", second = "Ingreso", selected = "Gasto", onSelect = {}, label = { it })
-        TypedAmountLine(typed = TypedAmount("9999999.99"), modifier = Modifier.weight(1f))
+        TypedAmountLine(typed = TypedAmount(text), modifier = Modifier.weight(1f))
         Chips("Yape", "Hoy", "Nota")
         Chips("Supermercado", "Taxi")
         Chips("Restaurantes", "Ropa")

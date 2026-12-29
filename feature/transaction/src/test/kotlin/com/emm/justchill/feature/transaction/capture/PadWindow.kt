@@ -2,6 +2,7 @@ package com.emm.justchill.feature.transaction.capture
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ internal class PadWindow(private val composeRule: ComposeContentTestRule) {
     val intents: MutableList<AddTransactionIntent> = mutableListOf()
     var width: Dp by mutableStateOf(360.dp)
     var height: Dp by mutableStateOf(568.dp)
+    var keyboardHeight: Dp by mutableStateOf(0.dp)
     var fontScale: Float by mutableFloatStateOf(1f)
     var isDark: Boolean by mutableStateOf(true)
     var state: AddTransactionUiState by mutableStateOf(padWith("Comida", "Transporte", "Mercado"))
@@ -55,7 +57,7 @@ internal class PadWindow(private val composeRule: ComposeContentTestRule) {
                     DeviceConfigurationOverride.FontScale(fontScale),
             ) {
                 EmmTheme(isDark = isDark) {
-                    Box(modifier = Modifier.fillMaxSize().testTag(PAD_FRAME)) {
+                    Box(modifier = Modifier.fillMaxSize().padding(bottom = keyboardHeight).testTag(PAD_FRAME)) {
                         AddTransactionScreenContent(state = state, onIntent = { intents += it }, onClose = {})
                     }
                 }

@@ -2,11 +2,16 @@ package com.emm.justchill.feature.transaction.capture
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.emm.justchill.feature.transaction.isTextCut
+import com.emm.justchill.feature.transaction.textLayout
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -131,6 +136,40 @@ class PadFitsTheWindowTest {
 
         assertEquals(before, longNames.map(::boundsOf))
     }
+
+    @Test
+    fun `the amount is whole while a keyboard is open and as large as before once it closes`() {
+        window.state = longestPad(typed = "18.50")
+        window.height = 772.dp
+        window.show()
+
+        listOf(1f, 1.3f, 2f).forEach { fontScale: Float ->
+            listOf(true, false).forEach { isDark: Boolean ->
+                val where: String = "font scale $fontScale, dark is $isDark"
+                window.fontScale = fontScale
+                window.isDark = isDark
+                composeRule.waitForIdle()
+                val heightBefore: Float = drawnAmountHeight()
+
+                showKeyboard(height = 300.dp)
+                assertFalse(shownAmount().isTextCut(), where)
+                assertTrue(drawnAmountHeight() < heightBefore, where)
+
+                showKeyboard(height = 0.dp)
+                assertEquals(heightBefore, drawnAmountHeight(), where)
+            }
+        }
+    }
+
+    private fun showKeyboard(height: Dp) {
+        window.keyboardHeight = height
+        composeRule.waitForIdle()
+    }
+
+    private fun shownAmount(): SemanticsNodeInteraction =
+        composeRule.onNodeWithText("18.50", substring = true, useUnmergedTree = true)
+
+    private fun drawnAmountHeight(): Float = shownAmount().textLayout().multiParagraph.height
 
     private fun boundsOf(text: String): Rect = window.label(text).fetchSemanticsNode().boundsInRoot
 

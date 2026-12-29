@@ -3,6 +3,7 @@ package com.emm.justchill.core.ui.atoms
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -72,7 +74,7 @@ fun TypedAmountLine(typed: TypedAmount, modifier: Modifier = Modifier) {
     val tallestLine: Dp = with(LocalDensity.current) { LocalEmmType.current.amountTyped.fontSize.toDp() } * LINE_BOX_EM
     val toldAmount: String? = rememberFailureToldOncePerCount(typed.spoken, typed.refusedKeyCount)
 
-    Box(
+    BoxWithConstraints(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .fillMaxWidth()
@@ -84,17 +86,24 @@ fun TypedAmountLine(typed: TypedAmount, modifier: Modifier = Modifier) {
                 if (toldAmount != null) contentDescription = toldAmount
             },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s2)) {
-            Currency(modifier = Modifier.alignByBaseline().semantics { hideFromAccessibility() })
-            AmountWithCaret(
-                text = typed.shown,
-                ink = amountInk,
-                modifier = Modifier
-                    .weight(1f)
-                    .alignByBaseline()
-                    .semantics { hideFromAccessibility() },
-            )
+        key(constraints.maxHeight) {
+            CurrencyAndAmount(shownAmount = typed.shown, amountInk = amountInk)
         }
+    }
+}
+
+@Composable
+private fun CurrencyAndAmount(shownAmount: String, amountInk: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2)) {
+        Currency(modifier = Modifier.alignByBaseline().semantics { hideFromAccessibility() })
+        AmountWithCaret(
+            text = shownAmount,
+            ink = amountInk,
+            modifier = Modifier
+                .weight(1f)
+                .alignByBaseline()
+                .semantics { hideFromAccessibility() },
+        )
     }
 }
 
