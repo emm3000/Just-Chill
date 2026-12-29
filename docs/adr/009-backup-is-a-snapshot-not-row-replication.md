@@ -10,6 +10,9 @@
   [ADR 031](031-a-copy-in-the-account-can-be-brought-back.md) — Decisions 1, 3, 4, 5 and 7: a
   snapshot in the account can be restored, every restore is checked before it asks, and an untouched
   ledger is not uploaded.
+- **Amended 2026-12-29** (#1141): the manifest carries the SHA-256 and the format version, with no
+  row counts (Decision 1), and the in-app "verify backup" is gone (Decision 4). A snapshot is checked
+  after its upload and again when it is brought back, by hash and parse.
 - **Supersedes**: [ADR 006](006-sync-is-backup-only-one-device-at-a-time.md) Decisions 1, 5 and 6;
   [ADR 001](001-reverse-local-only-to-local-first-optional-sync.md) Decisions 5 (dirty flag +
   `lastPulledAt` cursor) and 8 (Supabase as a dumb LWW store). ADR 001 Decisions 1, 2, 3, 6 and 7

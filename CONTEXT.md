@@ -215,8 +215,8 @@ month for twelve months.
 _Avoid_: rotation, cleanup, expiry, TTL
 
 **Verification**:
-Reading an uploaded Snapshot back and matching it with its row counts, before it counts as a Backup or
-is Restored.
+Reading an uploaded Snapshot back and matching it with the digest of its manifest, before it counts as
+a Backup or is Restored.
 _Avoid_: validation, checksum, integrity check
 
 **Backup destination**:
