@@ -21,6 +21,7 @@ import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 private const val QUICK_MILLIS: Long = 50L
 private const val TOUCH_TARGET_RADIUS: Float = 24f
@@ -54,6 +55,7 @@ class DeliberateTapAfterASheetTest {
         composeRule.onNode(yesterday).performClick()
         val awayFromTheFinger: Map<Int, Offset> = spots.filterValues { it !in touchTargetAround(finger) }
 
+        assertTrue(awayFromTheFinger.isNotEmpty(), "every key is under $finger")
         awayFromTheFinger.forEach { [digit: Int, spot: Offset] ->
             openTheDaySheet()
             closeTheDaySheetThenTap(finger, spot)

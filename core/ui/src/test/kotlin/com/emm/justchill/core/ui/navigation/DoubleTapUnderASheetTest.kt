@@ -1,6 +1,9 @@
 package com.emm.justchill.core.ui.navigation
 
+import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.MotionEvent.PointerCoords
+import android.view.MotionEvent.PointerProperties
 import android.view.View
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -50,6 +53,12 @@ import kotlin.test.assertTrue
 private const val WITHIN_A_DOUBLE_TAP_MILLIS: Long = 100L
 private const val AFTER_A_DOUBLE_TAP_MILLIS: Long = 316L
 
+private const val LOWER_WINDOW_TOP: Float = 120f
+
+private const val SECOND_FINGER: Int = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+private const val SECOND_FINGER_DOWN: Int = MotionEvent.ACTION_POINTER_DOWN or SECOND_FINGER
+private const val SECOND_FINGER_UP: Int = MotionEvent.ACTION_POINTER_UP or SECOND_FINGER
+
 private const val PAGE: String = "page"
 private const val CLOSE: String = "close"
 private const val STAY: String = "stay"
@@ -89,6 +98,34 @@ class DoubleTapUnderASheetTest {
         val spot: Offset = closeTheSheet()
 
         tap(spot + Offset(x = 0f, y = -20f))
+
+        assertEquals(emptyList(), handled)
+    }
+
+    @Test
+    fun `a double tap is found where it falls on the screen when the window of the sheet starts lower`() {
+        val spotInTheSheet: Offset = centreOf(CLOSE)
+        val spotOnScreen: Offset = spotInTheSheet + Offset(x = 0f, y = LOWER_WINDOW_TOP)
+        tap(spotOnScreen, windowTop = LOWER_WINDOW_TOP)
+        composeRule.mainClock.advanceTimeBy(WITHIN_A_DOUBLE_TAP_MILLIS)
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+
+        tap(spotOnScreen)
+
+        assertEquals(emptyList(), handled)
+    }
+
+    @Test
+    fun `a double tap of a second finger presses nothing while the first one is held`() {
+        val spot: Offset = centreOf(CLOSE)
+        val held: Offset = centreOf(OTHER)
+        touchTheWindowOnTop(MotionEvent.ACTION_DOWN, listOf(held))
+        touchTheWindowOnTop(SECOND_FINGER_DOWN, listOf(held, spot))
+        touchTheWindowOnTop(SECOND_FINGER_UP, listOf(held, spot))
+        composeRule.mainClock.advanceTimeBy(WITHIN_A_DOUBLE_TAP_MILLIS)
+        composeRule.onNode(isDialog()).assertDoesNotExist()
+
+        tap(spot)
 
         assertEquals(emptyList(), handled)
     }
@@ -208,17 +245,37 @@ class DoubleTapUnderASheetTest {
         return node.positionOnScreen + Offset(x = node.size.width / 2f, y = node.size.height / 2f)
     }
 
-    private fun tap(spotOnScreen: Offset) {
+    private fun tap(spotOnScreen: Offset, windowTop: Float = 0f) {
+        touchTheWindowOnTop(MotionEvent.ACTION_DOWN, listOf(spotOnScreen), windowTop = windowTop)
+        touchTheWindowOnTop(MotionEvent.ACTION_UP, listOf(spotOnScreen), windowTop = windowTop)
+    }
+
+    private fun touchTheWindowOnTop(action: Int, fingers: List<Offset>, windowTop: Float = 0f) {
         val root: RootForTest? = composeRule.onAllNodes(isRoot()).onLast().fetchSemanticsNode().root
         val window: View = checkNotNull(root as? ViewRootForTest).view.rootView
-        val now: Long = composeRule.mainClock.currentTime
-        composeRule.runOnUiThread {
-            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action: Int ->
-                val event: MotionEvent = MotionEvent.obtain(now, now, action, spotOnScreen.x, spotOnScreen.y, 0)
-                window.dispatchTouchEvent(event)
-                event.recycle()
+        val event: MotionEvent = touchOf(action, fingers, composeRule.mainClock.currentTime)
+        event.offsetLocation(0f, -windowTop)
+        composeRule.runOnUiThread { window.dispatchTouchEvent(event) }
+        event.recycle()
+    }
+
+    private fun touchOf(action: Int, fingers: List<Offset>, uptimeMillis: Long): MotionEvent {
+        val ids: List<PointerProperties> = fingers.indices.map { index: Int ->
+            PointerProperties().apply {
+                id = index
+                toolType = MotionEvent.TOOL_TYPE_FINGER
             }
         }
+        val places: List<PointerCoords> = fingers.map { finger: Offset ->
+            PointerCoords().apply {
+                x = finger.x
+                y = finger.y
+            }
+        }
+        return MotionEvent.obtain(
+            uptimeMillis, uptimeMillis, action, fingers.size, ids.toTypedArray(), places.toTypedArray(),
+            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
+        )
     }
 
     private fun touchThePage(touch: TouchInjectionScope.() -> Unit) {
