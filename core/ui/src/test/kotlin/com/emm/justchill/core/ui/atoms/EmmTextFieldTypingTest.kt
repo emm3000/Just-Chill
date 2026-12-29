@@ -3,7 +3,11 @@ package com.emm.justchill.core.ui.atoms
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -11,7 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
@@ -19,12 +25,15 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -38,6 +47,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private const val LIMIT: Int = 5
+private const val CLOSE: String = "close"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -240,6 +250,31 @@ class EmmTextFieldTypingTest {
         assertTrue("[yape, 12, 12]" in saved, "the selection is not in $saved")
     }
 
+    @Test
+    fun `the action of the keyboard runs what the field was given`() {
+        var doneCount = 0
+        render(onKeyboardAction = { doneCount++ })
+        type("Yape")
+
+        field().performImeAction()
+
+        composeRule.runOnIdle { assertEquals(1, doneCount) }
+    }
+
+    @Test
+    fun `what ends the field is drawn and can be tapped`() {
+        var closeCount = 0
+        render(
+            trailing = {
+                Box(modifier = Modifier.testTag(CLOSE).size(48.dp).clickable { closeCount++ })
+            },
+        )
+
+        composeRule.onNodeWithTag(CLOSE).performClick()
+
+        composeRule.runOnIdle { assertEquals(1, closeCount) }
+    }
+
     private fun fits(from: String, to: String): Boolean = to.length <= LIMIT || to.length <= from.length
 
     private fun type(text: String) {
@@ -264,6 +299,8 @@ class EmmTextFieldTypingTest {
         restoration: StateRestorationTester? = null,
         registry: SaveableStateRegistry? = null,
         canChange: (from: String, to: String) -> Boolean = { _, _ -> true },
+        onKeyboardAction: KeyboardActionHandler? = null,
+        trailing: (@Composable () -> Unit)? = null,
         onTold: (String) -> Unit = {},
     ) {
         val content: @Composable () -> Unit = {
@@ -287,6 +324,8 @@ class EmmTextFieldTypingTest {
                             },
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        onKeyboardAction = onKeyboardAction,
+                        trailing = trailing,
                     )
                 }
             }

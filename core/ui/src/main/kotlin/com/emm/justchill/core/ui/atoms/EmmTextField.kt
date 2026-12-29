@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -104,6 +105,8 @@ fun EmmTextField(
     error: String? = null,
     failureCount: Int = 0,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
@@ -118,6 +121,7 @@ fun EmmTextField(
         lineLimits = TextFieldLineLimits.SingleLine,
         interactionSource = interactionSource,
         keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
         modifier = modifier
             .fillMaxWidth()
             .semantics {
@@ -131,7 +135,7 @@ fun EmmTextField(
                 error = error,
                 isFocused = isFocused,
                 isMultiline = false,
-                trailing = null,
+                trailing = trailing,
                 innerTextField = innerTextField,
             )
         },
