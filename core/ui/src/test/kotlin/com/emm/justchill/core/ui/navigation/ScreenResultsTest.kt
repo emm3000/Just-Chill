@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -47,6 +48,20 @@ class ScreenResultsTest {
 
         val restored: CreatedCategory = checkNotNull(results.createdCategory.pending)
         assertEquals(shoes, restored.category)
+        assertTrue(restored.isFor(MovementFormRoute("pad")))
+    }
+
+    @Test
+    fun `a created account comes back from a restore, for the form that asked for it`() {
+        val restoration: StateRestorationTester = renderResults()
+        composeRule.runOnIdle {
+            results.createdAccount.post(CreatedAccount(AccountId("plin"), MovementFormRoute("pad")))
+        }
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        val restored: CreatedAccount = checkNotNull(results.createdAccount.pending)
+        assertEquals(AccountId("plin"), restored.accountId)
         assertTrue(restored.isFor(MovementFormRoute("pad")))
     }
 

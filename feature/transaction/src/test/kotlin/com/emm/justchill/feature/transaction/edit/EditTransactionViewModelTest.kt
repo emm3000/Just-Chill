@@ -46,6 +46,9 @@ class EditTransactionViewModelTest {
     private val pets: Category = Category(CategoryId("pets"), "Mascotas", "pets", "teal", CategoryType.Spend)
     private val refund: Category = Category(CategoryId("refund"), "Reembolso", "refund", "teal", CategoryType.Income)
 
+    private val petsPickedOnAnotherPage =
+        EditTransactionIntent.PickedOnAnotherPage(EditTransactionIntent.CategoryPicked(pets.toSelectable()))
+
     @Test
     fun `the page opens on the movement as it was saved`() = runTest {
         val page: EditTransactionPage.Editing = open().editing
@@ -474,7 +477,7 @@ class EditTransactionViewModelTest {
     fun `a created category is picked without saving`() = runTest {
         val vm: EditTransactionViewModel = open()
 
-        vm.onIntent(EditTransactionIntent.CategoryCreated(pets.toSelectable()))
+        vm.onIntent(petsPickedOnAnotherPage)
 
         assertEquals(pets.toSelectable(), vm.editing.category)
         assertEquals(emptyList(), ledger.movements.updates)
@@ -485,12 +488,25 @@ class EditTransactionViewModelTest {
         ledger.movements.isReadable = false
         val vm: EditTransactionViewModel = open()
         advanceUntilIdle()
-        vm.onIntent(EditTransactionIntent.CategoryCreated(pets.toSelectable()))
+        vm.onIntent(petsPickedOnAnotherPage)
         ledger.movements.isReadable = true
 
         vm.onIntent(EditTransactionIntent.RetryClicked)
 
         assertEquals(pets.toSelectable(), vm.editing.category)
+    }
+
+    @Test
+    fun `an account created before the page was read is picked once it is`() = runTest {
+        ledger.movements.isReadable = false
+        val vm: EditTransactionViewModel = open()
+        advanceUntilIdle()
+        vm.onIntent(EditTransactionIntent.PickedOnAnotherPage(EditTransactionIntent.AccountPicked(bcp.accountId)))
+        ledger.movements.isReadable = true
+
+        vm.onIntent(EditTransactionIntent.RetryClicked)
+
+        assertEquals(bcp, vm.editing.account)
     }
 
     @Test
@@ -509,7 +525,7 @@ class EditTransactionViewModelTest {
     @Test
     fun `the row of the catalog replaces the category created here`() = runTest {
         val vm: EditTransactionViewModel = open()
-        vm.onIntent(EditTransactionIntent.CategoryCreated(pets.toSelectable()))
+        vm.onIntent(petsPickedOnAnotherPage)
         val asCreated: String? = vm.editing.category?.name
 
         ledger.categories.value += pets.copy(name = "Perros")

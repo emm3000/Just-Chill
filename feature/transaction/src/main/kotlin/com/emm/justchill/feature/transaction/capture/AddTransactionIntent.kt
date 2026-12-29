@@ -1,6 +1,6 @@
 package com.emm.justchill.feature.transaction.capture
 
-import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.amount.KeypadKey
@@ -19,7 +19,7 @@ sealed interface AddTransactionIntent : UiIntent {
 
     data class OnDateSelected(val value: LocalDate) : IgnoredWhileSaving
 
-    data class OnAccountSelected(val value: Account) : IgnoredWhileSaving
+    data class OnAccountSelected(val accountId: AccountId) : IgnoredWhileSaving
 
     data class OnAccountSuggested(val value: AccountSuggestion) : IgnoredWhileSaving
 

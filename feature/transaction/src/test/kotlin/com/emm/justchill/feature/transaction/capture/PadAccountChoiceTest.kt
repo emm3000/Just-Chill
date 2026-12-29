@@ -116,7 +116,7 @@ class PadAccountChoiceTest {
 
     @Test
     fun `an account a restore deleted with the sheet open gives way to one that is there`() = padTest { pad ->
-        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp.accountId))
         pad.openTheAccounts()
 
         ledger.accounts.value = listOf(yape)

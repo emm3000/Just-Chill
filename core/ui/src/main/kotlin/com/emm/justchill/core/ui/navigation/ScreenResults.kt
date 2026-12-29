@@ -13,6 +13,7 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 @Stable
 class ScreenResults(
     val createdCategory: ResultSlot<CreatedCategory>,
+    val createdAccount: ResultSlot<CreatedAccount>,
     val savedMonth: ResultSlot<YearMonth>,
     val pickedFile: ResultSlot<PickedFile>,
     val padType: ResultSlot<TransactionType>,
@@ -22,6 +23,8 @@ class ScreenResults(
 fun rememberScreenResults(): ScreenResults {
     val createdCategory: MutableState<CreatedCategory?> =
         rememberSaveable(stateSaver = createdCategorySaver) { mutableStateOf(null) }
+    val createdAccount: MutableState<CreatedAccount?> =
+        rememberSaveable(stateSaver = createdAccountSaver) { mutableStateOf(null) }
     val savedMonth: MutableState<YearMonth?> =
         rememberSaveable(stateSaver = savedMonthSaver) { mutableStateOf(null) }
     val pickedFile: MutableState<PickedFile?> = retain { mutableStateOf(null) }
@@ -29,6 +32,7 @@ fun rememberScreenResults(): ScreenResults {
     return remember {
         ScreenResults(
             createdCategory = ResultSlot(createdCategory),
+            createdAccount = ResultSlot(createdAccount),
             savedMonth = ResultSlot(savedMonth),
             pickedFile = ResultSlot(pickedFile),
             padType = ResultSlot(padType),

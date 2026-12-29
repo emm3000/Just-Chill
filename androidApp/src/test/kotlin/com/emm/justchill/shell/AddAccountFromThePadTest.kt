@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -34,5 +35,20 @@ class AddAccountFromThePadTest {
         composeRule.waitUntilDrawn(hasContentDescription("Cerrar"))
         composeRule.waitUntilDrawn(hasText("Yape"))
         composeRule.onNodeWithText("Yape").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an account added from the sheet of the pad is the one it pays with`() {
+        host.saveASpend()
+        composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
+        composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
+        composeRule.tapOnceDrawn(hasContentDescription("Con qué: Yape"))
+        composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performClick()
+
+        composeRule.tapOnceDrawn(hasText("Plin"))
+
+        composeRule.waitUntilDrawn(hasContentDescription("Cerrar"))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Con qué: Plin").assertIsDisplayed()
     }
 }

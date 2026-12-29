@@ -171,7 +171,7 @@ class AccountsViewModelTest {
         send(viewModel, AccountsIntent.SuggestionClicked(plin))
 
         assertEquals(Account(AccountId("new-2"), "Plin", AccountType.Wallet), accounts.stored.value.last())
-        assertEquals(listOf<AccountsEffect>(AccountsEffect.AccountAdded), effects)
+        assertEquals(listOf<AccountsEffect>(AccountsEffect.AccountAdded(AccountId("new-2"))), effects)
     }
 
     @Test
@@ -195,7 +195,8 @@ class AccountsViewModelTest {
         )
 
         assertEquals(listOf("Yape", "Efectivo", "Plin", "BBVA"), namesStored())
-        assertEquals(listOf<AccountsEffect>(AccountsEffect.AccountAdded), effects)
+        val lastAdded: AccountId = accounts.stored.value.last().accountId
+        assertEquals(listOf<AccountsEffect>(AccountsEffect.AccountAdded(lastAdded)), effects)
     }
 
     @Test
@@ -327,7 +328,7 @@ class AccountsViewModelTest {
 
         assertEquals(Account(AccountId("new-2"), "Caja Arequipa", AccountType.Investment), accounts.stored.value.last())
         assertNull(viewModel.state.value.editor)
-        assertEquals(listOf<AccountsEffect>(AccountsEffect.AccountAdded), effects)
+        assertEquals(listOf<AccountsEffect>(AccountsEffect.AccountAdded(AccountId("new-2"))), effects)
     }
 
     @Test

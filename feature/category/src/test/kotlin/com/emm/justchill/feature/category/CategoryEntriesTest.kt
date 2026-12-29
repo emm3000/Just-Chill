@@ -214,6 +214,7 @@ class CategoryEntriesTest {
             platform = SilentPlatformHostActions,
             results = ScreenResults(
                 createdCategory = ResultSlot(createdForPad),
+                createdAccount = ResultSlot(mutableStateOf(null)),
                 savedMonth = ResultSlot(mutableStateOf(null)),
                 pickedFile = ResultSlot(mutableStateOf(null)),
                 padType = ResultSlot(mutableStateOf(null)),

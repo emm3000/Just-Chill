@@ -277,7 +277,7 @@ class AddTransactionViewModelTest {
     fun `a failed save keeps everything typed`() = padTest { pad ->
         ledger.transactions.refusals = 1
         pad.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
-        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp.accountId))
         pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.AUGUST, 5)))
         pad.note("Quincena")
         pad.press("3200")
@@ -411,7 +411,7 @@ class AddTransactionViewModelTest {
         ledger.lastUsedAccountId = bcp.accountId
 
         padTest { pad ->
-            pad.onIntent(AddTransactionIntent.OnAccountSelected(yape))
+            pad.onIntent(AddTransactionIntent.OnAccountSelected(yape.accountId))
 
             assertEquals<Account?>(yape, pad.state.value.accountSelected)
         }
@@ -564,7 +564,7 @@ class AddTransactionViewModelTest {
     @Test
     fun `a pad requested during the write is empty once the movement is saved`() = padTest { pad ->
         ledger.transactions.gate = CompletableDeferred()
-        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp.accountId))
         pad.note("Menú")
         pad.press("18")
         pad.tap(food)
@@ -582,7 +582,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `a pad requested after the save is empty`() = padTest { pad ->
-        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp.accountId))
         pad.press("18")
         pad.tap(food)
         advanceUntilIdle()
@@ -608,7 +608,7 @@ class AddTransactionViewModelTest {
     @Test
     fun `what was typed survives a process death`() = padTest { pad ->
         pad.onIntent(AddTransactionIntent.OnPreselected(TransactionType.Income))
-        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
+        pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp.accountId))
         pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.AUGUST, 5)))
         pad.note("Quincena")
         pad.onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Note))

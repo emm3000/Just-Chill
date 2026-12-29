@@ -28,7 +28,11 @@ internal fun EditTransactionEntry(
     val onOpenPage: (EditTransactionIntent) -> Unit = rememberTapsWhenResumed(vm::onIntent)
 
     ResultEffect(bindings.results.createdCategory, isMine = { it.isFor(route) }) { created ->
-        vm.onIntent(EditTransactionIntent.CategoryCreated(created.category))
+        vm.onIntent(EditTransactionIntent.PickedOnAnotherPage(EditTransactionIntent.CategoryPicked(created.category)))
+    }
+
+    ResultEffect(bindings.results.createdAccount, isMine = { it.isFor(route) }) { created ->
+        vm.onIntent(EditTransactionIntent.PickedOnAnotherPage(EditTransactionIntent.AccountPicked(created.accountId)))
     }
 
     EffectsWhenResumed(vm.effect) { effect ->

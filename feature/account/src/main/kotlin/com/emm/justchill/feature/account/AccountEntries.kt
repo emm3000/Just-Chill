@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.navigation.AppNavigator
+import com.emm.justchill.core.ui.navigation.CreatedAccount
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
@@ -21,12 +23,19 @@ fun EntryProviderScope<NavKey>.accountEntries(bindings: NavHostBindings) {
 
     entry<AddAccountRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        AccountsEntry(onBack = nav::pop, onAccountAdd = nav::pop)
+        AccountsEntry(
+            onBack = nav::pop,
+            onAccountAdd = { accountId ->
+                nav.popToFormAwaitingResult()?.let { form ->
+                    bindings.results.createdAccount.post(CreatedAccount(accountId, form))
+                }
+            },
+        )
     }
 }
 
 @Composable
-private fun AccountsEntry(onBack: () -> Unit, onAccountAdd: () -> Unit) {
+private fun AccountsEntry(onBack: () -> Unit, onAccountAdd: (AccountId) -> Unit) {
     val vm: AccountsViewModel = koinViewModel()
     val state: AccountsUiState by vm.state.collectAsStateWithLifecycle()
 
@@ -34,7 +43,7 @@ private fun AccountsEntry(onBack: () -> Unit, onAccountAdd: () -> Unit) {
 
     EffectsWhenResumed(vm.effect) { effect: AccountsEffect ->
         when (effect) {
-            AccountsEffect.AccountAdded -> onAccountAdd()
+            is AccountsEffect.AccountAdded -> onAccountAdd(effect.accountId)
         }
     }
 

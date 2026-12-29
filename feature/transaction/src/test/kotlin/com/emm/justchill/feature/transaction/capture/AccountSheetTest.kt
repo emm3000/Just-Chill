@@ -61,7 +61,7 @@ class AccountSheetTest {
         composeRule.onNodeWithText("BCP").performClick()
 
         assertEquals(
-            listOf(AddTransactionIntent.OnAccountSelected(bcp), AddTransactionIntent.OnSheetDismissed),
+            listOf(AddTransactionIntent.OnAccountSelected(bcp.accountId), AddTransactionIntent.OnSheetDismissed),
             intents,
         )
     }

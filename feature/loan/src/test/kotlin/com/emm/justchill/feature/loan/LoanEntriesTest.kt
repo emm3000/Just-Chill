@@ -519,6 +519,7 @@ class LoanEntriesTest {
             platform = platform,
             results = ScreenResults(
                 createdCategory = ResultSlot(mutableStateOf(null)),
+                createdAccount = ResultSlot(mutableStateOf(null)),
                 savedMonth = ResultSlot(mutableStateOf(null)),
                 pickedFile = ResultSlot(mutableStateOf(null)),
                 padType = ResultSlot(mutableStateOf(null)),
