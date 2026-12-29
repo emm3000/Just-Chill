@@ -4,7 +4,6 @@ import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
-import com.emm.justchill.feature.loan.FailedRead
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.onEach
 
@@ -22,23 +21,24 @@ class LoansViewModel(private val personBalanceRepository: PersonBalanceRepositor
         .launchSafeIn(onError = { null })
 
     private fun readBalances(): Job = personBalanceRepository.balancesInBothDirections()
-        .onEach { balances -> updateState { copy(balances = balances, failedRead = null) } }
+        .onEach { balances -> updateState { copy(balances = balances, hasFailedRead = false) } }
         .launchSafeIn(
             onError = {
-                updateState { copy(failedRead = FailedRead.Stopped) }
+                updateState { copy(hasFailedRead = true) }
                 null
             },
         )
 
-    private fun readAgainIfFailed() {
-        if (currentState.failedRead != FailedRead.Stopped) return
-        updateState { copy(failedRead = FailedRead.Retrying) }
+    private fun readAgainIfStopped() {
+        if (currentState.page == LoansPageUi.Unreadable) {
+            updateState { copy(balances = null, hasFailedRead = false) }
+        }
         balancesRead.restartIfStopped()
     }
 
     override fun onIntent(intent: LoansIntent) {
         when (intent) {
-            LoansIntent.ScreenShown, LoansIntent.RetryClicked -> readAgainIfFailed()
+            LoansIntent.ScreenShown, LoansIntent.RetryClicked -> readAgainIfStopped()
 
             LoansIntent.AddLoanClicked -> sendEffect(LoansEffect.NavigateToAddLoan)
 

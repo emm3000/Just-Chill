@@ -9,7 +9,6 @@ import com.emm.justchill.core.testing.RecoveringRead
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
 import com.emm.justchill.core.testing.unfinishedRead
-import com.emm.justchill.feature.loan.FailedRead
 import com.emm.justchill.feature.loan.today
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -64,7 +63,7 @@ class LoansViewModelTest {
         balances.value = listOf(lentToAna)
         advanceUntilIdle()
 
-        assertEquals(peopleOf(lentToAna, failedRead = null), viewModel.state.value.page)
+        assertEquals(peopleOf(lentToAna), viewModel.state.value.page)
     }
 
     @Test
@@ -72,7 +71,7 @@ class LoansViewModelTest {
         val viewModel: LoansViewModel = loansOver { failedRead() }
         advanceUntilIdle()
 
-        assertEquals(LoansPageUi.Unreadable(isRetrying = false), viewModel.state.value.page)
+        assertEquals(LoansPageUi.Unreadable, viewModel.state.value.page)
     }
 
     @Test
@@ -80,7 +79,7 @@ class LoansViewModelTest {
         val viewModel: LoansViewModel = loansOver { readThatFailsAfter(emptyList()) }
         advanceUntilIdle()
 
-        assertEquals(LoansPageUi.Unreadable(isRetrying = false), viewModel.state.value.page)
+        assertEquals(LoansPageUi.Unreadable, viewModel.state.value.page)
     }
 
     @Test
@@ -89,13 +88,13 @@ class LoansViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            peopleOf(lentToAna, borrowedFromRosa, failedRead = FailedRead.Stopped),
+            peopleOf(lentToAna, borrowedFromRosa, hasFailedRead = true),
             viewModel.state.value.page,
         )
     }
 
     @Test
-    fun `trying again says so until the read answers`() = runTest {
+    fun `a retry goes from the failure to loading and to the people`() = runTest {
         val read: RecoveringRead<List<DirectedPersonBalance>> = RecoveringRead(listOf(lentToAna))
         val viewModel: LoansViewModel = loansOver { read.read() }
         advanceUntilIdle()
@@ -107,12 +106,36 @@ class LoansViewModelTest {
 
         assertEquals(
             listOf(
-                LoansPageUi.Unreadable(isRetrying = false),
-                LoansPageUi.Unreadable(isRetrying = true),
-                peopleOf(lentToAna, failedRead = null),
+                LoansPageUi.Unreadable,
+                LoansPageUi.Loading,
+                peopleOf(lentToAna),
             ),
             pages,
         )
+    }
+
+    @Test
+    fun `old people and their notice stay in sight until the retry answers`() = runTest {
+        val repository = FakePersonBalanceRepository { readThatFailsAfter(listOf(lentToAna)) }
+        val viewModel = LoansViewModel(repository, FakeTodayFlow(dates))
+        advanceUntilIdle()
+        val pages: List<LoansPageUi> = recordPages(viewModel)
+
+        repository.read = { MutableStateFlow(listOf(borrowedFromRosa)) }
+        viewModel.onIntent(LoansIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf(peopleOf(lentToAna, hasFailedRead = true), peopleOf(borrowedFromRosa)), pages)
+    }
+
+    @Test
+    fun `a page that had no debts never says so while it is read again`() = runTest {
+        val viewModel: LoansViewModel = loansOver { readThatFailsAfter(emptyList()) }
+        advanceUntilIdle()
+
+        viewModel.onIntent(LoansIntent.RetryClicked)
+
+        assertEquals(LoansPageUi.Loading, viewModel.state.value.page)
     }
 
     @Test
@@ -137,7 +160,7 @@ class LoansViewModelTest {
         viewModel.onIntent(LoansIntent.RetryClicked)
         advanceUntilIdle()
 
-        assertEquals(LoansPageUi.Unreadable(isRetrying = false), viewModel.state.value.page)
+        assertEquals(LoansPageUi.Unreadable, viewModel.state.value.page)
     }
 
     @Test
@@ -150,7 +173,7 @@ class LoansViewModelTest {
         viewModel.onIntent(LoansIntent.ScreenShown)
         advanceUntilIdle()
 
-        assertEquals(peopleOf(lentToAna, failedRead = null), viewModel.state.value.page)
+        assertEquals(peopleOf(lentToAna), viewModel.state.value.page)
     }
 
     @Test
@@ -208,8 +231,8 @@ class LoansViewModelTest {
     private fun loansOver(read: () -> Flow<List<DirectedPersonBalance>>): LoansViewModel =
         LoansViewModel(FakePersonBalanceRepository(read), FakeTodayFlow(dates))
 
-    private fun peopleOf(vararg balances: DirectedPersonBalance, failedRead: FailedRead?): LoansPageUi =
-        LoansPageUi.People(balances = balances.toList().toUi(today), failedRead = failedRead)
+    private fun peopleOf(vararg balances: DirectedPersonBalance, hasFailedRead: Boolean = false): LoansPageUi =
+        LoansPageUi.People(balances = balances.toList().toUi(today), hasFailedRead = hasFailedRead)
 
     private fun TestScope.recordPages(viewModel: LoansViewModel): List<LoansPageUi> {
         val pages: MutableList<LoansPageUi> = mutableListOf()
