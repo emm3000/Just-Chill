@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
-class SheetTappedWhileAnEditorClosesTest {
+class EditorClosedWithItsSheetTappedTest {
 
     private val ledgerIo: HoldableIo = HoldableIo()
 
