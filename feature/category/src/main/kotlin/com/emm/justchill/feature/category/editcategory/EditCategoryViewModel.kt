@@ -77,8 +77,8 @@ class EditCategoryViewModel(
         )
 
     private fun readAgain() {
-        if (currentState.page != EditCategoryPage.Unreadable(isRetrying = false)) return
-        updateState { copy(page = EditCategoryPage.Unreadable(isRetrying = true)) }
+        if (currentState.page != EditCategoryPage.Unreadable) return
+        updateState { copy(page = EditCategoryPage.Loading) }
         categoryRead.restartIfStopped()
     }
 
@@ -139,7 +139,7 @@ class EditCategoryViewModel(
         updateState {
             when (page) {
                 is EditCategoryPage.Editing -> copy(page = page.change())
-                EditCategoryPage.Loading, EditCategoryPage.Gone, is EditCategoryPage.Unreadable -> this
+                EditCategoryPage.Loading, EditCategoryPage.Gone, EditCategoryPage.Unreadable -> this
             }
         }
     }

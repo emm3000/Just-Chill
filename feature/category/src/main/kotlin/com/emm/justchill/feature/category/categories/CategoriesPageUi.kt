@@ -4,10 +4,10 @@ sealed interface CategoriesPageUi {
 
     data object Loading : CategoriesPageUi
 
-    data class Unreadable(val isRetrying: Boolean) : CategoriesPageUi
+    data object Unreadable : CategoriesPageUi
 
     data class Empty(val uncategorizedCount: String?) : CategoriesPageUi
 
-    data class Rows(val rows: List<CategoryRowUi>, val uncategorizedCount: String?, val failedRead: FailedRead?) :
+    data class Rows(val rows: List<CategoryRowUi>, val uncategorizedCount: String?, val hasFailedRead: Boolean) :
         CategoriesPageUi
 }

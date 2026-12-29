@@ -37,10 +37,9 @@ fun EditCategoryScreen(
     when (val page: EditCategoryPage = state.page) {
         EditCategoryPage.Loading -> PageWithoutForm(onBack, modifier) { LoadingState(modifier = Modifier.weight(1f)) }
 
-        is EditCategoryPage.Unreadable -> PageWithoutForm(onBack, modifier) {
+        EditCategoryPage.Unreadable -> PageWithoutForm(onBack, modifier) {
             FailedState(
                 title = "No pudimos leer esta categoría",
-                isRetrying = page.isRetrying,
                 onRetry = { onIntent(EditCategoryIntent.RetryClicked) },
                 modifier = Modifier.weight(1f),
             )

@@ -6,7 +6,7 @@ sealed interface EditCategoryPage {
 
     data object Loading : EditCategoryPage
 
-    data class Unreadable(val isRetrying: Boolean) : EditCategoryPage
+    data object Unreadable : EditCategoryPage
 
     data object Gone : EditCategoryPage
 

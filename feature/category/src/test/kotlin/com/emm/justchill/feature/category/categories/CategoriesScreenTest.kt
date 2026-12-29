@@ -100,7 +100,7 @@ class CategoriesScreenTest {
 
     @Test
     fun `rows that could not be read again say so above themselves`() {
-        render(CategoriesUiState(counted = counted(food), failedRead = FailedRead.Stopped))
+        render(CategoriesUiState(counted = counted(food), hasFailedRead = true))
 
         composeRule.onNodeWithText("No pudimos volver a leer tus categorías.", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Comida").assertIsDisplayed()
