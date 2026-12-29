@@ -52,7 +52,7 @@ fun EmmSheet(
         ),
     ) {
         Column(modifier = Modifier.fillMaxWidth().sheetEdgeOverContent { handleHeight }) {
-            val scope: EmmSheetScope = remember(this, sheetState) { SettledSheetScope(column = this, sheetState) }
+            val scope: EmmSheetScope = remember(this, sheetState) { EmmSheetScope(column = this, sheetState) }
             scope.content()
         }
     }
