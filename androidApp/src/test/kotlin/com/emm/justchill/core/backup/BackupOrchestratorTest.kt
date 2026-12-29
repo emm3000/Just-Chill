@@ -110,6 +110,7 @@ class BackupOrchestratorTest {
         zone: TimeZone = TimeZone.UTC,
         resumeEvents: Flow<Unit> = resumeFlow,
         isLedgerUntouched: CheckUntouchedLedgerUseCase = touchedLedgerCheck(),
+        clock: Clock = fixedClock(now),
     ): BackupOrchestrator {
         val sharedDispatcher = StandardTestDispatcher(testScheduler)
         return BackupOrchestrator(
@@ -125,7 +126,7 @@ class BackupOrchestratorTest {
             getSessionStatus = getSessionStatus,
             sessionBoundWork = SessionBoundWork(),
             appVersion = APP_VERSION,
-            clock = fixedClock(now),
+            clock = clock,
             timeZone = zone,
             externalScope = CoroutineScope(sharedDispatcher + SupervisorJob()),
             backgroundEvents = backgroundFlow,
@@ -1128,6 +1129,72 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { uploader.upload(USER_ID, any(), "ledger after the restore") }
+    }
+
+    @Test
+    fun `an account that left while its copies were pruned is not looked at for another phone`() =
+        runTest(testDispatcher) {
+            coEvery { pruner.prune() } coAnswers {
+                sessionFlow.value = SessionStatus.NotAuthenticated
+                delay(1)
+                BackupPruneReport(
+                    foundTakenAt = listOf(NOW - 1.days, NOW),
+                    kept = 2,
+                    deleted = 0,
+                    failedDeletes = emptyList(),
+                )
+            }
+
+            backUpBySelf()
+
+            coVerify(exactly = 1) { pruner.prune() }
+            assertEquals(setOf(NOW.toEpochMilliseconds()), copyOwnership.unsettledUploads(USER_ID))
+        }
+
+    @Test
+    fun `an untouched ledger is refused before the account is asked for its copies`() = runTest(testDispatcher) {
+        cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
+        val orchestrator: BackupOrchestrator = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
+        orchestrator.start()
+        authenticate()
+
+        orchestrator.requestBackup(manual = true)
+        advanceUntilIdle()
+
+        assertFalse(orchestrator.health.value.isAwaitingCopyDecision)
+    }
+
+    @Test
+    fun `a snapshot carries the moment its export began`() = runTest(testDispatcher) {
+        var now: Instant = NOW
+        val movingClock: Clock = object : Clock {
+            override fun now(): Instant = now
+        }
+        coEvery { backupRepository.exportToJson(any(), any()) } answers {
+            now = NOW + 1.days
+            PAYLOAD
+        }
+        val orchestrator: BackupOrchestrator = buildOrchestrator(clock = movingClock)
+        orchestrator.start()
+        authenticate()
+
+        orchestrator.requestBackup(manual = true)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { metadata.setMark(USER_ID, BackupMark.uploadedAt(NOW.toEpochMilliseconds())) }
+    }
+
+    @Test
+    fun `keeping this phone after the sign-out keeps nothing for the account that left`() = runTest(testDispatcher) {
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+        sessionFlow.value = SessionStatus.NotAuthenticated
+        advanceUntilIdle()
+
+        orchestrator.keepThisPhone(NOW)
+
+        assertFalse(copyDecisions.hasKeptThisPhone(USER_ID))
     }
 
     private fun fixedClock(instant: Instant): Clock = object : Clock {
