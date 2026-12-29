@@ -224,12 +224,14 @@ class BackupOrchestratorHealthTest {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
         coEvery { uploader.upload(any(), any(), any()) } throws
             DomainException.NetworkUnavailable(RuntimeException("no net"))
-        val orchestrator: WiredBackup = buildOrchestrator()
+        val process = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
+        val orchestrator: WiredBackup = orchestratorOn(process)
         orchestrator.start()
         authenticate()
         resumeFlow.emit(Unit)
 
         advanceTimeBy(1.days)
+        process.cancel()
 
         coVerify(exactly = 1) { uploader.upload(any(), any(), any()) }
     }
