@@ -85,7 +85,7 @@ pull_request() {
 }
 
 gated_as() { jq -n --arg text "$2" '{statuses: [{context: "local-gate", description: $text}]}' >"$STUB_DIR/status-$1.json"; }
-landed_from() { jq -n --arg head "$2" '[{merged_at: "2026-12-28T20:00:00Z", head: {sha: $head}}]' >"$STUB_DIR/pulls-$1.json"; }
+landed_from() { jq -n --arg head "$2" --argjson number "$3" '[{number: $number, merged_at: "2026-12-28T20:00:00Z", head: {sha: $head}}]' >"$STUB_DIR/pulls-$1.json"; }
 landed_since() {
   local base=$1
   shift
@@ -217,29 +217,52 @@ pull_request OPEN "$reviewed" SUCCESS '[700]'
 merge --overturned 701 "$reviewed" queue 2 opus:high spec 0 12
 check "logs an overturned review" 'logged "| #701 | #700 | 2 | opus:high | FIX FIRST | spec | overturned | 0 | 12 |"'
 
-batch='batch 0123456789ab on trunk aaaaaaaaaaaa: #701 #702, 200s on a Mac'
+batch='batch 0123456789ab on trunk aaaaaaaaaaaa: #702 #701 #703, 200s on a Mac'
 sibling=3333333333333333333333333333333333333333
 
 sandbox 3
 pull_request OPEN "$reviewed" SUCCESS '[700]'
 gated_as "$reviewed" "$batch"
 gated_as "$sibling" "$batch"
-landed_from c1 "$sibling"
-landed_from c2 "$sibling"
+landed_from c1 "$sibling" 702
+landed_from c2 "$sibling" 702
 landed_since aaaaaaaaaaaa c1 c2
 merge 701 "$reviewed" queue 2 opus:high merge 0 12
-check "merges after another PR of the same batch landed" '[ "$status" -eq 0 ] && called "pr merge"'
+check "merges once the PRs before it in the batch landed" '[ "$status" -eq 0 ] && called "pr merge"'
 
 for stranger in "104s on a Mac" "batch 999999999999 on trunk aaaaaaaaaaaa: #702 #703, 200s on a Mac"; do
   sandbox 3
   pull_request OPEN "$reviewed" SUCCESS '[700]'
   gated_as "$reviewed" "$batch"
   gated_as "$sibling" "$stranger"
-  landed_from c1 "$sibling"
+  landed_from c1 "$sibling" 702
   landed_since aaaaaaaaaaaa c1
   merge 701 "$reviewed" queue 2 opus:high merge 0 12
   check "refuses a batch once a PR gated as '$stranger' landed" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged && rg -q "c1 landed on trunk" "$work/output"'
 done
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+gated_as "$reviewed" "$batch"
+landed_since aaaaaaaaaaaa
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses a PR while the one before it in the batch has not landed" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged && rg -q "#702 comes before #701" "$work/output"'
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+gated_as "$reviewed" "$batch"
+gated_as "$sibling" "$batch"
+landed_from c1 "$sibling" 703
+landed_since aaaaaaaaaaaa c1
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses a PR when a later one of the batch landed in place of an earlier one" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged && rg -q "#702 comes before #701" "$work/output"'
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+gated_as "$reviewed" "batch 0123456789ab on trunk aaaaaaaaaaaa: #702 #7011, 200s on a Mac"
+landed_since aaaaaaaaaaaa
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses a PR its batch does not name" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged && rg -q "does not name #701" "$work/output"'
 
 sandbox 3
 pull_request OPEN "$reviewed" SUCCESS '[700]'

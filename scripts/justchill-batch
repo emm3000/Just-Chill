@@ -215,9 +215,10 @@ while :; do
 done
 
 description="batch ${batch:0:12} on trunk ${base:0:12}: $(names $accepted), ${SECONDS}s on $(hostname -s)"
+trap '' HUP INT TERM
 for pr in $accepted; do
   jq -n --arg description "${description:0:140}" '{state: "success", context: "local-gate", description: $description}' |
-    gh api -X POST "repos/$slug/statuses/$(reviewed "$pr")" --input - --silent ||
+    /usr/bin/timeout -k 1 30 gh api -X POST "repos/$slug/statuses/$(reviewed "$pr")" --input - --silent ||
     leave_out "#$pr is green, but GitHub did not take its local-gate"
 done
 echo "posted on the green ones: $description"
