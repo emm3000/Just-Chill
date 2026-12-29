@@ -255,9 +255,7 @@ class SignedOutStaysOutTest {
 
     private fun SessionStatus.tokenShown(): String? = (this as? SessionStatus.Authenticated)?.session?.accessToken
 
-    private suspend fun tokenAfterRestart(): String? {
-        return client().settled().auth.currentAccessTokenOrNull()
-    }
+    private suspend fun tokenAfterRestart(): String? = client().settled().auth.currentAccessTokenOrNull()
 
     private suspend fun opened(stored: UserSession): SupabaseClient {
         sessions.seed(stored)

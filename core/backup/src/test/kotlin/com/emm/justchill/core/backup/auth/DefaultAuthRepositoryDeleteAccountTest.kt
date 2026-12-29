@@ -115,7 +115,9 @@ class DefaultAuthRepositoryDeleteAccountTest {
         val offline = RefreshFailureCause.NetworkError(IOException("offline"))
         client.auth.setSessionStatus(SupabaseSessionStatus.RefreshFailure(offline))
 
-        assertFailsWith<DomainException.NetworkUnavailable> { DefaultAuthRepository(client, SessionBoundWork()).deleteAccount() }
+        assertFailsWith<DomainException.NetworkUnavailable> {
+            DefaultAuthRepository(client, SessionBoundWork()).deleteAccount()
+        }
     }
 
     @Test
@@ -123,7 +125,9 @@ class DefaultAuthRepositoryDeleteAccountTest {
         val client: SupabaseClient = clientRequiringSession { respondOk() }
         client.auth.clearSession()
 
-        assertFailsWith<DomainException.Unauthorized> { DefaultAuthRepository(client, SessionBoundWork()).deleteAccount() }
+        assertFailsWith<DomainException.Unauthorized> {
+            DefaultAuthRepository(client, SessionBoundWork()).deleteAccount()
+        }
     }
 
     @Test

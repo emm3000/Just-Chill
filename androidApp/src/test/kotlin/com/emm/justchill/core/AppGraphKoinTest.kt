@@ -11,6 +11,7 @@ import com.emm.justchill.core.backup.BackupRecordLock
 import com.emm.justchill.core.backup.PublishedHealth
 import com.emm.justchill.core.backup.SignedInAccount
 import com.emm.justchill.core.backup.SnapshotCycle
+import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
@@ -173,6 +174,11 @@ class AppGraphKoinTest {
     @Test
     fun `the backup controller port is the orchestrator single, not a second instance`() {
         assertSame(koin.get<BackupOrchestrator>(), koin.get<BackupController>())
+    }
+
+    @Test
+    fun `a sign-out ends the same work that a backup registers`() {
+        assertSame(koin.get<SessionBoundWork>(), koin.get<SessionBoundWork>())
     }
 
     @Test
