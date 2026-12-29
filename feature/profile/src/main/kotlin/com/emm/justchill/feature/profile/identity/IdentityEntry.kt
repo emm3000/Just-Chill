@@ -19,11 +19,11 @@ internal fun EntryProviderScope<NavKey>.identityEntry(bindings: NavHostBindings)
 
         EffectsWhenResumed(vm.effect) { effect: IdentityEffect ->
             when (effect) {
-                is IdentityEffect.Tell -> bindings.tell(effect.notice)
+                is IdentityEffect.Tell -> bindings.tell(effect.notice, state.isCloudBackupAvailable)
 
                 is IdentityEffect.Leave -> {
                     nav.pop()
-                    effect.notice?.let(bindings::tell)
+                    effect.notice?.let { notice: IdentityNotice -> bindings.tell(notice, state.isCloudBackupAvailable) }
                 }
             }
         }
@@ -32,7 +32,7 @@ internal fun EntryProviderScope<NavKey>.identityEntry(bindings: NavHostBindings)
     }
 }
 
-private fun NavHostBindings.tell(notice: IdentityNotice) {
+private fun NavHostBindings.tell(notice: IdentityNotice, isCloudBackupAvailable: Boolean) {
     val tone: EmmSnackbarTone = when (notice) {
         IdentityNotice.SessionClosed,
         IdentityNotice.SessionClosedLocallyOnly,
@@ -41,5 +41,5 @@ private fun NavHostBindings.tell(notice: IdentityNotice) {
 
         is IdentityNotice.NotDone -> EmmSnackbarTone.Error
     }
-    showMessage(notice.toText(), tone)
+    showMessage(notice.toText(isCloudBackupAvailable), tone)
 }

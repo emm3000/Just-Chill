@@ -602,6 +602,20 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun `where the cloud copy is off the account leaves with the session`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel(backupAvailability = FakeBackupAvailability(isAvailable = false))
+        advanceUntilIdle()
+        sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "ana", email = "ana@example.com")))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.hasIdentitySection)
+
+        sessionFlow.emit(SessionStatus.NotAuthenticated)
+        advanceUntilIdle()
+
+        assertFalse(vm.state.value.hasIdentitySection)
+    }
+
+    @Test
     fun `a session that ends leaves the theme sheet open`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = buildViewModel()
         vm.onIntent(ProfileIntent.ThemeClicked)

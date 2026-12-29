@@ -7,10 +7,15 @@ import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 
 @Composable
-internal fun IdentityDeleteSheet(deletion: IdentityOperation.Deletion, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun IdentityDeleteSheet(
+    deletion: IdentityOperation.Deletion,
+    isCloudBackupAvailable: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     AskSheet(
-        title = "¿Eliminar tu cuenta y tus copias?",
-        text = "Se borran de la nube y no se pueden recuperar. Lo que tienes en este teléfono se queda aquí.",
+        title = identityDeletionQuestion(isCloudBackupAvailable),
+        text = identityDeletionWarning(isCloudBackupAvailable),
         confirmLabel = "Eliminar mi cuenta",
         onConfirm = onConfirm,
         dismissLabel = "Cancelar",
@@ -26,6 +31,11 @@ internal fun IdentityDeleteSheet(deletion: IdentityOperation.Deletion, onConfirm
 @Composable
 private fun IdentityDeleteSheetPreview() {
     EmmTheme {
-        IdentityDeleteSheet(deletion = IdentityOperation.Deletion(), onConfirm = {}, onDismiss = {})
+        IdentityDeleteSheet(
+            deletion = IdentityOperation.Deletion(),
+            isCloudBackupAvailable = false,
+            onConfirm = {},
+            onDismiss = {},
+        )
     }
 }

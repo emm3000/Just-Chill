@@ -10,6 +10,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import kotlinx.coroutines.CompletableDeferred
@@ -219,6 +220,67 @@ class IdentityViewModelTest {
     }
 
     @Test
+    fun `where the cloud copy is off a deletion that lost the connection speaks of no copy`() =
+        runTest(testDispatcher) {
+            assertEquals(
+                "No terminamos de eliminar tu cuenta. Sin conexión — revisa tu internet",
+                failureWithoutTheCloud { auth.deletionAnswer.completeExceptionally(offline) },
+            )
+            assertEquals(1, auth.deletionsAsked)
+        }
+
+    @Test
+    fun `where the cloud copy is off a deletion that erased nothing says that the account is still there`() =
+        runTest(testDispatcher) {
+            eraseFailure = DomainException.BackupsNotErased(failedCount = 0, hasErasedSome = false)
+
+            assertEquals("No pudimos eliminar tu cuenta. Inténtalo de nuevo más tarde", failureWithoutTheCloud())
+            assertEquals(0, auth.deletionsAsked)
+        }
+
+    @Test
+    fun `where the cloud copy is off a deletion that stopped half way says that it had begun`() =
+        runTest(testDispatcher) {
+            eraseFailure = DomainException.BackupsNotErased(failedCount = 1, hasErasedSome = true)
+
+            assertEquals(
+                "Empezamos a borrar lo que guarda tu cuenta y no terminamos. Tu cuenta no fue eliminada",
+                failureWithoutTheCloud(),
+            )
+            assertEquals(0, auth.deletionsAsked)
+        }
+
+    @Test
+    fun `where the cloud copy is off deleting still erases what an older build left in the storage`() =
+        runTest(testDispatcher) {
+            val vm: IdentityViewModel = buildViewModel(isCloudBackupAvailable = false)
+            val effects: List<IdentityEffect> = effectsOf(vm)
+            vm.onIntent(IdentityIntent.DeleteClicked)
+
+            vm.onIntent(IdentityIntent.DeleteConfirmed)
+            auth.deletionAnswer.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf("ana"), erasedFor)
+            assertEquals(1, auth.deletionsAsked)
+            assertEquals(listOf<IdentityEffect>(IdentityEffect.Leave(IdentityNotice.IdentityDeleted)), effects)
+        }
+
+    @Test
+    fun `a session that ended during a failed deletion is told in the same words`() {
+        val notice = IdentityNotice.NotDone(DomainException.IdentityNotDeleted(offline))
+
+        assertEquals(
+            "No terminamos de eliminar tu cuenta. Sin conexión — revisa tu internet",
+            notice.toText(isCloudBackupAvailable = false),
+        )
+        assertEquals(
+            "Tus copias ya no están en la nube, pero no pudimos eliminar tu cuenta. Sin conexión — revisa tu internet",
+            notice.toText(isCloudBackupAvailable = true),
+        )
+    }
+
+    @Test
     fun `a deletion that failed can be tried again`() = runTest(testDispatcher) {
         val vm: IdentityViewModel = buildViewModel()
         val effects: List<IdentityEffect> = effectsOf(vm)
@@ -263,13 +325,21 @@ class IdentityViewModelTest {
 
     @Test
     fun `each notice says that the data stays on the phone`() {
-        assertEquals("Sesión cerrada. Tus datos siguen en este teléfono.", IdentityNotice.SessionClosed.toText())
-        assertEquals(
-            "Sesión cerrada en este teléfono. No llegamos al servidor, así que tu acceso sigue activo hasta que " +
-                "venza. Tus datos siguen aquí.",
-            IdentityNotice.SessionClosedLocallyOnly.toText(),
-        )
-        assertEquals("Cuenta eliminada. Tus datos siguen en este teléfono.", IdentityNotice.IdentityDeleted.toText())
+        for (isCloud: Boolean in listOf(true, false)) {
+            assertEquals(
+                "Sesión cerrada. Tus datos siguen en este teléfono.",
+                IdentityNotice.SessionClosed.toText(isCloud),
+            )
+            assertEquals(
+                "Sesión cerrada en este teléfono. No llegamos al servidor, así que tu acceso sigue activo hasta que " +
+                    "venza. Tus datos siguen aquí.",
+                IdentityNotice.SessionClosedLocallyOnly.toText(isCloud),
+            )
+            assertEquals(
+                "Cuenta eliminada. Tus datos siguen en este teléfono.",
+                IdentityNotice.IdentityDeleted.toText(isCloud),
+            )
+        }
     }
 
     private fun TestScope.effectsOf(vm: IdentityViewModel): List<IdentityEffect> {
@@ -279,7 +349,17 @@ class IdentityViewModelTest {
         return effects
     }
 
-    private fun buildViewModel(): IdentityViewModel = IdentityViewModel(
+    private fun TestScope.failureWithoutTheCloud(whileDeleting: () -> Unit = {}): String? {
+        val vm: IdentityViewModel = buildViewModel(isCloudBackupAvailable = false)
+        advanceUntilIdle()
+        vm.onIntent(IdentityIntent.DeleteClicked)
+        vm.onIntent(IdentityIntent.DeleteConfirmed)
+        whileDeleting()
+        advanceUntilIdle()
+        return (vm.state.value.operation as? IdentityOperation.Deletion)?.failure
+    }
+
+    private fun buildViewModel(isCloudBackupAvailable: Boolean = true): IdentityViewModel = IdentityViewModel(
         getSessionStatus = GetSessionStatusUseCase(auth),
         signOut = SignOutUseCase(auth),
         deleteUserAccount = DeleteUserAccountUseCase(
@@ -303,5 +383,6 @@ class IdentityViewModelTest {
             remoteWriteMutex = RemoteWriteMutex(),
             logger = NoOpDiagnosticsLogger(),
         ),
+        backupAvailability = FakeBackupAvailability(isCloudBackupAvailable),
     )
 }

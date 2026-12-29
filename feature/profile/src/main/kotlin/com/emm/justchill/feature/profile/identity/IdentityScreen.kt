@@ -36,6 +36,7 @@ internal fun IdentityScreen(
     if (state.operation is IdentityOperation.Deletion) {
         IdentityDeleteSheet(
             deletion = state.operation,
+            isCloudBackupAvailable = state.isCloudBackupAvailable,
             onConfirm = { onIntent(IdentityIntent.DeleteConfirmed) },
             onDismiss = { onIntent(IdentityIntent.DeleteDismissed) },
         )
@@ -50,7 +51,7 @@ internal fun IdentityScreen(
         ScreenHeader(title = "Tu cuenta", exit = HeaderExit.Back { if (!state.isBusy) onBack() })
         ListRow(
             title = state.session.identityLabel,
-            secondLine = "Solo sirve para tu copia",
+            secondLine = identityPurposeLine(state.isCloudBackupAvailable),
             end = RowEnd.Bare,
             lead = { IconPlate(icon = Icons.Rounded.Mail) },
         )
@@ -64,7 +65,7 @@ internal fun IdentityScreen(
         )
         ListRow(
             title = "Eliminar mi cuenta",
-            secondLine = "También borra tus copias de la nube",
+            secondLine = identityDeletionLine(state.isCloudBackupAvailable),
             isDanger = true,
             end = RowEnd.Bare,
             lead = { IconPlate(icon = Icons.Rounded.DeleteOutline, tint = LocalEmmColors.current.danger) },
@@ -90,7 +91,10 @@ private fun IdentityScreenPreview() {
 private fun IdentityScreenLightPreview() {
     EmmTheme(isDark = false) {
         IdentityScreen(
-            state = IdentityUiState(session = SessionUiState.SignedIn("ana@example.com")),
+            state = IdentityUiState(
+                session = SessionUiState.SignedIn("ana@example.com"),
+                isCloudBackupAvailable = true,
+            ),
             onBack = {},
             onIntent = {},
         )

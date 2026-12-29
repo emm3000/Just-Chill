@@ -29,7 +29,13 @@ class IdentityRowTest {
     }
 
     @Test
-    fun `where the cloud backup is off a signed-in session has no section`() {
-        assertFalse(signedInProfile.hasIdentitySection)
+    fun `where the cloud backup is off a signed-in session keeps its section`() {
+        assertTrue(signedInProfile.hasIdentitySection)
+    }
+
+    @Test
+    fun `where the cloud backup is off nobody else has a section`() {
+        assertFalse(ProfileUiState(session = SessionUiState.SignedOut).hasIdentitySection)
+        assertFalse(ProfileUiState(session = SessionUiState.Initializing).hasIdentitySection)
     }
 }

@@ -139,9 +139,11 @@ No vendemos estos datos ni los usamos para nada más que tu cuenta.
 - **Desde la app, si tienes la 2.7.0 o una anterior y tu sesión sigue
   abierta**: entra a Más (o Perfil, en las más antiguas) y toca "Eliminar
   cuenta". Ahí mismo está "Cerrar sesión".
-- **En las versiones posteriores a la 2.7.0** la app no muestra tu
-  cuenta, así que desde ahí no puedes cerrar la sesión ni eliminarla.
-  Escríbenos.
+- **Desde la app, en las versiones posteriores a la 2.7.0, si tu sesión
+  sigue abierta**: entra a Ajustes, toca tu correo en "Tu cuenta" y luego
+  "Eliminar mi cuenta". Ahí mismo está "Cerrar sesión".
+- **Si tu sesión ya no está abierta**, la app no muestra tu cuenta, y
+  desde la versión 2.7.0 tampoco puedes volver a entrar. Escríbenos.
 
 Al eliminarla se borran tu cuenta, con tu correo y tus datos de perfil, y
 todo lo que quede de la sincronización antigua. Lo que está en tu

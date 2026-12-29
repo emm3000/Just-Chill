@@ -67,7 +67,7 @@ data class ProfileUiState(
         get() = isCloudBackupAvailable && session == SessionUiState.SignedOut
 
     val hasIdentitySection: Boolean
-        get() = isCloudBackupAvailable && session is SessionUiState.SignedIn
+        get() = session is SessionUiState.SignedIn
 
     val exportLine: String
         get() = when {
