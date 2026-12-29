@@ -8,6 +8,7 @@ import com.emm.justchill.BuildConfig
 import com.emm.justchill.core.auth.ActivityGoogleSignInLauncher
 import com.emm.justchill.core.auth.GoogleCredentialClient
 import com.emm.justchill.core.backup.FlavorBackupAvailability
+import com.emm.justchill.core.crash.CrashReportingDiagnosticsLogger
 import com.emm.justchill.core.database.provideDb
 import com.emm.justchill.core.database.provideSqlDriver
 import com.emm.justchill.core.di.durableSettingsQualifier

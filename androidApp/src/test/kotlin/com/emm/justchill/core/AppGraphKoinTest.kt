@@ -12,7 +12,15 @@ import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
+import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
+import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import com.emm.justchill.core.presentation.mvi.DefectReports
+import com.emm.justchill.core.presentation.mvi.MviViewModel
+import com.emm.justchill.core.presentation.mvi.UiEffect
+import com.emm.justchill.core.presentation.mvi.UiIntent
+import com.emm.justchill.core.presentation.mvi.UiState
+import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
 import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
@@ -75,6 +83,7 @@ class AppGraphKoinTest {
 
     @After
     fun tearDown() {
+        DefectReports.sendTo(null)
         koin.closeGraph()
     }
 
@@ -130,6 +139,30 @@ class AppGraphKoinTest {
     @Test
     fun `every single bootstrapAppGraph resolves is bound`() {
         koin.get<BackupOrchestrator>()
+    }
+
+    @Test
+    fun `the start of the app sends the defects of its ViewModels to the logger of the graph`() {
+        val defects: MutableList<Throwable?> = mutableListOf()
+        val logger: DiagnosticsLogger = object : DiagnosticsLogger {
+            override fun warn(message: String, throwable: Throwable?) {
+                defects += throwable
+            }
+        }
+        koin.loadModules(
+            listOf(
+                module {
+                    single<DiagnosticsLogger> { logger }
+                    single<BackupAvailability> { FakeBackupAvailability(isAvailable = false) }
+                },
+            ),
+        )
+
+        bootstrapAppGraph(koin)
+        FailingViewModel().onIntent(Fail)
+        mainThatOnlyQueues.scheduler.advanceUntilIdle()
+
+        assertEquals("a defect", defects.single()?.message)
     }
 
     @Test
@@ -319,5 +352,18 @@ class AppGraphKoinTest {
             },
             EditLoanViewModel::class to { parametersOf("test-loan-id") },
         )
+    }
+}
+
+private object NoState : UiState
+
+private object Fail : UiIntent
+
+private object NoEffect : UiEffect
+
+private class FailingViewModel : MviViewModel<NoState, Fail, NoEffect>(NoState) {
+
+    override fun onIntent(intent: Fail) {
+        launchSafe(onError = { null }) { error("a defect") }
     }
 }
