@@ -6,7 +6,6 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.home.ReadFailure
 import kotlinx.datetime.Month
 
 private val previewFirstLimit: LimitPadUiState = LimitPadUiState(
@@ -50,7 +49,7 @@ private fun LimitPadRefusedPreview() {
 @Preview
 @Composable
 private fun LimitPadUnreadablePreview() {
-    LimitPadPreview(isDark = true, state = LimitPadUiState(read = LimitRead.Unreadable(ReadFailure())))
+    LimitPadPreview(isDark = true, state = LimitPadUiState(read = LimitRead.Unreadable))
 }
 
 @Composable

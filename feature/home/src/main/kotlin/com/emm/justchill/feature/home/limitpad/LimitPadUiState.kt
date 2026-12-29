@@ -4,7 +4,7 @@ import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.mvi.UiState
 
 data class LimitPadUiState(
-    val read: LimitRead = LimitRead.Reading,
+    val read: LimitRead = LimitRead.Loading,
     val typed: TypedAmount = TypedAmount(),
     val attempt: LimitAttempt = LimitAttempt.None,
     val attemptCount: Int = 0,

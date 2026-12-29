@@ -15,7 +15,6 @@ import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.presentation.amount.toTypedAmount
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
-import com.emm.justchill.feature.home.ReadFailure
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -37,28 +36,30 @@ class LimitPadViewModel(
 
     override fun onIntent(intent: LimitPadIntent) {
         when (intent) {
-            LimitPadIntent.ScreenShown, LimitPadIntent.RetryClicked -> limitRead.restartIfStopped()
+            LimitPadIntent.ScreenShown, LimitPadIntent.RetryClicked -> readAgainIfStopped()
             is LimitPadIntent.KeyPressed -> if (!currentState.isSaving) updateState { typing(intent.key) }
             LimitPadIntent.UseLimitClicked -> save(LimitChange.Set) { setMonthlyLimit(currentState.typed.money) }
             LimitPadIntent.RemoveLimitClicked -> save(LimitChange.Remove) { removeMonthlyLimit() }
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun readLimit(): Job {
-        updateState { copy(read = read.beingRetried()) }
-        return todayFlow()
-            .map(YearMonth::of)
-            .distinctUntilChanged()
-            .flatMapLatest(::observeLimitOn)
-            .onEach { answered: LimitRead.Answered -> updateState { answeredWith(answered) } }
-            .launchSafeIn(
-                onError = { _: DomainException ->
-                    updateState { copy(read = read.afterFailure()) }
-                    null
-                },
-            )
+    private fun readAgainIfStopped() {
+        if (currentState.read == LimitRead.Unreadable) updateState { copy(read = LimitRead.Loading) }
+        limitRead.restartIfStopped()
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun readLimit(): Job = todayFlow()
+        .map(YearMonth::of)
+        .distinctUntilChanged()
+        .flatMapLatest(::observeLimitOn)
+        .onEach { answered: LimitRead.Answered -> updateState { answeredWith(answered) } }
+        .launchSafeIn(
+            onError = { _: DomainException ->
+                updateState { copy(read = read.afterFailedRead()) }
+                null
+            },
+        )
 
     private fun observeLimitOn(month: YearMonth): Flow<LimitRead.Answered> =
         combine(monthlyLimitRepository.inForceIn(month), monthLedgerRepository.observe(month)) {
@@ -92,37 +93,14 @@ private fun LimitPadUiState.typing(key: KeypadKey): LimitPadUiState {
 private fun LimitPadUiState.answeredWith(answered: LimitRead.Answered): LimitPadUiState = when (read) {
     is LimitRead.Answered -> copy(read = if (isSaving) answered.copy(limit = read.limit) else answered)
 
-    LimitRead.Reading, is LimitRead.Unreadable ->
+    LimitRead.Loading, LimitRead.Unreadable ->
         copy(read = answered, typed = answered.limit?.toTypedAmount() ?: TypedAmount())
 }
 
-private fun LimitRead.beingRetried(): LimitRead = when (this) {
-    is LimitRead.Unreadable -> LimitRead.Unreadable(ReadFailure(isRetrying = true))
-    LimitRead.Reading, is LimitRead.Answered -> this
-}
+private fun LimitRead.afterFailedRead(): LimitRead = this as? LimitRead.Answered ?: LimitRead.Unreadable
 
-private fun LimitRead.afterFailure(): LimitRead = when (this) {
-    is LimitRead.Answered -> this
-    LimitRead.Reading, is LimitRead.Unreadable -> LimitRead.Unreadable(ReadFailure())
-}
-
-private fun DomainException.endOf(change: LimitChange): LimitAttempt = when (this) {
-    is DomainException.ValidationError -> LimitAttempt.Refused
-
-    is DomainException.NotFound,
-    is DomainException.UndoRefused,
-    is DomainException.DatabaseError,
-    is DomainException.DatabaseReadError,
-    is DomainException.Unauthorized,
-    is DomainException.Busy,
-    is DomainException.NetworkUnavailable,
-    is DomainException.RemoteRejected,
-    is DomainException.BackupsNotErased,
-    is DomainException.IdentityNotDeleted,
-    is DomainException.Unknown,
-    is DomainException.SerializationError,
-    -> LimitAttempt.Failed(change)
-}
+private fun DomainException.endOf(change: LimitChange): LimitAttempt =
+    if (this is DomainException.ValidationError) LimitAttempt.Refused else LimitAttempt.Failed(change)
 
 private fun MonthLedger.spentIn(month: YearMonth): Money = when (this) {
     MonthLedger.Empty -> Money.Zero

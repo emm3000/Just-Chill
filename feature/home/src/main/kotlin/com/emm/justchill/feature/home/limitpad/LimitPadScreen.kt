@@ -22,11 +22,10 @@ internal fun LimitPadScreen(
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         ScreenHeader(title = null, exit = HeaderExit.Back(onBack))
         when (val read: LimitRead = state.read) {
-            LimitRead.Reading -> LoadingState()
+            LimitRead.Loading -> LoadingState()
 
-            is LimitRead.Unreadable -> FailedState(
+            LimitRead.Unreadable -> FailedState(
                 title = "No pudimos leer tu límite",
-                isRetrying = read.failure.isRetrying,
                 onRetry = { onIntent(LimitPadIntent.RetryClicked) },
             )
 
