@@ -7,137 +7,133 @@ permalink: /play/
 
 **Última actualización**: 2026-12-28
 
-JustChill es una app de finanzas personales que funciona primero en tu
-celular. Esta política explica qué información tratamos, cuándo sale de
-tu celular y cómo la borras.
+JustChill es una app para anotar tus gastos e ingresos. Esta política
+explica qué guarda, qué sale de tu teléfono y cómo lo borras. Donde una
+versión de la app se comporta distinto a otra, lo decimos. Tu versión
+aparece dentro de la app: en Ajustes en las versiones nuevas, y en Más o
+en Perfil en las anteriores.
 
-## Tu data vive en tu celular
+## Lo que anotas se queda en tu teléfono
 
-Tus cuentas, categorías, movimientos y movimientos recurrentes se
-guardan solo en tu celular. No necesitas registrarte para usar la app,
-y hoy tu data financiera no sale de tu celular ni siquiera si creas una
-cuenta.
+La app funciona sin cuenta y sin internet. Guarda en tu teléfono:
 
-## Si creas una cuenta (opcional)
+- tus movimientos: monto, fecha, categoría, con qué pagaste y la nota
+  que escribas;
+- tus categorías y la lista de con qué pagas;
+- tus deudas y sus pagos: el nombre que escribiste de cada persona, los
+  montos, las fechas, el interés si lo pusiste, si el pago fue en
+  efectivo o por transferencia, y tus notas;
+- el límite del mes, si pones uno (en las versiones posteriores a la
+  2.7.0);
+- los movimientos recurrentes que hayas creado en versiones antiguas;
+- tus ajustes de la app y la fecha de la última vez que guardaste tus
+  datos en un archivo.
 
-Puedes crear una cuenta de dos maneras: con tu correo y una
-contraseña, o con tu cuenta de Google. Es opcional: la app completa
-funciona sin cuenta.
+Nada de esto se sube a nuestros servidores. La única excepción es una
+sincronización que tuvieron algunas versiones antiguas y que ya no
+existe: la explicamos más abajo.
 
-Si te registras, en nuestros servidores (Supabase) guardamos **tu
-correo**, para identificar tu cuenta, y —si te registras con correo y
-contraseña— el hash de esa contraseña, que ni nosotros podemos leer.
-Nada más.
+## Lo que sale de tu teléfono porque tú lo envías
 
-Tu data financiera —montos, descripciones, fechas— **no se sube a
-nuestros servidores**: hoy tener cuenta no la respalda ni la sincroniza
-entre dispositivos.
+Puedes guardar tus datos en un archivo, sacar tus movimientos en una
+tabla o compartir un texto desde la app. Tú eliges a dónde va, y desde
+ahí se aplican las reglas de la app o del servicio que elegiste.
+Nosotros no recibimos copia.
 
-### Si entras con Google
+Si anotas los nombres de otras personas, piensa también en ellas antes
+de compartir ese archivo.
 
-Cuando eliges "Continuar con Google", tu celular le pide a Google que
-confirme quién eres. Google nos devuelve un token firmado que incluye
-tu correo y los datos básicos de perfil de la cuenta que elegiste.
-Usamos ese token únicamente para crear o abrir tu cuenta; de todo eso
-guardamos solo tu correo, igual que en el registro con contraseña.
+## Lo que recibe Google cuando algo falla
 
-Nunca recibimos tu contraseña de Google ni tenemos acceso a tu Gmail,
-tus contactos ni ningún otro servicio de Google. El intercambio lo
-maneja Google en tu propio celular, así que Google sabe que iniciaste
-sesión en JustChill; lo que hagas dentro de la app no se le informa.
+La versión publicada en Google Play usa Firebase Crashlytics, de Google,
+para que podamos encontrar y corregir fallas. Google recibe:
 
-Tu correo viaja cifrado (HTTPS) y cada cuenta solo puede acceder a lo
-suyo. No lo vendemos, no lo compartimos y no lo usamos para nada que no
-sea identificar tu cuenta.
+- los errores, tanto los que cierran la app como los que la app logra
+  manejar: en qué parte del código ocurrieron y cuándo;
+- el modelo de tu teléfono, la versión de Android y la de la app, la
+  memoria y el espacio de almacenamiento, y si el teléfono está rooteado;
+- identificadores al azar de la instalación y de la sesión de uso, que
+  sirven para contar a cuántas instalaciones les pasó un error;
+- datos básicos de cada vez que abres la app, como el momento, el modelo
+  del teléfono y el tipo de conexión, aunque no haya ningún error;
+- mensajes de diagnóstico que escribe la app, por ejemplo que no se pudo
+  leer la sesión guardada o en qué paso falló un borrado de cuenta.
 
-## Borrar data y borrar tu cuenta
+La app no pone en esos mensajes tus montos, tus notas ni los nombres que
+anotaste. Los datos viajan cifrados. Google conserva los reportes y sus
+identificadores 90 días y después empieza a borrarlos, según
+[su documentación](https://firebase.google.com/support/privacy).
 
-- **Borrar un movimiento**: deja de existir para la app; en la base de
-  datos de tu celular queda una marca de borrado. Como hoy no subimos
-  tus movimientos, no queda copia nueva en el servidor.
-- **Cerrar sesión**: tu data local se queda completa en tu celular. No
-  se borra nada al cerrar sesión ni al entrar con otra cuenta.
-- **Borrar tu cuenta**: puedes hacerlo directamente desde la app en
-  Perfil → "Eliminar cuenta". Se eliminan de forma inmediata tu cuenta
-  de Supabase —con ella, tu correo— y cualquier fila que te pertenezca
-  en el servidor; tu data local sigue intacta en tu celular. También
-  puedes escribirnos a edgardo.emm20@gmail.com
-  desde el correo de tu cuenta y lo hacemos nosotros dentro de 30 días.
+No usamos esos datos para publicidad ni para seguirte. La app no tiene
+anuncios, no usa cookies ni el identificador de publicidad, y no nos
+dice qué pantallas abres ni cuántos movimientos anotas.
 
-Una versión anterior de la app sí sincronizaba movimientos con el
-servidor. Esa sincronización se retiró, pero si usaste esas versiones
-puede quedar data tuya de esa época: se borra por completo cuando
-borras tu cuenta, y la app ya no sube ninguna fila nueva.
+Si quieres una versión que no envíe nada a Crashlytics, puedes compilar
+la app desde el código fuente con el flavor `dev`.
 
-## Exportar tu data
+## Si creaste una cuenta con una versión anterior
 
-Si exportas tu data a un archivo, tú decides qué hacer con él —
-guardarlo, mandarlo o borrarlo. Nosotros no recibimos copia.
+Las versiones 2.7.0 y posteriores no ofrecen crear una cuenta ni entrar
+con una. Algunas versiones anteriores sí, con tu correo y una contraseña
+o con tu cuenta de Google. Esta sección es para quien lo hizo.
 
-## Respaldo en la nube (desactivado en la versión publicada)
+Tu cuenta está en Supabase, el servicio que usamos para manejarlas. Ahí
+queda guardado:
 
-La app trae un respaldo automático a la nube, pero viene **apagado en
-la versión publicada**: hoy no se sube ningún dato financiero tuyo a
-ningún servidor.
+- tu correo;
+- si usaste una contraseña, su hash, que no permite leerla;
+- si entraste con Google, los datos básicos de perfil que Google envía
+  con tu correo: tu nombre, el enlace a tu foto y el identificador de tu
+  cuenta. Nunca recibimos tu contraseña de Google ni tenemos acceso a tu
+  Gmail o a tus contactos;
+- datos técnicos de tus sesiones, como las fechas, la dirección IP y el
+  programa desde el que te conectaste.
 
-Cuando se active: con sesión iniciada, la app subirá a Supabase Storage
-la exportación JSON completa y versionada de tu data local, un archivo
-por copia, y las copias viejas se irán borrando solas. Cada cuenta solo
-puede leer sus propios archivos; sin sesión no hay respaldo.
+**Si tu sesión sigue abierta**, la app puede conectarse con Supabase para
+mantenerla. En esa conexión no va nada de lo que anotas.
 
-El respaldo es del celular, no de la cuenta: si entras con otra cuenta
-en el mismo celular, la data que ya estaba ahí se queda, y la siguiente
-copia la subirá al espacio de la nueva cuenta —incluidos los
-movimientos que registraste con la cuenta anterior. La app te lo dice
-en pantalla la primera vez que entras con una cuenta y **no sube
-ninguna copia hasta que aceptes**. Una vez que aceptas con una cuenta,
-la app no te lo vuelve a preguntar en ese celular: cada copia siguiente
-lleva todo lo que haya en él, también lo que anotes con otra cuenta.
+**Si usaste una versión que sincronizaba**, puede quedar en Supabase una
+copia de los movimientos, las categorías, la lista de con qué pagas y los
+movimientos recurrentes de esa época. La app ya no sube nada nuevo. Las
+deudas nunca se subieron.
 
-Si respondes "Ahora no", no se sube ninguna copia: lo único que
-guardamos es lo de tu cuenta (tu correo y, si usas contraseña, su hash).
-Puedes aceptar después desde Ajustes.
+No vendemos estos datos ni los usamos para nada más que tu cuenta.
 
-Esta política se actualiza antes de que el respaldo se active.
+## Cómo eliminar tu cuenta de JustChill
 
-## No usamos analytics
+- **Escríbenos** a edgardo.emm20@gmail.com desde el correo de tu cuenta y
+  pide que la eliminemos. Sirve con cualquier versión, aunque ya no
+  tengas la app. Lo hacemos en un máximo de 30 días.
+- **Desde la app, si tienes la 2.7.0 o una anterior y tu sesión sigue
+  abierta**: entra a Más (o Perfil, en las más antiguas) y toca "Eliminar
+  cuenta". Ahí mismo está "Cerrar sesión".
+- **En las versiones posteriores a la 2.7.0** la app no muestra tu
+  cuenta, así que desde ahí no puedes cerrar la sesión ni eliminarla.
+  Escríbenos.
 
-No usamos cookies ni analytics. No sabemos qué pantallas abres ni
-cuántos movimientos registras.
+Al eliminarla se borran tu cuenta, con tu correo y tus datos de perfil, y
+todo lo que quede de la sincronización antigua. Lo que está en tu
+teléfono no cambia.
 
-## Crashlytics (solo en la versión publicada)
+## Cómo borrar lo que está en tu teléfono
 
-La versión publicada en Play Store usa Firebase Crashlytics para
-reportar errores. Esto envía a Google:
+- **Un movimiento, una deuda o un pago**: bórralo en la app. Deja de
+  aparecer, y en la base de datos de tu teléfono queda marcado como
+  borrado.
+- **Todo**: desinstala la app, o borra sus datos desde los ajustes de
+  Android. No se puede deshacer.
 
-- el modelo de tu celular y la versión de Android;
-- el stack trace de los errores, los que tumban la app y los que la app
-  alcanza a capturar;
-- mensajes de diagnóstico sobre su funcionamiento: qué evento disparó
-  un respaldo, el nombre del archivo de respaldo que no se pudo
-  limpiar, y en qué paso falló un borrado de cuenta.
+## Si cambias de teléfono
 
-Esos mensajes no llevan montos, ni descripciones, ni ningún dato de tus
-movimientos. **Nunca enviamos tu data financiera.**
+Guarda antes tus datos en un archivo desde la app y tráelos en el
+teléfono nuevo. Sin ese archivo no podemos recuperar lo que anotaste,
+porque no lo tenemos. Tener una cuenta no cambia eso.
 
-Si quieres una versión sin Crashlytics, puedes compilar la app desde
-el código fuente con el flavor `dev`.
+## Cambios a esta política
 
-## Si reinstalas
-
-Si reinstalas la app o cambias de celular sin exportar primero, la data
-se pierde — hoy pasa igual con cuenta y sin cuenta, porque nada de tu
-data financiera está en nuestros servidores. Para recuperarla necesitas
-un archivo JSON que hayas exportado tú: Perfil → "Importar respaldo".
-Iniciar sesión no restaura nada.
+Si cambia lo que la app guarda o envía, actualizamos esta página antes de
+publicar esa versión, con la fecha de arriba.
 
 ## Contacto
 
 Edgardo Muñoz — edgardo.emm20@gmail.com
-
----
-
-Esta página está publicada en GitHub Pages desde este mismo archivo; no
-hay una copia separada. La sección "Borrar data y borrar tu cuenta"
-sirve también como el recurso web de eliminación de cuenta que pide el
-Data Safety form.

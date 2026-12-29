@@ -91,7 +91,7 @@ Declaring that the app uses the advertising ID is not a harmless way to make a r
   two official declarations that contradict each other, which is its own policy problem.
 - **Users see it.** The Play listing tells users the app collects an advertising ID. For a personal
   finance app with no ads, that is a trust cost bought with nothing.
-- **It contradicts the privacy policy**, which promises a telemetry-free build.
+- **It contradicts the privacy policy**, which says that the app does not use the advertising ID.
 
 The practical risk is that a "Yes" set to unblock one release is never revisited, because nobody
 reopens something that is already green.
