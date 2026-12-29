@@ -4,6 +4,7 @@ import com.russhwolf.settings.MapSettings
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DefaultCopyDecisionStoreTest {
@@ -16,6 +17,16 @@ class DefaultCopyDecisionStoreTest {
         assertFalse(store.hasKeptThisPhone("ana"))
         assertFalse(store.isAwaitingDecision("ana"))
         assertEquals(emptySet(), store.namesWrittenHere("ana"))
+        assertNull(store.copiesSettledUntil("ana"))
+        assertFalse(store.isAnotherPhoneWriting("ana"))
+    }
+
+    @Test
+    fun `a clock set back never unsettles a copy`() {
+        store.settleCopiesUntil("ana", 2_000L)
+        store.settleCopiesUntil("ana", 1_000L)
+
+        assertEquals(2_000L, DefaultCopyDecisionStore(settings).copiesSettledUntil("ana"))
     }
 
     @Test
@@ -32,6 +43,8 @@ class DefaultCopyDecisionStoreTest {
             store.keepThisPhone(userId)
             store.setAwaitingDecision(userId, isAwaiting = true)
             store.rememberNameWrittenHere(userId, "one.json")
+            store.settleCopiesUntil(userId, 1_000L)
+            store.setAnotherPhoneWriting(userId, isWriting = true)
         }
 
         store.clear("ana")
@@ -39,8 +52,12 @@ class DefaultCopyDecisionStoreTest {
         assertFalse(store.hasKeptThisPhone("ana"))
         assertFalse(store.isAwaitingDecision("ana"))
         assertEquals(emptySet(), store.namesWrittenHere("ana"))
+        assertNull(store.copiesSettledUntil("ana"))
+        assertFalse(store.isAnotherPhoneWriting("ana"))
         assertTrue(store.hasKeptThisPhone("beto"))
         assertTrue(store.isAwaitingDecision("beto"))
         assertEquals(setOf("one.json"), store.namesWrittenHere("beto"))
+        assertEquals(1_000L, store.copiesSettledUntil("beto"))
+        assertTrue(store.isAnotherPhoneWriting("beto"))
     }
 }

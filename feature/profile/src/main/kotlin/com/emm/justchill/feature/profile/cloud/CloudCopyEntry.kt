@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.profile.cloud
 
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -24,6 +25,11 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
             onOpen = { onSignInClick(nav) },
             onReturn = { vm.onIntent(CloudCopyIntent.BackFromSignIn) },
         )
+
+        LifecycleResumeEffect(vm) {
+            vm.onIntent(CloudCopyIntent.PageResumed)
+            onPauseOrDispose {}
+        }
 
         EffectsWhenResumed(vm.effect) { effect: CloudCopyEffect ->
             when (effect) {

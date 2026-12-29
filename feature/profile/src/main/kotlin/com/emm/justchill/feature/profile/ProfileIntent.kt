@@ -10,6 +10,8 @@ sealed interface ProfileIntent : UiIntent {
 
     sealed interface CsvExport : ProfileIntent
 
+    sealed interface CloudCopyRead : ProfileIntent
+
     sealed interface Replacement : ProfileIntent
 
     sealed interface AnswerToTheQuestion : Replacement {
@@ -48,7 +50,8 @@ sealed interface ProfileIntent : UiIntent {
     }
 
     data object BackUpNow : ProfileIntent
-    data object CloudCopyReadAgain : ProfileIntent
+    data object PageResumed : CloudCopyRead
+    data object CloudCopyReadAgain : CloudCopyRead
     data object BackFromSignIn : ProfileIntent
     data object ConsentReviewed : ProfileIntent
 

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -90,6 +91,11 @@ private fun ProfileEntry(
     )
 
     ScreenVisibilityEffect(vm)
+
+    LifecycleResumeEffect(vm) {
+        vm.onIntent(ProfileIntent.PageResumed)
+        onPauseOrDispose {}
+    }
 
     EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
         bindings.handle(effect, vm, onCopiesOffer = { nav.offerCopies() })

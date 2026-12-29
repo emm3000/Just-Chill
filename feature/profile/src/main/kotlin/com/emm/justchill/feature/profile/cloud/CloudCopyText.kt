@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.profile.cloud
 
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
+import com.emm.justchill.feature.profile.phrase.FORK_RULE
 
 const val CLOUD_COPY_LOADING_TITLE: String = "Viendo cómo está tu copia…"
 
@@ -35,9 +36,28 @@ internal fun CloudCopyStatus.toText(): CloudCopyText = when (this) {
     is CloudCopyStatus.Failed ->
         CloudCopyText("No se pudo subir", "${earlier.toFailureOpening()}${reason.toRemedy()}")
 
+    is CloudCopyStatus.OfTheLastCopy -> toTextOfTheLastCopy()
+}
+
+private fun CloudCopyStatus.OfTheLastCopy.toTextOfTheLastCopy(): CloudCopyText = when (this) {
     is CloudCopyStatus.Stale -> CloudCopyText(
         "Tu copia tiene ${moment.daysAgo} días",
         "Lo que anotaste después no está guardado en la nube.",
+    )
+
+    is CloudCopyStatus.TakenByAnotherPhone -> CloudCopyText(
+        "La copia de este teléfono ya no está",
+        "Era ${moment.ofWhen()}. Otro teléfono guarda en tu cuenta y su copia tomó el lugar. $FORK_RULE",
+    )
+
+    is CloudCopyStatus.SharedWithAnotherPhone -> CloudCopyText(
+        "Otro teléfono guarda en tu cuenta",
+        "La última copia que conoce este es ${moment.ofWhen()}, y la del otro puede tomar su lugar. $FORK_RULE",
+    )
+
+    is CloudCopyStatus.NotConfirmed -> CloudCopyText(
+        "No pudimos ver tu copia en la nube",
+        "La última que conoce este teléfono es ${moment.ofWhen()}. $MADE_BY_ITSELF",
     )
 
     is CloudCopyStatus.UpToDate -> CloudCopyText(
@@ -62,6 +82,8 @@ internal fun CloudCopyStatus.toLine(): String = when (this) {
 
     is CloudCopyStatus.Stale -> "La última, ${daysAgoLabel(moment.daysAgo)}"
 
+    is CloudCopyStatus.NotConfirmed -> "Sin confirmar, la última es de ${daysAgoLabel(moment.daysAgo)}"
+
     is CloudCopyStatus.UpToDate -> "La última, ${daysAgoLabel(moment.daysAgo)}"
 
     is CloudCopyStatus.BroughtBack -> "La que trajiste, de ${daysAgoLabel(moment.daysAgo)}"
@@ -73,6 +95,8 @@ internal fun CloudCopyStatus.toLine(): String = when (this) {
     CloudCopyStatus.NothingToCopy,
     CloudCopyStatus.NotMadeYet,
     CloudCopyStatus.Unreadable,
+    is CloudCopyStatus.TakenByAnotherPhone,
+    is CloudCopyStatus.SharedWithAnotherPhone,
     is CloudCopyStatus.Failed,
     -> toText().title
 }
@@ -86,6 +110,8 @@ internal fun daysAgoLabel(days: Int): String = when (days) {
 private fun EarlierCopy.toFailureOpening(): String = when (this) {
     EarlierCopy.NoRecord -> "No hay registro de otra copia. "
     EarlierCopy.Unread -> ""
+    EarlierCopy.TakenByAnotherPhone -> "Tu copia anterior ya no está, otro teléfono guarda en tu cuenta. "
+    is EarlierCopy.NotConfirmed -> "Tu copia anterior es ${moment.ofWhen()}. "
     is EarlierCopy.Kept -> "Tu copia anterior sigue ahí, es ${moment.ofWhen()}. "
 }
 

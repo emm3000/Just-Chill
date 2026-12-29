@@ -204,6 +204,7 @@ class CloudCopyViewModelTest {
         controller.health.value = healthOf(madeOn(day = 23))
         repository.canReadChanges = false
         val vm: CloudCopyViewModel = buildViewModel()
+        vm.onIntent(CloudCopyIntent.PageResumed)
         advanceUntilIdle()
         assertEquals(CloudCopyStatus.Unreadable, vm.state.value.status)
 

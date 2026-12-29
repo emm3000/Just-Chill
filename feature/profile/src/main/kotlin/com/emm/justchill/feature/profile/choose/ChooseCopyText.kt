@@ -10,7 +10,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.isoDayNumber
 
-internal const val FORK_RULE: String = "Anota en un solo teléfono: lo que anotes en otro no llega a este."
 internal const val KEEP_THE_PHONE: String = "Seguir con lo de este teléfono"
 internal const val COST_OF_KEEPING_THE_PHONE: String =
     "La copia de hoy pasa a ser la de este teléfono. Las de antes se quedan."

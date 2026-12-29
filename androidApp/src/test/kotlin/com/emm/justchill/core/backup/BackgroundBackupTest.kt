@@ -707,7 +707,7 @@ private object FixedClock : Clock {
 
 private object NothingToPrune : BackupPruner {
     override suspend fun prune(): BackupPruneReport =
-        BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
+        BackupPruneReport(foundTakenAt = emptyList(), kept = 1, deleted = 0, failedDeletes = emptyList())
 }
 
 private class RepositoryShowing(override val sessionStatus: Flow<DomainSessionStatus>, repository: AuthRepository) :

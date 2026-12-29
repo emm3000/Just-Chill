@@ -89,7 +89,12 @@ class BackupOrchestratorTest {
     fun setUp() {
         every { getSessionStatus.invoke() } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
-        coEvery { pruner.prune() } returns BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
+        coEvery { pruner.prune() } returns BackupPruneReport(
+            foundTakenAt = emptyList(),
+            kept = 1,
+            deleted = 0,
+            failedDeletes = emptyList(),
+        )
         every { metadata.mark(any()) } returns null
         every { metadata.failureState(any()) } returns BackupFailureState.None
         every { metadata.recordFailure(any(), any()) } returns BackupFailureState(1, BackupFailureReason.Unknown)
@@ -469,7 +474,7 @@ class BackupOrchestratorTest {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
         every { metadata.mark(USER_ID) } returns null
         coEvery { pruner.prune() } returns
-            BackupPruneReport(kept = 1, deleted = 0, failedDeletes = listOf(storedCopy))
+            BackupPruneReport(foundTakenAt = emptyList(), kept = 1, deleted = 0, failedDeletes = listOf(storedCopy))
         val orchestrator: BackupOrchestrator = buildOrchestrator()
         orchestrator.start()
         authenticate()
@@ -973,7 +978,7 @@ class BackupOrchestratorTest {
         val pruning: CompletableDeferred<Unit> = CompletableDeferred<Unit>()
         coEvery { pruner.prune() } coAnswers {
             pruning.await()
-            BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
+            BackupPruneReport(foundTakenAt = emptyList(), kept = 1, deleted = 0, failedDeletes = emptyList())
         }
 
         val orchestrator: BackupOrchestrator = buildOrchestrator()

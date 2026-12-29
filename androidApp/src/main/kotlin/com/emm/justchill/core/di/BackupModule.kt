@@ -16,6 +16,7 @@ import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.FindCopyInAccountUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.RestoreCloudSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
@@ -83,4 +84,6 @@ val backupModule: Module = module {
     factoryOf(::RestoreCloudSnapshotUseCase)
 
     factoryOf(::CheckCopiesFromElsewhereUseCase)
+
+    factoryOf(::FindCopyInAccountUseCase)
 }

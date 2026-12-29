@@ -12,6 +12,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
+import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
@@ -82,6 +83,8 @@ class BackupOrchestrator(
 
     private val firstUploadWait = FirstUploadWait(undecidedCopies, copyDecisions, published)
 
+    private val anotherPhone = AnotherPhone(copyDecisions, published)
+
     private val record = BackupRecord(metadata, copyDecisions, published)
 
     private val requestChannel: Channel<Int> = Channel(Channel.CONFLATED)
@@ -111,7 +114,7 @@ class BackupOrchestrator(
     override fun keepThisPhone() {
         val userId: String = currentUserId ?: return
         copyDecisions.keepThisPhone(userId)
-        published.publish(userId)
+        anotherPhone.settleUntil(userId, clock.now().toEpochMilliseconds())
     }
 
     override fun acknowledgeDestination(requestCycle: Boolean) {
@@ -191,7 +194,10 @@ class BackupOrchestrator(
                 else -> uploadLedger(userId)
             }
         }
-        if (outcome == SnapshotOutcome.Recorded) pruner.pruneOrWarn(logger)
+        if (outcome is SnapshotOutcome.Recorded) {
+            val found: List<Instant>? = pruner.pruneOrWarn(logger)
+            if (found != null && currentUserId == userId) anotherPhone.lookIn(found, outcome.upload)
+        }
         return outcome
     }
 
@@ -218,7 +224,10 @@ class BackupOrchestrator(
             appVersion = appVersion,
         )
         val fileName: String = backupSnapshotName(takenAt)
-        if (metadata.mark(userId) == null) copyDecisions.rememberNameWrittenHere(userId, fileName)
+        if (metadata.mark(userId) == null && !copyDecisions.hasKeptThisPhone(userId)) {
+            copyDecisions.rememberNameWrittenHere(userId, fileName)
+        }
+        val upload: UploadToAccount = anotherPhone.startUpload(userId, takenAt)
         uploader.upload(userId, fileName, payload)
         if (currentUserId != userId) {
             logger.warn(
@@ -231,13 +240,13 @@ class BackupOrchestrator(
             return SnapshotOutcome.OwnerChanged
         }
         metadata.clearFailures(userId)
-        record(userId, BackupMark.uploadedAt(takenAt.toEpochMilliseconds()))
-        return SnapshotOutcome.Recorded
+        record.setMark(userId, BackupMark.uploadedAt(takenAt.toEpochMilliseconds()))
+        return SnapshotOutcome.Recorded(upload)
     }
 
     override fun record(userId: String, mark: BackupMark) {
-        metadata.setMark(userId, mark)
-        published.publish(userId)
+        record.setMark(userId, mark)
+        anotherPhone.settleUntil(userId, mark.recordedAt)
     }
 
     override fun forget(userId: String): Unit = record.forget(userId)
@@ -252,19 +261,19 @@ class BackupOrchestrator(
     }
 }
 
-private enum class SnapshotOutcome {
-    Recorded,
-    NotDue,
-    OwnerChanged,
-    DestinationUndisclosed,
-    LedgerUntouched,
-    CopiesUndecided,
+private sealed interface SnapshotOutcome {
+    data class Recorded(val upload: UploadToAccount) : SnapshotOutcome
+    data object NotDue : SnapshotOutcome
+    data object OwnerChanged : SnapshotOutcome
+    data object DestinationUndisclosed : SnapshotOutcome
+    data object LedgerUntouched : SnapshotOutcome
+    data object CopiesUndecided : SnapshotOutcome
 }
 
 private const val OWNER_CHANGED: String = "Snapshot backup finished for an account that is no longer signed in"
 
 private fun SnapshotOutcome.toEventOrNull(): BackupEvent? = when (this) {
-    SnapshotOutcome.Recorded -> BackupEvent.Succeeded
+    is SnapshotOutcome.Recorded -> BackupEvent.Succeeded
 
     SnapshotOutcome.OwnerChanged -> BackupEvent.Failed(DomainException.Unauthorized(OWNER_CHANGED))
 
@@ -292,12 +301,14 @@ private fun alreadyBackedUpOn(recordedAt: Long?, now: Instant, timeZone: TimeZon
 private fun TimeZone.dayOf(instant: Instant): LocalDate = instant.toLocalDateTime(this).date
 
 @Suppress("TooGenericExceptionCaught")
-private suspend fun BackupPruner.pruneOrWarn(logger: DiagnosticsLogger) {
+private suspend fun BackupPruner.pruneOrWarn(logger: DiagnosticsLogger): List<Instant>? {
     try {
-        val failed: List<String> = prune().failedDeletes
+        val report: BackupPruneReport = prune()
+        val failed: List<String> = report.failedDeletes
         if (failed.isNotEmpty()) {
             logger.warn("backup prune could not delete ${failed.size} object(s)")
         }
+        return report.foundTakenAt
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -306,5 +317,6 @@ private suspend fun BackupPruner.pruneOrWarn(logger: DiagnosticsLogger) {
                 "The snapshot is stored and recorded; only retention was skipped.",
             e,
         )
+        return null
     }
 }

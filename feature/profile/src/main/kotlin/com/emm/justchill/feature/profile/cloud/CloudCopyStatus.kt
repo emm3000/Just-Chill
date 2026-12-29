@@ -22,9 +22,19 @@ sealed interface CloudCopyStatus {
 
     data class Failed(val reason: BackupFailureReason?, val earlier: EarlierCopy) : CloudCopyStatus
 
-    data class Stale(val moment: CopyMoment) : CloudCopyStatus
+    sealed interface OfTheLastCopy : CloudCopyStatus {
+        val moment: CopyMoment
+    }
 
-    data class UpToDate(val moment: CopyMoment, val hasSomethingToCopy: Boolean) : CloudCopyStatus
+    data class Stale(override val moment: CopyMoment) : OfTheLastCopy
 
-    data class BroughtBack(val moment: CopyMoment, val hasSomethingToCopy: Boolean) : CloudCopyStatus
+    data class TakenByAnotherPhone(override val moment: CopyMoment) : OfTheLastCopy
+
+    data class SharedWithAnotherPhone(override val moment: CopyMoment) : OfTheLastCopy
+
+    data class NotConfirmed(override val moment: CopyMoment, val hasSomethingToCopy: Boolean) : OfTheLastCopy
+
+    data class UpToDate(override val moment: CopyMoment, val hasSomethingToCopy: Boolean) : OfTheLastCopy
+
+    data class BroughtBack(override val moment: CopyMoment, val hasSomethingToCopy: Boolean) : OfTheLastCopy
 }

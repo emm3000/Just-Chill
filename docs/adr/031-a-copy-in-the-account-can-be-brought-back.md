@@ -105,7 +105,26 @@ Decision 5. That consent is still asked before this phone's first upload.
   teléfono" is the other, and it holds when it was pressed with no connection. A phone that
   had already made or brought back a copy keeps its decision when a deletion that stopped
   half way takes that record.
-- **Decision 7 stands.** Once a phone has decided, nothing detects another one.
+- **Decision 7 stands, and its cost is told** (#1023). Two phones that write in one account
+  share its days: the copy made last takes the day, and the Retention deletes the other. With
+  one phone at 9:00 and another at 22:00, after 60 days the account holds only copies of the
+  second, and whoever loses the first finds nothing of it. Nothing stops this: no upload waits,
+  and no copy is kept, skipped or deleted because of it. What changes is what the page says.
+  - A phone keeps one moment per account: every copy up to it is its own or was already decided
+    about. An upload that starts, "Seguir con lo de este teléfono" and bringing a copy back move
+    it forward, and nothing moves it back. A later copy that this phone did not make is from
+    another phone.
+  - The page looks for the last copy in the account each time it is shown. When it is gone and
+    a later copy of another phone is there, it says "La copia de este teléfono ya no está".
+    When both are there, or the list that the last upload read for the Retention held one of
+    another phone, it says "Otro teléfono guarda en tu cuenta". Both carry the rule, "Anota en
+    un solo teléfono", and "Elegir" opens the list of Decision 2.
+  - What is not known is not told as a loss. With no connection, no answer in ten seconds, or a
+    list without the copy and with none of another phone, the page says "No pudimos ver tu
+    copia en la nube", never that it is up to date.
+  - What it still misses: a phone that is never opened is told nothing, and a phone whose clock
+    is behind can write without being noticed. No new screen, notification or lock was worth it
+    for a second phone that ADR 009 does not support.
 - **`prod` shows the account to who is still signed in.** An account made with an older
   version keeps its row in Ajustes while its session lasts, to sign out and to delete it
   (#1035). Its texts speak of the account and never of a copy. Without a session nothing

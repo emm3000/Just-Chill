@@ -19,6 +19,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
+import com.emm.justchill.core.domain.shared.backup.cloud.FindCopyInAccountUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
@@ -94,7 +95,12 @@ class ProfileViewModelBackupFailureTest {
     fun setUp() {
         every { getSessionStatus.invoke() } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
-        coEvery { pruner.prune() } returns BackupPruneReport(kept = 1, deleted = 0, failedDeletes = emptyList())
+        coEvery { pruner.prune() } returns BackupPruneReport(
+            foundTakenAt = emptyList(),
+            kept = 1,
+            deleted = 0,
+            failedDeletes = emptyList(),
+        )
         every { metadata.mark(any()) } returns null
         every { metadata.destinationDisclosedAt(any()) } returns DISCLOSED_AT
         every { metadata.failureState(any()) } returns BackupFailureState.None
@@ -270,6 +276,7 @@ class ProfileViewModelBackupFailureTest {
             backupRepository = backupRepository,
             getBackupStaleness = mockk<GetBackupStalenessUseCase>(relaxed = true),
             isLedgerUntouched = touchedLedgerCheck(),
+            findCopyInAccount = FindCopyInAccountUseCase(FakeCloudSnapshots(), copyDecisions, logger),
             todayFlow = todayFlow,
             timeZone = TimeZone.UTC,
             logger = logger,

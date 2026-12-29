@@ -10,6 +10,8 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
+import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
+import com.emm.justchill.core.domain.shared.backup.cloud.FindCopyInAccountUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.testing.FakeCloudSnapshots
@@ -43,6 +45,7 @@ internal fun healthOf(mark: BackupMark?, failures: Int = 0, reason: BackupFailur
         lastFailureReason = reason,
         canUploadToDestination = true,
         isAwaitingCopyDecision = false,
+        isAnotherPhoneWriting = false,
     )
 
 internal fun cloudCopyReaderOver(
@@ -51,6 +54,8 @@ internal fun cloudCopyReaderOver(
     repository: BackupRepository = FakeBackupRepository(),
     isLedgerUntouched: CheckUntouchedLedgerUseCase = touchedLedgerCheck(),
     today: MutableStateFlow<LocalDate> = MutableStateFlow(dec27),
+    snapshots: CloudSnapshots = AccountHoldingTheLastCopy(controller),
+    copyDecisions: CopyDecisionStore = FakeCopyDecisionStore(),
 ): CloudCopyReader = CloudCopyReader(
     getSessionStatus = GetSessionStatusUseCase(auth),
     backupController = controller,
@@ -62,6 +67,7 @@ internal fun cloudCopyReaderOver(
         TimeZone.UTC,
     ),
     isLedgerUntouched = isLedgerUntouched,
+    findCopyInAccount = FindCopyInAccountUseCase(snapshots, copyDecisions, NoOpDiagnosticsLogger()),
     todayFlow = FakeTodayFlow(today),
     timeZone = TimeZone.UTC,
     logger = NoOpDiagnosticsLogger(),

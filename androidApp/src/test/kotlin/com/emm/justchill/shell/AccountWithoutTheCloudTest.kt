@@ -33,6 +33,8 @@ import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
+import com.emm.justchill.core.domain.shared.backup.BackupMark
+import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.testing.FakeBackupAvailability
@@ -197,6 +199,19 @@ class AccountWithoutTheCloudTest {
 
     @Test
     fun `opening the account sends nothing by itself`() {
+        signIn()
+
+        openTheAccount()
+
+        assertEquals(emptyList(), server.requests)
+    }
+
+    @Test
+    fun `a copy made while the cloud was on is not looked for`() {
+        host.get<BackupMetadataStore>().apply {
+            setDestinationDisclosed("ana", 1_786_000_000_000L)
+            setMark("ana", BackupMark.uploadedAt(1_786_000_000_000L))
+        }
         signIn()
 
         openTheAccount()

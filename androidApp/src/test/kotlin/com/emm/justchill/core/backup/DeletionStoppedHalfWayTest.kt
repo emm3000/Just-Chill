@@ -385,6 +385,7 @@ class DeletionStoppedHalfWayTest {
         lastFailureReason = null,
         canUploadToDestination = true,
         isAwaitingCopyDecision = false,
+        isAnotherPhoneWriting = false,
     )
 
     private fun copyNamed(fileName: String, takenAt: Instant): CloudSnapshot =
@@ -424,6 +425,7 @@ class DeletionStoppedHalfWayTest {
             lastFailureReason = null,
             canUploadToDestination = false,
             isAwaitingCopyDecision = false,
+            isAnotherPhoneWriting = false,
         )
         const val DISCLOSED_AT: Long = 1_786_000_000_000L
         const val TODAY: String = "backup-v6-2026-12-28T09-00-00Z.json"
@@ -532,6 +534,7 @@ private class UploadsHeard : BackupUploader {
 
 private object NoOldCopies : BackupPruner {
     override suspend fun prune(): BackupPruneReport = BackupPruneReport(
+        foundTakenAt = emptyList(),
         kept = 1,
         deleted = 0,
         failedDeletes = emptyList(),
