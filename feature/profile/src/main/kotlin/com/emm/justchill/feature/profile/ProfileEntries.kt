@@ -13,6 +13,7 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
 import com.emm.justchill.feature.profile.choose.chooseCopyEntry
 import com.emm.justchill.feature.profile.cloud.CloudCopyAction
@@ -84,6 +85,7 @@ private fun ProfileEntry(
     val vm: ProfileViewModel = koinViewModel()
     val uriHandler: UriHandler = LocalUriHandler.current
     val profileState: ProfileUiState by vm.state.collectAsStateWithLifecycle()
+    val onOpen: (ProfileIntent) -> Unit = rememberTapsWhenResumed(vm::onIntent)
 
     val openSignIn: () -> Unit = rememberSignInDoor(
         onOpen = { onSignInClick(nav) },
@@ -109,7 +111,7 @@ private fun ProfileEntry(
         onLimitClick = { onLimitClick(nav) },
         onCategoriesClick = { onCategoriesClick(nav) },
         onAccountsClick = { onAccountsClick(nav) },
-        onExportClick = { vm.onIntent(ProfileIntent.ExportClicked) },
+        onExportClick = { onOpen(ProfileIntent.ExportClicked) },
         onCopyExportClick = {
             vm.onIntent(ProfileIntent.DialogDismissed)
             if (bindings.platform.supportsBackup) vm.onIntent(ProfileIntent.ExportRequested)
@@ -120,7 +122,7 @@ private fun ProfileEntry(
             if (profileState.isCloudBackupAvailable) {
                 nav.push(BringCopyRoute)
             } else {
-                vm.onIntent(ProfileIntent.BringCopyClicked)
+                onOpen(ProfileIntent.BringCopyClicked)
             }
         },
         onChooseAnotherFile = { vm.onIntent(ProfileIntent.BringCopyClicked) },
@@ -140,7 +142,7 @@ private fun ProfileEntry(
         onCloudCopyAction = { action: CloudCopyAction ->
             action.run(
                 onSignIn = openSignIn,
-                onReviewConsent = { vm.onIntent(ProfileIntent.ConsentReviewed) },
+                onReviewConsent = { onOpen(ProfileIntent.ConsentReviewed) },
                 onDecideOnCopies = { nav.offerCopies() },
                 onCopy = { vm.onIntent(ProfileIntent.BackUpNow) },
                 onReadAgain = { vm.onIntent(ProfileIntent.CloudCopyReadAgain) },
@@ -148,7 +150,7 @@ private fun ProfileEntry(
             )
         },
         onConsentGive = { vm.onIntent(ProfileIntent.ConsentGiven) },
-        onThemeClick = { vm.onIntent(ProfileIntent.ThemeClicked) },
+        onThemeClick = { onOpen(ProfileIntent.ThemeClicked) },
         onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },
         onBack = nav::pop,
     )
