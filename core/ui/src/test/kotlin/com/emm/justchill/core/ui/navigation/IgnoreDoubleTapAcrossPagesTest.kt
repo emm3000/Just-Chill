@@ -121,12 +121,15 @@ class IgnoreDoubleTapAcrossPagesTest {
     }
 
     @Test
-    fun `a swipe that starts at once scrolls the page`() {
+    fun `a quick swipe that starts at once flings the page past the finger`() {
         openTheEditor()
+        val travel = 180f
 
-        touchAfter(WITHIN_A_DOUBLE_TAP_MILLIS) { swipe(start = finger, end = Offset(x = 100f, y = 20f)) }
+        touchAfter(WITHIN_A_DOUBLE_TAP_MILLIS) {
+            swipe(start = finger, end = finger - Offset(x = 0f, y = travel), durationMillis = 80L)
+        }
 
-        assertTrue(scroll.value > 0)
+        assertTrue(scroll.value > 2 * travel, "scrolled ${scroll.value} px for a finger that moved $travel px")
     }
 
     @Test
