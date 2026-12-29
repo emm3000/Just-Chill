@@ -47,9 +47,11 @@ private const val FIRST_ROW: String = "first row"
 private const val FRAME_MILLIS: Long = 16
 private const val HALFWAY_MILLIS: Long = 100
 private const val LATE_ON_THE_WAY_UP_MILLIS: Long = 250
+private const val FALLING_MILLIS: Long = 96
 private const val SETTLED_MILLIS: Long = 3_000
 private const val STEPS: Int = 8
 
+private val FRAMES_AFTER_THE_LIFT: List<Int> = (0..13).toList()
 private val MOMENTS_ON_THE_WAY_UP: List<Long> = listOf(100, 150, 200, 300, 400)
 
 @RunWith(RobolectricTestRunner::class)
@@ -197,6 +199,201 @@ class DragOnARisingSheetTest {
         letPass(SETTLED_MILLIS)
 
         assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun `two quick swipes on a rising sheet close it once`() {
+        assertClosedOnceBy { place: String ->
+            node(place).performTouchInput {
+                down(center)
+                repeat(3) { moveBy(Offset(x = 0f, y = 30.dp.toPx()), delayMillis = FRAME_MILLIS) }
+                up()
+            }
+        }
+    }
+
+    @Test
+    fun `a tap outside a falling sheet closes it once`() {
+        assertClosedOnceBy {
+            composeRule.onNode(hasContentDescription("Cerrar hoja")).performSemanticsAction(SemanticsActions.OnClick)
+        }
+    }
+
+    @Test
+    fun `a finger takes a sheet that is on its way back up`() {
+        render()
+        listOf(TITLE, LIST, HANDLE).forEach { place: String ->
+            openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
+            node(place).pullDown(by = 60.dp)
+            letPass(SETTLED_MILLIS)
+            node(place).performTouchInput { up() }
+            letPass(2 * FRAME_MILLIS)
+
+            node(place).pullDown(by = 40.dp)
+            val held: Dp = topOf(TITLE)
+            letPass(SETTLED_MILLIS)
+
+            assertEquals(held, topOf(TITLE), "held by the $place")
+            assertEquals(0, dismissed)
+            node(place).performTouchInput { up() }
+            composeRule.runOnIdle { isOpen = false }
+            letPass(SETTLED_MILLIS)
+        }
+    }
+
+    @Test
+    fun `a held sheet comes up when it can no longer be dismissed`() {
+        render()
+        listOf(TITLE, LIST, HANDLE).forEach { place: String ->
+            openAndWait(HALFWAY_MILLIS)
+            node(place).pullDown(by = 40.dp)
+
+            composeRule.runOnIdle { isDismissible = false }
+            letPass(2 * FRAME_MILLIS)
+            node(TITLE).performTouchInput { moveBy(Offset(x = 0f, y = 10.dp.toPx())) }
+            letPass(SETTLED_MILLIS)
+
+            assertTrue(isUp, "held by the $place")
+            node(TITLE).performTouchInput { up() }
+            closeForTheNext()
+        }
+    }
+
+    @Test
+    fun `a swipe that goes on when the sheet can no longer be dismissed does not close it`() {
+        render()
+        listOf(TITLE, LIST, HANDLE).forEach { place: String ->
+            openAndWait(HALFWAY_MILLIS)
+            node(place).pullDown(by = 40.dp)
+
+            composeRule.runOnIdle { isDismissible = false }
+            letPass(FRAME_MILLIS)
+            node(TITLE).performTouchInput {
+                repeat(3) { moveBy(Offset(x = 0f, y = 30.dp.toPx()), delayMillis = FRAME_MILLIS) }
+                up()
+            }
+            letPass(SETTLED_MILLIS)
+
+            assertTrue(isUp, "swiped by the $place")
+            assertEquals(0, dismissed)
+            closeForTheNext()
+        }
+    }
+
+    @Test
+    fun `a rising sheet closed from outside still closes when it can no longer be dismissed`() {
+        render()
+        openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
+        composeRule.onNode(hasContentDescription("Cerrar hoja")).performSemanticsAction(SemanticsActions.OnClick)
+        letPass(FRAME_MILLIS)
+
+        composeRule.runOnIdle { isDismissible = false }
+        letPass(SETTLED_MILLIS)
+
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun `a held sheet closed from outside does not come back with a swipe up`() {
+        render()
+        openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
+        node(TITLE).pullDown(by = 30.dp)
+        composeRule.onNode(hasContentDescription("Cerrar hoja")).performSemanticsAction(SemanticsActions.OnClick)
+        letPass(2 * FRAME_MILLIS)
+
+        node(TITLE).performTouchInput {
+            repeat(3) { moveBy(Offset(x = 0f, y = -20.dp.toPx()), delayMillis = FRAME_MILLIS) }
+            up()
+        }
+        letPass(SETTLED_MILLIS)
+
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun `a slow touch on the list of a falling sheet does not bring it back`() {
+        render()
+        openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
+        node(LIST).pullDown(by = 60.dp)
+        node(LIST).performTouchInput { up() }
+        letPass(FALLING_MILLIS)
+
+        node(LIST).performTouchInput {
+            down(center)
+            repeat(2) { moveBy(Offset(x = 0f, y = 12.dp.toPx()), delayMillis = FRAME_MILLIS) }
+            advanceEventTime(3 * FRAME_MILLIS)
+            up()
+        }
+        letPass(SETTLED_MILLIS)
+
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun `an option of a sheet that cannot be dismissed is pressed by a finger that slips down`() {
+        isDismissible = false
+        render()
+        openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
+
+        node(OPTION).performTouchInput {
+            down(topCenter + Offset(x = 0f, y = 5.dp.toPx()))
+            repeat(3) { moveBy(Offset(x = 0f, y = 10.dp.toPx()), delayMillis = FRAME_MILLIS) }
+            up()
+        }
+        letPass(SETTLED_MILLIS)
+
+        assertEquals(listOf(OPTION), pressed)
+    }
+
+    @Test
+    fun `a sheet just let go comes up when it can no longer be dismissed`() {
+        render()
+        listOf(TITLE, LIST, HANDLE).forEach { place: String ->
+            FRAMES_AFTER_THE_LIFT.forEach { frames: Int ->
+                openAndWait(LATE_ON_THE_WAY_UP_MILLIS)
+                node(place).pullDown(by = 60.dp)
+                letPass(SETTLED_MILLIS)
+                node(place).performTouchInput { up() }
+                letPass(frames * FRAME_MILLIS)
+
+                composeRule.runOnIdle { isDismissible = false }
+                letPass(SETTLED_MILLIS)
+
+                assertTrue(isUp, "$frames frames after the $place was let go")
+                assertEquals(0, dismissed)
+                closeForTheNext()
+            }
+        }
+    }
+
+    private fun assertClosedOnceBy(secondTouch: (place: String) -> Unit) {
+        render()
+        listOf(TITLE, LIST, HANDLE).forEach { place: String ->
+            listOf(HALFWAY_MILLIS, LATE_ON_THE_WAY_UP_MILLIS).forEach { millis: Long ->
+                FRAMES_AFTER_THE_LIFT.forEach { frames: Int ->
+                    openAndWait(millis)
+                    val dismissedBefore: Int = dismissed
+                    node(place).pullDown(by = 120.dp)
+                    node(place).performTouchInput { up() }
+                    letPass(frames * FRAME_MILLIS)
+
+                    if (isOpen) secondTouch(place)
+                    letPass(SETTLED_MILLIS)
+
+                    val case = "$place, $millis ms after it opened, $frames frames after the lift"
+                    assertEquals(dismissedBefore + 1, dismissed, case)
+                    closeForTheNext()
+                }
+            }
+        }
+    }
+
+    private fun closeForTheNext() {
+        composeRule.runOnIdle {
+            isOpen = false
+            isDismissible = true
+        }
+        letPass(SETTLED_MILLIS)
     }
 
     private fun assertADragClosesTheSheetFrom(tag: String) {
