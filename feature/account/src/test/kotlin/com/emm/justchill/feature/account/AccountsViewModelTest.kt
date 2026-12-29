@@ -198,6 +198,34 @@ class AccountsViewModelTest {
     }
 
     @Test
+    fun `of two suggestions, the one that fails keeps the page open to say so, whichever ends last`() =
+        runTest(dispatcher) {
+            listOf(true to false, false to true).forEach { [isFirstWritten: Boolean, isSecondWritten: Boolean] ->
+                accounts.stored.value = listOf(yape, cash)
+                val viewModel: AccountsViewModel = openPage()
+                val effects: List<AccountsEffect> = recordEffects(viewModel)
+                val first: CompletableDeferred<Unit> = CompletableDeferred()
+                val second: CompletableDeferred<Unit> = CompletableDeferred()
+                accounts.heldWrite = first
+                send(viewModel, AccountsIntent.SuggestionClicked(plin))
+                accounts.heldWrite = second
+                send(viewModel, AccountsIntent.SuggestionClicked(AccountSuggestion("BBVA", AccountType.Bank)))
+
+                accounts.canWrite = isFirstWritten
+                first.complete(Unit)
+                advanceUntilIdle()
+                accounts.canWrite = isSecondWritten
+                second.complete(Unit)
+                advanceUntilIdle()
+
+                val stored: String = if (isFirstWritten) "Plin" else "BBVA"
+                assertEquals(listOf("Yape", "Efectivo", stored), namesStored())
+                assertEquals(WRITE_FAILURE, viewModel.state.value.suggestionAdd.failure)
+                assertEquals(emptyList(), effects, stored)
+            }
+        }
+
+    @Test
     fun `a press on a suggestion that was just added says nothing`() = runTest(dispatcher) {
         val viewModel: AccountsViewModel = openPage()
         send(viewModel, AccountsIntent.SuggestionClicked(plin))

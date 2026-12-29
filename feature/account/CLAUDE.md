@@ -18,7 +18,7 @@ Con qué pagas: the Accounts, how many movements each has, and the sheet that ad
 - `AccountsUiState.deletion` says whether the open Account can go, and `DeleteAccountUseCase` decides again on the write.
 - While the editor writes, the ViewModel ignores every intent of the editor except `NameChanged`, because the copy follows the field and what is written is the name that came with `SaveClicked` (ADR 032). So the sheet is there to say how the write ended: a failure is `AccountEditorUi.problem`, drawn in the sheet.
 - The suggestions and their chips are shared with the pad's sheet (`:core:presentation`'s `suggestionsMissingFrom`, `:core:ui`'s `AccountSuggestionChips`). One is not offered while an Account has its name.
-- Adding one moves the chips and the rows, so the page takes `:core:ui`'s `ignoreDoubleTapAcrossPages` with what it draws: the second tap of a double tap presses nothing that came under the finger. Each chip keeps its own node (`key`), or a finger already down would press the chip that takes its place. Two chips tapped in two places add both, even while the first is being written, and `AccountAdded` is sent once, after the last.
+- Adding one moves the chips and the rows, and so does the line of a failed add as it comes and goes, so the page takes `:core:ui`'s `ignoreDoubleTapAcrossPages` with both: the second tap of a double tap presses nothing that came under the finger. Each chip keeps its own node (`key`), or a finger already down would press the chip that takes its place. Two chips tapped in two places add both, even while the first is being written, and `AccountAdded` is sent once, after the last; when either fails it is not sent, so `AddAccountRoute` stays open to say so.
 
 ## Testing
 

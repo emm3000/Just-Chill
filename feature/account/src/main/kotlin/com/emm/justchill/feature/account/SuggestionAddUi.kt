@@ -10,6 +10,8 @@ data class SuggestionAddUi(
     val failureCount: Int = 0,
 ) {
 
+    val isAllAdded: Boolean get() = adding.isEmpty() && failure == null
+
     fun started(suggestion: AccountSuggestion): SuggestionAddUi = copy(adding = adding + suggestion, failure = null)
 
     fun ended(suggestion: AccountSuggestion): SuggestionAddUi = copy(adding = adding - suggestion)

@@ -23,9 +23,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 private const val WITHIN_A_DOUBLE_TAP_MILLIS: Long = 60L
+
+private const val AFTER_A_DOUBLE_TAP_MILLIS: Long = 600L
 
 @RunWith(RobolectricTestRunner::class)
 class QuickTapsOnTheChipsTest {
@@ -81,6 +84,39 @@ class QuickTapsOnTheChipsTest {
     }
 
     @Test
+    fun `a double tap that takes a failure away adds one account`() {
+        showAccounts()
+        accounts.canWrite = false
+        tapAt(boundsOf("BBVA").center)
+        assertNotNull(viewModel.state.value.suggestionAdd.failure)
+        accounts.canWrite = true
+        val held: CompletableDeferred<Unit> = CompletableDeferred()
+        accounts.heldWrite = held
+        val lowInTheChip: Offset = boundsOf("Efectivo").run { Offset(center.x, bottom - 10f) }
+
+        tapAt(lowInTheChip, afterMillis = AFTER_A_DOUBLE_TAP_MILLIS)
+        tapAt(lowInTheChip)
+        held.complete(Unit)
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Yape", "Efectivo"), namesStored())
+    }
+
+    @Test
+    fun `a double tap whose first tap fails adds no other account`() {
+        showAccounts()
+        val highInTheChip: Offset = boundsOf("BBVA").run { Offset(center.x, top + 10f) }
+        accounts.canWrite = false
+        tapAt(highInTheChip)
+        accounts.canWrite = true
+
+        tapAt(highInTheChip)
+
+        assertEquals(listOf("Yape"), namesStored())
+        assertNotNull(viewModel.state.value.suggestionAdd.failure)
+    }
+
+    @Test
     fun `two chips tapped quickly on purpose add both`() {
         showAccounts()
         val held: CompletableDeferred<Unit> = CompletableDeferred()
@@ -102,9 +138,9 @@ class QuickTapsOnTheChipsTest {
         composeRule.waitForIdle()
     }
 
-    private fun tapAt(position: Offset) {
+    private fun tapAt(position: Offset, afterMillis: Long = WITHIN_A_DOUBLE_TAP_MILLIS) {
         composeRule.onRoot().performTouchInput {
-            advanceEventTime(WITHIN_A_DOUBLE_TAP_MILLIS)
+            advanceEventTime(afterMillis)
             click(position)
         }
         composeRule.waitForIdle()
