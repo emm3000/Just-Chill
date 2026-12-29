@@ -6,25 +6,33 @@ import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.recurring.asExternalModelOrNull
+import com.emm.justchill.core.database.transaction.DefaultMonthLedgerRepository
+import com.emm.justchill.core.database.transaction.MonthLedgerLocalDataSource
 import com.emm.justchill.core.database.transaction.asExternalModel
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.recurring.Frequency
 import com.emm.justchill.core.domain.recurring.RecurringMovement
+import com.emm.justchill.core.domain.report.MonthByDay
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RecurringMovementId
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
+import com.emm.justchill.core.domain.transaction.MonthLedger
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.inMemorySqliteDriver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.Month
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -171,10 +179,10 @@ class FileRestoreTest {
         repository.restore(json)
 
         assertEquals(0, rawCount("SELECT COUNT(*) FROM transactions WHERE transactionId = 'tx-broken'"))
-        val balance = db.transactionsQueries.liveTotals().executeAsOne().balance
+        val balance: Money = balanceOf(YearMonth(2026, Month.MAY))
         val visible = db.transactionsQueries.all().executeAsList().asExternalModel()
-        assertEquals(visible.sumOf { it.amount.cents }, balance)
-        assertEquals(10_000L, balance)
+        assertEquals(visible.sumOf { it.amount.cents }, balance.cents)
+        assertEquals(Money(10_000L), balance)
     }
 
     @Test
@@ -673,6 +681,14 @@ class FileRestoreTest {
         return db.recurring_movementsQueries.find(template.id.value)
             .executeAsOneOrNull()
             ?.asExternalModelOrNull()
+    }
+
+    private suspend fun balanceOf(month: YearMonth): Money {
+        val months = DefaultMonthLedgerRepository(
+            MonthLedgerLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined)),
+        )
+        val ledger: MonthLedger.Noted = assertIs(months.observe(month).first())
+        return MonthByDay(month, ledger.monthAndMonthBefore).net
     }
 
     private fun exec(sql: String) {

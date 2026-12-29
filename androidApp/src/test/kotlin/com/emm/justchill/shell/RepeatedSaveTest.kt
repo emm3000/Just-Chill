@@ -23,7 +23,6 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -171,9 +170,7 @@ class RepeatedSaveTest {
         host.get<TransactionUndoRepository>().deleteWithUndo(movements().single().transactionId)
     }
 
-    private fun movements(): List<Transaction> = runBlocking {
-        host.get<TransactionRepository>().allInRange("2026-01-01", "2027-01-01").first()
-    }
+    private fun movements(): List<Transaction> = runBlocking { host.liveMovements() }
 
     private fun openApp() {
         composeRule.activityRule.scenario.onActivity { activity ->
