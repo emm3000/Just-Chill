@@ -23,7 +23,6 @@ Three packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free hal
 - `monthLineShape` returns points in the pixels of a `ChartFrame`; `MonthLine` only strokes them. The curve is monotone, so it never dips between two days nor passes a total.
 - The name of the month before is in the axis row, under the canvas, so no line can meet it. The limit's name stands over its dotted line only where it is clear of the curve (`isClearOf`), and in the axis row otherwise. `topOfStartLabel` keeps the words of the first day off the dotted line.
 - `MonthLineFrame.kt`, `MonthPage.kt` and `StartOfLineLabel.kt` hold the measures of the drawing. They are off `EmmSpacing` because they belong to the drawing and not to the layout, as `ShortestWeek` is in `MonthCalendar.kt`.
-- `HalvesOrStack` puts the two amounts one under the other when one does not fit in its half: `FlowRow` with weights cut an amount of seven digits at font scale 1.3.
 
 ## The days
 
@@ -43,7 +42,7 @@ Three packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free hal
 - `SearchUiState.asked` is what a read answers: the filter with its text trimmed and without the Categories that no longer exist. Results and failures carry the `asked` they belong to, so one that answers something else is never shown as a failure of this one.
 - The Categories come in the pad's order (`GetCategoryOrderUseCase.ordersByType`), also while a word is typed.
 - Typing is read after a pause; a change with no text is read at once. A range of amounts applies when its sheet closes, with the text its two fields show, which the close carries (ADR 032). What arrives after the sheet closed is ignored.
-- The chips go through `rememberTapsWhenResumed`, as the month title of Inicio does; what their sheets send does not (`TapWhileBuscarLeavesTest` and `TapWhileInicioLeavesTest` in `:androidApp`).
+- The chips are `dropUnlessResumed`, as the month title of Inicio is; what their sheets send does not (`TapWhileBuscarLeavesTest` and `TapWhileInicioLeavesTest` in `:androidApp`).
 - `TextAnnouncedWhenStable` tells TalkBack the totals once they stop changing, not on every letter.
 
 ## Testing
