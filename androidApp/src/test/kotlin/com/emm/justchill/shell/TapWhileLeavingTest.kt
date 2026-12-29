@@ -1,13 +1,12 @@
 package com.emm.justchill.shell
 
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.performClick
+import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanDirection
@@ -20,6 +19,7 @@ import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
@@ -28,8 +28,12 @@ private const val LOAN_NOTE: String = "Pasajes"
 @RunWith(RobolectricTestRunner::class)
 class TapWhileLeavingTest {
 
+    private val ledgerIo: HoldableIo = HoldableIo()
+
     @get:Rule(order = 0)
-    val host: AppHostRule = AppHostRule()
+    val host: AppHostRule = AppHostRule(
+        overrides = module { single { LedgerDatabase(database = get(), io = ledgerIo) } },
+    )
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -43,7 +47,7 @@ class TapWhileLeavingTest {
         openDeudasWithALoan()
         composeRule.tapOnceDrawn(rowOfAna)
 
-        assertOneBackReturnsTo(paymentButton, wayBack = "Cerrar")
+        composeRule.assertOneBackReturnsTo(paymentButton, ledgerIo, wayBack = "Cerrar")
     }
 
     @Test
@@ -51,37 +55,14 @@ class TapWhileLeavingTest {
         openDeudasWithALoan()
         composeRule.tapOnceDrawn(rowOfAna)
 
-        assertOneBackReturnsTo(rowOfTheLoan)
+        composeRule.assertOneBackReturnsTo(rowOfTheLoan, ledgerIo)
     }
 
     @Test
     fun `a person tapped twice in Deudas leaves one page to go back from`() {
         openDeudasWithALoan()
 
-        assertOneBackReturnsTo(rowOfAna)
-    }
-
-    private fun assertOneBackReturnsTo(target: SemanticsMatcher, wayBack: String = "Volver") {
-        listOf(16L, 100L, 180L).forEach { gapMillis: Long ->
-            composeRule.waitUntilDrawn(target)
-            composeRule.waitForIdle()
-            tapTwice(target, gapMillis)
-            composeRule.onNode(target).assertDoesNotExist()
-
-            composeRule.onNode(hasContentDescription(wayBack)).performClick()
-            composeRule.waitForIdle()
-
-            composeRule.onNode(target).assertIsDisplayed()
-        }
-    }
-
-    private fun tapTwice(target: SemanticsMatcher, gapMillis: Long) {
-        composeRule.mainClock.autoAdvance = false
-        composeRule.onNode(target).performClick()
-        composeRule.mainClock.advanceTimeBy(gapMillis)
-        composeRule.onNode(target).performClick()
-        composeRule.mainClock.autoAdvance = true
-        composeRule.waitForIdle()
+        composeRule.assertOneBackReturnsTo(rowOfAna, ledgerIo)
     }
 
     private fun openDeudasWithALoan() {
