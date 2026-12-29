@@ -131,8 +131,9 @@ private fun SplitScroll(
         SpendBeingSplit(page = page, modifier = inTheColumn)
         PersonField(
             typed = page.typed,
-            onNameChange = { name -> onIntent(SplitSpendIntent.NameTyped(name)) },
-            onAdd = { onIntent(SplitSpendIntent.TypedPersonAdded) },
+            isLocked = page.saving.isLocked,
+            onNameChange = { name -> onIntent(SplitSpendIntent.NameTyped(name, page.typed.rewriteCount)) },
+            onAdd = { name -> onIntent(SplitSpendIntent.TypedPersonAdded(name, page.typed.rewriteCount)) },
             modifier = inTheColumn
                 .padding(top = spacing.s3)
                 .onPlaced { field: LayoutCoordinates ->

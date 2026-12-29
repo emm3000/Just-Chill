@@ -12,9 +12,17 @@ internal val SplitSpendViewModel.shareCents: List<Long>
 
 internal fun SplitSpendViewModel.type(vararg names: String) {
     names.forEach { name: String ->
-        onIntent(SplitSpendIntent.NameTyped(name))
-        onIntent(SplitSpendIntent.TypedPersonAdded)
+        typeName(name)
+        addTyped(name)
     }
+}
+
+internal fun SplitSpendViewModel.typeName(name: String) {
+    onIntent(SplitSpendIntent.NameTyped(name, splitting.typed.rewriteCount))
+}
+
+internal fun SplitSpendViewModel.addTyped(name: String) {
+    onIntent(SplitSpendIntent.TypedPersonAdded(name, splitting.typed.rewriteCount))
 }
 
 internal fun SplitSpendViewModel.changeShare(name: String, cents: Long) {
