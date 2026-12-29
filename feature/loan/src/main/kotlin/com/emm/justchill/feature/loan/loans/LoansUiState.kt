@@ -12,11 +12,8 @@ data class LoansUiState(
 
     val page: LoansPageUi = when {
         balances.isNullOrEmpty() && hasFailedRead -> LoansPageUi.Unreadable
-
         balances == null -> LoansPageUi.Loading
-
         balances.isEmpty() -> LoansPageUi.Empty
-
         else -> LoansPageUi.People(balances = balances.toUi(today), hasFailedRead = hasFailedRead)
     }
 }
