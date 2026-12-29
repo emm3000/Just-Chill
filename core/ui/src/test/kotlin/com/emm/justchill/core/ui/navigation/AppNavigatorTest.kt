@@ -218,7 +218,7 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `popToFormAwaitingResult truncates back down to the capture screen`() {
+    fun `popToFormAwaitingResult truncates back down to the form that awaits the result`() {
         navigator.push(CaptureFormRoute())
         navigator.push(PickerRoute(propagates = true))
 
@@ -240,19 +240,19 @@ class AppNavigatorTest {
         assertEquals(
             listOf<NavKey>(root, CaptureDetailRoute("buried"), ListRoute, CaptureFormRoute()),
             backStack.toList(),
-            "an unmarked form would have let the picker's return walk down to the buried capture",
+            "an unmarked form would have let the picker's return walk down to the buried form",
         )
     }
 
     @Test
-    fun `popToFormAwaitingResult leaves the stack untouched when no capture screen is on it`() {
+    fun `popToFormAwaitingResult leaves the stack untouched when no form on it awaits a result`() {
         navigator.push(ListRoute)
         navigator.push(PickerRoute())
         val frozen: List<NavKey> = backStack.toList()
 
         assertNull(navigator.popToFormAwaitingResult())
 
-        assertEquals(frozen, backStack.toList(), "with no capture screen to reach, the stack was drained empty")
+        assertEquals(frozen, backStack.toList(), "with no form awaiting a result, the stack was drained empty")
     }
 
     @Test
