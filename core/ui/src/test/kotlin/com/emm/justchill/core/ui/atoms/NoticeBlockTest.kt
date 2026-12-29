@@ -16,6 +16,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isHeading
@@ -130,6 +131,33 @@ class NoticeBlockTest {
         composeRule.onNodeWithText(MAKE_A_COPY).performClick()
 
         assertEquals(1, pressed)
+    }
+
+    @Test
+    fun `a busy action does not run twice`() {
+        var isBusy: Boolean by mutableStateOf(false)
+        render {
+            NoticeBlock(
+                title = TITLE,
+                text = LOSS,
+                tone = NoticeBlockTone.Warning,
+                action = NoticeBlockAction(
+                    label = MAKE_A_COPY,
+                    isBusy = isBusy,
+                    onClick = {
+                        pressed++
+                        isBusy = true
+                    },
+                ),
+            )
+        }
+
+        repeat(2) { composeRule.onNodeWithText(MAKE_A_COPY).performClick() }
+
+        assertEquals(1, pressed)
+        composeRule.onNodeWithText(MAKE_A_COPY).assertIsNotEnabled().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "En curso"),
+        )
     }
 
     @Test
