@@ -81,9 +81,7 @@ internal fun PadBody(
                     amount = state.typed.money,
                     onPick = { category -> onIntent(AddTransactionIntent.OnCategoryPicked(category)) },
                     // Guarded only while "Crear cuenta", which opens a page, is beside it: see PadDetailsRow.
-                    onMore = if (state.accountSelected ==
-                        null
-                    ) {
+                    onMore = if (state.accountSelected == null) {
                         dropUnlessResumed { openCategories() }
                     } else {
                         openCategories
