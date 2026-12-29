@@ -746,6 +746,25 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `trying again reads the movements with the limit when both failed`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
+        limits.isReadable = false
+        val vm: HomeViewModel = openHome()
+        ledger.isReadable.value = false
+        advanceUntilIdle()
+        assertNotNull(vm.state.value.failure)
+        assertNotNull(vm.state.value.answer()?.unreadableLimit)
+
+        limits.isReadable = true
+        ledger.isReadable.value = true
+        vm.onIntent(HomeIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.failure)
+        assertEquals(Money(178_800L), vm.state.value.answer()?.limit?.left)
+    }
+
+    @Test
     fun `the limit is offered to whoever never had one`() = runTest(dispatcher) {
         assertTrue(openHome().state.value.isLimitOffered())
     }

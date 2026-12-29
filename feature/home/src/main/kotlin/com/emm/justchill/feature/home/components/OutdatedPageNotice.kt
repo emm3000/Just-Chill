@@ -9,11 +9,20 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.home.ReadFailure
 
 @Composable
-internal fun OutdatedPageNotice(failure: ReadFailure, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OutdatedPageNotice(
+    failure: ReadFailure,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    isLimitUnreadable: Boolean = false,
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     OutdatedRowsNotice(
-        text = "No pudimos volver a leer tus movimientos.",
+        text = if (isLimitUnreadable) {
+            "No pudimos volver a leer tus movimientos ni tu límite."
+        } else {
+            "No pudimos volver a leer tus movimientos."
+        },
         isRetrying = failure.isRetrying,
         onRetry = onRetry,
         modifier = modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
