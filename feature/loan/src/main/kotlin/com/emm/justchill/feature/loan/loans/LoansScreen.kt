@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.PersonBalanceStatus
@@ -49,7 +50,7 @@ fun LoansScreen(
     val aboveTheBar: Modifier = Modifier.padding(bottom = BottomBarSpace)
     val page: LoansPageUi = state.page
     val onRetry: () -> Unit = { onIntent(LoansIntent.RetryClicked) }
-    val onAddLoan: () -> Unit = { onIntent(LoansIntent.AddLoanClicked) }
+    val onAddLoan: () -> Unit = dropUnlessResumed { onIntent(LoansIntent.AddLoanClicked) }
 
     TabReselectedEffect(LoansRoute, reselections) { listState.animateScrollToItem(0) }
 

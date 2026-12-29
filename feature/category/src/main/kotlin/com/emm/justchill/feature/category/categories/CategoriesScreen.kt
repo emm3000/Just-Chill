@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.MovementCounts
@@ -27,7 +28,6 @@ import com.emm.justchill.core.ui.atoms.NeutralButton
 import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.atoms.TwoWayControl
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -42,8 +42,7 @@ fun CategoriesScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val onOpenPage: (CategoriesIntent) -> Unit = rememberTapsWhenResumed(onIntent)
-    val onAddCategory: () -> Unit = { onOpenPage(CategoriesIntent.AddCategoryClicked) }
+    val onAddCategory: () -> Unit = dropUnlessResumed { onIntent(CategoriesIntent.AddCategoryClicked) }
     val onRetry: () -> Unit = { onIntent(CategoriesIntent.RetryClicked) }
 
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
@@ -81,7 +80,7 @@ fun CategoriesScreen(
             is CategoriesPageUi.Rows -> key(state.shownType) {
                 CategoryList(
                     page = page,
-                    onOpenCategory = { categoryId: String -> onOpenPage(CategoriesIntent.CategoryClicked(categoryId)) },
+                    onOpenCategory = { categoryId: String -> onIntent(CategoriesIntent.CategoryClicked(categoryId)) },
                     onRetry = onRetry,
                     modifier = Modifier.weight(1f),
                 )
@@ -156,7 +155,7 @@ private fun CategoryList(
             }
         }
         items(page.rows, key = CategoryRowUi::categoryId) { row: CategoryRowUi ->
-            CategoryRow(row = row, onOpen = { onOpenCategory(row.categoryId) })
+            CategoryRow(row = row, onOpen = dropUnlessResumed { onOpenCategory(row.categoryId) })
         }
         if (page.uncategorizedCount != null) item { UncategorizedRow(page.uncategorizedCount) }
     }

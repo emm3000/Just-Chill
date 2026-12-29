@@ -2,6 +2,7 @@ package com.emm.justchill.feature.transaction.split
 
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
@@ -9,7 +10,6 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.transaction.SplitSpendRoute
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -19,7 +19,6 @@ fun EntryProviderScope<NavKey>.splitSpendEntries(bindings: NavHostBindings) {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: SplitSpendViewModel = koinViewModel(parameters = { parametersOf(key.transactionId) })
         val state: SplitSpendUiState by vm.state.collectAsStateWithLifecycle()
-        val onSaveWhenResumed: (SplitSpendIntent) -> Unit = rememberTapsWhenResumed(vm::onIntent)
 
         EffectsWhenResumed(vm.effect) { effect ->
             nav.leaveTheSplit()
@@ -32,7 +31,7 @@ fun EntryProviderScope<NavKey>.splitSpendEntries(bindings: NavHostBindings) {
         SplitSpendScreen(
             state = state,
             onIntent = vm::onIntent,
-            onSave = { onSaveWhenResumed(SplitSpendIntent.SaveClicked) },
+            onSave = dropUnlessResumed { vm.onIntent(SplitSpendIntent.SaveClicked) },
             onBack = { nav.pop() },
         )
     }

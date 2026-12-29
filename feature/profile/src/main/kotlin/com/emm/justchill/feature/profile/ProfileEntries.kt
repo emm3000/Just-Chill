@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
@@ -13,7 +14,6 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
 import com.emm.justchill.feature.profile.choose.chooseCopyEntry
 import com.emm.justchill.feature.profile.cloud.CloudCopyAction
@@ -85,7 +85,7 @@ private fun ProfileEntry(
     val vm: ProfileViewModel = koinViewModel()
     val uriHandler: UriHandler = LocalUriHandler.current
     val profileState: ProfileUiState by vm.state.collectAsStateWithLifecycle()
-    val onOpen: (ProfileIntent) -> Unit = rememberTapsWhenResumed(vm::onIntent)
+    val onReviewConsent: () -> Unit = dropUnlessResumed { vm.onIntent(ProfileIntent.ConsentReviewed) }
 
     val openSignIn: () -> Unit = rememberSignInDoor(
         onOpen = { onSignInClick(nav) },
@@ -111,18 +111,18 @@ private fun ProfileEntry(
         onLimitClick = { onLimitClick(nav) },
         onCategoriesClick = { onCategoriesClick(nav) },
         onAccountsClick = { onAccountsClick(nav) },
-        onExportClick = { onOpen(ProfileIntent.ExportClicked) },
+        onExportClick = dropUnlessResumed { vm.onIntent(ProfileIntent.ExportClicked) },
         onCopyExportClick = {
             vm.onIntent(ProfileIntent.DialogDismissed)
             vm.onIntent(ProfileIntent.ExportRequested)
         },
         onCsvExportClick = { vm.onIntent(ProfileIntent.CsvExportRequested) },
         onCsvFailureShow = { vm.onIntent(ProfileIntent.CsvFailureShown) },
-        onBringCopyClick = {
+        onBringCopyClick = dropUnlessResumed {
             if (profileState.isCloudBackupAvailable) {
                 nav.push(BringCopyRoute)
             } else {
-                onOpen(ProfileIntent.BringCopyClicked)
+                vm.onIntent(ProfileIntent.BringCopyClicked)
             }
         },
         onChooseAnotherFile = { vm.onIntent(ProfileIntent.BringCopyClicked) },
@@ -140,7 +140,7 @@ private fun ProfileEntry(
         onCloudCopyAction = { action: CloudCopyAction ->
             action.run(
                 onSignIn = openSignIn,
-                onReviewConsent = { onOpen(ProfileIntent.ConsentReviewed) },
+                onReviewConsent = onReviewConsent,
                 onDecideOnCopies = { nav.offerCopies() },
                 onCopy = { vm.onIntent(ProfileIntent.BackUpNow) },
                 onReadAgain = { vm.onIntent(ProfileIntent.CloudCopyReadAgain) },
@@ -148,7 +148,7 @@ private fun ProfileEntry(
             )
         },
         onConsentGive = { vm.onIntent(ProfileIntent.ConsentGiven) },
-        onThemeClick = { onOpen(ProfileIntent.ThemeClicked) },
+        onThemeClick = dropUnlessResumed { vm.onIntent(ProfileIntent.ThemeClicked) },
         onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },
         onBack = nav::pop,
     )

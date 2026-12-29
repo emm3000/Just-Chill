@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.atoms.EmptyState
 import com.emm.justchill.core.ui.atoms.FailedState
@@ -22,7 +23,6 @@ import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.atoms.QuietButtonTone
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.atoms.scrollThumb
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -100,14 +100,13 @@ private fun MovementOnPage(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val scroll: ScrollState = rememberScrollState()
-    val onSheetTap: (EditTransactionIntent.SheetRequested) -> Unit = rememberTapsWhenResumed(onIntent)
-    val onOpen: (EditTransactionSheet) -> Unit = { sheet -> onSheetTap(EditTransactionIntent.SheetRequested(sheet)) }
+    val onOpen: (EditTransactionSheet) -> Unit = { sheet -> onIntent(EditTransactionIntent.SheetRequested(sheet)) }
 
     Column(modifier = modifier.scrollThumb(scroll).verticalScroll(scroll)) {
         MovementAmount(
             amount = page.amount,
             type = page.type,
-            onClick = { onOpen(EditTransactionSheet.Amount) },
+            onClick = dropUnlessResumed { onOpen(EditTransactionSheet.Amount) },
         )
         MovementRows(page = page, today = today, onOpen = onOpen)
         SplitOfferBlock(

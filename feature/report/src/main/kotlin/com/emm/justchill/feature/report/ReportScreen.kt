@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.ui.atoms.EmptyState
 import com.emm.justchill.core.ui.atoms.FailedState
@@ -28,7 +29,6 @@ import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -113,12 +113,11 @@ internal fun ReportContent(
 
 @Composable
 private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit) {
-    val onOpen: (ReportIntent) -> Unit = rememberTapsWhenResumed(onIntent)
     val share: @Composable RowScope.() -> Unit = {
         HeaderButton(
             icon = Icons.Rounded.Share,
             contentDescription = ReportCopy.SHARE,
-            onClick = { onOpen(ReportIntent.ShareClicked) },
+            onClick = dropUnlessResumed { onIntent(ReportIntent.ShareClicked) },
         )
     }
 
@@ -126,7 +125,7 @@ private fun ReportHeader(state: ReportUiState, onIntent: (ReportIntent) -> Unit)
         title = reportTitle(state.month, state.currentMonth),
         titleAction = LabeledAction(
             label = "Cambiar de mes",
-            onClick = { onOpen(ReportIntent.MonthTitleClicked) },
+            onClick = dropUnlessResumed { onIntent(ReportIntent.MonthTitleClicked) },
         ),
         actions = when (state.page) {
             is ReportPage.Loaded -> share

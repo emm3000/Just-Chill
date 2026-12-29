@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
@@ -47,8 +48,8 @@ internal fun PersonLoansList(
                 PersonActions(
                     direction = direction,
                     canAskForMoney = canAskForMoney,
-                    onAskForMoney = { onIntent(PersonLoansIntent.PaymentRequestClicked) },
-                    onNotePayment = { onIntent(PersonLoansIntent.PaymentClicked) },
+                    onAskForMoney = dropUnlessResumed { onIntent(PersonLoansIntent.PaymentRequestClicked) },
+                    onNotePayment = dropUnlessResumed { onIntent(PersonLoansIntent.PaymentClicked) },
                     modifier = Modifier.padding(start = spacing.s5, top = spacing.s4, end = spacing.s5),
                 )
             }
@@ -57,7 +58,7 @@ internal fun PersonLoansList(
             item {
                 OtherDirectionRow(
                     row = page.otherDirection,
-                    onOpen = { onIntent(PersonLoansIntent.OtherDirectionClicked) },
+                    onOpen = dropUnlessResumed { onIntent(PersonLoansIntent.OtherDirectionClicked) },
                     modifier = Modifier.padding(top = spacing.s4),
                 )
             }
@@ -69,7 +70,10 @@ internal fun PersonLoansList(
 private fun LazyListScope.loanEvents(events: List<LoanEventUi>, onIntent: (PersonLoansIntent) -> Unit) {
     item { SectionTitle(title = "Lo que pasó") }
     items(events, key = { event -> event.key }) { event ->
-        LoanEventRow(event = event, onOpen = { onIntent(PersonLoansIntent.RecordClicked(event.record)) })
+        LoanEventRow(
+            event = event,
+            onOpen = dropUnlessResumed { onIntent(PersonLoansIntent.RecordClicked(event.record)) },
+        )
     }
 }
 

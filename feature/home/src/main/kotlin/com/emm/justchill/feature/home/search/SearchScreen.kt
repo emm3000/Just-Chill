@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.ui.atoms.ControlHeader
 import com.emm.justchill.core.ui.atoms.EmmSearchField
@@ -17,7 +18,6 @@ import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.TypedText
 import com.emm.justchill.core.ui.atoms.rememberTypedText
-import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.home.search.SearchIntent.SheetIntent
 import com.emm.justchill.feature.home.search.components.AmountsSheet
@@ -44,7 +44,7 @@ internal fun SearchScreen(
         startingText = state.filter.query,
         onTextChange = { query: String -> onIntent(SearchIntent.QueryChanged(query)) },
     )
-    val openSheet: (SheetIntent) -> Unit = rememberTapsWhenResumed { clicked: SheetIntent ->
+    val openSheet: (SheetIntent) -> Unit = { clicked: SheetIntent ->
         focusManager.clearFocus()
         onIntent(clicked)
     }
@@ -60,8 +60,8 @@ internal fun SearchScreen(
         FilterChips(
             filter = state.asked,
             chosenCategories = state.chosenCategories,
-            onCategories = { openSheet(SheetIntent.CategoriesClicked) },
-            onAmounts = { openSheet(SheetIntent.AmountsClicked) },
+            onCategories = dropUnlessResumed { openSheet(SheetIntent.CategoriesClicked) },
+            onAmounts = dropUnlessResumed { openSheet(SheetIntent.AmountsClicked) },
         )
         SearchBody(page = state.page, onIntent = onIntent, onOpenTransaction = onOpenTransaction)
     }

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.category.CategoryIcon
@@ -73,7 +74,7 @@ private fun CategoryRow(category: SelectableCategory?, type: TransactionType, on
                 colorId = category?.colorId,
             )
         },
-        action = LabeledAction(label = "Cambiar", onClick = onOpen),
+        action = LabeledAction(label = "Cambiar", onClick = dropUnlessResumed { onOpen() }),
     )
 }
 
@@ -84,7 +85,7 @@ private fun PlainRow(label: String, value: String, icon: ImageVector, onOpen: ()
         labelAbove = label,
         end = RowEnd.Chevron,
         lead = { IconPlate(icon = icon) },
-        action = LabeledAction(label = "Cambiar", onClick = onOpen),
+        action = LabeledAction(label = "Cambiar", onClick = dropUnlessResumed { onOpen() }),
     )
 }
 
