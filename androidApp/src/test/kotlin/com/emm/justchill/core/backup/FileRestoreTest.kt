@@ -684,10 +684,8 @@ class FileRestoreTest {
     }
 
     private suspend fun balanceOf(month: YearMonth): Money {
-        val months = DefaultMonthLedgerRepository(
-            MonthLedgerLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined)),
-        )
-        val ledger: MonthLedger.Noted = assertIs(months.observe(month).first())
+        val reads = MonthLedgerLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined))
+        val ledger: MonthLedger.Noted = assertIs(DefaultMonthLedgerRepository(reads).observe(month).first())
         return MonthByDay(month, ledger.monthAndMonthBefore).net
     }
 
