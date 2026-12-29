@@ -313,6 +313,7 @@ class SearchScreenTest {
         render(SearchUiState(openSheet = SearchSheet.Amounts(TypedAmountRange())))
 
         end("Desde").performTextInput("10")
+        composeRule.waitForIdle()
 
         assertEquals(listOf<SearchIntent>(SheetIntent.SmallestAmountTyped("10")), intents)
     }
@@ -322,6 +323,7 @@ class SearchScreenTest {
         render(SearchUiState(openSheet = SearchSheet.Amounts(TypedAmountRange())))
 
         end("Hasta").performTextInput("50")
+        composeRule.waitForIdle()
 
         assertEquals(listOf<SearchIntent>(SheetIntent.LargestAmountTyped("50")), intents)
     }
@@ -366,7 +368,7 @@ class SearchScreenTest {
 
         inSheet(hasText("Listo")).performClick()
 
-        assertEquals(listOf<SearchIntent>(SheetIntent.SheetClosed), intents)
+        assertEquals(listOf<SearchIntent>(SheetIntent.AmountsClosed(smallest = "", largest = "")), intents)
     }
 
     @Test

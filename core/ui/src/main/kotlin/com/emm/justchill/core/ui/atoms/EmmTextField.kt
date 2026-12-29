@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,6 +107,7 @@ fun EmmTextField(
     failureCount: Int = 0,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
+    outputTransformation: OutputTransformation? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors: EmmColors = LocalEmmColors.current
@@ -116,6 +118,7 @@ fun EmmTextField(
     BasicTextField(
         state = typed.state,
         inputTransformation = typed.refusal,
+        outputTransformation = outputTransformation,
         textStyle = LocalEmmType.current.bodyL.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.accentInk),
         lineLimits = TextFieldLineLimits.SingleLine,

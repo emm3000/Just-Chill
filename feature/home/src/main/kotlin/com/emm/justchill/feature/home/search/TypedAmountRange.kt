@@ -17,6 +17,11 @@ data class TypedAmountRange(val smallest: TypedAmount = TypedAmount(), val large
     fun withLargest(text: String): TypedAmountRange = copy(largest = typedAmountOrNull(text) ?: largest)
 }
 
+internal fun canBeAmount(from: String, to: String): Boolean {
+    val addsOnlySpaces: Boolean = to.length > from.length && to.trim() == from.trim()
+    return !addsOnlySpaces && typedAmountOrNull(to) != null
+}
+
 internal fun TransactionFilter.toTypedAmountRange(): TypedAmountRange = TypedAmountRange(
     smallest = minAmount?.toTypedAmount() ?: TypedAmount(),
     largest = maxAmount?.let { amount: Money -> amount.toTypedEnd() } ?: TypedAmount(),

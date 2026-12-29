@@ -42,7 +42,7 @@ internal fun CategoriesSheet(
 ) {
     var query: String by rememberSaveable { mutableStateOf("") }
 
-    EmmSheet(onDismissRequest = { onIntent(SheetIntent.SheetClosed) }) {
+    EmmSheet(onDismissRequest = { onIntent(SheetIntent.CategoriesClosed) }) {
         SheetTitle(text = "Categorías")
         when (categories) {
             SearchCategories.Reading -> LoadingState(modifier = Modifier.weight(1f, fill = false))
@@ -65,7 +65,7 @@ internal fun CategoriesSheet(
         SheetFoot(
             canClear = chosenIds.isNotEmpty(),
             onClear = { onIntent(SheetIntent.CategoriesCleared) },
-            onDone = { onIntent(SheetIntent.SheetClosed) },
+            onDone = { onIntent(SheetIntent.CategoriesClosed) },
         )
     }
 }
