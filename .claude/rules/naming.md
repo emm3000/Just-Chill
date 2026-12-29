@@ -60,7 +60,7 @@ It binds a new screen and a new file. Older packages do not comply yet (`:featur
 | UseCase | `<Verb><Subject>UseCase`, `operator fun invoke` | `CreateLoanUseCase`, `SplitSpendUseCase` |
 | Repository (interface) | `{Entity}Repository` in `:core:domain` | `LoanRepository` |
 | Repository (impl) | `Default{Entity}Repository` in `:core:database` | `DefaultLoanRepository` |
-| Local model / source / mappers | `{Entity}Entity`, `{Entity}LocalDataSource`, `{entity}Mappers.kt` | `LoanLocalDataSource` |
+| Local source / mappers | `{Entity}LocalDataSource`, `{entity}Mappers.kt`. The local model is the class SQLDelight generates; a `{Entity}Entity` exists only when several queries feed one mapper | `LoanLocalDataSource`, `LoanEntity` |
 | ViewModel | `<Feature>ViewModel` | `AuthViewModel` |
 | UiState | `<Feature>UiState` — data class, all fields `val` | `AuthUiState` |
 | Intent | `<Feature>Intent` — sealed interface, past tense or noun-verb | `EmailChanged`, `Submit`, `GoogleSignInClicked` |
