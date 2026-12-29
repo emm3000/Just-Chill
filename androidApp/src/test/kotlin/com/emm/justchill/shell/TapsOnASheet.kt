@@ -1,6 +1,5 @@
 package com.emm.justchill.shell
 
-import android.os.Looper
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
@@ -9,9 +8,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performTouchInput
-import org.robolectric.Shadows.shadowOf
 
-private const val FRAME_MILLIS: Long = 16L
 private const val MIDDLE: Float = 0.5f
 
 internal fun ComposeTestRule.tapTheSameSpot(
@@ -25,7 +22,7 @@ internal fun ComposeTestRule.tapTheSameSpot(
     mainClock.autoAdvance = false
     tapTheWindowOnTop(spot)
     repeat(taps - 1) {
-        letFramesPass(gapMillis)
+        letTheHostWorkFor(gapMillis)
         tapTheWindowOnTop(spot)
     }
     mainClock.autoAdvance = true
@@ -35,17 +32,6 @@ internal fun ComposeTestRule.tapTheSameSpot(
 private fun ComposeTestRule.tapTheWindowOnTop(spot: Offset) {
     val window: SemanticsNode = onAllNodes(isRoot()).onLast().fetchSemanticsNode()
     onAllNodes(isRoot()).onLast().performTouchInput { click(spot - window.positionOnScreen) }
-}
-
-private fun ComposeTestRule.letFramesPass(millis: Long) {
-    var left: Long = millis
-    while (left > 0L) {
-        val step: Long = minOf(FRAME_MILLIS, left)
-        shadowOf(Looper.getMainLooper()).idle()
-        mainClock.advanceTimeBy(step, ignoreFrameDuration = true)
-        left -= step
-    }
-    shadowOf(Looper.getMainLooper()).idle()
 }
 
 private fun SemanticsNode.spotOnScreen(downTheNode: Float): Offset =
