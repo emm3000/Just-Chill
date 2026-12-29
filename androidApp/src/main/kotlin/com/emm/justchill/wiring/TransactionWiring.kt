@@ -1,6 +1,5 @@
 package com.emm.justchill.wiring
 
-import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.split.SplitSpendUseCase
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.UpdateTransactionUseCase
@@ -15,5 +14,4 @@ val transactionWiring: Module = module {
     factoryOf(::CreateTransactionUseCase)
     factoryOf(::UpdateTransactionUseCase)
     factoryOf(::SplitSpendUseCase)
-    factoryOf(::GetCategoryOrderUseCase)
 }

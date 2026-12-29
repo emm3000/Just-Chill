@@ -2,7 +2,10 @@ package com.emm.justchill.feature.home.search
 
 import androidx.lifecycle.viewModelScope
 import com.emm.justchill.core.domain.category.Category
-import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryOrder
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
+import com.emm.justchill.core.domain.category.ordersByType
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
@@ -28,7 +31,7 @@ private const val TYPING_PAUSE_MS: Long = 250L
 
 class SearchViewModel(
     private val transactionSearchRepository: TransactionSearchRepository,
-    private val categoryRepository: CategoryRepository,
+    private val getCategoryOrder: GetCategoryOrderUseCase,
     private val todayFlow: TodayFlow,
 ) : MviViewModel<SearchUiState, SearchIntent, Nothing>(SearchUiState()) {
 
@@ -136,9 +139,10 @@ class SearchViewModel(
         updateState {
             copy(categories = if (categories is SearchCategories.Unreadable) retriedCategories else categories)
         }
-        return categoryRepository.all()
-            .onEach { categories: List<Category> ->
-                updateState { copy(categories = SearchCategories.Read(categories.map(Category::toSelectable))) }
+        return getCategoryOrder.ordersByType(todayFlow())
+            .onEach { orders: Map<CategoryType, CategoryOrder> ->
+                val inPadOrder: List<Category> = orders.values.flatMap(CategoryOrder::categories)
+                updateState { copy(categories = SearchCategories.Read(inPadOrder.map(Category::toSelectable))) }
             }
             .launchSafeIn(
                 onError = { _: DomainException ->

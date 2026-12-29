@@ -18,7 +18,7 @@ val transactionModule: Module = module {
             transactionRepository = get(),
             transactionUndoRepository = get(),
             accountRepository = get(),
-            categoryRepository = get(),
+            getCategoryOrder = get(),
             todayFlow = get(),
         )
     }

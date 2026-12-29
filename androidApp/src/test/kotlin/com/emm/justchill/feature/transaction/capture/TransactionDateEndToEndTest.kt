@@ -13,7 +13,6 @@ import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.CreateAccountUseCase
-import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
@@ -94,7 +93,6 @@ class TransactionDateEndToEndTest {
     private val accountRepository = mockk<AccountRepository> {
         every { all() } returns flowOf(listOf(account))
     }
-    private val categoryRepository = mockk<CategoryRepository> { every { all() } returns flowOf(emptyList()) }
 
     @Before
     fun setUp() {
@@ -247,10 +245,7 @@ class TransactionDateEndToEndTest {
         ),
         createAccount = CreateAccountUseCase(accountRepository, movementIds),
         uniqueIdProvider = movementIds,
-        getCategoryOrder = GetCategoryOrderUseCase(
-            DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined))),
-            lima,
-        ),
+        getCategoryOrder = categoryOrder(),
         transactionStatsRepository = mockk<TransactionStatsRepository> {
             coEvery { lastUsedAccountId() } returns null
         },
@@ -262,10 +257,15 @@ class TransactionDateEndToEndTest {
         logger = NoOpDiagnosticsLogger(),
     ).also { viewModel -> liveViewModels += viewModel }
 
+    private fun categoryOrder(): GetCategoryOrderUseCase = GetCategoryOrderUseCase(
+        DefaultCategoryUsageRepository(CategoryUsageLocalDataSource(LedgerDatabase(db, Dispatchers.Unconfined))),
+        lima,
+    )
+
     private fun editViewModel(zone: TimeZone = lima): EditTransactionViewModel = EditTransactionViewModel(
         transactionId = "tx-edit",
         accountRepository = accountRepository,
-        categoryRepository = categoryRepository,
+        getCategoryOrder = categoryOrder(),
         updateTransaction = UpdateTransactionUseCase(transactionRepository, clock, zone),
         transactionRepository = transactionRepository,
         transactionUndoRepository = mockk<TransactionUndoRepository>(),

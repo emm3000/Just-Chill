@@ -4,9 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.CreateAccountUseCase
-import com.emm.justchill.core.domain.category.CategoryOrder
-import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
+import com.emm.justchill.core.domain.category.ordersByType
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
@@ -29,13 +28,10 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.capture.AddTransactionIntent.IgnoredWhileSaving
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -122,7 +118,7 @@ class AddTransactionViewModel(
     private fun readCatalog() {
         flow { emit(loadOrNull(logger, LAST_USED_ACCOUNT_UNREAD, transactionStatsRepository::lastUsedAccountId)) }
             .flatMapLatest { lastUsedAccountId: AccountId? ->
-                combine(accountRepository.all(), categoryOrders()) { accounts: List<Account>, orders ->
+                combine(accountRepository.all(), getCategoryOrder.ordersByType(todayFlow())) { accounts: List<Account>, orders ->
                     PadCatalog.Loaded(accounts, lastUsedAccountId, orders)
                 }
             }
@@ -136,16 +132,6 @@ class AddTransactionViewModel(
                 },
             )
     }
-
-    private fun categoryOrders(): Flow<Map<CategoryType, CategoryOrder>> = todayFlow()
-        .map(YearMonth::of)
-        .distinctUntilChanged()
-        .flatMapLatest { month: YearMonth ->
-            val ordersByType: List<Flow<Pair<CategoryType, CategoryOrder>>> = CategoryType.entries.map { type ->
-                getCategoryOrder(type, month).map { order: CategoryOrder -> type to order }
-            }
-            combine(ordersByType) { orders: Array<Pair<CategoryType, CategoryOrder>> -> orders.toMap() }
-        }
 
     private fun retryReading() {
         if (currentState.catalog != PadCatalog.Unread(isRetrying = false)) return

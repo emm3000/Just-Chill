@@ -1,9 +1,12 @@
 package com.emm.justchill.feature.home.search
 
 import com.emm.justchill.core.domain.category.Category
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.TransactionFilter
+import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.home.DayTransactionUi
@@ -25,6 +28,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -380,6 +384,16 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `the categories come in the pad's order`() = runTest(dispatcher) {
+        categories.timesUsed += mapOf(foodCategory to 1, carCategory to 2)
+
+        val read: SearchCategories.Read = assertIs(openSearch().state.value.categories)
+
+        val spends: List<String> = read.matching(CategoryType.Spend, "").map(SelectableCategory::name)
+        assertEquals(listOf(carCategory.name, foodCategory.name), spends)
+    }
+
+    @Test
     fun `categories that could not be read can be read again`() = runTest(dispatcher) {
         categories.isReadable.value = false
         val vm: SearchViewModel = openSearch()
@@ -416,7 +430,7 @@ class SearchViewModelTest {
     }
 
     private fun TestScope.openSearch(): SearchViewModel {
-        val vm = SearchViewModel(ledger, categories, FakeTodayFlow(today))
+        val vm = SearchViewModel(ledger, GetCategoryOrderUseCase(categories, TimeZone.UTC), FakeTodayFlow(today))
         advanceUntilIdle()
         return vm
     }
