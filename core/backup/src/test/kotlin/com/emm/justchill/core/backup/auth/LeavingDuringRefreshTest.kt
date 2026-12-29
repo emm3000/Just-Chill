@@ -94,7 +94,7 @@ class LeavingDuringRefreshTest {
     @Test
     fun `an instant leave and return waits for the cancelled refresh to end`() = runTest(timeout = HANG_BOUND) {
         opened(session(expiresAt = Clock.System.now() - 1.hours)) { attempt ->
-            if (attempt == 1) offline(attempt)
+            if (attempt == 1) return@opened offline(attempt)
             try {
                 awaitCancellation()
             } finally {

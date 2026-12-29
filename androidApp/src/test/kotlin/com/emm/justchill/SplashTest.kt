@@ -1,6 +1,7 @@
 package com.emm.justchill
 
 import android.app.Activity
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
@@ -78,7 +79,7 @@ class SplashTest {
     @Test
     @Config(sdk = [28])
     fun `the splash before Android 12 draws the mark in the middle of the window`() {
-        val mark: Rect = attribute(android.R.attr.windowSplashscreenContent).drawable()
+        val mark: Rect = attribute(splashBeforeAndroid12()).drawable()
             .paintedPixels(WINDOW_WIDTH, WINDOW_HEIGHT)
             .bounds()
 
@@ -89,7 +90,7 @@ class SplashTest {
     @Test
     @Config(sdk = [31])
     fun `the splash of Android 12 draws the mark at the size of the one before it`() {
-        val before: Rect = attribute(android.R.attr.windowSplashscreenContent).drawable()
+        val before: Rect = attribute(splashBeforeAndroid12()).drawable()
             .paintedPixels(WINDOW_WIDTH, WINDOW_HEIGHT)
             .bounds()
 
@@ -128,6 +129,9 @@ class SplashTest {
     private fun Activity.nextSplashTheme(): Int = (splashScreen as RoboSplashScreen).splashScreenTheme
 
     private fun manifestWindow(): String = attribute(android.R.attr.windowBackground).color()
+
+    private fun splashBeforeAndroid12(): Int =
+        Resources.getSystem().getIdentifier("windowSplashscreenContent", "attr", "android")
 
     private fun attribute(attribute: Int): ThemedAttribute =
         ThemedAttribute(RuntimeEnvironment.getApplication().applicationInfo.theme, attribute)

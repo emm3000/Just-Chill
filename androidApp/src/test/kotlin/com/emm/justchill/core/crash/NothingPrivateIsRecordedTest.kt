@@ -157,6 +157,6 @@ private class DefectiveViewModel : MviViewModel<NoState, NoIntent, NoEffect>(NoS
     override fun onIntent(intent: NoIntent) = Unit
 
     fun run(defect: suspend () -> Any?) {
-        runBlocking { launchSafe(onError = { null }) { defect() }.join() }
+        runBlocking { launchSafe(onError = { null }) { val _: Any? = defect() }.join() }
     }
 }

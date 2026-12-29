@@ -16,12 +16,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.ui.pressBackOnTheSheet
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -131,7 +131,7 @@ class TypedAmountSheetTest {
     }
 
     private fun goBack() {
-        checkNotNull(ShadowDialog.getLatestDialog()).onBackPressed()
+        pressBackOnTheSheet()
         composeRule.waitForIdle()
     }
 

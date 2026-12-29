@@ -12,10 +12,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.feature.transaction.goBack
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.shadows.ShadowDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -109,7 +109,7 @@ class PadSheetsTest {
         composeRule.onNodeWithContentDescription(chip).performClick()
         assertEquals(titlesOfThePad + 1, countOf(title))
 
-        checkNotNull(ShadowDialog.getLatestDialog()).onBackPressed()
+        check(goBack())
         composeRule.waitForIdle()
 
         assertEquals(titlesOfThePad, countOf(title))

@@ -337,7 +337,7 @@ class EmmTextFieldTypingTest {
             assertNotNull(field().fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor].action)
 
         composeRule.runOnUiThread {
-            insert(AnnotatedString("s"))
+            assertTrue(insert(AnnotatedString("s")))
             kept = "Yape de Ana"
             rewriteCount++
         }

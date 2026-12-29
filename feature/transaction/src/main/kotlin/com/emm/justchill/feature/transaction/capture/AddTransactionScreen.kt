@@ -92,7 +92,7 @@ fun AddTransactionScreenContent(
             PadCatalog.Loading, is PadCatalog.Loaded -> PadBody(
                 state = state,
                 onIntent = onIntent,
-                onAddNewAccount = { onAddNewAccount() },
+                onAddNewAccount = { val _: Boolean = onAddNewAccount() },
                 modifier = Modifier.weight(1f),
             )
         }

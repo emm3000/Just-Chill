@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import org.junit.After
 import org.junit.Before
@@ -37,7 +38,7 @@ class MonthlyLimitHistoryTest {
     private val december: YearMonth = YearMonth(2026, Month.DECEMBER)
     private val january: YearMonth = YearMonth(2027, Month.JANUARY)
 
-    private val limaZone: TimeZone = TimeZone.of("America/Lima")
+    private val limaZone: TimeZone = TimeZoneContext.System.get("America/Lima")
     private val phoneClock = MovableClock(limaZone)
 
     private lateinit var driver: JdbcSqliteDriver
