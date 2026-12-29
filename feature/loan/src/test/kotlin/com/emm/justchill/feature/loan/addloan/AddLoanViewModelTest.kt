@@ -65,7 +65,7 @@ class AddLoanViewModelTest {
     @Test
     fun `a tap on a person writes what was typed`() = padTest { pad ->
         pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
-        pad.onIntent(AddLoanIntent.OnInterestChange("10"))
+        pad.chargeInterest("10")
         pad.press("50.5")
         pad.tap(LUIS)
         advanceUntilIdle()
@@ -269,7 +269,7 @@ class AddLoanViewModelTest {
     fun `somebody new is saved with the name typed`() = padTest { pad ->
         pad.press("50")
         pad.nameAnother("  Beto ")
-        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        pad.confirmTheName()
         advanceUntilIdle()
 
         assertEquals(listOf("Beto"), writtenNames)
@@ -279,7 +279,7 @@ class AddLoanViewModelTest {
     fun `a blank name saves nothing`() = padTest { pad ->
         pad.press("50")
         pad.nameAnother("   ")
-        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        pad.confirmTheName()
         advanceUntilIdle()
 
         assertEquals(emptyList(), writtenNames)
@@ -290,7 +290,7 @@ class AddLoanViewModelTest {
     fun `the name of somebody known is saved as it was already written`() = padTest { pad ->
         pad.press("50")
         pad.nameAnother("ana  torres")
-        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        pad.confirmTheName()
         advanceUntilIdle()
 
         assertEquals(listOf(ANA), writtenNames)
@@ -302,7 +302,7 @@ class AddLoanViewModelTest {
 
         listOf("Tú", " tu ", "TÚ", "Tu\u0301").forEach { spelling: String ->
             pad.nameAnother(spelling)
-            pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+            pad.confirmTheName()
             advanceUntilIdle()
 
             assertEquals(0, ledger.loans.rows.size, spelling)
@@ -315,7 +315,7 @@ class AddLoanViewModelTest {
         pad.press("50")
         pad.nameAnother("Tú")
 
-        repeat(2) { pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed) }
+        repeat(2) { pad.confirmTheName() }
         advanceUntilIdle()
 
         assertEquals(0 to 2, ledger.loans.rows.size to pad.state.value.attemptCount)
@@ -328,7 +328,7 @@ class AddLoanViewModelTest {
         advanceUntilIdle()
 
         val reopened: AddLoanViewModel = ledger.openPadAfterProcessDeath()
-        reopened.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        reopened.confirmTheName()
         advanceUntilIdle()
 
         assertEquals("Tú", reopened.state.value.otherPersonName)
@@ -339,10 +339,10 @@ class AddLoanViewModelTest {
     fun `another name after the reader was refused is saved once`() = padTest { pad ->
         pad.press("50")
         pad.nameAnother("Tú")
-        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        pad.confirmTheName()
 
         pad.onIntent(AddLoanIntent.OnOtherPersonNameChange("Tulio"))
-        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        pad.confirmTheName()
         advanceUntilIdle()
 
         assertEquals(listOf("Tulio"), writtenNames)
@@ -352,7 +352,7 @@ class AddLoanViewModelTest {
     fun `the sheet of another person opens again without the refusal of the reader`() = padTest { pad ->
         pad.press("50")
         pad.nameAnother("Tú")
-        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        pad.confirmTheName()
         val refused: AddLoanAttempt = pad.state.value.attempt
         pad.onIntent(AddLoanIntent.OnSheetDismissed)
 
@@ -391,7 +391,7 @@ class AddLoanViewModelTest {
         ledger.loans.refusals = 1
         pad.press("50")
         pad.nameAnother("Beto")
-        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+        pad.confirmTheName()
         advanceUntilIdle()
 
         val failed: AddLoanUiState = pad.state.value
@@ -402,13 +402,98 @@ class AddLoanViewModelTest {
     @Test
     fun `a sheet opens without the refusal of the last time`() = padTest { pad ->
         pad.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Interest))
-        pad.onIntent(AddLoanIntent.OnInterestChange("101"))
+        pad.onIntent(AddLoanIntent.OnInterestRefused("101"))
         assertEquals(true, pad.state.value.interest.isLastEditRefused)
-        pad.onIntent(AddLoanIntent.OnSheetDismissed)
+        pad.onIntent(AddLoanIntent.OnInterestClosed(""))
 
         pad.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Interest))
 
         assertEquals(false, pad.state.value.interest.isLastEditRefused)
+    }
+
+    @Test
+    fun `the name that is saved is the one that came with the confirmation`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("Bet")
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed("Beto"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("Beto"), writtenNames)
+    }
+
+    @Test
+    fun `a name told again keeps its refusal`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("T")
+        pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed("Tú"))
+
+        pad.onIntent(AddLoanIntent.OnOtherPersonNameChange("Tú"))
+
+        assertEquals<AddLoanAttempt>(AddLoanAttempt.NamedTheReader, pad.state.value.attempt)
+    }
+
+    @Test
+    fun `the name follows its field while the write runs`() = padTest { pad ->
+        ledger.loans.gate = CompletableDeferred()
+        pad.press("50")
+        pad.nameAnother("Beto")
+        pad.confirmTheName()
+
+        pad.onIntent(AddLoanIntent.OnOtherPersonNameChange("Bet"))
+
+        assertEquals("Bet" to AddLoanAttempt.Running, pad.state.value.run { otherPersonName to attempt })
+    }
+
+    @Test
+    fun `nothing told by the sheet of another person after it closed changes the pad`() = padTest { pad ->
+        pad.press("50")
+        pad.nameAnother("Bet")
+        pad.onIntent(AddLoanIntent.OnSheetDismissed)
+        val closed: AddLoanUiState = pad.state.value
+
+        listOf(AddLoanIntent.OnOtherPersonNameChange("Beto"), AddLoanIntent.OnOtherPersonConfirmed("Beto"))
+            .forEach { late: AddLoanIntent ->
+                pad.onIntent(late)
+                advanceUntilIdle()
+
+                assertEquals(closed, pad.state.value, "$late")
+            }
+    }
+
+    @Test
+    fun `the interest of the pad is the one that came as its sheet closed`() = padTest { pad ->
+        pad.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Interest))
+        pad.onIntent(AddLoanIntent.OnInterestChange("1"))
+
+        pad.onIntent(AddLoanIntent.OnInterestClosed("10"))
+
+        assertEquals("10" to null, pad.state.value.run { interest.text to openSheet })
+    }
+
+    @Test
+    fun `an interest that does not fit leaves the one there was as its sheet closes`() = padTest { pad ->
+        pad.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Interest))
+        pad.onIntent(AddLoanIntent.OnInterestChange("10"))
+
+        pad.onIntent(AddLoanIntent.OnInterestClosed("101"))
+
+        assertEquals("10" to null, pad.state.value.run { interest.text to openSheet })
+    }
+
+    @Test
+    fun `nothing told by the sheet of interest after it closed changes the pad`() = padTest { pad ->
+        pad.chargeInterest("10")
+        val closed: AddLoanUiState = pad.state.value
+
+        listOf(
+            AddLoanIntent.OnInterestChange("20"),
+            AddLoanIntent.OnInterestRefused("101"),
+            AddLoanIntent.OnInterestClosed("20"),
+        ).forEach { late: AddLoanIntent ->
+            pad.onIntent(late)
+
+            assertEquals(closed, pad.state.value, "$late")
+        }
     }
 
     @Test
@@ -453,7 +538,7 @@ class AddLoanViewModelTest {
         pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
         pad.onIntent(AddLoanIntent.OnDateSelected(LocalDate(2026, Month.DECEMBER, 5)))
         pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
-        pad.onIntent(AddLoanIntent.OnInterestChange("7.5"))
+        pad.chargeInterest("7.5")
         pad.press("0.5")
         pad.nameAnother("Bet")
         advanceUntilIdle()
@@ -703,7 +788,7 @@ class AddLoanViewModelTest {
             assertEquals<KnownPeople>(KnownPeople.Unread(isRetrying = false), pad.state.value.knownPeople)
             pad.press("50")
             pad.nameAnother("Beto")
-            pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+            pad.confirmTheName()
             advanceUntilIdle()
 
             assertEquals(listOf("Beto"), writtenNames)
@@ -724,7 +809,7 @@ class AddLoanViewModelTest {
         padTest { pad ->
             pad.press("50")
             pad.nameAnother(" ANA  Tórres ")
-            pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+            pad.confirmTheName()
             advanceUntilIdle()
 
             assertEquals(lentToAna.personKey, ledger.loans.written.single().personKey)
@@ -747,7 +832,7 @@ class AddLoanViewModelTest {
             advanceUntilIdle()
 
             assertEquals(typed.copy(knownPeople = KnownPeople.Loaded(listOf(lentToAna))), pad.state.value)
-            pad.onIntent(AddLoanIntent.OnOtherPersonConfirmed)
+            pad.confirmTheName()
             advanceUntilIdle()
             assertEquals(listOf(ANA), writtenNames)
         }
@@ -797,6 +882,15 @@ class AddLoanViewModelTest {
     private fun AddLoanViewModel.nameAnother(name: String) {
         onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson))
         onIntent(AddLoanIntent.OnOtherPersonNameChange(name))
+    }
+
+    private fun AddLoanViewModel.confirmTheName() {
+        onIntent(AddLoanIntent.OnOtherPersonConfirmed(state.value.otherPersonName))
+    }
+
+    private fun AddLoanViewModel.chargeInterest(percent: String) {
+        onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Interest))
+        onIntent(AddLoanIntent.OnInterestClosed(percent))
     }
 
     private fun TestScope.exitsOf(pad: AddLoanViewModel): List<AddLoanEffect> {

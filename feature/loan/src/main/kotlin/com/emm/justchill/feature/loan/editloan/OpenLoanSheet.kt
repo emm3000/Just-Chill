@@ -35,12 +35,14 @@ internal fun OpenLoanSheet(page: EditLoanPage.Editing, today: LocalDate, onInten
         )
 
         EditLoanSheet.OtherPerson -> PersonNameSheet(
+            recordId = page.stored.id.value,
             direction = page.stored.direction,
             name = page.otherPersonName,
             namesakes = page.people.namedLike(page.otherPersonName),
+            isSaving = page.writing.isRunning,
             onNameChange = { name -> onIntent(EditLoanIntent.OtherPersonNameChanged(name)) },
             onPick = { name -> onIntent(EditLoanIntent.PersonPicked(name)) },
-            onConfirm = { onIntent(EditLoanIntent.OtherPersonConfirmed) },
+            onConfirm = { name -> onIntent(EditLoanIntent.OtherPersonConfirmed(name)) },
             onDismiss = onDismiss,
             confirmLabel = "Listo",
             confirmState = if (page.otherPersonName.isBlank()) ButtonState.Disabled else ButtonState.Enabled,
@@ -63,9 +65,13 @@ internal fun OpenLoanSheet(page: EditLoanPage.Editing, today: LocalDate, onInten
         )
 
         EditLoanSheet.Interest -> InterestSheet(
+            recordId = page.stored.id.value,
             interest = page.interest,
+            isSaving = page.writing.isRunning,
             onInterestChange = { percentText -> onIntent(EditLoanIntent.InterestChanged(percentText)) },
-            onDismiss = onDismiss,
+            onRefuse = { percentText -> onIntent(EditLoanIntent.InterestRefused(percentText)) },
+            onClose = { percentText -> onIntent(EditLoanIntent.InterestClosed(percentText)) },
+            rewriteCount = page.interestRewriteCount,
         )
 
         EditLoanSheet.LeaveUnsaved -> LeaveUnsavedSheet(

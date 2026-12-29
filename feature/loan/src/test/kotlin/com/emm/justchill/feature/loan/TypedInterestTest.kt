@@ -7,30 +7,58 @@ class TypedInterestTest {
 
     @Test
     fun `the whole amount is the highest interest`() {
-        val atTheLimit: TypedInterest = TypedInterest().edited("100")
-
-        assertEquals(TypedInterest("100"), atTheLimit)
-        assertEquals(10_000, atTheLimit.bps)
+        assertEquals(listOf(true, false), listOf("100", "100.01").map { canChangeInterest(from = "", to = it) })
     }
 
     @Test
-    fun `an interest one hundredth above the limit is not written`() {
+    fun `what the parser would not read is refused`() {
+        listOf("12.345", "1.2.3", "1,2.3", "a", "-1", "1 2", "1%2", "%", " ").forEach { refused: String ->
+            assertEquals(false, canChangeInterest(from = "", to = refused), "\"$refused\"")
+        }
+    }
+
+    @Test
+    fun `an interest pasted with its sign or with spaces is taken`() {
+        listOf("10%", "10 %", " 10 ", "7,5\u00A0%").forEach { pasted: String ->
+            assertEquals(true, canChangeInterest(from = "", to = pasted), "\"$pasted\"")
+        }
+    }
+
+    @Test
+    fun `a sign or a space typed beside the interest is refused`() {
+        listOf("10%", "10 ", " 10").forEach { typed: String ->
+            assertEquals(false, canChangeInterest(from = "10", to = typed), "\"$typed\"")
+        }
+    }
+
+    @Test
+    fun `everything can be deleted`() {
+        assertEquals(listOf(true, true, true), listOf("10", "%", "").map { canChangeInterest(from = "10%", to = it) })
+    }
+
+    @Test
+    fun `an interest above the limit is refused without losing the one there was`() {
         assertEquals(
-            TypedInterest("100.0", isLastEditRefused = true, refusalCount = 1),
-            TypedInterest("100.0").edited("100.01"),
+            TypedInterest("100", isLastEditRefused = true, refusalCount = 1),
+            TypedInterest("100").refusing("100.01"),
         )
     }
 
     @Test
-    fun `the next edit that fits ends the refusal`() {
-        val refused: TypedInterest = TypedInterest("99").edited("999")
+    fun `a letter is not told as an interest above the limit`() {
+        assertEquals(TypedInterest("99"), TypedInterest("99").refusing("99a"))
+    }
 
-        assertEquals(TypedInterest("9", isLastEditRefused = false, refusalCount = 1), refused.edited("9"))
+    @Test
+    fun `the next edit that fits ends the refusal`() {
+        val refused: TypedInterest = TypedInterest("99").refusing("999")
+
+        assertEquals(TypedInterest("9", isLastEditRefused = false, refusalCount = 1), refused.typed("9"))
     }
 
     @Test
     fun `each refused edit counts, so it can be told again`() {
-        assertEquals(2, TypedInterest("99").edited("999").edited("998").refusalCount)
+        assertEquals(2, TypedInterest("99").refusing("999").refusing("998").refusalCount)
     }
 
     @Test

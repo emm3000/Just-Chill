@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.editloan
 
+import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.feature.loan.editor.EditorWrite
 
 internal fun EditLoanPage.afterReading(read: ReadLoan): EditLoanPage {
@@ -14,9 +15,16 @@ internal fun EditLoanPage.afterReading(read: ReadLoan): EditLoanPage {
             stored = read.stored,
             payments = read.payments,
             balances = read.balances,
+            interestRewriteCount =
+            editing.rewritesOfInterestAfter(read.stored),
             isStale = false,
         )
     }
+}
+
+private fun EditLoanPage.Editing.rewritesOfInterestAfter(read: Loan): Int {
+    val isRewritten: Boolean = edits.interest == null && read.interestBps != stored.interestBps
+    return if (isRewritten) interestRewriteCount + 1 else interestRewriteCount
 }
 
 internal fun EditLoanPage.afterFailedRead(): EditLoanPage =

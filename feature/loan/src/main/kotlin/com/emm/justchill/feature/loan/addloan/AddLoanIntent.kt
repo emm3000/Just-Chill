@@ -17,15 +17,19 @@ sealed interface AddLoanIntent : UiIntent {
 
     data class OnNoteChange(val value: String) : IgnoredWhileSaving
 
-    data class OnInterestChange(val value: String) : IgnoredWhileSaving
-
-    data class OnOtherPersonNameChange(val value: String) : IgnoredWhileSaving
-
     data class OnPersonPicked(val name: String) : IgnoredWhileSaving
 
-    data object OnOtherPersonConfirmed : IgnoredWhileSaving
+    data class OnOtherPersonConfirmed(val name: String) : IgnoredWhileSaving
 
     data class OnSheetRequested(val sheet: AddLoanSheet) : IgnoredWhileSaving
+
+    data class OnInterestChange(val value: String) : AddLoanIntent
+
+    data class OnInterestRefused(val value: String) : AddLoanIntent
+
+    data class OnInterestClosed(val value: String) : AddLoanIntent
+
+    data class OnOtherPersonNameChange(val value: String) : AddLoanIntent
 
     data object OnSheetDismissed : AddLoanIntent
 

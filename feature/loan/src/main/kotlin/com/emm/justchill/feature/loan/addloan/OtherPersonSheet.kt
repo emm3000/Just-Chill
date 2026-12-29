@@ -15,12 +15,14 @@ private const val ALREADY_NOTED: String = "Ya la habías anotado. Guarda otra ve
 @Composable
 internal fun OtherPersonSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Unit) {
     PersonNameSheet(
+        recordId = NEW_LOAN,
         direction = state.direction,
         name = state.otherPersonName,
         namesakes = state.peopleNamedLikeTheOther,
+        isSaving = state.isSaving,
         onNameChange = { name -> onIntent(AddLoanIntent.OnOtherPersonNameChange(name)) },
         onPick = { name -> onIntent(AddLoanIntent.OnPersonPicked(name)) },
-        onConfirm = { onIntent(AddLoanIntent.OnOtherPersonConfirmed) },
+        onConfirm = { name -> onIntent(AddLoanIntent.OnOtherPersonConfirmed(name)) },
         onDismiss = { onIntent(AddLoanIntent.OnSheetDismissed) },
         confirmLabel = "Guardar ${state.typed.money.balanceFormatted()}",
         confirmState = state.otherPersonButton,

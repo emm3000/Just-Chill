@@ -3,7 +3,6 @@ package com.emm.justchill.feature.loan.personchooser
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,6 +19,8 @@ import com.emm.justchill.core.ui.atoms.ListRow
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.PersonTile
 import com.emm.justchill.core.ui.atoms.RowEnd
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheWindowHasIt
@@ -29,12 +30,14 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
 internal fun PersonNameSheet(
+    recordId: String,
     direction: LoanDirection,
     name: String,
     namesakes: List<String>,
+    isSaving: Boolean,
     onNameChange: (String) -> Unit,
     onPick: (String) -> Unit,
-    onConfirm: () -> Unit,
+    onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
     confirmLabel: String,
     confirmState: ButtonState,
@@ -43,13 +46,19 @@ internal fun PersonNameSheet(
     refusalCount: Int = 0,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
+    val typedName: TypedText = rememberTypedText(
+        recordId = recordId,
+        startingText = name,
+        onTextChange = onNameChange,
+        canChange = { _, _ -> !isSaving },
+    )
+    val confirmTheName: () -> Unit = { onConfirm(typedName.text) }
 
     EmmSheet(onDismissRequest = onDismiss) {
         SheetTitle(text = direction.personQuestion)
         EmmTextField(
             label = "Nombre",
-            value = name,
-            onValueChange = onNameChange,
+            typed = typedName,
             placeholder = "ej. Ana",
             error = refusal,
             failureCount = refusalCount,
@@ -57,7 +66,7 @@ internal fun PersonNameSheet(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Done,
             ),
-            keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+            onKeyboardAction = { confirmTheName() },
             modifier = Modifier
                 .padding(horizontal = spacing.s5)
                 .focusRequester(rememberFocusOnceTheWindowHasIt()),
@@ -74,7 +83,7 @@ internal fun PersonNameSheet(
         }
         MainButton(
             label = confirmLabel,
-            onClick = onConfirm,
+            onClick = confirmTheName,
             state = confirmState,
             modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s3, bottom = spacing.s4),
         )
@@ -86,9 +95,11 @@ internal fun PersonNameSheet(
 private fun PersonNameSheetPreview() {
     EmmTheme {
         PersonNameSheet(
+            recordId = "",
             direction = LoanDirection.Lent,
             name = "Ana",
             namesakes = listOf("Ana Torres"),
+            isSaving = false,
             onNameChange = {},
             onPick = {},
             onConfirm = {},

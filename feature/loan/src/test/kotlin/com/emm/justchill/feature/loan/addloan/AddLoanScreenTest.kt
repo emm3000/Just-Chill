@@ -228,9 +228,8 @@ class AddLoanScreenTest {
         composeRule.onNodeWithText("Guardar S/\u00A050.00").assertIsNotEnabled()
 
         window.state = window.state.copy(otherPersonName = "Beto")
-        composeRule.onNodeWithText("Guardar S/\u00A050.00").performClick()
 
-        assertEquals(listOf<AddLoanIntent>(AddLoanIntent.OnOtherPersonConfirmed), window.intents)
+        composeRule.onNodeWithText("Guardar S/\u00A050.00").assertIsEnabled()
     }
 
     @Test
@@ -240,7 +239,7 @@ class AddLoanScreenTest {
 
         composeRule.onNodeWithContentDescription("Nombre").performImeAction()
 
-        assertEquals(listOf<AddLoanIntent>(AddLoanIntent.OnOtherPersonConfirmed), window.intents)
+        assertEquals(listOf<AddLoanIntent>(AddLoanIntent.OnOtherPersonConfirmed("Beto")), window.intents)
     }
 
     @Test
@@ -319,7 +318,7 @@ class AddLoanScreenTest {
 
     @Test
     fun `an interest above the limit is refused beside its field`() {
-        val interest: TypedInterest = TypedInterest("100").edited("1000")
+        val interest: TypedInterest = TypedInterest("100").refusing("1000")
         window.state = window.state.copy(openSheet = AddLoanSheet.Interest, interest = interest)
         window.show()
 
@@ -334,6 +333,7 @@ class AddLoanScreenTest {
         window.show()
 
         composeRule.onNodeWithContentDescription("Porcentaje sobre el monto").performTextInput("10")
+        composeRule.waitForIdle()
 
         assertEquals(listOf<AddLoanIntent>(AddLoanIntent.OnInterestChange("10")), window.intents)
     }
@@ -349,7 +349,11 @@ class AddLoanScreenTest {
             composeRule.runOnUiThread { checkNotNull(ShadowDialog.getLatestDialog()).onBackPressed() }
             composeRule.waitForIdle()
 
-            assertEquals(listOf<AddLoanIntent>(AddLoanIntent.OnSheetDismissed), window.intents.toList(), "$sheet")
+            val close: AddLoanIntent = when (sheet) {
+                AddLoanSheet.Interest -> AddLoanIntent.OnInterestClosed("")
+                AddLoanSheet.Day, AddLoanSheet.Note, AddLoanSheet.OtherPerson -> AddLoanIntent.OnSheetDismissed
+            }
+            assertEquals(listOf(close), window.intents.toList(), "$sheet")
             window.state = window.state.copy(openSheet = null)
             composeRule.waitForIdle()
         }
