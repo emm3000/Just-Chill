@@ -21,6 +21,8 @@ data class CategoryFormUi(
 
     val previewName: String get() = if (isNamed) name.trim() else "Tu categoría"
 
+    val canBeTyped: Boolean get() = !saving.isRunning
+
     val hasChanges: Boolean
         get() = name.trim() != start.name.trim() || iconId != start.icon || colorId != start.color
 
@@ -33,13 +35,21 @@ data class CategoryFormUi(
             AppIconCatalog.search(iconQuery)
         }
 
-    fun after(change: CategoryFormChange): CategoryFormUi = if (saving.isRunning) this else changedBy(change)
+    fun withName(name: String): CategoryFormUi = if (name == this.name) this else withDraft(draft.copy(name = name))
 
-    private fun changedBy(change: CategoryFormChange): CategoryFormUi = when (change) {
-        is CategoryFormChange.NameTyped -> withDraft(draft.copy(name = change.name))
+    fun after(change: CategoryFormChange): CategoryFormUi = when (change) {
+        is CategoryFormChange.Typing -> afterTyping(change)
+        is CategoryFormChange.Tap -> if (saving.isRunning) this else afterTap(change)
+    }
+
+    private fun afterTyping(change: CategoryFormChange.Typing): CategoryFormUi = when (change) {
+        is CategoryFormChange.NameTyped -> withName(change.name)
+        is CategoryFormChange.IconQueryTyped -> if (iconQuery == null) this else copy(iconQuery = change.query)
+    }
+
+    private fun afterTap(change: CategoryFormChange.Tap): CategoryFormUi = when (change) {
         is CategoryFormChange.ColorPicked -> withDraft(draft.copy(colorId = change.colorId))
         is CategoryFormChange.IconPicked -> withDraft(draft.copy(iconId = change.iconId))
-        is CategoryFormChange.IconQueryTyped -> copy(iconQuery = change.query)
         CategoryFormChange.IconSearchOpened -> copy(iconQuery = "")
         CategoryFormChange.IconSearchClosed -> copy(iconQuery = null)
     }

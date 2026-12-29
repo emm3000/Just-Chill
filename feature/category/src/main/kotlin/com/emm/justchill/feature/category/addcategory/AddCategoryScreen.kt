@@ -29,11 +29,11 @@ fun AddCategoryScreen(
         save = CategoryFormSave(
             label = form.createLabel(amountToSave),
             canSave = form.isNamed,
-            onSave = { onIntent(AddCategoryIntent.SaveClicked) },
+            onSave = { name: String -> onIntent(AddCategoryIntent.SaveClicked(name)) },
         ),
         namePlaceholder = state.categoryType.exampleName(),
         onChange = { change: CategoryFormChange -> onIntent(AddCategoryIntent.FormChanged(change)) },
-        onBack = { onIntent(AddCategoryIntent.BackClicked) },
+        onBack = { name: String -> onIntent(AddCategoryIntent.BackClicked(name)) },
         isNameFocusedAtFirst = true,
         modifier = modifier,
     )

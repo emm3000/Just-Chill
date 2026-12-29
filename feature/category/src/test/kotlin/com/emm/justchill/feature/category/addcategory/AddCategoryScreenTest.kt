@@ -49,6 +49,7 @@ class AddCategoryScreenTest {
         composeRule.onNodeWithText("Escribe un nombre").assertIsNotEnabled()
 
         composeRule.onNodeWithText("ej. Comida").performTextInput("Zapatos")
+        composeRule.waitForIdle()
         assertEquals(
             listOf<AddCategoryIntent>(AddCategoryIntent.FormChanged(CategoryFormChange.NameTyped("Zapatos"))),
             intents,
@@ -68,7 +69,7 @@ class AddCategoryScreenTest {
 
         composeRule.onNodeWithText("Crear «Mascotas»").performClick()
 
-        assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.SaveClicked), intents)
+        assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.SaveClicked(" Mascotas ")), intents)
     }
 
     @Test
@@ -77,7 +78,7 @@ class AddCategoryScreenTest {
 
         composeRule.onNodeWithText("Crear y guardar S/\u00A018.00").performClick()
 
-        assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.SaveClicked), intents)
+        assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.SaveClicked("Mascotas")), intents)
     }
 
     @Test
@@ -93,7 +94,7 @@ class AddCategoryScreenTest {
 
         composeRule.onNodeWithText("Mascotas").performImeAction()
 
-        assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.SaveClicked), intents)
+        assertEquals(listOf<AddCategoryIntent>(AddCategoryIntent.SaveClicked("Mascotas")), intents)
     }
 
     @Test

@@ -90,7 +90,7 @@ class CategoryFormUiTest {
 
     @Test
     fun `closing the search forgets its words`() {
-        val none: CategoryFormUi = form.after(CategoryFormChange.IconQueryTyped("dinosaurio"))
+        val none: CategoryFormUi = form.copy(iconQuery = "").after(CategoryFormChange.IconQueryTyped("dinosaurio"))
         assertEquals(emptyList(), none.offeredIcons)
 
         val closed: CategoryFormUi = none.after(CategoryFormChange.IconSearchClosed)
@@ -111,9 +111,39 @@ class CategoryFormUiTest {
     }
 
     @Test
-    fun `nothing changes while it is being saved`() {
+    fun `nothing is picked while it is being saved`() {
         val saving: CategoryFormUi = form.copy(saving = WriteAttempt().started())
 
-        assertEquals(saving, saving.after(CategoryFormChange.NameTyped("Almuerzos")))
+        assertEquals(saving, saving.after(CategoryFormChange.IconPicked("taxi")))
+        assertEquals(saving, saving.after(CategoryFormChange.ColorPicked("red")))
+    }
+
+    @Test
+    fun `the copy of the name follows its field while it is being saved`() {
+        val saving: CategoryFormUi = form.copy(saving = WriteAttempt().started())
+
+        val undone: CategoryFormUi = saving.after(CategoryFormChange.NameTyped("Almuerzos"))
+
+        assertEquals("Almuerzos", undone.name)
+        assertTrue(undone.saving.isRunning)
+    }
+
+    @Test
+    fun `the copy of the search follows its field while it is being saved`() {
+        val saving: CategoryFormUi = form.copy(iconQuery = "per", saving = WriteAttempt().started())
+
+        assertEquals("perro", saving.after(CategoryFormChange.IconQueryTyped("perro")).iconQuery)
+    }
+
+    @Test
+    fun `a name told again keeps its failure`() {
+        val failed: CategoryFormUi = form.copy(saving = WriteAttempt().failedWith(CategoryWriteFailure.NameRepeated))
+
+        assertEquals(failed, failed.after(CategoryFormChange.NameTyped("Comida")))
+    }
+
+    @Test
+    fun `words that arrive after the search closed do not open it`() {
+        assertNull(form.after(CategoryFormChange.IconQueryTyped("perro")).iconQuery)
     }
 }

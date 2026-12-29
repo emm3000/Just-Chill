@@ -7,9 +7,9 @@ sealed interface AddCategoryIntent : UiIntent {
 
     data class FormChanged(val change: CategoryFormChange) : AddCategoryIntent
 
-    data object SaveClicked : AddCategoryIntent
+    data class SaveClicked(val name: String) : AddCategoryIntent
 
-    data object BackClicked : AddCategoryIntent
+    data class BackClicked(val name: String) : AddCategoryIntent
 
     data object LeaveConfirmed : AddCategoryIntent
 

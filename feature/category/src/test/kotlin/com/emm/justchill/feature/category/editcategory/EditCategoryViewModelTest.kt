@@ -53,7 +53,7 @@ class EditCategoryViewModelTest {
         viewModel.change(CategoryFormChange.IconPicked("pets"))
         viewModel.change(CategoryFormChange.ColorPicked("teal"))
 
-        viewModel.onIntent(EditCategoryIntent.SaveClicked)
+        viewModel.onIntent(EditCategoryIntent.SaveClicked(viewModel.editing().form.name))
         advanceUntilIdle()
 
         assertEquals(listOf(CategoryUpdate("Almuerzos", "pets", "teal")), repository.updates)
@@ -65,8 +65,8 @@ class EditCategoryViewModelTest {
         val viewModel: EditCategoryViewModel = openEditor()
         viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
 
-        viewModel.onIntent(EditCategoryIntent.SaveClicked)
-        viewModel.onIntent(EditCategoryIntent.SaveClicked)
+        viewModel.onIntent(EditCategoryIntent.SaveClicked(viewModel.editing().form.name))
+        viewModel.onIntent(EditCategoryIntent.SaveClicked(viewModel.editing().form.name))
         advanceUntilIdle()
 
         assertEquals(1, repository.updates.size)
@@ -76,7 +76,7 @@ class EditCategoryViewModelTest {
     fun `an unchanged category is not written`() = runTest {
         val viewModel: EditCategoryViewModel = openEditor()
 
-        viewModel.onIntent(EditCategoryIntent.SaveClicked)
+        viewModel.onIntent(EditCategoryIntent.SaveClicked(viewModel.editing().form.name))
         advanceUntilIdle()
 
         assertEquals(emptyList(), repository.updates)
@@ -87,7 +87,7 @@ class EditCategoryViewModelTest {
         val viewModel: EditCategoryViewModel = openEditor()
         viewModel.change(CategoryFormChange.NameTyped("transporte"))
 
-        viewModel.onIntent(EditCategoryIntent.SaveClicked)
+        viewModel.onIntent(EditCategoryIntent.SaveClicked(viewModel.editing().form.name))
         advanceUntilIdle()
 
         assertEquals(CategoryWriteFailure.NameRepeated, viewModel.editing().form.saving.failure)
@@ -163,9 +163,9 @@ class EditCategoryViewModelTest {
         val viewModel: EditCategoryViewModel = openEditor()
         val effects: List<EditCategoryEffect> = effectsOf(viewModel)
         viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
-        viewModel.onIntent(EditCategoryIntent.SaveClicked)
+        viewModel.onIntent(EditCategoryIntent.SaveClicked(viewModel.editing().form.name))
 
-        viewModel.onIntent(EditCategoryIntent.BackClicked)
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked(viewModel.editing().form.name))
         advanceUntilIdle()
 
         assertNull(viewModel.editing().sheet)
@@ -214,7 +214,7 @@ class EditCategoryViewModelTest {
         val effects: List<EditCategoryEffect> = effectsOf(viewModel)
         viewModel.change(CategoryFormChange.IconPicked("pets"))
 
-        viewModel.onIntent(EditCategoryIntent.BackClicked)
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked(viewModel.editing().form.name))
         advanceUntilIdle()
         assertEquals(EditCategorySheet.LeaveUnsaved, viewModel.editing().sheet)
         assertEquals(emptyList(), effects)
@@ -228,7 +228,7 @@ class EditCategoryViewModelTest {
     fun `staying keeps what was typed`() = runTest {
         val viewModel: EditCategoryViewModel = openEditor()
         viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
-        viewModel.onIntent(EditCategoryIntent.BackClicked)
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked(viewModel.editing().form.name))
 
         viewModel.onIntent(EditCategoryIntent.SheetDismissed)
 
@@ -248,6 +248,51 @@ class EditCategoryViewModelTest {
         advanceUntilIdle()
 
         assertEquals("Comida", viewModel.editing().form.name)
+    }
+
+    @Test
+    fun `what is stored is the name that came with the save`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzo"))
+
+        viewModel.onIntent(EditCategoryIntent.SaveClicked("Almuerzos"))
+        advanceUntilIdle()
+
+        assertEquals("Almuerzos", repository.updates.single().name)
+    }
+
+    @Test
+    fun `a name that only came with Back is a change`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked("Comidas"))
+
+        assertEquals(EditCategorySheet.LeaveUnsaved, viewModel.editing().sheet)
+    }
+
+    @Test
+    fun `a name that came with Back as it began is no change`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Comidas"))
+
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked("Comida"))
+        advanceUntilIdle()
+
+        assertNull(viewModel.editing().sheet)
+        assertEquals(listOf<EditCategoryEffect>(EditCategoryEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `a page with no form leaves without a question`() = runTest {
+        repository.isReadable = false
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+
+        viewModel.onIntent(EditCategoryIntent.BackClicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf<EditCategoryEffect>(EditCategoryEffect.NavigateBack), effects)
     }
 
     private fun TestScope.openEditor(): EditCategoryViewModel {

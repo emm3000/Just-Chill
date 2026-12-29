@@ -7,13 +7,15 @@ sealed interface EditCategoryIntent : UiIntent {
 
     data class FormChanged(val change: CategoryFormChange) : EditCategoryIntent
 
-    data object SaveClicked : EditCategoryIntent
+    data class SaveClicked(val name: String) : EditCategoryIntent
 
     data object RetryClicked : EditCategoryIntent
 
     sealed interface ExitIntent : EditCategoryIntent
 
     data object BackClicked : ExitIntent
+
+    data class FormBackClicked(val name: String) : ExitIntent
 
     data object LeaveConfirmed : ExitIntent
 
