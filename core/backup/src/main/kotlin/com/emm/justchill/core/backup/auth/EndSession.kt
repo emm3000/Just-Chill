@@ -20,27 +20,33 @@ import kotlinx.coroutines.withContext
 
 private const val SESSION_FORGOTTEN: String = "The session ended while the request was running"
 
+private val EVEN_IF_THE_SESSION_ENDS_FIRST: CoroutineStart = CoroutineStart.UNDISPATCHED
+
 internal suspend fun Auth.forgetSession(): Unit = withContext(NonCancellable) {
     clearSession()
     endWorkThatCanSaveASession()
     clearSession()
 }
 
-@OptIn(SupabaseInternal::class)
 internal suspend fun <T> Auth.untilSessionIsForgotten(call: suspend () -> T): T = coroutineScope {
-    val running: Deferred<T> = async(ioDispatcher, CoroutineStart.LAZY) { call() }
-    authScope.launch(start = CoroutineStart.UNDISPATCHED) {
-        try {
-            running.join()
-        } finally {
-            withContext(NonCancellable) { running.cancelAndJoin() }
-        }
-    }
+    val running: Deferred<T> = async(ioDispatcher) { call() }
+    endWithTheSession(running)
     try {
         running.await()
     } catch (e: CancellationException) {
         ensureActive()
         throw DomainException.Unauthorized(SESSION_FORGOTTEN, e)
+    }
+}
+
+@OptIn(SupabaseInternal::class)
+private fun Auth.endWithTheSession(call: Job) {
+    authScope.launch(start = EVEN_IF_THE_SESSION_ENDS_FIRST) {
+        try {
+            call.join()
+        } finally {
+            withContext(NonCancellable) { call.cancelAndJoin() }
+        }
     }
 }
 

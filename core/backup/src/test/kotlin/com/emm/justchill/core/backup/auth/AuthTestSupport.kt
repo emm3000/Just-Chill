@@ -16,6 +16,7 @@ import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -41,6 +42,7 @@ internal const val OTHER_ID: String = "user-2"
 internal fun sessionClient(
     sessions: SessionManager = MemorySessionManager(),
     retryDelay: Duration = LIBRARY_RETRY_DELAY,
+    authScope: CoroutineScope? = null,
     installOthers: SupabaseClientBuilder.() -> Unit = {},
     answer: MockRequestHandler,
 ): SupabaseClient = createSupabaseClient(
@@ -53,6 +55,7 @@ internal fun sessionClient(
         sessionManager = sessions
         codeVerifierCache = MemoryCodeVerifierCache()
         this.retryDelay = retryDelay
+        this.authScope = authScope
         enableLifecycleCallbacks = false
     }
     installOthers()
