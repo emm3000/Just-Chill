@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.emm.justchill.core.presentation.amount.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.addloan.AddLoanLedger

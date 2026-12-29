@@ -2,6 +2,7 @@ package com.emm.justchill.feature.loan.addloan
 
 import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.namesTheReader
 import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
@@ -51,7 +52,7 @@ data class AddLoanUiState(
         get() {
             val balances: List<DirectedPersonBalance> = (knownPeople as? KnownPeople.Loaded)?.balances.orEmpty()
             val known: List<String> = balances.namesWithTheirsFirst(direction)
-            return (listOfNotNull(takenBack?.personName) + known).distinctBy(::personKey)
+            return (listOfNotNull(takenBack?.personName?.takeUnless(::namesTheReader)) + known).distinctBy(::personKey)
         }
 
     val peopleNamedLikeTheOther: List<String> get() = people.namedLike(otherPersonName)

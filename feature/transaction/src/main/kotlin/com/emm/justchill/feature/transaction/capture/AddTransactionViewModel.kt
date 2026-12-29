@@ -18,23 +18,20 @@ import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.CreateTransactionUseCase
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionStatsRepository
-import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
+import com.emm.justchill.core.presentation.amount.onceAlreadyNotedIsRead
 import com.emm.justchill.core.presentation.amount.toTypedAmount
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.capture.AddTransactionIntent.IgnoredWhileSaving
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -45,8 +42,6 @@ import kotlin.time.Clock
 
 private const val LAST_USED_ACCOUNT_UNREAD: String =
     "could not read the last used account; the pad opens without suggesting it"
-
-internal const val TIME_TO_READ_ALREADY_NOTED_MS: Long = 1_500L
 
 class AddTransactionViewModel(
     private val createTransaction: CreateTransactionUseCase,
@@ -71,8 +66,7 @@ class AddTransactionViewModel(
             .launchSafeIn(onError = { null })
         readCatalog()
         state.map { it.isWaitingUnderItsWords }
-            .distinctUntilChanged()
-            .mapLatest { isWaiting: Boolean -> if (isWaiting) offerAnotherOnceRead() }
+            .onceAlreadyNotedIsRead(::offerAnother)
             .launchSafeIn(onError = { null })
     }
 
@@ -85,7 +79,8 @@ class AddTransactionViewModel(
             is AddTransactionIntent.OnPadRequested -> updateState { requestedOn(intent.type) }
             is AddTransactionIntent.OnTakenBack -> openWith { bringingBack(intent.movement) }
             AddTransactionIntent.OnRetryClicked -> retryReading()
-            AddTransactionIntent.OnResumed -> resendExit()
+            AddTransactionIntent.OnResumed -> comeOnScreen()
+            AddTransactionIntent.OnPaused -> updateState { copy(isOnScreen = false) }
         }
     }
 
@@ -195,15 +190,15 @@ class AddTransactionViewModel(
         }
     }
 
-    private suspend fun offerAnotherOnceRead() {
-        delay(TIME_TO_READ_ALREADY_NOTED_MS)
+    private fun offerAnother() {
         updateState {
             if (!isWaitingUnderItsWords) return@updateState this
             copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = true))
         }
     }
 
-    private fun resendExit() {
+    private fun comeOnScreen() {
+        updateState { copy(isOnScreen = true) }
         val done: SaveAttempt.Done = currentState.attempt as? SaveAttempt.Done ?: return
         sendEffect(AddTransactionEffect.TransactionSaved(done.movement))
     }

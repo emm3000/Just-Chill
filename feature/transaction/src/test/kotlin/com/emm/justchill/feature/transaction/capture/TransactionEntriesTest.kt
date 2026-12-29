@@ -62,7 +62,7 @@ class TransactionEntriesTest {
         val ledger = PadLedger()
         saveIn(ledger.openPad())
 
-        show(ledger.openPadAfterProcessDeath())
+        show(ledger.openPadOffScreen(ledger.savedState.leftByTheProcess()))
 
         assertEquals(listOf(SAVED), messages)
         assertEquals(emptyList(), undoables)

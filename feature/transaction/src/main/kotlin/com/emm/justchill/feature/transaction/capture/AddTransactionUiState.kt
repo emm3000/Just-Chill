@@ -36,6 +36,7 @@ data class AddTransactionUiState(
     val openSheet: AddTransactionSheet? = null,
     val takenBackTime: LocalTime? = null,
     val accountAdd: AccountAdd = AccountAdd(),
+    val isOnScreen: Boolean = false,
 ) : UiState {
 
     private val loaded: PadCatalog.Loaded? get() = catalog as? PadCatalog.Loaded
@@ -81,7 +82,7 @@ data class AddTransactionUiState(
     val isAskedForAnotherTooSoon: Boolean get() = attempt == SaveAttempt.AlreadyNoted(canNoteAnother = false)
 
     val isWaitingUnderItsWords: Boolean
-        get() = isAskedForAnotherTooSoon && openSheet == null && catalog is PadCatalog.Loaded
+        get() = isOnScreen && isAskedForAnotherTooSoon && openSheet == null && catalog is PadCatalog.Loaded
 
     val prompt: PadPrompt
         get() = when {

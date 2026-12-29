@@ -44,7 +44,8 @@ data class AddPaymentUiState(
             -> false
         }
 
-    val isWaitingUnderItsWords: Boolean get() = isOnScreen && attempt == unreadAlreadyNoted
+    val isWaitingUnderItsWords: Boolean
+        get() = isOnScreen && attempt == unreadAlreadyNoted && openSheet == null && owed is OwedLoans.Loaded
 
     private val readLoans: LoansWithPerson? get() = (owed as? OwedLoans.Loaded)?.loans
 

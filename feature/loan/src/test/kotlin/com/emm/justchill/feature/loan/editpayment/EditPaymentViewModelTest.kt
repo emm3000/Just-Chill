@@ -352,7 +352,7 @@ class EditPaymentViewModelTest {
 
         vm.onIntent(EditPaymentIntent.SaveClicked)
 
-        assertEquals(EditorWriteFailure.NotReadAgain, vm.editing.writing.failure)
+        assertEquals(EditorWriteFailure.NotSaved, vm.editing.writing.failure)
         assertEquals(0, ledger.rows.writes)
     }
 

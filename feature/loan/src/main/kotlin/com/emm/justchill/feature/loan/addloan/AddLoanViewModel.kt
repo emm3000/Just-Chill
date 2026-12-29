@@ -15,19 +15,16 @@ import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
+import com.emm.justchill.core.presentation.amount.onceAlreadyNotedIsRead
 import com.emm.justchill.core.presentation.amount.toTypedAmount
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
-import com.emm.justchill.feature.loan.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.feature.loan.TakenBackLoan
 import com.emm.justchill.feature.loan.addloan.AddLoanIntent.IgnoredWhileSaving
 import com.emm.justchill.feature.loan.personchooser.spellingOf
 import com.emm.justchill.feature.loan.typedInterestOf
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -60,8 +57,7 @@ class AddLoanViewModel(
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
         state.map { it.isWaitingUnderItsWords }
-            .distinctUntilChanged()
-            .mapLatest { isWaiting: Boolean -> if (isWaiting) offerAnotherOnceRead() }
+            .onceAlreadyNotedIsRead(::offerAnother)
             .launchSafeIn(onError = { null })
     }
 
@@ -152,8 +148,7 @@ class AddLoanViewModel(
         }
     }
 
-    private suspend fun offerAnotherOnceRead() {
-        delay(TIME_TO_READ_ALREADY_NOTED_MS)
+    private fun offerAnother() {
         updateState {
             if (!isWaitingUnderItsWords) return@updateState this
             copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true))
