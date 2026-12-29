@@ -20,7 +20,7 @@ The tab Resumen, one month at a time (ADR 015, ADR 028): what was spent, the dif
 - The report is collected while the screen is visible: `ScreenShown` starts the read and `ScreenHidden` stops it, because the ViewModel outlives a visit to another tab. `ScreenShown` and `RetryClicked` start a read only when none is running.
 - A category's page is collected too, and Deshacer can bring a movement back while either is on screen. `ScreenShown` and `RetryClicked` start its read again only when it stopped.
 - A midnight rollover reads again and never moves the month (`ReportViewModelTest`).
-- Sharing goes out through `bindings.platform.onShareText`, collected with `EffectsWhenResumed`, and its tap goes through `rememberTapsWhenResumed` (`TapWhileReporteLeavesTest` in `:androidApp`).
+- Sharing goes out through `bindings.platform.onShareText`, collected with `EffectsWhenResumed`, and its tap goes through `rememberTapsWhenResumed`, as the month title does (`TapWhileReporteLeavesTest` in `:androidApp`).
 
 ## Testing
 

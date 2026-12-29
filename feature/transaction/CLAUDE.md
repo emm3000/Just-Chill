@@ -29,6 +29,7 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - What is typed lives in the `SavedStateHandle` (`SavedPadDraft`), so it outlives the process: one of ADR 012's exceptions.
 - A save that finishes in the background loses its exit, because `popToHome` refuses an entry that is not RESUMED. `SaveAttempt.Done` stays, in saved state too, and the exit is sent again when the pad resumes (`OnResumed`, from the entry's own lifecycle inside `AddTransactionScreen`). Resume also fires on the first composition and on popping back from the category screen, so without a completed save it sends nothing. The pad collects `effect` with a plain `LaunchedEffect`, for the reason in `feature/loan/CLAUDE.md`, The pads.
 - `typedNote` and `note` are what `feature/loan/CLAUDE.md`, The pads, says.
+- The chips go through `rememberTapsWhenResumed` only while the pad has no account, because only then "Crear cuenta" opens a page beside them. With an account a first tap is never dropped (`TapWhileThePadOpensTest` and `TapWhileThePadLeavesTest` in `:androidApp`).
 - The pad's date is `null` until the user picks one, and `null` is not "no date": it is the day of the tap that saves. `TodayFlow` decides that day, the injected `Clock` only supplies the time.
 - The pad is portrait-only and measures its window: `PadRoom` decides the rows of chips, from five to three, the gap and the tallest Amount. Under three whole rows the chips scroll and the keys stay. `fitPadDetails` decides who gives way in the row of details: the drawings, then the note, then the Account, never the day.
 - "Crear «…»" takes the name its field shows when it is pressed, never the one last drawn, here and in Edit (`CategorySearchTypingTest`, `EditedCategorySearchTypingTest`).
@@ -40,6 +41,7 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - The type of a movement is its Category's. `CategoryEdit.Removed` keeps the type when the Category goes.
 - `EditTransactionPage.Gone` is a movement that no longer exists; the page does not say it while its own delete runs.
 - Deleting asks nothing: it deletes at once and offers Deshacer.
+- The rows that open a sheet go through `rememberTapsWhenResumed`, because Repartir opens a page beside them; what the sheets send does not (`TapWhileTheEditorLeavesTest` in `:androidApp`).
 - `isLeaving`, `isAskingToLeave` and `noteRewriteCount` work as in `feature/loan/CLAUDE.md`, Editing a Loan or a payment.
 - After a failed read the page is `isStale`: a save over it is refused, and any intent starts the read again.
 - A Category created from this page is picked, not saved.
