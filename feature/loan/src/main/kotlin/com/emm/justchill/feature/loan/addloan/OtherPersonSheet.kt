@@ -10,7 +10,7 @@ import com.emm.justchill.feature.loan.personchooser.READER_REFUSED
 import com.emm.justchill.feature.loan.saveWords
 
 private const val SAVE_FAILED: String = "No se guardó. Prueba otra vez"
-private const val ALREADY_NOTED: String = "Ya la habías anotado. Guarda otra vez para anotar otra"
+private const val ALREADY_NOTED: String = "Ya la habías anotado"
 
 @Composable
 internal fun OtherPersonSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Unit) {
@@ -36,14 +36,14 @@ private val AddLoanAttempt.refusal: String?
     get() = when (this) {
         AddLoanAttempt.Failed -> SAVE_FAILED
         AddLoanAttempt.NamedTheReader -> READER_REFUSED
-        is AddLoanAttempt.AlreadyNoted -> ALREADY_NOTED
+        AddLoanAttempt.AlreadyNoted -> ALREADY_NOTED
         AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> null
     }
 
 private val AddLoanUiState.otherPersonButton: ButtonState
     get() = when {
         isSaving -> ButtonState.Busy
-        otherPersonName.isBlank() || isAskedForAnotherTooSoon -> ButtonState.Disabled
+        otherPersonName.isBlank() -> ButtonState.Disabled
         else -> ButtonState.Enabled
     }
 

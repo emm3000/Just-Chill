@@ -17,7 +17,6 @@ import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
-import com.emm.justchill.core.presentation.amount.onceAlreadyNotedIsRead
 import com.emm.justchill.core.presentation.amount.toTypedAmount
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
@@ -26,7 +25,6 @@ import com.emm.justchill.feature.loan.addloan.AddLoanIntent.IgnoredWhileSaving
 import com.emm.justchill.feature.loan.personchooser.spellingOf
 import com.emm.justchill.feature.loan.typedInterestOf
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -59,9 +57,6 @@ class AddLoanViewModel(
         todayFlow()
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
-        state.map { it.isWaitingUnderItsWords }
-            .onceAlreadyNotedIsRead(::offerAnother)
-            .launchSafeIn(onError = { null })
     }
 
     override fun onIntent(intent: AddLoanIntent) {
@@ -76,8 +71,7 @@ class AddLoanViewModel(
             is AddLoanIntent.OnNoteClosed -> updateState { closingNote(intent.value) }
             AddLoanIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
             AddLoanIntent.OnRetryClicked -> readAgain()
-            AddLoanIntent.OnResumed -> comeOnScreen()
-            AddLoanIntent.OnPaused -> updateState { copy(isOnScreen = false) }
+            AddLoanIntent.OnResumed -> leaveAgainIfSaved()
         }
     }
 
@@ -117,11 +111,15 @@ class AddLoanViewModel(
 
     private fun save(personName: String) {
         when {
-            currentState.isAskedForAnotherTooSoon -> Unit
+            currentState.attempt == AddLoanAttempt.AlreadyNoted -> tellAgain()
             !currentState.hasAmount -> updateState { refusedAs(AddLoanAttempt.AmountMissing) }
             namesTheReader(personName) -> updateState { refusedAs(AddLoanAttempt.NamedTheReader) }
             else -> startWriting(personName)
         }
+    }
+
+    private fun tellAgain() {
+        updateState { refusedAs(AddLoanAttempt.AlreadyNoted) }
     }
 
     private fun startWriting(personName: String) {
@@ -154,15 +152,7 @@ class AddLoanViewModel(
         }
     }
 
-    private fun offerAnother() {
-        updateState {
-            if (!isWaitingUnderItsWords) return@updateState this
-            copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true))
-        }
-    }
-
-    private fun comeOnScreen() {
-        updateState { copy(isOnScreen = true) }
+    private fun leaveAgainIfSaved() {
         val done: AddLoanAttempt.Done = currentState.attempt as? AddLoanAttempt.Done ?: return
         sendEffect(done.loan.toEffect(loanUndoRepository))
     }
@@ -191,7 +181,7 @@ private fun AddLoanUiState.typing(key: KeypadKey): AddLoanUiState {
     val isAnswered: Boolean = when (attempt) {
         AddLoanAttempt.AmountMissing -> next.money != Money.Zero
 
-        is AddLoanAttempt.AlreadyNoted -> next.money != typed.money
+        AddLoanAttempt.AlreadyNoted -> next.money != typed.money
 
         AddLoanAttempt.None, AddLoanAttempt.NamedTheReader, AddLoanAttempt.Running, AddLoanAttempt.Failed,
         is AddLoanAttempt.Done,
@@ -207,11 +197,7 @@ private fun AddLoanUiState.typing(key: KeypadKey): AddLoanUiState {
 private fun AddLoanUiState.refusedWith(error: DomainException): AddLoanUiState {
     val isAlreadyNoted: Boolean =
         error is DomainException.ValidationError && error.code == ValidationCode.LoanAlreadyNoted
-    return if (isAlreadyNoted) {
-        copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = false), loanId = null)
-    } else {
-        copy(attempt = AddLoanAttempt.Failed)
-    }
+    return copy(attempt = if (isAlreadyNoted) AddLoanAttempt.AlreadyNoted else AddLoanAttempt.Failed)
 }
 
 private fun AddLoanUiState.refusedAs(attempt: AddLoanAttempt): AddLoanUiState =
@@ -226,7 +212,7 @@ private fun AddLoanUiState.opening(sheet: AddLoanSheet): AddLoanUiState =
                 AddLoanAttempt.Failed, AddLoanAttempt.NamedTheReader -> AddLoanAttempt.None
 
                 AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running,
-                is AddLoanAttempt.AlreadyNoted, is AddLoanAttempt.Done,
+                AddLoanAttempt.AlreadyNoted, is AddLoanAttempt.Done,
                 -> attempt
             },
             openSheet = sheet,

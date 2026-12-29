@@ -29,8 +29,9 @@ internal fun AddLoanUiState.closingNote(shownText: String): AddLoanUiState {
 }
 
 private fun AddLoanUiState.withoutRefusal(): AddLoanUiState = when (attempt) {
-    AddLoanAttempt.Failed, AddLoanAttempt.NamedTheReader, is AddLoanAttempt.AlreadyNoted ->
-        copy(attempt = AddLoanAttempt.None)
+    AddLoanAttempt.Failed, AddLoanAttempt.NamedTheReader -> copy(attempt = AddLoanAttempt.None)
 
-    AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, is AddLoanAttempt.Done -> this
+    AddLoanAttempt.None, AddLoanAttempt.AmountMissing, AddLoanAttempt.Running, AddLoanAttempt.AlreadyNoted,
+    is AddLoanAttempt.Done,
+    -> this
 }

@@ -38,7 +38,7 @@ internal fun AddLoanScreen(vm: AddLoanViewModel, onClose: () -> Unit, onSave: (A
 
     LifecycleResumeEffect(vm) {
         vm.onIntent(AddLoanIntent.OnResumed)
-        onPauseOrDispose { vm.onIntent(AddLoanIntent.OnPaused) }
+        onPauseOrDispose { }
     }
 
     AddLoanScreenContent(state = state, onIntent = vm::onIntent, onClose = onClose)

@@ -29,7 +29,6 @@ data class AddLoanUiState(
     val attemptCount: Int = 0,
     val loanId: LoanId? = null,
     val openSheet: AddLoanSheet? = null,
-    val isOnScreen: Boolean = false,
 ) : UiState {
 
     val dateLabel: String get() = date?.let { relativeDayLabel(it, today) } ?: "Hoy"
@@ -41,15 +40,6 @@ data class AddLoanUiState(
     val hasAmount: Boolean get() = typed.money != Money.Zero
 
     val isSaving: Boolean get() = attempt is AddLoanAttempt.Running || attempt is AddLoanAttempt.Done
-
-    val isAskedForAnotherTooSoon: Boolean get() = attempt == AddLoanAttempt.AlreadyNoted(canNoteAnother = false)
-
-    val isWaitingUnderItsWords: Boolean
-        get() = isOnScreen && isAskedForAnotherTooSoon && when (openSheet) {
-            null -> knownPeople != KnownPeople.Loading
-            AddLoanSheet.OtherPerson -> true
-            AddLoanSheet.Day, AddLoanSheet.Note, AddLoanSheet.Interest -> false
-        }
 
     val people: List<String>
         get() {
