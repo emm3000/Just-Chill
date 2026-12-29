@@ -4,6 +4,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -187,6 +188,27 @@ class EmmSearchFieldTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf("pan"), told)
+    }
+
+    @Test
+    fun `moving the cursor does not draw again what reads the search`() {
+        var draws = 0
+        composeRule.setContent {
+            EmmTheme {
+                val typed: TypedText = rememberTypedText(recordId = "search", startingText = "pan", onTextChange = {})
+                if (typed.text.isNotEmpty()) SideEffect { draws++ }
+                EmmSearchField(typed = typed, hint = HINT)
+            }
+        }
+        composeRule.waitForIdle()
+        val before: Int = draws
+
+        listOf(1, 2).forEach { place: Int ->
+            field().performTextInputSelection(TextRange(place))
+            composeRule.waitForIdle()
+        }
+
+        assertEquals(before, draws)
     }
 
     @Test

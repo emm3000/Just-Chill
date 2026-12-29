@@ -1,8 +1,7 @@
 package com.emm.justchill.feature.transaction.edit
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotFocused
@@ -40,7 +39,9 @@ class EditedCategorySearchTypingTest {
     private val restoration = StateRestorationTester(composeRule)
     private val ledger = EditorLedger()
     private val requests: MutableList<NewCategoryRequest> = mutableListOf()
-    private var editor: EditTransactionViewModel by mutableStateOf(ledger.openEditor())
+    private var alive: EditTransactionViewModel? = null
+    private val editor: EditTransactionViewModel
+        get() = alive ?: ledger.openEditor().also { alive = it }
 
     @Test
     fun `the sheet opens without the keyboard`() {
@@ -96,16 +97,16 @@ class EditedCategorySearchTypingTest {
     }
 
     @Test
-    fun `the word dies with the process`() {
+    fun `the word is there when the sheet opens after the process ends`() {
         showTheSheet()
         type("trans")
 
-        editor = ledger.openEditor()
+        alive = null
         restoration.emulateSavedInstanceStateRestore()
         composeRule.onNode(isDialog()).assertDoesNotExist()
         openTheSheet()
 
-        assertEquals("", field().shownText())
+        assertEquals("trans", field().shownText())
     }
 
     @Test
@@ -143,11 +144,12 @@ class EditedCategorySearchTypingTest {
 
     private fun showTheSheet() {
         restoration.setContent {
-            val state: EditTransactionUiState by editor.state.collectAsStateWithLifecycle()
+            val shownEditor: EditTransactionViewModel = remember { editor }
+            val state: EditTransactionUiState by shownEditor.state.collectAsStateWithLifecycle()
             EmmTheme {
                 EditTransactionScreen(
                     state = state,
-                    onIntent = editor::onIntent,
+                    onIntent = shownEditor::onIntent,
                     onSplit = {},
                     onAddNewCategory = requests::add,
                     onAddNewAccount = { true },

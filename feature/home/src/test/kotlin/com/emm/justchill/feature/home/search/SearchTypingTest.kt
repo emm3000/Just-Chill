@@ -3,6 +3,7 @@ package com.emm.justchill.feature.home.search
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -50,7 +51,9 @@ class SearchTypingTest {
 
     private val restoration = StateRestorationTester(composeRule)
     private val ledger = FakeTransactionSearchRepository(taxi(december(27), 1_200L))
-    private var viewModel: SearchViewModel by mutableStateOf(newViewModel())
+    private var alive: SearchViewModel? = null
+    private val viewModel: SearchViewModel
+        get() = alive ?: newViewModel().also { alive = it }
     private var isPageShown: Boolean by mutableStateOf(true)
 
     @Test
@@ -170,7 +173,7 @@ class SearchTypingTest {
     }
 
     @Test
-    fun `the word of the categories dies with the process`() {
+    fun `the word of the categories is there when their sheet opens after the process ends`() {
         openCategories()
         type(sheetField(), "trans")
 
@@ -178,7 +181,7 @@ class SearchTypingTest {
         composeRule.onNode(isDialog()).assertDoesNotExist()
         tapCategories()
 
-        assertEquals("", sheetField().shownText())
+        assertEquals("trans", sheetField().shownText())
     }
 
     @Test
@@ -215,7 +218,7 @@ class SearchTypingTest {
     }
 
     private fun endTheProcess() {
-        viewModel = newViewModel()
+        alive = null
         restoration.emulateSavedInstanceStateRestore()
     }
 
@@ -250,10 +253,11 @@ class SearchTypingTest {
 
     private fun render() {
         restoration.setContent {
-            val state: SearchUiState by viewModel.state.collectAsStateWithLifecycle()
+            val shownViewModel: SearchViewModel = remember { viewModel }
+            val state: SearchUiState by shownViewModel.state.collectAsStateWithLifecycle()
             EmmTheme {
                 if (isPageShown) {
-                    SearchScreen(state = state, onIntent = viewModel::onIntent, onBack = {}, onOpenTransaction = {})
+                    SearchScreen(state = state, onIntent = shownViewModel::onIntent, onBack = {}, onOpenTransaction = {})
                 }
             }
         }

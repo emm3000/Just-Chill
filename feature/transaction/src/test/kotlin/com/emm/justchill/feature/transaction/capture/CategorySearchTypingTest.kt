@@ -1,8 +1,6 @@
 package com.emm.justchill.feature.transaction.capture
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotFocused
@@ -40,7 +38,7 @@ class CategorySearchTypingTest {
     private val restoration = StateRestorationTester(composeRule)
     private val ledger = PadLedger()
     private val requests: MutableList<NewCategoryRequest> = mutableListOf()
-    private var pad: AddTransactionViewModel by mutableStateOf(ledger.openPad())
+    private var pad: AddTransactionViewModel = ledger.openPad()
 
     @Test
     fun `the sheet opens without the keyboard`() {
@@ -152,8 +150,9 @@ class CategorySearchTypingTest {
 
     private fun openTheSheet() {
         restoration.setContent {
+            val shownPad: AddTransactionViewModel = remember { pad }
             EmmTheme {
-                AddTransactionScreen(vm = pad, onClose = {}, onSave = {}, onAddNewCategory = requests::add)
+                AddTransactionScreen(vm = shownPad, onClose = {}, onSave = {}, onAddNewCategory = requests::add)
             }
         }
         composeRule.waitForIdle()

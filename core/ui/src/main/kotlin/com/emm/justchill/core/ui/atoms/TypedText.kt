@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,8 +51,7 @@ class TypedText internal constructor(
         }
     }
 
-    val text: String
-        get() = state.text.toString()
+    val text: String by derivedStateOf { state.text.toString() }
 
     internal suspend fun tellEveryChange(): Unit = coroutineScope {
         launch {
