@@ -22,7 +22,6 @@ import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.home.DECEMBER
-import com.emm.justchill.feature.home.ReadFailure
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -166,7 +165,7 @@ class LimitPadScreenTest {
         render(change)
         composeRule.onNodeWithContentDescription("S/\u00A01,800").assertExists()
 
-        state = LimitPadUiState(read = LimitRead.Unreadable(ReadFailure()))
+        state = LimitPadUiState(read = LimitRead.Unreadable)
 
         composeRule.onNodeWithText("No pudimos leer tu límite").assertExists()
         composeRule.onNodeWithContentDescription("S/", substring = true).assertDoesNotExist()
@@ -174,7 +173,7 @@ class LimitPadScreenTest {
 
     @Test
     fun `a failure can be tried again`() {
-        render(LimitPadUiState(read = LimitRead.Unreadable(ReadFailure())))
+        render(LimitPadUiState(read = LimitRead.Unreadable))
 
         composeRule.onNodeWithText("Reintentar").performClick()
 

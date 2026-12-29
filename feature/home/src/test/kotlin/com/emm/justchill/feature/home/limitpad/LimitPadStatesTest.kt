@@ -18,7 +18,6 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.home.DECEMBER
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.assertShownWithNoTextCut
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -103,7 +102,7 @@ class LimitPadStatesTest(private val theme: String) {
 
     @Test
     fun `a limit that could not be read is whole`() {
-        render(LimitPadUiState(read = LimitRead.Unreadable(ReadFailure())))
+        render(LimitPadUiState(read = LimitRead.Unreadable))
 
         assertWhole("No pudimos leer tu límite", "Reintentar")
     }

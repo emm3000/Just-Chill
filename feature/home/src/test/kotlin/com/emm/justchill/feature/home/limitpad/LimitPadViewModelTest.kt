@@ -13,13 +13,14 @@ import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.home.DECEMBER
 import com.emm.justchill.feature.home.NOVEMBER
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.december
 import com.emm.justchill.feature.home.income
 import com.emm.justchill.feature.home.november
 import com.emm.justchill.feature.home.spend
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -319,7 +320,7 @@ class LimitPadViewModelTest {
     fun `a limit that could not be read shows the failure`() = runTest(dispatcher) {
         limits.isReadable = false
 
-        assertEquals(LimitRead.Unreadable(ReadFailure()), openPad().state.value.read)
+        assertEquals(LimitRead.Unreadable, openPad().state.value.read)
     }
 
     @Test
@@ -337,13 +338,32 @@ class LimitPadViewModelTest {
     }
 
     @Test
-    fun `trying again is busy until the read answers`() = runTest(dispatcher) {
+    fun `trying again goes back to loading until the limit is read`() = runTest(dispatcher) {
         limits.isReadable = false
         val vm: LimitPadViewModel = openPad()
+        val reads: List<LimitRead> = recordReads(vm)
 
+        limits.isReadable = true
         vm.onIntent(LimitPadIntent.RetryClicked)
+        advanceUntilIdle()
 
-        assertEquals(LimitRead.Unreadable(ReadFailure(isRetrying = true)), vm.state.value.read)
+        assertEquals(listOf(LimitRead.Unreadable, LimitRead.Loading, readOf(vm)), reads)
+    }
+
+    @Test
+    fun `what was typed stays while the limit is read again`() = runTest(dispatcher) {
+        limits.changes = listOf(MonthlyLimit(NOVEMBER, Money(180_000L)))
+        val vm: LimitPadViewModel = openPad()
+        type(vm, soles = "5")
+        ledger.isReadable.value = false
+        advanceUntilIdle()
+        val typed: List<String> = recordTyped(vm)
+
+        ledger.isReadable.value = true
+        vm.onIntent(LimitPadIntent.ScreenShown)
+        advanceUntilIdle()
+
+        assertEquals(listOf("18005"), typed)
     }
 
     @Test
@@ -384,6 +404,19 @@ class LimitPadViewModelTest {
         val effects: MutableList<LimitPadEffect> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect(effects::add) }
         return effects
+    }
+
+    private fun TestScope.recordReads(vm: LimitPadViewModel): List<LimitRead> = record(vm, LimitPadUiState::read)
+
+    private fun TestScope.recordTyped(vm: LimitPadViewModel): List<String> =
+        record(vm) { state: LimitPadUiState -> state.typed.text }
+
+    private fun <T> TestScope.record(vm: LimitPadViewModel, field: (LimitPadUiState) -> T): List<T> {
+        val values: MutableList<T> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.map(field).distinctUntilChanged().collect(values::add)
+        }
+        return values
     }
 
     private fun TestScope.openPad(): LimitPadViewModel {
