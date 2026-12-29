@@ -12,14 +12,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import com.emm.justchill.core.domain.shared.error.ValidationCode
-import com.emm.justchill.core.presentation.error.toUserMessage
 import com.emm.justchill.core.ui.atoms.EmmTextField
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.feature.transaction.split.NameRefusal
 import com.emm.justchill.feature.transaction.split.TypedPerson
+import com.emm.justchill.feature.transaction.split.message
 
 @Composable
 internal fun PersonField(
@@ -35,7 +35,7 @@ internal fun PersonField(
         value = typed.name,
         onValueChange = onNameChange,
         placeholder = "ej. María",
-        error = if (typed.isAlreadyIn) ValidationCode.SplitPersonRepeated.toUserMessage() else null,
+        error = typed.refusal?.message,
         failureCount = typed.refusalCount,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { if (typed.isPending) onAdd() else focusManager.clearFocus() }),
@@ -60,7 +60,7 @@ private fun PersonFieldPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4)) {
             PersonField(typed = TypedPerson(), onNameChange = {}, onAdd = {})
             PersonField(typed = TypedPerson("María"), onNameChange = {}, onAdd = {})
-            PersonField(typed = TypedPerson("ana torres", isAlreadyIn = true), onNameChange = {}, onAdd = {})
+            PersonField(typed = TypedPerson("ana torres", refusal = NameRefusal.AlreadyIn), onNameChange = {}, onAdd = {})
         }
     }
 }

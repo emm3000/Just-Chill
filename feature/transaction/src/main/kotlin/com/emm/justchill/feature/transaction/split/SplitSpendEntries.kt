@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.transaction.split
 
-import androidx.compose.material.icons.rounded.Error
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope

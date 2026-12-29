@@ -4,7 +4,6 @@ import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.transaction.Transaction
-import kotlinx.coroutines.flow.map
 
 internal fun SplitSpendPage.afterReading(read: ReadSpend): SplitSpendPage {
     val shown: SplitSpendPage.Splitting? = this as? SplitSpendPage.Splitting

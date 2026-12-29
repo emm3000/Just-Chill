@@ -3,7 +3,6 @@ package com.emm.justchill.feature.transaction.split.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,10 +25,10 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.core.ui.theme.edgeGiveback
+import com.emm.justchill.feature.transaction.split.READER_NAME
 import com.emm.justchill.feature.transaction.split.SplitSpendIntent
 import com.emm.justchill.feature.transaction.split.SplitSpendPage
 import com.emm.justchill.feature.transaction.split.populatedSplitPage
-import kotlinx.coroutines.flow.map
 
 @Composable
 internal fun ShareRows(
@@ -58,8 +57,8 @@ private fun OwnShareRow(share: Money) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     ListRow(
-        title = "Tú",
-        lead = { PersonTile(name = "Tú") },
+        title = READER_NAME,
+        lead = { PersonTile(name = READER_NAME) },
         end = RowEnd.Controls(edgeGiveback = spacing.edgeGiveback(spacing.s6)) {
             Text(
                 text = share.balanceFormatted(),

@@ -7,6 +7,14 @@ import com.emm.justchill.core.presentation.format.balanceFormatted
 
 internal const val SPLIT_FAILED: String = "No se guardó. Prueba otra vez"
 
+internal const val READER_NAME: String = "Tú"
+
+internal val NameRefusal.message: String
+    get() = when (this) {
+        NameRefusal.AlreadyIn -> ValidationCode.SplitPersonRepeated.toUserMessage()
+        NameRefusal.IsTheReader -> "Tú ya estás en el reparto"
+    }
+
 internal val SplitSpendPage.Splitting.amongWhom: String
     get() = when {
         people.isEmpty() -> "¿Con quiénes fue?"
@@ -24,7 +32,7 @@ internal fun SplitSpendPage.Splitting.refusalText(): String? {
 }
 
 internal fun SplitSpendPage.Splitting.pendingText(): String? =
-    if (typed.isPending && !typed.isAlreadyIn) "Falta agregar a ${typed.name.trim()}" else null
+    if (typed.isPending && typed.refusal == null) "Falta agregar a ${typed.name.trim()}" else null
 
 internal fun SplitSpendPage.Splitting.whatWillHappen(): String {
     val account: String = accountName?.let { name: String -> "de $name " }.orEmpty()

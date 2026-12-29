@@ -21,7 +21,6 @@ import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.split.SplitPerson
 import com.emm.justchill.core.presentation.format.CURRENCY_PREFIX
 import com.emm.justchill.feature.transaction.isTextCut
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -181,7 +180,7 @@ class SplitFitsTheWindowTest {
     fun `someone already in is told whole over the keyboard`() {
         window.show(equal)
         window.openKeyboard()
-        window.page = equal.copy(typed = TypedPerson("ana torres", isAlreadyIn = true))
+        window.page = equal.copy(typed = TypedPerson("ana torres", refusal = NameRefusal.AlreadyIn))
 
         window.inBothThemes {
             window.assertWhole("Esa persona ya está en el reparto")

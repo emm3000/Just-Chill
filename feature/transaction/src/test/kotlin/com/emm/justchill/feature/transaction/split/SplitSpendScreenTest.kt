@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.transaction.split
 
-import androidx.compose.material.icons.rounded.Error
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -159,12 +158,22 @@ class SplitSpendScreenTest {
 
     @Test
     fun `someone already in is refused under the field`() {
-        window.show(equal.copy(typed = TypedPerson("luis", isAlreadyIn = true)))
+        window.show(equal.copy(typed = TypedPerson("luis", refusal = NameRefusal.AlreadyIn)))
 
         composeRule.onNode(
             SemanticsMatcher.expectValue(SemanticsProperties.Error, "Esa persona ya está en el reparto"),
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Falta agregar", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText(SAVE).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `the reader is refused under the field in their own words`() {
+        window.show(equal.copy(typed = TypedPerson("tu", NameRefusal.IsTheReader)))
+
+        composeRule.onNode(
+            SemanticsMatcher.expectValue(SemanticsProperties.Error, "Tú ya estás en el reparto"),
+        ).assertIsDisplayed()
         composeRule.onNodeWithText(SAVE).assertIsNotEnabled()
     }
 
