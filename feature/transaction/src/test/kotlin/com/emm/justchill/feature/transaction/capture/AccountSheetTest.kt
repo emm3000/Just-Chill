@@ -172,12 +172,22 @@ class AccountSheetTest {
     fun `an account that was not added says so above the chips`() {
         show()
         composeRule.onNodeWithText(ADD_FAILED).assertDoesNotExist()
-        val chipBefore: DpRect = boundsOfTheChipOfPlin()
 
         state = state.copy(accountAdd = AccountAdd(AccountAddProgress.Failed, failureCount = 1))
 
         composeRule.onNodeWithText(ADD_FAILED, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        assertEquals(chipBefore, boundsOfTheChipOfPlin(), "the failure moved the chip")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f)
+    fun `an account that was not added moves no chip, even with a failure of two lines`() {
+        show()
+        val before: DpRect = boundsOfTheChipOfPlin()
+
+        state = state.copy(accountAdd = AccountAdd(AccountAddProgress.Failed, failureCount = 1))
+        composeRule.waitForIdle()
+
+        assertEquals(before, boundsOfTheChipOfPlin())
     }
 
     @Test
