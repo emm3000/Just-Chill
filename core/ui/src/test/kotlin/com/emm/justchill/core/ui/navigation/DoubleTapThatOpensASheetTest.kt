@@ -5,6 +5,7 @@ import android.view.MotionEvent
 import android.view.MotionEvent.PointerCoords
 import android.view.MotionEvent.PointerProperties
 import android.view.View
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -169,6 +170,19 @@ class DoubleTapThatOpensASheetTest {
     }
 
     @Test
+    fun `the second tap leaves the sheet open after an earlier one was closed with a tap`() {
+        openTheSheetFrom(aboveTheSheet)
+        settle()
+        tap(aboveTheSheet)
+        assertOpen(null)
+        openTheSheetFrom(aboveTheSheet)
+
+        tap(aboveTheSheet)
+
+        assertOpen(ProbeSheet.First)
+    }
+
+    @Test
     fun `the second tap on a sheet that opens another one leaves the new one open`() {
         openTheSheetFrom(aboveTheSheet)
         settle()
@@ -282,7 +296,8 @@ class DoubleTapThatOpensASheetTest {
     fun `Back at once closes the sheet`() {
         openTheSheetUnderTheFinger()
 
-        composeRule.runOnUiThread { checkNotNull(ShadowDialog.getLatestDialog()).onBackPressed() }
+        val dialog: ComponentDialog = checkNotNull(ShadowDialog.getLatestDialog() as? ComponentDialog)
+        composeRule.runOnUiThread { dialog.onBackPressedDispatcher.onBackPressed() }
 
         assertOpen(null)
     }
