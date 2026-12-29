@@ -96,6 +96,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -250,6 +251,20 @@ class BrokenDatabaseTest {
     fun `every write to a broken database is a failed write`() = runTest {
         writes.forEach { (name: String, write: suspend () -> Any?) ->
             assertFailsWith<DomainException.DatabaseError>(name) { write() }
+        }
+    }
+
+    @Test
+    fun `a read that names what the database lacks is a defect`() = runTest {
+        reads.forEach { (name: String, read: suspend () -> Any?) ->
+            assertTrue(assertFailsWith<DomainException.DatabaseReadError>(name) { read() }.isDefect, name)
+        }
+    }
+
+    @Test
+    fun `a write that names what the database lacks is a defect`() = runTest {
+        writes.forEach { (name: String, write: suspend () -> Any?) ->
+            assertTrue(assertFailsWith<DomainException.DatabaseError>(name) { write() }.isDefect, name)
         }
     }
 }
