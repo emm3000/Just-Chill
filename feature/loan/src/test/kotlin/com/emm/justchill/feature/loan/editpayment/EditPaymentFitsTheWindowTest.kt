@@ -143,11 +143,9 @@ class EditPaymentFitsTheWindowTest {
             "Volver",
         )
 
-        listOf(false, true).forEach { isRetrying: Boolean ->
-            turnTo(EditPaymentPage.Unreadable(isRetrying))
+        turnTo(EditPaymentPage.Unreadable)
 
-            window.assertWholeInBothThemes("No pudimos leer este pago", "Reintentar", where = "retrying is $isRetrying")
-        }
+        window.assertWholeInBothThemes("No pudimos leer este pago", "Reintentar")
     }
 
     private fun show(shown: EditPaymentPage) {
