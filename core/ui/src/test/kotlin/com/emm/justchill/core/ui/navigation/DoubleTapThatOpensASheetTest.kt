@@ -276,7 +276,7 @@ class DoubleTapThatOpensASheetTest {
     fun `what TalkBack activates at once outside the sheet closes it`() {
         openTheSheetFrom(aboveTheSheet)
 
-        composeRule.onNode(hasContentDescription("Close sheet")).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNode(hasContentDescription("Cerrar hoja")).performSemanticsAction(SemanticsActions.OnClick)
 
         assertOpen(null)
     }

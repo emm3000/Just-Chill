@@ -351,7 +351,7 @@ class AmountsTypingTest {
 
     private fun quitButton(): SemanticsNodeInteraction = inSheet(hasContentDescription("Quitar el filtro"))
 
-    private fun outside(): SemanticsNodeInteraction = composeRule.onNodeWithContentDescription("Close sheet")
+    private fun outside(): SemanticsNodeInteraction = composeRule.onNodeWithContentDescription("Cerrar hoja")
 
     private fun inSheet(matcher: SemanticsMatcher): SemanticsNodeInteraction =
         composeRule.onNode(matcher and hasAnyAncestor(isDialog()))
