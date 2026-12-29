@@ -41,6 +41,7 @@ esac
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "$repo"
+slug=emm3000/Just-Chill
 log=docs/agents/dispatch-log.md
 [ -f "$log" ] || refuse "no $log in $repo"
 
@@ -73,7 +74,7 @@ case $state in
 esac
 [ "$base" = trunk ] || refuse "#$pr targets $base, not trunk"
 [ "$head" = "$sha" ] || refuse "#$pr is at $head, but the review read $sha: review the new head"
-[ "$gate" = SUCCESS ] || refuse "local-gate is $gate on $sha: the peer runs scripts/justchill-ci"
+[ "$gate" = SUCCESS ] || refuse "local-gate is $gate on $sha: scripts/justchill-batch posts it, or scripts/justchill-ci for a PR alone"
 [[ $issue =~ ^[0-9]+$ ]] || refuse "#$pr must close exactly one issue, and it closes: ${issue:-none}"
 if [ "$peer_open" -eq 1 ]; then
   [ "$peer_branch" = "$branch" ] || refuse "#$pr comes from $branch, but $peer is on ${peer_branch:-a detached commit}"
@@ -83,6 +84,25 @@ fi
 if [ "$logged" -eq 1 ]; then
   [ "$state" = MERGED ] && [ "$peer_open" -eq 1 ] || refuse "#$pr already has a row in $log"
 fi
+
+gate_text() {
+  gh api "repos/$slug/commits/$1/status" --jq '[.statuses[] | select(.context == "local-gate") | .description][0] // ""'
+}
+
+refuse_a_stale_batch() {
+  local batch commits commit merged_head gated
+  batch=$(gate_text "$sha")
+  [[ $batch =~ ^batch\ [0-9a-f]{12}\ on\ trunk\ ([0-9a-f]{12}): ]] || return 0
+  commits=$(gh api "repos/$slug/compare/${BASH_REMATCH[1]}...trunk" --jq '.commits[].sha')
+  for commit in $commits; do
+    merged_head=$(gh api "repos/$slug/commits/$commit/pulls" --jq '[.[] | select(.merged_at) | .head.sha][0] // ""')
+    gated=
+    [ -z "$merged_head" ] || gated=$(gate_text "$merged_head")
+    [ "$gated" = "$batch" ] ||
+      refuse "$commit landed on trunk after the batch of #$pr and is not from it: run scripts/justchill-batch again with what is left"
+  done
+}
+[ "$state" = MERGED ] || refuse_a_stale_batch
 
 entry="| #$pr | #$issue | $row | $model | $verdict | $cause | $review | $nudges | $minutes |"
 next_log=$(mktemp)

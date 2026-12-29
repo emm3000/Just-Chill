@@ -27,6 +27,9 @@ echo "gh $*" >>"$STUB_DIR/calls"
 case "$1 $2" in
   'pr merge') sed 's/"state": "OPEN"/"state": "MERGED"/' "$STUB_DIR/view.json" >"$STUB_DIR/view.next" && mv "$STUB_DIR/view.next" "$STUB_DIR/view.json" ;;
   'pr view') if [[ $* == *--jq* ]]; then jq -r .state "$STUB_DIR/view.json"; else jq . "$STUB_DIR/view.json"; fi ;;
+  'api repos/'*/commits/*/status) jq -r "$4" "$STUB_DIR/status-$(cut -d/ -f5 <<<"$2").json" ;;
+  'api repos/'*/commits/*/pulls) jq -r "$4" "$STUB_DIR/pulls-$(cut -d/ -f5 <<<"$2").json" ;;
+  'api repos/'*/compare/*) jq -r "$4" "$STUB_DIR/compare-$(cut -d/ -f5 <<<"$2").json" ;;
   *) exit 1 ;;
 esac
 STUB
@@ -42,6 +45,7 @@ sandbox() {
   worktree="$repo/.claude/worktrees/queue"
   mkdir -p "$repo/scripts" "$repo/docs/agents" "$STUB_DIR"
   : >"$STUB_DIR/calls"
+  gated_as "$reviewed" "104s on a Mac"
   cp "$source_scripts/justchill-merge" "$repo/scripts/"
   cat >"$repo/scripts/justchill-wave-close" <<'STUB'
 #!/usr/bin/env bash
@@ -78,6 +82,14 @@ pull_request() {
     state: $state, headRefOid: $head, headRefName: $branch, baseRefName: $base,
     statusCheckRollup: (if $gate == "" then [] else [{context: "local-gate", state: $gate}] end),
     closingIssuesReferences: ($issues | map({number: .}))}' >"$STUB_DIR/view.json"
+}
+
+gated_as() { jq -n --arg text "$2" '{statuses: [{context: "local-gate", description: $text}]}' >"$STUB_DIR/status-$1.json"; }
+landed_from() { jq -n --arg head "$2" '[{merged_at: "2026-12-28T20:00:00Z", head: {sha: $head}}]' >"$STUB_DIR/pulls-$1.json"; }
+landed_since() {
+  local base=$1
+  shift
+  jq -n '{commits: ($ARGS.positional | map({sha: .}))}' --args "$@" >"$STUB_DIR/compare-$base...trunk.json"
 }
 
 merge() {
@@ -204,6 +216,38 @@ sandbox 3
 pull_request OPEN "$reviewed" SUCCESS '[700]'
 merge --overturned 701 "$reviewed" queue 2 opus:high spec 0 12
 check "logs an overturned review" 'logged "| #701 | #700 | 2 | opus:high | FIX FIRST | spec | overturned | 0 | 12 |"'
+
+batch='batch 0123456789ab on trunk aaaaaaaaaaaa: #701 #702, 200s on a Mac'
+sibling=3333333333333333333333333333333333333333
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+gated_as "$reviewed" "$batch"
+gated_as "$sibling" "$batch"
+landed_from c1 "$sibling"
+landed_from c2 "$sibling"
+landed_since aaaaaaaaaaaa c1 c2
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "merges after another PR of the same batch landed" '[ "$status" -eq 0 ] && called "pr merge"'
+
+for stranger in "104s on a Mac" "batch 999999999999 on trunk aaaaaaaaaaaa: #702 #703, 200s on a Mac"; do
+  sandbox 3
+  pull_request OPEN "$reviewed" SUCCESS '[700]'
+  gated_as "$reviewed" "$batch"
+  gated_as "$sibling" "$stranger"
+  landed_from c1 "$sibling"
+  landed_since aaaaaaaaaaaa c1
+  merge 701 "$reviewed" queue 2 opus:high merge 0 12
+  check "refuses a batch once a PR gated as '$stranger' landed" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged && rg -q "c1 landed on trunk" "$work/output"'
+done
+
+sandbox 3
+pull_request OPEN "$reviewed" SUCCESS '[700]'
+gated_as "$reviewed" "$batch"
+echo '[]' >"$STUB_DIR/pulls-c1.json"
+landed_since aaaaaaaaaaaa c1
+merge 701 "$reviewed" queue 2 opus:high merge 0 12
+check "refuses a batch once a commit with no PR landed" '[ "$status" -eq 1 ] && ! called "pr merge" && unchanged && rg -q "c1 landed on trunk" "$work/output"'
 
 usage() {
   local name=$1
