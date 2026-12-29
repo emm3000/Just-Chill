@@ -57,7 +57,7 @@ private fun ComposeTestRule.openThePageOfAna() {
     tapOnceDrawn(hasText("Ana") and hasClickAction())
 }
 
-private fun ComposeTestRule.openCategorias() {
+internal fun ComposeTestRule.openCategorias() {
     openAjustes()
     waitUntilDrawn(hasText("Categorías"))
     onNode(hasText("Categorías")).performScrollTo().performClick()

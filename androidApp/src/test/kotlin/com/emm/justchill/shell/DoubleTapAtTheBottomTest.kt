@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
-import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.preferences.AppPreferences
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +18,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
-import org.koin.dsl.module
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import kotlin.test.assertEquals
@@ -28,9 +26,7 @@ import kotlin.test.assertEquals
 class DoubleTapAtTheBottomTest(private val gapMillis: Long) {
 
     @get:Rule(order = 0)
-    val host: AppHostRule = AppHostRule(
-        overrides = module { single { LedgerDatabase(database = get(), io = Dispatchers.Unconfined) } },
-    )
+    val host: AppHostRule = AppHostRule(overrides = ledgerOver(Dispatchers.Unconfined))
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -46,7 +42,16 @@ class DoubleTapAtTheBottomTest(private val gapMillis: Long) {
     fun `a double tap on the save of a split writes one split`() {
         saveTheSplitTwice()
 
-        assertEquals(1, runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.size)
+        assertEquals(1, splitsWithAna())
+    }
+
+    @Test
+    fun `the save of a split tapped at both ends writes one split`() {
+        openASplitWithAna()
+
+        composeRule.tapBothEnds(saveSplitButton, gapMillis)
+
+        assertEquals(1, splitsWithAna())
     }
 
     @Test
@@ -78,14 +83,20 @@ class DoubleTapAtTheBottomTest(private val gapMillis: Long) {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
     }
 
+    private fun splitsWithAna(): Int = runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.size
+
     private fun saveTheSplitTwice() {
+        openASplitWithAna()
+
+        composeRule.doubleTapInPlace(saveSplitButton, gapMillis)
+    }
+
+    private fun openASplitWithAna() {
         host.saveASpend()
         openTheApp()
         composeRule.openFromInicio("Menú")
         composeRule.openTheSplit()
         composeRule.addToTheSplit("Ana")
-
-        composeRule.doubleTapInPlace(saveSplitButton, gapMillis)
     }
 
     companion object {

@@ -9,11 +9,9 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.emm.justchill.core.database.LedgerDatabase
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
-import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,9 +22,7 @@ class TapWhileReporteLeavesTest {
     private val ledgerIo: HoldableIo = HoldableIo()
 
     @get:Rule(order = 0)
-    val host: AppHostRule = AppHostRule(
-        overrides = module { single { LedgerDatabase(database = get(), io = ledgerIo) } },
-    )
+    val host: AppHostRule = AppHostRule(overrides = ledgerOver(ledgerIo))
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -39,8 +35,7 @@ class TapWhileReporteLeavesTest {
     @Before
     fun openReporte() {
         host.saveASpend()
-        composeRule.runOnUiThread(phone::resume)
-        composeRule.setContent { phone.Content(host.app) }
+        composeRule.openTheAppOn(phone, host.app)
         composeRule.tab("Resumen").performClick()
         composeRule.waitUntilDrawn(categoryRow)
         composeRule.onNode(categoryRow).performScrollTo()
