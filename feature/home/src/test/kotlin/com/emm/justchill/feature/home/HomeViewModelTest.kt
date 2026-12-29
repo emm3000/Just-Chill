@@ -190,15 +190,15 @@ class HomeViewModelTest {
         val vm: HomeViewModel = openHome()
         ledger.isReadable.value = false
         advanceUntilIdle()
-        val month: HomePage = vm.state.value.page
-        val shown: List<Pair<HomePage, Boolean>> =
-            recordChanges(vm) { state: HomeUiState -> state.page to state.hasFailedRead }
+        val failed: HomeUiState = vm.state.value
+        assertTrue(failed.hasFailedRead)
 
         ledger.isReadable.value = true
         vm.onIntent(HomeIntent.RetryClicked)
+        assertEquals(failed, vm.state.value)
         advanceUntilIdle()
 
-        assertEquals(listOf(month to true, month to false), shown)
+        assertEquals(failed.copy(hasFailedRead = false), vm.state.value)
     }
 
     @Test
@@ -695,14 +695,13 @@ class HomeViewModelTest {
         limits.changes = listOf(MonthlyLimit(NOVEMBER, Money(90_000L)), MonthlyLimit(DECEMBER, Money(180_000L)))
         val vm = HomeViewModel(ledger, slowLimits(), limitOffer, FakeTodayFlow(today))
         advanceUntilIdle()
-        val limitsOfNovember: List<Money?> = recordChanges(vm) { state: HomeUiState ->
-            state.answer()?.takeIf { it.month == NOVEMBER }?.limit?.amount
+        val drawn: List<Pair<YearMonth, Money?>?> = recordChanges(vm) { state: HomeUiState ->
+            state.answer()?.let { answer: MonthAnswer -> answer.month to answer.limit?.amount }
         }
 
         pick(vm, NOVEMBER)
 
-        assertEquals(listOf(null, Money(90_000L)), limitsOfNovember)
-        assertNotNull(vm.state.value.answer())
+        assertEquals(listOf(DECEMBER to Money(180_000L), null, NOVEMBER to Money(90_000L)), drawn)
     }
 
     @Test
