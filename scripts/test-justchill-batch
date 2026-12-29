@@ -27,7 +27,12 @@ cat >"$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 case "$1 $2" in
   'pr view') cat "$STUB_DIR/view-$3.json" ;;
-  'api -X') ! grep -qs "${4##*/}" "$STUB_DIR/unreachable" && jq -r --arg path "$4" '"\($path) \(.context) \(.state) \(.description)"' >>"$STUB_DIR/posts" ;;
+  'api -X')
+    if [ -e "$STUB_DIR/interrupt" ]; then
+      kill -TERM "$(<"$STUB_DIR/interrupt")"
+      rm "$STUB_DIR/interrupt"
+    fi
+    ! grep -qs "${4##*/}" "$STUB_DIR/unreachable" && jq -r --arg path "$4" '"\($path) \(.context) \(.state) \(.description)"' >>"$STUB_DIR/posts" ;;
   *) exit 1 ;;
 esac
 STUB
@@ -199,6 +204,17 @@ for number in 1 2; do pull_request "$number" works; done
 gate 'kill -TERM $$'
 batch 1 2
 check "a gate that a signal ended is no verdict on any PR" '[ "$status" -eq 143 ] && posts 0 && says "run 1 ended with 143" && ! says "is red" && clean'
+
+sandbox
+for number in 1 2 3; do pull_request "$number" works; done
+gate 'until [ -s "$STUB_DIR/interrupt" ]; do /bin/sleep 0.05; done'
+PATH="$work/bin:$PATH" "$repo/scripts/justchill-batch" "1:$(head_of 1)" "2:$(head_of 2)" "3:$(head_of 3)" >"$work/output" 2>&1 &
+runner=$!
+echo "$runner" >"$STUB_DIR/interrupt"
+status=0
+wait "$runner" || status=$?
+check "a signal that lands while it posts does not cut the posts short" \
+  '[ ! -e "$STUB_DIR/interrupt" ] && posts 3 && ! says "nothing posted" && [ "$status" -eq 0 ] && clean'
 
 for code in 75 124; do
   sandbox

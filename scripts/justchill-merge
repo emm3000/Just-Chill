@@ -89,20 +89,29 @@ gate_text() {
   gh api "repos/$slug/commits/$1/status" --jq '[.statuses[] | select(.context == "local-gate") | .description][0] // ""'
 }
 
-refuse_a_stale_batch() {
-  local batch commits commit merged_head gated
+refuse_outside_its_batch() {
+  local batch named landed commits commit source number merged_head gated
   batch=$(gate_text "$sha")
-  [[ $batch =~ ^batch\ [0-9a-f]{12}\ on\ trunk\ ([0-9a-f]{12}): ]] || return 0
+  [[ $batch =~ ^batch\ [0-9a-f]{12}\ on\ trunk\ ([0-9a-f]{12}):\ ([^,]*) ]] || return 0
+  named=" ${BASH_REMATCH[2]} "
+  [[ $named == *" #$pr "* ]] || refuse "the batch of $sha does not name #$pr"
   commits=$(gh api "repos/$slug/compare/${BASH_REMATCH[1]}...trunk" --jq '.commits[].sha')
+  landed=" "
   for commit in $commits; do
-    merged_head=$(gh api "repos/$slug/commits/$commit/pulls" --jq '[.[] | select(.merged_at) | .head.sha][0] // ""')
+    source=$(gh api "repos/$slug/commits/$commit/pulls" --jq '[.[] | select(.merged_at) | "\(.number) \(.head.sha)"][0] // ""')
+    read -r number merged_head <<<"$source"
     gated=
     [ -z "$merged_head" ] || gated=$(gate_text "$merged_head")
     [ "$gated" = "$batch" ] ||
       refuse "$commit landed on trunk after the batch of #$pr and is not from it: run scripts/justchill-batch again with what is left"
+    landed="$landed#$number "
+  done
+  for number in ${named%% "#$pr "*}; do
+    [[ $landed == *" $number "* ]] ||
+      refuse "$number comes before #$pr in its batch and has not landed: merge it first, or run scripts/justchill-batch again without it"
   done
 }
-[ "$state" = MERGED ] || refuse_a_stale_batch
+[ "$state" = MERGED ] || refuse_outside_its_batch
 
 entry="| #$pr | #$issue | $row | $model | $verdict | $cause | $review | $nudges | $minutes |"
 next_log=$(mktemp)
