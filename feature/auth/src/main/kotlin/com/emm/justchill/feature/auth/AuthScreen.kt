@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
+import com.emm.justchill.core.ui.navigation.ignoreDoubleTapAcrossPages
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -77,7 +78,7 @@ internal fun AuthContent(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.bg)
-            .ignoreDoubleTapAcrossSteps(step = state::class),
+            .ignoreDoubleTapAcrossPages { state::class },
     ) {
         when (state) {
             is AuthUiState.Form -> AuthFormStep(
