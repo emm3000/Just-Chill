@@ -285,7 +285,7 @@ private class FakeErasableObjectStore(keys: List<String>) : BackupObjectStore {
 
     override suspend fun delete(key: String) {
         calls += "delete $key"
-        if (key in failDeleteOf) throw restException(status = 500, error = "boom")
+        if (key in failDeleteOf) throw restException(status = 400, error = "AccessDenied", statusInTheBody = 403)
         if (key in loseTheAnswerTo) throw IOException("connection reset")
         if (key in survivesDeleteSilently) return
         objects -= key
