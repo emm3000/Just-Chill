@@ -15,9 +15,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.presentation.theme.ThemeChoice
+import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.ScreenHeader
-import com.emm.justchill.core.ui.navigation.BottomBarRoute
-import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -31,8 +30,6 @@ import com.emm.justchill.feature.profile.cloud.CopyMoment
 import com.emm.justchill.feature.profile.cloud.EarlierCopy
 import com.emm.justchill.feature.profile.identity.SessionUiState
 import com.emm.justchill.feature.profile.replace.ReplaceSheet
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -44,7 +41,6 @@ fun ProfileScreen(
     appVersion: String = "",
     onCategoriesClick: () -> Unit = {},
     onAccountsClick: () -> Unit = {},
-    onLoansClick: () -> Unit = {},
     onExportClick: () -> Unit = {},
     onCopyExportClick: () -> Unit = {},
     onCsvExportClick: () -> Unit = {},
@@ -63,12 +59,10 @@ fun ProfileScreen(
     onConsentGive: () -> Unit = {},
     onThemeClick: () -> Unit = {},
     onThemeChoose: (ThemeChoice) -> Unit = {},
-    reselections: Flow<BottomBarRoute> = emptyFlow(),
+    onBack: () -> Unit = {},
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val scrollState: ScrollState = rememberScrollState()
-
-    TabReselectedEffect(ProfileRoute, reselections) { scrollState.animateScrollTo(0) }
 
     when (val dialog: ProfileDialog = state.dialog) {
         ProfileDialog.None -> Unit
@@ -113,7 +107,7 @@ fun ProfileScreen(
             .background(LocalEmmColors.current.bg)
             .verticalScroll(scrollState),
     ) {
-        ScreenHeader(title = "Ajustes")
+        ScreenHeader(title = "Ajustes", exit = HeaderExit.Back(onBack))
         if (state.isCloudBackupAvailable) {
             CloudCopyNotice(
                 status = state.cloudCopy,
@@ -126,7 +120,6 @@ fun ProfileScreen(
             state = state,
             onCategoriesClick = onCategoriesClick,
             onAccountsClick = onAccountsClick,
-            onLoansClick = onLoansClick,
         )
         DataSection(
             state = state,

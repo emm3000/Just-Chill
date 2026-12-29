@@ -56,7 +56,7 @@ class EmailAppDoubleTapTest {
     private fun signUpWithAnUnconfirmedEmail() {
         composeRule.runOnUiThread(phone::resume)
         composeRule.setContent { phone.Content(host.app) }
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.onNode(button("Copia en la nube")).performScrollTo().performClick()
         composeRule.tapOnceDrawn(button("No tengo cuenta"))
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@example.com")

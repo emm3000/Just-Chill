@@ -51,6 +51,20 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         if (tab == tabStacks.selectedTab) tabStacks.reselectCurrentTab() else tabStacks.selectedTab = tab
     }
 
+    fun openTabKeepingCaptures(tab: BottomBarRoute) {
+        if (!isReady()) return
+        tabStacks.selectedTab = tab
+        if (backStack.last() != tab) backStack.returnToRootOverCaptures(tab)
+    }
+
+    fun returnToCapture(tab: BottomBarRoute, isWanted: (CaptureRoute) -> Boolean) {
+        if (!isReady()) return
+        val captures: List<CaptureRoute> = tabStacks.stacks.getValue(tab).filterIsInstance<CaptureRoute>()
+        val capture: CaptureRoute = captures.lastOrNull(isWanted) ?: return
+        tabStacks.selectedTab = tab
+        pushToTop(capture)
+    }
+
     fun popToCapture(): CaptureRoute? {
         if (!isReady()) return null
         val capture: CaptureRoute? = backStack.filterIsInstance<CaptureRoute>().lastOrNull()
@@ -86,6 +100,14 @@ class AppNavigator internal constructor(private val tabStacks: TabBackStacks, pr
         }
         return true
     }
+}
+
+private fun NavBackStack<NavKey>.returnToRootOverCaptures(root: BottomBarRoute) {
+    val captures: List<NavKey> = filterIsInstance<CaptureRoute>()
+    while (size > 1) removeLastOrNull()
+    if (captures.isEmpty()) return
+    addAll(captures)
+    add(root)
 }
 
 @Composable

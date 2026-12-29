@@ -108,7 +108,7 @@ class LoansScreenFitTest(private val theme: String, private val isDark: Boolean)
 
     private fun render(state: LoansUiState) {
         composeRule.setContent {
-            EmmTheme(isDark = isDark) { LoansScreen(state = state, onIntent = {}, onBack = {}) }
+            EmmTheme(isDark = isDark) { LoansScreen(state = state, onIntent = {}) }
         }
     }
 

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.account.Account
@@ -37,12 +38,12 @@ class UnreadableAccountsTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `coming back to the tab reads what could not be read`() {
+    fun `coming back to the page reads what could not be read`() {
         failToReadCuentas()
-        composeRule.tab("Inicio").performClick()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
 
         accounts.isReadable = true
-        composeRule.tab("Cuentas").performClick()
+        composeRule.onNodeWithText("Con qué pagas").performClick()
 
         assertTheAccountIsRead()
     }
@@ -59,7 +60,8 @@ class UnreadableAccountsTest {
 
     private fun failToReadCuentas() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.tab("Cuentas").performClick()
+        composeRule.openAjustes()
+        composeRule.onNodeWithText("Con qué pagas").performClick()
         composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
             composeRule.onAllNodesWithText(UNREADABLE).fetchSemanticsNodes().isNotEmpty()
         }

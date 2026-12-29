@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,7 @@ import com.emm.justchill.core.ui.atoms.HeaderButton
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.home.components.EmptyLedgerPage
 import com.emm.justchill.feature.home.components.MonthPage
@@ -67,9 +69,18 @@ internal fun HomeScreen(
                 onOpenTransaction = onOpenTransaction,
             )
 
-            is HomePage.EmptyLedger -> EmptyLedgerPage(failure = failure, onRetry = onRetry, onBringCopy = onBringCopy)
+            is HomePage.EmptyLedger -> EmptyLedgerPage(
+                failure = failure,
+                onRetry = onRetry,
+                onBringCopy = onBringCopy,
+                modifier = Modifier.padding(bottom = BottomBarSpace),
+            )
 
-            null -> UnreadPage(failure = failure, onRetry = onRetry)
+            null -> UnreadPage(
+                failure = failure,
+                onRetry = onRetry,
+                modifier = Modifier.padding(bottom = BottomBarSpace),
+            )
         }
     }
 
@@ -90,11 +101,16 @@ internal fun HomeScreen(
 internal fun rememberListPlaceOf(placeKey: String): LazyListState = key(placeKey) { rememberLazyListState() }
 
 @Composable
-private fun UnreadPage(failure: ReadFailure?, onRetry: () -> Unit) {
+private fun UnreadPage(failure: ReadFailure?, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     if (failure == null) {
-        LoadingState()
+        LoadingState(modifier)
         return
     }
 
-    FailedState(title = "No pudimos leer tus movimientos", isRetrying = failure.isRetrying, onRetry = onRetry)
+    FailedState(
+        title = "No pudimos leer tus movimientos",
+        isRetrying = failure.isRetrying,
+        onRetry = onRetry,
+        modifier = modifier,
+    )
 }

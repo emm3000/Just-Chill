@@ -173,7 +173,7 @@ class UndoNoticeHostTest {
         openApp()
         send()
 
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Deudas").performClick()
 
         composeRule.onNodeWithText(SAVED).assertIsDisplayed()
     }
@@ -181,7 +181,7 @@ class UndoNoticeHostTest {
     @Test
     fun `the notice outlives a page that opens over it`() {
         openApp()
-        composeRule.tab("Más, requiere tu atención").performClick()
+        composeRule.openAjustes()
         send()
 
         composeRule.waitUntilMoreStopsMoving()
@@ -311,7 +311,7 @@ class UndoNoticeHostTest {
     @Test
     fun `a message is drawn above the notice, which stays where it was`() {
         openApp()
-        composeRule.tab("Más, requiere tu atención").performClick()
+        composeRule.openAjustes()
         composeRule.waitUntilMoreStopsMoving()
         send()
         val alone: DpRect = composeRule.onNodeWithText(SAVED).getUnclippedBoundsInRoot()
@@ -334,7 +334,7 @@ class UndoNoticeHostTest {
         send()
 
         val notice: DpRect = composeRule.onNodeWithText(SAVED).getUnclippedBoundsInRoot()
-        val bar: DpRect = composeRule.tab("Cuentas").getUnclippedBoundsInRoot()
+        val bar: DpRect = composeRule.tab("Deudas").getUnclippedBoundsInRoot()
 
         assertTrue(notice.height >= 56.dp)
         assertEquals(12f, (bar.top - notice.bottom).value, absoluteTolerance = 1f)

@@ -25,6 +25,7 @@ import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -65,6 +66,7 @@ internal fun ReportContent(
     reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
     val scrollState: ScrollState = rememberScrollState()
+    val aboveTheBar: Modifier = Modifier.padding(bottom = BottomBarSpace)
 
     TabReselectedEffect(ReportRoute, reselections) { scrollState.animateScrollTo(0) }
 
@@ -72,17 +74,19 @@ internal fun ReportContent(
         ReportHeader(state = state, onIntent = onIntent)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when (val page: ReportPage = state.page) {
-                ReportPage.Loading -> LoadingState()
+                ReportPage.Loading -> LoadingState(aboveTheBar)
 
                 is ReportPage.Failed -> FailedState(
                     title = "No pudimos leer este mes",
                     isRetrying = page.isRetrying,
                     onRetry = { onIntent(ReportIntent.RetryClicked) },
+                    modifier = aboveTheBar,
                 )
 
                 ReportPage.EmptyLedger -> EmptyState(
                     title = "Aún no hay qué resumir",
                     text = "Con tu primer gasto verás aquí en qué se va tu plata y cómo cambia de un mes a otro.",
+                    modifier = aboveTheBar,
                 )
 
                 is ReportPage.Loaded -> LoadedPage(
@@ -134,7 +138,12 @@ private fun LoadedPage(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = spacing.s8)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(bottom = BottomBarSpace + spacing.s8),
+    ) {
         if (page.freshness != ReportFreshness.UpToDate) {
             OutdatedRowsNotice(
                 text = "No pudimos volver a leer este mes.",

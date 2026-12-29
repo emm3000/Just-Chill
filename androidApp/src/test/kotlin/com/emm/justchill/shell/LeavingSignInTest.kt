@@ -64,7 +64,7 @@ class LeavingSignInTest {
 
     private fun submitSignIn() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
         composeRule.onNodeWithText(SIGN_IN_PAGE).assertIsDisplayed()
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@example.com")

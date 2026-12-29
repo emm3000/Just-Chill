@@ -72,31 +72,30 @@ class HiddenTabTest {
         leaveThroughThePad()
 
         runBlocking { host.get<LoanRepository>().delete(loan.id) }
-        composeRule.tab("Más").performClick()
+        composeRule.tab("Deudas").performClick()
 
         composeRule.waitUntilDrawn(hasText("Esta deuda ya no está"))
         composeRule.onNodeWithContentDescription("Borrar deuda").assertDoesNotExist()
     }
 
     @Test
-    fun `an export that finishes while its tab is hidden says it was not saved`() {
+    fun `an export that finishes while its page is covered says it was not saved`() {
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.askForAFullBackup()
-        composeRule.tab("Cuentas").performClick()
-        composeRule.waitForIdle()
+        openThePad()
 
         backupRepository.finishExport("{}")
-        composeRule.tab("Más").performClick()
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-        composeRule.tab("Más").assertIsSelected()
+        composeRule.onNodeWithText("Ajustes").assertIsDisplayed()
         composeRule.onNodeWithText("No pudimos guardar tu copia. Prueba otra vez.").assertIsDisplayed()
     }
 
     @Test
     fun `an export retried under an error message opens the picker at once and never on the next visit`() {
         openApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.askForAFullBackup()
         backupRepository.failExport(DomainException.DatabaseReadError(IllegalStateException("disk I/O error")))
         composeRule.onNodeWithText("No pudimos leer tu data").assertIsDisplayed()
@@ -105,25 +104,25 @@ class HiddenTabTest {
         backupRepository.finishExport("{}")
         composeRule.waitForIdle()
         val openedOnTheRetry: List<String?> = takeOpenedScreens()
-        composeRule.tab("Cuentas").performClick()
-        composeRule.tab("Más").performClick()
+        openThePad()
+        composeRule.onNodeWithContentDescription("Cerrar").performClick()
         composeRule.waitForIdle()
 
         assertEquals(listOf<String?>(Intent.ACTION_CREATE_DOCUMENT), openedOnTheRetry)
-        assertEquals(emptyList(), takeOpenedScreens(), "Nothing may open unprompted when the tab comes back")
+        assertEquals(emptyList(), takeOpenedScreens(), "Nothing may open unprompted when the page comes back")
     }
 
     @Test
     fun `a shared report opens the share sheet at once and never on the next visit`() {
         host.saveASpend()
         openApp()
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
 
         composeRule.tapOnceDrawn(hasContentDescription("Compartir el resumen"))
         composeRule.waitForIdle()
         val openedOnTheTap: List<String?> = takeOpenedScreens()
-        composeRule.tab("Cuentas").performClick()
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Deudas").performClick()
+        composeRule.tab("Resumen").performClick()
         composeRule.waitForIdle()
 
         assertEquals(listOf<String?>(Intent.ACTION_CHOOSER), openedOnTheTap)
@@ -139,8 +138,13 @@ class HiddenTabTest {
         }
     }
 
-    private fun leaveThroughThePad() {
+    private fun openThePad() {
         addShortcutTaps += 1
+        composeRule.waitUntilDrawn(hasContentDescription("Cerrar"))
+    }
+
+    private fun leaveThroughThePad() {
+        openThePad()
         composeRule.tapOnceDrawn(hasContentDescription("5"))
         composeRule.tapOnceDrawn(hasContentDescription("Guardar S/\u00A05.00 en Comida"))
         composeRule.waitUntilDrawn(isTab("Inicio"))

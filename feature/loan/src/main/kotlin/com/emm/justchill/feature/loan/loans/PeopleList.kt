@@ -6,12 +6,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.atoms.SectionTitle
+import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -25,11 +28,16 @@ internal fun PeopleList(
     onRetry: () -> Unit,
     onOpenPerson: (PersonRowUi) -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val balances: PeopleBalancesUi = page.balances
 
-    LazyColumn(contentPadding = PaddingValues(bottom = spacing.s6), modifier = modifier) {
+    LazyColumn(
+        state = listState,
+        contentPadding = PaddingValues(bottom = BottomBarSpace + spacing.s6),
+        modifier = modifier,
+    ) {
         if (page.failedRead != null) {
             item {
                 OutdatedRowsNotice(

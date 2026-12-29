@@ -36,7 +36,6 @@ class LoansScreenTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private val intents: MutableList<LoansIntent> = mutableListOf()
-    private var backClicks: Int = 0
 
     @Test
     fun `what is owed goes under what they owe`() {
@@ -207,12 +206,11 @@ class LoansScreenTest {
     }
 
     @Test
-    fun `every page has its way back`() {
+    fun `a place of the bar has no way back`() {
         render(LoansUiState(today = today))
 
-        composeRule.onNodeWithContentDescription("Volver").performClick()
-
-        assertEquals(1, backClicks)
+        composeRule.onNodeWithText("Deudas").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Volver").assertDoesNotExist()
     }
 
     private fun rowSaying(words: String): SemanticsNodeInteraction =
@@ -224,7 +222,7 @@ class LoansScreenTest {
 
     private fun render(state: LoansUiState) {
         composeRule.setContent {
-            EmmTheme { LoansScreen(state = state, onIntent = { intents += it }, onBack = { backClicks++ }) }
+            EmmTheme { LoansScreen(state = state, onIntent = { intents += it }) }
         }
     }
 }

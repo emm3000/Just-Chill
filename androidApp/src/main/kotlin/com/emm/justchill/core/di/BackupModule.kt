@@ -1,7 +1,6 @@
 package com.emm.justchill.core.di
 
 import com.emm.justchill.core.backup.BackupOrchestrator
-import com.emm.justchill.core.backup.CloudCopyDecisionSignal
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
 import com.emm.justchill.core.backup.LocalExportHistory
@@ -84,6 +83,4 @@ val backupModule: Module = module {
     factoryOf(::RestoreCloudSnapshotUseCase)
 
     factoryOf(::CheckCopiesFromElsewhereUseCase)
-
-    singleOf(::CloudCopyDecisionSignal)
 }

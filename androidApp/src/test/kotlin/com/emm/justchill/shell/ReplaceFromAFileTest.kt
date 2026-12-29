@@ -263,6 +263,6 @@ class ReplaceFromAFileTest {
 
     private fun openApp() {
         composeRule.setContent { KoinIsolatedContext(host.app) { documentPicker.Provide { AppNavHost() } } }
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
     }
 }

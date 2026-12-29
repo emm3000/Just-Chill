@@ -48,7 +48,7 @@ class SplitExitTest {
 
         composeRule.waitUntilDrawn(splitDone)
         composeRule.tab("Inicio").assertIsSelected()
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
         composeRule.waitUntilDrawn(hasText("En agosto"))
         composeRule.onNode(editForm).assertDoesNotExist()
     }
@@ -60,7 +60,7 @@ class SplitExitTest {
 
         composeRule.waitUntilDrawn(spendGone)
         composeRule.tab("Inicio").assertIsSelected()
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
         composeRule.waitUntilDrawn(hasText("En agosto"))
         composeRule.onNode(editForm).assertDoesNotExist()
     }
@@ -78,7 +78,7 @@ class SplitExitTest {
     }
 
     private fun openTheSplitFromItsCategory() {
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
         composeRule.tapOnceDrawn(hasText("Sin categoría") and hasClickAction())
         composeRule.tapOnceDrawn(hasText("Menú") and hasClickAction())
         composeRule.openTheSplit()

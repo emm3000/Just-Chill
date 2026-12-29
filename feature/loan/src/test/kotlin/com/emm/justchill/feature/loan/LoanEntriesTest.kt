@@ -414,16 +414,6 @@ class LoanEntriesTest {
     }
 
     @Test
-    fun `the way back of Deudas leaves it`() {
-        render(LoansRoute)
-
-        composeRule.onNodeWithContentDescription("Volver").performClick()
-        composeRule.waitForIdle()
-
-        assertEquals(listOf<NavKey>(HomeRoute), backStack.toList())
-    }
-
-    @Test
     fun `each thing that happened opens its own page`() {
         val pages: Map<String, AppRoute> =
             mapOf("Te pagó" to EditPaymentRoute("concert-0"), "Almuerzo de cumpleaños" to EditLoanRoute("lunch"))

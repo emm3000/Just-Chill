@@ -4,10 +4,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.loan.Loan
@@ -45,6 +47,8 @@ class SplitSpendJourneyTest {
     private val lunchId: TransactionId = TransactionId("lunch")
     private val splitMessage: SemanticsMatcher =
         hasText("Repartiste ${CURRENCY_PREFIX}80.00. Te deben ${CURRENCY_PREFIX}40.00")
+    private val readersShare: SemanticsMatcher =
+        movementRow("Almuerzo") and hasContentDescription("Gasto ${CURRENCY_PREFIX}40.00")
     private val lunchTime: LocalDateTime = LocalDateTime(2026, Month.AUGUST, 14, 13, 0)
 
     @Before
@@ -62,8 +66,9 @@ class SplitSpendJourneyTest {
         waitFor(splitMessage)
         composeRule.tab("Inicio").assertIsDisplayed()
         composeRule.waitUntilOnInicio("Almuerzo")
-        composeRule.onNode(movementRow("Almuerzo") and hasContentDescription("Gasto ${CURRENCY_PREFIX}40.00"))
-            .assertIsDisplayed()
+        waitFor(readersShare)
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(readersShare)
+        composeRule.onNode(readersShare).assertIsDisplayed()
     }
 
     @Test

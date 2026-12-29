@@ -63,10 +63,11 @@ class HostRecreationTest {
     @Test
     fun `a message held under the pad is still read when the activity is recreated meanwhile`() {
         showTheApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.askForAFullBackup()
         backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))
         composeRule.waitUntilDrawn(hasText(UNREACHABLE))
+        composeRule.onNodeWithContentDescription("Volver").performClick()
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
 
         recreate()
@@ -137,7 +138,7 @@ class HostRecreationTest {
         val file: Uri = Uri.parse("content://cloud/new")
         documentPicker.files.hold(file, text = "")
         showTheApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.askForAFullBackup()
         backupRepository.finishExport("""{"from":"phone"}""")
         composeRule.waitUntilOpen(documentPicker)
@@ -151,7 +152,7 @@ class HostRecreationTest {
 
     private fun openTheImportPicker() {
         showTheApp()
-        composeRule.tab("Más").performClick()
+        composeRule.openAjustes()
         composeRule.openTheImportPicker()
     }
 

@@ -47,7 +47,7 @@ class OpenReportTabTest {
     fun openReporte() {
         host.saveASpend()
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.tab("Reporte").performClick()
+        composeRule.tab("Resumen").performClick()
         composeRule.waitUntilDrawn(figure)
     }
 
@@ -65,7 +65,7 @@ class OpenReportTabTest {
     fun `leaving Reporte stops its read`() {
         assertTrue(reportReads.count > 0)
 
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Deudas").performClick()
 
         composeRule.waitUntil { reportReads.count == 0 }
     }

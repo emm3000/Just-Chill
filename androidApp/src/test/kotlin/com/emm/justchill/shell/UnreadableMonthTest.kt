@@ -51,7 +51,7 @@ class UnreadableMonthTest {
     @Test
     fun `coming back to the tab reads the month that could not be read`() {
         failToReadTheMonth()
-        composeRule.tab("Cuentas").performClick()
+        composeRule.tab("Deudas").performClick()
 
         ledger.isReadable.value = true
         composeRule.tab("Inicio").performClick()

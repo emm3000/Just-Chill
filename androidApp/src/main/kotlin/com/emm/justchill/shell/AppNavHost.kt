@@ -2,6 +2,7 @@ package com.emm.justchill.shell
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -16,21 +17,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import com.emm.justchill.core.backup.CloudCopyDecisionSignal
 import com.emm.justchill.core.ioDispatcher
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.ui.atoms.EmmSnackbarHost
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
@@ -44,7 +46,6 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.onboarding.WelcomeRoute
-import com.emm.justchill.feature.transaction.AddTransactionRoute
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
 
@@ -61,8 +62,6 @@ fun AppNavHost(
         val colors: EmmColors = LocalEmmColors.current
         val appPrefs: AppPreferences = koinInject()
         val appVersion: String = koinInject(named("appVersion"))
-        val decisionSignal: CloudCopyDecisionSignal = koinInject()
-        val isCloudCopyPending: Boolean by decisionSignal.isPending.collectAsStateWithLifecycle(false)
 
         val firstRoute: NavKey = remember {
             if (appPrefs.firstLaunchSeen) HOME_ROUTE else WelcomeRoute
@@ -102,24 +101,18 @@ fun AppNavHost(
         val imeVisible: Boolean by remember(density, imeInsets) {
             derivedStateOf { imeInsets.getBottom(density) > 0 }
         }
-        val currentTab: BottomBarRoute? = tabStacks.currentRoute as? BottomBarRoute
+        val barTab: BottomBarRoute? = (tabStacks.currentRoute as? BottomBarRoute).takeUnless { imeVisible }
+        val messagesLift: Dp = if (barTab == null) LocalEmmSpacing.current.s0 else BottomBarSpace
 
         Scaffold(
             modifier = modifier.background(colors.bg),
             snackbarHost = {
-                Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2),
+                    modifier = Modifier.padding(bottom = messagesLift),
+                ) {
                     EmmSnackbarHost(hostState = snackbarHostState)
                     UndoNoticeHost(undoNotice)
-                }
-            },
-            bottomBar = {
-                if (currentTab != null && !imeVisible) {
-                    AppBottomBar(
-                        current = currentTab,
-                        profileNeedsAttention = isCloudCopyPending,
-                        onSelectTab = hostNav::selectTab,
-                        onAdd = { hostNav.push(AddTransactionRoute()) },
-                    )
                 }
             },
             contentWindowInsets = WindowInsets.safeDrawing,
@@ -132,18 +125,30 @@ fun AppNavHost(
                     onFirstLaunchSeen = { appPrefs.firstLaunchSeen = true },
                 )
             }
-            NavDisplay(
-                entries = rememberTabEntries(tabStacks, resolveEntry),
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(colors.bg)
                     .padding(padding)
                     .consumeWindowInsets(padding),
-                transitionSpec = ScreenTransitions.forward,
-                popTransitionSpec = ScreenTransitions.backward,
-                predictivePopTransitionSpec = ScreenTransitions.predictiveBack,
-                onBack = hostNav::pop,
-            )
+            ) {
+                NavDisplay(
+                    entries = rememberTabEntries(tabStacks, resolveEntry),
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = ScreenTransitions.forward,
+                    popTransitionSpec = ScreenTransitions.backward,
+                    predictivePopTransitionSpec = ScreenTransitions.predictiveBack,
+                    onBack = hostNav::pop,
+                )
+                if (barTab != null) {
+                    AppBottomBar(
+                        current = barTab,
+                        onSelectTab = hostNav::selectTab,
+                        onAdd = { openPad(hostNav, tabStacks) },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            }
         }
     }
 }

@@ -47,22 +47,24 @@ class HomeJourneyTest {
     }
 
     @Test
-    fun `the gear opens the tab that holds Ajustes`() {
+    fun `the gear opens Ajustes`() {
         openApp()
 
-        composeRule.onNodeWithContentDescription("Ajustes").performClick()
+        composeRule.openAjustes()
 
-        composeRule.tab("Más").assertIsSelected()
+        composeRule.onNodeWithText("Tu mes").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.tab("Inicio").assertIsSelected()
     }
 
     @Test
-    fun `an empty ledger leads to the tab where a copy is brought`() {
+    fun `an empty ledger leads to the page where a copy is brought`() {
         openApp()
         composeRule.waitUntilDrawn(hasText("Todavía no anotas nada"))
 
         composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
 
-        composeRule.tab("Más").assertIsSelected()
+        composeRule.onNodeWithText("Ajustes").assertIsDisplayed()
         composeRule.onNodeWithText("Traer una copia").performScrollTo().assertIsDisplayed()
     }
 

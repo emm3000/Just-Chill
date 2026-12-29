@@ -28,6 +28,7 @@ import com.emm.justchill.core.domain.account.DeleteAccountUseCase
 import com.emm.justchill.core.domain.account.UpdateAccountUseCase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
+import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.theme.EmmTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
@@ -234,7 +235,7 @@ class AccountNameTypingTest {
         composeRule.activityRule.scenario.onActivity { activity: ComponentActivity ->
             activity.setContent {
                 val state: AccountsUiState by viewModel.state.collectAsStateWithLifecycle()
-                EmmTheme { AccountsScreen(state = state, onIntent = viewModel::onIntent, exit = null) }
+                EmmTheme { AccountsScreen(state = state, onIntent = viewModel::onIntent, exit = HeaderExit.Back {}) }
             }
         }
         composeRule.waitForIdle()

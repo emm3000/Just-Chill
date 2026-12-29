@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.presentation.account.AccountSuggestion
+import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.theme.EmmTheme
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -107,6 +108,14 @@ class AccountsScreenTest {
     }
 
     private fun render(state: AccountsUiState) {
-        composeRule.setContent { EmmTheme { AccountsScreen(state = state, onIntent = sent::add, exit = null) } }
+        composeRule.setContent {
+            EmmTheme {
+                AccountsScreen(
+                    state = state,
+                    onIntent = sent::add,
+                    exit = HeaderExit.Back {},
+                )
+            }
+        }
     }
 }

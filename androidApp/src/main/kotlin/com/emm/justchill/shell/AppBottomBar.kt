@@ -1,28 +1,30 @@
 package com.emm.justchill.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -31,222 +33,226 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
-import com.emm.justchill.core.ui.atoms.Hairline
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.preview.PreviewRedmi15CWidth
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmRadii
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
+import com.emm.justchill.core.ui.theme.EmmType
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.account.AccountsRoute
 import com.emm.justchill.feature.home.HomeRoute
-import com.emm.justchill.feature.profile.ProfileRoute
+import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.report.ReportRoute
 
-private const val SLOTS: Int = 5
+private const val ADD: String = "Anotar"
+private const val ADD_SPOKEN: String = "Anotar movimiento"
 
-private class BarTab(val route: BottomBarRoute, val label: String, val icon: ImageVector)
+private const val FADE_END: Float = 0.7f
 
-private val LEADING_TABS: List<BarTab> = listOf(
-    BarTab(HomeRoute, "Inicio", Icons.Outlined.Home),
-    BarTab(ReportRoute, "Reporte", Icons.Outlined.Insights),
+private val AddKeyInset: Dp = 5.dp
+
+private class BarPlace(
+    val route: BottomBarRoute,
+    val name: String,
+    val icon: ImageVector,
+    val iconWhenOpen: ImageVector,
 )
 
-private val TRAILING_TABS: List<BarTab> = listOf(
-    BarTab(AccountsRoute, "Cuentas", Icons.Outlined.AccountBalanceWallet),
-    BarTab(ProfileRoute, "Más", Icons.Outlined.MoreHoriz),
+private val PLACES: List<BarPlace> = listOf(
+    BarPlace(HomeRoute, "Inicio", icon = Icons.Outlined.Home, iconWhenOpen = Icons.Rounded.Home),
+    BarPlace(ReportRoute, "Resumen", icon = Icons.Outlined.BarChart, iconWhenOpen = Icons.Rounded.BarChart),
+    BarPlace(LoansRoute, "Deudas", icon = Icons.Outlined.Handshake, iconWhenOpen = Icons.Rounded.Handshake),
 )
 
-internal val TAB_ROUTES: List<BottomBarRoute> = (LEADING_TABS + TRAILING_TABS).map(BarTab::route)
+internal val TAB_ROUTES: List<BottomBarRoute> = PLACES.map(BarPlace::route)
 
 @Composable
 fun AppBottomBar(
     current: BottomBarRoute,
-    profileNeedsAttention: Boolean,
+    onSelectTab: (BottomBarRoute) -> Unit,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ground: Color = LocalEmmColors.current.bg
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+
+    Box(
+        contentAlignment = Alignment.BottomCenter,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BottomBarSpace + spacing.s6)
+            .background(Brush.verticalGradient(0f to ground.copy(alpha = 0f), FADE_END to ground)),
+    ) {
+        FloatingBar(
+            current = current,
+            onSelectTab = onSelectTab,
+            onAdd = onAdd,
+            modifier = Modifier
+                .padding(start = spacing.s3, end = spacing.s3, bottom = spacing.s2)
+                .height(BottomBarSpace - spacing.s2),
+        )
+    }
+}
+
+@Composable
+private fun FloatingBar(
+    current: BottomBarRoute,
     onSelectTab: (BottomBarRoute) -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors: EmmColors = LocalEmmColors.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    val radii: EmmRadii = LocalEmmRadii.current
 
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.bg)
-            .windowInsetsPadding(WindowInsets.navigationBars),
+            .clip(radii.rFull)
+            .background(colors.surface1)
+            .border(spacing.hairline, colors.border, radii.rFull)
+            .pointerInput(Unit) {}
+            .semantics { isTraversalGroup = true }
+            .padding(start = spacing.s2, end = spacing.hairline + AddKeyInset),
     ) {
-        Hairline()
-        BoxWithConstraints {
-            val barWidth: Int = constraints.maxWidth
-            val fit: BarFit = rememberBarFit(sideWidth = (barWidth - barWidth / SLOTS) / 2)
+        val fit: BarFit = rememberBarFit(width = constraints.maxWidth)
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LEADING_TABS.forEachIndexed { index: Int, tab: BarTab ->
-                    TabSlot(
-                        tab = tab,
-                        selected = tab.route == current,
-                        needsAttention = false,
-                        labelStyle = fit.labelStyle,
-                        onClick = { onSelectTab(tab.route) },
-                        modifier = Modifier.weight(fit.leadingSlots[index].toFloat()),
-                    )
-                }
-                AddKey(onClick = onAdd, modifier = Modifier.weight((barWidth / SLOTS).toFloat()))
-                TRAILING_TABS.forEachIndexed { index: Int, tab: BarTab ->
-                    TabSlot(
-                        tab = tab,
-                        selected = tab.route == current,
-                        needsAttention = tab.route == ProfileRoute && profileNeedsAttention,
-                        labelStyle = fit.labelStyle,
-                        onClick = { onSelectTab(tab.route) },
-                        modifier = Modifier.weight(fit.trailingSlots[index].toFloat()),
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize()) {
+            Row(modifier = Modifier.weight(1f).fillMaxHeight().selectableGroup()) {
+                PLACES.forEachIndexed { index: Int, place: BarPlace ->
+                    PlaceKey(
+                        place = place,
+                        isOpen = place.route == current,
+                        nameStyle = fit.nameStyle,
+                        onClick = { onSelectTab(place.route) },
+                        modifier = Modifier.weight(fit.placeWidths[index].toFloat()).fillMaxHeight(),
                     )
                 }
             }
+            AddKey(labelStyle = fit.actionStyle, hasIcon = fit.hasActionIcon, onClick = onAdd)
         }
     }
 }
 
 @Composable
-private fun rememberBarFit(sideWidth: Int): BarFit {
+private fun rememberBarFit(width: Int): BarFit {
     val measurer: TextMeasurer = rememberTextMeasurer()
-    val style: TextStyle = LocalEmmType.current.caption
-    val margin: Int = with(LocalDensity.current) { LocalEmmSpacing.current.s1.roundToPx() }
-
-    return remember(measurer, style, margin, sideWidth) {
-        BarFitter(measurer, style, margin).fit(
-            leading = LEADING_TABS.map(BarTab::label),
-            trailing = TRAILING_TABS.map(BarTab::label),
-            sideWidth = sideWidth,
+    val type: EmmType = LocalEmmType.current
+    val spacing: EmmSpacing = LocalEmmSpacing.current
+    val spaces: BarSpaces = with(LocalDensity.current) {
+        BarSpaces(
+            besideName = spacing.s1.roundToPx(),
+            narrowestPlace = spacing.s12.roundToPx(),
+            besideAction = spacing.s4.roundToPx(),
+            actionIconAndGap = (spacing.s5 + spacing.s2).roundToPx(),
         )
+    }
+
+    return remember(measurer, type, spaces, width) {
+        BarFitter(measurer, nameStyle = type.caption, actionStyle = type.titleM, spaces = spaces)
+            .fit(names = PLACES.map(BarPlace::name), action = ADD, width = width)
     }
 }
 
 @Composable
-private fun TabSlot(
-    tab: BarTab,
-    selected: Boolean,
-    needsAttention: Boolean,
-    labelStyle: TextStyle,
+private fun PlaceKey(
+    place: BarPlace,
+    isOpen: Boolean,
+    nameStyle: TextStyle,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-    val tint: Color = if (selected) colors.textPrimary else colors.textSecondary
+    val tint: Color = if (isOpen) colors.textPrimary else colors.textSecondary
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
-    val accessibleName: String = if (needsAttention) "${tab.label}, requiere tu atención" else tab.label
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .heightIn(min = spacing.s16)
-            .semantics { contentDescription = accessibleName }
+            .clip(LocalEmmRadii.current.rBlock)
             .selectable(
-                selected = selected,
+                selected = isOpen,
                 interactionSource = interactionSource,
-                indication = null,
+                indication = ripple(color = colors.textPrimary),
                 role = Role.Tab,
                 onClick = onClick,
-            )
-            .padding(vertical = spacing.s2),
+            ),
     ) {
-        Box {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .clip(radii.rFull)
-                    .indication(interactionSource, ripple(color = colors.textPrimary))
-                    .padding(horizontal = spacing.s4, vertical = spacing.s1),
-            ) {
-                Icon(
-                    imageVector = tab.icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(spacing.s6),
-                )
-            }
-            if (needsAttention) {
-                AttentionDot(modifier = Modifier.align(Alignment.TopEnd).padding(end = spacing.s3))
-            }
-        }
+        Icon(
+            imageVector = if (isOpen) place.iconWhenOpen else place.icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(spacing.s6),
+        )
         Text(
-            text = tab.label,
-            style = labelStyle,
+            text = place.name,
+            style = nameStyle,
             color = tint,
             softWrap = false,
-            modifier = Modifier
-                .padding(top = spacing.s1)
-                .clearAndSetSemantics {},
+            modifier = Modifier.padding(top = spacing.s1),
         )
     }
 }
 
 @Composable
-private fun AttentionDot(modifier: Modifier = Modifier) {
+private fun AddKey(labelStyle: TextStyle, hasIcon: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
-
-    Box(
-        modifier = modifier
-            .size(spacing.s2 + spacing.hairline * 2)
-            .clip(radii.rFull)
-            .background(colors.bg)
-            .padding(spacing.hairline)
-            .clip(radii.rFull)
-            .background(colors.warning),
-    )
-}
-
-@Composable
-private fun AddKey(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors: EmmColors = LocalEmmColors.current
-    val spacing: EmmSpacing = LocalEmmSpacing.current
-    val radii: EmmRadii = LocalEmmRadii.current
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.heightIn(min = spacing.s16),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.s2),
+        modifier = modifier
+            .padding(vertical = spacing.hairline + AddKeyInset)
+            .fillMaxHeight()
+            .clip(LocalEmmRadii.current.rFull)
+            .background(colors.accent)
+            .semantics { contentDescription = ADD_SPOKEN }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = colors.onAccent),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = spacing.s4),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(spacing.s12)
-                .clip(radii.rM)
-                .background(colors.textPrimary)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = ripple(color = colors.bg),
-                    role = Role.Button,
-                    onClick = onClick,
-                ),
-        ) {
+        if (hasIcon) {
             Icon(
-                imageVector = Icons.Outlined.Add,
-                contentDescription = "Anotar movimiento",
-                tint = colors.bg,
-                modifier = Modifier.size(spacing.s6),
+                imageVector = Icons.Rounded.Add,
+                contentDescription = null,
+                tint = colors.onAccent,
+                modifier = Modifier.size(spacing.s5),
             )
         }
+        Text(
+            text = ADD,
+            style = labelStyle,
+            color = colors.onAccent,
+            softWrap = false,
+        )
     }
 }
 
@@ -254,16 +260,12 @@ private fun AddKey(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @PreviewRedmi15CWidth
 @Composable
 private fun AppBottomBarPreview() {
-    EmmTheme {
-        AppBottomBar(current = HomeRoute, profileNeedsAttention = false, onSelectTab = {}, onAdd = {})
-    }
+    EmmTheme { AppBottomBar(current = HomeRoute, onSelectTab = {}, onAdd = {}) }
 }
 
 @Preview
 @PreviewRedmi15CWidth
 @Composable
-private fun AppBottomBarAttentionPreview() {
-    EmmTheme {
-        AppBottomBar(current = HomeRoute, profileNeedsAttention = true, onSelectTab = {}, onAdd = {})
-    }
+private fun AppBottomBarLightPreview() {
+    EmmTheme(isDark = false) { AppBottomBar(current = LoansRoute, onSelectTab = {}, onAdd = {}) }
 }

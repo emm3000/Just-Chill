@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -42,7 +43,6 @@ class ProfileScreenTest {
         val rows: List<String> = listOf(
             "Categorías",
             "Con qué pagas",
-            "Deudas",
             "Copia en la nube",
             "Guardar en un archivo",
             "Traer una copia",
@@ -54,9 +54,18 @@ class ProfileScreenTest {
         for (row: String in rows) press(row)
 
         assertEquals(
-            listOf("categories", "accounts", "loans", "cloud copy", "export", "import", "theme", "privacy", "identity"),
+            listOf("categories", "accounts", "cloud copy", "export", "import", "theme", "privacy", "identity"),
             pressed,
         )
+    }
+
+    @Test
+    fun `the arrow leaves the page`() {
+        render(ProfileUiState())
+
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        assertEquals(listOf("back"), pressed)
     }
 
     @Test
@@ -162,7 +171,7 @@ class ProfileScreenTest {
                     appVersion = "2.7.0",
                     onCategoriesClick = { pressed += "categories" },
                     onAccountsClick = { pressed += "accounts" },
-                    onLoansClick = { pressed += "loans" },
+                    onBack = { pressed += "back" },
                     onCloudCopyClick = { pressed += "cloud copy" },
                     onCloudCopyAction = { action: CloudCopyAction -> pressed += action.name },
                     onSignInClick = { pressed += "sign-in" },

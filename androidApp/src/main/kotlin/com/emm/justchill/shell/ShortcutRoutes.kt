@@ -3,6 +3,7 @@ package com.emm.justchill.shell
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.AppRoute
+import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.ResultSlot
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.feature.loan.LoansRoute
@@ -29,17 +30,28 @@ internal fun openShortcut(
     tabStacks: TabBackStacks,
     padType: ResultSlot<TransactionType>,
 ) {
-    val route: AppRoute = routeForShortcutAction(shortcut) ?: return
-    if (route is AddTransactionRoute) openPad(route, nav, tabStacks, padType) else nav.pushToTopKeepingCaptures(route)
+    when (val route: AppRoute? = routeForShortcutAction(shortcut)) {
+        null -> Unit
+        is AddTransactionRoute -> openPadOfType(route, nav, tabStacks, padType)
+        is BottomBarRoute -> nav.openTabKeepingCaptures(route)
+        else -> nav.pushToTopKeepingCaptures(route)
+    }
 }
 
-private fun openPad(
+internal fun openPad(nav: AppNavigator, tabStacks: TabBackStacks, route: AddTransactionRoute = AddTransactionRoute()) {
+    val tab: BottomBarRoute? = tabStacks.tabWithAnOpenPad()
+    if (tab == null) nav.push(route) else nav.returnToCapture(tab) { capture -> capture is AddTransactionRoute }
+}
+
+private fun TabBackStacks.tabWithAnOpenPad(): BottomBarRoute? =
+    (listOf(selectedTab) + stacks.keys).find { tab -> stacks.getValue(tab).any { page -> page is AddTransactionRoute } }
+
+private fun openPadOfType(
     route: AddTransactionRoute,
     nav: AppNavigator,
     tabStacks: TabBackStacks,
     padType: ResultSlot<TransactionType>,
 ) {
-    val openPad: AddTransactionRoute? = tabStacks.currentStack.filterIsInstance<AddTransactionRoute>().lastOrNull()
-    if (openPad == null) nav.push(route) else nav.pushToTop(openPad)
+    openPad(nav, tabStacks, route)
     if (tabStacks.currentRoute is AddTransactionRoute) route.preselectedType?.let(padType::post)
 }
