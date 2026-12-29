@@ -9,6 +9,8 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.domain.transaction.TransactionUpdate
 import com.emm.justchill.core.presentation.category.SelectableCategory
+import com.emm.justchill.core.presentation.editor.EditorWrite
+import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.feature.transaction.NewCategoryRequest
 import com.emm.justchill.feature.transaction.matching
 import com.emm.justchill.feature.transaction.requestNewCategory
@@ -32,7 +34,7 @@ sealed interface EditTransactionPage {
         val typedNote: String? = null,
         val noteRewriteCount: Int = 0,
         val sheet: EditTransactionSheet? = null,
-        val writing: MovementWriting = MovementWriting(),
+        val writing: EditorWriting<MovementWriteFailure> = EditorWriting(),
         val isStale: Boolean = false,
     ) : EditTransactionPage {
 
@@ -75,7 +77,7 @@ sealed interface EditTransactionPage {
 
         val hasChanges: Boolean get() = edited != stored.unchanged()
 
-        val isShowingChanges: Boolean get() = hasChanges || writing.isRunning(MovementWrite.Save)
+        val isShowingChanges: Boolean get() = hasChanges || writing.isRunning(EditorWrite.Save)
 
         val canSave: Boolean get() = hasChanges && account != null && !writing.isRunning
 

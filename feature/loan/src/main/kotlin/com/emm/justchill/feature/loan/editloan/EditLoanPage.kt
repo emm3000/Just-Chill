@@ -7,9 +7,10 @@ import com.emm.justchill.core.domain.loan.LoanUpdate
 import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.loan.totalDue
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.presentation.editor.EditorWrite
+import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.feature.loan.TypedInterest
-import com.emm.justchill.feature.loan.editor.EditorWrite
-import com.emm.justchill.feature.loan.editor.EditorWriting
+import com.emm.justchill.feature.loan.editor.LoanWriteFailure
 import com.emm.justchill.feature.loan.personchooser.namesWithTheirsFirst
 import com.emm.justchill.feature.loan.totalPaid
 import com.emm.justchill.feature.loan.typedInterestOf
@@ -35,7 +36,7 @@ sealed interface EditLoanPage {
         val readerRefusals: Int = 0,
         val interestRewriteCount: Int = 0,
         val sheet: EditLoanSheet? = null,
-        val writing: EditorWriting = EditorWriting(),
+        val writing: EditorWriting<LoanWriteFailure> = EditorWriting(),
         val isStale: Boolean = false,
     ) : EditLoanPage {
 

@@ -2,6 +2,7 @@ package com.emm.justchill.feature.transaction.edit.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.emm.justchill.core.presentation.editor.EditorWrite
 import com.emm.justchill.core.ui.atoms.ButtonState
 import com.emm.justchill.core.ui.editor.EditorFoot
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -9,7 +10,6 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.transaction.edit.EditTransactionIntent
 import com.emm.justchill.feature.transaction.edit.EditTransactionPage
 import com.emm.justchill.feature.transaction.edit.MovementEdits
-import com.emm.justchill.feature.transaction.edit.MovementWrite
 import com.emm.justchill.feature.transaction.edit.message
 import com.emm.justchill.feature.transaction.edit.populatedEditorPage
 
@@ -30,7 +30,7 @@ internal fun EditorActions(
 }
 
 private fun EditTransactionPage.Editing.saveState(): ButtonState = when {
-    writing.isRunning(MovementWrite.Save) -> ButtonState.Busy
+    writing.isRunning(EditorWrite.Save) -> ButtonState.Busy
     canSave -> ButtonState.Enabled
     else -> ButtonState.Disabled
 }

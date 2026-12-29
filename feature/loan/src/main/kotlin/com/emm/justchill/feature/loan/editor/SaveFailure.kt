@@ -3,14 +3,14 @@ package com.emm.justchill.feature.loan.editor
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 
-internal fun DomainException.toSaveFailure(): EditorWriteFailure =
+internal fun DomainException.toSaveFailure(): LoanWriteFailure =
     when ((this as? DomainException.ValidationError)?.code) {
-        ValidationCode.DateInTheFuture -> EditorWriteFailure.DayAhead
+        ValidationCode.DateInTheFuture -> LoanWriteFailure.DayAhead
 
         ValidationCode.LoansChangedMeanwhile,
         ValidationCode.TotalBelowPaid,
         ValidationCode.PaymentExceedsBalance,
-        -> EditorWriteFailure.ChangedMeanwhile
+        -> LoanWriteFailure.ChangedMeanwhile
 
-        else -> EditorWriteFailure.NotSaved
+        else -> LoanWriteFailure.NotSaved
     }

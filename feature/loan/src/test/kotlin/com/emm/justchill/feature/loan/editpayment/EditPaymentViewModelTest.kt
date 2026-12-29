@@ -8,7 +8,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.loan.EditedLedger
-import com.emm.justchill.feature.loan.editor.EditorWriteFailure
+import com.emm.justchill.feature.loan.editor.LoanWriteFailure
 import com.emm.justchill.feature.loan.personloans.concertTickets
 import com.emm.justchill.feature.loan.personloans.december
 import com.emm.justchill.feature.loan.personloans.lent
@@ -231,7 +231,7 @@ class EditPaymentViewModelTest {
         ledger.rows.refusal = null
         vm.onIntent(EditPaymentIntent.SaveClicked)
 
-        assertEquals(EditorWriteFailure.NotSaved to 2, failed.writing.failure to failed.writing.failureCount)
+        assertEquals(LoanWriteFailure.NotSaved to 2, failed.writing.failure to failed.writing.failureCount)
         assertEquals(edited.copy(amount = Money(9_000L)), saved)
     }
 
@@ -241,19 +241,19 @@ class EditPaymentViewModelTest {
         val vm: EditPaymentViewModel = open()
         vm.onIntent(EditPaymentIntent.AmountTyped(Money(9_000L)))
         vm.onIntent(EditPaymentIntent.SaveClicked)
-        val failure: EditorWriteFailure? = vm.editing.writing.failure
+        val failure: LoanWriteFailure? = vm.editing.writing.failure
 
         vm.note("Otra")
 
-        assertEquals(listOf(EditorWriteFailure.NotSaved, null), listOf(failure, vm.editing.writing.failure))
+        assertEquals(listOf(LoanWriteFailure.NotSaved, null), listOf(failure, vm.editing.writing.failure))
     }
 
     @Test
     fun `only a day that has not come is refused`() = runTest {
-        val refused: Map<LocalDate, EditorWriteFailure?> =
-            mapOf(today to null, LocalDate(2026, Month.DECEMBER, 29) to EditorWriteFailure.DayAhead)
+        val refused: Map<LocalDate, LoanWriteFailure?> =
+            mapOf(today to null, LocalDate(2026, Month.DECEMBER, 29) to LoanWriteFailure.DayAhead)
 
-        refused.forEach { [day: LocalDate, failure: EditorWriteFailure?] ->
+        refused.forEach { [day: LocalDate, failure: LoanWriteFailure?] ->
             val vm: EditPaymentViewModel = EditedLedger().openPayment()
             vm.onIntent(EditPaymentIntent.DayPicked(day))
 
@@ -305,7 +305,7 @@ class EditPaymentViewModelTest {
 
         vm.onIntent(EditPaymentIntent.DeleteClicked)
 
-        assertEquals(EditorWriteFailure.NotDeleted, vm.editing.writing.failure)
+        assertEquals(LoanWriteFailure.NotDeleted, vm.editing.writing.failure)
         assertEquals(emptyList(), effects)
     }
 
@@ -354,7 +354,7 @@ class EditPaymentViewModelTest {
 
         vm.onIntent(EditPaymentIntent.SaveClicked)
 
-        assertEquals(EditorWriteFailure.NotSaved, vm.editing.writing.failure)
+        assertEquals(LoanWriteFailure.NotSaved, vm.editing.writing.failure)
         assertEquals(0, ledger.rows.writes)
     }
 

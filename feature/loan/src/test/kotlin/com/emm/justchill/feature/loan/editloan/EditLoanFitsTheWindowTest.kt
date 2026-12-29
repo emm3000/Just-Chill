@@ -13,12 +13,12 @@ import com.emm.justchill.core.domain.loan.DirectedPersonBalance
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.presentation.editor.EditorWrite
+import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.feature.loan.TypedInterest
 import com.emm.justchill.feature.loan.concertPage
 import com.emm.justchill.feature.loan.editor.EditorWindow
-import com.emm.justchill.feature.loan.editor.EditorWrite
-import com.emm.justchill.feature.loan.editor.EditorWriteFailure
-import com.emm.justchill.feature.loan.editor.EditorWriting
+import com.emm.justchill.feature.loan.editor.LoanWriteFailure
 import com.emm.justchill.feature.loan.editor.message
 import com.emm.justchill.feature.loan.fromRosaPage
 import com.emm.justchill.feature.loan.loans.open
@@ -146,8 +146,8 @@ class EditLoanFitsTheWindowTest {
     fun `every failure of a write is whole over its buttons`() {
         show(changed)
 
-        EditorWriteFailure.entries.forEach { failure: EditorWriteFailure ->
-            turnTo(changed.copy(writing = EditorWriting().failedWith(failure)))
+        LoanWriteFailure.entries.forEach { failure: LoanWriteFailure ->
+            turnTo(changed.copy(writing = EditorWriting<LoanWriteFailure>().failedWith(failure)))
 
             window.assertWholeInBothThemes(failure.message(record = "la deuda"), SAVE, PUT_BACK, where = "$failure")
             composeRule.onNodeWithText(SAVE).assertIsDisplayed()
@@ -157,7 +157,7 @@ class EditLoanFitsTheWindowTest {
 
     @Test
     fun `the save button is whole while it saves`() {
-        show(changed.copy(writing = EditorWriting().started(EditorWrite.Save)))
+        show(changed.copy(writing = EditorWriting<LoanWriteFailure>().started(EditorWrite.Save)))
 
         window.assertWholeInBothThemes(SAVE, PUT_BACK)
     }

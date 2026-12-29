@@ -25,6 +25,8 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.category.toSelectable
+import com.emm.justchill.core.presentation.editor.EditorWrite
+import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.feature.transaction.NewCategoryRequest
 import com.emm.justchill.feature.transaction.capture.bcp
 import com.emm.justchill.feature.transaction.capture.salary
@@ -121,7 +123,7 @@ class EditTransactionScreenTest {
         window.show(changed)
         composeRule.onNodeWithContentDescription("Borrar gasto").assertIsEnabled()
 
-        window.page = changed.copy(writing = MovementWriting().started(MovementWrite.Save))
+        window.page = changed.copy(writing = EditorWriting<MovementWriteFailure>().started(EditorWrite.Save))
 
         composeRule.onNodeWithContentDescription("Borrar gasto").assertIsNotEnabled()
         composeRule.onNodeWithText(PUT_BACK).assertIsNotEnabled()
@@ -141,10 +143,16 @@ class EditTransactionScreenTest {
 
     @Test
     fun `a failed write is told at the foot`() {
-        window.show(lunchPage().copy(writing = MovementWriting().failedWith(MovementWriteFailure.NotDeleted)))
+        window.show(
+            lunchPage().copy(
+                writing = EditorWriting<MovementWriteFailure>().failedWith(MovementWriteFailure.NotDeleted),
+            ),
+        )
         composeRule.onNodeWithContentDescription("No se borró. Prueba otra vez").assertIsDisplayed()
 
-        window.page = changed.copy(writing = MovementWriting().failedWith(MovementWriteFailure.NotSaved))
+        window.page = changed.copy(
+            writing = EditorWriting<MovementWriteFailure>().failedWith(MovementWriteFailure.NotSaved),
+        )
 
         composeRule.onNodeWithContentDescription("No se guardó. Prueba otra vez").assertIsDisplayed()
     }

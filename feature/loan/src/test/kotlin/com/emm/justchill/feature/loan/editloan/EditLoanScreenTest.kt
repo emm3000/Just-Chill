@@ -23,12 +23,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.presentation.editor.EditorWrite
+import com.emm.justchill.core.presentation.editor.EditorWriting
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.loan.TypedInterest
 import com.emm.justchill.feature.loan.concertPage
-import com.emm.justchill.feature.loan.editor.EditorWrite
-import com.emm.justchill.feature.loan.editor.EditorWriteFailure
-import com.emm.justchill.feature.loan.editor.EditorWriting
+import com.emm.justchill.feature.loan.editor.LoanWriteFailure
 import com.emm.justchill.feature.loan.fromRosaPage
 import com.emm.justchill.feature.loan.loans.lentToLuis
 import com.emm.justchill.feature.loan.today
@@ -131,7 +131,7 @@ class EditLoanScreenTest {
         show(changed)
         composeRule.onNodeWithContentDescription("Borrar deuda").assertIsEnabled()
 
-        page = changed.copy(writing = EditorWriting().started(EditorWrite.Save))
+        page = changed.copy(writing = EditorWriting<LoanWriteFailure>().started(EditorWrite.Save))
 
         composeRule.onNodeWithContentDescription("Borrar deuda").assertIsNotEnabled()
         composeRule.onNodeWithText(PUT_BACK).assertIsNotEnabled()
@@ -139,7 +139,7 @@ class EditLoanScreenTest {
 
     @Test
     fun `a failed save can be tried again`() {
-        show(changed.copy(writing = EditorWriting().failedWith(EditorWriteFailure.NotSaved)))
+        show(changed.copy(writing = EditorWriting<LoanWriteFailure>().failedWith(LoanWriteFailure.NotSaved)))
 
         composeRule.onNodeWithContentDescription("No se guardó. Prueba otra vez").assertIsDisplayed()
         composeRule.onNodeWithText(SAVE).assertIsEnabled()
@@ -147,7 +147,7 @@ class EditLoanScreenTest {
 
     @Test
     fun `a failed delete is told at the foot`() {
-        show(saved.copy(writing = EditorWriting().failedWith(EditorWriteFailure.NotDeleted)))
+        show(saved.copy(writing = EditorWriting<LoanWriteFailure>().failedWith(LoanWriteFailure.NotDeleted)))
 
         composeRule.onNodeWithContentDescription("No se borró. Prueba otra vez").assertIsDisplayed()
     }
