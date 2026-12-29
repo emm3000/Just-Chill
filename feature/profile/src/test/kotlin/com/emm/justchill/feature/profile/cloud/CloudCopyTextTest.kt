@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 
 class CloudCopyTextTest {
 
-    private val keptOfYesterday: EarlierCopy = EarlierCopy.Kept(momentOn(day = 26), isStale = false)
+    private val lastKnownOfYesterday: EarlierCopy = EarlierCopy.LastKnown(momentOn(day = 26), isStale = false)
 
     @Test
     fun `a copy that is up to date ends with the rule of one phone`() {
@@ -64,7 +64,7 @@ class CloudCopyTextTest {
     fun `a failure names the copy before it without saying that it is still there`() {
         assertEquals(
             "Tu copia anterior es de ayer a las 9:12. Vuelve a intentar.",
-            CloudCopyStatus.Failed(BackupFailureReason.Unknown, keptOfYesterday).toText().detail,
+            CloudCopyStatus.Failed(BackupFailureReason.Unknown, lastKnownOfYesterday).toText().detail,
         )
     }
 
@@ -79,7 +79,7 @@ class CloudCopyTextTest {
     @Test
     fun `only an expired session asks to sign in again`() {
         val signInAgain: List<BackupFailureReason> = BackupFailureReason.entries.filter { reason ->
-            "Cierra sesión y vuelve a entrar." in CloudCopyStatus.Failed(reason, keptOfYesterday).toText().detail
+            "Cierra sesión y vuelve a entrar." in CloudCopyStatus.Failed(reason, lastKnownOfYesterday).toText().detail
         }
 
         assertEquals(listOf(BackupFailureReason.Unauthorized), signInAgain)
@@ -167,7 +167,7 @@ class CloudCopyTextTest {
                 CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.NoRecord),
                 CloudCopyStatus.Failed(
                     BackupFailureReason.Network,
-                    EarlierCopy.Kept(momentOn(day = 15), isStale = true),
+                    EarlierCopy.LastKnown(momentOn(day = 15), isStale = true),
                 ),
             ),
             raised[CloudCopySeverity.Danger],
@@ -178,7 +178,7 @@ class CloudCopyTextTest {
                 CloudCopyStatus.AwaitingDecision,
                 CloudCopyStatus.Unreadable,
                 CloudCopyStatus.Failed(BackupFailureReason.Unauthorized, EarlierCopy.Unread),
-                CloudCopyStatus.Failed(null, keptOfYesterday),
+                CloudCopyStatus.Failed(null, lastKnownOfYesterday),
                 CloudCopyStatus.Stale(momentOn(day = 15)),
             ),
             raised[CloudCopySeverity.Warning],

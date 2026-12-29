@@ -115,7 +115,7 @@ class CloudCopyReader(
         val isStale: Boolean = getBackupStaleness(mark).isStale
         return when {
             isFailing() && !isUntouched ->
-                CloudCopyStatus.Failed(lastFailureReason, EarlierCopy.Kept(moment, isStale))
+                CloudCopyStatus.Failed(lastFailureReason, EarlierCopy.LastKnown(moment, isStale))
 
             isStale -> CloudCopyStatus.Stale(moment)
 

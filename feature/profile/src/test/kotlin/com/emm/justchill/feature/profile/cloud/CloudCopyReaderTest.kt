@@ -132,7 +132,7 @@ class CloudCopyReaderTest {
         assertEquals(
             CloudCopyStatus.Failed(
                 BackupFailureReason.Network,
-                EarlierCopy.Kept(momentOn(day = 26), isStale = false),
+                EarlierCopy.LastKnown(momentOn(day = 26), isStale = false),
             ),
             statusNow(),
         )
@@ -146,7 +146,7 @@ class CloudCopyReaderTest {
         assertEquals(
             CloudCopyStatus.Failed(
                 BackupFailureReason.Unauthorized,
-                EarlierCopy.Kept(momentOn(day = 15), isStale = true),
+                EarlierCopy.LastKnown(momentOn(day = 15), isStale = true),
             ),
             statusNow(),
         )

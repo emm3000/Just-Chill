@@ -119,7 +119,8 @@ Decision 5. That consent is still asked before this phone's first upload.
   phone writes there.
   - **What is said, and where.** "Anota en un solo teléfono: lo que anotes en otro no llega a
     este" stays under the list of copies and is now the end of "Tu copia está al día" too, the
-    text a reader whose copies work sees.
+    text a reader whose copies work sees. A copy brought back has the same title and does not
+    carry the rule: its text says which copy it is.
   - **What the page knows.** How the last copy is comes from the record of this phone, and the
     account is not asked. So a failure names the copy before it by its day, and does not say that
     it is still there.

@@ -105,7 +105,7 @@ private fun NoticeBlockPreview() {
             )
             NoticeBlock(
                 title = "No se pudo subir",
-                text = "Tu copia anterior sigue ahí.",
+                text = "Tu copia anterior es del 15 de diciembre. Vuelve a intentar.",
                 tone = NoticeBlockTone.Danger,
             )
         }
