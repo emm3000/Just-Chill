@@ -2,6 +2,7 @@ package com.emm.justchill.feature.loan
 
 import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanPayment
+import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.feature.loan.editloan.DeletedLoan
 import com.emm.justchill.feature.loan.editloan.notice
@@ -28,6 +29,17 @@ class DeleteNoticesTest {
                 "Borraste Entradas al concierto, S/\u00A0180.00, y sus 2 pagos",
             ),
             notices,
+        )
+    }
+
+    @Test
+    fun `the notice of a debt with interest says the figure of its row`() {
+        val withInterest: Loan =
+            concert.copy(principal = Money(20_000L), interestBps = 750, totalDue = Money(21_500L))
+
+        assertEquals(
+            "Borraste Entradas al concierto, S/\u00A0215.00",
+            DeletedLoan(withInterest, paymentCount = 0, undo).notice(today),
         )
     }
 

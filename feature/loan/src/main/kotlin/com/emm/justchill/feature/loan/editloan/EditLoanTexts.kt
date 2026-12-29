@@ -30,7 +30,7 @@ private fun EditLoanPage.Editing.belowPaidWords(): String {
 }
 
 internal fun DeletedLoan.notice(today: LocalDate): String {
-    val debt: String = "Borraste ${loan.nameInSentence(today)}, ${loan.principal.balanceFormatted()}"
+    val debt: String = "Borraste ${loan.nameInSentence(today)}, ${loan.totalDue.balanceFormatted()}"
     return when (paymentCount) {
         0 -> debt
         1 -> "$debt, y su pago"
