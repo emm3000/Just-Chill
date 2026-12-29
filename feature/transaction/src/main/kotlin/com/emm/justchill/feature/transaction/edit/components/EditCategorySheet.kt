@@ -16,6 +16,7 @@ import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.atoms.TypedText
 import com.emm.justchill.core.ui.atoms.rememberSearchText
+import com.emm.justchill.core.ui.atoms.scrollThumb
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -27,7 +28,6 @@ import com.emm.justchill.feature.transaction.edit.EditTransactionPage
 import com.emm.justchill.feature.transaction.edit.editedCategoryQuestion
 import com.emm.justchill.feature.transaction.edit.populatedEditorPage
 import com.emm.justchill.feature.transaction.rememberSheetExit
-import com.emm.justchill.feature.transaction.scrollThumb
 
 @Composable
 internal fun EditCategorySheet(

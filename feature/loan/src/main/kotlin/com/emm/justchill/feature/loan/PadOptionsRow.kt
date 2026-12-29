@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.ui.atoms.EmmChip
 import com.emm.justchill.core.ui.category.icon
+import com.emm.justchill.core.ui.chips.ChipTextMeasurer
+import com.emm.justchill.core.ui.chips.rememberChipTextMeasurer
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -38,7 +40,7 @@ internal fun PadOptionsRow(options: List<PadOption>, modifier: Modifier = Modifi
 
 @Composable
 private fun rememberOptionsFit(rowWidth: Int, options: List<PadOption>): PadOptionsFit {
-    val text: ChipTextRoom = rememberChipTextRoom()
+    val text: ChipTextMeasurer = rememberChipTextMeasurer()
     val drawingSize: Dp = LocalEmmSpacing.current.s5
     val gap: Int = with(LocalDensity.current) { LocalEmmSpacing.current.s2.roundToPx() }
 

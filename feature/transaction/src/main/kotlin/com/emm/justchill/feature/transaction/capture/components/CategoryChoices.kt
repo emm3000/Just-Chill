@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.presentation.category.SelectableCategory
+import com.emm.justchill.core.ui.atoms.scrollThumb
+import com.emm.justchill.core.ui.chips.ChipGridFit
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -18,10 +20,8 @@ import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
 import com.emm.justchill.feature.transaction.categorychips.CategoryChipPress
 import com.emm.justchill.feature.transaction.categorychips.CategoryChipRows
-import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
 import com.emm.justchill.feature.transaction.categorychips.NewCategoryChip
 import com.emm.justchill.feature.transaction.categorychips.rememberFitOf
-import com.emm.justchill.feature.transaction.scrollThumb
 
 @Composable
 internal fun CategoryChoices(
@@ -39,14 +39,14 @@ internal fun CategoryChoices(
     }
 
     BoxWithConstraints(modifier = modifier) {
-        val fitOfAll: ChipGridFit = rememberFitOf(state.categories)
+        val fitOfAll: ChipGridFit<SelectableCategory> = rememberFitOf(state.categories)
 
         Column(
             verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2),
             modifier = Modifier.scrollThumb(scroll).verticalScroll(scroll),
         ) {
             CategoryChipRows(
-                fit = fitOfAll.copy(categories = state.categoriesMatching(query)),
+                fit = fitOfAll.copy(chips = state.categoriesMatching(query)),
                 press = CategoryChipPress.Save(state.typed.money),
                 onPick = onPick,
                 lastChip = newChip.takeUnless { isSearching },

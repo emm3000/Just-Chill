@@ -6,13 +6,13 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.format.balanceFormatted
+import com.emm.justchill.core.ui.editor.LeaveUnsavedSheet
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.category.form.CategoryFormChange
 import com.emm.justchill.feature.category.form.CategoryFormPage
 import com.emm.justchill.feature.category.form.CategoryFormSave
 import com.emm.justchill.feature.category.form.CategoryFormUi
-import com.emm.justchill.feature.category.form.LeaveUnsavedSheet
 
 @Composable
 fun AddCategoryScreen(
@@ -41,7 +41,7 @@ fun AddCategoryScreen(
 
     if (state.isLeaveAsked) {
         LeaveUnsavedSheet(
-            text = "La categoría no se crea y se pierde lo que elegiste.",
+            whatIsLost = "La categoría no se crea y se pierde lo que elegiste.",
             onLeave = { onIntent(AddCategoryIntent.LeaveConfirmed) },
             onStay = { onIntent(AddCategoryIntent.LeaveDismissed) },
         )

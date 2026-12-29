@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.transaction.categorychips
+package com.emm.justchill.core.ui.chips
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,7 +15,8 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 
 private val Blanks: Regex = Regex("\\s+")
 
-internal class ChipTextRoom(
+// Tells how large an EmmChip will be before it is drawn, so its paddings here are those of EmmChip.
+class ChipTextMeasurer(
     private val measurer: TextMeasurer,
     private val style: TextStyle,
     private val density: Density,
@@ -23,6 +24,8 @@ internal class ChipTextRoom(
 ) {
 
     fun widthOf(label: String, drawingSize: Dp?): Int = lineWidth(label) + inset(drawingSize)
+
+    fun widthOfTheWidestWord(label: String): Int = label.split(Blanks).maxOf(::lineWidth) + inset(drawingSize = null)
 
     fun hasRoomForEveryWord(label: String, chipWidth: Int, drawingSize: Dp?): Boolean =
         label.split(Blanks).all { word: String -> lineWidth(word) <= chipWidth - inset(drawingSize) }
@@ -44,10 +47,10 @@ internal class ChipTextRoom(
 }
 
 @Composable
-internal fun rememberChipTextRoom(): ChipTextRoom {
+fun rememberChipTextMeasurer(): ChipTextMeasurer {
     val measurer: TextMeasurer = rememberTextMeasurer()
     val style: TextStyle = LocalEmmType.current.labelL
     val density: Density = LocalDensity.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    return remember(measurer, style, density, spacing) { ChipTextRoom(measurer, style, density, spacing) }
+    return remember(measurer, style, density, spacing) { ChipTextMeasurer(measurer, style, density, spacing) }
 }

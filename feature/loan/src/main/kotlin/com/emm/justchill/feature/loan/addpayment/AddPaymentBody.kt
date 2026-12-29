@@ -18,14 +18,14 @@ import com.emm.justchill.core.ui.atoms.Keypad
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.ShortestKeypadHeight
 import com.emm.justchill.core.ui.atoms.TypedAmountLine
+import com.emm.justchill.core.ui.chips.ChipTextMeasurer
+import com.emm.justchill.core.ui.chips.rememberChipTextMeasurer
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.loan.ChipTextRoom
 import com.emm.justchill.feature.loan.padLineHeight
-import com.emm.justchill.feature.loan.rememberChipTextRoom
 
 private const val LINES_OF_DESTINATIONS: Int = 2
 
@@ -99,7 +99,7 @@ private fun PaymentPad(state: AddPaymentUiState, onIntent: (AddPaymentIntent) ->
 
 @Composable
 private fun BoxWithConstraintsScope.addPaymentRoom(state: AddPaymentUiState): AddPaymentRoom {
-    val text: ChipTextRoom = rememberChipTextRoom()
+    val text: ChipTextMeasurer = rememberChipTextMeasurer()
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val outlookHeight: Dp = padLineHeight()
     val destinationLine: TextUnit = LocalEmmType.current.bodyM.lineHeight
