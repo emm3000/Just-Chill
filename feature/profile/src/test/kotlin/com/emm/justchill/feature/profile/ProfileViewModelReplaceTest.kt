@@ -26,6 +26,7 @@ import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
 import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import com.emm.justchill.feature.profile.replace.LandedCopy
+import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import com.emm.justchill.feature.profile.replace.ReplaceFailure
 import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 import com.emm.justchill.feature.profile.replace.ReplaceStep
@@ -793,6 +794,8 @@ class ProfileViewModelReplaceTest {
         return vm
     }
 
+    private val todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.DECEMBER, 28)))
+
     private fun buildViewModel(): ProfileViewModel {
         val previewRestore = PreviewRestoreUseCase(
             liveLedger = store,
@@ -801,24 +804,33 @@ class ProfileViewModelReplaceTest {
             comparing = Dispatchers.Unconfined,
         )
         return ProfileViewModel(
-            backupRepository = backupRepository,
             fileReader = { file },
             previewRestore = previewRestore,
             restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store),
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(),
             hasCopiesFromElsewhere = copiesFromElsewhereOver(),
-            localExportHistory = exportHistory,
-            todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.DECEMBER, 28))),
-            monthlyLimitRepository = FakeMonthlyLimits(),
-            categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
-            accountRepository = ReadOnlyAccountRepository(),
-            getSessionStatus = mockk { every { this@mockk.invoke() } returns emptyFlow() },
             backupAvailability = FakeBackupAvailability(isAvailable = false),
             exportTransactionsCsv = mockk(),
-            appVersion = "1.0.0",
-            clock = fixedClock,
             themeSetting = HeldTheme(),
+            phoneFileExport = PhoneFileExport(
+                phoneFileWriter = PhoneFileWriter(
+                    backupRepository = backupRepository,
+                    todayFlow = todayFlow,
+                    clock = fixedClock,
+                    appVersion = "1.0.0",
+                ),
+                exportHistory = exportHistory,
+                todayFlow = todayFlow,
+            ),
+            rows = ProfileRowsReader(
+                todayFlow = todayFlow,
+                monthlyLimitRepository = FakeMonthlyLimits(),
+                categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
+                accountRepository = ReadOnlyAccountRepository(),
+                getSessionStatus = mockk { every { this@mockk.invoke() } returns emptyFlow() },
+            ),
+            todayFlow = todayFlow,
         )
     }
 

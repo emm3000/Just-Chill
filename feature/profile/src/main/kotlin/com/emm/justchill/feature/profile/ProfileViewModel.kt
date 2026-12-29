@@ -1,19 +1,9 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.account.Account
-import com.emm.justchill.core.domain.account.AccountRepository
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
-import com.emm.justchill.core.domain.auth.SessionStatus
-import com.emm.justchill.core.domain.category.Category
-import com.emm.justchill.core.domain.category.CategoryRepository
-import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupEvent
-import com.emm.justchill.core.domain.shared.backup.BackupRepository
-import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.SnapshotFile
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
@@ -32,54 +22,39 @@ import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.feature.profile.cloud.BeforeTheFirstUpload
 import com.emm.justchill.feature.profile.cloud.CloudCopyReader
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
-import com.emm.justchill.feature.profile.identity.toSessionUiState
+import com.emm.justchill.feature.profile.identity.SessionUiState
 import com.emm.justchill.feature.profile.replace.CopyReplacement
 import com.emm.justchill.feature.profile.replace.LandedCopy
 import com.emm.justchill.feature.profile.replace.PhoneFile
-import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import com.emm.justchill.feature.profile.replace.ReplaceFailure
 import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 import com.emm.justchill.feature.profile.replace.ReplaceStep
 import com.emm.justchill.feature.profile.replace.toReplaceFailure
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.datetime.LocalDate
-import kotlin.time.Clock
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModel(
-    backupRepository: BackupRepository,
     private val fileReader: SnapshotFileReader,
     previewRestore: PreviewRestoreUseCase,
     private val restoreSnapshot: RestoreSnapshotUseCase,
     private val backupController: BackupController,
     private val cloudCopyReader: CloudCopyReader,
     hasCopiesFromElsewhere: CheckCopiesFromElsewhereUseCase,
-    private val localExportHistory: ExportHistory,
-    private val todayFlow: TodayFlow,
-    monthlyLimitRepository: MonthlyLimitRepository,
-    categoryRepository: CategoryRepository,
-    accountRepository: AccountRepository,
-    getSessionStatus: GetSessionStatusUseCase,
+    private val phoneFileExport: PhoneFileExport,
+    rows: ProfileRowsReader,
+    todayFlow: TodayFlow,
     backupAvailability: BackupAvailability,
     private val exportTransactionsCsv: ExportTransactionsCsvUseCase,
-    appVersion: String,
-    clock: Clock,
     private val themeSetting: ThemeSetting,
 ) : MviViewModel<ProfileUiState, ProfileIntent, ProfileEffect>(
     ProfileUiState(
-        lastExport = localExportHistory.toLastExportUi(todayFlow.today()),
+        lastExport = phoneFileExport.lastOne(),
         isCloudBackupAvailable = backupAvailability.isAvailable,
         theme = themeSetting.choice.value,
     ),
 ) {
     private val outbox = ProfileEffectOutbox(send = ::sendEffect)
-
-    private val phoneFileWriter = PhoneFileWriter(backupRepository, todayFlow, clock, appVersion)
 
     private val copyReplacement = CopyReplacement(
         previewRestore = previewRestore,
@@ -94,10 +69,7 @@ class ProfileViewModel(
     private val onDomainError: (DomainException) -> ProfileEffect = ProfileEffect::ShowError
 
     private val limitRead = RestartableRead {
-        todayFlow()
-            .map(YearMonth::of)
-            .distinctUntilChanged()
-            .flatMapLatest(monthlyLimitRepository::inForceIn)
+        rows.limitOfThisMonth()
             .onEach { amount: Money? -> updateState { copy(monthlyLimit = MonthlyLimitUi.Answered(amount)) } }
             .launchSafeIn(
                 onError = {
@@ -108,10 +80,8 @@ class ProfileViewModel(
     }
 
     private val categoriesRead = RestartableRead {
-        categoryRepository.all()
-            .onEach { categories: List<Category> ->
-                updateState { copy(categoryCount = categories.size, hasCategoryReadFailed = false) }
-            }
+        rows.categoryCount()
+            .onEach { count: Int -> updateState { copy(categoryCount = count, hasCategoryReadFailed = false) } }
             .launchSafeIn(
                 onError = { error: DomainException ->
                     updateState { copy(hasCategoryReadFailed = true) }
@@ -122,10 +92,8 @@ class ProfileViewModel(
     }
 
     private val accountsRead = RestartableRead {
-        accountRepository.all()
-            .onEach { accounts: List<Account> ->
-                updateState { copy(accountNames = accounts.map(Account::name), hasAccountReadFailed = false) }
-            }
+        rows.accountNames()
+            .onEach { names: List<String> -> updateState { copy(accountNames = names, hasAccountReadFailed = false) } }
             .launchSafeIn(
                 onError = {
                     updateState { copy(hasAccountReadFailed = true) }
@@ -163,16 +131,16 @@ class ProfileViewModel(
     )
 
     init {
-        todayFlow()
-            .onEach { today -> updateState { copy(lastExport = localExportHistory.toLastExportUi(today)) } }
+        phoneFileExport.lastOneAsDaysPass()
+            .onEach { last: LastExportUi -> updateState { copy(lastExport = last) } }
             .launchSafeIn(onError = onDomainError)
 
         themeSetting.choice
             .onEach { choice: ThemeChoice -> updateState { copy(theme = choice) } }
             .launchSafeIn(onError = onDomainError)
 
-        getSessionStatus()
-            .onEach { status: SessionStatus -> updateState { copy(session = status.toSessionUiState()) } }
+        rows.session()
+            .onEach { session: SessionUiState -> updateState { copy(session = session) } }
             .launchSafeIn(onError = onDomainError)
 
         backupController.isBackingUp
@@ -268,7 +236,7 @@ class ProfileViewModel(
     }
 
     private suspend fun prepareExport() {
-        val file: PhoneFile = phoneFileWriter.write()
+        val file: PhoneFile = phoneFileExport.write()
         if (!outbox.isShown && currentState.questionAt(ReplaceStep.SavingFirst) != null) {
             updateState { askingAgain(ReplaceFailure.SaveFailed) }
         } else {
@@ -280,8 +248,8 @@ class ProfileViewModel(
     private fun exportFinished(result: FileSaveResult) {
         updateState { copy(isChoosingFile = false) }
         if (result == FileSaveResult.Saved) {
-            localExportHistory.recordExport()
-            updateState { copy(lastExport = localExportHistory.toLastExportUi(todayFlow.today())) }
+            phoneFileExport.recordSaved()
+            updateState { copy(lastExport = phoneFileExport.lastOne()) }
         }
         val question: ReplaceQuestion? = currentState.questionAt(ReplaceStep.SavingFirst)
         if (question == null) {
@@ -412,9 +380,6 @@ private fun ProfileUiState.withBackupProgress(backingUp: Boolean): ProfileUiStat
     !backingUp && op == ProfileOp.BackingUp -> copy(op = ProfileOp.None)
     else -> this
 }
-
-private fun ExportHistory.toLastExportUi(today: LocalDate): LastExportUi =
-    daysSinceLastExport(today)?.let(LastExportUi::DaysAgo) ?: LastExportUi.Never
 
 private fun BackupEvent.toProfileMessage(): ProfileMessage = when (this) {
     BackupEvent.Succeeded -> ProfileMessage.BackupDone

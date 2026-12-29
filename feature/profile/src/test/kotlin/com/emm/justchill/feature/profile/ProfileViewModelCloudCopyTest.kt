@@ -19,6 +19,7 @@ import com.emm.justchill.feature.profile.cloud.madeOn
 import com.emm.justchill.feature.profile.cloud.momentOn
 import com.emm.justchill.feature.profile.identity.FakeAuthRepository
 import com.emm.justchill.feature.profile.identity.ana
+import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -190,24 +191,35 @@ class ProfileViewModelCloudCopyTest {
         assertEquals(CloudCopyStatus.UpToDate(momentOn(day = 23), hasSomethingToCopy = true), vm.state.value.cloudCopy)
     }
 
+    private val todayFlow = FakeTodayFlow(MutableStateFlow(dec27))
+
     private fun buildViewModel(): ProfileViewModel = ProfileViewModel(
-        backupRepository = repository,
         fileReader = mockk(),
         previewRestore = mockk(),
         restoreSnapshot = mockk(),
         backupController = controller,
         cloudCopyReader = cloudCopyReaderOver(auth = auth, controller = controller, repository = repository),
         hasCopiesFromElsewhere = copiesFromElsewhereOver(auth, controller, snapshots),
-        localExportHistory = mockk { every { daysSinceLastExport(any()) } returns null },
-        todayFlow = FakeTodayFlow(MutableStateFlow(dec27)),
-        monthlyLimitRepository = FakeMonthlyLimits(),
-        categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
-        accountRepository = ReadOnlyAccountRepository(),
-        getSessionStatus = GetSessionStatusUseCase(auth),
         backupAvailability = FakeBackupAvailability(isAvailable = true),
         exportTransactionsCsv = mockk(),
-        appVersion = "1.0.0",
-        clock = mockk(),
         themeSetting = HeldTheme(),
+        phoneFileExport = PhoneFileExport(
+            phoneFileWriter = PhoneFileWriter(
+                backupRepository = repository,
+                todayFlow = todayFlow,
+                clock = mockk(),
+                appVersion = "1.0.0",
+            ),
+            exportHistory = mockk { every { daysSinceLastExport(any()) } returns null },
+            todayFlow = todayFlow,
+        ),
+        rows = ProfileRowsReader(
+            todayFlow = todayFlow,
+            monthlyLimitRepository = FakeMonthlyLimits(),
+            categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
+            accountRepository = ReadOnlyAccountRepository(),
+            getSessionStatus = GetSessionStatusUseCase(auth),
+        ),
+        todayFlow = todayFlow,
     )
 }

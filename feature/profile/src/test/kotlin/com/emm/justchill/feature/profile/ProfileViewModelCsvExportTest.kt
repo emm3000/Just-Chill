@@ -14,6 +14,7 @@ import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
 import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
+import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -75,27 +76,38 @@ class ProfileViewModelCsvExportTest {
         override fun now(): Instant = Instant.parse("2026-09-25T15:00:00Z")
     }
 
+    private val todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, 9, 25)))
+
     private fun buildViewModel(): ProfileViewModel = ProfileViewModel(
-        backupRepository = mockk(relaxed = true) {
-            every { observeLatestLocalChangeAt() } returns flowOf(null)
-        },
         fileReader = mockk(),
         previewRestore = mockk(),
         restoreSnapshot = mockk(),
         backupController = backupController,
         cloudCopyReader = cloudCopyReaderOver(),
         hasCopiesFromElsewhere = copiesFromElsewhereOver(),
-        monthlyLimitRepository = FakeMonthlyLimits(),
-        categoryRepository = categoryRepository,
-        accountRepository = ReadOnlyAccountRepository(),
-        localExportHistory = localExportHistory,
-        todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, 9, 25))),
-        getSessionStatus = getSessionStatus,
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = exportTransactionsCsv,
         themeSetting = HeldTheme(),
-        appVersion = "1.0.0",
-        clock = fixedClock,
+        phoneFileExport = PhoneFileExport(
+            phoneFileWriter = PhoneFileWriter(
+                backupRepository = mockk(relaxed = true) {
+                    every { observeLatestLocalChangeAt() } returns flowOf(null)
+                },
+                todayFlow = todayFlow,
+                clock = fixedClock,
+                appVersion = "1.0.0",
+            ),
+            exportHistory = localExportHistory,
+            todayFlow = todayFlow,
+        ),
+        rows = ProfileRowsReader(
+            todayFlow = todayFlow,
+            monthlyLimitRepository = FakeMonthlyLimits(),
+            categoryRepository = categoryRepository,
+            accountRepository = ReadOnlyAccountRepository(),
+            getSessionStatus = getSessionStatus,
+        ),
+        todayFlow = todayFlow,
     )
 
     private fun TestScope.recordEffects(vm: ProfileViewModel, into: MutableList<ProfileEffect>): Job =
