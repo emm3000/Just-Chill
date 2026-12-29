@@ -7,7 +7,6 @@ import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.presentation.amount.KeypadKey
-import com.emm.justchill.core.presentation.amount.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.failedRead
 import com.emm.justchill.core.testing.readThatFailsAfter
@@ -25,7 +24,6 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -526,7 +524,6 @@ class AddLoanViewModelTest {
     fun `a save that ended off screen offers Deshacer when the pad comes back`() = padTest { pad ->
         pad.press("50")
         pad.tap(LUIS)
-        pad.onIntent(AddLoanIntent.OnPaused)
         advanceUntilIdle()
         val exits: List<AddLoanEffect.LoanSaved> = exitsOf(pad)
 
@@ -617,29 +614,18 @@ class AddLoanViewModelTest {
     }
 
     @Test
-    fun `the tap after being told notes another debt on purpose`() = padTest { pad ->
-        val reopened: AddLoanViewModel = reopenedAfterDyingInTheWrite(pad)
-        ledger.loans.rows.clear()
-        reopened.tap(LUIS)
-        advanceUntilIdle()
+    fun `every tap on a told pad says it again and notes nothing`() = padTest { pad ->
+        val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
+        val timesTold: Int = reopened.state.value.attemptCount
 
-        reopened.tap(LUIS)
-        advanceUntilIdle()
+        repeat(3) {
+            reopened.tap(LUIS)
+            advanceUntilIdle()
+        }
 
-        assertEquals(listOf(LoanId("loan-2")), ledger.loans.rows.keys.toList())
-    }
-
-    @Test
-    fun `a second tap before the words can be read notes nothing`() = padTest { pad ->
-        val reopened: AddLoanViewModel = reopenedAfterDyingInTheWrite(pad)
-        ledger.loans.rows.clear()
-        reopened.tap(LUIS)
-        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
-
-        reopened.tap(LUIS)
-        advanceUntilIdle()
-
-        assertEquals(emptyList(), ledger.loans.rows.keys.toList())
+        assertEquals(1, ledger.loans.rows.size)
+        assertEquals(AddLoanPrompt.AlreadyNoted, reopened.state.value.prompt)
+        assertEquals(timesTold + 3, reopened.state.value.attemptCount)
     }
 
     @Test
@@ -647,47 +633,21 @@ class AddLoanViewModelTest {
         val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
         advanceUntilIdle()
 
-        assertEquals<AddLoanAttempt>(AddLoanAttempt.AlreadyNoted(canNoteAnother = true), reopened.state.value.attempt)
+        assertEquals<AddLoanAttempt>(AddLoanAttempt.AlreadyNoted, reopened.state.value.attempt)
     }
 
     @Test
-    fun `a tap as a told pad comes back notes nothing`() = padTest { pad ->
-        val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
-        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
-
-        reopened.tap(LUIS)
-        advanceUntilIdle()
-
-        assertEquals(1, ledger.loans.rows.size)
-    }
-
-    @Test
-    fun `a tap just after the people could not be read notes nothing`() {
+    fun `a told pad that cannot read the people notes nothing`() {
         ledger.people.read = { failedRead() }
 
         padTest { pad ->
             val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
-            advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS + 10)
+            advanceUntilIdle()
 
             reopened.tap(LUIS)
             advanceUntilIdle()
 
             assertEquals(1, ledger.loans.rows.size)
-        }
-    }
-
-    @Test
-    fun `a pad that could not read the people still lets another debt be noted once told`() {
-        ledger.people.read = { failedRead() }
-
-        padTest { pad ->
-            val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
-            advanceUntilIdle()
-
-            reopened.tap(LUIS)
-            advanceUntilIdle()
-
-            assertEquals(2, ledger.loans.rows.size)
         }
     }
 
@@ -705,25 +665,34 @@ class AddLoanViewModelTest {
     }
 
     @Test
-    fun `the time a sheet covers the words is not time to read them`() = padTest { pad ->
+    fun `another name does not clear that the debt was already noted`() = padTest { pad ->
         val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
-        reopened.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Note))
+        reopened.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson))
+
+        reopened.onIntent(AddLoanIntent.OnOtherPersonConfirmed("Beto"))
         advanceUntilIdle()
 
-        reopened.onIntent(AddLoanIntent.OnSheetDismissed)
-        reopened.tap(LUIS)
-        advanceUntilIdle()
-
+        assertEquals("Beto", reopened.state.value.otherPersonName)
+        assertEquals(AddLoanPrompt.AlreadyNoted, reopened.state.value.prompt)
         assertEquals(1, ledger.loans.rows.size)
     }
 
     @Test
-    fun `the words told in the sheet of another person can be read there`() = padTest { pad ->
-        val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
-        reopened.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson))
+    fun `a draft told by the version before, which kept no id, notes nothing until the amount changes`() = padTest {
+        val told: SavedStateHandle = stateWithDraft("""{"amount":"50","note":"Entradas","isAlreadyNoted":true}""")
+        val reopened: AddLoanViewModel = ledger.openPad(savedState = told)
         advanceUntilIdle()
+        assertEquals("50" to "Entradas", reopened.state.value.typed.text to reopened.state.value.note)
 
-        assertEquals<AddLoanAttempt>(AddLoanAttempt.AlreadyNoted(canNoteAnother = true), reopened.state.value.attempt)
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+        assertEquals(emptyList(), ledger.loans.written)
+        assertEquals(AddLoanPrompt.AlreadyNoted, reopened.state.value.prompt)
+
+        reopened.press("5")
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+        assertEquals(listOf(Money(50_500L)), ledger.loans.written.map(Loan::principal))
     }
 
     @Test

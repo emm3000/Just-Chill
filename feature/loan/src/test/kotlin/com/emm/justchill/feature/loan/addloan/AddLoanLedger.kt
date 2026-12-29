@@ -50,20 +50,18 @@ internal class AddLoanLedger {
     }
 
     fun openPad(takenBack: TakenBackLoan? = null, savedState: SavedStateHandle = this.savedState): AddLoanViewModel =
-        openPadOffScreen(takenBack, savedState).apply { onIntent(AddLoanIntent.OnResumed) }
-
-    fun openPadOffScreen(takenBack: TakenBackLoan?, savedState: SavedStateHandle): AddLoanViewModel = AddLoanViewModel(
-        takenBack = takenBack,
-        createLoan = CreateLoanUseCase(loans, clock, lima),
-        uniqueIdProvider = ids,
-        personBalanceRepository = people,
-        loanUndoRepository = undo,
-        todayFlow = FakeTodayFlow(days),
-        clock = clock,
-        zone = lima,
-        savedState = savedState,
-        logger = warnings,
-    )
+        AddLoanViewModel(
+            takenBack = takenBack,
+            createLoan = CreateLoanUseCase(loans, clock, lima),
+            uniqueIdProvider = ids,
+            personBalanceRepository = people,
+            loanUndoRepository = undo,
+            todayFlow = FakeTodayFlow(days),
+            clock = clock,
+            zone = lima,
+            savedState = savedState,
+            logger = warnings,
+        ).apply { onIntent(AddLoanIntent.OnResumed) }
 
     fun openPadAfterProcessDeath(takenBack: TakenBackLoan? = null): AddLoanViewModel = openPad(
         takenBack = takenBack,

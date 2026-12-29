@@ -80,7 +80,7 @@ private fun SavedLoanDraft.keptAttempt(): AddLoanAttempt {
     val saved: SavedLoan? = savedLoan()
     return when {
         saved != null -> AddLoanAttempt.Done(saved)
-        isAlreadyNoted -> AddLoanAttempt.AlreadyNoted(canNoteAnother = false)
+        isAlreadyNoted -> AddLoanAttempt.AlreadyNoted
         else -> AddLoanAttempt.None
     }
 }

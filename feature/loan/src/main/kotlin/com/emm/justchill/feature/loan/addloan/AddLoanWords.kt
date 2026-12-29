@@ -16,7 +16,7 @@ internal fun AddLoanPrompt.textFor(direction: LoanDirection): String = when (thi
 
     AddLoanPrompt.SaveFailed -> "No se guardó. Toca a la persona otra vez"
 
-    AddLoanPrompt.AlreadyNoted -> "Ya la habías anotado. Toca para anotar otra"
+    AddLoanPrompt.AlreadyNoted -> "Ya la habías anotado"
 
     AddLoanPrompt.AskPerson -> when (direction) {
         LoanDirection.Lent -> "¿A quién? Toca y queda guardado"
