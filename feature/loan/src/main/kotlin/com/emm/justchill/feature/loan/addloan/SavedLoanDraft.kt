@@ -7,7 +7,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.feature.loan.TypedInterest
 import com.emm.justchill.feature.loan.keepDraft
-import com.emm.justchill.feature.loan.readableDraftOrNull
+import com.emm.justchill.feature.loan.withReadableDraftIn
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
@@ -54,22 +54,22 @@ internal fun SavedStateHandle.keepDraftOf(state: AddLoanUiState) {
     )
 }
 
-internal fun AddLoanUiState.withDraftIn(savedState: SavedStateHandle): AddLoanUiState {
-    val draft: SavedLoanDraft = savedState.readableDraftOrNull() ?: return this
-    return copy(
-        typed = TypedAmount(draft.amount),
-        direction = draft.direction,
-        date = draft.date,
-        note = draft.note,
-        typedNote = draft.typedNote,
-        interest = TypedInterest(draft.interest),
-        otherPersonName = draft.otherPerson,
-        takenBack = draft.takenBackDebt(),
-        loanId = draft.loanId?.let(::LoanId),
-        openSheet = draft.sheet,
-        attempt = draft.keptAttempt(),
-    )
-}
+internal fun AddLoanUiState.withDraftIn(savedState: SavedStateHandle): AddLoanUiState =
+    withReadableDraftIn(savedState, AddLoanUiState::showing)
+
+private fun AddLoanUiState.showing(draft: SavedLoanDraft): AddLoanUiState = copy(
+    typed = TypedAmount(draft.amount),
+    direction = draft.direction,
+    date = draft.date,
+    note = draft.note,
+    typedNote = draft.typedNote,
+    interest = TypedInterest(draft.interest),
+    otherPersonName = draft.otherPerson,
+    takenBack = draft.takenBackDebt(),
+    loanId = draft.loanId?.let(::LoanId),
+    openSheet = draft.sheet,
+    attempt = draft.keptAttempt(),
+)
 
 private fun SavedLoanDraft.takenBackDebt(): TakenBackPersonAndHour? {
     if (takenBackPerson == null || takenBackTime == null) return null

@@ -773,6 +773,26 @@ class AddLoanViewModelTest {
     }
 
     @Test
+    fun `a draft whose amount is not an amount opens an empty pad`() = padTest { pad ->
+        val notAnAmount: SavedStateHandle = stateWithDraft("""{"amount":"dieciocho"}""")
+
+        val reopened: AddLoanViewModel = ledger.openPad(savedState = notAnAmount)
+        advanceUntilIdle()
+
+        assertEquals(pad.state.value, reopened.state.value)
+    }
+
+    @Test
+    fun `a field that the pad no longer has is ignored`() = padTest {
+        val withAnotherField: SavedStateHandle = stateWithDraft("""{"amount":"50","photo":"lunch.png"}""")
+
+        val reopened: AddLoanViewModel = ledger.openPad(savedState = withAnotherField)
+        advanceUntilIdle()
+
+        assertEquals("50", reopened.state.value.typed.text)
+    }
+
+    @Test
     fun `a draft kept before the pad remembered what it told still opens`() = padTest {
         val olderDraft: SavedStateHandle = stateWithDraft("""{"amount":"50","direction":"Borrowed"}""")
 

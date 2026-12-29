@@ -6,7 +6,7 @@ import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import com.emm.justchill.feature.loan.keepDraft
-import com.emm.justchill.feature.loan.readableDraftOrNull
+import com.emm.justchill.feature.loan.withReadableDraftIn
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
@@ -42,20 +42,20 @@ internal fun SavedStateHandle.keepDraftOf(state: AddPaymentUiState) {
     )
 }
 
-internal fun AddPaymentUiState.withDraftIn(savedState: SavedStateHandle): AddPaymentUiState {
-    val draft: SavedPaymentDraft = savedState.readableDraftOrNull() ?: return this
-    return copy(
-        typed = TypedAmount(draft.amount),
-        method = draft.method,
-        date = draft.date,
-        note = draft.note,
-        typedNote = draft.typedNote,
-        takenBackTime = draft.takenBackTime,
-        paymentId = draft.paymentId?.let(::LoanPaymentId),
-        openSheet = draft.sheet,
-        attempt = attemptIn(draft),
-    )
-}
+internal fun AddPaymentUiState.withDraftIn(savedState: SavedStateHandle): AddPaymentUiState =
+    withReadableDraftIn(savedState, AddPaymentUiState::showing)
+
+private fun AddPaymentUiState.showing(draft: SavedPaymentDraft): AddPaymentUiState = copy(
+    typed = TypedAmount(draft.amount),
+    method = draft.method,
+    date = draft.date,
+    note = draft.note,
+    typedNote = draft.typedNote,
+    takenBackTime = draft.takenBackTime,
+    paymentId = draft.paymentId?.let(::LoanPaymentId),
+    openSheet = draft.sheet,
+    attempt = attemptIn(draft),
+)
 
 private fun AddPaymentUiState.attemptIn(draft: SavedPaymentDraft): AddPaymentAttempt = when {
     draft.savedCents != null -> savedBefore(draft.savedCents)
