@@ -33,6 +33,4 @@ sealed interface AddPaymentIntent : UiIntent {
     data object OnRetryClicked : AddPaymentIntent
 
     data object OnResumed : AddPaymentIntent
-
-    data object OnPaused : AddPaymentIntent
 }

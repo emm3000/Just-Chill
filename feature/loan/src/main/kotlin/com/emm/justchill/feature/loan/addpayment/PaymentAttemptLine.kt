@@ -27,13 +27,13 @@ private val AddPaymentUiState.attemptText: String?
         AddPaymentAttempt.None -> if (takenBackTime == null) null else "Ya no está guardado"
         AddPaymentAttempt.Failed -> "No se guardó. Prueba otra vez"
         AddPaymentAttempt.LoansChanged -> "Las deudas cambiaron. Mira a dónde va"
-        is AddPaymentAttempt.AlreadyNoted -> "Ya lo habías anotado. ¿Es otro pago?"
+        AddPaymentAttempt.AlreadyNoted -> "Ya lo habías anotado"
         is AddPaymentAttempt.Running, is AddPaymentAttempt.Done -> null
     }
 
 private fun EmmColors.attemptInk(attempt: AddPaymentAttempt): Color = when (attempt) {
     AddPaymentAttempt.Failed -> danger
-    AddPaymentAttempt.LoansChanged, is AddPaymentAttempt.AlreadyNoted -> warning
+    AddPaymentAttempt.LoansChanged, AddPaymentAttempt.AlreadyNoted -> warning
     AddPaymentAttempt.None, is AddPaymentAttempt.Running, is AddPaymentAttempt.Done -> textPrimary
 }
 

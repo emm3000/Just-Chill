@@ -51,9 +51,6 @@ internal class AddPaymentLedger {
     }
 
     fun openPad(route: AddPaymentRoute = anaPays, savedState: SavedStateHandle = this.savedState): AddPaymentViewModel =
-        openPadOffScreen(route, savedState).apply { onIntent(AddPaymentIntent.OnResumed) }
-
-    fun openPadOffScreen(route: AddPaymentRoute, savedState: SavedStateHandle): AddPaymentViewModel =
         AddPaymentViewModel(
             route = route,
             registerPayment = RegisterPersonPaymentUseCase(held, ids, clock, lima),
@@ -65,7 +62,7 @@ internal class AddPaymentLedger {
             clock = clock,
             zone = lima,
             savedState = savedState,
-        )
+        ).apply { onIntent(AddPaymentIntent.OnResumed) }
 
     fun openPadAfterProcessDeath(route: AddPaymentRoute = anaPays): AddPaymentViewModel = openPad(
         route = route,
