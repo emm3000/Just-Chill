@@ -27,6 +27,7 @@ import com.emm.justchill.core.ui.atoms.NeutralButton
 import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.atoms.TwoWayControl
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -41,7 +42,8 @@ fun CategoriesScreen(
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val onAddCategory: () -> Unit = { onIntent(CategoriesIntent.AddCategoryClicked) }
+    val onOpenPage: (CategoriesIntent) -> Unit = rememberTapsWhenResumed(onIntent)
+    val onAddCategory: () -> Unit = { onOpenPage(CategoriesIntent.AddCategoryClicked) }
     val onRetry: () -> Unit = { onIntent(CategoriesIntent.RetryClicked) }
 
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
@@ -77,7 +79,12 @@ fun CategoriesScreen(
             )
 
             is CategoriesPageUi.Rows -> key(state.shownType) {
-                CategoryList(page = page, onIntent = onIntent, onRetry = onRetry, modifier = Modifier.weight(1f))
+                CategoryList(
+                    page = page,
+                    onOpenCategory = { categoryId: String -> onOpenPage(CategoriesIntent.CategoryClicked(categoryId)) },
+                    onRetry = onRetry,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -131,7 +138,7 @@ private fun NoCategories(
 @Composable
 private fun CategoryList(
     page: CategoriesPageUi.Rows,
-    onIntent: (CategoriesIntent) -> Unit,
+    onOpenCategory: (String) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -149,7 +156,7 @@ private fun CategoryList(
             }
         }
         items(page.rows, key = CategoryRowUi::categoryId) { row: CategoryRowUi ->
-            CategoryRow(row = row, onOpen = { onIntent(CategoriesIntent.CategoryClicked(row.categoryId)) })
+            CategoryRow(row = row, onOpen = { onOpenCategory(row.categoryId) })
         }
         if (page.uncategorizedCount != null) item { UncategorizedRow(page.uncategorizedCount) }
     }

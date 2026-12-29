@@ -17,6 +17,7 @@ import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.TypedText
 import com.emm.justchill.core.ui.atoms.rememberTypedText
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.home.search.SearchIntent.SheetIntent
 import com.emm.justchill.feature.home.search.components.AmountsSheet
@@ -43,7 +44,7 @@ internal fun SearchScreen(
         startingText = state.filter.query,
         onTextChange = { query: String -> onIntent(SearchIntent.QueryChanged(query)) },
     )
-    val openSheet: (SheetIntent) -> Unit = { clicked: SheetIntent ->
+    val openSheet: (SheetIntent) -> Unit = rememberTapsWhenResumed { clicked: SheetIntent ->
         focusManager.clearFocus()
         onIntent(clicked)
     }
