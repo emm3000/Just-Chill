@@ -367,13 +367,14 @@ class SearchViewModelTest {
         ledger.isReadable.value = false
         advanceUntilIdle()
         val failed: SearchPage.Found = assertIs(vm.state.value.page)
-        val pages: List<SearchPage> = recordPages(vm)
 
         ledger.isReadable.value = true
         vm.onIntent(SearchIntent.RetryClicked)
+        assertEquals<SearchPage>(failed, vm.state.value.page)
+        assertTrue(failed.hasFailedRead)
         advanceUntilIdle()
 
-        assertEquals(listOf<SearchPage>(failed, failed.copy(hasFailedRead = false)), pages)
+        assertEquals<SearchPage>(failed.copy(hasFailedRead = false), vm.state.value.page)
     }
 
     @Test
