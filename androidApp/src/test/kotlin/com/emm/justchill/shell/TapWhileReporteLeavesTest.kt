@@ -2,9 +2,11 @@ package com.emm.justchill.shell
 
 import android.content.Intent
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
@@ -69,6 +71,15 @@ class TapWhileReporteLeavesTest {
     @Test
     fun `the months tapped while a category opens are closed on the way back`() {
         composeRule.assertNoSheetIsLeftOpen(categoryRow, monthTitle, ledgerIo)
+    }
+
+    @Test
+    fun `the months still being read when a category opens are closed on the way back`() {
+        composeRule.tapInARow(monthTitle, categoryRow, ledgerIo)
+
+        composeRule.goBackTo(categoryRow)
+
+        composeRule.onAllNodes(isRoot()).assertCountEquals(1)
     }
 
     @Test
