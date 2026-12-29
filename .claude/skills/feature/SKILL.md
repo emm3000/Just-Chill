@@ -57,4 +57,4 @@ Placeholder copy in the screen is a literal Spanish string, tuteo. A message a V
 - Explicit types on every property and local; no comments.
 - No nested `also/apply/run/let`; nesting, returns, length and functions per file are detekt's, on the gate — see `.claude/rules/kotlin-style.md`.
 
-After creating the files, run what `.claude/rules/verification.md`, The gate, asks of the modules touched, `:androidApp` included.
+After creating the files, run `./gradlew :feature:<feature>:detekt` once without `CI=true`: it rewrites the formatting that the length of the name changes. Then run what `.claude/rules/verification.md`, The gate, asks of the modules touched, `:androidApp` included.

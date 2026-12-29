@@ -104,7 +104,8 @@ this file ends up published as if it were the current one.
 
 ## Pictures
 
-**Not taken yet.** They are shot in the emulator pass (`docs/agents/multi-session.md`).
+**Taken on 2026-12-29, not uploaded yet.** The owner holds the files, outside the repo. The next set is
+shot in an emulator pass (`docs/agents/multi-session.md`).
 
 ### Sizes
 

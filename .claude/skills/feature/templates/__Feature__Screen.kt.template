@@ -6,21 +6,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.presentation.error.toUserMessage
-import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.ScreenHeader
-import com.emm.justchill.core.ui.atoms.showEmmSnackbar
+import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -29,24 +25,13 @@ import com.emm.justchill.core.ui.theme.LocalEmmType
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun __Feature__Screen(
-    onBack: () -> Unit,
-    snackbarHostState: SnackbarHostState,
-    vm: __Feature__ViewModel = koinViewModel(),
-) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val currentOnBack by rememberUpdatedState(onBack)
+fun __Feature__Screen(onBack: () -> Unit, onError: (String) -> Unit, vm: __Feature__ViewModel = koinViewModel()) {
+    val state: __Feature__UiState by vm.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(vm) {
-        vm.effect.collect { effect ->
-            when (effect) {
-                __Feature__Effect.NavigateBack -> currentOnBack()
-
-                is __Feature__Effect.ShowError -> snackbarHostState.showEmmSnackbar(
-                    message = effect.error.toUserMessage(),
-                    tone = EmmSnackbarTone.Error,
-                )
-            }
+    EffectsWhenResumed(vm.effect) { effect: __Feature__Effect ->
+        when (effect) {
+            __Feature__Effect.NavigateBack -> onBack()
+            is __Feature__Effect.ShowError -> onError(effect.error.toUserMessage())
         }
     }
 

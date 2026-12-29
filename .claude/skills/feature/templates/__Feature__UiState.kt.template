@@ -2,6 +2,4 @@ package com.emm.justchill.feature.__feature__
 
 import com.emm.justchill.core.presentation.mvi.UiState
 
-data class __Feature__UiState(
-    val isLoading: Boolean = true,
-) : UiState
+data class __Feature__UiState(val isLoading: Boolean = true) : UiState
