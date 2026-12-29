@@ -78,6 +78,15 @@ class ConventionPluginTest {
     }
 
     @Test
+    fun `parentheses match by name in every compilation so a positional destructuring needs brackets`() {
+        val android: Map<String, String> = fixture.report(listOf("justchill.android.library"))
+        val jvm: Map<String, String> = fixture.report(listOf("justchill.jvm.library"))
+
+        assertEquals("[-Xname-based-destructuring=complete]", android["destructuring"])
+        assertEquals("[-Xname-based-destructuring=complete]", jvm["destructuring"])
+    }
+
+    @Test
     fun `a module that sets its own namespace keeps it over the derived one`() {
         val report: Map<String, String> = fixture.report(
             pluginIds = listOf("justchill.android.library"),

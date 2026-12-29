@@ -10,6 +10,7 @@ internal object BuildConventions {
     const val JVM_TOOLCHAIN: Int = 17
     const val JVM_TARGET: String = "17"
     const val NAMESPACE_PREFIX: String = "com.emm.justchill"
+    const val PARENTHESES_DESTRUCTURE_BY_NAME: String = "-Xname-based-destructuring=complete"
 
     val JAVA_VERSION: JavaVersion = JavaVersion.VERSION_17
 
