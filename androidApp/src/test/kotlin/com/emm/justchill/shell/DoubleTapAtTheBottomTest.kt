@@ -1,0 +1,97 @@
+package com.emm.justchill.shell
+
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performClick
+import com.emm.justchill.core.database.LedgerDatabase
+import com.emm.justchill.core.domain.loan.LoanRepository
+import com.emm.justchill.core.preferences.AppPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.compose.KoinIsolatedContext
+import org.koin.dsl.module
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+import kotlin.test.assertEquals
+
+@RunWith(ParameterizedRobolectricTestRunner::class)
+class DoubleTapAtTheBottomTest(private val gapMillis: Long) {
+
+    @get:Rule(order = 0)
+    val host: AppHostRule = AppHostRule(
+        overrides = module { single { LedgerDatabase(database = get(), io = Dispatchers.Unconfined) } },
+    )
+
+    @get:Rule(order = 1)
+    val composeRule: ComposeContentTestRule = createComposeRule()
+
+    @Test
+    fun `a double tap on the save of a split stays on Inicio`() {
+        saveTheSplitTwice()
+
+        composeRule.tab("Inicio").assertIsSelected()
+    }
+
+    @Test
+    fun `a double tap on the save of a split writes one split`() {
+        saveTheSplitTwice()
+
+        assertEquals(1, runBlocking { host.get<LoanRepository>().loansWithBalance("ana").first() }.size)
+    }
+
+    @Test
+    fun `a double tap on Seguir sin límite stays on Inicio`() {
+        host.saveASpend()
+        openTheApp()
+        val offer: SemanticsMatcher = hasText("Poner un límite") and hasClickAction()
+        composeRule.waitUntilOnInicio(offer)
+        composeRule.onNode(offer).performClick()
+        val withoutLimit: SemanticsMatcher = hasText("Seguir sin límite") and hasClickAction()
+        composeRule.waitUntilDrawn(withoutLimit)
+
+        composeRule.doubleTapInPlace(withoutLimit, gapMillis)
+
+        composeRule.tab("Inicio").assertIsSelected()
+    }
+
+    @Test
+    fun `a double tap on the first spend types nothing in the pad`() {
+        host.get<AppPreferences>().firstLaunchSeen = false
+        openTheApp()
+
+        composeRule.doubleTapInPlace(hasText("Anotar mi primer gasto") and hasClickAction(), gapMillis)
+
+        composeRule.onNode(hasContentDescription("Sin monto")).assertIsDisplayed()
+    }
+
+    private fun openTheApp() {
+        composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
+    }
+
+    private fun saveTheSplitTwice() {
+        host.saveASpend()
+        openTheApp()
+        composeRule.openFromInicio("Menú")
+        composeRule.openTheSplit()
+        composeRule.addToTheSplit("Ana")
+
+        composeRule.doubleTapInPlace(saveSplitButton, gapMillis)
+    }
+
+    companion object {
+
+        @JvmStatic
+        @Parameters(name = "{0} ms")
+        fun gaps(): List<Long> = DOUBLE_TAP_GAPS_MILLIS
+    }
+}
