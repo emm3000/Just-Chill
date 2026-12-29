@@ -186,7 +186,8 @@ class ProfileViewModel(
 
             is ProfileIntent.CloudCopyRead -> cloudCopyReader.answer(intent, cloudCopyRead)
 
-            ProfileIntent.BackFromSignIn -> beforeTheFirstUpload.decideOnceSignedIn()
+            is ProfileIntent.ConsentWait ->
+                beforeTheFirstUpload.answer(intent, closeConsent = { updateState { withoutConsent() } })
 
             ProfileIntent.ConsentReviewed ->
                 outbox.unlessBusy(currentState.op, beforeTheFirstUpload::decideNow)
@@ -395,6 +396,17 @@ private fun CloudCopyReader.answer(intent: ProfileIntent.CloudCopyRead, read: Re
         ProfileIntent.CloudCopyReadAgain -> {
             readAgain()
             read.restartIfStopped()
+        }
+    }
+}
+
+private fun BeforeTheFirstUpload.answer(intent: ProfileIntent.ConsentWait, closeConsent: () -> Unit) {
+    when (intent) {
+        ProfileIntent.BackFromSignIn -> decideOnceSignedIn()
+
+        ProfileIntent.PageCovered -> {
+            stopWaiting()
+            closeConsent()
         }
     }
 }
