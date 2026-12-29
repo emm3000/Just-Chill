@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.profile.cloud
 
-import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
+import com.emm.justchill.core.ui.navigation.AppRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object CloudCopyRoute : NoticeFreeRoute
+data object CloudCopyRoute : AppRoute

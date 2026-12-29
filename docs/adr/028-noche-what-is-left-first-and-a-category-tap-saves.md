@@ -72,7 +72,7 @@ where a board and this text differ, the text wins.
 
    | Action | What Deshacer reverses | What ends the notice |
    |---|---|---|
-   | A movement saved, with a Category or without | Deletes it, and the pad comes back with its type, Amount, Account, date and note to ask for the Category again: "Ya no está guardado. ¿En qué fue?". A Category created on the way stays | Its time, or any page that opens with a pad or a button pinned to the bottom |
+   | A movement saved, with a Category or without | Deletes it, and the pad comes back with its type, Amount, Account, date and note to ask for the Category again: "Ya no está guardado. ¿En qué fue?". A Category created on the way stays | Its time, or any pad or page that edits or splits, when it opens |
    | A debt saved | Deletes it, and its pad comes back with direction, Amount, date, note and Interest to ask for the Person again | The same |
    | A payment saved | Deletes every Payment that save wrote, one for each Loan it reached (ADR 030), and its pad comes back with Amount, method, date and note | The same |
    | A movement or a payment deleted | The same row comes back. No page opens | The same |
@@ -82,8 +82,8 @@ where a board and this text differ, the text wins.
 
    - Its time is 10 seconds, longer when the phone's accessibility setting asks for
      more, and it runs while the app is in the background. It outlives a change of tab
-     or of page when the page has neither, and signing out or deleting the Identity, which do not touch the
-     ledger. There is one with Deshacer at a time: the last thing done takes the place
+     or of any other page, and signing out or deleting the Identity, which do not touch
+     the ledger. There is one with Deshacer at a time: the last thing done takes the place
      of the one before. A message with nothing to press never takes its place: it is
      drawn above it, so Deshacer stays where it was.
    - The write of a Deshacer is not another write: it ends its own notice and leaves one
