@@ -104,7 +104,7 @@ class DeletionStoppedHalfWayTest {
         setDestinationDisclosed(USER_ID, DISCLOSED_AT)
     }
     private val survivors = FakeCloudSnapshots()
-    private val orchestrator: BackupOrchestrator = orchestratorOfThisProcess()
+    private val orchestrator: WiredBackup = orchestratorOfThisProcess()
 
     @After
     fun tearDown() {
@@ -158,7 +158,7 @@ class DeletionStoppedHalfWayTest {
         val deletion: Job = launch(Dispatchers.Default) { deleteAccountOn(server) }
         server.isLeftWaiting.await()
 
-        val nextProcess: BackupOrchestrator = orchestratorOfThisProcess()
+        val nextProcess: WiredBackup = orchestratorOfThisProcess()
         nextProcess.start()
 
         assertEquals(healthWith(mark = null), nextProcess.health.value)
@@ -181,7 +181,7 @@ class DeletionStoppedHalfWayTest {
 
     @Test
     fun `coming back while a delete is on its way to a refusal leaves the record as it was`() = runBlocking {
-        val cycle: BackupOrchestrator = startedOnTheTestsClock()
+        val cycle: WiredBackup = startedOnTheTestsClock()
         val server = CopiesOnTheServer(TODAY).apply {
             answersLate += TODAY
             refusesToDelete += TODAY
@@ -212,7 +212,7 @@ class DeletionStoppedHalfWayTest {
         val deletion: Job = launch(Dispatchers.Default) { deleteAccountOn(server) }
         server.isLeftWaiting.await()
 
-        val nextProcess: BackupOrchestrator = orchestratorOfThisProcess()
+        val nextProcess: WiredBackup = orchestratorOfThisProcess()
         nextProcess.start()
 
         assertEquals(healthWith(mark = null), nextProcess.health.value)
@@ -226,7 +226,7 @@ class DeletionStoppedHalfWayTest {
 
         assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server) }
 
-        val nextProcess: BackupOrchestrator = orchestratorOfThisProcess()
+        val nextProcess: WiredBackup = orchestratorOfThisProcess()
         nextProcess.start()
         assertEquals(healthWith(copyOfToday), nextProcess.health.value)
     }
@@ -261,7 +261,7 @@ class DeletionStoppedHalfWayTest {
 
     @Test
     fun `a cycle that waited in vain and finds its account forgotten records no failure`() = runBlocking {
-        val cycle: BackupOrchestrator = startedOnTheTestsClock()
+        val cycle: WiredBackup = startedOnTheTestsClock()
         val failures: List<BackupEvent> = eventsOf(cycle)
         val server = CopiesOnTheServer(TODAY).apply { answersLate += TODAY }
         authRepository.holdsTheIdentity = true
@@ -282,7 +282,7 @@ class DeletionStoppedHalfWayTest {
 
     @Test
     fun `a cycle that waited in vain for an account that consented again records its failure`() = runBlocking {
-        val cycle: BackupOrchestrator = startedOnTheTestsClock()
+        val cycle: WiredBackup = startedOnTheTestsClock()
         val holder: Job = holdTheLock()
         cycle.askByHandAndWaitForTheLock()
 
@@ -296,7 +296,7 @@ class DeletionStoppedHalfWayTest {
 
     @Test
     fun `a cycle that waited in vain after another account came in records its failure on its own`() = runBlocking {
-        val cycle: BackupOrchestrator = startedOnTheTestsClock()
+        val cycle: WiredBackup = startedOnTheTestsClock()
         val holder: Job = holdTheLock()
         cycle.askByHandAndWaitForTheLock()
 
@@ -311,7 +311,7 @@ class DeletionStoppedHalfWayTest {
 
     @Test
     fun `an account forgotten while the failure of its cycle is being written keeps none of it`() = runBlocking {
-        val cycle: BackupOrchestrator = startedOnTheTestsClock()
+        val cycle: WiredBackup = startedOnTheTestsClock()
         val holder: Job = holdTheLock()
         cycle.askByHandAndWaitForTheLock()
         val forgetting = Thread { cycle.forget(USER_ID) }
@@ -332,8 +332,8 @@ class DeletionStoppedHalfWayTest {
         while (state != Thread.State.BLOCKED && state != Thread.State.TERMINATED) Thread.onSpinWait()
     }
 
-    private fun startedOnTheTestsClock(): BackupOrchestrator {
-        val started: BackupOrchestrator =
+    private fun startedOnTheTestsClock(): WiredBackup {
+        val started: WiredBackup =
             orchestratorOfThisProcess(CoroutineScope(StandardTestDispatcher(cyclesTime) + scope.coroutineContext.job))
         started.start()
         cyclesTime.runCurrent()
@@ -343,23 +343,23 @@ class DeletionStoppedHalfWayTest {
     private fun CoroutineScope.holdTheLock(): Job =
         launch(start = CoroutineStart.UNDISPATCHED) { remoteWriteMutex.withLock { awaitCancellation() } }
 
-    private fun BackupOrchestrator.askByHandAndWaitForTheLock() {
+    private fun WiredBackup.askByHandAndWaitForTheLock() {
         requestBackup(manual = true)
         cyclesTime.runCurrent()
         assertTrue(isBackingUp.value)
     }
 
-    private fun eventsOf(cycle: BackupOrchestrator): List<BackupEvent> {
+    private fun eventsOf(cycle: WiredBackup): List<BackupEvent> {
         val heard: MutableList<BackupEvent> = CopyOnWriteArrayList()
         scope.launch { cycle.events.collect(heard::add) }
         return heard
     }
 
-    private fun orchestratorOfThisProcess(externalScope: CoroutineScope = scope): BackupOrchestrator {
+    private fun orchestratorOfThisProcess(externalScope: CoroutineScope = scope): WiredBackup {
         val metadata = DefaultBackupMetadataStore(settings)
         val copyDecisions = DefaultCopyDecisionStore(settings)
         val copyOwnership = DefaultCopyOwnershipStore(settings)
-        return BackupOrchestrator(
+        return wiredBackup(
             backupRepository = LedgerChangedAfterTheCopy,
             isLedgerUntouched = touchedLedgerCheck(),
             uploader = uploader,

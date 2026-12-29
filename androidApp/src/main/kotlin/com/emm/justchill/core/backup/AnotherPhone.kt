@@ -7,7 +7,7 @@ import kotlin.time.Instant
 internal class AnotherPhone(
     private val copyOwnership: CopyOwnershipStore,
     private val published: PublishedHealth,
-    private val recordLock: Any,
+    private val recordLock: BackupRecordLock,
 ) {
 
     fun rememberUpload(userId: String, takenAt: Instant): Unit = synchronized(recordLock) {

@@ -6,6 +6,11 @@ import androidx.lifecycle.ViewModel
 import app.cash.sqldelight.Transacter
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.backup.BackupOrchestrator
+import com.emm.justchill.core.backup.BackupRecord
+import com.emm.justchill.core.backup.BackupRecordLock
+import com.emm.justchill.core.backup.PublishedHealth
+import com.emm.justchill.core.backup.SignedInAccount
+import com.emm.justchill.core.backup.SnapshotCycle
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
@@ -173,7 +178,7 @@ class AppGraphKoinTest {
     @Test
     fun `an upload and an account deletion wait on the same lock`() {
         assertSame(
-            remoteWriteMutexOf(koin.get<BackupOrchestrator>()),
+            remoteWriteMutexOf(koin.get<SnapshotCycle>()),
             remoteWriteMutexOf(koin.get<DeleteUserAccountUseCase>()),
         )
     }
@@ -182,6 +187,27 @@ class AppGraphKoinTest {
         .single { it.type == RemoteWriteMutex::class.java }
         .apply { isAccessible = true }
         .get(owner)
+
+    @Test
+    fun `every part of the backup shares one account, one health, one record and one lock`() {
+        val shared: Set<Class<*>> = setOf(
+            SignedInAccount::class.java,
+            PublishedHealth::class.java,
+            BackupRecord::class.java,
+            BackupRecordLock::class.java,
+        )
+
+        val holders: List<Pair<Any, Field>> = koin.ownFields { type: Class<*> -> type in shared }
+
+        assertEquals(shared, holders.map { (_, field) -> field.type }.toSet())
+        holders.forEach { (owner, field) ->
+            assertSame(
+                koin.get<Any>(field.type.kotlin),
+                field.get(owner),
+                "${owner::class.java.simpleName}.${field.name}",
+            )
+        }
+    }
 
     @Test
     fun `every graph-built class holds the Clock and TimeZone the graph bound`() {
@@ -258,7 +284,10 @@ class AppGraphKoinTest {
     private fun Field.reachesTheDatabase(): Boolean =
         Transacter::class.java.isAssignableFrom(type) || SqlDriver::class.java.isAssignableFrom(type)
 
-    private fun Koin.ownTimeFields(): List<Pair<Any, Field>> = definitions().flatMap { definition ->
+    private fun Koin.ownTimeFields(): List<Pair<Any, Field>> =
+        ownFields { type: Class<*> -> type == Clock::class.java || type == TimeZone::class.java }
+
+    private fun Koin.ownFields(isWanted: (Class<*>) -> Boolean): List<Pair<Any, Field>> = definitions().flatMap { definition ->
         val instance: Any = get(
             definition.primaryType,
             definition.qualifier,
@@ -268,7 +297,7 @@ class AppGraphKoinTest {
             emptyList()
         } else {
             instance::class.java.declaredFields
-                .filter { it.type == Clock::class.java || it.type == TimeZone::class.java }
+                .filter { isWanted(it.type) }
                 .onEach { it.isAccessible = true }
                 .map { instance to it }
         }

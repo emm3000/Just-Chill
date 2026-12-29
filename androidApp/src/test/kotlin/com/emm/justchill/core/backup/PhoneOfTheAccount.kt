@@ -48,7 +48,7 @@ internal class PhoneOfTheAccount(
     val metadata = DefaultBackupMetadataStore(settings)
     val copyDecisions = DefaultCopyDecisionStore(settings)
     val copyOwnership = DefaultCopyOwnershipStore(settings)
-    val orchestrator: BackupOrchestrator = BackupOrchestrator(
+    val orchestrator: WiredBackup = wiredBackup(
         backupRepository = ledger,
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploads,

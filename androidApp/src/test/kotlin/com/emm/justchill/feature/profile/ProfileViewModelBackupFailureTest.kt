@@ -1,7 +1,8 @@
 package com.emm.justchill.feature.profile
 
 import androidx.lifecycle.ViewModelStore
-import com.emm.justchill.core.backup.BackupOrchestrator
+import com.emm.justchill.core.backup.WiredBackup
+import com.emm.justchill.core.backup.wiredBackup
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
 import com.emm.justchill.core.backup.DefaultCopyOwnershipStore
 import com.emm.justchill.core.backup.auth.SessionBoundWork
@@ -214,7 +215,7 @@ class ProfileViewModelBackupFailureTest {
     }
 
     private suspend fun TestScope.backUpNow(): String {
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         val store = ViewModelStore()
         val vm: ProfileViewModel = buildViewModel(orchestrator)
         store.put(PROFILE_VIEW_MODEL_KEY, vm)
@@ -240,7 +241,7 @@ class ProfileViewModelBackupFailureTest {
         }
     }
 
-    private fun TestScope.buildOrchestrator(): BackupOrchestrator = BackupOrchestrator(
+    private fun TestScope.buildOrchestrator(): WiredBackup = wiredBackup(
         backupRepository = backupRepository,
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
@@ -263,7 +264,7 @@ class ProfileViewModelBackupFailureTest {
         logger = logger,
     )
 
-    private fun buildViewModel(orchestrator: BackupOrchestrator): ProfileViewModel = ProfileViewModel(
+    private fun buildViewModel(orchestrator: WiredBackup): ProfileViewModel = ProfileViewModel(
         backupRepository = backupRepository,
         fileReader = mockk(),
         previewRestore = mockk(),

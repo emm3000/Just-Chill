@@ -14,13 +14,13 @@ internal class PublishedHealth(
     private val metadata: BackupMetadataStore,
     private val copyDecisions: CopyDecisionStore,
     private val copyOwnership: CopyOwnershipStore,
-    private val signedInUserId: () -> String?,
+    private val account: SignedInAccount,
 ) {
     private val _health: MutableStateFlow<BackupHealth> = MutableStateFlow(BackupHealth.None)
     val health: StateFlow<BackupHealth> = _health.asStateFlow()
 
     fun publish(userId: String, state: BackupFailureState = metadata.failureState(userId)) {
-        if (signedInUserId() != userId) return
+        if (account.userId != userId) return
         val mark: BackupMark? = metadata.mark(userId)
         val published = BackupHealth(
             mark = mark,
@@ -33,7 +33,7 @@ internal class PublishedHealth(
             isAnotherPhoneWriting = copyOwnership.isAnotherPhoneWriting(userId),
         )
         _health.value = published
-        if (signedInUserId() != userId) _health.compareAndSet(published, BackupHealth.None)
+        if (account.userId != userId) _health.compareAndSet(published, BackupHealth.None)
     }
 
     fun withdraw() {
