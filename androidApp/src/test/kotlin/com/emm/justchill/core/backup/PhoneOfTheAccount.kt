@@ -3,6 +3,7 @@ package com.emm.justchill.core.backup
 import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
+import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
@@ -72,7 +73,11 @@ internal class PhoneOfTheAccount(
 
     fun openAt(moment: Instant): Unit = runBlocking {
         clock.now = moment
+        val failuresBefore: Int = orchestrator.health.value.consecutiveFailures
         comingBack.emit(Unit)
+        orchestrator.health.first { health: BackupHealth ->
+            health.mark?.recordedAt == moment.toEpochMilliseconds() || health.consecutiveFailures > failuresBefore
+        }
         orchestrator.isBackingUp.first { isBackingUp: Boolean -> !isBackingUp }
     }
 
