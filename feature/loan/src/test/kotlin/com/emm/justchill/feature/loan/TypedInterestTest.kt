@@ -50,6 +50,18 @@ class TypedInterestTest {
     }
 
     @Test
+    fun `what is no number is not told as an interest above the limit`() {
+        listOf("10%5", "12%5", "10 5", "100.123", "1.2.345").forEach { refused: String ->
+            assertEquals(TypedInterest("10%"), TypedInterest("10%").refusing(refused), "\"$refused\"")
+        }
+    }
+
+    @Test
+    fun `an interest above the limit pasted with its sign is told`() {
+        assertEquals(1, TypedInterest("10").refusing("101 %").refusalCount)
+    }
+
+    @Test
     fun `the next edit that fits ends the refusal`() {
         val refused: TypedInterest = TypedInterest("99").refusing("999")
 

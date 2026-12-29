@@ -26,12 +26,17 @@ internal fun canChangeInterest(from: String, to: String): Boolean {
     return !addsNoNumber && isInterest(to)
 }
 
-private fun isInterest(text: String): Boolean {
-    val number: String = text.trim().removeSuffix(PERCENT_SIGN).trimEnd()
-    return number == sanitizeInterestPercentInput(number) && !isAboveTheLimit(number)
+private fun isInterest(text: String): Boolean = writtenNumberOrNull(text) != null && !isAboveTheLimit(text)
+
+private fun isAboveTheLimit(text: String): Boolean {
+    val number: String = writtenNumberOrNull(text) ?: return false
+    return percentTextToBps(number) > MAX_INTEREST_BPS
 }
 
-private fun isAboveTheLimit(text: String): Boolean = percentTextToBps(text) > MAX_INTEREST_BPS
+private fun writtenNumberOrNull(text: String): String? {
+    val number: String = text.trim().removeSuffix(PERCENT_SIGN).trimEnd()
+    return number.takeIf { it == sanitizeInterestPercentInput(it) }
+}
 
 internal fun typedInterestOf(bps: Int): TypedInterest = TypedInterest(if (bps == 0) "" else bpsToPercentText(bps))
 
