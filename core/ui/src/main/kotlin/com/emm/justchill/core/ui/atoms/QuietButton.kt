@@ -32,7 +32,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-private val QuietButtonHeight: Dp = 52.dp
+val QuietButtonHeight: Dp = 52.dp
 
 private val QuietButtonCorner: Dp = QuietButtonHeight / 2
 
