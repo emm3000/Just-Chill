@@ -77,7 +77,7 @@ class PausedPadTest {
     }
 
     private fun showToldPad(): AddTransactionViewModel {
-        val told = SavedStateHandle(mapOf("amount" to "18", "alreadyNoted" to true))
+        val told = SavedStateHandle(mapOf("draft" to """{"amount":"18","isAlreadyNoted":true}"""))
         val pad: AddTransactionViewModel = ledger.openPadOffScreen(told)
         show { AddTransactionScreen(vm = pad, onClose = {}, onSave = {}) }
         return pad
