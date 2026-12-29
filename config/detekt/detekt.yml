@@ -48,3 +48,4 @@ Compose:
       - 'LocalEmmRadii'
       - 'LocalEmmSpacing'
       - 'LocalEmmType'
+      - 'LocalSheetsOfThePage'
