@@ -574,7 +574,7 @@ class AddTransactionViewModelTest {
         ledger.transactions.gate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(TransactionType.Spend, ledger.transactions.rows.values.single().type)
+        assertEquals(TransactionType.Spend, ledger.transactions.written.single().type)
         assertEquals<SaveAttempt>(SaveAttempt.Done(exits.single().movement), pad.state.value.attempt)
     }
 
