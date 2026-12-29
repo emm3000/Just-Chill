@@ -16,7 +16,6 @@ internal fun MonthAnswer.answerAmount(): Money = limitStillRunning?.distance ?: 
 internal fun MonthAnswer.supportSentence(): String? = when (reference) {
     is LineReference.Limit -> limitSentence(reference)
     is LineReference.MonthBefore -> comparisonWith(reference)
-    is LineReference.UnreadableLimit -> null
     LineReference.FirstDayOfLedger -> sinceToday()
     LineReference.NothingToCompare -> if (isClosed) null else "En lo que va de ${month.inSentence()}"
 }
@@ -31,7 +30,7 @@ internal fun MonthAnswer.spokenLine(): String {
         is LineReference.Limit -> "$total${spokenLimit(reference)}"
         is LineReference.MonthBefore -> "$total, ${comparisonWith(reference, same = "lo mismo")}"
         LineReference.FirstDayOfLedger -> "$total, contando desde el ${today.dayOfMonth()}"
-        is LineReference.UnreadableLimit, LineReference.NothingToCompare -> total
+        LineReference.NothingToCompare -> total
     }
 }
 

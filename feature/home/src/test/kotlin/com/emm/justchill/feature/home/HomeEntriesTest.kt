@@ -135,6 +135,23 @@ class HomeEntriesTest {
     }
 
     @Test
+    fun `when only the limit fails the page fails until it is tried again`() {
+        limits.isReadable = false
+        render()
+        composeRule.waitUntil(timeoutMillis = LONGER_THAN_THE_RETRIES_MILLIS) {
+            composeRule.onAllNodesWithText(FAILED).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("S/", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Poner un límite").assertDoesNotExist()
+
+        limits.isReadable = true
+        composeRule.onNodeWithText("Reintentar").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Gastaste", substring = true).assert(hasText("S/\u00A012.00"))
+        composeRule.onNodeWithText("Poner un límite").assertExists()
+    }
+
+    @Test
     fun `the offer opens the limit pad once`() {
         render()
 

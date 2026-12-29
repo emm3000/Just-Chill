@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -19,7 +18,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -244,40 +242,6 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `a limit that could not be read can be tried again`() {
-        state = answered.copy(lastRead = comparedPage().withUnreadableLimit())
-        render()
-
-        composeRule.onNodeWithText("Reintentar").performClick()
-
-        assertEquals(listOf<HomeIntent>(HomeIntent.RetryClicked), intents)
-    }
-
-    @Test
-    fun `one notice covers the movements with the limit when neither could be read`() {
-        state = answered.copy(lastRead = comparedPage().withUnreadableLimit(), failure = ReadFailure())
-        render()
-
-        composeRule.onAllNodesWithText("Reintentar").assertCountEquals(1)
-        composeRule.onNodeWithText("No pudimos volver a leer tus movimientos ni tu límite.").assertExists()
-        composeRule.onNodeWithText("Reintentar").performClick()
-        assertEquals(listOf<HomeIntent>(HomeIntent.RetryClicked), intents)
-    }
-
-    @Test
-    fun `a limit that could not be read takes the place of what is left`() {
-        state = answered.copy(lastRead = comparedPage(limit = Money(180_000L)))
-        render()
-        composeRule.onNodeWithText("Te quedan", substring = true).assertExists()
-
-        state = answered.copy(lastRead = comparedPage().withUnreadableLimit())
-
-        composeRule.onNodeWithText("No pudimos leer tu límite").assertExists()
-        composeRule.onNodeWithText("Te quedan", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithText("hace un mes", substring = true).assertDoesNotExist()
-    }
-
-    @Test
     fun `the offer opens the limit pad`() {
         state = answered.copy(lastRead = comparedPage().copy(isLimitOffered = true))
         render()
@@ -285,6 +249,17 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Poner un límite").performScrollTo().performClick()
 
         assertEquals(1, limitPadsOpened)
+    }
+
+    @Test
+    fun `a month that could not be read again offers no limit`() {
+        state = answered.copy(lastRead = comparedPage().copy(isLimitOffered = true))
+        render()
+        composeRule.onNodeWithText("Poner un límite").assertExists()
+
+        state = state.copy(failure = ReadFailure())
+
+        composeRule.onNodeWithText("Poner un límite").assertDoesNotExist()
     }
 
     @Test

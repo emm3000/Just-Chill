@@ -50,7 +50,6 @@ internal fun monthLineShape(answer: MonthAnswer, frame: ChartFrame): MonthLineSh
 private fun MonthAnswer.peak(): Float = when (reference) {
     is LineReference.Limit -> maxOf(reference.amount.cents.toFloat(), spendWithHeadroom(reference.isFirstDayOfLedger))
     is LineReference.MonthBefore -> maxOf(spendUntilToday.cents, reference.runningSpend.last().cents).toFloat()
-    is LineReference.UnreadableLimit -> spendWithHeadroom(reference.isFirstDayOfLedger)
     LineReference.FirstDayOfLedger -> spendWithHeadroom(isFirstDay = true)
     LineReference.NothingToCompare -> spendUntilToday.cents.toFloat()
 }
@@ -60,12 +59,7 @@ private fun MonthAnswer.spendWithHeadroom(isFirstDay: Boolean): Float =
 
 private fun MonthAnswer.monthBeforeFromZero(): List<Float> = when (reference) {
     is LineReference.MonthBefore -> if (reference.hasLine) reference.runningSpend.fromZero() else emptyList()
-
-    is LineReference.Limit,
-    is LineReference.UnreadableLimit,
-    LineReference.FirstDayOfLedger,
-    LineReference.NothingToCompare,
-    -> emptyList()
+    is LineReference.Limit, LineReference.FirstDayOfLedger, LineReference.NothingToCompare -> emptyList()
 }
 
 private fun List<Money>.fromZero(): List<Float> = listOf(0f) + map { total: Money -> total.cents.toFloat() }

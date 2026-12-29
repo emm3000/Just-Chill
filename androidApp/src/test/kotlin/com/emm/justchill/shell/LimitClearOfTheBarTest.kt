@@ -43,14 +43,6 @@ class LimitClearOfTheBarTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `the notice of a limit that could not be read is above the bar`() {
-        limits.isReadable = false
-        openInicio(shows = "No pudimos leer tu límite")
-
-        assertAboveTheBar("Reintentar")
-    }
-
-    @Test
     fun `the whole offer can be brought above the bar`() {
         openInicio(shows = "¿Quieres saber cuánto te queda?")
 

@@ -9,9 +9,9 @@ internal fun buildHomePage(today: LocalDate, month: YearMonth, ledger: MonthLedg
         MonthLedger.Empty -> HomePage.EmptyLedger(today)
 
         is MonthLedger.Noted -> HomePage.Answered(
-            answer = buildMonthAnswer(today, month, ledger, limit),
+            answer = buildMonthAnswer(today, month, ledger, limit.amount),
             days = ledger.monthAndMonthBefore.daysOf(month, today),
             firstMonth = YearMonth.of(ledger.firstDay),
-            isLimitOffered = limit is LimitOfMonth.Answered && limit.canBeOffered && month == YearMonth.of(today),
+            isLimitOffered = limit.canBeOffered && month == YearMonth.of(today),
         )
     }

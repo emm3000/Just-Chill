@@ -11,17 +11,12 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 internal fun OutdatedPageNotice(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    isLimitUnreadable: Boolean = false,
     isRetrying: Boolean = false,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     OutdatedRowsNotice(
-        text = if (isLimitUnreadable) {
-            "No pudimos volver a leer tus movimientos ni tu límite."
-        } else {
-            "No pudimos volver a leer tus movimientos."
-        },
+        text = "No pudimos volver a leer tus movimientos.",
         isRetrying = isRetrying,
         onRetry = onRetry,
         modifier = modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),

@@ -10,10 +10,10 @@ internal fun observeLimitOf(
     month: YearMonth,
     limits: MonthlyLimitRepository,
     offer: LimitOffer,
-): Flow<LimitOfMonth.Answered> = combine(
+): Flow<LimitOfMonth> = combine(
     limits.inForceIn(month),
     limits.hasEverBeenSet(),
     offer.isLimitOfferDeclined,
 ) { amount: Money?, hasEverBeenSet: Boolean, isDeclined: Boolean ->
-    LimitOfMonth.Answered(month = month, amount = amount, canBeOffered = !hasEverBeenSet && !isDeclined)
+    LimitOfMonth(amount = amount, canBeOffered = !hasEverBeenSet && !isDeclined)
 }

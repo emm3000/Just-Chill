@@ -171,49 +171,6 @@ class HomeStatesTest(private val theme: String) {
     }
 
     @Test
-    fun `a limit that could not be read is whole`() {
-        render(stateOf(comparedPage().withUnreadableLimit()))
-
-        assertWhole(
-            "No pudimos leer tu límite",
-            "Tus movimientos sí están aquí.",
-            "Reintentar",
-            "Gastaste",
-            "S/\u00A01,157.50",
-            "Entró",
-            "+S/\u00A03,200.00",
-            "Jueves 24",
-        )
-    }
-
-    @Test
-    fun `a month with neither its last movements nor its limit read is whole`() {
-        render(stateOf(comparedPage().withUnreadableLimit(), failure = ReadFailure()))
-
-        assertWhole(
-            "Puede que falte lo último",
-            "No pudimos volver a leer tus movimientos ni tu límite.",
-            "Reintentar",
-            "Gastaste",
-            "S/\u00A01,157.50",
-        )
-    }
-
-    @Test
-    fun `a closed month whose limit could not be read is whole`() {
-        render(stateOf(closedNovember().withUnreadableLimit()))
-
-        assertWhole(
-            "Gastaste en noviembre",
-            "S/\u00A01,590.00",
-            "No pudimos leer tu límite",
-            "Reintentar",
-            "Entró",
-            "Diferencia",
-        )
-    }
-
-    @Test
     fun `the largest limit is whole`() {
         val page: HomePage = pageOn(
             december(27),
