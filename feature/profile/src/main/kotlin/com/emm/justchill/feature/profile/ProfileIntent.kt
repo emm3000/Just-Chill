@@ -12,8 +12,6 @@ sealed interface ProfileIntent : UiIntent {
 
     sealed interface CloudCopyRead : ProfileIntent
 
-    sealed interface ConsentWait : ProfileIntent
-
     sealed interface Replacement : ProfileIntent
 
     sealed interface AnswerToTheQuestion : Replacement {
@@ -54,8 +52,7 @@ sealed interface ProfileIntent : UiIntent {
     data object PageResumed : CloudCopyRead
     data object PagePaused : CloudCopyRead
     data object CloudCopyReadAgain : CloudCopyRead
-    data object BackFromSignIn : ConsentWait
-    data object PageCovered : ConsentWait
+    data object BackFromSignIn : ProfileIntent
     data object ConsentReviewed : ProfileIntent
 
     data object ConsentGiven : ActionOfADialog

@@ -152,7 +152,7 @@ class EditedCategorySearchTypingTest {
                     onIntent = shownEditor::onIntent,
                     onSplit = {},
                     onAddNewCategory = requests::add,
-                    onAddNewAccount = { true },
+                    onAddNewAccount = {},
                 )
             }
         }

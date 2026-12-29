@@ -21,8 +21,8 @@ internal fun EditorSheet(
     page: EditTransactionPage.Editing,
     today: LocalDate,
     onIntent: (EditTransactionIntent) -> Unit,
-    onAddNewCategory: (NewCategoryRequest) -> Boolean,
-    onAddNewAccount: () -> Boolean,
+    onAddNewCategory: (NewCategoryRequest) -> Unit,
+    onAddNewAccount: () -> Unit,
 ) {
     val onDismiss: () -> Unit = { onIntent(EditTransactionIntent.SheetDismissed) }
 
@@ -82,8 +82,8 @@ private fun EditorSheetPreview() {
             page = populatedEditorPage().copy(sheet = EditTransactionSheet.LeaveUnsaved),
             today = previewToday,
             onIntent = {},
-            onAddNewCategory = { true },
-            onAddNewAccount = { true },
+            onAddNewCategory = {},
+            onAddNewAccount = {},
         )
     }
 }

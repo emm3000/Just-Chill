@@ -22,7 +22,6 @@ import com.emm.justchill.feature.profile.identity.ana
 import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -118,47 +117,6 @@ class ProfileViewModelCloudCopyTest {
         advanceUntilIdle()
 
         assertEquals(ProfileDialog.Theme, vm.state.value.dialog)
-    }
-
-    @Test
-    fun `a page that opens while the copies are read leaves no consent behind`() = runTest(testDispatcher) {
-        snapshots.listing = CompletableDeferred()
-        val vm: ProfileViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(ProfileIntent.ConsentReviewed)
-        advanceUntilIdle()
-
-        vm.onIntent(ProfileIntent.PageCovered)
-        snapshots.listing.complete(Unit)
-        advanceUntilIdle()
-
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
-        assertEquals(false, vm.state.value.isLookingForCopies)
-    }
-
-    @Test
-    fun `a page that opens over the consent closes it`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        advanceUntilIdle()
-        vm.onIntent(ProfileIntent.ConsentReviewed)
-        advanceUntilIdle()
-        assertEquals(ProfileDialog.CloudConsent, vm.state.value.dialog)
-
-        vm.onIntent(ProfileIntent.PageCovered)
-
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
-    }
-
-    @Test
-    fun `a page that opens leaves a refused file to be read`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        advanceUntilIdle()
-        val refused: ProfileDialog = ProfileDialog.FileRefused(RefusedFile.entries.first())
-        vm.onIntent(ProfileIntent.FileRefused(RefusedFile.entries.first()))
-
-        vm.onIntent(ProfileIntent.PageCovered)
-
-        assertEquals(refused, vm.state.value.dialog)
     }
 
     @Test

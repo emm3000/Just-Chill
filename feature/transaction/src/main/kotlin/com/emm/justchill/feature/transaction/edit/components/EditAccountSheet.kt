@@ -15,35 +15,35 @@ import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.transaction.SheetExit
 import com.emm.justchill.feature.transaction.accountoptions.AccountOptions
 import com.emm.justchill.feature.transaction.accountoptions.accountQuestion
 import com.emm.justchill.feature.transaction.edit.EditTransactionPage
 import com.emm.justchill.feature.transaction.edit.populatedEditorPage
-import com.emm.justchill.feature.transaction.rememberSheetExit
 
 @Composable
 internal fun EditAccountSheet(
     page: EditTransactionPage.Editing,
     onPick: (Account) -> Unit,
-    onAddNewAccount: () -> Boolean,
+    onAddNewAccount: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val exit: SheetExit = rememberSheetExit()
 
-    EmmSheet(onDismissRequest = onDismiss, sheetState = exit.sheetState) {
+    EmmSheet(onDismissRequest = onDismiss) {
         SheetTitle(text = page.type.accountQuestion)
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             AccountOptions(
                 accounts = page.accounts,
                 selected = page.account,
-                onPick = { account: Account -> exit.unlessLeaving { onPick(account) } },
+                onPick = onPick,
             )
         }
         QuietButton(
             label = "Agregar otra cuenta",
-            onClick = { exit.leaveTo(onAddNewAccount) },
+            onClick = {
+                onDismiss()
+                onAddNewAccount()
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = spacing.s5)
@@ -56,6 +56,6 @@ internal fun EditAccountSheet(
 @Composable
 private fun EditAccountSheetPreview() {
     EmmTheme {
-        EditAccountSheet(page = populatedEditorPage(), onPick = {}, onAddNewAccount = { true }, onDismiss = {})
+        EditAccountSheet(page = populatedEditorPage(), onPick = {}, onAddNewAccount = {}, onDismiss = {})
     }
 }

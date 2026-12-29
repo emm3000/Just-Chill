@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
@@ -27,9 +26,6 @@ class TabBackStacks(
     var selectedTab: BottomBarRoute by selectedTab
         internal set
 
-    var shortcutsOpened: Int by mutableIntStateOf(0)
-        private set
-
     val currentStack: NavBackStack<NavKey>
         get() = stacks.getValue(selectedTab)
 
@@ -41,10 +37,6 @@ class TabBackStacks(
 
     private val _reselections: MutableSharedFlow<BottomBarRoute> = MutableSharedFlow(extraBufferCapacity = 1)
     val reselections: SharedFlow<BottomBarRoute> = _reselections.asSharedFlow()
-
-    fun onShortcutOpened() {
-        shortcutsOpened++
-    }
 
     internal fun reselectCurrentTab() {
         _reselections.tryEmit(selectedTab)

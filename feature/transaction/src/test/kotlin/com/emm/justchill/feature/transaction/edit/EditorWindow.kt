@@ -62,11 +62,8 @@ internal class EditorWindow(private val composeRule: ComposeContentTestRule) {
                     state = EditTransactionUiState(today = LocalDate.parse("2026-12-27"), page = page),
                     onIntent = { intents += it },
                     onSplit = { splits++ },
-                    onAddNewCategory = { request -> requests.add(request) },
-                    onAddNewAccount = {
-                        accountPages++
-                        true
-                    },
+                    onAddNewCategory = { requests += it },
+                    onAddNewAccount = { accountPages++ },
                 )
             }
         }

@@ -30,7 +30,6 @@ internal fun openShortcut(
     tabStacks: TabBackStacks,
     padType: ResultSlot<TransactionType>,
 ) {
-    tabStacks.onShortcutOpened()
     when (val route: AppRoute? = routeForShortcutAction(shortcut)) {
         null -> Unit
         is AddTransactionRoute -> openPadOfType(route, nav, tabStacks, padType)

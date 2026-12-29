@@ -20,8 +20,8 @@ internal fun EditTransactionEntry(
     route: EditTransactionRoute,
     nav: AppNavigator,
     bindings: NavHostBindings,
-    onAddNewCategory: (NewCategoryRequest) -> Boolean,
-    onAddNewAccount: () -> Boolean,
+    onAddNewCategory: (NewCategoryRequest) -> Unit,
+    onAddNewAccount: () -> Unit,
 ) {
     val vm: EditTransactionViewModel = koinViewModel(parameters = { parametersOf(route.transactionId) })
     val state: EditTransactionUiState by vm.state.collectAsStateWithLifecycle()

@@ -33,8 +33,8 @@ fun AddTransactionScreen(
     vm: AddTransactionViewModel,
     onClose: () -> Unit,
     onSave: (AddTransactionEffect.TransactionSaved) -> Unit,
-    onAddNewCategory: (NewCategoryRequest) -> Boolean = { false },
-    onAddNewAccount: () -> Boolean = { false },
+    onAddNewCategory: (NewCategoryRequest) -> Unit = {},
+    onAddNewAccount: () -> Unit = {},
 ) {
     val state: AddTransactionUiState by vm.state.collectAsStateWithLifecycle()
     val currentOnSave: (AddTransactionEffect.TransactionSaved) -> Unit by rememberUpdatedState(onSave)
@@ -67,8 +67,8 @@ fun AddTransactionScreenContent(
     onIntent: (AddTransactionIntent) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    onAddNewCategory: (NewCategoryRequest) -> Boolean = { false },
-    onAddNewAccount: () -> Boolean = { false },
+    onAddNewCategory: (NewCategoryRequest) -> Unit = {},
+    onAddNewAccount: () -> Unit = {},
 ) {
     val catalog: PadCatalog = state.catalog
 
@@ -92,7 +92,7 @@ fun AddTransactionScreenContent(
             PadCatalog.Loading, is PadCatalog.Loaded -> PadBody(
                 state = state,
                 onIntent = onIntent,
-                onAddNewAccount = { val _: Boolean = onAddNewAccount() },
+                onAddNewAccount = onAddNewAccount,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -115,8 +115,8 @@ private fun TransactionType.padLabel(): String = when (this) {
 private fun OpenSheet(
     state: AddTransactionUiState,
     onIntent: (AddTransactionIntent) -> Unit,
-    onAddNewCategory: (NewCategoryRequest) -> Boolean,
-    onAddNewAccount: () -> Boolean,
+    onAddNewCategory: (NewCategoryRequest) -> Unit,
+    onAddNewAccount: () -> Unit,
 ) {
     val onDismiss: () -> Unit = { onIntent(AddTransactionIntent.OnSheetDismissed) }
 

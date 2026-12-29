@@ -14,26 +14,23 @@ import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.transaction.SheetExit
 import com.emm.justchill.feature.transaction.accountoptions.AccountOptions
 import com.emm.justchill.feature.transaction.accountoptions.accountQuestion
 import com.emm.justchill.feature.transaction.capture.AccountAddProgress
 import com.emm.justchill.feature.transaction.capture.AddTransactionIntent
 import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
-import com.emm.justchill.feature.transaction.rememberSheetExit
 
 @Composable
 internal fun AccountSheet(
     state: AddTransactionUiState,
     onIntent: (AddTransactionIntent) -> Unit,
-    onAddNewAccount: () -> Boolean,
+    onAddNewAccount: () -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val exit: SheetExit = rememberSheetExit()
     val onDismiss: () -> Unit = { onIntent(AddTransactionIntent.OnSheetDismissed) }
 
-    EmmSheet(onDismissRequest = onDismiss, sheetState = exit.sheetState) {
+    EmmSheet(onDismissRequest = onDismiss) {
         SheetTitle(text = state.transactionType.accountQuestion)
         Column(
             modifier = Modifier
@@ -45,20 +42,19 @@ internal fun AccountSheet(
                 accounts = state.accounts,
                 selected = state.accountSelected,
                 onPick = { account: Account ->
-                    exit.unlessLeaving {
-                        onIntent(AddTransactionIntent.OnAccountSelected(account))
-                        onDismiss()
-                    }
+                    onIntent(AddTransactionIntent.OnAccountSelected(account))
+                    onDismiss()
                 },
             )
             AccountSuggestionChips(
                 suggestions = state.accountSuggestions,
                 hasFailed = state.accountAdd.progress == AccountAddProgress.Failed,
                 failureCount = state.accountAdd.failureCount,
-                onAdd = { suggestion ->
-                    exit.unlessLeaving { onIntent(AddTransactionIntent.OnAccountSuggested(suggestion)) }
+                onAdd = { suggestion -> onIntent(AddTransactionIntent.OnAccountSuggested(suggestion)) },
+                onOther = {
+                    onDismiss()
+                    onAddNewAccount()
                 },
-                onOther = { exit.leaveTo(onAddNewAccount) },
                 modifier = Modifier
                     .padding(horizontal = spacing.s5)
                     .padding(top = spacing.s6, bottom = spacing.s1),
@@ -71,6 +67,6 @@ internal fun AccountSheet(
 @Composable
 private fun AccountSheetPreview() {
     EmmTheme {
-        AccountSheet(state = populatedCaptureState(), onIntent = {}, onAddNewAccount = { true })
+        AccountSheet(state = populatedCaptureState(), onIntent = {}, onAddNewAccount = {})
     }
 }

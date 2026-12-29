@@ -235,7 +235,7 @@ class EditTransactionScreenTest {
     }
 
     @Test
-    fun `a searched name is created in the type of the page`() {
+    fun `a searched name closes the sheet and is created in the type of the page`() {
         window.show(lunchPage(income).copy(sheet = EditTransactionSheet.Category))
         composeRule.onNode(hasSetTextAction()).performTextInput("ventas")
 
@@ -243,6 +243,7 @@ class EditTransactionScreenTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf(NewCategoryRequest(CategoryType.Income, "Ventas", amountToSave = null)), window.requests)
+        assertEquals(listOf<EditTransactionIntent>(EditTransactionIntent.SheetDismissed), window.intents)
     }
 
     @Test
@@ -271,13 +272,14 @@ class EditTransactionScreenTest {
     }
 
     @Test
-    fun `another account is added on its own page`() {
+    fun `another account closes the sheet and is added on its own page`() {
         window.show(lunchPage().copy(sheet = EditTransactionSheet.Account))
 
         composeRule.onNodeWithText("Agregar otra cuenta").performClick()
         composeRule.waitForIdle()
 
         assertEquals(1, window.accountPages)
+        assertEquals(listOf<EditTransactionIntent>(EditTransactionIntent.SheetDismissed), window.intents)
     }
 
     @Test

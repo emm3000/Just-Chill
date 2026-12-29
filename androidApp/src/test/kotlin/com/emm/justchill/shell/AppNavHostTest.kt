@@ -166,6 +166,7 @@ class AppNavHostTest {
 
         openTheCategoryForm()
         composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.tapOnceDrawn(hasContentDescription("Más categorías"))
 
         val chipInMore: SemanticsMatcher =
             hasContentDescription("Guardar S/\u00A05.00 en Zapatos") and hasAnyAncestor(isDialog())

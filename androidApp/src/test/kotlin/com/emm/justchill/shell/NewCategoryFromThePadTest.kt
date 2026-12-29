@@ -130,6 +130,8 @@ class NewCategoryFromThePadTest {
         composeRule.tapOnceDrawn(hasText("Crear y guardar S/\u00A05.00"))
         composeRule.waitUntilDrawn(hasText("Ya tienes una categoría con ese nombre", substring = true))
         composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.waitUntilDrawn(hasContentDescription("Más categorías"))
+        openMore()
         val chipInMore: SemanticsMatcher =
             hasContentDescription("Guardar S/\u00A05.00 en Mascotas") and hasAnyAncestor(isDialog())
         composeRule.waitUntilDrawn(chipInMore)
