@@ -16,7 +16,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isHeading
@@ -145,34 +144,12 @@ class NoticeBlockTest {
 
     @Test
     fun `a page that keeps older rows says that the last ones may be missing`() {
-        render { OutdatedRowsNotice(text = OUTDATED, isRetrying = false, onRetry = { pressed++ }) }
+        render { OutdatedRowsNotice(text = OUTDATED, onRetry = { pressed++ }) }
 
         composeRule.onNodeWithText("Puede que falte lo último").assertIsDisplayed()
         composeRule.onNodeWithText("Reintentar").performClick()
 
         assertEquals(1, pressed)
-    }
-
-    @Test
-    fun `a notice that is trying again does not try twice`() {
-        var isRetrying: Boolean by mutableStateOf(false)
-        render {
-            OutdatedRowsNotice(
-                text = OUTDATED,
-                isRetrying = isRetrying,
-                onRetry = {
-                    pressed++
-                    isRetrying = true
-                },
-            )
-        }
-
-        repeat(2) { composeRule.onNodeWithText("Reintentar").performClick() }
-
-        assertEquals(1, pressed)
-        composeRule.onNodeWithText("Reintentar").assertIsNotEnabled().assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "En curso"),
-        )
     }
 
     @Composable

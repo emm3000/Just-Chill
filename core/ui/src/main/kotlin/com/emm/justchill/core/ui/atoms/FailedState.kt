@@ -40,7 +40,7 @@ private const val WHAT_TO_DO: String = "Prueba otra vez. Si sigue igual, cierra 
 private val FailureTileSize: Dp = 56.dp
 
 @Composable
-fun FailedState(title: String, onRetry: () -> Unit, modifier: Modifier = Modifier, isRetrying: Boolean = false) {
+fun FailedState(title: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val colors: EmmColors = LocalEmmColors.current
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val type: EmmType = LocalEmmType.current
@@ -73,7 +73,6 @@ fun FailedState(title: String, onRetry: () -> Unit, modifier: Modifier = Modifie
         NeutralButton(
             label = RETRY_LABEL,
             onClick = onRetry,
-            state = if (isRetrying) ButtonState.Busy else ButtonState.Enabled,
             modifier = Modifier.padding(top = spacing.s1).width(IntrinsicSize.Max),
         )
     }
