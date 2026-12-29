@@ -806,7 +806,7 @@ class ProfileViewModelReplaceTest {
         return ProfileViewModel(
             fileReader = { file },
             previewRestore = previewRestore,
-            restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store),
+            restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store) { },
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(),
             hasCopiesFromElsewhere = copiesFromElsewhereOver(),

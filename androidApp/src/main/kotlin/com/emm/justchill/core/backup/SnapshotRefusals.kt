@@ -28,13 +28,12 @@ internal class SnapshotRefusals(
             logger.warn(
                 "backup cycle refused: this device has not disclosed to this account that its whole " +
                     "ledger, including rows written under a previous account, goes into this " +
-                    "account's backup. Nothing is exported or uploaded until Perfil is acknowledged.",
+                    "account's backup. Nothing is exported or uploaded until the notice in Ajustes is accepted.",
             )
             SnapshotOutcome.DestinationUndisclosed
         }
 
-        !manual && !backupRepository.isDue(record.markUnlessDeleted(userId), clock.now(), timeZone) ->
-            SnapshotOutcome.NotDue
+        !manual && !isDue(userId) -> SnapshotOutcome.NotDue
 
         else -> null
     }
@@ -45,9 +44,18 @@ internal class SnapshotRefusals(
             firstUploadWait.isNeededFor(userId) -> SnapshotOutcome.CopiesUndecided
             else -> null
         }
+
+    private suspend fun isDue(userId: String): Boolean {
+        val retryNotBefore: Instant? = record.retryOwedNotBefore(userId)
+        return if (retryNotBefore == null) {
+            backupRepository.isDueToday(record.markUnlessDeleted(userId), clock.now(), timeZone)
+        } else {
+            isRetryDue(retryNotBefore, clock.now())
+        }
+    }
 }
 
-private suspend fun BackupRepository.isDue(mark: BackupMark?, now: Instant, timeZone: TimeZone): Boolean =
+private suspend fun BackupRepository.isDueToday(mark: BackupMark?, now: Instant, timeZone: TimeZone): Boolean =
     hasLocalChangesSince(latestLocalChangeAt(), mark) &&
         !alreadyBackedUpOn(mark?.recordedAt, now, timeZone)
 

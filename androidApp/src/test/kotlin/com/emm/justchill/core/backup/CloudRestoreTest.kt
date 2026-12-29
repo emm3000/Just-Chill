@@ -182,7 +182,7 @@ class CloudRestoreTest {
 
         val copy: DatedSnapshot = DefaultSnapshotReader().read(goldenFile("snapshot-v6.json"))
         val outcome: RestoreOutcome =
-            RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store)(copy, shown = previewRestore(copy))
+            RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store) { }(copy, shown = previewRestore(copy))
         assertIs<RestoreOutcome.Restored>(outcome)
 
         assertTrue(hasLocalChange())

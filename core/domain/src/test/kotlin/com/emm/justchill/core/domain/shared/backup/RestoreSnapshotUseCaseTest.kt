@@ -39,7 +39,8 @@ class RestoreSnapshotUseCaseTest {
         timeZone = TimeZone.UTC,
         comparing = Dispatchers.Unconfined,
     )
-    private val restoreSnapshot = RestoreSnapshotUseCase(mutex, previewRestore, store)
+    private var replacements: Int = 0
+    private val restoreSnapshot = RestoreSnapshotUseCase(mutex, previewRestore, store) { replacements++ }
 
     @Test
     fun `the copy replaces the phone it was compared with`() = runTest {
@@ -59,6 +60,18 @@ class RestoreSnapshotUseCaseTest {
 
         assertEquals(changed, assertIs<RestoreOutcome.PhoneChanged>(outcome).phone.ledger)
         assertEquals(changed, store.ledger)
+    }
+
+    @Test
+    fun `only a copy that landed tells that the ledger was replaced`() = runTest {
+        val shown: PreviewedLedger = previewRestore(copy)
+        store.ledger = phoneWithAnotherAmount
+        restoreSnapshot(copy, shown)
+        val afterARefusal: Int = replacements
+
+        restoreSnapshot(copy, shown = previewRestore(copy))
+
+        assertEquals(listOf(0, 1), listOf(afterARefusal, replacements))
     }
 
     @Test

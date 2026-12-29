@@ -43,6 +43,7 @@ class AnotherPhoneTest {
             metadata = metadata,
             copyDecisions = copyDecisions,
             copyOwnership = copyOwnership,
+            owedRetries = OwedRetryStore(settings),
             published = published,
             anotherPhone = anotherPhone,
             lock = recordLock,
