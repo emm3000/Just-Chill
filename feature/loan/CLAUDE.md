@@ -58,7 +58,7 @@ Stored in basis points, and written with no zeros at the end (`bpsToPercentText`
 
 - `LoanSaved` and `PaymentSaved` carry the `Undo` of the save, built in the ViewModel. It is null once the process died, and the message then offers no Deshacer.
 - A tap on a person saves a Loan, and a button saves a payment. What is typed outlives the process (ADR 012): `SavedLoanDraft` and `SavedPaymentDraft` are each one `@Serializable` object under one key (`KeptDraft.kt`). A new field takes a default, so a draft saved before it still opens.
-- The Loan pad opens without the people it could not read: `KnownPeople.Unread` offers Reintentar, and "another person" still saves.
+- The Loan pad opens without the people it could not read: `KnownPeople.Unread` offers Reintentar, and "another person" still saves. Reintentar goes back to `Loading` in both pads and keeps what is typed.
 - A payment is noted against the Loans on screen. When they changed meanwhile, `LoansChangedMeanwhile` refuses it and the pad shows the new ones. While a save runs, the pad draws the Loans it was sent with (`shownLoans`), so its figures do not move as the rows land.
 - After the process ends, the payment pad asks whether its draft was already noted and says so before the first tap (`tellIfItWasNotedBeforeDying`).
 - `typedNote` is what the open sheet of the note shows, spaces included; `note` is what is stored, trimmed as the sheet closes. The `*NoteTypingTest` suites type in the sheet over the real ViewModels and compare what is shown with what is stored.
@@ -70,7 +70,7 @@ Stored in basis points, and written with no zeros at the end (`bpsToPercentText`
 - Every edit, save and delete is dropped while a write runs (`EditorWriting`), but what the sheets of the note, the interest and another person tell, because undo skips the rules of a field.
 - A read that changes an untouched interest or note raises its count (`interestRewriteCount`, `noteRewriteCount`), and the open field takes the new text.
 - Once leaving without saving is confirmed, the ViewModel ignores every intent (`isLeaving`), because the page still takes taps while it animates out. While the question is open (`isAskingToLeave`) it takes no save and no delete.
-- `isStale` is a read that failed under the page: a save over it is refused as `NotSaved`, and any intent starts the read again.
+- A read that failed under the page leaves it as it was, and any intent starts it again once the intent is done: a save must compare what the reader saw, never what a new read just brought. After a refusal the page shows the new record and keeps what was typed.
 - The use cases take the record that was shown and write nothing when the stored one differs (`LoansChangedMeanwhile`, told as `LoanOrPaymentWriteFailure.ChangedMeanwhile`).
 - `Gone` is a record that no longer exists. The page does not say it while its own delete runs.
 - The total of a Loan may not go under what was paid (`isBelowPaid`), and a payment may not go over what the other payments leave (`mostThatFits`).
@@ -82,5 +82,5 @@ Only the Lent direction has one. `PersonLoansUiState.paymentRequest` is null wit
 
 ## Reading
 
-- Deudas and a Person's page each read both directions in one query, so their lists fail together. They read again on `ScreenShown` and `RetryClicked`, only after a failure, and tell a failed read on the page, never as a message.
+- Deudas and a Person's page each read both directions in one query, so their lists fail together. `ScreenShown` and `RetryClicked` start the read again only after it failed, and a failed read is told on the page, never as a message. With nothing to show the page goes back to `Loading`; old rows stay with their notice (`hasFailedRead`) until the read answers.
 - `PersonLoansRoute` carries the name and the direction, so the page has its title before the read. The row to the other direction uses `replaceTop`, which takes the page's place, so Back leaves the Person.
