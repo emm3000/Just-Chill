@@ -33,12 +33,18 @@ internal class EditedMovements(vararg movements: Transaction) :
 
     override fun observeTotals(): Flow<TransactionTotals> = stored.map { rows: List<Transaction> ->
         readGate.await()
-        if (!isReadable) throw DomainException.DatabaseReadError(IllegalStateException("unreadable"), isDefect = true)
+        failIfUnreadable()
         TransactionTotals.Empty.copy(movementCount = rows.size.toLong())
     }
 
-    override suspend fun find(transactionId: TransactionId): Transaction? =
-        stored.value.find { it.transactionId == transactionId }
+    override suspend fun find(transactionId: TransactionId): Transaction? {
+        failIfUnreadable()
+        return stored.value.find { it.transactionId == transactionId }
+    }
+
+    private fun failIfUnreadable() {
+        if (!isReadable) throw DomainException.DatabaseReadError(IllegalStateException("unreadable"), isDefect = true)
+    }
 
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate) {
         answerOrRefuse()

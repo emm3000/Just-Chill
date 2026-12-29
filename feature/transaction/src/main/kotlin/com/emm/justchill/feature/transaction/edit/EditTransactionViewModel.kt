@@ -24,7 +24,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
@@ -52,7 +51,6 @@ class EditTransactionViewModel(
 
     override fun onIntent(intent: EditTransactionIntent) {
         if (isLeaving) return
-        if (currentState.editing != null) movementRead.restartIfStopped()
         when (intent) {
             is EditTransactionIntent.MovementEdit -> updateUnlessWriting { after(intent) }
 
@@ -75,6 +73,7 @@ class EditTransactionViewModel(
 
             EditTransactionIntent.RetryClicked -> readAgain()
         }
+        if (currentState.editing != null) movementRead.restartIfStopped()
     }
 
     private fun readMovement(): Job = combine(
@@ -85,9 +84,6 @@ class EditTransactionViewModel(
         ReadMovement(stored, accounts, orders.values.flatMap(CategoryOrder::categories).map(Category::toSelectable))
     }
         .onEach { read: ReadMovement -> updateState { copy(page = page.afterReading(read)) } }
-        .onCompletion { failure: Throwable? ->
-            if (failure != null) updateState { withEditing { copy(isStale = true) } }
-        }
         .launchSafeIn(
             onError = {
                 updateState { copy(page = page.afterFailedRead()) }
@@ -110,14 +106,7 @@ class EditTransactionViewModel(
 
     private fun saveChanges() {
         val page: EditTransactionPage.Editing = currentState.editing ?: return
-        when {
-            !page.canSave || page.isAskingToLeave -> Unit
-            page.isStale -> updateState { withEditing { refusedAsStale() } }
-            else -> writeChanges(page)
-        }
-    }
-
-    private fun writeChanges(page: EditTransactionPage.Editing) {
+        if (!page.canSave || page.isAskingToLeave) return
         updateState { withEditing { copy(writing = writing.started(EditorWrite.Save)) } }
         launchSafe(onError = { error -> tellFailure(error, error.toSaveFailure()) }) {
             val stored: Transaction =
@@ -183,9 +172,6 @@ private fun EditTransactionPage.Editing.after(edit: EditTransactionIntent.Moveme
 
 private fun EditTransactionPage.Editing.editedTo(edits: MovementEdits): EditTransactionPage.Editing =
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
-
-private fun EditTransactionPage.Editing.refusedAsStale(): EditTransactionPage.Editing =
-    copy(writing = writing.failedWith(MovementWriteFailure.NotSaved))
 
 private fun EditTransactionPage.Editing.deletedWith(undo: Undo): DeletedMovement = DeletedMovement(
     type = stored.type,

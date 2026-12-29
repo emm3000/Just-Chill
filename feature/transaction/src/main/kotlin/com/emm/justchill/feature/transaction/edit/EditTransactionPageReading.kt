@@ -19,7 +19,6 @@ internal fun EditTransactionPage.afterReading(read: ReadMovement): EditTransacti
             categories = read.categories,
             edits = editing.editsStillPossible(read),
             noteRewriteCount = editing.rewritesOfNoteAfter(read.stored),
-            isStale = false,
         )
     }
 }

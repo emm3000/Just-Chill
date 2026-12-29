@@ -547,7 +547,27 @@ class EditTransactionViewModelTest {
     }
 
     @Test
-    fun `a save over values that could not be read again is refused`() = runTest {
+    fun `a save over a dead read keeps what was changed elsewhere`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.note("Menú")
+        ledger.movements.isReadable = false
+        ledger.movements.stored.value = listOf(lunch.copy(amount = Money(900L)))
+        advanceUntilIdle()
+        ledger.movements.isReadable = true
+        ledger.movements.readGate = CompletableDeferred()
+        val shown: Transaction = vm.editing.stored
+
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(lunch, shown)
+        assertEquals(
+            lunch.copy(amount = Money(900L), description = "Menú"),
+            ledger.movements.stored.value.single(),
+        )
+    }
+
+    @Test
+    fun `a save that cannot read the movement is refused`() = runTest {
         val vm: EditTransactionViewModel = open()
         vm.note("Menú")
         ledger.movements.isReadable = false
@@ -557,18 +577,7 @@ class EditTransactionViewModelTest {
         vm.onIntent(EditTransactionIntent.SaveClicked)
 
         assertEquals(MovementWriteFailure.NotSaved, vm.editing.writing.failure)
-        assertEquals(emptyList(), ledger.movements.updates)
-    }
-
-    @Test
-    fun `a save is refused while the read is still being tried`() = runTest {
-        val vm: EditTransactionViewModel = open()
-        vm.note("Menú")
-        ledger.movements.isReadable = false
-        ledger.movements.stored.value = listOf(lunch.copy(amount = Money(900L)))
-
-        vm.onIntent(EditTransactionIntent.SaveClicked)
-
+        assertEquals("Menú", vm.editing.note)
         assertEquals(emptyList(), ledger.movements.updates)
     }
 
