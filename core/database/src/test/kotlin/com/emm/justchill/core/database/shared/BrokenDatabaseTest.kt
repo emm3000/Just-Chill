@@ -200,6 +200,7 @@ class BrokenDatabaseTest {
         "transactions.countLiveByAccount" to { transactions.countLiveByAccount(accountId) },
         "transactions.find" to { transactions.find(transactionId) },
         "transactions.observe" to { transactions.observe(transactionId).first() },
+        "transactions.firstDay" to { transactions.firstDay() },
         "searches.observe" to { searches.observe(TransactionFilter()).first() },
         "monthLedgers.observe" to { monthLedgers.observe(december).first() },
         "stats.lastUsedAccountId" to { stats.lastUsedAccountId() },

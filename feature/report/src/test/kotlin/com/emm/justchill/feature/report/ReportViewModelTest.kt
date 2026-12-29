@@ -444,6 +444,13 @@ class ReportViewModelTest {
     }
 
     @Test
+    fun `a ledger whose first day could not be read is never called empty`() = runTest {
+        ledger.isFirstDayReadable = false
+
+        assertEquals(ReportPage.Unreadable, shownPage())
+    }
+
+    @Test
     fun `the month asked for last wins over a slower one`() = runTest {
         ledger.movements = listOf(spend(december, 1_800L), spend(november, 900L), spend(october, 300L))
         val vm: ReportViewModel = viewModel()

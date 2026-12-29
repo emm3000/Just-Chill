@@ -18,7 +18,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.datetime.LocalDate
 
 internal class FakeLedger :
     TransactionRepository,
@@ -28,6 +30,7 @@ internal class FakeLedger :
 
     var movements: List<TransactionWithCategory> by stored::value
     var isReadable: Boolean = true
+    var isFirstDayReadable: Boolean = true
     var gate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
 
     var startedReads: Int = 0
@@ -72,6 +75,11 @@ internal class FakeLedger :
 
     override fun observeTotals(): Flow<TransactionTotals> =
         read { TransactionTotals(balance = Money.Zero, movementCount = movements.size.toLong()) }
+
+    override suspend fun firstDay(): LocalDate? {
+        if (!isFirstDayReadable) failedRead().first()
+        return read { movements.minOfOrNull { it.occurredAt.date } }.first()
+    }
 
     override fun fetchAllWithCategory(): Flow<List<TransactionWithCategory>> = notNeeded()
 

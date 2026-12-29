@@ -3,6 +3,7 @@ package com.emm.justchill.core.domain.transaction
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.TransactionId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 interface TransactionRepository {
 
@@ -19,6 +20,8 @@ interface TransactionRepository {
     fun fetchAllWithCategoryInRange(startInclusive: String, endExclusive: String): Flow<List<TransactionWithCategory>>
 
     fun observeTotals(): Flow<TransactionTotals>
+
+    suspend fun firstDay(): LocalDate?
 
     suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate)
 

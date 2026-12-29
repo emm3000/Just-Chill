@@ -11,6 +11,7 @@ import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 private const val NOT_ASKED_HERE: String = "no screen here asks for this"
 
@@ -40,6 +41,8 @@ internal class FakeTransactionRepository(private val ledger: Flow<List<Transacti
 
     override suspend fun update(transactionId: TransactionId, transactionUpdate: TransactionUpdate): Unit =
         error(NOT_ASKED_HERE)
+
+    override suspend fun firstDay(): LocalDate? = error(NOT_ASKED_HERE)
 
     override suspend fun countLiveByAccount(accountId: AccountId): Long = error(NOT_ASKED_HERE)
 
