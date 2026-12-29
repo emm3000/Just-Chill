@@ -13,11 +13,13 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import org.junit.Before
 import org.junit.Rule
@@ -65,12 +67,7 @@ class SheetKeptUnderAPageTest {
     @Test
     fun `the categories are there after a double tap that opened them`() {
         openThePad()
-        composeRule.waitUntilStill(moreCategories)
-        composeRule.mainClock.autoAdvance = false
-        composeRule.onNode(moreCategories).performTouchInput { click() }
-        composeRule.letTheHostWorkFor(BEFORE_THE_SHEET_IS_UP_MILLIS)
-        composeRule.onNode(moreCategories).performTouchInput { click() }
-        composeRule.mainClock.autoAdvance = true
+        doubleTapBeforeTheSheetIsUp(moreCategories)
 
         assertBackReturnsToTheSheet(newCategory, noCategory)
     }
@@ -103,13 +100,15 @@ class SheetKeptUnderAPageTest {
     fun `the categories are there after a back gesture and a second page`() {
         openThePad()
         composeRule.tapOnceDrawn(moreCategories)
-        tapThroughTheWindow(newCategory)
+        composeRule.tapThroughTheWindow(newCategory)
         composeRule.waitUntilDrawn(hasText("ej. Comida"))
+
+        composeRule.onNode(hasText("ej. Comida")).performTouchInput { click() }
 
         goBackWithTheGesture()
         composeRule.waitUntilStill(noCategory)
 
-        composeRule.onNode(newCategory).performClick()
+        composeRule.tapThroughTheWindow(newCategory)
         composeRule.waitUntilDrawn(hasText("ej. Comida"))
         goBack()
         composeRule.waitUntilStill(noCategory)
@@ -143,13 +142,51 @@ class SheetKeptUnderAPageTest {
         composeRule.waitUntilStill(hasText("¿Cuándo fue?"))
     }
 
+    @Test
+    fun `the days opened with a double tap are there when the pad kept in another tab comes back`() {
+        openThePad()
+        doubleTapBeforeTheSheetIsUp(control("Hoy"))
+        composeRule.waitUntilStill(hasText("¿Cuándo fue?"))
+
+        openFromTheLauncher(ACTION_OPEN_LOANS)
+        composeRule.waitUntilStill(control("Ana"))
+        composeRule.onNode(hasContentDescription("Anotar movimiento")).performClick()
+
+        composeRule.waitUntilStill(hasText("¿Cuándo fue?"))
+    }
+
+    @Test
+    fun `the name typed in a sheet opened with a double tap is there after a shortcut opens the pad`() {
+        composeRule.openAjustes()
+        composeRule.tapOnceDrawn(control("Con qué pagas"))
+        doubleTapBeforeTheSheetIsUp(control("Yape"))
+        composeRule.typeTheName("Yape de Ana")
+
+        openFromTheLauncher(ACTION_ADD_TRANSACTION)
+        composeRule.waitUntilDrawn(hasContentDescription("Sin monto"))
+        goBack()
+
+        composeRule.waitUntilStill(hasText("Yape de Ana") and hasSetTextAction())
+    }
+
+    private fun doubleTapBeforeTheSheetIsUp(opener: SemanticsMatcher) {
+        composeRule.waitUntilStill(opener)
+        val spot: Offset = composeRule.onNode(opener).fetchSemanticsNode().boundsInRoot.center
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onAllNodes(isRoot()).onFirst().performTouchInput { click(spot) }
+        composeRule.letTheHostWorkFor(BEFORE_THE_SHEET_IS_UP_MILLIS)
+        composeRule.onAllNodes(isRoot()).onFirst().performTouchInput { click(spot) }
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+    }
+
     private fun openThePad() {
         composeRule.tapOnceDrawn(hasContentDescription("Anotar movimiento"))
         composeRule.waitUntilStill(hasContentDescription("Sin monto"))
     }
 
     private fun assertBackReturnsToTheSheet(opener: SemanticsMatcher, inTheSheet: SemanticsMatcher) {
-        tapThroughTheWindow(opener)
+        composeRule.tapThroughTheWindow(opener)
         composeRule.waitUntilGone(inTheSheet, from = hasContentDescription("Volver"))
 
         goBack()
@@ -158,17 +195,11 @@ class SheetKeptUnderAPageTest {
         composeRule.onNode(inTheSheet).assertIsDisplayed()
     }
 
-    private fun tapThroughTheWindow(target: SemanticsMatcher) {
-        composeRule.waitUntilStill(target)
-        val spot: Offset = composeRule.spotOn(target)
-        composeRule.mainClock.advanceTimeBy(DOUBLE_TAP_GAPS_MILLIS.last() * 2)
-        composeRule.tapTheWindowOnTop(spot)
-        composeRule.waitForIdle()
-    }
-
     private fun openFromTheLauncher(action: String) {
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         shortcut = ShortcutIntent(action = action)
         shortcutTaps++
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         composeRule.waitForIdle()
     }
 

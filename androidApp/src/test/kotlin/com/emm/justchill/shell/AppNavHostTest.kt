@@ -175,7 +175,8 @@ class AppNavHostTest {
 
     private fun openTheCategoryForm() {
         composeRule.tapOnceDrawn(hasContentDescription("Más categorías"))
-        composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo()
+        composeRule.tapThroughTheWindow(hasContentDescription("Nueva categoría"))
     }
 
     private fun openApp() {

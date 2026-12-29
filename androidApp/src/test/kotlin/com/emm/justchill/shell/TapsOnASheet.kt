@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onLast
 
 private const val MIDDLE: Float = 0.5f
+private const val LONGER_THAN_A_DOUBLE_TAP_MILLIS: Long = 600L
 
 internal fun ComposeTestRule.tapTheSameSpot(
     target: SemanticsMatcher,
@@ -31,6 +32,14 @@ internal fun ComposeTestRule.tapAgainAt(spot: Offset, taps: Int, gapMillis: Long
         tapTheWindowOnTop(spot)
     }
     mainClock.autoAdvance = true
+    waitForIdle()
+}
+
+internal fun ComposeTestRule.tapThroughTheWindow(target: SemanticsMatcher) {
+    waitUntilStill(target)
+    val spot: Offset = spotOn(target)
+    mainClock.advanceTimeBy(LONGER_THAN_A_DOUBLE_TAP_MILLIS)
+    tapTheWindowOnTop(spot)
     waitForIdle()
 }
 
