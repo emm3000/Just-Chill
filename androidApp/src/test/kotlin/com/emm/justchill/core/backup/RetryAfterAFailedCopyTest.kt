@@ -29,8 +29,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -43,7 +41,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -59,6 +56,7 @@ class RetryAfterAFailedCopyTest {
     private val remoteWriteMutex = RemoteWriteMutex()
     private var scope: CoroutineScope = processScope()
     private var comingBack: MutableSharedFlow<Unit> = MutableSharedFlow()
+    private var leaving: MutableSharedFlow<Unit> = MutableSharedFlow()
     private var orchestrator: WiredBackup = startedPhone(touchedLedgerCheck())
 
     @Before
@@ -86,14 +84,83 @@ class RetryAfterAFailedCopyTest {
     }
 
     @Test
-    fun `a change saved after a failure tries again`() {
+    fun `a copy that failed is tried again on leaving although there is one of that day`() {
+        failByHand(offline)
+        clock.now += 1.minutes
+
+        leave()
+
+        assertEquals(listOf(MORNING, NOON + 1.minutes), uploader.landed)
+        assertEquals(0, orchestrator.health.value.consecutiveFailures)
+    }
+
+    @Test
+    fun `a change saved after a failure waits until the reader leaves`() {
         failByHand(offline)
         clock.now += 1.minutes
 
         ledger.save()
 
+        assertEquals(listOf(MORNING), uploader.landed)
+        leave()
+        assertEquals(listOf(MORNING, NOON + 1.minutes), uploader.landed)
+    }
+
+    @Test
+    fun `what is saved during a retry goes in the copy of the next day`() {
+        failByHand(offline)
+        uploader.duringTheUpload = {
+            uploader.duringTheUpload = {}
+            clock.now += 1.minutes
+            ledger.save()
+        }
+
+        comeBackAfter(1.minutes)
+        comeBackAfter(1.minutes)
+
         assertEquals(listOf(MORNING, NOON + 1.minutes), uploader.landed)
         assertEquals(0, orchestrator.health.value.consecutiveFailures)
+        comeBackAfter(1.days)
+        assertEquals(listOf(MORNING, NOON + 1.minutes, NOON + 1.days + 3.minutes), uploader.landed)
+    }
+
+    @Test
+    fun `leaving and coming back during a retry starts no other`() {
+        failByHand(offline)
+        uploader.duringTheUpload = { repeat(OPENINGS) { leaveAndComeBack() } }
+
+        comeBackAfter(1.minutes)
+
+        assertEquals(listOf(MORNING, NOON + 1.minutes), uploader.landed)
+    }
+
+    @Test
+    fun `leaving and coming back many times during a retry that fails asks for one more`() {
+        failByHand(offline)
+        uploader.failure = offline
+        uploader.duringTheUpload = {
+            uploader.duringTheUpload = {}
+            repeat(OPENINGS) { leaveAndComeBack() }
+        }
+        val triesBefore: Int = uploader.tries
+
+        comeBackAfter(1.minutes)
+
+        assertEquals(triesBefore + 2, uploader.tries)
+    }
+
+    @Test
+    fun `an account that refuses is tried once each time the reader comes back`() {
+        failByHand(refused)
+        uploader.failure = refused
+        val triesBefore: Int = uploader.tries
+
+        repeat(OPENINGS) {
+            ledger.save()
+            comeBackAfter(1.minutes)
+        }
+
+        assertEquals(triesBefore + OPENINGS, uploader.tries)
     }
 
     @Test
@@ -118,101 +185,20 @@ class RetryAfterAFailedCopyTest {
     }
 
     @Test
-    fun `an account that refuses is tried again at once and then once an hour`() {
-        failByHand(refused)
-        uploader.failure = refused
-        uploader.triedAt = emptyList()
-
-        repeat(OPENINGS) {
-            clock.now += 15.minutes
-            ledger.save()
-            comeBack()
-        }
-
-        val secondTry: Instant = NOON + 15.minutes
-        assertEquals(List(10) { hour: Int -> secondTry + hour.hours }, uploader.triedAt)
-    }
-
-    @Test
-    fun `an account that refuses on a day with no copy is held to the same hour`() {
+    fun `coming back on a day with no copy while one is being deleted waits for no lock`() = runBlocking {
         clock.now = NOON + 1.days
         ledger.save()
-        uploader.failure = refused
-        uploader.triedAt = emptyList()
+        var isWaiting: Boolean = true
 
-        repeat(OPENINGS) { comeBackAfter(1.minutes) }
-
-        assertEquals(2, uploader.triedAt.size)
-    }
-
-    @Test
-    fun `a first refusal after a day with no network is tried again at once`() {
-        clock.now = NOON + 1.days
-        ledger.save()
-        uploader.failure = offline
-        comeBackAfter(1.minutes)
-        uploader.failure = refused
-        comeBackAfter(1.minutes)
-        uploader.failure = null
-
-        comeBackAfter(1.minutes)
-
-        assertEquals(listOf(MORNING, NOON + 1.days + 3.minutes), uploader.landed)
-    }
-
-    @Test
-    fun `a refusal after a copy that landed without the last change is the first again`() {
-        failByHand(refused)
-        uploader.duringTheUpload = {
-            uploader.duringTheUpload = {}
-            clock.now += 1.minutes
-            ledger.save()
-            uploader.failure = refused
+        remoteWriteMutex.withLock {
+            orchestrator.forgetMarkUnlessRefused(USER_ID) {
+                comingBack.emit(Unit)
+                isWaiting = orchestrator.isBackingUp.value
+                DeleteAnswer.Refused
+            }
         }
-        comeBackAfter(1.minutes)
-        uploader.failure = null
 
-        comeBackAfter(1.minutes)
-
-        assertEquals(listOf(MORNING, NOON + 1.minutes, NOON + 3.minutes), uploader.landed)
-    }
-
-    @Test
-    fun `a network that fails between two refusals does not end the hour`() {
-        failByHand(refused)
-        uploader.failure = offline
-        comeBackAfter(1.minutes)
-        uploader.failure = refused
-        comeBackAfter(1.minutes)
-        uploader.failure = null
-
-        comeBackAfter(1.minutes)
-
-        assertEquals(listOf(MORNING), uploader.landed)
-    }
-
-    @Test
-    fun `a lock held twice in a row waits only for the next opportunity`() {
-        failByHand(busy)
-        uploader.failure = busy
-        comeBackAfter(1.minutes)
-        uploader.failure = null
-
-        comeBackAfter(1.minutes)
-
-        assertEquals(listOf(MORNING, NOON + 2.minutes), uploader.landed)
-    }
-
-    @Test
-    fun `a clock set back a day does not hold the next try`() {
-        failByHand(refused)
-        uploader.failure = refused
-        comeBackAfter(1.minutes)
-        uploader.failure = null
-
-        comeBackAfter(-1.days)
-
-        assertEquals(0, orchestrator.health.value.consecutiveFailures)
+        assertFalse(isWaiting)
     }
 
     @Test
@@ -312,23 +298,6 @@ class RetryAfterAFailedCopyTest {
     }
 
     @Test
-    fun `a failure is not told as ended while a change saved during the upload is out of the copy`() {
-        failByHand(offline)
-        var failuresAfterTheFirstCopy: Int? = null
-        uploader.duringTheUpload = {
-            uploader.duringTheUpload = { failuresAfterTheFirstCopy = orchestrator.health.value.consecutiveFailures }
-            clock.now += 1.minutes
-            ledger.save()
-        }
-
-        comeBackAfter(1.minutes)
-
-        assertEquals(1, failuresAfterTheFirstCopy)
-        assertEquals(listOf(MORNING, NOON + 1.minutes, NOON + 2.minutes), uploader.landed)
-        assertEquals(0, orchestrator.health.value.consecutiveFailures)
-    }
-
-    @Test
     fun `an account forgotten after a failure is not tried again`() {
         failByHand(offline)
 
@@ -384,17 +353,6 @@ class RetryAfterAFailedCopyTest {
         assertEquals(listOf(MORNING), uploader.landed)
     }
 
-    @Test
-    fun `changes that cannot be followed do not stop the try on coming back`() {
-        ledger.stopsFollowing()
-        startAgain()
-        failByHand(offline)
-
-        comeBackAfter(1.minutes)
-
-        assertEquals(listOf(MORNING, NOON + 1.minutes), uploader.landed)
-    }
-
     private fun broughtBackNow(): BackupMark = BackupMark(
         snapshotTakenAt = MORNING.toEpochMilliseconds(),
         recordedAt = clock.now.toEpochMilliseconds(),
@@ -405,6 +363,7 @@ class RetryAfterAFailedCopyTest {
         scope.cancel()
         scope = processScope()
         comingBack = MutableSharedFlow()
+        leaving = MutableSharedFlow()
         orchestrator = startedPhone(isLedgerUntouched)
     }
 
@@ -421,6 +380,13 @@ class RetryAfterAFailedCopyTest {
     }
 
     private fun comeBack(): Unit = runBlocking { comingBack.emit(Unit) }
+
+    private fun leave(): Unit = runBlocking { leaving.emit(Unit) }
+
+    private fun leaveAndComeBack() {
+        leave()
+        comeBack()
+    }
 
     private fun processScope(): CoroutineScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
 
@@ -441,10 +407,9 @@ class RetryAfterAFailedCopyTest {
             clock = clock,
             timeZone = TimeZone.UTC,
             externalScope = scope,
-            backgroundEvents = emptyFlow(),
+            backgroundEvents = leaving,
             resumeEvents = comingBack,
             logger = NoOpDiagnosticsLogger(),
-            owedRetries = OwedRetryStore(settings),
         ).also(WiredBackup::start)
     }
 
@@ -456,13 +421,11 @@ class RetryAfterAFailedCopyTest {
         val NOON: Instant = Instant.parse("2026-12-28T12:00:00Z")
         val offline: DomainException = DomainException.NetworkUnavailable(IllegalStateException("offline"))
         val refused: DomainException = DomainException.RemoteRejected("boom", 500, IllegalStateException("boom"))
-        val busy: DomainException = DomainException.Busy("the lock is held", IllegalStateException("held"))
     }
 }
 
 private class UploadsThatCanFail : BackupUploader {
 
-    var triedAt: List<Instant> = emptyList()
     var tries: Int = 0
         private set
     var landed: List<Instant> = emptyList()
@@ -472,9 +435,8 @@ private class UploadsThatCanFail : BackupUploader {
 
     override suspend fun upload(userId: String, fileName: String, payload: String) {
         tries++
-        triedAt += Instant.parse(payload)
-        failure?.let { refusal: DomainException -> throw refusal }
         duringTheUpload()
+        failure?.let { refusal: DomainException -> throw refusal }
         landed += Instant.parse(payload)
     }
 }
@@ -487,14 +449,6 @@ private class LedgerOnThePhone(private val clock: MovableClock) : BackupReposito
 
     private val latestChange: MutableStateFlow<Long?> = MutableStateFlow(null)
 
-    private val unreadable: DomainException =
-        DomainException.DatabaseReadError(IllegalStateException("disk"), isDefect = false)
-    private var isFollowed: Boolean = true
-
-    fun stopsFollowing() {
-        isFollowed = false
-    }
-
     fun save() {
         latestChange.value = clock.now.toEpochMilliseconds()
     }
@@ -504,7 +458,7 @@ private class LedgerOnThePhone(private val clock: MovableClock) : BackupReposito
 
     override suspend fun latestLocalChangeAt(): Long? = latestChange.value
 
-    override fun observeLatestLocalChangeAt(): Flow<Long?> = if (isFollowed) latestChange else flow { throw unreadable }
+    override fun observeLatestLocalChangeAt(): Flow<Long?> = latestChange
 }
 
 private class AccountsOnThePhone : AuthRepository by SignedInAuthRepository() {

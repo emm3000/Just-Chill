@@ -15,7 +15,6 @@ import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
-import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.TimeZone
@@ -48,14 +47,12 @@ internal fun wiredBackup(
     backgroundEvents: Flow<Unit>,
     resumeEvents: Flow<Unit>,
     logger: DiagnosticsLogger,
-    owedRetries: OwedRetryStore = OwedRetryStore(MapSettings()),
 ): WiredBackup {
     val account = SignedInAccount()
     val published = PublishedHealth(metadata, copyDecisions, account)
     val record = BackupRecord(
         metadata = metadata,
         copyDecisions = copyDecisions,
-        owedRetries = owedRetries,
         published = published,
         clock = clock,
     )
@@ -73,7 +70,6 @@ internal fun wiredBackup(
         ),
         ledgerUpload = LedgerUpload(
             backupRepository = backupRepository,
-            metadata = metadata,
             uploader = uploader,
             firstUploadWait = firstUploadWait,
             record = record,
@@ -90,7 +86,6 @@ internal fun wiredBackup(
         record = record,
         published = published,
         account = account,
-        changesAfterAFailure = ChangesAfterAFailure(backupRepository, record, logger),
         getSessionStatus = getSessionStatus,
         sessionBoundWork = sessionBoundWork,
         externalScope = externalScope,

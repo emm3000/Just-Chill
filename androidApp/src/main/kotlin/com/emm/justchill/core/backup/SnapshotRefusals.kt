@@ -45,14 +45,13 @@ internal class SnapshotRefusals(
             else -> null
         }
 
-    private suspend fun isDue(userId: String): Boolean {
-        val owedRetry: OwedRetry? = record.owedRetryUnlessDeleting(userId)
-        return if (owedRetry == null) {
-            backupRepository.isDueToday(record.markUnlessDeleted(userId), clock.now(), timeZone)
-        } else {
-            owedRetry.isDue(clock.now())
-        }
+    private suspend fun isDue(userId: String): Boolean = when {
+        record.isDeleteInFlight(userId) -> false
+        hasFailedLastTry(userId) -> true
+        else -> backupRepository.isDueToday(metadata.mark(userId), clock.now(), timeZone)
     }
+
+    private fun hasFailedLastTry(userId: String): Boolean = metadata.failureState(userId).consecutiveFailures > 0
 }
 
 private suspend fun BackupRepository.isDueToday(mark: BackupMark?, now: Instant, timeZone: TimeZone): Boolean =

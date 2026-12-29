@@ -36,7 +36,6 @@ class BackupOrchestrator internal constructor(
     private val record: BackupRecord,
     private val published: PublishedHealth,
     private val account: SignedInAccount,
-    private val changesAfterAFailure: ChangesAfterAFailure,
     private val getSessionStatus: GetSessionStatusUseCase,
     private val sessionBoundWork: SessionBoundWork,
     private val externalScope: CoroutineScope,
@@ -102,7 +101,7 @@ class BackupOrchestrator internal constructor(
                     emptyFlow()
                 } else {
                     published.publish(userId)
-                    merge(backgroundEvents, resumeEvents, changesAfterAFailure(userId))
+                    merge(backgroundEvents, resumeEvents)
                 }
             }.collect { requestBackup() }
         }
