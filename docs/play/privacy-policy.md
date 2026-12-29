@@ -43,13 +43,30 @@ Nosotros no recibimos copia.
 Si anotas los nombres de otras personas, piensa también en ellas antes
 de compartir ese archivo.
 
-## Lo que recibe Google cuando algo falla
+## La copia que puede hacer Android
+
+**Versiones 2.4.0 y anteriores**: si tenías activada la copia de
+seguridad de Android, tu teléfono podía guardar los datos de la app, con
+todo lo que habías anotado, en tu cuenta de Google. Esa copia es tuya:
+nosotros no la vemos. Desde la versión 2.5.0 la app ya no permite esa
+copia, pero una que se hizo antes puede seguir en tu cuenta de Google.
+Desde ahí se borra: Google explica cómo en
+[su página de ayuda](https://support.google.com/android/answer/2819582).
+Lee antes su aviso, porque borrar todo elimina también las copias de tus
+teléfonos y de WhatsApp.
+
+**De un teléfono a otro**: en algunas marcas, cuando pasas tus cosas a un
+teléfono nuevo, Android puede copiar también lo que anotaste en JustChill,
+en cualquier versión. No podemos impedirlo desde la app.
+
+## Lo que recibe Google
 
 La versión publicada en Google Play usa Firebase Crashlytics, de Google,
 para que podamos encontrar y corregir fallas. Google recibe:
 
-- los errores, tanto los que cierran la app como los que la app logra
-  manejar: en qué parte del código ocurrieron y cuándo;
+- los errores que cierran la app y algunos de los que la app logra
+  manejar: el tipo de error, su mensaje, en qué parte del código
+  ocurrieron y cuándo;
 - el modelo de tu teléfono, la versión de Android y la de la app, la
   memoria y el espacio de almacenamiento, y si el teléfono está rooteado;
 - identificadores al azar de la instalación y de la sesión de uso, que
@@ -59,14 +76,28 @@ para que podamos encontrar y corregir fallas. Google recibe:
 - mensajes de diagnóstico que escribe la app, por ejemplo que no se pudo
   leer la sesión guardada o en qué paso falló un borrado de cuenta.
 
-La app no pone en esos mensajes tus montos, tus notas ni los nombres que
-anotaste. Los datos viajan cifrados. Google conserva los reportes y sus
+En los mensajes de diagnóstico, que escribimos nosotros, no ponemos tus
+montos, tus notas ni los nombres que anotaste. El mensaje de un error, en
+cambio, puede venir de Android o de otro componente, y no podemos
+asegurar que nunca cite un dato que la app estaba usando en ese momento.
+
+Los datos viajan cifrados. Google conserva los reportes y sus
 identificadores 90 días y después empieza a borrarlos, según
 [su documentación](https://firebase.google.com/support/privacy).
 
-No usamos esos datos para publicidad ni para seguirte. La app no tiene
-anuncios, no usa cookies ni el identificador de publicidad, y no nos
-dice qué pantallas abres ni cuántos movimientos anotas.
+No usamos esos datos para publicidad. La app no tiene anuncios. Desde la
+versión 2.2.0 tampoco usa el identificador de publicidad ni registra qué
+pantallas abres o cuántos movimientos anotas.
+
+**Versiones 2.1.0 y anteriores**: incluían además Google Analytics para
+Firebase con su configuración de fábrica. Según
+[Google](https://support.google.com/analytics/answer/11582702), así
+recoge un identificador de la instalación, el identificador de publicidad
+del teléfono y una ubicación aproximada a partir de la dirección IP, junto
+con [eventos automáticos](https://support.google.com/analytics/answer/9234069)
+como la primera apertura, el inicio de cada sesión y la pantalla abierta.
+La app no agregaba eventos propios. Lo quitamos en la versión 2.2.0: si
+tienes una anterior, actualízala.
 
 Si quieres una versión que no envíe nada a Crashlytics, puedes compilar
 la app desde el código fuente con el flavor `dev`.
@@ -120,14 +151,17 @@ teléfono no cambia.
 - **Un movimiento, una deuda o un pago**: bórralo en la app. Deja de
   aparecer, y en la base de datos de tu teléfono queda marcado como
   borrado.
-- **Todo**: desinstala la app, o borra sus datos desde los ajustes de
-  Android. No se puede deshacer.
+- **Todo lo que hay en el teléfono**: desinstala la app, o borra sus
+  datos desde los ajustes de Android. Sin una copia no se puede
+  recuperar. Eso no borra los archivos que guardaste ni, si usaste la
+  versión 2.4.0 o una anterior, la copia que Android pudo dejar en tu
+  cuenta de Google.
 
 ## Si cambias de teléfono
 
 Guarda antes tus datos en un archivo desde la app y tráelos en el
-teléfono nuevo. Sin ese archivo no podemos recuperar lo que anotaste,
-porque no lo tenemos. Tener una cuenta no cambia eso.
+teléfono nuevo. No cuentes con que Android los pase solo. Sin ese archivo
+nosotros no podemos recuperar lo que anotaste. Tener una cuenta no cambia eso.
 
 ## Cambios a esta política
 
