@@ -124,7 +124,7 @@ class AddPaymentScreenFitTest(private val theme: String, private val isDark: Boo
 
     @Test
     fun `every word of an unreadable pad is whole`() {
-        window.state = window.state.copy(owed = OwedLoans.Unread(isRetrying = false))
+        window.state = window.state.copy(owed = OwedLoans.Unread)
         window.show()
 
         assertEquals(emptyList(), window.brokenTexts(), theme)

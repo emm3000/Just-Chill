@@ -239,7 +239,7 @@ class AddPaymentScreenTest {
 
     @Test
     fun `debts that cannot be read offer to read them again`() {
-        window.state = window.state.copy(owed = OwedLoans.Unread(isRetrying = false))
+        window.state = window.state.copy(owed = OwedLoans.Unread)
         window.show()
 
         composeRule.onNodeWithText("Reintentar").performClick()

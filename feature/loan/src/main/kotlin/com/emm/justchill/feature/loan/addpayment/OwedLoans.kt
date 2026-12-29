@@ -6,7 +6,7 @@ sealed interface OwedLoans {
 
     data object Loading : OwedLoans
 
-    data class Unread(val isRetrying: Boolean) : OwedLoans
+    data object Unread : OwedLoans
 
     data class Loaded(val loans: LoansWithPerson) : OwedLoans
 }
