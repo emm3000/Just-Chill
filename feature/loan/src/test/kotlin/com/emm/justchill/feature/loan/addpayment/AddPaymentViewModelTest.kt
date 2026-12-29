@@ -804,17 +804,36 @@ class AddPaymentViewModelTest {
     }
 
     @Test
-    fun `a retry reads the unreadable debts again`() {
+    fun `a retry goes from the failure to loading and to the debts`() {
         ledger.payments.brokenRead = failedRead()
 
         padTest { pad ->
-            assertEquals<OwedLoans>(OwedLoans.Unread(isRetrying = false), pad.state.value.owed)
+            assertEquals<OwedLoans>(OwedLoans.Unread, pad.state.value.owed)
 
             ledger.payments.brokenRead = null
             pad.onIntent(AddPaymentIntent.OnRetryClicked)
-            assertEquals<OwedLoans>(OwedLoans.Unread(isRetrying = true), pad.state.value.owed)
+            assertEquals<OwedLoans>(OwedLoans.Loading, pad.state.value.owed)
 
             advanceUntilIdle()
+            assertEquals(Money(24_500L), pad.state.value.balance)
+        }
+    }
+
+    @Test
+    fun `what was typed stays while the debts are read again`() {
+        ledger.payments.brokenRead = failedRead()
+
+        padTest { pad ->
+            pad.press("50")
+            pad.note("Yape")
+            val typed: AddPaymentUiState = pad.state.value
+
+            ledger.payments.brokenRead = null
+            pad.onIntent(AddPaymentIntent.OnRetryClicked)
+            assertEquals(typed.copy(owed = OwedLoans.Loading), pad.state.value)
+            advanceUntilIdle()
+
+            assertEquals(typed.copy(owed = pad.state.value.owed), pad.state.value)
             assertEquals(Money(24_500L), pad.state.value.balance)
         }
     }

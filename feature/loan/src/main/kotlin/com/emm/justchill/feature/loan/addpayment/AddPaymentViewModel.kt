@@ -72,7 +72,7 @@ class AddPaymentViewModel(
             is AddPaymentIntent.OnNoteChange -> updateState { typingNote(intent.value) }
             is AddPaymentIntent.OnNoteClosed -> updateState { closingNote(intent.value) }
             AddPaymentIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
-            AddPaymentIntent.OnRetryClicked -> retryReading()
+            AddPaymentIntent.OnRetryClicked -> readAgain()
             AddPaymentIntent.OnResumed -> comeOnScreen()
             AddPaymentIntent.OnPaused -> updateState { copy(isOnScreen = false) }
         }
@@ -94,14 +94,14 @@ class AddPaymentViewModel(
         .onEach { loans: LoansWithPerson -> updateState { copy(owed = OwedLoans.Loaded(loans)) } }
         .launchSafeIn(
             onError = {
-                updateState { copy(owed = owed as? OwedLoans.Loaded ?: OwedLoans.Unread(isRetrying = false)) }
+                updateState { copy(owed = owed as? OwedLoans.Loaded ?: OwedLoans.Unread) }
                 null
             },
         )
 
-    private fun retryReading() {
-        if (currentState.owed != OwedLoans.Unread(isRetrying = false)) return
-        updateState { copy(owed = OwedLoans.Unread(isRetrying = true)) }
+    private fun readAgain() {
+        if (currentState.owed != OwedLoans.Unread) return
+        updateState { copy(owed = OwedLoans.Loading) }
         loansRead.restartIfStopped()
     }
 

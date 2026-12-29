@@ -60,9 +60,8 @@ internal fun AddPaymentScreenContent(
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         ScreenHeader(title = state.title(), exit = HeaderExit.Close(onClose))
         when (owed) {
-            is OwedLoans.Unread -> FailedState(
+            OwedLoans.Unread -> FailedState(
                 title = "No pudimos leer cuánto falta pagar",
-                isRetrying = owed.isRetrying,
                 onRetry = { onIntent(AddPaymentIntent.OnRetryClicked) },
                 modifier = Modifier.weight(1f),
             )
