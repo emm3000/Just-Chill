@@ -23,10 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -47,17 +44,9 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
-private const val SEARCH: String = "search"
-
 private val SearchFieldHeight: Dp = 52.dp
 
 private val SearchFieldCorner: Dp = SearchFieldHeight / 2
-
-@Composable
-fun rememberSearchText(): TypedText {
-    var kept: String by rememberSaveable { mutableStateOf("") }
-    return rememberTypedText(recordId = SEARCH, startingText = kept, onTextChange = { text: String -> kept = text })
-}
 
 @Composable
 fun EmmSearchField(typed: TypedText, hint: String, modifier: Modifier = Modifier) {
@@ -146,4 +135,4 @@ private fun EmmSearchFieldPreview() {
 
 @Composable
 private fun previewSearch(text: String): TypedText =
-    rememberTypedText(recordId = SEARCH, startingText = text, onTextChange = {})
+    rememberTypedText(recordId = "", startingText = text, onTextChange = {})
