@@ -63,6 +63,17 @@ class PageThatCanBeCoveredTest {
     }
 
     @Test
+    fun `a sheet asked for in the same frame as the page that covers it is told to close`() {
+        composeRule.runOnIdle {
+            isSheetOpen = true
+            isCovered = true
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(1, dismissals)
+    }
+
+    @Test
     fun `a finger on the page since before the sheet came up closes it too`() {
         composeRule.onNodeWithTag(PAGE).performTouchInput { down(Offset(x = 10f, y = 10f)) }
         openTheSheet()
