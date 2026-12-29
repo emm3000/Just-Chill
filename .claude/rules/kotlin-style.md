@@ -35,7 +35,7 @@ Primary constructor parameters always carry their type — Kotlin requires it.
 The code says what it does, so most files have none. A comment says **why** something is there, when a reader who opens the file with no issue, ADR or guide at hand would take it for a mistake or for too much. It is one to three lines of `//`, alone on their lines, right above what they explain, in English and in the present tense. An issue number may close it, never replace the reason.
 
 ```kotlin
-// A fast double tap on a sheet also presses what is under it: it stored a payment nobody asked for (#1071).
+// The second tap of a double tap on a sheet presses what is under it, and can store a payment (#1071).
 ```
 
 Never: what the code already says, KDoc, `/* */`, a `//` after code, a banner, commented-out code, a `TODO`. `checkKotlinComments` fails the gate on a fourth line and on every form but `//` alone on its line; the rest is the reviewer's.

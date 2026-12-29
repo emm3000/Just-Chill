@@ -51,7 +51,7 @@ A guard, a sealed member or a test for a state no production caller reaches is d
 
 A case that only a script reproduces, as two taps milliseconds apart, and that at worst looks odd for an instant, is told to the owner in one line and left alone.
 
-**The brake:** when a fix needs a new class with state, or a second exception to a rule, stop and ask whether the rule is what should go. The sheets of a covered page took three tickets, each an exception to the one before, and were deleted whole (#1111).
+**The brake:** when a fix needs a new class with state, or a second exception to a rule, stop and ask whether the rule is what should go. The sheets of a covered page took three tickets, each an exception to the one before, and #1111 deletes the rule whole.
 
 ## 4. KISS
 
