@@ -495,10 +495,30 @@ class GateCheckTest {
     }
 
     @Test
-    fun `a line comment fails the comment check, alone on its line or trailing code`() {
+    fun `line comments alone on up to three consecutive lines pass the comment check`() {
+        val source: String = "// one\n// two\n// three\nclass Loan {\n    // one\n\n    // two\n    // three\n    // four\n}\n"
+
+        val result: BuildResult = fixture.check(
+            task = ":feature:loan:$COMMENT_TASK",
+            modules = mapOf(":feature:loan" to GATE_ONLY_MODULE),
+            sources = mapOf(LOAN_SOURCE to source),
+        )
+
+        assertSucceeded(result, ":feature:loan:$COMMENT_TASK")
+    }
+
+    @Test
+    fun `a fourth consecutive line comment fails the comment check at its own line`() {
+        val source: String = "// one\n// two\n// three\n// four\nval loans: Int = 1\n"
+
+        assertEquals(setOf(4), commentLines(source))
+    }
+
+    @Test
+    fun `a line comment after code fails the comment check`() {
         val source: String = "// alone\nval loans: Int = 1 // trailing\nval people: Int = 2\n"
 
-        assertEquals(setOf(1, 2), commentLines(source))
+        assertEquals(setOf(2), commentLines(source))
     }
 
     @Test
@@ -519,7 +539,7 @@ class GateCheckTest {
     fun `a comment in a test source set fails the comment check`() {
         val path: String = "feature/loan/src/test/kotlin/LoanTest.kt"
 
-        assertEquals(setOf(1), commentLines(path = path, source = "// reason\nclass LoanTest\n"))
+        assertEquals(setOf(1), commentLines(path = path, source = "class LoanTest // reason\n"))
     }
 
     @Test
@@ -546,7 +566,7 @@ class GateCheckTest {
         val output: String = fixture.checkAndFail(
             task = ":$COMMENT_TASK",
             modules = emptyMap(),
-            sources = (commented + generated).associateWith { "// reason\n" } +
+            sources = (commented + generated).associateWith { "/* reason */\n" } +
                 ("build.gradle.kts" to GATE_ONLY_MODULE),
         )
 
