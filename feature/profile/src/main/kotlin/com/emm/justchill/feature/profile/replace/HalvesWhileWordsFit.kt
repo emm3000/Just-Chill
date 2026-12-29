@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 
 @Composable
-internal fun HalvesOrStack(gap: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun HalvesWhileWordsFit(gap: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val width: Int = constraints.maxWidth
         val gapWidth: Int = gap.roundToPx()

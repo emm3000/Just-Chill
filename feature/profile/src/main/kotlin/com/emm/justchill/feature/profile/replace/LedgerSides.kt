@@ -23,7 +23,7 @@ import kotlinx.datetime.LocalDate
 internal fun LedgerSides(preview: RestorePreview, today: LocalDate, modifier: Modifier = Modifier) {
     val hasDebts: Boolean = preview.copy.debts > 0 || preview.phone.debts > 0
 
-    HalvesOrStack(gap = LocalEmmSpacing.current.s2, modifier = modifier) {
+    HalvesWhileWordsFit(gap = LocalEmmSpacing.current.s2, modifier = modifier) {
         LedgerSide(
             name = "La copia",
             moment = copyMomentText(preview.copyTakenAt, today),
