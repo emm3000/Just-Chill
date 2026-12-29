@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import com.emm.justchill.core.ui.navigation.CloseWhenThePageIsCovered
 import com.emm.justchill.core.ui.navigation.IgnoreDoubleTapAcrossSheets
+import com.emm.justchill.core.ui.navigation.rememberDismissalOfASheet
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -39,12 +40,13 @@ fun EmmSheet(
 ) {
     var handleHeight: Int by remember { mutableIntStateOf(0) }
     val pageUnder: View = LocalView.current
+    val dismissByHand: () -> Unit = rememberDismissalOfASheet(onDismissRequest)
 
     CloseWhenThePageIsCovered(onDismissRequest, isDismissible)
 
     CompositionLocalProvider(LocalResources provides rememberSpanishResources()) {
         ModalBottomSheet(
-            onDismissRequest = onDismissRequest,
+            onDismissRequest = dismissByHand,
             modifier = Modifier.statusBarsPadding().then(modifier),
             sheetState = sheetState,
             sheetGesturesEnabled = isDismissible,

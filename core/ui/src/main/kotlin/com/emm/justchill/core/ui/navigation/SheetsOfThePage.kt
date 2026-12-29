@@ -11,6 +11,9 @@ internal class SheetsOfThePage(val isCovered: () -> Boolean) {
     private var shortcutsWhileOnTop: Int? = null
     private var hasASheetOpenedThePage: Boolean = false
 
+    val areUnderAPageTheyOpened: Boolean
+        get() = hasASheetOpenedThePage && isCovered()
+
     fun add(close: () -> Unit) {
         closings += close
     }
