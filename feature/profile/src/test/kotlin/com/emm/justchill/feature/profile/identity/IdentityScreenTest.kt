@@ -134,18 +134,17 @@ class IdentityScreenTest {
     }
 
     @Test
-    fun `where the cloud copy is off the page speaks of the account and of no copy`() {
+    fun `where the cloud copy is off the page speaks of the account`() {
         render()
         draw(withoutTheCloud)
 
         composeRule.onNodeWithText("La app ya no la necesita").assertExists()
         composeRule.onNodeWithText("Tus datos siguen en este teléfono").assertExists()
         composeRule.onNodeWithText("Borra tu correo y todo lo que guarda tu cuenta").assertExists()
-        assertNoWordOfACopy()
     }
 
     @Test
-    fun `where the cloud copy is off the question before deleting speaks of the account and of no copy`() {
+    fun `where the cloud copy is off the question before deleting speaks of the account`() {
         render()
         draw(withoutTheCloud.copy(operation = IdentityOperation.Deletion()))
 
@@ -153,7 +152,18 @@ class IdentityScreenTest {
         composeRule.onNodeWithText(
             "Se borra con todo lo que guarda y no se puede recuperar. Lo que tienes en este teléfono se queda aquí.",
         ).assertIsDisplayed()
-        assertNoWordOfACopy()
+    }
+
+    @Test
+    fun `where the cloud copy is off no state of the page says a word of a copy`() {
+        render()
+
+        for (state: IdentityUiState in states.filterNot(IdentityUiState::isCloudBackupAvailable)) {
+            draw(state)
+            for (word: String in listOf("copia", "nube")) {
+                composeRule.onAllNodes(hasText(word, substring = true, ignoreCase = true)).assertCountEquals(0)
+            }
+        }
     }
 
     @Test
@@ -168,11 +178,15 @@ class IdentityScreenTest {
     @Test
     fun `a failed deletion can be answered without scrolling on a small phone with large letters`() {
         render()
-        draw(states.last())
 
-        composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
-        composeRule.onNode(hasText("Eliminar mi cuenta") and hasClickAction() and hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
+        val failed: List<IdentityUiState> =
+            states.filter { (it.operation as? IdentityOperation.Deletion)?.failure != null }
+        for (state: IdentityUiState in failed) {
+            draw(state)
+            composeRule.onNodeWithText("Cancelar").assertIsDisplayed()
+            composeRule.onNode(hasText("Eliminar mi cuenta") and hasClickAction() and hasAnyAncestor(isDialog()))
+                .assertIsDisplayed()
+        }
     }
 
     @Test
@@ -186,12 +200,6 @@ class IdentityScreenTest {
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
         assertEquals(1, timesLeft)
-    }
-
-    private fun assertNoWordOfACopy() {
-        for (word: String in listOf("copia", "nube")) {
-            composeRule.onAllNodes(hasText(word, substring = true, ignoreCase = true)).assertCountEquals(0)
-        }
     }
 
     private fun draw(state: IdentityUiState, isDark: Boolean = true) {

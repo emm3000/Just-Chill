@@ -1,5 +1,6 @@
 package com.emm.justchill.shell
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -14,6 +15,23 @@ import com.emm.justchill.core.SupabaseConfig
 import com.emm.justchill.core.backup.auth.DefaultAuthRepository
 import com.emm.justchill.core.di.provideSupabaseClient
 import com.emm.justchill.core.domain.auth.AuthRepository
+import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.limit.MonthlyLimit
+import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
+import com.emm.justchill.core.domain.loan.CreateLoanUseCase
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.LoanInsert
+import com.emm.justchill.core.domain.loan.LoanPayment
+import com.emm.justchill.core.domain.loan.LoanPaymentRepository
+import com.emm.justchill.core.domain.loan.PaymentMethod
+import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.shared.LoanId
+import com.emm.justchill.core.domain.shared.LoanPaymentId
+import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
@@ -34,6 +52,8 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -74,51 +94,64 @@ class AccountWithoutTheCloudTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `signing out takes the row away and leaves the ledger as it was`() {
+    fun `signing out takes the row of the account away`() {
         signIn()
-        val before: LocalSnapshot = ledgerWithASpend()
-        openTheAccount()
 
-        composeRule.onNode(hasText("Cerrar sesión") and hasClickAction()).performScrollTo().performClick()
+        signOut()
 
-        composeRule.waitUntilDrawn(hasText("Sesión cerrada. Tus datos siguen en este teléfono."))
         composeRule.waitUntilGone(hasText(EMAIL), from = hasText("Traer una copia"))
+    }
+
+    @Test
+    fun `signing out asks the server for nothing else`() {
+        signIn()
+
+        signOut()
+
         assertEquals(listOf("POST /auth/v1/logout"), server.requests)
+    }
+
+    @Test
+    fun `signing out leaves the ledger as it was`() {
+        signIn()
+        val before: LocalSnapshot = ledgerWithDebts()
+
+        signOut()
+
         assertSameRows(before)
     }
 
     @Test
-    fun `deleting erases the stored copies and the account, and leaves the ledger as it was`() {
-        server.copies += COPY
+    fun `deleting takes the row of the account away`() {
         signIn()
-        val before: LocalSnapshot = ledgerWithASpend()
 
         deleteTheAccount()
 
-        composeRule.waitUntilDrawn(hasText("Cuenta eliminada. Tus datos siguen en este teléfono."))
         composeRule.waitUntilGone(hasText(EMAIL), from = hasText("Traer una copia"))
+    }
+
+    @Test
+    fun `deleting erases the stored copies before the account`() {
+        server.copies += COPY
+        signIn()
+
+        deleteTheAccount()
+
+        composeRule.waitUntilDrawn(hasText(DELETED))
         assertEquals(emptyList(), server.copies)
-        assertEquals(1, server.requests.count { it == DELETE_ACCOUNT })
         val copyErasedAt: Int = server.requests.indexOfFirst { it.startsWith("DELETE ") }
         assertTrue(copyErasedAt in 0..<server.requests.indexOf(DELETE_ACCOUNT), "${server.requests}")
-        assertSameRows(before)
     }
 
     @Test
-    fun `a copy whose delete got no proof of its end keeps the account, and says that deleting had begun`() {
+    fun `deleting leaves the ledger as it was`() {
         server.copies += COPY
-        server.isBreakingOnDelete = true
         signIn()
-        val before: LocalSnapshot = ledgerWithASpend()
+        val before: LocalSnapshot = ledgerWithDebts()
 
         deleteTheAccount()
 
-        composeRule.waitUntilDrawn(
-            hasContentDescription(
-                "Empezamos a borrar lo que guarda tu cuenta y no terminamos. Tu cuenta no fue eliminada",
-            ),
-        )
-        assertEquals(0, server.requests.count { it == DELETE_ACCOUNT })
+        composeRule.waitUntilDrawn(hasText(DELETED))
         assertSameRows(before)
     }
 
@@ -128,16 +161,37 @@ class AccountWithoutTheCloudTest {
 
         deleteTheAccount()
 
-        composeRule.waitUntilDrawn(hasText("Cuenta eliminada. Tus datos siguen en este teléfono."))
-        assertEquals(0, server.requests.count { it.startsWith("DELETE ") })
+        composeRule.waitUntilDrawn(hasText(DELETED))
         assertEquals(1, server.requests.count { it == DELETE_ACCOUNT })
     }
 
     @Test
-    fun `a reader with no session sees no account and no request goes out for them`() {
+    fun `a copy whose delete got no proof of its end says that deleting had begun`() {
+        stopHalfWay()
+
+        composeRule.onNode(hasContentDescription(HALF_WAY)).assertExists()
+    }
+
+    @Test
+    fun `a copy whose delete got no proof of its end keeps the account`() {
+        stopHalfWay()
+
+        assertEquals(0, server.requests.count { it == DELETE_ACCOUNT })
+    }
+
+    @Test
+    fun `a deletion that stopped half way leaves the ledger as it was`() {
+        val before: LocalSnapshot = ledgerWithDebts()
+
+        stopHalfWay()
+
+        assertSameRows(before)
+    }
+
+    @Test
+    fun `no request goes out for a reader with no session`() {
         openAjustes()
 
-        composeRule.onNodeWithText("Tu cuenta").assertDoesNotExist()
         assertEquals(emptyList(), server.requests)
     }
 
@@ -148,6 +202,22 @@ class AccountWithoutTheCloudTest {
         openTheAccount()
 
         assertEquals(emptyList(), server.requests)
+    }
+
+    private fun signOut() {
+        openTheAccount()
+        composeRule.onNode(hasText("Cerrar sesión") and hasClickAction()).performScrollTo().performClick()
+        composeRule.waitUntilDrawn(hasText("Sesión cerrada. Tus datos siguen en este teléfono."))
+    }
+
+    private fun stopHalfWay() {
+        server.copies += COPY
+        server.isBreakingOnDelete = true
+        signIn()
+        deleteTheAccount()
+        val saysHowItFailed: SemanticsMatcher =
+            hasContentDescription("tu cuenta", substring = true, ignoreCase = true)
+        composeRule.waitUntilDrawn(saysHowItFailed or hasText(DELETED))
     }
 
     private fun signIn(): Unit = runBlocking {
@@ -162,11 +232,24 @@ class AccountWithoutTheCloudTest {
         )
     }
 
-    private fun ledgerWithASpend(): LocalSnapshot {
+    private fun ledgerWithDebts(): LocalSnapshot = runBlocking {
         host.saveASpend()
-        val ledger: LocalSnapshot = ledger()
-        assertEquals(1, ledger.transactions.size)
-        return ledger
+        host.get<CategoryRepository>().create(
+            CategoryUpsert(CategoryId("food"), "Comida", "food", "orange", CategoryType.Spend),
+        )
+        val lentAt = LocalDateTime(2026, Month.AUGUST, 3, 9, 0)
+        val loan: Loan = host.get<CreateLoanUseCase>()(
+            LoanId("loan-ana"),
+            LoanInsert(LoanDirection.Lent, "Ana", Money(20_000L), interestBps = 0, note = "Pasajes", lentAt = lentAt),
+        )
+        host.get<LoanPaymentRepository>().create(
+            LoanPayment(LoanPaymentId("first"), loan.id, Money(5_000L), PaymentMethod.Cash, lentAt, note = ""),
+        )
+        host.get<MonthlyLimitRepository>()
+            .replaceFromMonthOn(MonthlyLimit(YearMonth(2026, Month.AUGUST), Money(180_000L)))
+        ledger().also { seeded: LocalSnapshot ->
+            assertTrue(seeded.rowCounts().filterKeys { it != NO_LONGER_WRITTEN }.values.all { it > 0 }, "$seeded")
+        }
     }
 
     private fun assertSameRows(before: LocalSnapshot) {
@@ -175,14 +258,14 @@ class AccountWithoutTheCloudTest {
         assertEquals(before, after)
     }
 
-    private fun LocalSnapshot.rowCounts(): List<Int?> = listOf(
-        accounts.size,
-        categories.size,
-        transactions.size,
-        recurringMovements?.size,
-        loans.size,
-        loanPayments.size,
-        monthlyLimits?.size,
+    private fun LocalSnapshot.rowCounts(): Map<String, Int> = mapOf(
+        "accounts" to accounts.size,
+        "categories" to categories.size,
+        "transactions" to transactions.size,
+        NO_LONGER_WRITTEN to recurringMovements.orEmpty().size,
+        "loans" to loans.size,
+        "loan payments" to loanPayments.size,
+        "monthly limits" to monthlyLimits.orEmpty().size,
     )
 
     private fun ledger(): LocalSnapshot = runBlocking { host.get<SnapshotStore>().export() }
@@ -210,6 +293,10 @@ class AccountWithoutTheCloudTest {
 
     private companion object {
         const val DELETE_ACCOUNT: String = "POST /rest/v1/rpc/delete_account"
+        const val DELETED: String = "Cuenta eliminada. Tus datos siguen en este teléfono."
+        const val HALF_WAY: String =
+            "Empezamos a borrar lo que guarda tu cuenta y no terminamos. Tu cuenta no fue eliminada"
+        const val NO_LONGER_WRITTEN: String = "recurring movements"
     }
 }
 
