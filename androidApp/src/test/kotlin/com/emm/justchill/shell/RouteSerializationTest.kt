@@ -17,6 +17,8 @@ import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.CaptureRoute
+import com.emm.justchill.core.ui.navigation.NoticeFreeRoute
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.feature.account.AccountsRoute
@@ -82,6 +84,12 @@ class RouteSerializationTest {
 
     private var open: OpenTabs? by mutableStateOf(null)
     private lateinit var stacks: TabBackStacks
+    private val captures: Set<KClass<out AppRoute>> = setOf(
+        AddTransactionRoute::class,
+        EditTransactionRoute::class,
+        AddLoanRoute::class,
+        AddPaymentRoute::class,
+    )
 
     @Before
     fun setTheTabs() {
@@ -113,6 +121,36 @@ class RouteSerializationTest {
             tabRoots,
             "the bar has three places: a new BottomBarRoute swaps one out or it is a pushed screen",
         )
+    }
+
+    @Test
+    fun `exactly the pages with a pad or a button pinned to the bottom are free of notices`() {
+        val noticeFree: Set<KClass<out AppRoute>> = registries.flatten()
+            .filter { NoticeFreeRoute::class.java.isAssignableFrom(it.java) }
+            .toSet()
+
+        assertEquals(
+            captures + setOf(
+                LimitPadRoute::class,
+                EditLoanRoute::class,
+                EditPaymentRoute::class,
+                CategoryRoute::class,
+                EditCategoryRoute::class,
+                SplitSpendRoute::class,
+                CloudCopyRoute::class,
+                ChooseCopyRoute::class,
+            ),
+            noticeFree,
+        )
+    }
+
+    @Test
+    fun `exactly the forms that can be come back to are captures`() {
+        val marked: Set<KClass<out AppRoute>> = registries.flatten()
+            .filter { CaptureRoute::class.java.isAssignableFrom(it.java) }
+            .toSet()
+
+        assertEquals(captures, marked)
     }
 
     @Test
