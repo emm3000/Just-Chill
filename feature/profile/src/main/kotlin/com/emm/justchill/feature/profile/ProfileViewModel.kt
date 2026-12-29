@@ -41,7 +41,6 @@ import com.emm.justchill.feature.profile.replace.ReplaceFailure
 import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 import com.emm.justchill.feature.profile.replace.ReplaceStep
 import com.emm.justchill.feature.profile.replace.toReplaceFailure
-import kotlin.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -49,6 +48,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
+import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModel(

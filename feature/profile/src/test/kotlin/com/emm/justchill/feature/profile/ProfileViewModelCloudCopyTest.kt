@@ -21,7 +21,6 @@ import com.emm.justchill.feature.profile.identity.FakeAuthRepository
 import com.emm.justchill.feature.profile.identity.ana
 import io.mockk.every
 import io.mockk.mockk
-import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -34,6 +33,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.assertEquals
 
 class ProfileViewModelCloudCopyTest {
 
