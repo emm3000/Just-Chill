@@ -2,12 +2,16 @@ package com.emm.justchill.core
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.emm.justchill.core.di.backupModule
+import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.platform.DeviceTimeSource
 import com.emm.justchill.core.session.KeystoreSessionManager
 import com.emm.justchill.core.shortcuts.ComboShortcutRetirement
 import com.russhwolf.settings.Settings
 import io.github.jan.supabase.auth.SessionManager
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.Test
@@ -59,6 +63,34 @@ class AndroidPlatformModuleTest {
 
         try {
             assertTrue(koin.get<Settings>().getBoolean("first_launch_seen", false))
+        } finally {
+            koin.close()
+        }
+    }
+
+    @Test
+    fun `the last copy is forgotten on disk by the time the call returns`() {
+        val editor: SharedPreferences.Editor = mockk {
+            every { remove("backup_mark_ana") } returns this@mockk
+            every { commit() } returns true
+            every { apply() } just Runs
+        }
+        val installed: SharedPreferences = mockk {
+            every { getBoolean("_migrated_from_build_id", any()) } returns true
+            every { edit() } returns editor
+        }
+        val context: Context = mockk(relaxed = true) {
+            every { getSharedPreferences("justchill_prefs", Context.MODE_PRIVATE) } returns installed
+        }
+        val koin: Koin = koinApplication {
+            androidContext(context)
+            modules(androidPlatformModule, backupModule)
+        }.koin
+
+        try {
+            koin.get<BackupMetadataStore>().clearMark("ana")
+
+            verify(exactly = 1) { editor.commit() }
         } finally {
             koin.close()
         }

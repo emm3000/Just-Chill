@@ -4,5 +4,5 @@ interface BackupRecordEraser {
 
     fun forget(userId: String)
 
-    fun forgetMark(userId: String)
+    suspend fun forgetMarkUnlessRefused(userId: String, deleteCopy: suspend () -> DeleteAnswer): DeleteAnswer
 }

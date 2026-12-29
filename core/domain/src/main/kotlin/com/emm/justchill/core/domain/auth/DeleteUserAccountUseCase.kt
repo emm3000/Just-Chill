@@ -17,18 +17,11 @@ class DeleteUserAccountUseCase(
     suspend operator fun invoke() = remoteWriteMutex.withLock {
         val userId: String = withStepLogging("session resolve") { authRepository.settledUserId() }
 
-        withStepLogging("backup erase") { eraseBackups(userId) }
+        withStepLogging("backup erase") { backupEraser.eraseOwnedBackups(userId) }
 
         withStepLogging("backup metadata clear") { backupRecordEraser.forget(userId) }
 
         withStepLogging("remote delete") { deleteIdentityWithoutBackups() }
-    }
-
-    private suspend fun eraseBackups(userId: String) = try {
-        backupEraser.eraseOwnedBackups(userId)
-    } catch (e: DomainException.BackupsNotErased) {
-        if (e.hasErasedSome) backupRecordEraser.forgetMark(userId)
-        throw e
     }
 
     private suspend fun deleteIdentityWithoutBackups() = try {
