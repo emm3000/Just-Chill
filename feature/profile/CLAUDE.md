@@ -19,6 +19,7 @@ Every route here is a plain `AppRoute`, listed in `profileRoutes`, which `RouteS
 ## Backup
 
 - `BackupAvailability` (`:core:domain`) reaches `ProfileViewModel` injected and lands once in `ProfileUiState.isCloudBackupAvailable`: `dev` true, `prod` false. Where it is false nothing speaks of the cloud, and bringing a copy opens the file picker instead of `BringCopyRoute`. Turning it on for `prod` is a disclosure change first — see `androidApp/CLAUDE.md` `## Backup` and ADR 009.
+- `hasIdentitySection` asks only for a session, never for `isCloudBackupAvailable`: where the cloud copy is off, an account made with an older version keeps its row, to sign out and to delete it. Its texts come in two sets: `identity/IdentityText.kt` has most of them, `IdentityUiState.signOutLine` the sign-out line, and `IdentityNotice.kt` the notices of a sign-out or a deletion that worked, the same in both. With the cloud copy off they speak of the account and never of a copy.
 - A backup failure never signs out and reaches the UI only as `ProfileEffect.Notify`, never `ShowError`, which would read as expired credentials.
 - `CloudCopyReader` gives one `CloudCopyStatus`, which Ajustes and the page of the cloud copy both read; its words are in `CloudCopyText.kt`, its button in `CloudCopyAction.kt` and its look in `CloudCopyStatusLook.kt`. `ConsentPending` ranks over `Uploading`: the orchestrator raises `isBackingUp` for the whole cycle, including one about to refuse, so the other order would say that a phone uploading nothing is uploading. `ConsentPending` is a warning, never danger.
 - The record of a backup is local and per account, so a missing one is no proof that the cloud holds none: after a reinstall, or in another account, it can be there. A sentence built from it speaks of this phone, never of the cloud.
@@ -49,3 +50,4 @@ A CSV that fails under the open export sheet is `ProfileUiState.csvFailure`, dra
 - `ReplaceSheet` and `FileRefusedSheet` use `AskSheet`.
 - An `ActionOfADialog` is an intent whose dialog the ViewModel closes before it runs, because the message is drawn behind a sheet. The export sheet's table row leaves it open and its copy row closes it itself, so neither is one; nor are the answers of `ReplaceSheet`, which stays open to say how they ended. `DialogChange` opens or closes one, and opens none while an operation runs.
 - Cuenta leaves by itself, once, when the session ends (`hasLeft`).
+- A failed deletion is told through `toIdentityMessage`, never `toUserMessage` alone, which names the copies.
