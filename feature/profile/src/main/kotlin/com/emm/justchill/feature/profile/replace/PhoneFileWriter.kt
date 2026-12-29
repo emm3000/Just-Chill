@@ -4,7 +4,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.time.TodayFlow
 import kotlin.time.Clock
 
-internal class PhoneFileWriter(
+class PhoneFileWriter(
     private val backupRepository: BackupRepository,
     private val todayFlow: TodayFlow,
     private val clock: Clock,

@@ -23,6 +23,7 @@ import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
 import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import com.emm.justchill.feature.profile.identity.SessionUiState
+import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.CapturingSlot
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -99,24 +100,33 @@ class ProfileViewModelTest {
     ): ProfileViewModel {
         every { getSessionStatus.invoke() } returns sessionFlow
         return ProfileViewModel(
-            backupRepository = backupRepository,
             fileReader = fileReader,
             previewRestore = mockk(),
             restoreSnapshot = mockk(),
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(controller = backupController),
             hasCopiesFromElsewhere = copiesFromElsewhereOver(controller = backupController),
-            monthlyLimitRepository = FakeMonthlyLimits(),
-            categoryRepository = categoryRepository,
-            accountRepository = ReadOnlyAccountRepository(),
-            localExportHistory = localExportHistory,
-            todayFlow = todayFlow,
-            getSessionStatus = getSessionStatus,
             backupAvailability = backupAvailability,
             exportTransactionsCsv = mockk(),
             themeSetting = themeSetting,
-            appVersion = "1.0.0",
-            clock = fixedClock,
+            phoneFileExport = PhoneFileExport(
+                phoneFileWriter = PhoneFileWriter(
+                    backupRepository = backupRepository,
+                    todayFlow = todayFlow,
+                    clock = fixedClock,
+                    appVersion = "1.0.0",
+                ),
+                exportHistory = localExportHistory,
+                todayFlow = todayFlow,
+            ),
+            rows = ProfileRowsReader(
+                todayFlow = todayFlow,
+                monthlyLimitRepository = FakeMonthlyLimits(),
+                categoryRepository = categoryRepository,
+                accountRepository = ReadOnlyAccountRepository(),
+                getSessionStatus = getSessionStatus,
+            ),
+            todayFlow = todayFlow,
         )
     }
 

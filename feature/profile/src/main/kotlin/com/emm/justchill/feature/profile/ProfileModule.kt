@@ -5,6 +5,7 @@ import com.emm.justchill.feature.profile.choose.ChooseCopyViewModel
 import com.emm.justchill.feature.profile.cloud.CloudCopyReader
 import com.emm.justchill.feature.profile.cloud.CloudCopyViewModel
 import com.emm.justchill.feature.profile.identity.IdentityViewModel
+import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
@@ -14,6 +15,19 @@ import org.koin.dsl.module
 
 val profileModule: Module = module {
     factoryOf(::CloudCopyReader)
+
+    factoryOf(::ProfileRowsReader)
+
+    factoryOf(::PhoneFileExport)
+
+    factory {
+        PhoneFileWriter(
+            backupRepository = get(),
+            todayFlow = get(),
+            clock = get(),
+            appVersion = get(named("appVersion")),
+        )
+    }
 
     viewModelOf(::CloudCopyViewModel)
 
@@ -35,26 +49,5 @@ val profileModule: Module = module {
         )
     }
 
-    viewModel {
-        ProfileViewModel(
-            backupRepository = get(),
-            fileReader = get(),
-            previewRestore = get(),
-            restoreSnapshot = get(),
-            backupController = get(),
-            cloudCopyReader = get(),
-            hasCopiesFromElsewhere = get(),
-            localExportHistory = get(),
-            todayFlow = get(),
-            monthlyLimitRepository = get(),
-            categoryRepository = get(),
-            accountRepository = get(),
-            getSessionStatus = get(),
-            backupAvailability = get(),
-            exportTransactionsCsv = get(),
-            appVersion = get(named("appVersion")),
-            clock = get(),
-            themeSetting = get(),
-        )
-    }
+    viewModelOf(::ProfileViewModel)
 }

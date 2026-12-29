@@ -25,6 +25,7 @@ import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.RecoveringRead
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
 import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
+import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -99,27 +100,38 @@ class ProfileViewModelRowDataTest {
         categoryType = type,
     )
 
+    private val todayFlow = FakeTodayFlow(today)
+
     private fun buildViewModel() = ProfileViewModel(
-        backupRepository = backupRepository,
         fileReader = mockk(),
         previewRestore = mockk(),
         restoreSnapshot = mockk(),
         backupController = backupController,
         cloudCopyReader = cloudCopyReaderOver(),
         hasCopiesFromElsewhere = copiesFromElsewhereOver(),
-        localExportHistory = localExportHistory,
-        todayFlow = FakeTodayFlow(today),
-        monthlyLimitRepository = limits,
-        categoryRepository = categoryRepository,
-        accountRepository = ReadOnlyAccountRepository(accounts),
-        getSessionStatus = getSessionStatus,
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = mockk(),
         themeSetting = HeldTheme(),
-        appVersion = "1.0.0",
-        clock = object : Clock {
-            override fun now(): Instant = Instant.parse("2026-08-28T15:04:05Z")
-        },
+        phoneFileExport = PhoneFileExport(
+            phoneFileWriter = PhoneFileWriter(
+                backupRepository = backupRepository,
+                todayFlow = todayFlow,
+                clock = object : Clock {
+                    override fun now(): Instant = Instant.parse("2026-08-28T15:04:05Z")
+                },
+                appVersion = "1.0.0",
+            ),
+            exportHistory = localExportHistory,
+            todayFlow = todayFlow,
+        ),
+        rows = ProfileRowsReader(
+            todayFlow = todayFlow,
+            monthlyLimitRepository = limits,
+            categoryRepository = categoryRepository,
+            accountRepository = ReadOnlyAccountRepository(accounts),
+            getSessionStatus = getSessionStatus,
+        ),
+        todayFlow = todayFlow,
     )
 
     @Test

@@ -34,6 +34,7 @@ import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.emm.justchill.feature.profile.cloud.CloudCopyReader
+import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import com.emm.justchill.feature.profile.toText
 import com.russhwolf.settings.MapSettings
 import io.mockk.coEvery
@@ -265,7 +266,6 @@ class ProfileViewModelBackupFailureTest {
     )
 
     private fun buildViewModel(orchestrator: WiredBackup): ProfileViewModel = ProfileViewModel(
-        backupRepository = backupRepository,
         fileReader = mockk(),
         previewRestore = mockk(),
         restoreSnapshot = mockk(),
@@ -285,19 +285,29 @@ class ProfileViewModelBackupFailureTest {
             timeZone = TimeZone.UTC,
             logger = logger,
         ),
-        monthlyLimitRepository = FakeMonthlyLimits(),
-        categoryRepository = categoryRepository,
-        accountRepository = mockk { every { all() } returns flowOf(emptyList()) },
-        localExportHistory = localExportHistory,
-        todayFlow = todayFlow,
-        getSessionStatus = getSessionStatus,
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = mockk(),
         themeSetting = ThemePreference(MapSettings()),
-        appVersion = APP_VERSION,
-        clock = object : Clock {
-            override fun now(): Instant = NOW
-        },
+        phoneFileExport = PhoneFileExport(
+            phoneFileWriter = PhoneFileWriter(
+                backupRepository = backupRepository,
+                todayFlow = todayFlow,
+                clock = object : Clock {
+                    override fun now(): Instant = NOW
+                },
+                appVersion = APP_VERSION,
+            ),
+            exportHistory = localExportHistory,
+            todayFlow = todayFlow,
+        ),
+        rows = ProfileRowsReader(
+            todayFlow = todayFlow,
+            monthlyLimitRepository = FakeMonthlyLimits(),
+            categoryRepository = categoryRepository,
+            accountRepository = mockk { every { all() } returns flowOf(emptyList()) },
+            getSessionStatus = getSessionStatus,
+        ),
+        todayFlow = todayFlow,
     )
 }
 
