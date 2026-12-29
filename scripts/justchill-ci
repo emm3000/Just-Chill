@@ -34,7 +34,7 @@ fi
 
 SECONDS=0
 code=0
-CI=true ./gradlew qualityGate assembleDevDebug || code=$?
+CI=true ./gradlew qualityGate lintDevDebug assembleDevDebug || code=$?
 duration=$SECONDS
 echo "gate exit code: $code"
 

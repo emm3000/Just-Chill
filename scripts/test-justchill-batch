@@ -1,0 +1,259 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2034
+set -euo pipefail
+
+source_scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+work=$(cd "$(mktemp -d)" && pwd -P)
+trap '/bin/rm -r "$work"' EXIT
+unset JUSTCHILL_TURN
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_CONFIG_GLOBAL=/dev/null
+
+moved=2222222222222222222222222222222222222222
+failures=0
+total=0
+
+check() {
+  total=$((total + 1))
+  if ! eval "$2"; then
+    echo "FAIL: $1"
+    sed 's/^/    /' "$work/output"
+    failures=$((failures + 1))
+  fi
+}
+
+mkdir -p "$work/bin"
+cat >"$work/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+case "$1 $2" in
+  'pr view') cat "$STUB_DIR/view-$3.json" ;;
+  'api -X') ! grep -qs "${4##*/}" "$STUB_DIR/unreachable" && jq -r --arg path "$4" '"\($path) \(.context) \(.state) \(.description)"' >>"$STUB_DIR/posts" ;;
+  *) exit 1 ;;
+esac
+STUB
+printf '#!/usr/bin/env bash\necho "System-wide memory free percentage: 90%%"\n' >"$work/bin/memory_pressure"
+chmod +x "$work/bin/gh" "$work/bin/memory_pressure"
+
+sandbox() {
+  repo="$work/repo-$total"
+  origin="$work/origin-$total.git"
+  STUB_DIR="$work/stub-$total"
+  export STUB_DIR TMPDIR="$STUB_DIR/tmp"
+  mkdir -p "$TMPDIR"
+  : >"$STUB_DIR/posts"
+  : >"$STUB_DIR/runs"
+  git init -q --bare -b trunk "$origin"
+  git clone -q "$origin" "$repo" 2>/dev/null
+  git -C "$repo" switch -q -c trunk
+  mkdir "$repo/scripts" "$repo/features"
+  cp "$source_scripts"/justchill-{batch,ci,turn} "$repo/scripts/"
+  printf '#!/bin/sh\nexec "$STUB_DIR/gate"\n' >"$repo/gradlew"
+  chmod +x "$repo/gradlew"
+  echo works >"$repo/features/trunk"
+  echo supabase.properties >"$repo/.gitignore"
+  git -C "$repo" add .
+  git -C "$repo" commit -qm base
+  git -C "$repo" push -q origin trunk
+  base=$(git -C "$repo" rev-parse HEAD)
+  echo url=dev >"$repo/supabase.properties"
+  gate '! rg -q breaks features'
+}
+
+gate() {
+  printf '#!/bin/sh\necho $(ls features) >>"$STUB_DIR/runs"\n%s\n' "$1" >"$STUB_DIR/gate"
+  chmod +x "$STUB_DIR/gate"
+}
+
+view() {
+  jq -n --arg head "$2" --arg state "${3:-OPEN}" --arg base "${4:-trunk}" --argjson fork "${5:-false}" \
+    '{state: $state, headRefOid: $head, baseRefName: $base, isCrossRepository: $fork}' >"$STUB_DIR/view-$1.json"
+}
+
+pull_request() {
+  local number=$1 content=$2 file=${3:-pr$1}
+  git -C "$repo" switch -q --detach "$base"
+  echo "$content" >"$repo/features/$file"
+  git -C "$repo" add .
+  git -C "$repo" commit -qm "pr $number"
+  git -C "$repo" push -q origin "HEAD:refs/pull/$number/head"
+  view "$number" "$(git -C "$repo" rev-parse HEAD)"
+  git -C "$repo" switch -q trunk
+}
+
+head_of() { jq -r .headRefOid "$STUB_DIR/view-$1.json"; }
+
+batch() {
+  local number arguments=()
+  for number in "$@"; do
+    case $number in
+      [0-9]*) arguments+=("$number:$(git -C "$origin" rev-parse "refs/pull/$number/head")") ;;
+      *) arguments+=("$number") ;;
+    esac
+  done
+  status=0
+  PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 60 "$repo/scripts/justchill-batch" "${arguments[@]}" >"$work/output" 2>&1 || status=$?
+}
+
+says() { rg -q -F -- "$1" "$work/output"; }
+posted() { rg -q "statuses/$(git -C "$origin" rev-parse "refs/pull/$1/head") local-gate success batch [0-9a-f]{12} on trunk ${base:0:12}: $2, " "$STUB_DIR/posts"; }
+posts() { [ "$(wc -l <"$STUB_DIR/posts")" -eq "$1" ]; }
+runs() { [ "$(paste -sd'|' "$STUB_DIR/runs")" = "$1" ]; }
+clean() { [ "$(git -C "$repo" worktree list | wc -l)" -eq 1 ] && ! compgen -G "$TMPDIR/*/tree" >/dev/null; }
+
+sandbox
+for number in 1 2 3 4; do pull_request "$number" works; done
+batch 1 2 3 4
+check "gates four green PRs once, joined on trunk" '[ "$status" -eq 0 ] && runs "pr1 pr2 pr3 pr4 trunk"'
+check "posts local-gate on each head and names the batch" 'posts 4 && posted 1 "#1 #2 #3 #4" && posted 4 "#1 #2 #3 #4"'
+check "leaves no worktree behind" clean
+
+sandbox
+pull_request 1 works
+gate 'rg -q -x url=dev supabase.properties'
+batch 1
+check "builds with the supabase.properties of the checkout it runs from" '[ "$status" -eq 0 ] && posts 1'
+
+sandbox
+for number in 1 2 4; do pull_request "$number" works; done
+pull_request 3 breaks
+batch 1 2 3 4
+check "splits a red batch until it finds the guilty PR" \
+  '[ "$status" -eq 1 ] && runs "pr1 pr2 pr3 pr4 trunk|pr1 pr2 trunk|pr1 pr2 pr3 trunk|pr1 pr2 pr3 trunk|pr1 pr2 pr4 trunk"'
+check "posts on the others, and never on the red one" 'posts 3 && posted 1 "#1 #2 #4" && posted 2 "#1 #2 #4" && posted 4 "#1 #2 #4"'
+check "names the red PR and the log of its run" 'says "#3 is red" && [ -s "$(sed -n "s/.*#3 is red.*log: //p" "$work/output")" ]'
+
+sandbox
+for number in 2 4; do pull_request "$number" works; done
+for number in 1 3; do pull_request "$number" breaks; done
+batch 1 2 3 4
+check "finds two red PRs, after it clears trunk of the first" \
+  '[ "$status" -eq 1 ] && runs "pr1 pr2 pr3 pr4 trunk|pr1 pr2 trunk|pr1 trunk|pr1 trunk|trunk|pr2 pr3 pr4 trunk|pr2 trunk|pr2 pr3 trunk|pr2 pr3 trunk|pr2 pr4 trunk"'
+check "posts on the two green ones only" 'posts 2 && posted 2 "#2 #4" && posted 4 "#2 #4" && says "#1 is red" && says "#3 is red"'
+
+sandbox
+for number in 1 2; do pull_request "$number" works; done
+gate '[ -e "$STUB_DIR/flaked" ] || { touch "$STUB_DIR/flaked"; exit 1; }'
+batch 1 2
+check "blames nobody for a test that fails once" '[ "$status" -eq 0 ] && posts 2 && runs "pr1 pr2 trunk|pr1 trunk|pr1 pr2 trunk"'
+
+sandbox
+for number in 1 2; do pull_request "$number" works; done
+gate 'exit 1'
+batch 1 2
+check "stops when trunk is red by itself, and blames no PR" '[ "$status" -eq 1 ] && posts 0 && says "trunk is red by itself" && ! says "is red on" && clean'
+
+sandbox
+pull_request 1 works shared
+pull_request 2 'works too' shared
+pull_request 3 works
+batch 1 2 3
+check "leaves out the second of two PRs that conflict" '[ "$status" -eq 1 ] && runs "pr3 shared trunk" && posts 2 && posted 1 "#1 #3" && posted 3 "#1 #3"'
+check "says which one, and on which file" 'says "#2 conflicts with trunk with #1: features/shared"'
+
+sandbox
+for number in 1 2 3; do pull_request "$number" works; done
+view 2 "$moved"
+batch 1 2 3
+check "refuses a head that moved since its review, and gates the rest" \
+  '[ "$status" -eq 1 ] && runs "pr1 pr3 trunk" && posts 2 && posted 1 "#1 #3" && says "#2 is at $moved, not at the reviewed"'
+
+sandbox
+for number in 1 2 3; do pull_request "$number" works; done
+view 2 "$moved" >/dev/null && mv "$STUB_DIR/view-2.json" "$STUB_DIR/later.json"
+view 2 "$(git -C "$origin" rev-parse refs/pull/2/head)"
+gate '[ ! -e "$STUB_DIR/later.json" ] || mv "$STUB_DIR/later.json" "$STUB_DIR/view-2.json"'
+batch 1 2 3
+check "refuses a head that moves during the run, and gates the rest again without it" \
+  '[ "$status" -eq 1 ] && runs "pr1 pr2 pr3 trunk|pr1 pr3 trunk" && posts 2 && posted 1 "#1 #3" && posted 3 "#1 #3" && says "#2 is at $moved"'
+
+sandbox
+for number in 1 2 3 4; do pull_request "$number" works; done
+view 2 "$(head_of 2)" MERGED
+view 3 "$(head_of 3)" OPEN release
+view 4 "$(head_of 4)" OPEN trunk true
+batch 1 2 3 4
+check "leaves out a PR that is merged, targets another branch or comes from a fork" \
+  '[ "$status" -eq 1 ] && runs "pr1 trunk" && posts 1 && says "#2 is MERGED" && says "#3 targets release" && says "#4 comes from a fork"'
+
+sandbox
+for number in 1 2; do pull_request "$number" works; done
+gate 'git -C "$STUB_REPO" commit -q --allow-empty -m foreign && git -C "$STUB_REPO" push -q origin trunk'
+STUB_REPO=$repo batch 1 2
+check "posts nothing when trunk moves during the run" '[ "$status" -eq 1 ] && posts 0 && says "trunk moved" && clean'
+
+sandbox
+pull_request 1 works
+pull_request 2 breaks
+gate '! rg -q breaks features || exit 1; echo $$ >"$STUB_DIR/pid"; exec /bin/sleep 30'
+PATH="$work/bin:$PATH" "$repo/scripts/justchill-batch" "1:$(head_of 1)" "2:$(head_of 2)" >"$work/output" 2>&1 &
+runner=$!
+for ((try = 0; try < 200; try++)); do [ ! -s "$STUB_DIR/pid" ] || break; /bin/sleep 0.05; done
+kill -TERM "$runner"
+status=0
+wait "$runner" || status=$?
+check "an interrupted run stops its gate, posts nothing and leaves no worktree" \
+  '[ "$status" -eq 143 ] && [ -s "$STUB_DIR/pid" ] && ! kill -0 "$(<"$STUB_DIR/pid")" 2>/dev/null && posts 0 && clean'
+
+sandbox
+for number in 1 2; do pull_request "$number" works; done
+gate 'kill -TERM $$'
+batch 1 2
+check "a gate that a signal ended is no verdict on any PR" '[ "$status" -eq 143 ] && posts 0 && says "run 1 ended with 143" && ! says "is red" && clean'
+
+for code in 75 124; do
+  sandbox
+  printf '#!/bin/sh\nexit %s\n' "$code" >"$repo/scripts/justchill-turn"
+  git -C "$repo" commit -qam "a turn that ends with $code"
+  git -C "$repo" push -q origin trunk
+  base=$(git -C "$repo" rev-parse HEAD)
+  for number in 1 2; do pull_request "$number" works; done
+  batch 1 2
+  check "a run that ends with $code is no verdict on any PR" '[ "$status" -eq "$code" ] && posts 0 && ! says "is red" && clean'
+done
+
+sandbox
+for number in 1 2 3; do pull_request "$number" works; done
+head_of 2 >"$STUB_DIR/unreachable"
+batch 1 2 3
+check "goes on when one post fails, and says which" '[ "$status" -eq 1 ] && posts 2 && posted 1 "#1 #2 #3" && posted 3 "#1 #2 #3" && says "#2 is green, but GitHub did not take its local-gate"'
+
+sandbox
+pull_request 1 works shared
+pull_request 2 'works too' shared
+batch --dry-run 1 2
+check "a dry run joins the PRs, and gates and posts nothing" \
+  '[ "$status" -eq 1 ] && runs "" && posts 0 && says "#2 conflicts" && says "would gate trunk with #1" && clean'
+
+sandbox
+for number in 1 2; do pull_request "$number" works; done
+git -C "$repo" switch -q -c feat/2-peer "$(head_of 2)"
+git -C "$repo" switch -q trunk
+peer="$work/peer"
+git -C "$repo" worktree add -q "$peer" feat/2-peer 2>/dev/null
+git -C "$repo" branch feat/2-copy feat/2-peer
+echo unsaved >"$peer/draft"
+echo unsaved >"$repo/draft"
+git -C "$repo" config rebase.updateRefs true
+refs() { git -C "$origin" for-each-ref; git -C "$repo" for-each-ref; git -C "$repo" worktree list; git -C "$repo" status --porcelain; }
+git -C "$repo" fetch -q origin
+before=$(refs)
+batch 1 2
+check "touches no ref, checkout or file but its own" \
+  '[ "$status" -eq 0 ] && [ "$(refs)" = "$before" ] && [ -e "$repo/draft" ] && [ -e "$peer/draft" ]'
+
+usage() {
+  local name=$1
+  shift
+  status=0
+  PATH="$work/bin:$PATH" /usr/bin/timeout -k 1 60 "$repo/scripts/justchill-batch" "$@" >"$work/output" 2>&1 || status=$?
+  check "refuses $name" '[ "$status" -eq 64 ] && runs "pr1 pr2 trunk" && posts 2'
+}
+usage "no PR"
+usage "a short SHA" 1:1111111
+usage "a PR without its SHA" 1
+usage "a PR named twice" "1:$moved" "1:$moved"
+usage "more than eight PRs" {1..9}:"$moved"
+usage "an unknown option" --force "1:$moved"
+
+echo "$((total - failures))/$total passed"
+[ "$failures" -eq 0 ]
