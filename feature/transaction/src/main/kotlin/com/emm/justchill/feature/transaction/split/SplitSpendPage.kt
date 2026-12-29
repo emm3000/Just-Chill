@@ -7,7 +7,6 @@ import com.emm.justchill.core.domain.split.PersonShare
 import com.emm.justchill.core.domain.split.SpendSplit
 import com.emm.justchill.core.domain.split.SplitPerson
 import com.emm.justchill.core.domain.transaction.Transaction
-import kotlinx.coroutines.flow.map
 
 sealed interface SplitSpendPage {
 

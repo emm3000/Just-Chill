@@ -123,7 +123,7 @@ private fun SplitScroll(
     var fieldBottom: Int by remember { mutableIntStateOf(0) }
     var isTyping: Boolean by remember { mutableStateOf(false) }
 
-    LaunchedEffect(isTyping, scroll.viewportSize, page.typed.isPending, page.typed.isAlreadyIn) {
+    LaunchedEffect(isTyping, scroll.viewportSize, page.typed.isPending, page.typed.refusal != null) {
         if (isTyping) scroll.animateScrollTo(maxOf(fieldTop, fieldBottom - scroll.viewportSize))
     }
 

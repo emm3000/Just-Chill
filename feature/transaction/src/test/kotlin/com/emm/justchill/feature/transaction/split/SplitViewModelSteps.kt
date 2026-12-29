@@ -2,7 +2,6 @@ package com.emm.justchill.feature.transaction.split
 
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.split.PersonShare
-import kotlinx.coroutines.flow.map
 import kotlin.test.assertIs
 
 internal val SplitSpendViewModel.splitting: SplitSpendPage.Splitting

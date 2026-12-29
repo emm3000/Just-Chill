@@ -10,8 +10,6 @@ import com.emm.justchill.core.domain.split.SplitPerson
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -100,8 +98,18 @@ class SplitSpendViewModelTest {
 
         vm.type("María", "maria ", "maria ")
 
-        assertEquals(TypedPerson("maria ", isAlreadyIn = true, refusalCount = 2), vm.splitting.typed)
+        assertEquals(TypedPerson("maria ", refusal = NameRefusal.AlreadyIn, refusalCount = 2), vm.splitting.typed)
         assertEquals(listOf("María"), vm.names())
+    }
+
+    @Test
+    fun `the reader is not another person, however it is spelled`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+
+        vm.type("Tú", "tu", " TÚ ")
+
+        assertEquals(emptyList(), vm.names())
+        assertEquals(TypedPerson(" TÚ ", NameRefusal.IsTheReader, refusalCount = 3), vm.splitting.typed)
     }
 
     @Test
@@ -111,7 +119,7 @@ class SplitSpendViewModelTest {
 
         vm.onIntent(SplitSpendIntent.NameTyped("luisa"))
 
-        assertFalse(vm.splitting.typed.isAlreadyIn)
+        assertNull(vm.splitting.typed.refusal)
     }
 
     @Test
@@ -330,6 +338,7 @@ class SplitSpendViewModelTest {
         vm.type("Ana Torres")
 
         ledger.spend = dinner.copy(amount = Money(9_000L))
+        runCurrent()
         save(vm)
 
         assertEquals(ValidationCode.SpendChangedMeanwhile, vm.splitting.refusal)

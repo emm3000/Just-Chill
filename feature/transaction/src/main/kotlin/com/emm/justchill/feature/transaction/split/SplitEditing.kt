@@ -4,7 +4,6 @@ import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.split.PersonShare
 import com.emm.justchill.core.domain.split.SplitPerson
-import kotlinx.coroutines.flow.map
 
 internal fun SplitSpendPage.Splitting.after(edit: SplitSpendIntent.SplitEdit): SplitSpendPage.Splitting = when (edit) {
     is SplitSpendIntent.NameTyped -> copy(typed = typed.renamed(edit.name))
@@ -20,7 +19,8 @@ private fun SplitSpendPage.Splitting.addingTyped(): SplitSpendPage.Splitting {
     val name: String = typed.name.trim()
     return when {
         name.isEmpty() -> this
-        takesPart(name) -> copy(typed = typed.refused())
+        personKey(name) == personKey(READER_NAME) -> copy(typed = typed.refusedAs(NameRefusal.IsTheReader))
+        takesPart(name) -> copy(typed = typed.refusedAs(NameRefusal.AlreadyIn))
         else -> adding(knownPeople.find { personKey(it) == personKey(name) } ?: name)
     }
 }
