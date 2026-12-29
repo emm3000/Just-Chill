@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.feature.profile.replace.ReplaceSheet
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -28,9 +29,10 @@ internal fun BringFileHost(
         if (isTold(effect)) bindings.handle(effect, vm)
     }
 
+    val onPickTap: (ProfileIntent.BringCopyClicked) -> Unit = rememberTapsWhenResumed(vm::onIntent)
     val isFileOnItsWay: Boolean = bindings.results.pickedFile.pending != null
     val isBringing: Boolean = isFileOnItsWay || state.op == ProfileOp.Importing || state.hasCopyToTell
-    page(isBringing) { vm.onIntent(ProfileIntent.BringCopyClicked) }
+    page(isBringing) { onPickTap(ProfileIntent.BringCopyClicked) }
     SheetOfACopy(
         dialog = state.dialog,
         onIntent = vm::onIntent,

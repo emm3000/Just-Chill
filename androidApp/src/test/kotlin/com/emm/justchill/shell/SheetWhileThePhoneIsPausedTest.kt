@@ -59,6 +59,11 @@ class SheetWhileThePhoneIsPausedTest {
     }
 
     @Test
+    fun `the months of Inicio closed while the phone is paused stay closed`() {
+        assertItStaysClosed("Agosto")
+    }
+
+    @Test
     fun `the months of Reporte closed while the phone is paused stay closed`() {
         composeRule.tab("Resumen").performClick()
 

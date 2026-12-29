@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.ui.atoms.Keypad
 import com.emm.justchill.core.ui.atoms.ShortestKeypadHeight
 import com.emm.justchill.core.ui.atoms.TypedAmountLine
+import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -45,6 +46,7 @@ internal fun PadBody(
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val density: Density = LocalDensity.current
+    val onSheetTap: (AddTransactionIntent.OnSheetRequested) -> Unit = rememberTapsWhenResumed(onIntent)
     val isLoaded: Boolean = state.catalog is PadCatalog.Loaded
 
     BoxWithConstraints(modifier = modifier.padding(horizontal = spacing.s5)) {
@@ -62,7 +64,7 @@ internal fun PadBody(
             if (isLoaded) {
                 PadDetailsRow(
                     state = state,
-                    onRequestSheet = { sheet -> onIntent(AddTransactionIntent.OnSheetRequested(sheet)) },
+                    onRequestSheet = { sheet -> onSheetTap(AddTransactionIntent.OnSheetRequested(sheet)) },
                     onAddNewAccount = onAddNewAccount,
                 )
             }
@@ -75,7 +77,7 @@ internal fun PadBody(
                     rowGap = gap,
                     amount = state.typed.money,
                     onPick = { category -> onIntent(AddTransactionIntent.OnCategoryPicked(category)) },
-                    onMore = { onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category)) },
+                    onMore = { onSheetTap(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Category)) },
                     modifier = Modifier
                         .padding(top = gap, bottom = spacing.s1)
                         .fillMaxWidth()
