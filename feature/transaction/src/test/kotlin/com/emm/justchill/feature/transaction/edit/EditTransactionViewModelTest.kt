@@ -381,6 +381,39 @@ class EditTransactionViewModelTest {
     }
 
     @Test
+    fun `a save before the page reads again keeps what was changed elsewhere`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.note("Menú")
+        val changedElsewhere: Transaction = lunch.copy(
+            amount = Money(900L),
+            accountId = bcp.accountId,
+            categoryId = transport.categoryId,
+            occurredAt = LocalDateTime(2026, Month.DECEMBER, 6, 20, 15),
+        )
+        ledger.movements.readGate = CompletableDeferred()
+        ledger.movements.stored.value = listOf(changedElsewhere)
+        val shown: Transaction = vm.editing.stored
+
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(lunch, shown)
+        assertEquals(changedElsewhere.copy(description = "Menú"), ledger.movements.stored.value.single())
+    }
+
+    @Test
+    fun `a save before the page reads that the movement was deleted says it is gone`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.note("Menú")
+        ledger.movements.readGate = CompletableDeferred()
+        ledger.movements.stored.value = emptyList()
+
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(EditTransactionPage.Gone, vm.state.value.page)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
     fun `an amount left as it was follows a change made elsewhere`() = runTest {
         val vm: EditTransactionViewModel = open()
         vm.onIntent(EditTransactionIntent.AmountTyped(lunch.amount))
