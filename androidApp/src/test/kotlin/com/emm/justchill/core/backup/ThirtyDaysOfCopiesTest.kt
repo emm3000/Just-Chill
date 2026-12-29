@@ -50,7 +50,7 @@ class ThirtyDaysOfCopiesTest {
     private val metadata = DefaultBackupMetadataStore(settings)
     private val copyDecisions = DefaultCopyDecisionStore(settings)
     private val copyOwnership = DefaultCopyOwnershipStore(settings)
-    private var orchestrator: BackupOrchestrator = startedPhone()
+    private var orchestrator: WiredBackup = startedPhone()
 
     @After
     fun tearDown() {
@@ -154,7 +154,7 @@ class ThirtyDaysOfCopiesTest {
         }
     }
 
-    private fun startedPhone(): BackupOrchestrator = BackupOrchestrator(
+    private fun startedPhone(): WiredBackup = wiredBackup(
         backupRepository = LedgerThatChangesEveryDay(clock),
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
@@ -173,7 +173,7 @@ class ThirtyDaysOfCopiesTest {
         backgroundEvents = emptyFlow(),
         resumeEvents = comingBack,
         logger = NoOpDiagnosticsLogger(),
-    ).also(BackupOrchestrator::start)
+    ).also(WiredBackup::start)
 }
 
 private const val USER_ID: String = "ana"

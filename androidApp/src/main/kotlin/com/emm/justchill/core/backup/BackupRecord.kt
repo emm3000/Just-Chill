@@ -3,6 +3,7 @@ package com.emm.justchill.core.backup
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
 import com.emm.justchill.core.domain.shared.backup.BackupMark
+import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
@@ -10,18 +11,46 @@ import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 internal class BackupRecord(
     private val metadata: BackupMetadataStore,
     private val copyDecisions: CopyDecisionStore,
     private val copyOwnership: CopyOwnershipStore,
     private val published: PublishedHealth,
-    private val lock: Any,
-) : BackupRecordEraser {
+    private val anotherPhone: AnotherPhone,
+    private val lock: BackupRecordLock,
+    private val clock: Clock,
+) : BackupMarkRecorder,
+    BackupRecordEraser {
 
     private var markAwaitingItsDelete: Pair<String, BackupMark>? = null
 
-    fun setMark(userId: String, mark: BackupMark) {
+    fun acknowledgeDestination(userId: String) {
+        metadata.setDestinationDisclosed(userId, clock.now().toEpochMilliseconds())
+        published.publish(userId)
+    }
+
+    fun keepThisPhone(userId: String, newestCopySeen: Instant) {
+        copyDecisions.keepThisPhone(userId)
+        anotherPhone.settleUntil(userId, newestCopySeen)
+    }
+
+    fun recordUpload(userId: String, takenAt: Instant) {
+        metadata.clearFailures(userId)
+        setMark(userId, BackupMark.uploadedAt(takenAt.toEpochMilliseconds()))
+    }
+
+    override fun record(userId: String, mark: BackupMark) {
+        setMark(userId, mark)
+        anotherPhone.settleUntil(
+            userId,
+            Instant.fromEpochMilliseconds(maxOf(mark.recordedAt, mark.snapshotTakenAt)),
+        )
+    }
+
+    private fun setMark(userId: String, mark: BackupMark) {
         metadata.setMark(userId, mark)
         published.publish(userId)
     }

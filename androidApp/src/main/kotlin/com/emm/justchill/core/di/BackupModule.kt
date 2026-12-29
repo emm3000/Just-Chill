@@ -1,10 +1,20 @@
 package com.emm.justchill.core.di
 
+import com.emm.justchill.core.backup.AnotherPhone
 import com.emm.justchill.core.backup.BackupOrchestrator
+import com.emm.justchill.core.backup.BackupRecord
+import com.emm.justchill.core.backup.BackupRecordLock
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
 import com.emm.justchill.core.backup.DefaultCopyOwnershipStore
+import com.emm.justchill.core.backup.FirstUploadWait
+import com.emm.justchill.core.backup.LedgerUpload
 import com.emm.justchill.core.backup.LocalExportHistory
+import com.emm.justchill.core.backup.PublishedHealth
+import com.emm.justchill.core.backup.RetentionAfterUpload
+import com.emm.justchill.core.backup.SignedInAccount
+import com.emm.justchill.core.backup.SnapshotCycle
+import com.emm.justchill.core.backup.SnapshotRefusals
 import com.emm.justchill.core.backup.auth.sessionBoundWork
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
@@ -58,22 +68,49 @@ val backupModule: Module = module {
 
     single { RemoteWriteMutex() }
 
-    single {
-        BackupOrchestrator(
+    singleOf(::SignedInAccount)
+
+    singleOf(::BackupRecordLock)
+
+    singleOf(::PublishedHealth)
+
+    factoryOf(::AnotherPhone)
+
+    singleOf(::BackupRecord) {
+        bind<BackupMarkRecorder>()
+        bind<BackupRecordEraser>()
+    }
+
+    factoryOf(::FirstUploadWait)
+
+    factoryOf(::SnapshotRefusals)
+
+    factory {
+        LedgerUpload(
             backupRepository = get(),
-            isLedgerUntouched = get(),
             uploader = get(),
-            pruner = get(),
-            undecidedCopies = get(),
-            copyDecisions = get(),
-            copyOwnership = get(),
-            metadata = get(),
-            remoteWriteMutex = get(),
-            getSessionStatus = get(),
-            sessionBoundWork = get<SupabaseClient>().sessionBoundWork(),
+            firstUploadWait = get(),
+            anotherPhone = get(),
+            record = get(),
+            account = get(),
             appVersion = get(named("appVersion")),
             clock = get(),
-            timeZone = get(),
+            logger = get(),
+        )
+    }
+
+    factoryOf(::RetentionAfterUpload)
+
+    factoryOf(::SnapshotCycle)
+
+    single {
+        BackupOrchestrator(
+            snapshotCycle = get(),
+            record = get(),
+            published = get(),
+            account = get(),
+            getSessionStatus = get(),
+            sessionBoundWork = get<SupabaseClient>().sessionBoundWork(),
             externalScope = get(appScopeQualifier),
             backgroundEvents = backgroundEvents(),
             resumeEvents = resumeEvents(),
@@ -81,8 +118,6 @@ val backupModule: Module = module {
         )
     } withOptions {
         bind<BackupController>()
-        bind<BackupMarkRecorder>()
-        bind<BackupRecordEraser>()
     }
 
     factoryOf(::RestoreCloudSnapshotUseCase)

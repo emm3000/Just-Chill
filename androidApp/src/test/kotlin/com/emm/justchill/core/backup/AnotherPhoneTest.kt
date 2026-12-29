@@ -5,6 +5,7 @@ import com.russhwolf.settings.MapSettings
 import org.junit.Test
 import kotlin.concurrent.thread
 import kotlin.test.assertEquals
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
@@ -16,9 +17,9 @@ class AnotherPhoneTest {
         metadata = DefaultBackupMetadataStore(settings),
         copyDecisions = DefaultCopyDecisionStore(settings),
         copyOwnership = copyOwnership,
-        signedInUserId = { "ana" },
+        account = SignedInAccount().apply { userId = "ana" },
     )
-    private val anotherPhone = AnotherPhone(copyOwnership, published, recordLock = Any())
+    private val anotherPhone = AnotherPhone(copyOwnership, published, recordLock = BackupRecordLock())
     private val firstUpload: Instant = Instant.parse("2026-12-27T09:00:00Z")
 
     @Test
@@ -37,8 +38,16 @@ class AnotherPhoneTest {
     fun `an account forgotten while its copies are looked at keeps nothing`() {
         val metadata = DefaultBackupMetadataStore(settings)
         val copyDecisions = DefaultCopyDecisionStore(settings)
-        val recordLock = Any()
-        val record = BackupRecord(metadata, copyDecisions, copyOwnership, published, recordLock)
+        val recordLock = BackupRecordLock()
+        val record = BackupRecord(
+            metadata = metadata,
+            copyDecisions = copyDecisions,
+            copyOwnership = copyOwnership,
+            published = published,
+            anotherPhone = anotherPhone,
+            lock = recordLock,
+            clock = Clock.System,
+        )
         val forgetting: Thread = thread(start = false) { record.forget("ana") }
         val forgottenMeanwhile: CopyOwnershipStore = object : CopyOwnershipStore by copyOwnership {
             override fun copiesSettledUntil(userId: String): Long? {

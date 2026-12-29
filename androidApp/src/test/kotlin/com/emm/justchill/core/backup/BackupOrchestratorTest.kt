@@ -111,9 +111,9 @@ class BackupOrchestratorTest {
         resumeEvents: Flow<Unit> = resumeFlow,
         isLedgerUntouched: CheckUntouchedLedgerUseCase = touchedLedgerCheck(),
         clock: Clock = fixedClock(now),
-    ): BackupOrchestrator {
+    ): WiredBackup {
         val sharedDispatcher = StandardTestDispatcher(testScheduler)
-        return BackupOrchestrator(
+        return wiredBackup(
             backupRepository = backupRepository,
             isLedgerUntouched = isLedgerUntouched,
             uploader = uploader,
@@ -165,7 +165,7 @@ class BackupOrchestratorTest {
     fun `an automatic backup waits for a decision about copies it did not make`() = runTest(testDispatcher) {
         cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
 
-        val orchestrator: BackupOrchestrator = backUpBySelf()
+        val orchestrator: WiredBackup = backUpBySelf()
 
         assertTrue(orchestrator.health.value.isAwaitingCopyDecision)
 
@@ -176,7 +176,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a backup asked for by hand waits for the same decision`() = runTest(testDispatcher) {
         cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT - 1))
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
@@ -210,7 +210,7 @@ class BackupOrchestratorTest {
     @Test
     fun `keeping this phone ends the wait`() = runTest(testDispatcher) {
         cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
@@ -225,9 +225,9 @@ class BackupOrchestratorTest {
         coVerify(exactly = 1) { uploader.upload(USER_ID, any(), any()) }
     }
 
-    private suspend fun TestScope.backUpBySelf(): BackupOrchestrator {
+    private suspend fun TestScope.backUpBySelf(): WiredBackup {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
         backgroundFlow.emit(Unit)
@@ -339,7 +339,7 @@ class BackupOrchestratorTest {
         coEvery { uploader.upload(any(), any(), any()) } throws
             DomainException.NetworkUnavailable(RuntimeException("no net"))
         val lastEdgeReplayedToNewObservers: MutableSharedFlow<Unit> = MutableSharedFlow(replay = 1)
-        val orchestrator: BackupOrchestrator = buildOrchestrator(resumeEvents = lastEdgeReplayedToNewObservers)
+        val orchestrator: WiredBackup = buildOrchestrator(resumeEvents = lastEdgeReplayedToNewObservers)
         orchestrator.start()
         authenticate()
         lastEdgeReplayedToNewObservers.emit(Unit)
@@ -447,7 +447,7 @@ class BackupOrchestratorTest {
             sessionFlow.value = SessionStatus.NotAuthenticated
             delay(1)
         }
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
@@ -460,7 +460,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a cycle without consent is reported without the id of the account`() = runTest(testDispatcher) {
         disclosed.clear()
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
@@ -478,7 +478,7 @@ class BackupOrchestratorTest {
         every { metadata.mark(USER_ID) } returns null
         coEvery { pruner.prune() } returns
             BackupPruneReport(foundTakenAt = emptyList(), kept = 1, deleted = 0, failedDeletes = listOf(storedCopy))
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
@@ -598,7 +598,7 @@ class BackupOrchestratorTest {
         advanceUntilIdle()
         coVerify(exactly = 0) { uploader.upload(any(), any(), any()) }
 
-        val lima: BackupOrchestrator = buildOrchestrator(now = now, zone = TimeZoneContext.System.get("America/Lima"))
+        val lima: WiredBackup = buildOrchestrator(now = now, zone = TimeZoneContext.System.get("America/Lima"))
         lima.start()
         advanceUntilIdle()
         backgroundFlow.emit(Unit)
@@ -960,7 +960,7 @@ class BackupOrchestratorTest {
                 disclosed.clear()
             }
         }
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
         orchestrator.requestBackup(manual = true)
@@ -984,7 +984,7 @@ class BackupOrchestratorTest {
             BackupPruneReport(foundTakenAt = emptyList(), kept = 1, deleted = 0, failedDeletes = emptyList())
         }
 
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
         backgroundFlow.emit(Unit)
@@ -1026,7 +1026,7 @@ class BackupOrchestratorTest {
     fun `accepting the consent with nothing on the phone uploads nothing`() = runTest(testDispatcher) {
         disclosed.clear()
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        val orchestrator: BackupOrchestrator = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
+        val orchestrator: WiredBackup = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
         orchestrator.start()
         authenticate()
 
@@ -1041,7 +1041,7 @@ class BackupOrchestratorTest {
     @Test
     fun `an automatic cycle uploads no untouched ledger`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        val orchestrator: BackupOrchestrator = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
+        val orchestrator: WiredBackup = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
         orchestrator.start()
         authenticate()
 
@@ -1056,7 +1056,7 @@ class BackupOrchestratorTest {
     fun `what a snapshot left alone waits on the day it came back`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
         every { metadata.mark(USER_ID) } returns BackupMark(LAST_WEEK, CHANGED_AT, holdsWholeLedger = false)
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
@@ -1071,7 +1071,7 @@ class BackupOrchestratorTest {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
         every { metadata.mark(USER_ID) } returns BackupMark(LAST_WEEK, CHANGED_AT, holdsWholeLedger = false)
         val nextDay: Instant = NOW + 1.days
-        val orchestrator: BackupOrchestrator = buildOrchestrator(now = nextDay)
+        val orchestrator: WiredBackup = buildOrchestrator(now = nextDay)
         orchestrator.start()
         authenticate()
 
@@ -1092,7 +1092,7 @@ class BackupOrchestratorTest {
             }
         }
         advanceUntilIdle()
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
         backgroundFlow.emit(Unit)
@@ -1118,7 +1118,7 @@ class BackupOrchestratorTest {
             }
         }
         advanceUntilIdle()
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
         orchestrator.requestBackup(manual = true)
@@ -1154,7 +1154,7 @@ class BackupOrchestratorTest {
     @Test
     fun `an untouched ledger is refused before the account is asked for its copies`() = runTest(testDispatcher) {
         cloudSnapshots.copies = listOf(copyTakenAt(DISCLOSED_AT + 1))
-        val orchestrator: BackupOrchestrator = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
+        val orchestrator: WiredBackup = buildOrchestrator(isLedgerUntouched = untouchedLedgerCheck())
         orchestrator.start()
         authenticate()
 
@@ -1174,7 +1174,7 @@ class BackupOrchestratorTest {
             now = NOW + 1.days
             PAYLOAD
         }
-        val orchestrator: BackupOrchestrator = buildOrchestrator(clock = movingClock)
+        val orchestrator: WiredBackup = buildOrchestrator(clock = movingClock)
         orchestrator.start()
         authenticate()
 
@@ -1186,7 +1186,7 @@ class BackupOrchestratorTest {
 
     @Test
     fun `keeping this phone after the sign-out keeps nothing for the account that left`() = runTest(testDispatcher) {
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
         sessionFlow.value = SessionStatus.NotAuthenticated

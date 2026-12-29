@@ -54,7 +54,7 @@ class SnapshotBackupStartTest {
         val authRepository: AuthRepository = mockk {
             every { sessionStatus } returns this@SnapshotBackupStartTest.sessionStatus
         }
-        val orchestrator = BackupOrchestrator(
+        val backup: WiredBackup = wiredBackup(
             backupRepository = mockk(),
             isLedgerUntouched = mockk(),
             uploader = mockk(),
@@ -78,7 +78,7 @@ class SnapshotBackupStartTest {
             modules(
                 module {
                     single<BackupAvailability> { availability }
-                    single { orchestrator }
+                    single { backup.orchestrator }
                 },
             )
         }.koin

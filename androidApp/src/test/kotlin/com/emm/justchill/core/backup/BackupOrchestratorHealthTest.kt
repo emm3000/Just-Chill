@@ -108,7 +108,7 @@ class BackupOrchestratorHealthTest {
         every { metadata.clearFailures(any()) } answers { failures -= firstArg<String>() }
     }
 
-    private fun orchestratorOn(scope: CoroutineScope): BackupOrchestrator = BackupOrchestrator(
+    private fun orchestratorOn(scope: CoroutineScope): WiredBackup = wiredBackup(
         backupRepository = backupRepository,
         isLedgerUntouched = touchedLedgerCheck(),
         uploader = uploader,
@@ -129,7 +129,7 @@ class BackupOrchestratorHealthTest {
         logger = logger,
     )
 
-    private fun TestScope.buildOrchestrator(): BackupOrchestrator =
+    private fun TestScope.buildOrchestrator(): WiredBackup =
         orchestratorOn(CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob()))
 
     private fun TestScope.authenticate() {
@@ -140,7 +140,7 @@ class BackupOrchestratorHealthTest {
     @Test
     fun `an expired session being refreshed keeps the health of its account`() = runTest(testDispatcher) {
         failures[USER_ID] = BackupFailureState(2, BackupFailureReason.Network)
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
 
@@ -169,7 +169,7 @@ class BackupOrchestratorHealthTest {
     @Test
     fun `a snapshot brought back keeps the streak of failed uploads`() = runTest(testDispatcher) {
         failures[USER_ID] = BackupFailureState(2, BackupFailureReason.Network)
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
         val mark: BackupMark = BackupMark.uploadedAt(CHANGED_AT)
@@ -345,7 +345,7 @@ class BackupOrchestratorHealthTest {
         coEvery { uploader.upload(any(), any(), any()) } throws
             DomainException.NetworkUnavailable(RuntimeException("no net"))
 
-        lateinit var orchestrator: BackupOrchestrator
+        lateinit var orchestrator: WiredBackup
         var signedOutMidPublish = false
         every { metadata.mark(USER_ID) } answers {
             if (failures.containsKey(USER_ID) && !signedOutMidPublish) {
@@ -421,7 +421,7 @@ class BackupOrchestratorHealthTest {
             failures.clear()
             disclosed.clear()
         }
-        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
         authenticate()
         assertEquals(health(LAST_SUCCESS, 0, null), orchestrator.health.value)
@@ -449,7 +449,7 @@ class BackupOrchestratorHealthTest {
         val finished = CompletableDeferred<Unit>()
     }
 
-    private suspend fun CoroutineScope.watchBackupCycles(orchestrator: BackupOrchestrator): CycleWatch {
+    private suspend fun CoroutineScope.watchBackupCycles(orchestrator: WiredBackup): CycleWatch {
         val watch = CycleWatch()
         val subscribed = CompletableDeferred<Unit>()
         launch {

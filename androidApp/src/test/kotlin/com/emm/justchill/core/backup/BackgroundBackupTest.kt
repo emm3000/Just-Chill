@@ -216,7 +216,7 @@ class BackgroundBackupTest {
     @Test
     fun `an offline return with an expired session never asks to sign in again`() = runBlocking {
         val ledger = FakeSnapshotLedger()
-        val orchestrator: BackupOrchestrator = openApp(ledger)
+        val orchestrator: WiredBackup = openApp(ledger)
         server.isReachable = false
         moveAppTo(Lifecycle.Event.ON_STOP)
         assertEquals(CycleEnd.Failed(BackupFailureReason.Network), metadata.awaitCycleEnd())
@@ -333,7 +333,7 @@ class BackgroundBackupTest {
     @Test
     fun `signing out ends the upload in progress and keeps the last good backup`() = runBlocking {
         server.objects += LAST_GOOD_BACKUP
-        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+        val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
 
         DefaultAuthRepository(client).signOut()
         server.uploadGate.complete(Unit)
@@ -344,7 +344,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `deleting the account at the repository ends the upload in progress`() = runBlocking {
-        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+        val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
 
         DefaultAuthRepository(client).deleteAccount()
         server.uploadGate.complete(Unit)
@@ -355,7 +355,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `an upload cut before its manifest never marks a backup as done`() = runBlocking {
-        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress(gatedKeySuffix = ".manifest.json")
+        val orchestrator: WiredBackup = openAppWithAnUploadInProgress(gatedKeySuffix = ".manifest.json")
 
         DefaultAuthRepository(client).signOut()
         server.uploadGate.complete(Unit)
@@ -367,7 +367,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `signing out during a backup reports no failure, not even for a second request`() = runBlocking {
-        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+        val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
         val events: MutableList<BackupEvent> = CopyOnWriteArrayList()
         val succeeded: CompletableDeferred<Unit> = CompletableDeferred()
         scope.launch(Dispatchers.Unconfined) {
@@ -395,7 +395,7 @@ class BackgroundBackupTest {
     @Test
     fun `signing out does not wait for the backup to unwind`() = runBlocking {
         val export = UncancellableExport(exportEnd)
-        val orchestrator: BackupOrchestrator = openAppDuring(export)
+        val orchestrator: WiredBackup = openAppDuring(export)
 
         withTimeout(DEADLOCK_GUARD) { DefaultAuthRepository(client).signOut() }
         val isStillUnwinding: Boolean = orchestrator.isBackingUp.value
@@ -407,7 +407,7 @@ class BackgroundBackupTest {
     @Test
     fun `a backup that fails after the sign-out cut it reports no failure`() = runBlocking {
         val export = UncancellableExport(exportEnd, failure = IllegalStateException("the database is closed"))
-        val orchestrator: BackupOrchestrator = openAppDuring(export)
+        val orchestrator: WiredBackup = openAppDuring(export)
 
         withTimeout(DEADLOCK_GUARD) { DefaultAuthRepository(client).signOut() }
         exportEnd.complete(Unit)
@@ -418,7 +418,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `a backup runs after a sign-out that was cancelled cut the last one`() = runBlocking {
-        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+        val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
         server.logoutGate = CompletableDeferred()
         val signingOut: Job = scope.launch { DefaultAuthRepository(client).signOut() }
         server.logoutStarted.await()
@@ -435,7 +435,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `the first backup of the next account runs after a switch cut the last one`() = runBlocking {
-        val orchestrator: BackupOrchestrator = openAppWithAnUploadInProgress()
+        val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
 
         orchestrator.switchAccount()
         server.uploadGate.complete(Unit)
@@ -450,7 +450,7 @@ class BackgroundBackupTest {
     @Test
     fun `the next account can ask for a backup while the last one is still unwinding`() = runBlocking {
         val export = UncancellableExport(exportEnd)
-        val orchestrator: BackupOrchestrator = openAppDuring(export)
+        val orchestrator: WiredBackup = openAppDuring(export)
 
         orchestrator.switchAccount()
         orchestrator.requestBackup(manual = true)
@@ -464,7 +464,7 @@ class BackgroundBackupTest {
     fun `a request made during a sign-out never runs after it`() = runBlocking {
         val export = UncancellableExport(exportEnd)
         val statusThatLags: Flow<DomainSessionStatus> = MutableStateFlow(DomainSessionStatus.Authenticated(ACCOUNT))
-        val orchestrator: BackupOrchestrator = openAppDuring(export, statusThatLags)
+        val orchestrator: WiredBackup = openAppDuring(export, statusThatLags)
         server.logoutGate = CompletableDeferred()
         val signingOut: Job = scope.launch { DefaultAuthRepository(client).signOut() }
         withTimeout(DEADLOCK_GUARD) { server.logoutStarted.await() }
@@ -482,7 +482,7 @@ class BackgroundBackupTest {
 
     @Test
     fun `a manual request made during a sign-out does not turn the next automatic backup manual`() = runBlocking {
-        val orchestrator: BackupOrchestrator = openApp(FakeSnapshotLedger())
+        val orchestrator: WiredBackup = openApp(FakeSnapshotLedger())
         val events: MutableList<BackupEvent> = CopyOnWriteArrayList()
         scope.launch(Dispatchers.Unconfined) { orchestrator.events.collect { events += it } }
         server.logoutGate = CompletableDeferred()
@@ -498,7 +498,7 @@ class BackgroundBackupTest {
         assertEquals(emptyList(), events)
     }
 
-    private suspend fun BackupOrchestrator.switchAccount() {
+    private suspend fun WiredBackup.switchAccount() {
         metadata.setDestinationDisclosed(OTHER_USER_ID, DISCLOSED_AT)
         server.userSigningIn = OTHER_USER_ID
         val repository = DefaultAuthRepository(client)
@@ -510,8 +510,8 @@ class BackgroundBackupTest {
         }
     }
 
-    private suspend fun openAppWithAnUploadInProgress(gatedKeySuffix: String = ".json"): BackupOrchestrator {
-        val orchestrator: BackupOrchestrator = openApp(FakeSnapshotLedger())
+    private suspend fun openAppWithAnUploadInProgress(gatedKeySuffix: String = ".json"): WiredBackup {
+        val orchestrator: WiredBackup = openApp(FakeSnapshotLedger())
         server.uploadGate = CompletableDeferred()
         server.gatedKeySuffix = gatedKeySuffix
         orchestrator.requestBackup(manual = true)
@@ -522,14 +522,14 @@ class BackgroundBackupTest {
     private suspend fun openAppDuring(
         export: UncancellableExport,
         status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
-    ): BackupOrchestrator {
-        val orchestrator: BackupOrchestrator = openApp(FakeSnapshotLedger(onExport = export::run), status)
+    ): WiredBackup {
+        val orchestrator: WiredBackup = openApp(FakeSnapshotLedger(onExport = export::run), status)
         orchestrator.requestBackup(manual = true)
         withTimeout(DEADLOCK_GUARD) { export.started.await() }
         return orchestrator
     }
 
-    private suspend fun BackupOrchestrator.awaitIdle() {
+    private suspend fun WiredBackup.awaitIdle() {
         withTimeout(DEADLOCK_GUARD) { isBackingUp.first { !it } }
     }
 
@@ -579,7 +579,7 @@ class BackgroundBackupTest {
             runBlocking { withTimeoutOrNull(FIRST_FRAME) { untilStarted.first { it > startedBefore } } }
         }
 
-    private suspend fun BackupOrchestrator.awaitQueuedCycles(): Unit = coroutineScope {
+    private suspend fun WiredBackup.awaitQueuedCycles(): Unit = coroutineScope {
         val answer: Deferred<BackupEvent> = async(start = CoroutineStart.UNDISPATCHED) { events.first() }
         requestBackup(manual = true)
         withTimeout(DEADLOCK_GUARD) { answer.await() }
@@ -588,7 +588,7 @@ class BackgroundBackupTest {
     private suspend fun openApp(
         ledger: BackupRepository,
         status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
-    ): BackupOrchestrator {
+    ): WiredBackup {
         moveAppTo(Lifecycle.Event.ON_START)
         client.auth.awaitInitialization()
         client.auth.importSession(session())
@@ -598,8 +598,8 @@ class BackgroundBackupTest {
     private suspend fun startBackup(
         ledger: BackupRepository,
         status: Flow<DomainSessionStatus> = DefaultAuthRepository(client).sessionStatus,
-    ): BackupOrchestrator {
-        val orchestrator = BackupOrchestrator(
+    ): WiredBackup {
+        val orchestrator: WiredBackup = wiredBackup(
             backupRepository = ledger,
             isLedgerUntouched = touchedLedgerCheck(),
             uploader = DefaultBackupUploader(client),
