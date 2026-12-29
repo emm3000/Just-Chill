@@ -4,9 +4,16 @@ import android.app.Dialog
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.AccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -26,6 +33,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -50,6 +59,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 private const val LEFT_OUT: String = "Caben 120 caracteres. Lo último no entró."
@@ -67,7 +77,9 @@ class NoteSheetTest {
     private lateinit var colors: EmmColors
     private var isDark: Boolean by mutableStateOf(true)
     private var note: String by mutableStateOf("")
-    private var dismissed: Int = 0
+    private var isSaving: Boolean by mutableStateOf(false)
+    private var rewriteCount: Int by mutableIntStateOf(0)
+    private val closedWith: MutableList<String> = mutableListOf()
 
     @Test
     fun `the field takes the focus as soon as the window of the sheet has it`() {
@@ -84,7 +96,7 @@ class NoteSheetTest {
         note = "Menú"
         render()
 
-        field().performTextInput(" con Ana")
+        type(" con Ana")
 
         assertEquals("Menú con Ana", note)
     }
@@ -92,24 +104,22 @@ class NoteSheetTest {
     @Test
     fun `the back button keeps what was typed`() {
         render()
-        field().performTextInput("Taxi")
+        type("Taxi")
 
         pressBack()
 
-        assertEquals("Taxi", note)
-        assertEquals(1, dismissed)
+        assertEquals(listOf("Taxi"), closedWith)
     }
 
     @Test
     fun `a tap outside keeps what was typed`() {
         render()
-        field().performTextInput("Taxi")
+        type("Taxi")
 
         composeRule.onNode(isDialog()).performTouchInput { click(Offset(x = centerX, y = 40.dp.toPx())) }
         composeRule.waitForIdle()
 
-        assertEquals("Taxi", note)
-        assertEquals(1, dismissed)
+        assertEquals(listOf("Taxi"), closedWith)
     }
 
     @Test
@@ -118,7 +128,7 @@ class NoteSheetTest {
 
         composeRule.onNodeWithText("Listo").performClick()
 
-        assertEquals(1, dismissed)
+        assertEquals(listOf(""), closedWith)
     }
 
     @Test
@@ -127,7 +137,7 @@ class NoteSheetTest {
 
         field().performImeAction()
 
-        assertEquals(1, dismissed)
+        assertEquals(listOf(""), closedWith)
     }
 
     @Test
@@ -136,16 +146,7 @@ class NoteSheetTest {
         render()
 
         field().performTextClearance()
-
-        assertEquals("", note)
-    }
-
-    @Test
-    fun `a note of spaces is no note`() {
-        note = "Taxi"
-        render()
-
-        field().performTextReplacement("   ")
+        composeRule.waitForIdle()
 
         assertEquals("", note)
     }
@@ -154,8 +155,8 @@ class NoteSheetTest {
     fun `a space at the end stays in the field while the next word comes`() {
         render()
 
-        field().performTextInput("Taxi ")
-        field().performTextInput("a casa")
+        type("Taxi ")
+        type("a casa")
 
         assertEquals("Taxi a casa", note)
     }
@@ -166,7 +167,7 @@ class NoteSheetTest {
         render()
 
         field().performTextInputSelection(TextRange(4))
-        field().performTextInput(" ")
+        type(" ")
 
         assertEquals("Menú con Ana", note)
     }
@@ -175,7 +176,7 @@ class NoteSheetTest {
     fun `a note of 120 characters fits`() {
         render()
 
-        field().performTextInput("a".repeat(120))
+        type("a".repeat(120))
 
         assertEquals("a".repeat(120), note)
         composeRule.onNodeWithText(LEFT_OUT).assertDoesNotExist()
@@ -186,7 +187,7 @@ class NoteSheetTest {
         note = "a".repeat(120)
         render()
 
-        field().performTextInput("b")
+        type("b")
 
         assertEquals("a".repeat(120), note)
         composeRule.onNodeWithText(LEFT_OUT).assertIsDisplayed()
@@ -197,7 +198,7 @@ class NoteSheetTest {
         note = "a".repeat(118)
         render()
 
-        field().performTextInput(EMOJI)
+        type(EMOJI)
 
         assertEquals("a".repeat(118) + EMOJI, note)
         composeRule.onNodeWithText(LEFT_OUT).assertDoesNotExist()
@@ -208,7 +209,7 @@ class NoteSheetTest {
         note = "a".repeat(119)
         render()
 
-        field().performTextInput(EMOJI)
+        type(EMOJI)
 
         assertEquals("a".repeat(119), note)
         composeRule.onNodeWithText(LEFT_OUT).assertIsDisplayed()
@@ -218,10 +219,10 @@ class NoteSheetTest {
     fun `the warning leaves with the next edit that fits`() {
         note = "a".repeat(120)
         render()
-        field().performTextInput("b")
+        type("b")
         composeRule.onNodeWithText(LEFT_OUT).assertIsDisplayed()
 
-        field().performTextReplacement("Taxi")
+        replace("Taxi")
 
         composeRule.onNodeWithText(LEFT_OUT).assertDoesNotExist()
     }
@@ -240,7 +241,7 @@ class NoteSheetTest {
         note = "a".repeat(200)
         render()
 
-        field().performTextReplacement("a".repeat(199))
+        replace("a".repeat(199))
 
         assertEquals("a".repeat(199), note)
     }
@@ -250,7 +251,7 @@ class NoteSheetTest {
         note = "a".repeat(200)
         render()
 
-        field().performTextReplacement("a".repeat(201))
+        replace("a".repeat(201))
 
         assertEquals("a".repeat(200), note)
     }
@@ -260,7 +261,7 @@ class NoteSheetTest {
     fun `the keyboard does not cover the button under the longest note`() {
         note = "Almuerzo con Ana ".repeat(40).trim()
         render()
-        field().performTextInput("b")
+        type("b")
         composeRule.onNodeWithText(LEFT_OUT).assertIsDisplayed()
         val closed: Dp = bottomOf("Listo")
 
@@ -282,7 +283,7 @@ class NoteSheetTest {
         render()
         val oneLine: Dp = field().getUnclippedBoundsInRoot().height
 
-        field().performTextReplacement("Almuerzo con Ana y con su hermana en el mercado del centro")
+        replace("Almuerzo con Ana y con su hermana en el mercado del centro")
 
         assertEquals(56f, oneLine.value, absoluteTolerance = 0.5f)
         assertTrue(field().getUnclippedBoundsInRoot().height > oneLine)
@@ -298,6 +299,123 @@ class NoteSheetTest {
             assertEquals(colors.textPrimary, composeRule.onNodeWithText("Listo").colorAt(12.dp, 30.dp), "dark $dark")
         }
     }
+
+    @Test
+    fun `a swipe down keeps what was typed`() {
+        render()
+        type("Taxi")
+
+        composeRule.onNodeWithText("Nota").performTouchInput { swipeDown(startY = centerY, endY = 600.dp.toPx()) }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("Taxi"), closedWith)
+    }
+
+    @Test
+    fun `a letter typed in the frame that closes is handed over`() {
+        val ways: Map<String, () -> () -> Boolean> = mapOf(
+            "Listo" to { actionOf(composeRule.onNodeWithText("Listo"), SemanticsActions.OnClick) },
+            "done key" to { actionOf(field(), SemanticsActions.OnImeAction) },
+        )
+        render()
+
+        ways.forEach { (_, way: () -> () -> Boolean) ->
+            replace("Tax")
+            val insert: (AnnotatedString) -> Boolean =
+                assertNotNull(field().fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor].action)
+            val close: () -> Boolean = way()
+            composeRule.runOnUiThread {
+                check(insert(AnnotatedString("i")))
+                check(close())
+            }
+            composeRule.waitForIdle()
+        }
+
+        assertEquals(listOf("Taxi", "Taxi"), closedWith)
+    }
+
+    @Test
+    fun `a text pasted over the limit is left out whole`() {
+        note = "Taxi"
+        render()
+
+        type("a".repeat(130))
+
+        field().assertTextEquals("Taxi")
+        composeRule.onNodeWithText(LEFT_OUT).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the cursor stays after a space typed in the middle of a note`() {
+        note = "Menúcon Ana"
+        render()
+        field().performTextInputSelection(TextRange(4))
+
+        type(" ")
+
+        assertEquals(TextRange(5), field().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+    }
+
+    @Test
+    fun `nothing is typed while it is being saved`() {
+        note = "Taxi"
+        isSaving = true
+        render()
+
+        type(" a casa")
+
+        field().assertTextEquals("Taxi")
+    }
+
+    @Test
+    fun `a letter refused by a save is not told as too long`() {
+        note = "Taxi"
+        isSaving = true
+        render()
+
+        type("s")
+
+        composeRule.onNodeWithText(LEFT_OUT).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a note rewritten under its field is shown`() {
+        note = "Taxi"
+        render()
+
+        note = "Menú"
+        rewriteCount++
+        composeRule.waitForIdle()
+
+        field().assertTextEquals("Menú")
+    }
+
+    @Test
+    fun `the warning is told politely`() {
+        note = "a".repeat(120)
+        render()
+
+        type("b")
+
+        val told: LiveRegionMode? =
+            composeRule.onNodeWithText(LEFT_OUT).fetchSemanticsNode().config.getOrNull(SemanticsProperties.LiveRegion)
+        assertEquals(LiveRegionMode.Polite, told)
+    }
+
+    private fun type(text: String) {
+        field().performTextInput(text)
+        composeRule.waitForIdle()
+    }
+
+    private fun replace(text: String) {
+        field().performTextReplacement(text)
+        composeRule.waitForIdle()
+    }
+
+    private fun actionOf(
+        node: SemanticsNodeInteraction,
+        key: SemanticsPropertyKey<AccessibilityAction<() -> Boolean>>,
+    ): () -> Boolean = assertNotNull(node.fetchSemanticsNode().config[key].action)
 
     private fun openKeyboard() {
         val decor: View = windowOfTheSheet()
@@ -342,7 +460,14 @@ class NoteSheetTest {
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
                 colors = LocalEmmColors.current
-                NoteSheet(note = note, onNoteChange = { edited: String -> note = edited }, onDismiss = { dismissed++ })
+                NoteSheet(
+                    recordId = "taxi",
+                    note = note,
+                    isSaving = isSaving,
+                    onNoteChange = { edited: String -> note = edited },
+                    onClose = closedWith::add,
+                    rewriteCount = rewriteCount,
+                )
             }
         }
         composeRule.waitForIdle()

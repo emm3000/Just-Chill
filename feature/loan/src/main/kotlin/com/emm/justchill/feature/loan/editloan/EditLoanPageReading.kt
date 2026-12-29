@@ -16,6 +16,7 @@ internal fun EditLoanPage.afterReading(read: ReadLoan): EditLoanPage {
             payments = read.payments,
             balances = read.balances,
             interestRewriteCount = editing.rewritesOfInterestAfter(read.stored),
+            noteRewriteCount = editing.rewritesOfNoteAfter(read.stored),
             isStale = false,
         )
     }
@@ -24,6 +25,11 @@ internal fun EditLoanPage.afterReading(read: ReadLoan): EditLoanPage {
 private fun EditLoanPage.Editing.rewritesOfInterestAfter(read: Loan): Int {
     val isRewritten: Boolean = edits.interest == null && read.interestBps != stored.interestBps
     return if (isRewritten) interestRewriteCount + 1 else interestRewriteCount
+}
+
+private fun EditLoanPage.Editing.rewritesOfNoteAfter(read: Loan): Int {
+    val isRewritten: Boolean = typedNote == null && edits.note == null && read.note != stored.note
+    return if (isRewritten) noteRewriteCount + 1 else noteRewriteCount
 }
 
 internal fun EditLoanPage.afterFailedRead(): EditLoanPage =

@@ -29,6 +29,8 @@ sealed interface EditTransactionPage {
         val accounts: List<Account>,
         val categories: List<SelectableCategory>,
         val edits: MovementEdits = MovementEdits(),
+        val typedNote: String? = null,
+        val noteRewriteCount: Int = 0,
         val sheet: EditTransactionSheet? = null,
         val writing: MovementWriting = MovementWriting(),
         val isStale: Boolean = false,
@@ -46,6 +48,8 @@ sealed interface EditTransactionPage {
         val date: LocalDate get() = edits.date ?: stored.occurredAt.date
 
         val note: String get() = edits.note ?: stored.description
+
+        val noteBeingTyped: String get() = typedNote ?: note
 
         val account: Account? get() = accounts.find { it.accountId == accountId }
 

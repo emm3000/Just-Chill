@@ -89,7 +89,7 @@ class AddPaymentViewModelTest {
     @Test
     fun `a payment is written with what was chosen on the pad`() = padTest { pad ->
         pad.onIntent(AddPaymentIntent.OnMethodSelected(PaymentMethod.Transfer))
-        pad.onIntent(AddPaymentIntent.OnNoteChange("Yape"))
+        pad.note("Yape")
         pad.press("50.5")
         pad.save()
         advanceUntilIdle()
@@ -272,7 +272,7 @@ class AddPaymentViewModelTest {
     @Test
     fun `debts that changed meanwhile keep what was typed`() = padTest { pad ->
         pad.press("200")
-        pad.onIntent(AddPaymentIntent.OnNoteChange("Yape"))
+        pad.note("Yape")
         changeTheDebtsDuringTheWriteOf(pad)
 
         val refused: AddPaymentUiState = pad.state.value
@@ -320,7 +320,7 @@ class AddPaymentViewModelTest {
     @Test
     fun `a failed save keeps everything typed`() = padTest { pad ->
         ledger.payments.refusal = DomainException.Busy("locked")
-        pad.onIntent(AddPaymentIntent.OnNoteChange("Yape"))
+        pad.note("Yape")
         pad.press("50")
         val draft: AddPaymentUiState = pad.state.value
         pad.save()
@@ -426,7 +426,7 @@ class AddPaymentViewModelTest {
     fun `what was typed survives a process death`() = padTest { pad ->
         pad.onIntent(AddPaymentIntent.OnMethodSelected(PaymentMethod.Transfer))
         pad.onIntent(AddPaymentIntent.OnDateSelected(december(5)))
-        pad.onIntent(AddPaymentIntent.OnNoteChange("Yape"))
+        pad.note("Yape")
         pad.press("0.5")
         pad.onIntent(AddPaymentIntent.OnSheetRequested(AddPaymentSheet.Note))
         advanceUntilIdle()

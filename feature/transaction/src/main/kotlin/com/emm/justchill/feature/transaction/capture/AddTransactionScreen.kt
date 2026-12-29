@@ -26,6 +26,8 @@ import com.emm.justchill.feature.transaction.capture.components.AccountSheet
 import com.emm.justchill.feature.transaction.capture.components.CategorySheet
 import com.emm.justchill.feature.transaction.capture.components.PadBody
 
+private const val NEW_MOVEMENT: String = "newMovement"
+
 @Composable
 fun AddTransactionScreen(
     vm: AddTransactionViewModel,
@@ -139,9 +141,11 @@ private fun OpenSheet(
         )
 
         AddTransactionSheet.Note -> NoteSheet(
-            note = state.note,
+            recordId = NEW_MOVEMENT,
+            note = state.noteBeingTyped,
+            isSaving = state.isSaving,
             onNoteChange = { note -> onIntent(AddTransactionIntent.OnNoteChange(note)) },
-            onDismiss = onDismiss,
+            onClose = { note -> onIntent(AddTransactionIntent.OnNoteClosed(note)) },
         )
 
         null -> Unit

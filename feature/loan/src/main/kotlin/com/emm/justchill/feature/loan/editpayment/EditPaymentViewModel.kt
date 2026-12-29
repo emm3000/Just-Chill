@@ -51,6 +51,7 @@ class EditPaymentViewModel(
         if (currentState.editing != null) paymentRead.restartIfStopped()
         when (intent) {
             is EditPaymentIntent.PaymentEdit -> updateUnlessWriting { after(intent) }
+            is EditPaymentIntent.FieldTold -> updateState { withEditing { following(intent) } }
             is EditPaymentIntent.SheetRequested -> updateUnlessWriting { copy(sheet = intent.sheet) }
             EditPaymentIntent.SheetDismissed -> updateState { withEditing { copy(sheet = null) } }
             EditPaymentIntent.SaveClicked -> saveChanges()
@@ -147,7 +148,6 @@ private fun EditPaymentPage.Editing.after(edit: EditPaymentIntent.PaymentEdit): 
     is EditPaymentIntent.AmountTyped -> copy(sheet = null).editedTo(edits.copy(amount = edit.amount))
     is EditPaymentIntent.MethodPicked -> copy(sheet = null).editedTo(edits.copy(method = edit.method))
     is EditPaymentIntent.DayPicked -> editedTo(edits.copy(date = edit.date))
-    is EditPaymentIntent.NoteChanged -> editedTo(edits.copy(note = edit.note))
     EditPaymentIntent.EditsDiscarded -> editedTo(PaymentEdits())
 }
 

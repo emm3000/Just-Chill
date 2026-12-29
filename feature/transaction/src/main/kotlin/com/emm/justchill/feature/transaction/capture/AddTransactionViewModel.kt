@@ -74,6 +74,8 @@ class AddTransactionViewModel(
         updateState { copy(today = todayFlow.today()) }
         when (intent) {
             is IgnoredWhileSaving -> if (!currentState.isSaving) onMovementIntent(intent)
+            is AddTransactionIntent.OnNoteChange -> updateState { typingNote(intent.value) }
+            is AddTransactionIntent.OnNoteClosed -> updateState { closingNote(intent.value) }
             AddTransactionIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
             is AddTransactionIntent.OnPreselected -> openWith { preselecting(intent) }
             is AddTransactionIntent.OnPadRequested -> updateState { requestedOn(intent.type) }
@@ -87,7 +89,6 @@ class AddTransactionViewModel(
     private fun onMovementIntent(intent: IgnoredWhileSaving) {
         when (intent) {
             is AddTransactionIntent.OnKeyPressed -> updateState { typing(intent.key) }
-            is AddTransactionIntent.OnNoteChange -> updateState { copy(note = intent.value) }
             is AddTransactionIntent.OnTransactionTypeChange -> updateState { copy(transactionType = intent.value) }
             is AddTransactionIntent.OnDateSelected -> updateState { copy(date = intent.value) }
             is AddTransactionIntent.OnAccountSelected -> updateState { copy(accountId = intent.value.accountId) }

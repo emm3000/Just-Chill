@@ -351,7 +351,8 @@ class AddLoanScreenTest {
 
             val close: AddLoanIntent = when (sheet) {
                 AddLoanSheet.Interest -> AddLoanIntent.OnInterestClosed("")
-                AddLoanSheet.Day, AddLoanSheet.Note, AddLoanSheet.OtherPerson -> AddLoanIntent.OnSheetDismissed
+                AddLoanSheet.Note -> AddLoanIntent.OnNoteClosed(window.state.note)
+                AddLoanSheet.Day, AddLoanSheet.OtherPerson -> AddLoanIntent.OnSheetDismissed
             }
             assertEquals(listOf(close), window.intents.toList(), "$sheet")
             window.state = window.state.copy(openSheet = null)

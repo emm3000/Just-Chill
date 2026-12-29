@@ -50,7 +50,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `a tap on a category writes what was typed`() = padTest { pad ->
-        pad.onIntent(AddTransactionIntent.OnNoteChange("Menú"))
+        pad.note("Menú")
         pad.press("18.5")
         pad.tap(food)
         advanceUntilIdle()
@@ -277,7 +277,7 @@ class AddTransactionViewModelTest {
         pad.onIntent(AddTransactionIntent.OnTransactionTypeChange(TransactionType.Income))
         pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
         pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.AUGUST, 5)))
-        pad.onIntent(AddTransactionIntent.OnNoteChange("Quincena"))
+        pad.note("Quincena")
         pad.press("3200")
         val typed: AddTransactionUiState = pad.state.value
 
@@ -522,7 +522,7 @@ class AddTransactionViewModelTest {
     @Test
     fun `a pad requested over a draft changes only its type`() = padTest { pad ->
         pad.press("18")
-        pad.onIntent(AddTransactionIntent.OnNoteChange("Quincena"))
+        pad.note("Quincena")
         val draft: AddTransactionUiState = pad.state.value
 
         pad.onIntent(AddTransactionIntent.OnPadRequested(TransactionType.Income))
@@ -534,7 +534,7 @@ class AddTransactionViewModelTest {
     fun `a pad requested during the write is empty once the movement is saved`() = padTest { pad ->
         ledger.transactions.gate = CompletableDeferred()
         pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
-        pad.onIntent(AddTransactionIntent.OnNoteChange("Menú"))
+        pad.note("Menú")
         pad.press("18")
         pad.tap(food)
         advanceUntilIdle()
@@ -579,7 +579,7 @@ class AddTransactionViewModelTest {
         pad.onIntent(AddTransactionIntent.OnPreselected(TransactionType.Income))
         pad.onIntent(AddTransactionIntent.OnAccountSelected(bcp))
         pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.AUGUST, 5)))
-        pad.onIntent(AddTransactionIntent.OnNoteChange("Quincena"))
+        pad.note("Quincena")
         pad.onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Note))
         pad.press("0.")
         advanceUntilIdle()

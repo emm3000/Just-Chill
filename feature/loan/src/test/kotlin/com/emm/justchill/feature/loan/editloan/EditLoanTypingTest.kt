@@ -208,7 +208,7 @@ class EditLoanTypingTest {
 
     @Test
     fun `an interest does not change while the debt is being saved`() {
-        viewModel.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        viewModel.note("Otra")
         openInterest("20")
         ledger.rows.gate = CompletableDeferred()
         save()

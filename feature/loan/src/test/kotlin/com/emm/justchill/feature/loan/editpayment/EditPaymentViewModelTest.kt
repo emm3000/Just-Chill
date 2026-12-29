@@ -60,19 +60,21 @@ class EditPaymentViewModelTest {
     @Test
     fun `a change writes that field alone`() = runTest {
         val christmas = LocalDate(2026, Month.DECEMBER, 25)
-        val changes: Map<LoanPayment, EditPaymentIntent> = mapOf(
-            edited.copy(amount = Money(9_000L)) to EditPaymentIntent.AmountTyped(Money(9_000L)),
-            edited.copy(method = PaymentMethod.Transfer) to EditPaymentIntent.MethodPicked(PaymentMethod.Transfer),
-            edited.copy(paidAt = LocalDateTime(christmas, LocalTime(12, 0))) to EditPaymentIntent.DayPicked(christmas),
-            edited.copy(note = "Otra") to EditPaymentIntent.NoteChanged("Otra"),
+        val changes: Map<LoanPayment, List<EditPaymentIntent>> = mapOf(
+            edited.copy(amount = Money(9_000L)) to
+                listOf(EditPaymentIntent.AmountTyped(Money(9_000L))),
+            edited.copy(method = PaymentMethod.Transfer) to
+                listOf(EditPaymentIntent.MethodPicked(PaymentMethod.Transfer)),
+            edited.copy(paidAt = LocalDateTime(christmas, LocalTime(12, 0))) to
+                listOf(EditPaymentIntent.DayPicked(christmas)),
+            edited.copy(note = "Otra") to notingDown("Otra"),
         )
 
-        changes.forEach { (expected: LoanPayment, change: EditPaymentIntent) ->
+        changes.forEach { (expected: LoanPayment, intents: List<EditPaymentIntent>) ->
             val fresh = EditedLedger()
             val vm: EditPaymentViewModel = fresh.openPayment()
 
-            vm.onIntent(change)
-            vm.onIntent(EditPaymentIntent.SaveClicked)
+            (intents + EditPaymentIntent.SaveClicked).forEach(vm::onIntent)
 
             assertEquals(listOf(expected), fresh.rows.payments.value)
         }
@@ -241,7 +243,7 @@ class EditPaymentViewModelTest {
         vm.onIntent(EditPaymentIntent.SaveClicked)
         val failure: EditorWriteFailure? = vm.editing.writing.failure
 
-        vm.onIntent(EditPaymentIntent.NoteChanged("Otra"))
+        vm.note("Otra")
 
         assertEquals(listOf(EditorWriteFailure.NotSaved, null), listOf(failure, vm.editing.writing.failure))
     }
@@ -276,7 +278,7 @@ class EditPaymentViewModelTest {
         val vm: EditPaymentViewModel = open()
         val opened: EditPaymentPage.Editing = vm.editing
         vm.onIntent(EditPaymentIntent.AmountTyped(Money(9_000L)))
-        vm.onIntent(EditPaymentIntent.NoteChanged("Otra"))
+        vm.note("Otra")
 
         vm.onIntent(EditPaymentIntent.EditsDiscarded)
 
@@ -334,7 +336,7 @@ class EditPaymentViewModelTest {
     @Test
     fun `a save writes only what was changed here`() = runTest {
         val vm: EditPaymentViewModel = open()
-        vm.onIntent(EditPaymentIntent.NoteChanged("Otra"))
+        vm.note("Otra")
 
         changeElsewhere()
         vm.onIntent(EditPaymentIntent.SaveClicked)
@@ -345,7 +347,7 @@ class EditPaymentViewModelTest {
     @Test
     fun `a save over values that could not be read again is refused`() = runTest {
         val vm: EditPaymentViewModel = open()
-        vm.onIntent(EditPaymentIntent.NoteChanged("Otra"))
+        vm.note("Otra")
         ledger.rows.isReadable = false
         changeElsewhere()
         advanceUntilIdle()
@@ -359,7 +361,7 @@ class EditPaymentViewModelTest {
     @Test
     fun `a refused save goes over the new values once they are read`() = runTest {
         val vm: EditPaymentViewModel = open()
-        vm.onIntent(EditPaymentIntent.NoteChanged("Otra"))
+        vm.note("Otra")
         ledger.rows.isReadable = false
         changeElsewhere()
         vm.onIntent(EditPaymentIntent.SaveClicked)

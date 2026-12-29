@@ -25,6 +25,7 @@ data class AddTransactionUiState(
     val date: LocalDate? = null,
     val typed: TypedAmount = TypedAmount(),
     val note: String = "",
+    val typedNote: String? = null,
     val transactionType: TransactionType = TransactionType.Spend,
     val accountId: AccountId? = null,
     val catalog: PadCatalog = PadCatalog.Loading,
@@ -44,6 +45,8 @@ data class AddTransactionUiState(
     val dateLabel: String get() = date?.let { relativeDayLabel(it, today) } ?: "Hoy"
 
     val pickerDate: LocalDate get() = date ?: today
+
+    val noteBeingTyped: String get() = typedNote ?: note
 
     val accounts: List<Account> get() = loaded?.accounts.orEmpty()
 

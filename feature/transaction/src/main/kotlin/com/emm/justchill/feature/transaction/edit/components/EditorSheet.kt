@@ -58,9 +58,12 @@ internal fun EditorSheet(
         )
 
         EditTransactionSheet.Note -> NoteSheet(
-            note = page.note,
+            recordId = page.stored.transactionId.value,
+            note = page.noteBeingTyped,
+            isSaving = page.writing.isRunning,
             onNoteChange = { note -> onIntent(EditTransactionIntent.NoteChanged(note)) },
-            onDismiss = onDismiss,
+            onClose = { note -> onIntent(EditTransactionIntent.NoteClosed(note)) },
+            rewriteCount = page.noteRewriteCount,
         )
 
         EditTransactionSheet.LeaveUnsaved -> LeaveUnsavedSheet(

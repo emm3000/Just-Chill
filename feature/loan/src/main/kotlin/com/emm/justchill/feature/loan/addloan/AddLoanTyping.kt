@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.loan.addloan
 
+import com.emm.justchill.core.presentation.note.noteAfterClosing
 import com.emm.justchill.feature.loan.TypedInterest
 
 internal fun AddLoanUiState.naming(name: String): AddLoanUiState =
@@ -18,6 +19,14 @@ internal fun AddLoanUiState.closingTheInterest(shownText: String): AddLoanUiStat
     } else {
         this
     }
+
+internal fun AddLoanUiState.typingNote(text: String): AddLoanUiState =
+    if (openSheet == AddLoanSheet.Note) copy(typedNote = text.takeUnless { it == note }) else this
+
+internal fun AddLoanUiState.closingNote(shownText: String): AddLoanUiState {
+    if (openSheet != AddLoanSheet.Note) return this
+    return copy(openSheet = null, note = noteAfterClosing(note, shownText), typedNote = null)
+}
 
 private fun AddLoanUiState.withoutRefusal(): AddLoanUiState = when (attempt) {
     AddLoanAttempt.Failed, AddLoanAttempt.NamedTheReader, is AddLoanAttempt.AlreadyNoted ->

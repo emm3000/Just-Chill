@@ -10,3 +10,8 @@ internal val EditTransactionViewModel.editing: EditTransactionPage.Editing
 internal fun EditTransactionViewModel.pick(category: Category) {
     onIntent(EditTransactionIntent.CategoryPicked(category.toSelectable()))
 }
+
+internal fun EditTransactionViewModel.note(text: String) {
+    onIntent(EditTransactionIntent.SheetRequested(EditTransactionSheet.Note))
+    onIntent(EditTransactionIntent.NoteClosed(text))
+}

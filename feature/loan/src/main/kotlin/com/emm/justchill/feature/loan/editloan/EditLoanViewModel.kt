@@ -147,7 +147,6 @@ private fun EditLoanPage.Editing.after(edit: EditLoanIntent.LoanEdit): EditLoanP
     is EditLoanIntent.PersonPicked -> naming(edit.name)
     is EditLoanIntent.OtherPersonConfirmed -> typing(edit.name).confirmingThePerson()
     is EditLoanIntent.DayPicked -> editedTo(edits.copy(date = edit.date))
-    is EditLoanIntent.NoteChanged -> editedTo(edits.copy(note = edit.note))
     EditLoanIntent.EditsDiscarded -> editedTo(LoanEdits())
 }
 

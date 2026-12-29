@@ -15,9 +15,13 @@ sealed interface EditPaymentIntent : UiIntent {
 
     data class DayPicked(val date: LocalDate) : PaymentEdit
 
-    data class NoteChanged(val note: String) : PaymentEdit
-
     data object EditsDiscarded : PaymentEdit
+
+    sealed interface FieldTold : EditPaymentIntent
+
+    data class NoteChanged(val note: String) : FieldTold
+
+    data class NoteClosed(val note: String) : FieldTold
 
     data class SheetRequested(val sheet: EditPaymentSheet) : EditPaymentIntent
 

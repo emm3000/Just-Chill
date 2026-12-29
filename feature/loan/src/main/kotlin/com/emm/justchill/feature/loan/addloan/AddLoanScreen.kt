@@ -80,9 +80,11 @@ private fun OpenSheet(state: AddLoanUiState, onIntent: (AddLoanIntent) -> Unit) 
         )
 
         AddLoanSheet.Note -> NoteSheet(
-            note = state.note,
+            recordId = NEW_LOAN,
+            note = state.noteBeingTyped,
+            isSaving = state.isSaving,
             onNoteChange = { note -> onIntent(AddLoanIntent.OnNoteChange(note)) },
-            onDismiss = onDismiss,
+            onClose = { note -> onIntent(AddLoanIntent.OnNoteClosed(note)) },
         )
 
         AddLoanSheet.Interest -> InterestSheet(

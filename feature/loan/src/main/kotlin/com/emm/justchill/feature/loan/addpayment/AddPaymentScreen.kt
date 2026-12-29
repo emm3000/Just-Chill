@@ -21,6 +21,8 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.loan.PaymentMethodSheet
 import kotlinx.coroutines.flow.collect
 
+private const val NEW_PAYMENT: String = "newPayment"
+
 @Composable
 internal fun AddPaymentScreen(vm: AddPaymentViewModel, onClose: () -> Unit, onSave: (SavedPayment) -> Unit) {
     val state: AddPaymentUiState by vm.state.collectAsStateWithLifecycle()
@@ -91,9 +93,11 @@ private fun OpenSheet(state: AddPaymentUiState, onIntent: (AddPaymentIntent) -> 
         )
 
         AddPaymentSheet.Note -> NoteSheet(
-            note = state.note,
+            recordId = NEW_PAYMENT,
+            note = state.noteBeingTyped,
+            isSaving = state.isSaving,
             onNoteChange = { note -> onIntent(AddPaymentIntent.OnNoteChange(note)) },
-            onDismiss = onDismiss,
+            onClose = { note -> onIntent(AddPaymentIntent.OnNoteClosed(note)) },
         )
 
         null -> Unit

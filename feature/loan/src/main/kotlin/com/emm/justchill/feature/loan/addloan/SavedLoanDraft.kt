@@ -13,6 +13,7 @@ private const val AMOUNT: String = "amount"
 private const val DIRECTION: String = "direction"
 private const val DATE: String = "date"
 private const val NOTE: String = "note"
+private const val TYPED_NOTE: String = "typedNote"
 private const val INTEREST: String = "interest"
 private const val OTHER_PERSON: String = "otherPerson"
 private const val TAKEN_BACK_PERSON: String = "takenBackPerson"
@@ -29,6 +30,7 @@ internal fun SavedStateHandle.keepDraftOf(state: AddLoanUiState) {
     set(DIRECTION, state.direction.name)
     set(DATE, state.date?.toString())
     set(NOTE, state.note)
+    set(TYPED_NOTE, state.typedNote)
     set(INTEREST, state.interest.text)
     set(OTHER_PERSON, state.otherPersonName)
     set(TAKEN_BACK_PERSON, state.takenBack?.personName)
@@ -52,6 +54,7 @@ internal fun AddLoanUiState.withDraftIn(savedState: SavedStateHandle): AddLoanUi
         direction = savedState.get<String>(DIRECTION)?.let(LoanDirection::valueOf) ?: direction,
         date = savedState.get<String>(DATE)?.let(LocalDate::parse),
         note = savedState.get<String>(NOTE).orEmpty(),
+        typedNote = savedState.get<String>(TYPED_NOTE),
         interest = TypedInterest(savedState.get<String>(INTEREST).orEmpty()),
         otherPersonName = savedState.get<String>(OTHER_PERSON).orEmpty(),
         takenBack = savedState.takenBackDebt(),

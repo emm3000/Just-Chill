@@ -60,7 +60,7 @@ class EditLoanViewModelTest {
             edited.copy(personName = "Luis", personKey = "luis") to listOf(EditLoanIntent.PersonPicked("Luis")),
             edited.copy(lentAt = LocalDateTime(christmas, LocalTime(12, 0))) to
                 listOf(EditLoanIntent.DayPicked(christmas)),
-            edited.copy(note = "Otra") to listOf(EditLoanIntent.NoteChanged("Otra")),
+            edited.copy(note = "Otra") to notingDown("Otra"),
             edited.copy(interestBps = 1_050, totalDue = Money(19_890L)) to
                 chargingInterest("10.5"),
         )
@@ -213,7 +213,7 @@ class EditLoanViewModelTest {
     fun `closing the interest as it was keeps the failure of the save`() = runTest {
         ledger.rows.refusal = locked
         val vm: EditLoanViewModel = open()
-        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.note("Otra")
         vm.onIntent(EditLoanIntent.SaveClicked)
 
         chargingInterest("").forEach(vm::onIntent)
@@ -225,7 +225,7 @@ class EditLoanViewModelTest {
     fun `an interest told while a save runs does not end it`() = runTest {
         ledger.rows.gate = CompletableDeferred()
         val vm: EditLoanViewModel = open()
-        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.note("Otra")
         vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.Interest))
         vm.onIntent(EditLoanIntent.SaveClicked)
 
@@ -377,7 +377,7 @@ class EditLoanViewModelTest {
                 listOf(EditLoanIntent.AmountTyped(Money(9_000L))),
             withTheReader.copy(lentAt = LocalDateTime(christmas, LocalTime(12, 0))) to
                 listOf(EditLoanIntent.DayPicked(christmas)),
-            withTheReader.copy(note = "Otra") to listOf(EditLoanIntent.NoteChanged("Otra")),
+            withTheReader.copy(note = "Otra") to notingDown("Otra"),
             withTheReader.copy(interestBps = 1_000, totalDue = Money(19_800L)) to chargingInterest("10"),
             withTheReader.copy(personName = "Luis", personKey = "luis") to listOf(EditLoanIntent.PersonPicked("Luis")),
         )
@@ -528,7 +528,7 @@ class EditLoanViewModelTest {
         vm.onIntent(EditLoanIntent.SaveClicked)
         val failure: EditorWriteFailure? = vm.editing.writing.failure
 
-        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.note("Otra")
 
         assertEquals(listOf(EditorWriteFailure.NotSaved, null), listOf(failure, vm.editing.writing.failure))
     }
@@ -563,7 +563,7 @@ class EditLoanViewModelTest {
         val vm: EditLoanViewModel = open()
         val opened: EditLoanPage.Editing = vm.editing
         vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
-        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.note("Otra")
 
         vm.onIntent(EditLoanIntent.EditsDiscarded)
 
@@ -621,7 +621,7 @@ class EditLoanViewModelTest {
     @Test
     fun `a save writes only what was changed here`() = runTest {
         val vm: EditLoanViewModel = open()
-        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.note("Otra")
 
         changeElsewhere()
         vm.onIntent(EditLoanIntent.SaveClicked)
@@ -635,7 +635,7 @@ class EditLoanViewModelTest {
     @Test
     fun `a save over values that could not be read again is refused`() = runTest {
         val vm: EditLoanViewModel = open()
-        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.note("Otra")
         ledger.rows.isReadable = false
         changeElsewhere()
         advanceUntilIdle()
@@ -649,7 +649,7 @@ class EditLoanViewModelTest {
     @Test
     fun `a refused save goes over the new values once they are read`() = runTest {
         val vm: EditLoanViewModel = open()
-        vm.onIntent(EditLoanIntent.NoteChanged("Otra"))
+        vm.note("Otra")
         ledger.rows.isReadable = false
         changeElsewhere()
         vm.onIntent(EditLoanIntent.SaveClicked)

@@ -57,6 +57,8 @@ class EditTransactionViewModel(
 
             is EditTransactionIntent.CategoryCreated -> pickOnceRead(intent)
 
+            is EditTransactionIntent.FieldTold -> updateState { withEditing { following(intent) } }
+
             is EditTransactionIntent.SheetRequested -> updateUnlessWriting { copy(sheet = intent.sheet) }
 
             EditTransactionIntent.SheetDismissed -> updateState { withEditing { copy(sheet = null) } }
@@ -174,8 +176,6 @@ private fun EditTransactionPage.Editing.after(edit: EditTransactionIntent.Moveme
         is EditTransactionIntent.AccountPicked -> copy(sheet = null).editedTo(edits.copy(accountId = edit.accountId))
 
         is EditTransactionIntent.DayPicked -> editedTo(edits.copy(date = edit.date))
-
-        is EditTransactionIntent.NoteChanged -> editedTo(edits.copy(note = edit.note))
 
         EditTransactionIntent.EditsDiscarded -> editedTo(MovementEdits())
     }

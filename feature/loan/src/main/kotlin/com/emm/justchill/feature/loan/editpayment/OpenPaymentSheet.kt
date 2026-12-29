@@ -37,9 +37,12 @@ internal fun OpenPaymentSheet(page: EditPaymentPage.Editing, today: LocalDate, o
         )
 
         EditPaymentSheet.Note -> NoteSheet(
-            note = page.note,
+            recordId = page.stored.id.value,
+            note = page.noteBeingTyped,
+            isSaving = page.writing.isRunning,
             onNoteChange = { note -> onIntent(EditPaymentIntent.NoteChanged(note)) },
-            onDismiss = onDismiss,
+            onClose = { note -> onIntent(EditPaymentIntent.NoteClosed(note)) },
+            rewriteCount = page.noteRewriteCount,
         )
 
         EditPaymentSheet.LeaveUnsaved -> LeaveUnsavedSheet(

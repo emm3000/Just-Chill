@@ -59,9 +59,12 @@ internal fun OpenLoanSheet(page: EditLoanPage.Editing, today: LocalDate, onInten
         )
 
         EditLoanSheet.Note -> NoteSheet(
-            note = page.note,
+            recordId = page.stored.id.value,
+            note = page.noteBeingTyped,
+            isSaving = page.writing.isRunning,
             onNoteChange = { note -> onIntent(EditLoanIntent.NoteChanged(note)) },
-            onDismiss = onDismiss,
+            onClose = { note -> onIntent(EditLoanIntent.NoteClosed(note)) },
+            rewriteCount = page.noteRewriteCount,
         )
 
         EditLoanSheet.Interest -> InterestSheet(

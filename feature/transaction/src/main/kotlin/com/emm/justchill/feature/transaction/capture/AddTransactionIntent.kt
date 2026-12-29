@@ -15,8 +15,6 @@ sealed interface AddTransactionIntent : UiIntent {
 
     data class OnKeyPressed(val key: KeypadKey) : IgnoredWhileSaving
 
-    data class OnNoteChange(val value: String) : IgnoredWhileSaving
-
     data class OnTransactionTypeChange(val value: TransactionType) : IgnoredWhileSaving
 
     data class OnDateSelected(val value: LocalDate) : IgnoredWhileSaving
@@ -30,6 +28,10 @@ sealed interface AddTransactionIntent : UiIntent {
     data object OnNoCategoryPicked : IgnoredWhileSaving
 
     data class OnSheetRequested(val sheet: AddTransactionSheet) : IgnoredWhileSaving
+
+    data class OnNoteChange(val value: String) : AddTransactionIntent
+
+    data class OnNoteClosed(val value: String) : AddTransactionIntent
 
     data object OnSheetDismissed : AddTransactionIntent
 

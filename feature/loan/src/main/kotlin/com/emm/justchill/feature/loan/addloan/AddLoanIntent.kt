@@ -15,8 +15,6 @@ sealed interface AddLoanIntent : UiIntent {
 
     data class OnDateSelected(val value: LocalDate) : IgnoredWhileSaving
 
-    data class OnNoteChange(val value: String) : IgnoredWhileSaving
-
     data class OnPersonPicked(val name: String) : IgnoredWhileSaving
 
     data class OnOtherPersonConfirmed(val name: String) : IgnoredWhileSaving
@@ -30,6 +28,10 @@ sealed interface AddLoanIntent : UiIntent {
     data class OnInterestClosed(val value: String) : AddLoanIntent
 
     data class OnOtherPersonNameChange(val value: String) : AddLoanIntent
+
+    data class OnNoteChange(val value: String) : AddLoanIntent
+
+    data class OnNoteClosed(val value: String) : AddLoanIntent
 
     data object OnSheetDismissed : AddLoanIntent
 

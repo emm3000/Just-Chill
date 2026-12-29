@@ -69,6 +69,8 @@ class AddLoanViewModel(
             is AddLoanIntent.OnInterestRefused -> updateState { charging { refusing(intent.value) } }
             is AddLoanIntent.OnInterestClosed -> updateState { closingTheInterest(intent.value) }
             is AddLoanIntent.OnOtherPersonNameChange -> updateState { naming(intent.value) }
+            is AddLoanIntent.OnNoteChange -> updateState { typingNote(intent.value) }
+            is AddLoanIntent.OnNoteClosed -> updateState { closingNote(intent.value) }
             AddLoanIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
             AddLoanIntent.OnRetryClicked -> retryReading()
             AddLoanIntent.OnResumed -> comeOnScreen()
@@ -81,7 +83,6 @@ class AddLoanViewModel(
             is AddLoanIntent.OnKeyPressed -> updateState { typing(intent.key) }
             is AddLoanIntent.OnDirectionChange -> updateState { copy(direction = intent.value) }
             is AddLoanIntent.OnDateSelected -> updateState { copy(date = intent.value) }
-            is AddLoanIntent.OnNoteChange -> updateState { copy(note = intent.value) }
             is AddLoanIntent.OnPersonPicked -> save(intent.name)
             is AddLoanIntent.OnOtherPersonConfirmed -> saveWithTheOtherPerson(intent.name)
             is AddLoanIntent.OnSheetRequested -> updateState { opening(intent.sheet) }
