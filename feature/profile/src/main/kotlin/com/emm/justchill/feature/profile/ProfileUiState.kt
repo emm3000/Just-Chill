@@ -99,9 +99,6 @@ internal fun ProfileUiState.askingConsentOverThePage(): ProfileUiState {
     return if (canAsk) withDialog(ProfileDialog.CloudConsent) else this
 }
 
-internal fun ProfileUiState.withoutConsent(): ProfileUiState =
-    if (dialog == ProfileDialog.CloudConsent) withDialog(ProfileDialog.None) else this
-
 internal fun ProfileUiState.questionAt(step: ReplaceStep): ReplaceQuestion? =
     (dialog as? ProfileDialog.Replace)?.question?.takeIf { question -> question.step == step }
 

@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -16,7 +15,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -57,7 +55,6 @@ class CategorySheetTest {
     private var state: AddTransactionUiState by mutableStateOf(padWith("Comida", "Transporte"))
     private var isDark: Boolean by mutableStateOf(true)
     private val intents: MutableList<AddTransactionIntent> = mutableListOf()
-    private var canOpenPages: Boolean = true
     private val requests: MutableList<NewCategoryRequest> = mutableListOf()
 
     private val thirtyNames: List<String> =
@@ -96,7 +93,7 @@ class CategorySheetTest {
     }
 
     @Test
-    fun `a searched name that is not there is created with the amount it will save`() {
+    fun `a searched name that is not there closes the sheet and is created with the amount it will save`() {
         show()
         search("mascotas")
 
@@ -104,6 +101,7 @@ class CategorySheetTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf(NewCategoryRequest(CategoryType.Spend, "Mascotas", Money(1_800L))), requests)
+        assertEquals(listOf<AddTransactionIntent>(AddTransactionIntent.OnSheetDismissed), intents)
     }
 
     @Test
@@ -114,46 +112,6 @@ class CategorySheetTest {
 
         composeRule.onNodeWithText("Crear «Comida»").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Nueva categoría").assertExists()
-    }
-
-    @Test
-    fun `a double tap on a new category opens its page once`() {
-        show()
-
-        composeRule.onNodeWithContentDescription("Nueva categoría")
-            .performScrollTo()
-            .performTouchInput { doubleClick() }
-        composeRule.waitForIdle()
-
-        assertEquals(1, requests.size)
-    }
-
-    @Test
-    fun `presses while the sheet leaves do nothing`() {
-        show()
-        composeRule.mainClock.autoAdvance = false
-        composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
-        composeRule.mainClock.advanceTimeByFrame()
-
-        composeRule.onNodeWithText(NO_CATEGORY).performClick()
-        composeRule.onNodeWithContentDescription("Guardar S/\u00A018.00 en Comida").performClick()
-        composeRule.onNodeWithContentDescription("Nueva categoría").performClick()
-        composeRule.mainClock.autoAdvance = true
-        composeRule.waitForIdle()
-
-        assertEquals(emptyList(), intents)
-        assertEquals(1, requests.size)
-    }
-
-    @Test
-    fun `a sheet whose page did not open comes back ready`() {
-        canOpenPages = false
-        show()
-        composeRule.onNodeWithContentDescription("Nueva categoría").performScrollTo().performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText(NO_CATEGORY).assertIsDisplayed().performClick()
-        assertEquals(listOf<AddTransactionIntent>(AddTransactionIntent.OnNoCategoryPicked), intents)
     }
 
     @Test
@@ -273,15 +231,10 @@ class CategorySheetTest {
         composeRule.waitForIdle()
     }
 
-    private fun openPageFor(request: NewCategoryRequest): Boolean {
-        requests += request
-        return canOpenPages
-    }
-
     private fun show() {
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
-                CategorySheet(state = state, onIntent = { intents += it }, onAddNewCategory = ::openPageFor)
+                CategorySheet(state = state, onIntent = { intents += it }, onAddNewCategory = { requests += it })
             }
         }
         composeRule.waitForIdle()

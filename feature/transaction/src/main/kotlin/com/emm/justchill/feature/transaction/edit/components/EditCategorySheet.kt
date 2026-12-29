@@ -23,30 +23,27 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.NewCategoryRequest
-import com.emm.justchill.feature.transaction.SheetExit
 import com.emm.justchill.feature.transaction.edit.EditTransactionPage
 import com.emm.justchill.feature.transaction.edit.editedCategoryQuestion
 import com.emm.justchill.feature.transaction.edit.populatedEditorPage
-import com.emm.justchill.feature.transaction.rememberSheetExit
 
 @Composable
 internal fun EditCategorySheet(
     page: EditTransactionPage.Editing,
     onPick: (SelectableCategory) -> Unit,
     onRemove: () -> Unit,
-    onAddNewCategory: (NewCategoryRequest) -> Boolean,
+    onAddNewCategory: (NewCategoryRequest) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val exit: SheetExit = rememberSheetExit()
     val word: TypedText = rememberSearchText()
     val createWithShownName: () -> Unit = {
-        val request: NewCategoryRequest = page.newCategoryFor(word.text)
-        exit.leaveTo { onAddNewCategory(request) }
+        onDismiss()
+        onAddNewCategory(page.newCategoryFor(word.text))
     }
     val scroll: ScrollState = key(word.text) { rememberScrollState() }
 
-    EmmSheet(onDismissRequest = onDismiss, sheetState = exit.sheetState) {
+    EmmSheet(onDismissRequest = onDismiss) {
         SheetTitle(text = page.type.editedCategoryQuestion)
         EmmSearchField(
             typed = word,
@@ -65,7 +62,7 @@ internal fun EditCategorySheet(
                     page = page,
                     type = type,
                     query = word.text,
-                    onPick = { category -> exit.unlessLeaving { onPick(category) } },
+                    onPick = onPick,
                     onAddNew = createWithShownName,
                 )
             }
@@ -73,7 +70,7 @@ internal fun EditCategorySheet(
         if (page.category != null) {
             QuietButton(
                 label = "Dejar sin categoría",
-                onClick = { exit.unlessLeaving(onRemove) },
+                onClick = onRemove,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = spacing.s5)
@@ -91,7 +88,7 @@ private fun EditCategorySheetPreview() {
             page = populatedEditorPage(),
             onPick = {},
             onRemove = {},
-            onAddNewCategory = { true },
+            onAddNewCategory = {},
             onDismiss = {},
         )
     }

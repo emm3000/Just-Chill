@@ -22,9 +22,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
-import com.emm.justchill.core.ui.navigation.CloseWhenThePageIsCovered
 import com.emm.justchill.core.ui.navigation.IgnoreDoubleTapAcrossSheets
-import com.emm.justchill.core.ui.navigation.rememberDismissalOfASheet
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -40,13 +38,10 @@ fun EmmSheet(
 ) {
     var handleHeight: Int by remember { mutableIntStateOf(0) }
     val pageUnder: View = LocalView.current
-    val dismissByHand: () -> Unit = rememberDismissalOfASheet(onDismissRequest)
-
-    CloseWhenThePageIsCovered(onDismissRequest, isDismissible)
 
     CompositionLocalProvider(LocalResources provides rememberSpanishResources()) {
         ModalBottomSheet(
-            onDismissRequest = dismissByHand,
+            onDismissRequest = onDismissRequest,
             modifier = Modifier.statusBarsPadding().then(modifier),
             sheetState = sheetState,
             sheetGesturesEnabled = isDismissible,
@@ -55,11 +50,7 @@ fun EmmSheet(
             scrimColor = LocalEmmColors.current.scrim,
             contentWindowInsets = { WindowInsets.navigationBars.union(WindowInsets.ime) },
             dragHandle = {
-                SheetDragHandle(
-                    modifier = Modifier
-                        .onSizeChanged { size: IntSize -> handleHeight = size.height }
-                        .dragOnARisingSheet(sheetState, isDismissible),
-                )
+                SheetDragHandle(modifier = Modifier.onSizeChanged { size: IntSize -> handleHeight = size.height })
             },
             properties = ModalBottomSheetProperties(
                 shouldDismissOnBackPress = isDismissible,
@@ -70,7 +61,6 @@ fun EmmSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .dragOnARisingSheet(sheetState, isDismissible)
                     .sheetEdgeOverContent { handleHeight },
             ) {
                 val scope: EmmSheetScope = remember(this, sheetState) { EmmSheetScope(column = this, sheetState) }

@@ -10,7 +10,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -55,7 +53,6 @@ class AccountSheetTest {
     private var isDark: Boolean by mutableStateOf(true)
     private val intents: MutableList<AddTransactionIntent> = mutableListOf()
     private var newAccountsAsked: Int = 0
-    private var canOpenPages: Boolean = true
 
     @Test
     fun `an account is picked before the sheet leaves`() {
@@ -111,53 +108,14 @@ class AccountSheetTest {
     }
 
     @Test
-    fun `an account with another name is made in its own page`() {
+    fun `an account with another name closes the sheet and is made in its own page`() {
         show()
 
         composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         assertEquals(1, newAccountsAsked)
-    }
-
-    @Test
-    fun `a double tap on another account opens its page once`() {
-        show()
-
-        composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performTouchInput { doubleClick() }
-        composeRule.waitForIdle()
-
-        assertEquals(1, newAccountsAsked)
-    }
-
-    @Test
-    fun `presses while the sheet leaves do nothing`() {
-        show()
-        composeRule.mainClock.autoAdvance = false
-        composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performClick()
-        composeRule.mainClock.advanceTimeByFrame()
-
-        repeat(2) { composeRule.onNodeWithText("BCP").performClick() }
-        composeRule.onNodeWithContentDescription("Agregar otra").performClick()
-        composeRule.mainClock.autoAdvance = true
-        composeRule.waitForIdle()
-
-        assertEquals(emptyList(), intents)
-        assertEquals(1, newAccountsAsked)
-    }
-
-    @Test
-    fun `a sheet whose page did not open comes back ready`() {
-        canOpenPages = false
-        show()
-        composeRule.onNodeWithContentDescription("Agregar otra").performScrollTo().performClick()
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText("BCP").assertIsDisplayed().performClick()
-        assertEquals(
-            listOf(AddTransactionIntent.OnAccountSelected(bcp), AddTransactionIntent.OnSheetDismissed),
-            intents,
-        )
+        assertEquals(listOf<AddTransactionIntent>(AddTransactionIntent.OnSheetDismissed), intents)
     }
 
     @Test
@@ -235,15 +193,10 @@ class AccountSheetTest {
         assertFalse(node.isTextCut(), "$text is cut")
     }
 
-    private fun openAccountPage(): Boolean {
-        newAccountsAsked++
-        return canOpenPages
-    }
-
     private fun show() {
         composeRule.setContent {
             EmmTheme(isDark = isDark) {
-                AccountSheet(state = state, onIntent = { intents += it }, onAddNewAccount = ::openAccountPage)
+                AccountSheet(state = state, onIntent = { intents += it }, onAddNewAccount = { newAccountsAsked++ })
             }
         }
         composeRule.waitForIdle()

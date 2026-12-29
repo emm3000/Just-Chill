@@ -284,8 +284,8 @@ class EditedNoteTypingTest {
                 state = state,
                 onIntent = viewModel::onIntent,
                 onSplit = {},
-                onAddNewCategory = { true },
-                onAddNewAccount = { true },
+                onAddNewCategory = {},
+                onAddNewAccount = {},
             )
         }
     }

@@ -18,6 +18,11 @@ internal fun ComposeTestRule.waitUntilDrawn(node: SemanticsMatcher) {
     waitUntil(HOST_WAIT_MILLIS) { isDrawn(node) }
 }
 
+internal fun ComposeTestRule.waitUntilStill(node: SemanticsMatcher) {
+    waitUntilDrawn(node)
+    waitForIdle()
+}
+
 internal fun ComposeTestRule.waitUntilGone(node: SemanticsMatcher, from: SemanticsMatcher) {
     waitUntil(HOST_WAIT_MILLIS) { isDrawn(from) && !isDrawn(node) }
 }
@@ -36,6 +41,8 @@ internal fun ComposeTestRule.waitUntilOnInicio(row: SemanticsMatcher) {
     waitUntilDrawn(hasText("Gastaste", substring = true))
     waitUntil(HOST_WAIT_MILLIS) { hasScrolledTo(row) }
 }
+
+internal fun control(label: String): SemanticsMatcher = hasText(label, substring = true) and hasClickAction()
 
 internal fun movementRow(title: String): SemanticsMatcher = hasText(title) and hasClickAction()
 

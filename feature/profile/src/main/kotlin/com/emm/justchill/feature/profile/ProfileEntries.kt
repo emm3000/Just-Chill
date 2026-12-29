@@ -10,7 +10,6 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.ui.navigation.AppNavigator
-import com.emm.justchill.core.ui.navigation.CloseWhenThePageIsCovered
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
@@ -94,8 +93,6 @@ private fun ProfileEntry(
     )
 
     ScreenVisibilityEffect(vm)
-
-    CloseWhenThePageIsCovered({ vm.onIntent(ProfileIntent.PageCovered) })
 
     LifecycleResumeEffect(vm) {
         vm.onIntent(ProfileIntent.PageResumed)

@@ -41,8 +41,8 @@ internal fun EditTransactionScreen(
     state: EditTransactionUiState,
     onIntent: (EditTransactionIntent) -> Unit,
     onSplit: () -> Unit,
-    onAddNewCategory: (NewCategoryRequest) -> Boolean,
-    onAddNewAccount: () -> Boolean,
+    onAddNewCategory: (NewCategoryRequest) -> Unit,
+    onAddNewAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val page: EditTransactionPage = state.page
@@ -162,8 +162,8 @@ private fun EditTransactionScreenPreview() {
             state = EditTransactionUiState(today = previewToday, page = populatedEditorPage()),
             onIntent = {},
             onSplit = {},
-            onAddNewCategory = { true },
-            onAddNewAccount = { true },
+            onAddNewCategory = {},
+            onAddNewAccount = {},
         )
     }
 }
