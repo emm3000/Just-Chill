@@ -24,6 +24,9 @@ import com.emm.justchill.feature.loan.personchooser.spellingOf
 import com.emm.justchill.feature.loan.typedInterestOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -55,7 +58,10 @@ class AddLoanViewModel(
         todayFlow()
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
-        if (currentState.isAskedForAnotherTooSoon) offerAnotherOnceTold()
+        state.map { it.isWaitingUnderItsWords }
+            .distinctUntilChanged()
+            .mapLatest { isWaiting: Boolean -> if (isWaiting) offerAnotherOnceRead() }
+            .launchSafeIn(onError = { null })
     }
 
     override fun onIntent(intent: AddLoanIntent) {
@@ -122,7 +128,6 @@ class AddLoanViewModel(
         launchSafe(
             onError = { error: DomainException ->
                 updateState { refusedWith(error) }
-                if (currentState.isAskedForAnotherTooSoon) offerAnotherOnceTold()
                 null
             },
         ) {
@@ -138,13 +143,11 @@ class AddLoanViewModel(
         }
     }
 
-    private fun offerAnotherOnceTold() {
-        launchSafe(onError = { null }) {
-            delay(TIME_TO_READ_ALREADY_NOTED_MS)
-            updateState {
-                if (attempt !is AddLoanAttempt.AlreadyNoted) return@updateState this
-                copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true))
-            }
+    private suspend fun offerAnotherOnceRead() {
+        delay(TIME_TO_READ_ALREADY_NOTED_MS)
+        updateState {
+            if (!isWaitingUnderItsWords) return@updateState this
+            copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = true))
         }
     }
 
@@ -200,7 +203,11 @@ private fun AddLoanUiState.opening(sheet: AddLoanSheet): AddLoanUiState =
     if (sheet == AddLoanSheet.OtherPerson && !hasAmount) {
         missingItsAmount()
     } else {
-        withoutRefusal().copy(openSheet = sheet, interest = interest.copy(isLastEditRefused = false))
+        copy(
+            attempt = if (attempt == AddLoanAttempt.Failed) AddLoanAttempt.None else attempt,
+            openSheet = sheet,
+            interest = interest.copy(isLastEditRefused = false),
+        )
     }
 
 private fun AddLoanUiState.withoutRefusal(): AddLoanUiState = when (attempt) {

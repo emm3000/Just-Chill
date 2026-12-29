@@ -462,6 +462,71 @@ class AddLoanViewModelTest {
     }
 
     @Test
+    fun `a tap just after the people could not be read notes nothing`() {
+        ledger.people.read = { failedRead() }
+
+        padTest { pad ->
+            val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
+            advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS + 10)
+
+            reopened.tap(LUIS)
+            advanceUntilIdle()
+
+            assertEquals(1, ledger.loans.rows.size)
+        }
+    }
+
+    @Test
+    fun `a pad that could not read the people still lets another debt be noted once told`() {
+        ledger.people.read = { failedRead() }
+
+        padTest { pad ->
+            val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
+            advanceUntilIdle()
+
+            reopened.tap(LUIS)
+            advanceUntilIdle()
+
+            assertEquals(2, ledger.loans.rows.size)
+        }
+    }
+
+    @Test
+    fun `no sheet clears that the debt was already noted`() = padTest { pad ->
+        val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
+        advanceUntilIdle()
+
+        AddLoanSheet.entries.forEach { sheet: AddLoanSheet ->
+            reopened.onIntent(AddLoanIntent.OnSheetRequested(sheet))
+            reopened.onIntent(AddLoanIntent.OnSheetDismissed)
+
+            assertEquals(AddLoanPrompt.AlreadyNoted, reopened.state.value.prompt, "$sheet")
+        }
+    }
+
+    @Test
+    fun `the time a sheet covers the words is not time to read them`() = padTest { pad ->
+        val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
+        reopened.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Note))
+        advanceUntilIdle()
+
+        reopened.onIntent(AddLoanIntent.OnSheetDismissed)
+        reopened.tap(LUIS)
+        advanceUntilIdle()
+
+        assertEquals(1, ledger.loans.rows.size)
+    }
+
+    @Test
+    fun `the words told in the sheet of another person can be read there`() = padTest { pad ->
+        val reopened: AddLoanViewModel = ledger.openPad(savedState = leftAfterBeingTold(pad))
+        reopened.onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.OtherPerson))
+        advanceUntilIdle()
+
+        assertEquals<AddLoanAttempt>(AddLoanAttempt.AlreadyNoted(canNoteAnother = true), reopened.state.value.attempt)
+    }
+
+    @Test
     fun `a draft kept before the pad remembered what it told still opens`() = padTest {
         val olderDraft: SavedStateHandle = SavedStateHandle(mapOf("amount" to "50", "direction" to "Borrowed"))
 

@@ -39,6 +39,13 @@ data class AddLoanUiState(
 
     val isAskedForAnotherTooSoon: Boolean get() = attempt == AddLoanAttempt.AlreadyNoted(canNoteAnother = false)
 
+    val isWaitingUnderItsWords: Boolean
+        get() = isAskedForAnotherTooSoon && when (openSheet) {
+            null -> knownPeople != KnownPeople.Loading
+            AddLoanSheet.OtherPerson -> true
+            AddLoanSheet.Day, AddLoanSheet.Note, AddLoanSheet.Interest -> false
+        }
+
     val people: List<String>
         get() {
             val balances: List<DirectedPersonBalance> = (knownPeople as? KnownPeople.Loaded)?.balances.orEmpty()

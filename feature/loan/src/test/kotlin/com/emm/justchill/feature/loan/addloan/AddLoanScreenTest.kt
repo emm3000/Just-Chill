@@ -286,6 +286,20 @@ class AddLoanScreenTest {
     }
 
     @Test
+    fun `the pad waits to note another debt only while its words are on screen`() {
+        val told: AddLoanUiState = window.state.copy(attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = false))
+        window.show()
+
+        listOf(KnownPeople.Loading, KnownPeople.Unread(isRetrying = false), told.knownPeople).forEach { people ->
+            window.state = told.copy(knownPeople = people)
+            composeRule.waitForIdle()
+
+            val areWordsShown: Boolean = "Ya la habías anotado. Toca para anotar otra" in window.texts()
+            assertEquals(areWordsShown, window.state.isWaitingUnderItsWords, "$people")
+        }
+    }
+
+    @Test
     fun `an interest above the limit is refused beside its field`() {
         val interest: TypedInterest = TypedInterest("100").edited("1000")
         window.state = window.state.copy(openSheet = AddLoanSheet.Interest, interest = interest)
