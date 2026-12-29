@@ -27,9 +27,10 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - `movementId` is chosen at the first tap and dropped when the Amount changes, so a save repeated after the process died rewrites its own row instead of writing a second one. If that movement changed meanwhile, nothing is written and the pad says so (`SaveAttempt.AlreadyNoted`).
 - A refusal because the movement was already noted is kept with the draft, and the pad says it again after the process died. A tap counts as another movement only after the words have been on screen for 1.5 s in a row, with the pad resumed (`isOnScreen`, from `OnResumed` to `OnPaused`), the catalog read and no sheet over them (`isWaitingUnderItsWords`). A pad emptied for a shortcut keeps `isOnScreen`: no resume follows, so without it the wait would never start.
 - What is typed lives in the `SavedStateHandle` (`SavedPadDraft`), so it outlives the process: one of ADR 012's exceptions.
-- A save that finishes in the background loses its exit, because `popToHome` refuses an entry that is not RESUMED. `SaveAttempt.Done` stays, in saved state too, and the exit is sent again when the pad resumes (`OnResumed`, from the entry's own lifecycle inside `AddTransactionScreen`). Resume also fires on the first composition and on popping back from the category screen, so without a completed save it sends nothing.
+- A save that finishes in the background loses its exit, because `popToHome` refuses an entry that is not RESUMED. `SaveAttempt.Done` stays, in saved state too, and the exit is sent again when the pad resumes (`OnResumed`, from the entry's own lifecycle inside `AddTransactionScreen`). Resume also fires on the first composition and on popping back from the category screen, so without a completed save it sends nothing. The pad collects `effect` with a plain `LaunchedEffect`: `OnResumed` already sends the exit again, and `EffectsWhenResumed` would deliver it twice.
 - The pad's date is `null` until the user picks one, and `null` is not "no date": it is the day of the tap that saves. `TodayFlow` decides that day, the injected `Clock` only supplies the time.
 - The pad is portrait-only and measures its window: `PadRoom` decides the rows of chips, from five to three, the gap and the tallest Amount. Under three whole rows the chips scroll and the keys stay. `fitPadDetails` decides who gives way in the row of details: the drawings, then the note, then the Account, never the day.
+- "Crear «…»" takes the name its field shows when it is pressed, never the one last drawn, here and in Edit (`CategorySearchTypingTest`, `EditedCategorySearchTypingTest`).
 
 ## Edit
 
@@ -47,4 +48,5 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - `SplitSpendPage` is what the page shows, `SplitEditing.kt` what each edit does to it and `SplitSpendPageReading.kt` what a read does.
 - `rememberPressOnceStill` ignores a tap over something that has just moved under the finger.
 - Leaving after the save is `pop`, then `popToHome`. A failed save reads the movement again.
+- Adding carries the name its field shows, and the ViewModel empties the field with `rewriteCount`. The intents of the name carry the `rewriteCount` their field had taken, so `TypedPerson` can tell a second press or a late text from what was typed after.
 - The draft of a split dies with the process (ADR 012).

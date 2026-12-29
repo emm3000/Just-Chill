@@ -12,6 +12,8 @@ This module is the repo's composition-test pilot; every other feature carries th
 
 `src/test/resources/robolectric.properties` carries `sdk=35` and `qualifiers=w411dp-h891dp` once for the module, not a `@Config` per suite: Robolectric refuses SDK 36 on Java 17 (`Android SDK 36 requires Java 21`) and this project is on the 17 toolchain, and the fixed viewport keeps the same content composed regardless of the host's default device.
 
+`AddLoanTypingTest` and `EditLoanTypingTest` type in the sheets over the real ViewModels and compare what is shown with what is stored.
+
 New suites import `androidx.compose.ui.test.junit4.v2.createComposeRule`, never the deprecated `androidx.compose.ui.test.junit4.createComposeRule`: v2 composes on a `StandardTestDispatcher`, so work is queued and a test that needs it settled calls `waitForIdle()` or advances `mainClock`.
 
 Adding the harness to another module: copy those four lines and the properties file, and nothing else. Check the suite really runs: the `testDebugUnitTest` XML counts the new tests and shows 0 skipped.
@@ -42,11 +44,11 @@ The ViewModel of a pad takes `Clock` and `TimeZone` as two parameters: a holder 
 
 ## Interest
 
-Stored in basis points. `percentTextToBps` does not clamp. `TypedInterest` refuses the edit that goes past `:core:domain`'s `MAX_INTEREST_BPS` and says so, so a rate is never lowered in silence. `sanitizeInterestPercentInput` drops exactly the keystrokes the parser would discard — decimals past two, separators past the first — so the field never shows text it does not parse.
+Stored in basis points. `percentTextToBps` does not clamp. `isInterest` is the one rule of what can be typed: up to `:core:domain`'s `MAX_INTEREST_BPS`, two decimals and one separator, with a `%` or spaces around it when pasted. The field refuses the rest whole, and `TypedInterest` says so only when it is a number above the limit, so a rate is never lowered in silence. Closing its sheet carries the text (ADR 032).
 
 ## The reader is never the other person
 
-`namesTheReader` (`:core:domain`) says whether a name is "Tú". The Loan pad and the editor of a Loan refuse it in the state, under the name, and offer nobody stored that way, nor one that Deshacer brings back. A Loan already stored with "Tú" is real data: it opens, takes payments and every other change, and can be deleted. Its editor takes only the name it was stored with.
+`namesTheReader` (`:core:domain`) says whether a name is "Tú". The Loan pad and the editor of a Loan refuse it in the state, under the name, and offer nobody stored that way, nor one that Deshacer brings back. A Loan already stored with "Tú" is real data: it opens, takes payments and every other change, and can be deleted. Its editor takes only the name it was stored with. Confirming carries the name the field shows.
 
 ## The wait to note another
 
@@ -58,13 +60,14 @@ Stored in basis points. `percentTextToBps` does not clamp. `TypedInterest` refus
 - The Loan pad opens without the people it could not read: `KnownPeople.Unread` offers Reintentar, and "another person" still saves.
 - A payment is noted against the Loans on screen. When they changed meanwhile, `LoansChangedMeanwhile` refuses it and the pad shows the new ones. While a save runs, the pad draws the Loans it was sent with (`shownLoans`), so its figures do not move as the rows land.
 - After the process ends, the payment pad asks whether its draft was already noted and says so before the first tap (`tellIfItWasNotedBeforeDying`).
-- `popFrom` leaves a pad only when it is the page on top. A save that ended off screen stays `Done`, and `OnResumed` sends its exit again.
+- `popFrom` leaves a pad only when it is the page on top. A save that ended off screen stays `Done`, and `OnResumed` sends its exit again. The pad collects `effect` with a plain `LaunchedEffect`: `OnResumed` already sends the exit again, and `EffectsWhenResumed` would deliver it twice.
 - The buttons that open a pad come back to the one open in the tab: `openAddLoanRoute`, and `paymentPadFor` only for the same Person and direction.
 
 ## Editing a Loan or a payment
 
 - `LoanEdits` and `PaymentEdits` hold only what differs from what is stored, and null means untouched, so a new read renews the rest.
-- Every edit, save and delete is dropped while a write runs (`EditorWriting`).
+- Every edit, save and delete is dropped while a write runs (`EditorWriting`), but the texts told by the sheets of the interest and of another person, because undo skips the rules of a field.
+- A read that changes an untouched interest raises `interestRewriteCount`, and the open field takes the new one.
 - `isStale` is a read that failed under the page: a save over it is refused as `NotSaved`, and any intent starts the read again.
 - The use cases take the record that was shown and write nothing when the stored one differs (`LoansChangedMeanwhile`, told as `EditorWriteFailure.ChangedMeanwhile`).
 - `Gone` is a record that no longer exists. The page does not say it while its own delete runs.
@@ -73,7 +76,7 @@ Stored in basis points. `percentTextToBps` does not clamp. `TypedInterest` refus
 
 ## Payment request
 
-Only the Lent direction has one. `PersonLoansUiState.paymentRequest` is null with nothing left to pay and after a failed read, because the amount may be old; an open request then closes (`withoutAStaleRequest`). A text the reader changed stays as typed. `isShareSheetOpen` drops a second tap, and `ScreenResumed` clears it.
+Only the Lent direction has one. `PersonLoansUiState.paymentRequest` is null with nothing left to pay and after a failed read, because the amount may be old; an open request then closes (`withoutAStaleRequest`). While it is being changed, sending and copying carry the text of the field (ADR 032); otherwise they carry nothing and the message comes from the ledger. `isShareSheetOpen` drops a second tap, and `ScreenResumed` clears it.
 
 ## Reading
 

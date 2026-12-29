@@ -61,6 +61,12 @@ The handler of `EmmApp`'s startup scope logs through `Log`, not `DiagnosticsLogg
 
 Dimension `tier`. `dev` adds `applicationIdSuffix = ".dev"`. `justchill.android.release` owns the version from git, R8 and the `release` signing config from `keystore.properties`; `prod` opts into that config. Crashlytics is declared for every variant, but `src/dev/AndroidManifest.xml` sets `firebase_crashlytics_collection_enabled=false`, which keeps the privacy policy's "the dev flavor is telemetry-free" claim true. Firebase Analytics is not used.
 
+## Reports of a failure
+
+- `core/crash/` is the only door to Crashlytics. `withoutMessages()` leaves the type and the stack of a failure and of its causes, because a message can quote the ledger, a file or the account id. The words of a `warn` are sent as they are: never put an amount, a name, a note, a file or an account id in them.
+- `sendCrashesWithoutMessages` runs first in `EmmApp.onCreate`: it wraps the handler that Crashlytics installed from its content provider.
+- A failure that two places report is recorded once, by its root cause.
+
 ## Session
 
 - The Supabase refresh token is the account. It persists only in the Android Keystore through platform APIs (`core/session/`); `androidx.security:security-crypto` is deprecated and stays out. `SharedPreferences` is not a secret store.
@@ -107,5 +113,7 @@ The cycle lives here, in `core/backup/`; the file format and the account are `:c
 `AppGraphKoinTest` resolves the whole graph off-device against `TestPlatformModule`; a missing binding compiles clean, so it is the only net before a launch. It cannot see a definition nothing in the graph resolves: `EXPECTED_VIEW_MODELS` and `every single bootstrapAppGraph resolves is bound` plug the two ways in. With a sentinel `Clock` and `TimeZone` bound, it also asserts by identity that every `Clock` / `TimeZone` field on a `com.emm.` class is the bound instance. Every suite that builds the graph closes it through `closeGraph` (`core/CloseGraph.kt`), which cancels the Supabase client's auth scope and waits for its jobs off `Main`: one left running races `MainDispatcherRule`'s next `setMain` (#630).
 
 The suites that declare an `AppHostRule`, such as `AppNavHostTest`, compose the real `AppNavHost` over the whole graph on Robolectric, with in-memory SQLite, through that rule, which builds and closes the graph and takes the bindings a test overrides. Their harness is `:feature:loan`'s `## Composition tests` recipe, and `robolectric.properties` also names a plain `Application`, because `EmmApp` starts Koin itself. A host test opens its database with `inMemorySqliteDriver()`, never `JdbcSqliteDriver` directly: Robolectric's class loader has its own copy of the driver, `DriverManager` knows only the copy that loaded first, and the first test of the other kind then fails with `No suitable driver`. `waitForIdle` does not wait for `Dispatchers.IO`, so a test reaches a node whose data comes from there through `HostScreenWaits.kt`. A suite that starts signed in calls `waitUntilMoreStopsMoving` before it scrolls and taps in Ajustes, because the row of the cloud copy arrives from the database.
+
+A test that taps twice while a page leaves uses `TapInARow.kt` and binds `LedgerDatabase` to a `HoldableIo`: a read that ends between the taps fills the arriving page, which then takes the second tap. A double tap on a page that has already loaded uses `doubleTapInPlace` and binds `LedgerDatabase` to `Dispatchers.Unconfined`, so that the read ends inside the gap.
 
 The snapshot tests that run a JSON file into real SQLite live here too (`src/test/.../core/backup/`), for the same reason: only the app sees `:core:backup`, which writes the file, and `:core:database`, which owns the rows. `src/test/resources/backup/snapshot-v4-trunk.json` is what the exporter produced before the split, and `GoldenSnapshotRestoreTest` fails the day a format change stops reading it. `snapshot-v6.json` is the current version: restored and exported again, it gives the same bytes.

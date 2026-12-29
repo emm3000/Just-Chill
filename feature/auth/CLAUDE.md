@@ -1,6 +1,6 @@
 # :feature:auth — CLAUDE.md
 
-Sign-in and sign-up for the snapshot-backup account (ADR 009): the email/password form, the Google button, and the "revisa tu correo" step, after a sign-up that needs confirmation or a sign-in with an address never confirmed. One package, `com.emm.justchill.feature.auth`, in one source set: `AuthViewModel` with its `UiState` / `Intent` / `Effect`, `authModule`, the `GoogleSignInLauncher` port with `GoogleSignInResult`, `AuthScreen` with its two steps, `AuthFormStep` and `CheckEmailStep`, the fields they draw (`AuthEmailField`, `AuthPasswordField`), `BroughtIntoViewOnFailure`, `ignoreDoubleTapAcrossSteps`, `CheckEmailReason`, `AuthFailure` with its `AuthFailurePlace`, `DomainExceptionToAuthFailure` and `AuthMessage`, the `@Serializable` `AuthRoute`, `authRoutes` and `authEntries`, plus `ic_google.xml` in `res/drawable/`.
+Sign-in and sign-up for the snapshot-backup account (ADR 009): the email/password form, the Google button, and the "revisa tu correo" step, after a sign-up that needs confirmation or a sign-in with an address never confirmed. One package, `com.emm.justchill.feature.auth`, in one source set: `AuthViewModel` with its `UiState` / `Intent` / `Effect`, `authModule`, the `GoogleSignInLauncher` port with `GoogleSignInResult`, `AuthScreen` with its two steps, `AuthFormStep` and `CheckEmailStep`, the fields they draw (`AuthEmailField`, `AuthPasswordField`), `BroughtIntoViewOnFailure`, `CheckEmailReason`, `AuthFailure` with its `AuthFailurePlace`, `DomainExceptionToAuthFailure` and `AuthMessage`, the `@Serializable` `AuthRoute`, `authRoutes` and `authEntries`, plus `ic_google.xml` in `res/drawable/`.
 
 `justchill.android.feature`, plus two libraries of its own: `androidx-activity-compose` for the `BackHandler` that sends the system back through `AuthIntent.Back`, as the page's arrow does, and `androidx-material-icons-extended` for the password-visibility glyphs.
 
@@ -21,7 +21,7 @@ Sign-in and sign-up for the snapshot-backup account (ADR 009): the email/passwor
 - A sign-in with an unconfirmed address opens `CheckEmail` with `CheckEmailReason.SignInUnconfirmed`: the server says it only once the password is right, so it tells nobody else about the account.
 - No text may say that an address already has an account; a refused sign-up reads like any other failure. That it was refused still tells, until the server has both `enable_confirmations` on, under `[auth.email]` and under `[auth.sms]`.
 - Each step owns its request, and leaving the step cancels it: a cancelled resend writes nothing on the form.
-- `ignoreDoubleTapAcrossSteps` drops the second tap of a double tap when the first one changed the step, or it would press what the new step draws in that place.
+- `:core:ui`'s `ignoreDoubleTapAcrossPages`, given the step, drops the second tap of a double tap when the first one changed it, or it would press what the new step draws in that place.
 - Compose offers a pair for saving whenever its fields leave the screen, so going back from the form, by the arrow or the system back, cancels the autofill session first, and so does a Google sign-in. A refusal does not, or a corrected retry would not be saved. A mode change restarts the session only with no password typed (`AuthSavedPasswordTest`).
 
 ## Testing
