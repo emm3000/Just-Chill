@@ -43,7 +43,7 @@ internal class BackupRecord(
             owedRetries.clear(userId)
             metadata.clearFailures(userId)
         } else {
-            owedRetries.owe(userId, notBefore = clock.now())
+            owedRetries.owe(userId, OwedRetry(notBefore = clock.now(), refusals = 0))
         }
         setMark(userId, BackupMark.uploadedAt(takenAt.toEpochMilliseconds()))
     }
@@ -70,14 +70,14 @@ internal class BackupRecord(
         synchronized(lock) {
             if (metadata.destinationDisclosedAt(userId) == null) return null
             val state: BackupFailureState = metadata.recordFailure(userId, reason)
-            owedRetries.owe(userId, notBefore = clock.now() + state.waitBeforeTheNextTry())
+            owedRetries.owe(userId, owedRetries.retry(userId).afterAFailure(reason, clock.now()))
             published.publish(userId, state)
             state
         }
 
-    fun retryOwedNotBefore(userId: String): Instant? = synchronized(lock) {
+    fun owedRetryUnlessDeleting(userId: String): OwedRetry? = synchronized(lock) {
         val isDeleteInFlight: Boolean = markAwaitingItsDelete?.first == userId
-        if (isDeleteInFlight) null else owedRetries.notBefore(userId)
+        if (isDeleteInFlight) null else owedRetries.retry(userId)
     }
 
     override fun forget(userId: String) {

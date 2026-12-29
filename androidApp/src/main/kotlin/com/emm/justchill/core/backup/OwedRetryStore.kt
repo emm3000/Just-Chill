@@ -6,22 +6,29 @@ import kotlin.time.Instant
 
 internal class OwedRetryStore(private val settings: Settings) : LedgerReplacementListener {
 
-    fun notBefore(userId: String): Instant? =
-        settings.getLongOrNull("$KEY_RETRY_NOT_BEFORE_PREFIX$userId")?.let(Instant::fromEpochMilliseconds)
+    fun retry(userId: String): OwedRetry? {
+        val stored: String = settings.getStringOrNull("$KEY_OWED_RETRY_PREFIX$userId") ?: return null
+        val [notBefore: String, refusals: String] = stored.split(FIELD_SEPARATOR)
+        return OwedRetry(Instant.fromEpochMilliseconds(notBefore.toLong()), refusals.toInt())
+    }
 
-    fun owe(userId: String, notBefore: Instant) {
-        settings.putLong("$KEY_RETRY_NOT_BEFORE_PREFIX$userId", notBefore.toEpochMilliseconds())
+    fun owe(userId: String, retry: OwedRetry) {
+        settings.putString(
+            "$KEY_OWED_RETRY_PREFIX$userId",
+            "${retry.notBefore.toEpochMilliseconds()}$FIELD_SEPARATOR${retry.refusals}",
+        )
     }
 
     fun clear(userId: String) {
-        settings.remove("$KEY_RETRY_NOT_BEFORE_PREFIX$userId")
+        settings.remove("$KEY_OWED_RETRY_PREFIX$userId")
     }
 
     override fun onLedgerReplaced() {
-        settings.keys.filter { key: String -> key.startsWith(KEY_RETRY_NOT_BEFORE_PREFIX) }.forEach(settings::remove)
+        settings.keys.filter { key: String -> key.startsWith(KEY_OWED_RETRY_PREFIX) }.forEach(settings::remove)
     }
 
     private companion object {
-        const val KEY_RETRY_NOT_BEFORE_PREFIX: String = "backup_retry_not_before_"
+        const val KEY_OWED_RETRY_PREFIX: String = "backup_owed_retry_"
+        const val FIELD_SEPARATOR: Char = '|'
     }
 }
