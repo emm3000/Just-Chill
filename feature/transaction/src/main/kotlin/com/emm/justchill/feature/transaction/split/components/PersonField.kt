@@ -60,7 +60,11 @@ private fun PersonFieldPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4)) {
             PersonField(typed = TypedPerson(), onNameChange = {}, onAdd = {})
             PersonField(typed = TypedPerson("María"), onNameChange = {}, onAdd = {})
-            PersonField(typed = TypedPerson("ana torres", refusal = NameRefusal.AlreadyIn), onNameChange = {}, onAdd = {})
+            PersonField(
+                typed = TypedPerson("ana torres", refusal = NameRefusal.AlreadyIn),
+                onNameChange = {},
+                onAdd = {},
+            )
         }
     }
 }

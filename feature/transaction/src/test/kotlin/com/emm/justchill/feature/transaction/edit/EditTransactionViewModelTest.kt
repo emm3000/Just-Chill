@@ -491,10 +491,10 @@ class EditTransactionViewModelTest {
 
         val page: EditTransactionPage.Editing = open().editing
 
-        val names: List<List<String>> = listOf(TransactionType.Spend, TransactionType.Income).map { type: TransactionType ->
+        fun namesOf(type: TransactionType): List<String> =
             page.categoriesMatching("o", type).map(SelectableCategory::name)
-        }
-        assertEquals(listOf(listOf("Transporte", "Comida"), listOf("Reembolso", "Sueldo")), names)
+        assertEquals(listOf("Transporte", "Comida"), namesOf(TransactionType.Spend))
+        assertEquals(listOf("Reembolso", "Sueldo"), namesOf(TransactionType.Income))
     }
 
     @Test

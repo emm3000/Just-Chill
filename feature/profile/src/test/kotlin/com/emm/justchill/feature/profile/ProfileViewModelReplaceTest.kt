@@ -225,6 +225,19 @@ class ProfileViewModelReplaceTest {
     }
 
     @Test
+    fun `a copy that landed is still to tell until it is told`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = viewModelThatAsks()
+        assertFalse(vm.state.value.hasCopyToTell)
+        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.hasCopyToTell)
+
+        vm.onIntent(ProfileIntent.LandedCopyTold)
+
+        assertFalse(vm.state.value.hasCopyToTell)
+    }
+
+    @Test
     fun `two taps on confirm replace once`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = viewModelThatAsks()
 

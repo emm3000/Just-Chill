@@ -498,6 +498,7 @@ class HomeStatesTest(private val theme: String) {
                     onOpenSettings = {},
                     onOpenTransaction = {},
                     onOpenLimitPad = {},
+                    isBringingCopy = false,
                     onBringCopy = {},
                 )
             }

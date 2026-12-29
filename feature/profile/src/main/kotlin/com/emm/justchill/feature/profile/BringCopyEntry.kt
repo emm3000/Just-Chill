@@ -11,7 +11,11 @@ internal fun EntryProviderScope<NavKey>.bringCopyEntry(bindings: NavHostBindings
     entry<BringCopyRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
 
-        BringFileHost(bindings = bindings, onLand = nav::startOverAtHome) { isBringing: Boolean, onPick: () -> Unit ->
+        BringFileHost(
+            bindings = bindings,
+            onLand = nav::startOverAtHome,
+            isTold = { true },
+        ) { isBringing: Boolean, onPick: () -> Unit ->
             BringCopyScreen(
                 isBringing = isBringing,
                 onBack = { nav.pop() },

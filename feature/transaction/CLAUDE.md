@@ -10,7 +10,7 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 
 ## Koin and the graph
 
-`transactionModule` is declared here and binds the four ViewModels, nothing else. `:androidApp`'s `wiring/TransactionWiring.kt` includes it and adds six use cases and `GetLedgerGroups`. `EditTransactionViewModel` and `SplitSpendViewModel` are the two parametrised bindings: the DSL builds each constructor by hand, so every dependency is listed, `todayFlow` included. Every ViewModel here is listed in `AppGraphKoinTest`'s `EXPECTED_VIEW_MODELS`.
+`transactionModule` is declared here and binds the four ViewModels, nothing else. `:androidApp`'s `wiring/TransactionWiring.kt` includes it and adds the use cases that only this feature has; `GetCategoryOrderUseCase`, which Buscar reads too, is in `dataModule`. `EditTransactionViewModel` and `SplitSpendViewModel` are the two parametrised bindings: the DSL builds each constructor by hand, so every dependency is listed, `todayFlow` included. Every ViewModel here is listed in `AppGraphKoinTest`'s `EXPECTED_VIEW_MODELS`.
 
 ## Routes and cross-feature navigation
 
@@ -25,6 +25,7 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - The amount digits are irreducible. Every entry point shortens the path to the amount pad; no field, chip row or sheet gets added to `AddTransactionScreen`.
 - `SaveAttempt` is the whole state of the save. A pad that is `Running` or `Done` ignores every `IgnoredWhileSaving` intent, which is what keeps two taps to one movement; only a refused or failed save takes them again. What is missing and what failed is said above the chips (`PadPrompt`), not in a snackbar.
 - `movementId` is chosen at the first tap and dropped when the Amount changes, so a save repeated after the process died replaces its own row instead of writing a second one.
+- A refusal because the movement was already noted is kept with the draft, and the pad says it again after the process died. A tap counts as another movement only 1.5 s after the words are there with the catalog read (`isAskedForAnotherTooSoon`), so a tap that comes before they can be read notes nothing.
 - What is typed lives in the `SavedStateHandle` (`SavedPadDraft`), so it outlives the process: the one exception to ADR 012.
 - A save that finishes in the background loses its exit, because `popToHome` refuses an entry that is not RESUMED. `SaveAttempt.Done` stays, in saved state too, and the exit is sent again when the pad resumes (`OnResumed`, from the entry's own lifecycle inside `AddTransactionScreen`). Resume also fires on the first composition and on popping back from the category screen, so without a completed save it sends nothing.
 - The pad's date is `null` until the user picks one, and `null` is not "no date": it is the day of the tap that saves. `TodayFlow` decides that day, the injected `Clock` only supplies the time.

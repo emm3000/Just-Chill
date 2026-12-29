@@ -39,6 +39,7 @@ class HomeViewModel(
             HomeIntent.MonthTitleClicked -> updateState { copy(isMonthSheetOpen = true) }
             HomeIntent.MonthSheetDismissed -> updateState { copy(isMonthSheetOpen = false) }
             HomeIntent.ClosedMonthLeft -> showMonth(YearMonth.of(todayFlow.today()))
+            HomeIntent.CopyTold -> updateState { copy(isCopyHosted = isLedgerEmpty) }
             HomeIntent.LimitOfferDeclined -> limitOffer.declineLimitOffer()
             is HomeIntent.MovementSaved -> showMonth(intent.month)
             is HomeIntent.MonthPicked -> showMonth(intent.month)
@@ -116,6 +117,7 @@ class HomeViewModel(
                 lastRead = page,
                 failure = null,
                 isMonthSheetOpen = isMonthSheetOpen && !isLedgerEmpty,
+                isCopyHosted = isCopyHosted || isLedgerEmpty,
             )
         }
     }

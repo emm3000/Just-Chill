@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
-internal class FakeCategories(vararg categories: Category) : CategoryRepository, CategoryUsageRepository {
+internal class FakeCategories(vararg categories: Category) :
+    CategoryRepository,
+    CategoryUsageRepository {
 
     val stored: MutableStateFlow<List<Category>> = MutableStateFlow(categories.toList())
     val timesUsed: MutableMap<Category, Int> = mutableMapOf()

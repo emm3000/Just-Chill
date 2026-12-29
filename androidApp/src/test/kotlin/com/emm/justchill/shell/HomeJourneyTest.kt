@@ -58,17 +58,6 @@ class HomeJourneyTest {
     }
 
     @Test
-    fun `an empty ledger leads to the page where a copy is brought`() {
-        openApp()
-        composeRule.waitUntilDrawn(hasText("Todavía no anotas nada"))
-
-        composeRule.onNodeWithText("Traer una copia").performScrollTo().performClick()
-
-        composeRule.onNodeWithText("Ajustes").assertIsDisplayed()
-        composeRule.onNodeWithText("Traer una copia").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
     fun `back from a movement found in Buscar returns to what was searched`() {
         openAMovementFoundInBuscar()
 

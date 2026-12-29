@@ -49,7 +49,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         bindings = bindings,
         onOpenSettings = { nav -> nav.push(ProfileRoute) },
         onOpenTransaction = { nav, transactionId -> nav.push(EditTransactionRoute(transactionId.value)) },
-        onBringCopy = { nav -> nav.push(ProfileRoute) },
+        bringCopyHost = { page -> BringCopyHost(bindings, page) },
     )
     accountEntries(bindings)
     loanEntries(bindings)
