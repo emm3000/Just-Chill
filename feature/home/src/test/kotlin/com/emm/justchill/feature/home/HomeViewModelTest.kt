@@ -146,7 +146,7 @@ class HomeViewModelTest {
 
         val vm: HomeViewModel = openHome()
 
-        assertNotNull(vm.state.value.failure)
+        assertTrue(vm.state.value.hasFailedRead)
         assertNull(vm.state.value.answer())
     }
 
@@ -161,40 +161,56 @@ class HomeViewModelTest {
     fun `trying again reads the month`() = runTest(dispatcher) {
         ledger.isReadable.value = false
         val vm: HomeViewModel = openHome()
-        assertNotNull(vm.state.value.failure)
+        assertTrue(vm.state.value.hasFailedRead)
 
         ledger.isReadable.value = true
         vm.onIntent(HomeIntent.RetryClicked)
         advanceUntilIdle()
 
         assertEquals(Money(1_200L), vm.state.value.answer()?.spend)
-        assertNull(vm.state.value.failure)
+        assertFalse(vm.state.value.hasFailedRead)
     }
 
     @Test
-    fun `trying again is busy until the read answers`() = runTest(dispatcher) {
+    fun `trying again goes back to loading until the month is read`() = runTest(dispatcher) {
         ledger.isReadable.value = false
         val vm: HomeViewModel = openHome()
-        val retries: List<Boolean> = recordChanges(vm) { state: HomeUiState -> state.failure?.isRetrying == true }
-
-        vm.onIntent(HomeIntent.RetryClicked)
-        advanceUntilIdle()
-
-        assertEquals(listOf(false, true, false), retries)
-    }
-
-    @Test
-    fun `trying again keeps the failure on screen while it reads`() = runTest(dispatcher) {
-        ledger.isReadable.value = false
-        val vm: HomeViewModel = openHome()
-        val failures: List<Boolean> = recordChanges(vm) { state: HomeUiState -> state.failure != null }
+        val pages: List<HomePage> = recordChanges(vm, HomeUiState::page)
 
         ledger.isReadable.value = true
         vm.onIntent(HomeIntent.RetryClicked)
-        assertNotNull(vm.state.value.failure)
         advanceUntilIdle()
 
-        assertEquals(listOf(true, false), failures)
+        assertIs<HomePage.Answered>(vm.state.value.page)
+        assertEquals(listOf(HomePage.Unreadable, HomePage.Loading, vm.state.value.page), pages)
+    }
+
+    @Test
+    fun `a month under a failure stays with its notice until the read answers`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        ledger.isReadable.value = false
+        advanceUntilIdle()
+        val month: HomePage = vm.state.value.page
+        val shown: List<Pair<HomePage, Boolean>> =
+            recordChanges(vm) { state: HomeUiState -> state.page to state.hasFailedRead }
+
+        ledger.isReadable.value = true
+        vm.onIntent(HomeIntent.RetryClicked)
+        advanceUntilIdle()
+
+        assertEquals(listOf(month to true, month to false), shown)
+    }
+
+    @Test
+    fun `a movement written never takes the month off the page`() = runTest(dispatcher) {
+        val vm: HomeViewModel = openHome()
+        val isMonthShown: List<Boolean> = recordChanges(vm) { state: HomeUiState -> state.page is HomePage.Answered }
+
+        ledger.transactions.value += spend(december(27), 300L)
+        advanceUntilIdle()
+
+        assertEquals(Money(1_500L), vm.state.value.answer()?.spend)
+        assertEquals(listOf(true), isMonthShown)
     }
 
     @Test
@@ -209,16 +225,6 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, ledger.reads - readsBefore)
-    }
-
-    @Test
-    fun `the first read is not a retry`() = runTest(dispatcher) {
-        val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today))
-        val retries: List<Boolean> = recordChanges(vm) { state: HomeUiState -> state.failure?.isRetrying == true }
-
-        advanceUntilIdle()
-
-        assertEquals(listOf(false), retries)
     }
 
     @Test
@@ -244,7 +250,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.month)
-        assertNotNull(vm.state.value.failure)
+        assertTrue(vm.state.value.hasFailedRead)
     }
 
     @Test
@@ -254,7 +260,7 @@ class HomeViewModelTest {
         ledger.isReadable.value = false
         advanceUntilIdle()
 
-        assertNotNull(vm.state.value.failure)
+        assertTrue(vm.state.value.hasFailedRead)
         assertEquals(Money(1_200L), vm.state.value.answer()?.spend)
     }
 
@@ -281,16 +287,13 @@ class HomeViewModelTest {
     fun `a page still being read passes for neither empty state`() = runTest(dispatcher) {
         ledger.isHeld.value = true
         val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today))
-        val pages: MutableList<HomePage?> = mutableListOf()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            vm.state.map { state: HomeUiState -> state.page }.distinctUntilChanged().collect(pages::add)
-        }
+        val pages: List<HomePage> = recordChanges(vm, HomeUiState::page)
         advanceUntilIdle()
         ledger.isHeld.value = false
         advanceUntilIdle()
 
         assertEquals(2, pages.size)
-        assertNull(pages.first())
+        assertEquals(HomePage.Loading, pages.first())
         assertEquals(1, assertIs<HomePage.Answered>(pages.last()).days.size)
     }
 
@@ -344,7 +347,7 @@ class HomeViewModelTest {
         pick(vm, NOVEMBER)
 
         assertEquals(NOVEMBER, vm.state.value.month)
-        assertNull(vm.state.value.page)
+        assertEquals(HomePage.Loading, vm.state.value.page)
     }
 
     @Test
@@ -355,8 +358,7 @@ class HomeViewModelTest {
 
         pick(vm, NOVEMBER)
 
-        assertNotNull(vm.state.value.failure)
-        assertNull(vm.state.value.page)
+        assertEquals(HomePage.Unreadable, vm.state.value.page)
     }
 
     @Test
@@ -364,11 +366,11 @@ class HomeViewModelTest {
         val vm: HomeViewModel = openHome()
         ledger.isReadable.value = false
         advanceUntilIdle()
-        assertNotNull(vm.state.value.failure)
+        assertTrue(vm.state.value.hasFailedRead)
 
         vm.onIntent(HomeIntent.MonthPicked(NOVEMBER))
 
-        assertNull(vm.state.value.failure)
+        assertFalse(vm.state.value.hasFailedRead)
     }
 
     @Test
@@ -393,7 +395,7 @@ class HomeViewModelTest {
         vm.onIntent(HomeIntent.RetryClicked)
         advanceUntilIdle()
 
-        assertEquals(NOVEMBER, vm.state.value.page?.month)
+        assertEquals(NOVEMBER, vm.state.value.readMonth())
     }
 
     @Test
@@ -416,7 +418,7 @@ class HomeViewModelTest {
         vm.onIntent(HomeIntent.DayPicked(december(27)))
         advanceUntilIdle()
 
-        assertEquals(DECEMBER, vm.state.value.page?.month)
+        assertEquals(DECEMBER, vm.state.value.readMonth())
     }
 
     @Test
@@ -440,7 +442,7 @@ class HomeViewModelTest {
         today.value = LocalDate(2027, Month.JANUARY, 1)
         advanceUntilIdle()
 
-        assertEquals(NOVEMBER, vm.state.value.page?.month)
+        assertEquals(NOVEMBER, vm.state.value.readMonth())
         assertEquals(YearMonth(2027, Month.JANUARY), vm.state.value.pickableMonths.last())
     }
 
@@ -465,7 +467,7 @@ class HomeViewModelTest {
         vm.onIntent(HomeIntent.ScreenShown)
         advanceUntilIdle()
 
-        assertEquals(NOVEMBER, vm.state.value.page?.month)
+        assertEquals(NOVEMBER, vm.state.value.readMonth())
     }
 
     @Test
@@ -476,7 +478,7 @@ class HomeViewModelTest {
         vm.onIntent(HomeIntent.ClosedMonthLeft)
         advanceUntilIdle()
 
-        assertEquals(DECEMBER, vm.state.value.page?.month)
+        assertEquals(DECEMBER, vm.state.value.readMonth())
     }
 
     @Test
@@ -622,8 +624,7 @@ class HomeViewModelTest {
 
         val vm: HomeViewModel = openHome()
 
-        assertNotNull(vm.state.value.failure)
-        assertNull(vm.state.value.page)
+        assertEquals(HomePage.Unreadable, vm.state.value.page)
     }
 
     @Test
@@ -633,8 +634,7 @@ class HomeViewModelTest {
 
         val vm: HomeViewModel = openHome()
 
-        assertNotNull(vm.state.value.failure)
-        assertNull(vm.state.value.page)
+        assertEquals(HomePage.Unreadable, vm.state.value.page)
     }
 
     @Test
@@ -655,7 +655,7 @@ class HomeViewModelTest {
         limits.changes = listOf(MonthlyLimit(NOVEMBER, Money(90_000L)))
         limits.isReadable = false
         val vm: HomeViewModel = openHome()
-        assertNotNull(vm.state.value.failure)
+        assertTrue(vm.state.value.hasFailedRead)
 
         limits.isReadable = true
         pick(vm, NOVEMBER)
@@ -674,7 +674,7 @@ class HomeViewModelTest {
         today.value = LocalDate(2027, Month.JANUARY, 1)
         advanceUntilIdle()
 
-        assertNotNull(vm.state.value.failure)
+        assertTrue(vm.state.value.hasFailedRead)
         assertEquals(DECEMBER, vm.state.value.month)
         assertEquals(Money(178_800L), vm.state.value.answer()?.limit?.left)
     }
@@ -687,8 +687,7 @@ class HomeViewModelTest {
         pick(vm, NOVEMBER)
 
         assertEquals(NOVEMBER, vm.state.value.month)
-        assertNotNull(vm.state.value.failure)
-        assertNull(vm.state.value.page)
+        assertEquals(HomePage.Unreadable, vm.state.value.page)
     }
 
     @Test
@@ -786,6 +785,8 @@ class HomeViewModelTest {
         openHome().also { vm: HomeViewModel -> vm.onIntent(HomeIntent.MonthTitleClicked) }
 
     private fun HomeUiState.answer(): MonthAnswer? = (page as? HomePage.Answered)?.answer
+
+    private fun HomeUiState.readMonth(): YearMonth = assertIs<HomePage.Read>(page).month
 
     private fun HomeUiState.isLimitOffered(): Boolean = assertIs<HomePage.Answered>(page).isLimitOffered
 

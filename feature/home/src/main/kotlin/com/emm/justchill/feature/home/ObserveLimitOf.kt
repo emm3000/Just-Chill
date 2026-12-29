@@ -6,14 +6,11 @@ import com.emm.justchill.core.domain.shared.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-internal fun observeLimitOf(
-    month: YearMonth,
-    limits: MonthlyLimitRepository,
-    offer: LimitOffer,
-): Flow<LimitOfMonth> = combine(
-    limits.inForceIn(month),
-    limits.hasEverBeenSet(),
-    offer.isLimitOfferDeclined,
-) { amount: Money?, hasEverBeenSet: Boolean, isDeclined: Boolean ->
-    LimitOfMonth(amount = amount, canBeOffered = !hasEverBeenSet && !isDeclined)
-}
+internal fun observeLimitOf(month: YearMonth, limits: MonthlyLimitRepository, offer: LimitOffer): Flow<LimitOfMonth> =
+    combine(
+        limits.inForceIn(month),
+        limits.hasEverBeenSet(),
+        offer.isLimitOfferDeclined,
+    ) { amount: Money?, hasEverBeenSet: Boolean, isDeclined: Boolean ->
+        LimitOfMonth(amount = amount, canBeOffered = !hasEverBeenSet && !isDeclined)
+    }

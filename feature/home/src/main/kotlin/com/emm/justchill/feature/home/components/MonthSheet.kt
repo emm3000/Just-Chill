@@ -21,7 +21,6 @@ import com.emm.justchill.feature.home.CALENDAR_HINT
 import com.emm.justchill.feature.home.HomeIntent
 import com.emm.justchill.feature.home.HomePage
 import com.emm.justchill.feature.home.HomeUiState
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.emptyMonthTitle
 import kotlinx.datetime.LocalDate
 
@@ -38,9 +37,20 @@ internal fun MonthSheet(state: HomeUiState, onIntent: (HomeIntent) -> Unit, onPi
             onPick = { month: YearMonth -> onIntent(HomeIntent.MonthPicked(month)) },
         )
         SheetBody {
-            when (val page: HomePage? = state.page) {
-                is HomePage.Answered -> ReadMonth(page, state.failure, onRetry, onPickDay)
-                is HomePage.EmptyLedger, null -> UnreadMonth(state, onRetry)
+            when (val page: HomePage = state.page) {
+                is HomePage.Answered -> ReadMonth(page, state.hasFailedRead, onRetry, onPickDay)
+
+                HomePage.Unreadable -> InPlaceOfTheCalendar(state) {
+                    FailedState(
+                        title = "No pudimos leer este mes",
+                        onRetry = onRetry,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+
+                HomePage.Loading, is HomePage.EmptyLedger -> InPlaceOfTheCalendar(state) {
+                    LoadingState(modifier = Modifier.matchParentSize())
+                }
             }
         }
     }
@@ -54,11 +64,11 @@ private fun ColumnScope.SheetBody(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun ReadMonth(
     page: HomePage.Answered,
-    failure: ReadFailure?,
+    hasFailedRead: Boolean,
     onRetry: () -> Unit,
     onPickDay: (LocalDate) -> Unit,
 ) {
-    if (failure != null) OutdatedPageNotice(isRetrying = failure.isRetrying, onRetry = onRetry)
+    if (hasFailedRead) OutdatedPageNotice(onRetry = onRetry)
     MonthCalendar(
         month = page.month,
         today = page.today,
@@ -66,23 +76,6 @@ private fun ReadMonth(
         foot = if (page.days.isEmpty()) page.answer.emptyMonthTitle() else CALENDAR_HINT,
         onPickDay = onPickDay,
     )
-}
-
-@Composable
-private fun UnreadMonth(state: HomeUiState, onRetry: () -> Unit) {
-    InPlaceOfTheCalendar(state = state) {
-        val failure: ReadFailure? = state.failure
-        if (failure == null) {
-            LoadingState(modifier = Modifier.matchParentSize())
-        } else {
-            FailedState(
-                title = "No pudimos leer este mes",
-                isRetrying = failure.isRetrying,
-                onRetry = onRetry,
-                modifier = Modifier.matchParentSize(),
-            )
-        }
-    }
 }
 
 @Composable

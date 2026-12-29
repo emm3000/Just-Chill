@@ -48,8 +48,7 @@ internal fun pageOfNewLedger(
     buildHomePage(today, YearMonth.of(today), ledgerOn(today, transactions.toList()), limitThatIsNotOffered(limit)),
 )
 
-internal fun limitThatIsNotOffered(amount: Money?): LimitOfMonth =
-    LimitOfMonth(amount = amount, canBeOffered = false)
+internal fun limitThatIsNotOffered(amount: Money?): LimitOfMonth = LimitOfMonth(amount = amount, canBeOffered = false)
 
 internal fun ledgerOn(today: LocalDate, transactions: List<TransactionWithCategory>): MonthLedger =
     monthLedgerOf(YearMonth.of(today), transactions)
@@ -97,11 +96,14 @@ internal fun closedNovember(limit: Money? = null): HomePage.Answered = closedPag
     limit = limit,
 )
 
-internal fun stateOf(page: HomePage, isMonthSheetOpen: Boolean = false, failure: ReadFailure? = null): HomeUiState =
-    HomeUiState(
-        today = page.today,
-        month = page.month,
-        lastRead = page,
-        failure = failure,
-        isMonthSheetOpen = isMonthSheetOpen,
-    )
+internal fun stateOf(
+    page: HomePage.Read,
+    isMonthSheetOpen: Boolean = false,
+    hasFailedRead: Boolean = false,
+): HomeUiState = HomeUiState(
+    today = page.today,
+    month = page.month,
+    lastRead = page,
+    hasFailedRead = hasFailedRead,
+    isMonthSheetOpen = isMonthSheetOpen,
+)

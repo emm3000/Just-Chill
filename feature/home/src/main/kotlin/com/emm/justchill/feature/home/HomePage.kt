@@ -5,11 +5,18 @@ import kotlinx.datetime.LocalDate
 
 sealed interface HomePage {
 
-    val today: LocalDate
+    data object Loading : HomePage
 
-    val month: YearMonth
+    data object Unreadable : HomePage
 
-    data class EmptyLedger(override val today: LocalDate) : HomePage {
+    sealed interface Read : HomePage {
+
+        val today: LocalDate
+
+        val month: YearMonth
+    }
+
+    data class EmptyLedger(override val today: LocalDate) : Read {
 
         override val month: YearMonth
             get() = YearMonth.of(today)
@@ -20,7 +27,7 @@ sealed interface HomePage {
         val days: List<MonthDayUi>,
         val firstMonth: YearMonth,
         val isLimitOffered: Boolean,
-    ) : HomePage {
+    ) : Read {
 
         override val today: LocalDate
             get() = answer.today

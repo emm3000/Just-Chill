@@ -8,12 +8,8 @@ sealed interface SearchPage {
 
     data object Unreadable : SearchPage
 
-    data class NothingFound(
-        val title: String,
-        val hint: String,
-        val clearLabel: String?,
-        val hasFailedRead: Boolean,
-    ) : SearchPage
+    data class NothingFound(val title: String, val hint: String, val clearLabel: String?, val hasFailedRead: Boolean) :
+        SearchPage
 
     data class Found(val results: SearchResults, val hasFailedRead: Boolean) : SearchPage
 }

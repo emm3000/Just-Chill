@@ -72,7 +72,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Gastaste", substring = true).assertExists()
         composeRule.onNodeWithText(FIGURE).assertExists()
 
-        state = answered.copy(lastRead = null, failure = ReadFailure())
+        state = answered.copy(lastRead = null, hasFailedRead = true)
 
         composeRule.onNodeWithText(FAILED).assertIsDisplayed()
         composeRule.onNodeWithText("Gastaste", substring = true).assertDoesNotExist()
@@ -84,7 +84,7 @@ class HomeScreenTest {
         render()
         line().assertExists()
 
-        state = answered.copy(lastRead = null, failure = ReadFailure())
+        state = answered.copy(lastRead = null, hasFailedRead = true)
 
         composeRule.onNodeWithText(FAILED).assertIsDisplayed()
         line().assertDoesNotExist()
@@ -103,7 +103,7 @@ class HomeScreenTest {
 
     @Test
     fun `a failure can be tried again`() {
-        state = answered.copy(lastRead = null, failure = ReadFailure())
+        state = answered.copy(lastRead = null, hasFailedRead = true)
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
@@ -113,7 +113,7 @@ class HomeScreenTest {
 
     @Test
     fun `a failure over a month on screen keeps its figure`() {
-        state = answered.copy(failure = ReadFailure())
+        state = answered.copy(hasFailedRead = true)
         render()
 
         composeRule.onNodeWithText(FIGURE, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
@@ -121,32 +121,12 @@ class HomeScreenTest {
 
     @Test
     fun `a failure over a month on screen can be tried again`() {
-        state = answered.copy(failure = ReadFailure())
+        state = answered.copy(hasFailedRead = true)
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
 
         assertEquals(listOf<HomeIntent>(HomeIntent.RetryClicked), intents)
-    }
-
-    @Test
-    fun `a failure already being tried again is not asked twice`() {
-        state = answered.copy(lastRead = null, failure = ReadFailure(isRetrying = true))
-        render()
-
-        composeRule.onNodeWithText("Reintentar").performClick()
-
-        assertEquals(emptyList(), intents)
-    }
-
-    @Test
-    fun `a month already being read again is not asked twice`() {
-        state = answered.copy(failure = ReadFailure(isRetrying = true))
-        render()
-
-        composeRule.onNodeWithText("Reintentar").performClick()
-
-        assertEquals(emptyList(), intents)
     }
 
     @Test
@@ -215,7 +195,7 @@ class HomeScreenTest {
 
     @Test
     fun `the limit is named on the axis where the line crosses its place`() {
-        val page: HomePage = pageOn(december(27), spend(december(2), 188_640L), limit = Money(180_000L))
+        val page: HomePage.Read = pageOn(december(27), spend(december(2), 188_640L), limit = Money(180_000L))
         state = answered.copy(lastRead = page)
         render()
 
@@ -257,7 +237,7 @@ class HomeScreenTest {
         render()
         composeRule.onNodeWithText("Poner un límite").assertExists()
 
-        state = state.copy(failure = ReadFailure())
+        state = state.copy(hasFailedRead = true)
 
         composeRule.onNodeWithText("Poner un límite").assertDoesNotExist()
     }
@@ -327,7 +307,7 @@ class HomeScreenTest {
         Month.entries.forEach { month: Month ->
             val lastDay: LocalDate = YearMonth(2026, month).dates().last()
             val monthBefore: YearMonth = YearMonth(2026, month).previous()
-            val page: HomePage = pageOn(lastDay, spend(monthBefore.dates().first(), 1_000L))
+            val page: HomePage.Read = pageOn(lastDay, spend(monthBefore.dates().first(), 1_000L))
             state = HomeUiState(today = lastDay, lastRead = page)
 
             val name: DpRect = boundsOf(monthBefore.monthLabel())
@@ -445,7 +425,7 @@ class HomeScreenTest {
 
     @Test
     fun `an empty ledger that could not be read again can be tried again`() {
-        state = answered.copy(lastRead = HomePage.EmptyLedger(december(27)), failure = ReadFailure())
+        state = answered.copy(lastRead = HomePage.EmptyLedger(december(27)), hasFailedRead = true)
         render()
 
         composeRule.onNodeWithText("Reintentar").performClick()
@@ -457,7 +437,7 @@ class HomeScreenTest {
     fun `a failure that comes while the answer is on top is seen`() {
         render()
 
-        state = answered.copy(failure = ReadFailure())
+        state = answered.copy(hasFailedRead = true)
 
         composeRule.onNodeWithText("Puede que falte lo último").assertIsDisplayed()
     }

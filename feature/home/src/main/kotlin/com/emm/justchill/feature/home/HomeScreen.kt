@@ -43,7 +43,6 @@ internal fun HomeScreen(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberListPlaceOf(state.placeKey),
 ) {
-    val failure: ReadFailure? = state.failure
     val onRetry: () -> Unit = { onIntent(HomeIntent.RetryClicked) }
 
     val scope: CoroutineScope = rememberCoroutineScope()
@@ -62,11 +61,11 @@ internal fun HomeScreen(
                 HeaderButton(icon = Icons.Rounded.Settings, contentDescription = "Ajustes", onClick = onOpenSettings)
             },
         )
-        when (val page: HomePage? = state.page) {
+        when (val page: HomePage = state.page) {
             is HomePage.Answered -> MonthPage(
                 page = page,
                 listState = listState,
-                failure = failure,
+                hasFailedRead = state.hasFailedRead,
                 onRetry = onRetry,
                 onOpenTransaction = onOpenTransaction,
                 onSetLimit = onOpenLimitPad,
@@ -74,14 +73,16 @@ internal fun HomeScreen(
             )
 
             is HomePage.EmptyLedger -> EmptyLedgerPage(
-                failure = failure,
+                hasFailedRead = state.hasFailedRead,
                 onRetry = onRetry,
                 onBringCopy = onBringCopy,
                 modifier = Modifier.padding(bottom = BottomBarSpace),
             )
 
-            null -> UnreadPage(
-                failure = failure,
+            HomePage.Loading -> LoadingState(modifier = Modifier.padding(bottom = BottomBarSpace))
+
+            HomePage.Unreadable -> FailedState(
+                title = "No pudimos leer tus movimientos",
                 onRetry = onRetry,
                 modifier = Modifier.padding(bottom = BottomBarSpace),
             )
@@ -103,18 +104,3 @@ internal fun HomeScreen(
 
 @Composable
 internal fun rememberListPlaceOf(placeKey: String): LazyListState = key(placeKey) { rememberLazyListState() }
-
-@Composable
-private fun UnreadPage(failure: ReadFailure?, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    if (failure == null) {
-        LoadingState(modifier)
-        return
-    }
-
-    FailedState(
-        title = "No pudimos leer tus movimientos",
-        isRetrying = failure.isRetrying,
-        onRetry = onRetry,
-        modifier = modifier,
-    )
-}

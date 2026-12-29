@@ -17,7 +17,6 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.home.HomePage
 import com.emm.justchill.feature.home.LineReference
-import com.emm.justchill.feature.home.ReadFailure
 
 private val RoomForTheTallLine: Dp = 600.dp
 
@@ -29,7 +28,7 @@ private val ShortLineHeight: Dp = 112.dp
 internal fun MonthPage(
     page: HomePage.Answered,
     listState: LazyListState,
-    failure: ReadFailure?,
+    hasFailedRead: Boolean,
     onRetry: () -> Unit,
     onOpenTransaction: (TransactionId) -> Unit,
     onSetLimit: () -> Unit,
@@ -50,11 +49,9 @@ internal fun MonthPage(
         ) {
             item(key = "answer", contentType = "answer") {
                 Column {
-                    if (failure != null) {
-                        OutdatedPageNotice(isRetrying = failure.isRetrying, onRetry = onRetry)
-                    }
+                    if (hasFailedRead) OutdatedPageNotice(onRetry = onRetry)
                     MonthAnswerSection(answer = page.answer, lineHeight = lineHeight)
-                    if (page.isLimitOffered && failure == null) {
+                    if (page.isLimitOffered && !hasFailedRead) {
                         LimitOfferCard(
                             onSetLimit = onSetLimit,
                             onDecline = onDeclineLimit,
