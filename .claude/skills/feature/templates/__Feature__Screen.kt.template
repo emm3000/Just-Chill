@@ -17,9 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.presentation.error.toUserMessage
-import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
-import com.emm.justchill.core.ui.atoms.JcTopBar
+import com.emm.justchill.core.ui.atoms.HeaderExit
+import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.atoms.showEmmSnackbar
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -62,9 +62,9 @@ private fun __Feature__Content(state: __Feature__UiState, onIntent: (__Feature__
             .fillMaxSize()
             .background(colors.bg),
     ) {
-        JcTopBar(
+        ScreenHeader(
             title = "__Feature__",
-            left = { BackBtn(onClick = { onIntent(__Feature__Intent.Back) }) },
+            exit = HeaderExit.Back { onIntent(__Feature__Intent.Back) },
         )
 
         Box(

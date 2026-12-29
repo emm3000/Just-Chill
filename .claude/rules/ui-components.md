@@ -23,7 +23,7 @@ A custom component written inside a screen never replaces an atom that exists fo
 
 1. **Check `core/ui/atoms/` first.** If it exists, use it. No exceptions.
 2. **Decide the scope.** Used by a single screen, it belongs to its own `:feature:<name>` package, as a sibling file or under `components/`. Used app-wide, it belongs in `:core:ui`'s `core/ui/atoms/`.
-3. **If it must be created**, template on `IconBtn.kt` (the 48dp target around a smaller glyph) or `PillButton.kt` (a button that waits), name it by its role with a matching file name, and include a `@PreviewAtom`, which draws font scale 1 and 2, wrapped in `EmmTheme`.
+3. **If it must be created**, template on `HeaderButton.kt` (the 48dp target around a smaller glyph) or `PillButton.kt` (a button that waits), name it by its role with a matching file name, and include a `@PreviewAtom`, which draws font scale 1 and 2, wrapped in `EmmTheme`.
 
 ## Theme tokens are the style guide
 
@@ -84,9 +84,9 @@ A custom component written inside a screen never replaces an atom that exists fo
 
 ### Interactive states
 
-- **The press is acknowledged at finger-down**, from the same `MutableInteractionSource` the `clickable` takes: a shaped control — chip, tile, key, button — draws `ripple()` clipped to its shape (`:core:ui`'s `core/ui/atoms/IconBtn.kt`); a full-width row on `bg` swaps its ground to `surface1` through `collectIsPressedAsState()` (`:core:ui`'s `core/ui/atoms/ListRow.kt`). `indication = null` only where that same source is read in the same composable.
+- **The press is acknowledged at finger-down**, from the same `MutableInteractionSource` the `clickable` takes: a shaped control — chip, tile, key, button — draws `ripple()` clipped to its shape (`:core:ui`'s `core/ui/atoms/HeaderButton.kt`); a full-width row on `bg` swaps its ground to `surface1` through `collectIsPressedAsState()` (`:core:ui`'s `core/ui/atoms/ListRow.kt`). `indication = null` only where that same source is read in the same composable.
 - **The chevron is a drawing**: `ChevronTrailing` (`core/ui/atoms/ChevronTrailing.kt`) fixes its size and tint and is hidden from TalkBack. Never `onClickLabel` as the only hint that a row opens something: it reaches TalkBack and nobody else.
-- **A disabled or loading control keeps its `clickable`** with `enabled = false` and `role = Role.Button`, so a screen reader still announces a disabled button; `core/ui/atoms/PillButton.kt` shows that mechanism. It never leaves layout (`core/ui/atoms/IconBtn.kt`). It sits on `surface2` with its label in `textSecondary`; a text button has no ground, enabled or not, and only its label steps down. Never `.then(if (enabled) Modifier.clickable(...) else Modifier)`, never a control hidden because it is disabled. A chip on a pad with no amount is not disabled: pressed, it says what is missing.
+- **A disabled or loading control keeps its `clickable`** with `enabled = false` and `role = Role.Button`, so a screen reader still announces a disabled button; `core/ui/atoms/PillButton.kt` shows that mechanism. It never leaves layout. It sits on `surface2` with its label in `textSecondary`; a text button has no ground, enabled or not, and only its label steps down. Never `.then(if (enabled) Modifier.clickable(...) else Modifier)`, never a control hidden because it is disabled. A chip on a pad with no amount is not disabled: pressed, it says what is missing.
 - **A touch box larger than its artwork** takes `clickable(interactionSource, indication = null)`; the painted child takes `.clip(shape)` then `.indication(interactionSource, ripple())` before its padding (`:core:ui`'s `core/ui/sheets/DayCell.kt`). The order is load-bearing: `clip` before `indication` or the ripple squares, `indication` before `padding` or the label sits outside it. `ripple(bounded = false)` is never used.
 
 ### Accessibility floor
