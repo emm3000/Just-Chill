@@ -18,7 +18,6 @@ import com.emm.justchill.core.domain.loan.LoanWithPayments
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.loan.FailedRead
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -158,7 +157,7 @@ class PersonLoansScreenTest {
 
     @Test
     fun `a page that could not be read shows no figure`() {
-        render(personState(failedRead = FailedRead.Stopped).copy(loans = null))
+        render(personState(hasFailedRead = true).copy(loans = null))
 
         composeRule.onNodeWithText("No pudimos leer estas deudas").assertIsDisplayed()
         composeRule.onNodeWithText("S/", substring = true).assertDoesNotExist()
@@ -166,7 +165,7 @@ class PersonLoansScreenTest {
 
     @Test
     fun `a page that could not be read can be tried again`() {
-        render(personState(failedRead = FailedRead.Stopped).copy(loans = null))
+        render(personState(hasFailedRead = true).copy(loans = null))
 
         composeRule.onNodeWithText("Reintentar").performClick()
 
@@ -175,7 +174,7 @@ class PersonLoansScreenTest {
 
     @Test
     fun `debts read before a failure stay under its notice`() {
-        render(personState(concertTickets, failedRead = FailedRead.Stopped))
+        render(personState(concertTickets, hasFailedRead = true))
 
         composeRule.onNodeWithText("No pudimos volver a leer estas deudas.").assertIsDisplayed()
         composeRule.onNodeWithText("S/\u00A0125.00").assertIsDisplayed()
@@ -183,7 +182,7 @@ class PersonLoansScreenTest {
 
     @Test
     fun `an amount that may be old cannot be asked for`() {
-        render(personState(concertTickets, failedRead = FailedRead.Stopped))
+        render(personState(concertTickets, hasFailedRead = true))
 
         composeRule.onNodeWithText("Pedirle la plata").assertIsNotEnabled()
         composeRule.onNodeWithText("Me pagó").assertIsEnabled()

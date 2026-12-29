@@ -1,12 +1,10 @@
 package com.emm.justchill.feature.loan.personloans
 
-import com.emm.justchill.feature.loan.FailedRead
-
 sealed interface PersonLoansPageUi {
 
     data object Loading : PersonLoansPageUi
 
-    data class Unreadable(val isRetrying: Boolean) : PersonLoansPageUi
+    data object Unreadable : PersonLoansPageUi
 
     data object Empty : PersonLoansPageUi
 
@@ -14,6 +12,6 @@ sealed interface PersonLoansPageUi {
         val summary: PersonBalanceSummaryUi,
         val otherDirection: OtherDirectionUi?,
         val events: List<LoanEventUi>,
-        val failedRead: FailedRead?,
+        val hasFailedRead: Boolean,
     ) : PersonLoansPageUi
 }
