@@ -215,6 +215,7 @@ internal class ConventionPluginFixture(
                     val compilations = project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile::class.java)
                     println("REPORT jvmTarget=" + compilations.map { it.compilerOptions.jvmTarget.get().target }.distinct().sorted().joinToString(","))
                     println("REPORT optIn=" + compilations.flatMap { it.compilerOptions.optIn.get() }.distinct().sorted().joinToString(","))
+                    println("REPORT destructuring=" + compilations.map { task -> task.compilerOptions.freeCompilerArgs.get().filter { it.startsWith("-Xname-based-destructuring") } }.distinct().joinToString(","))
                     val declared = project.configurations.flatMap { configuration -> configuration.dependencies.map { configuration.name to it } }
                     println("REPORT projectDependencies=" + declared.map { it.second }.filterIsInstance<org.gradle.api.artifacts.ProjectDependency>().map { it.path }.filter { it != project.path }.distinct().sorted().joinToString(","))
                     println("REPORT implementationDependencies=" + declared.filter { it.first == "implementation" }.map { it.second.name }.distinct().sorted().joinToString(","))
