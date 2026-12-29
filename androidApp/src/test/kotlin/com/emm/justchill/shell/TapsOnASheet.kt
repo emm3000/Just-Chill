@@ -1,13 +1,16 @@
 package com.emm.justchill.shell
 
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.performTouchInput
 
 private const val MIDDLE: Float = 0.5f
 
@@ -17,8 +20,10 @@ internal fun ComposeTestRule.tapTheSameSpot(
     gapMillis: Long,
     downTheTarget: Float = MIDDLE,
 ) {
-    waitForIdle()
-    val spot: Offset = onNode(target).fetchSemanticsNode().spotOnScreen(downTheTarget)
+    tapAgainAt(spotOn(target, downTheTarget), taps, gapMillis)
+}
+
+internal fun ComposeTestRule.tapAgainAt(spot: Offset, taps: Int, gapMillis: Long) {
     mainClock.autoAdvance = false
     tapTheWindowOnTop(spot)
     repeat(taps - 1) {
@@ -29,10 +34,26 @@ internal fun ComposeTestRule.tapTheSameSpot(
     waitForIdle()
 }
 
-private fun ComposeTestRule.tapTheWindowOnTop(spot: Offset) {
-    val window: SemanticsNode = onAllNodes(isRoot()).onLast().fetchSemanticsNode()
-    onAllNodes(isRoot()).onLast().performTouchInput { click(spot - window.positionOnScreen) }
+internal fun ComposeTestRule.spotOn(target: SemanticsMatcher, downTheTarget: Float = MIDDLE): Offset {
+    waitForIdle()
+    val node: SemanticsNode = onNode(target).fetchSemanticsNode()
+    return node.positionOnScreen + Offset(x = node.size.width * MIDDLE, y = node.size.height * downTheTarget)
 }
 
-private fun SemanticsNode.spotOnScreen(downTheNode: Float): Offset =
-    positionOnScreen + Offset(x = size.width * MIDDLE, y = size.height * downTheNode)
+internal fun ComposeTestRule.tapTheWindowOnTop(spot: Offset) {
+    val root: RootForTest? = onAllNodes(isRoot()).onLast().fetchSemanticsNode().root
+    val window: View = checkNotNull(root as? ViewRootForTest).view.rootView
+    runOnUiThread {
+        window.touch(MotionEvent.ACTION_DOWN, spot, mainClock.currentTime)
+        window.touch(MotionEvent.ACTION_UP, spot, mainClock.currentTime)
+    }
+}
+
+private fun View.touch(action: Int, spot: Offset, uptimeMillis: Long) {
+    val origin: IntArray = IntArray(2).also(::getLocationOnScreen)
+    val event: MotionEvent = MotionEvent.obtain(uptimeMillis, uptimeMillis, action, spot.x, spot.y, 0)
+    event.source = InputDevice.SOURCE_TOUCHSCREEN
+    event.offsetLocation(-origin[0].toFloat(), -origin[1].toFloat())
+    dispatchTouchEvent(event)
+    event.recycle()
+}

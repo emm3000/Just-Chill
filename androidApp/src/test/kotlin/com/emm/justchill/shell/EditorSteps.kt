@@ -23,6 +23,12 @@ internal fun ComposeTestRule.openThePayment() {
     tapOnceDrawn(hasText("Te pagó") and hasClickAction())
 }
 
+internal fun ComposeTestRule.openThePaymentPad() {
+    openThePageOfAna()
+    tapOnceDrawn(hasText("Me pagó") and hasClickAction())
+    waitUntilDrawn(hasContentDescription("Sin monto"))
+}
+
 internal fun ComposeTestRule.openTheCategory() {
     openCategorias()
     tapOnceDrawn(hasText("Comida") and hasClickAction())
