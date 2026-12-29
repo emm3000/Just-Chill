@@ -3,7 +3,6 @@ package com.emm.justchill.feature.loan.personchooser
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,6 +11,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.presentation.loan.personInitial
 import com.emm.justchill.core.ui.preview.PreviewAtom
+import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmRadii
@@ -22,18 +22,20 @@ internal val chipInitialSize: Dp
     @Composable get() = LocalEmmSpacing.current.s8
 
 @Composable
-internal fun PersonInitial(name: String, modifier: Modifier = Modifier) {
+internal fun PersonInitial(name: String, isMuted: Boolean, modifier: Modifier = Modifier) {
+    val colors: EmmColors = LocalEmmColors.current
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(chipInitialSize)
-            .background(color = LocalEmmColors.current.surface2, shape = LocalEmmRadii.current.rFull)
+            .background(color = colors.surface2, shape = LocalEmmRadii.current.rFull)
             .clearAndSetSemantics {},
     ) {
         Text(
             text = personInitial(name),
             style = LocalEmmType.current.labelL,
-            color = LocalContentColor.current,
+            color = if (isMuted) colors.textSecondary else colors.textPrimary,
             maxLines = 1,
         )
     }
@@ -43,6 +45,6 @@ internal fun PersonInitial(name: String, modifier: Modifier = Modifier) {
 @Composable
 private fun PersonInitialPreview() {
     EmmTheme {
-        PersonInitial(name = "Ana Torres")
+        PersonInitial(name = "Ana Torres", isMuted = false)
     }
 }
