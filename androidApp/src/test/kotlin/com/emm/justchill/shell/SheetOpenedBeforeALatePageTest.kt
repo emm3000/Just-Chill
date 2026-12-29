@@ -34,7 +34,7 @@ class SheetOpenedBeforeALatePageTest(private val gapMillis: Long) {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.waitUntilOnInicio(movementRow("Menú"))
         val notice = UndoNotice("Guardaste S/ 18.00 en Comida", AddTransactionRoute()) { undoWrite.await() }
-        composeRule.runOnIdle { host.get<UndoNoticeLife>().show(notice, sentFrom = AddTransactionRoute()) }
+        composeRule.runOnIdle { host.get<UndoNoticeHolder>().show(notice, sentFrom = AddTransactionRoute()) }
     }
 
     @Test

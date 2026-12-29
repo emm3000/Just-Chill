@@ -26,30 +26,30 @@ private const val DISMISS: String = "Descartar"
 private const val UNDO_FAILED: String = "No se pudo deshacer. Prueba otra vez"
 
 @Composable
-internal fun UndoNoticeHost(life: UndoNoticeLife, modifier: Modifier = Modifier) {
-    val shown: UndoNoticeState? by life.state.collectAsStateWithLifecycle()
+internal fun UndoNoticeHost(holder: UndoNoticeHolder, modifier: Modifier = Modifier) {
+    val shown: UndoNoticeState? by holder.state.collectAsStateWithLifecycle()
     val accessibility: AccessibilityManager? = LocalAccessibilityManager.current
     val isTalkBackOn: Boolean = rememberIsTalkBackOn()
 
-    LifecycleResumeEffect(life, accessibility, isTalkBackOn) {
-        life.keepFor(if (isTalkBackOn) Duration.INFINITE else accessibility.noticeTime())
+    LifecycleResumeEffect(holder, accessibility, isTalkBackOn) {
+        holder.keepFor(if (isTalkBackOn) Duration.INFINITE else accessibility.noticeTime())
         onPauseOrDispose { }
     }
 
-    shown?.let { current -> key(current.notice) { UndoNoticeBody(current, life, modifier) } }
+    shown?.let { current -> key(current.notice) { UndoNoticeBody(current, holder, modifier) } }
 }
 
 @Composable
-private fun UndoNoticeBody(shown: UndoNoticeState, life: UndoNoticeLife, modifier: Modifier = Modifier) {
+private fun UndoNoticeBody(shown: UndoNoticeState, holder: UndoNoticeHolder, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val dismiss = CustomAccessibilityAction(DISMISS) {
-        life.end()
+        holder.end()
         true
     }
 
     Notice(
         message = if (shown.progress == UndoProgress.Failed) UNDO_FAILED else shown.notice.text,
-        action = LabeledAction(label = UNDO, onClick = { life.undo(shown.notice) }),
+        action = LabeledAction(label = UNDO, onClick = { holder.undo(shown.notice) }),
         modifier = modifier
             .padding(start = spacing.s3, end = spacing.s3, bottom = spacing.s3)
             .semantics(mergeDescendants = true) {

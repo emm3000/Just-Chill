@@ -38,7 +38,7 @@ class UndoableMessageTest {
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private val driver: SqlDriver = inMemorySqliteDriver()
-    private var life: UndoNoticeLife = newLife()
+    private var life: UndoNoticeHolder = newLife()
     private lateinit var tabStacks: TabBackStacks
     private lateinit var messages: HostMessages
     private var undone: Int = 0
@@ -96,7 +96,7 @@ class UndoableMessageTest {
         composeRule.onNodeWithText(SAVED).assertDoesNotExist()
     }
 
-    private fun newLife(): UndoNoticeLife = UndoNoticeLife(scope, TimeSource.Monotonic, LedgerWrites(driver))
+    private fun newLife(): UndoNoticeHolder = UndoNoticeHolder(scope, TimeSource.Monotonic, LedgerWrites(driver))
 
     private fun sendFromThePad() {
         composeRule.runOnIdle { tabStacks.currentStack.add(AddTransactionRoute()) }

@@ -22,7 +22,7 @@ import kotlin.time.TimeSource
 
 internal val NOTICE_TIME: Duration = 10.seconds
 
-internal class UndoNoticeLife(
+internal class UndoNoticeHolder(
     private val scope: CoroutineScope,
     private val timeSource: TimeSource,
     private val ledgerWrites: LedgerWrites,

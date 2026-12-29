@@ -6,6 +6,7 @@ import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.AccessibilityManager as ComposeAccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -56,7 +57,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
-import androidx.compose.ui.platform.AccessibilityManager as ComposeAccessibilityManager
 
 private const val SAVED: String = "Guardaste S/ 18.00 en Comida"
 private const val UNDO: String = "Deshacer"
@@ -345,7 +345,7 @@ class UndoNoticeHostTest {
             undone++
             work()
         }
-        composeRule.runOnUiThread { host.get<UndoNoticeLife>().show(notice, sentFrom = LoansRoute) }
+        composeRule.runOnUiThread { host.get<UndoNoticeHolder>().show(notice, sentFrom = LoansRoute) }
         composeRule.waitForIdle()
     }
 

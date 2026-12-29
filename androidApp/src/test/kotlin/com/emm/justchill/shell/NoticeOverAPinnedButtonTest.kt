@@ -103,7 +103,7 @@ class NoticeOverAPinnedButtonTest {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.waitUntilDrawn(hasText("Poner un límite"))
         composeRule.runOnIdle {
-            host.get<UndoNoticeLife>().show(UndoNotice(SAVED, undo = undo::await), sentFrom = HomeRoute)
+            host.get<UndoNoticeHolder>().show(UndoNotice(SAVED, undo = undo::await), sentFrom = HomeRoute)
         }
         composeRule.onNodeWithText(SAVED).assertIsDisplayed()
     }

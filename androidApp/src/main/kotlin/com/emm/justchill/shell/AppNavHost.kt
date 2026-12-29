@@ -75,7 +75,7 @@ fun AppNavHost(
             if (appPrefs.firstLaunchSeen) openShortcut(shortcut, hostNav, tabStacks, results.padType)
         }
         val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
-        val undoNotice: UndoNoticeLife = koinInject()
+        val undoNotice: UndoNoticeHolder = koinInject()
         val messages: HostMessages = rememberHostMessages(snackbarHostState, tabStacks, undoNotice)
         EffectsWhenResumed(undoNotice.effect) { effect ->
             when (effect) {
