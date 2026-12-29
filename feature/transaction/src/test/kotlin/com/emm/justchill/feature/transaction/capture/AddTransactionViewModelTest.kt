@@ -702,8 +702,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `a tap in the sheet too soon closes it`() = padTest { pad ->
-        val savedState: SavedStateHandle = leftAfterBeingTold(pad)
-        savedState["sheet"] = AddTransactionSheet.Category.name
+        val savedState: SavedStateHandle = leftAfterBeingTold(pad, AddTransactionSheet.Category)
         val reopened: AddTransactionViewModel = ledger.openPad(savedState)
 
         reopened.tap(food)
@@ -713,8 +712,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `the time a sheet covers the words is not time to read them`() = padTest { pad ->
-        val savedState: SavedStateHandle = leftAfterBeingTold(pad)
-        savedState["sheet"] = AddTransactionSheet.Note.name
+        val savedState: SavedStateHandle = leftAfterBeingTold(pad, AddTransactionSheet.Note)
         val reopened: AddTransactionViewModel = ledger.openPad(savedState)
         advanceUntilIdle()
 
@@ -743,7 +741,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `a draft kept before the pad remembered what it told still opens`() = padTest {
-        val olderDraft = SavedStateHandle(mapOf("amount" to "18", "note" to "Menú", "type" to "Income"))
+        val olderDraft = SavedStateHandle(mapOf("draft" to """{"amount":"18","note":"Menú","type":"Income"}"""))
 
         val reopened: AddTransactionViewModel = ledger.openPad(olderDraft)
         advanceUntilIdle()
@@ -887,11 +885,17 @@ class AddTransactionViewModelTest {
         return reopened
     }
 
-    private fun TestScope.leftAfterBeingTold(pad: AddTransactionViewModel): SavedStateHandle {
+    private fun TestScope.leftAfterBeingTold(
+        pad: AddTransactionViewModel,
+        sheetLeftOpen: AddTransactionSheet? = null,
+    ): SavedStateHandle {
         val savedState: SavedStateHandle = leftDuringTheWrite(pad)
         val written: TransactionInsert = ledger.transactions.rows.values.single()
         ledger.transactions.rows[TransactionId("movement-1")] = written.copy(description = "Editado")
-        ledger.openPad(savedState).tap(food)
+        val told: AddTransactionViewModel = ledger.openPad(savedState)
+        told.tap(food)
+        advanceUntilIdle()
+        sheetLeftOpen?.let { told.onIntent(AddTransactionIntent.OnSheetRequested(it)) }
         advanceUntilIdle()
         return savedState.leftByTheProcess()
     }

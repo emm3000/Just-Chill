@@ -9,71 +9,86 @@ import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.amount.TypedAmount
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
-private const val AMOUNT: String = "amount"
-private const val NOTE: String = "note"
-private const val TYPED_NOTE: String = "typedNote"
-private const val TYPE: String = "type"
-private const val DATE: String = "date"
-private const val ACCOUNT: String = "account"
-private const val PRESELECT_CONSUMED: String = "preselectConsumed"
-private const val MOVEMENT_ID: String = "movementId"
-private const val SHEET: String = "sheet"
-private const val TAKEN_BACK_TIME: String = "takenBackTime"
-private const val SAVED_DAY_ONE: String = "savedDayOne"
-private const val SAVED_CENTS: String = "savedCents"
-private const val SAVED_CATEGORY: String = "savedCategory"
-private const val ALREADY_NOTED: String = "alreadyNoted"
+private const val DRAFT: String = "draft"
 
-internal fun SavedStateHandle.keepDraftOf(state: AddTransactionUiState) {
-    set(AMOUNT, state.typed.text)
-    set(NOTE, state.note)
-    set(TYPED_NOTE, state.typedNote)
-    set(TYPE, state.transactionType.name)
-    set(DATE, state.date?.toString())
-    set(ACCOUNT, state.accountId?.value)
-    set(PRESELECT_CONSUMED, state.isPreselectConsumed)
-    set(MOVEMENT_ID, state.movementId?.value)
-    set(SHEET, state.openSheet?.name)
-    set(TAKEN_BACK_TIME, state.takenBackTime?.toString())
-    set(ALREADY_NOTED, state.attempt is SaveAttempt.AlreadyNoted)
-    keepSavedMovement((state.attempt as? SaveAttempt.Done)?.movement)
+private val draftJson: Json = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
 }
 
-private fun SavedStateHandle.keepSavedMovement(movement: SavedMovement?) {
-    set(SAVED_DAY_ONE, movement?.month?.dates()?.first()?.toString())
-    set(SAVED_CENTS, movement?.amount?.cents)
-    set(SAVED_CATEGORY, movement?.categoryName)
-}
-
-internal fun AddTransactionUiState.withDraftIn(savedState: SavedStateHandle): AddTransactionUiState = copy(
-    typed = TypedAmount(savedState.get<String>(AMOUNT).orEmpty()),
-    note = savedState.get<String>(NOTE).orEmpty(),
-    typedNote = savedState.get<String>(TYPED_NOTE),
-    transactionType = savedState.get<String>(TYPE)?.let(TransactionType::valueOf) ?: transactionType,
-    date = savedState.get<String>(DATE)?.let(LocalDate::parse),
-    accountId = savedState.get<String>(ACCOUNT)?.let(::AccountId),
-    isPreselectConsumed = savedState.get<Boolean>(PRESELECT_CONSUMED) ?: false,
-    movementId = savedState.get<String>(MOVEMENT_ID)?.let(::TransactionId),
-    openSheet = savedState.get<String>(SHEET)?.let(AddTransactionSheet::valueOf),
-    takenBackTime = savedState.get<String>(TAKEN_BACK_TIME)?.let(LocalTime::parse),
-    attempt = savedState.savedAttempt(),
+@Serializable
+internal data class SavedPadDraft(
+    val amount: String = "",
+    val note: String = "",
+    val typedNote: String? = null,
+    val type: TransactionType = TransactionType.Spend,
+    val date: LocalDate? = null,
+    val accountId: String? = null,
+    val isPreselectConsumed: Boolean = false,
+    val movementId: String? = null,
+    val sheet: AddTransactionSheet? = null,
+    val takenBackTime: LocalTime? = null,
+    val isAlreadyNoted: Boolean = false,
+    val savedDayOne: LocalDate? = null,
+    val savedCents: Long? = null,
+    val savedCategory: String? = null,
 )
 
-private fun SavedStateHandle.savedAttempt(): SaveAttempt {
-    val movement: SavedMovement? = savedMovement()
-    return when {
-        movement != null -> SaveAttempt.Done(movement)
-        get<Boolean>(ALREADY_NOTED) == true -> SaveAttempt.AlreadyNoted(canNoteAnother = false)
-        else -> SaveAttempt.None
+internal fun SavedStateHandle.keepDraftOf(state: AddTransactionUiState) {
+    set(DRAFT, draftJson.encodeToString(state.toDraft()))
+}
+
+internal fun AddTransactionUiState.withDraftIn(savedState: SavedStateHandle): AddTransactionUiState {
+    val json: String = savedState.get<String>(DRAFT) ?: return this
+    return try {
+        showing(draftJson.decodeFromString<SavedPadDraft>(json))
+    } catch (_: IllegalArgumentException) {
+        this
     }
 }
 
-private fun SavedStateHandle.savedMovement(): SavedMovement? = get<String>(SAVED_DAY_ONE)?.let { dayOne: String ->
-    SavedMovement(
-        month = YearMonth.of(LocalDate.parse(dayOne)),
-        amount = Money(checkNotNull(get<Long>(SAVED_CENTS))),
-        categoryName = get<String>(SAVED_CATEGORY),
-        undoable = null,
+private fun AddTransactionUiState.toDraft(): SavedPadDraft {
+    val saved: SavedMovement? = (attempt as? SaveAttempt.Done)?.movement
+    return SavedPadDraft(
+        amount = typed.text,
+        note = note,
+        typedNote = typedNote,
+        type = transactionType,
+        date = date,
+        accountId = accountId?.value,
+        isPreselectConsumed = isPreselectConsumed,
+        movementId = movementId?.value,
+        sheet = openSheet,
+        takenBackTime = takenBackTime,
+        isAlreadyNoted = attempt is SaveAttempt.AlreadyNoted,
+        savedDayOne = saved?.month?.dates()?.first(),
+        savedCents = saved?.amount?.cents,
+        savedCategory = saved?.categoryName,
     )
+}
+
+private fun AddTransactionUiState.showing(draft: SavedPadDraft): AddTransactionUiState = copy(
+    typed = TypedAmount(draft.amount),
+    note = draft.note,
+    typedNote = draft.typedNote,
+    transactionType = draft.type,
+    date = draft.date,
+    accountId = draft.accountId?.let(::AccountId),
+    isPreselectConsumed = draft.isPreselectConsumed,
+    movementId = draft.movementId?.let(::TransactionId),
+    openSheet = draft.sheet,
+    takenBackTime = draft.takenBackTime,
+    attempt = draft.attempt(),
+)
+
+private fun SavedPadDraft.attempt(): SaveAttempt {
+    if (savedDayOne != null && savedCents != null) {
+        return SaveAttempt.Done(
+            SavedMovement(YearMonth.of(savedDayOne), Money(savedCents), savedCategory, undoable = null),
+        )
+    }
+    return if (isAlreadyNoted) SaveAttempt.AlreadyNoted(canNoteAnother = false) else SaveAttempt.None
 }
