@@ -60,6 +60,7 @@ Stored in basis points. `percentTextToBps` does not clamp. `isInterest` is the o
 - The Loan pad opens without the people it could not read: `KnownPeople.Unread` offers Reintentar, and "another person" still saves.
 - A payment is noted against the Loans on screen. When they changed meanwhile, `LoansChangedMeanwhile` refuses it and the pad shows the new ones. While a save runs, the pad draws the Loans it was sent with (`shownLoans`), so its figures do not move as the rows land.
 - After the process ends, the payment pad asks whether its draft was already noted and says so before the first tap (`tellIfItWasNotedBeforeDying`).
+- `typedNote` is what the open sheet of the note shows, spaces included; `note` is what is stored, trimmed as the sheet closes. A read that changes an untouched note raises `noteRewriteCount`. The `*NoteTypingTest` suites type in the sheet over the real ViewModels and compare what is shown with what is stored.
 - `popFrom` leaves a pad only when it is the page on top. A save that ended off screen stays `Done`, and `OnResumed` sends its exit again. The pad collects `effect` with a plain `LaunchedEffect`: `OnResumed` already sends the exit again, and `EffectsWhenResumed` would deliver it twice.
 - The buttons that open a pad come back to the one open in the tab: `openAddLoanRoute`, and `paymentPadFor` only for the same Person and direction.
 
