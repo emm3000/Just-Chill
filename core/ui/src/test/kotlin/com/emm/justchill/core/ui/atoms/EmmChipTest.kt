@@ -22,6 +22,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -102,6 +103,16 @@ class EmmChipTest {
         chip().assertIsEnabled().performClick()
 
         assertEquals(1, taps)
+    }
+
+    @Test
+    fun `a disabled chip is on surface2, says it is disabled and takes no press`() {
+        var taps: Int = 0
+        render(isEnabled = false, onClick = { taps++ })
+
+        assertPainted(ground = EmmColors::surface2, ink = EmmColors::textSecondary)
+        chip().assertIsNotEnabled().performClick()
+        assertEquals(0, taps)
     }
 
     @Test
@@ -259,6 +270,7 @@ class EmmChipTest {
         label: String = FOOD,
         tone: ChipTone = ChipTone.Filled,
         isSelected: Boolean? = null,
+        isEnabled: Boolean = true,
         spokenLabel: String? = null,
         maxLines: Int = 2,
         leading: (@Composable () -> Unit)? = null,
@@ -284,6 +296,7 @@ class EmmChipTest {
                         modifier = if (room == null) Modifier else Modifier.fillMaxWidth(),
                         tone = tone,
                         isSelected = isSelected,
+                        isEnabled = isEnabled,
                         spokenLabel = spokenLabel,
                         hasListArrow = hasListArrow,
                         maxLines = maxLines,

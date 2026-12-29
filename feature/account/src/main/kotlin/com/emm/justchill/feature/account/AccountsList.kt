@@ -44,18 +44,27 @@ internal fun AccountsList(
             color = LocalEmmColors.current.textSecondary,
             modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
         )
-        page.accounts.forEach { row: AccountRowUi ->
-            AccountRow(row = row, onClick = { onIntent(AccountsIntent.AccountClicked(row.account)) })
-        }
-        SectionTitle(title = "Agregar con un toque")
+        AccountRows(rows = state.listed, onIntent = onIntent)
         AccountSuggestionChips(
             suggestions = state.suggestions,
-            failure = state.suggestionAdd.failure,
+            added = state.suggestionsAdded,
+            hasFailed = state.suggestionAdd.hasFailed,
             failureCount = state.suggestionAdd.failureCount,
             onAdd = { suggestion -> onIntent(AccountsIntent.SuggestionClicked(suggestion)) },
             onOther = { onIntent(AccountsIntent.OtherClicked) },
-            modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s1),
+            modifier = Modifier.padding(start = spacing.s5, top = spacing.s6, end = spacing.s5, bottom = spacing.s1),
         )
+        if (state.justAdded.isNotEmpty()) {
+            SectionTitle(title = "Recién agregadas")
+            AccountRows(rows = state.justAdded, onIntent = onIntent)
+        }
+    }
+}
+
+@Composable
+private fun AccountRows(rows: List<AccountRowUi>, onIntent: (AccountsIntent) -> Unit) {
+    rows.forEach { row: AccountRowUi ->
+        AccountRow(row = row, onClick = { onIntent(AccountsIntent.AccountClicked(row.account)) })
     }
 }
 

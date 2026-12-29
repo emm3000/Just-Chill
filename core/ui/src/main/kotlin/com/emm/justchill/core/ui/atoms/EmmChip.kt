@@ -63,6 +63,7 @@ fun EmmChip(
     modifier: Modifier = Modifier,
     tone: ChipTone = ChipTone.Filled,
     isSelected: Boolean? = null,
+    isEnabled: Boolean = true,
     hasListArrow: Boolean = false,
     spokenLabel: String? = null,
     spokenAction: String? = null,
@@ -76,7 +77,7 @@ fun EmmChip(
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isFocused: Boolean by interactionSource.collectIsFocusedAsState()
     val isChosen: Boolean = isSelected == true
-    val ink: Color = colors.chipInk(tone, isChosen)
+    val ink: Color = colors.chipInk(tone, isChosen, isEnabled)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -86,11 +87,12 @@ fun EmmChip(
             .widthIn(min = spacing.s12, max = WidestChip)
             .pillFocusRing(isFocused = isFocused, color = colors.accentInk, corner = spacing.s6)
             .clip(shape)
-            .background(colors.chipGround(tone, isChosen))
+            .background(colors.chipGround(tone, isChosen, isEnabled))
             .border(width = ChipOutline, color = colors.chipOutline(tone, isChosen), shape = shape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = ink),
+                enabled = isEnabled,
                 onClickLabel = spokenAction,
                 role = Role.Button,
                 onClick = onClick,
@@ -140,13 +142,15 @@ private fun ChipLabel(text: String, style: TextStyle, ink: Color, maxLines: Int,
     )
 }
 
-private fun EmmColors.chipGround(tone: ChipTone, isChosen: Boolean): Color = when {
+private fun EmmColors.chipGround(tone: ChipTone, isChosen: Boolean, isEnabled: Boolean): Color = when {
+    !isEnabled -> surface2
     isChosen -> textPrimary
     tone == ChipTone.Outlined -> Color.Transparent
     else -> surface1
 }
 
-private fun EmmColors.chipInk(tone: ChipTone, isChosen: Boolean): Color = when {
+private fun EmmColors.chipInk(tone: ChipTone, isChosen: Boolean, isEnabled: Boolean): Color = when {
+    !isEnabled -> textSecondary
     isChosen -> bg
     tone == ChipTone.Muted -> textSecondary
     else -> textPrimary
@@ -169,6 +173,7 @@ private fun EmmChipPreview() {
             EmmChip(label = "Comida", onClick = {}, tone = ChipTone.Muted)
             EmmChip(label = "Dic", onClick = {}, isSelected = true)
             EmmChip(label = "Nov", onClick = {}, isSelected = false)
+            EmmChip(label = "Yape", onClick = {}, isEnabled = false)
             EmmChip(label = "Categoría", onClick = {}, hasListArrow = true)
             EmmChip(
                 label = "Más",

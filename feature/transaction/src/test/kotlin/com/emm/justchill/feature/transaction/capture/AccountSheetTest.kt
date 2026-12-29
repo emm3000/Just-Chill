@@ -172,10 +172,12 @@ class AccountSheetTest {
     fun `an account that was not added says so above the chips`() {
         show()
         composeRule.onNodeWithText(ADD_FAILED).assertDoesNotExist()
+        val chipBefore: DpRect = boundsOfTheChipOfPlin()
 
         state = state.copy(accountAdd = AccountAdd(AccountAddProgress.Failed, failureCount = 1))
 
         composeRule.onNodeWithText(ADD_FAILED, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        assertEquals(chipBefore, boundsOfTheChipOfPlin(), "the failure moved the chip")
     }
 
     @Test
@@ -213,6 +215,9 @@ class AccountSheetTest {
     private val manyAccounts: Array<Account> =
         arrayOf(Account(AccountId("long"), LONGEST_NAME, AccountType.CreditCard)) +
             (2..12).map { number: Int -> Account(AccountId("$number"), "Cuenta $number", AccountType.Bank) }
+
+    private fun boundsOfTheChipOfPlin(): DpRect =
+        composeRule.onNodeWithContentDescription("Agregar Plin").getUnclippedBoundsInRoot()
 
     private fun assertWhole(text: String) {
         val node: SemanticsNodeInteraction = composeRule.onNodeWithText(text, useUnmergedTree = true)

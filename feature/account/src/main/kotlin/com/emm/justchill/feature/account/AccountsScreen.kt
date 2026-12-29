@@ -36,7 +36,7 @@ internal fun AccountsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(LocalEmmColors.current.bg)
-            .ignoreDoubleTapAcrossPages { state.page to state.suggestionAdd.failure },
+            .ignoreDoubleTapAcrossPages { state.page to state.suggestionAdd.hasFailed },
     ) {
         ScreenHeader(title = "Con qué pagas", exit = exit)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -49,7 +49,7 @@ internal fun AccountsScreen(
                     onRetry = { onIntent(AccountsIntent.RetryClicked) },
                 )
 
-                is AccountsPage.Loaded -> if (page.accounts.isEmpty()) {
+                is AccountsPage.Loaded -> if (state.listed.isEmpty()) {
                     NoAccounts(state = state, onIntent = onIntent)
                 } else {
                     AccountsList(page = page, state = state, scrollState = scrollState, onIntent = onIntent)
@@ -71,7 +71,8 @@ private fun NoAccounts(state: AccountsUiState, onIntent: (AccountsIntent) -> Uni
         action = {
             AccountSuggestionChips(
                 suggestions = state.suggestions,
-                failure = state.suggestionAdd.failure,
+                added = state.suggestionsAdded,
+                hasFailed = state.suggestionAdd.hasFailed,
                 failureCount = state.suggestionAdd.failureCount,
                 onAdd = { suggestion -> onIntent(AccountsIntent.SuggestionClicked(suggestion)) },
                 onOther = { onIntent(AccountsIntent.OtherClicked) },
