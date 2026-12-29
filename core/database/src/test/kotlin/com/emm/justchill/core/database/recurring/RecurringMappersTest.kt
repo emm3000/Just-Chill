@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.recurring
 
+import com.emm.justchill.core.database.Recurring_movements
 import com.emm.justchill.core.domain.recurring.Frequency
 import com.emm.justchill.core.domain.transaction.TransactionType
 import org.junit.Test
@@ -11,8 +12,8 @@ class RecurringMappersTest {
 
     @Test
     fun `asExternalModelOrNull - valid type and frequency returns RecurringMovement`() {
-        val entity = recurringEntity("rm-1", "Income", "Monthly")
-        val result = entity.asExternalModelOrNull()
+        val row = recurringRow("rm-1", "Income", "Monthly")
+        val result = row.asExternalModelOrNull()
         assertNotNull(result)
         assertEquals(TransactionType.Income, result.type)
         assertEquals(Frequency.Monthly, result.frequency)
@@ -20,27 +21,27 @@ class RecurringMappersTest {
 
     @Test
     fun `asExternalModelOrNull - unknown type returns null`() {
-        assertNull(recurringEntity("rm-1", "INCOME", "Monthly").asExternalModelOrNull())
+        assertNull(recurringRow("rm-1", "INCOME", "Monthly").asExternalModelOrNull())
     }
 
     @Test
     fun `asExternalModelOrNull - unknown frequency returns null`() {
-        assertNull(recurringEntity("rm-1", "Income", "MONTHLY").asExternalModelOrNull())
+        assertNull(recurringRow("rm-1", "Income", "MONTHLY").asExternalModelOrNull())
     }
 
     @Test
     fun `asExternalModelOrNull - unknown type and unknown frequency returns null`() {
-        assertNull(recurringEntity("rm-1", "Transfer", "Weekly").asExternalModelOrNull())
+        assertNull(recurringRow("rm-1", "Transfer", "Weekly").asExternalModelOrNull())
     }
 
     @Test
     fun `list asExternalModel - unknown type row is skipped, valid rows survive`() {
-        val entities = listOf(
-            recurringEntity("rm-good-1", "Income", "Monthly"),
-            recurringEntity("rm-bad", "INCOME", "Monthly"),
-            recurringEntity("rm-good-2", "Spend", "Monthly"),
+        val rows = listOf(
+            recurringRow("rm-good-1", "Income", "Monthly"),
+            recurringRow("rm-bad", "INCOME", "Monthly"),
+            recurringRow("rm-good-2", "Spend", "Monthly"),
         )
-        val result = entities.asExternalModel()
+        val result = rows.asExternalModel()
         assertEquals(2, result.size)
         assertEquals("rm-good-1", result[0].id.value)
         assertEquals("rm-good-2", result[1].id.value)
@@ -48,29 +49,31 @@ class RecurringMappersTest {
 
     @Test
     fun `list asExternalModel - unknown frequency row is skipped`() {
-        val entities = listOf(
-            recurringEntity("rm-1", "Income", "Monthly"),
-            recurringEntity("rm-2", "Spend", "MONTHLY"),
+        val rows = listOf(
+            recurringRow("rm-1", "Income", "Monthly"),
+            recurringRow("rm-2", "Spend", "MONTHLY"),
         )
-        val result = entities.asExternalModel()
+        val result = rows.asExternalModel()
         assertEquals(1, result.size)
         assertEquals("rm-1", result[0].id.value)
     }
 
-    private fun recurringEntity(id: String, type: String, frequency: String): RecurringMovementEntity =
-        RecurringMovementEntity(
-            id = id,
-            name = "Test movement",
-            type = type,
-            amount = 100_00L,
-            description = "desc",
-            categoryId = null,
-            accountId = "acc-1",
-            frequency = frequency,
-            dayOfMonth = 15L,
-            isActive = 1L,
-            lastConfirmedPeriod = null,
-            createdAt = 0L,
-            updatedAt = 0L,
-        )
+    private fun recurringRow(id: String, type: String, frequency: String): Recurring_movements = Recurring_movements(
+        id = id,
+        name = "Test movement",
+        type = type,
+        amount = 100_00L,
+        description = "desc",
+        categoryId = null,
+        accountId = "acc-1",
+        frequency = frequency,
+        dayOfMonth = 15L,
+        isActive = 1L,
+        lastConfirmedPeriod = null,
+        createdAt = 0L,
+        updatedAt = 0L,
+        userId = null,
+        deletedAt = null,
+        syncState = "Pending",
+    )
 }

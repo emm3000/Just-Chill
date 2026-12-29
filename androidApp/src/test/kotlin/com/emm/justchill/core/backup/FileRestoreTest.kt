@@ -5,9 +5,7 @@ import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
-import com.emm.justchill.core.database.recurring.asEntity
 import com.emm.justchill.core.database.recurring.asExternalModelOrNull
-import com.emm.justchill.core.database.transaction.asEntity
 import com.emm.justchill.core.database.transaction.asExternalModel
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.recurring.Frequency
@@ -174,7 +172,7 @@ class FileRestoreTest {
 
         assertEquals(0, rawCount("SELECT COUNT(*) FROM transactions WHERE transactionId = 'tx-broken'"))
         val balance = db.transactionsQueries.liveTotals().executeAsOne().balance
-        val visible = db.transactionsQueries.all().executeAsList().asEntity().asExternalModel()
+        val visible = db.transactionsQueries.all().executeAsList().asExternalModel()
         assertEquals(visible.sumOf { it.amount.cents }, balance)
         assertEquals(10_000L, balance)
     }
@@ -674,7 +672,6 @@ class FileRestoreTest {
 
         return db.recurring_movementsQueries.find(template.id.value)
             .executeAsOneOrNull()
-            ?.asEntity()
             ?.asExternalModelOrNull()
     }
 

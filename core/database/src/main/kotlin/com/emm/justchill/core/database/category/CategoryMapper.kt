@@ -6,21 +6,8 @@ import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
 
-fun Categories.asEntity() = CategoryEntity(
-    categoryId = categoryId,
-    name = name,
-    icon = icon,
-    color = color,
-    categoryType = categoryType,
-    isDefault = isDefault,
-    updatedAt = updatedAt,
-    createdAt = createdAt,
-)
-
-fun List<Categories>.asEntity() = map(Categories::asEntity)
-
-fun CategoryEntity.asExternalModelOrNull(): Category? {
-    val parsedType = enumValueOrNull<CategoryType>(categoryType) ?: return null
+fun Categories.asExternalModelOrNull(): Category? {
+    val parsedType: CategoryType = enumValueOrNull<CategoryType>(categoryType) ?: return null
     return Category(
         categoryId = CategoryId(categoryId),
         name = name,
@@ -30,4 +17,4 @@ fun CategoryEntity.asExternalModelOrNull(): Category? {
     )
 }
 
-fun List<CategoryEntity>.asExternalModel() = mapNotNull(CategoryEntity::asExternalModelOrNull)
+fun List<Categories>.asExternalModel(): List<Category> = mapNotNull(Categories::asExternalModelOrNull)

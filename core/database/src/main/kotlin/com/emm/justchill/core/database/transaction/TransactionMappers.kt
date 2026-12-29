@@ -11,24 +11,11 @@ import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionTotals
 import com.emm.justchill.core.domain.transaction.TransactionType
+import kotlinx.datetime.LocalDateTime
 
-fun Transactions.asEntity() = TransactionEntity(
-    transactionId = transactionId,
-    type = type,
-    amount = amount,
-    description = description,
-    occurredAt = occurredAt,
-    categoryId = categoryId,
-    accountId = accountId,
-    createdAt = createdAt,
-    updatedAt = updatedAt,
-)
-
-fun List<Transactions>.asEntity() = map(Transactions::asEntity)
-
-fun TransactionEntity.asExternalModelOrNull(): Transaction? {
-    val parsedType = enumValueOrNull<TransactionType>(type)
-    val parsedOccurredAt = occurredAt.toOccurredAtOrNull()
+fun Transactions.asExternalModelOrNull(): Transaction? {
+    val parsedType: TransactionType? = enumValueOrNull<TransactionType>(type)
+    val parsedOccurredAt: LocalDateTime? = occurredAt.toOccurredAtOrNull()
     return if (parsedType == null || parsedOccurredAt == null) {
         null
     } else {
@@ -44,11 +31,9 @@ fun TransactionEntity.asExternalModelOrNull(): Transaction? {
     }
 }
 
-fun List<TransactionEntity>.asExternalModel() = mapNotNull(TransactionEntity::asExternalModelOrNull)
+fun List<Transactions>.asExternalModel(): List<Transaction> = mapNotNull(Transactions::asExternalModelOrNull)
 
-fun LiveTotals.asEntity() = TransactionTotalsEntity(balance = balance, movementCount = movementCount)
-
-fun TransactionTotalsEntity.toDomain() = TransactionTotals(
+fun LiveTotals.toDomain(): TransactionTotals = TransactionTotals(
     balance = Money(cents = balance),
     movementCount = movementCount,
 )

@@ -10,25 +10,7 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RecurringMovementId
 import com.emm.justchill.core.domain.transaction.TransactionType
 
-fun Recurring_movements.asEntity(): RecurringMovementEntity = RecurringMovementEntity(
-    id = id,
-    name = name,
-    type = type,
-    amount = amount,
-    description = description,
-    categoryId = categoryId,
-    accountId = accountId,
-    frequency = frequency,
-    dayOfMonth = dayOfMonth,
-    isActive = isActive,
-    lastConfirmedPeriod = lastConfirmedPeriod,
-    createdAt = createdAt,
-    updatedAt = updatedAt,
-)
-
-fun List<Recurring_movements>.asEntity(): List<RecurringMovementEntity> = map(Recurring_movements::asEntity)
-
-fun RecurringMovementEntity.asExternalModelOrNull(): RecurringMovement? {
+fun Recurring_movements.asExternalModelOrNull(): RecurringMovement? {
     val parsedType: TransactionType? = enumValueOrNull<TransactionType>(type)
     val parsedFrequency: Frequency? = enumValueOrNull<Frequency>(frequency)
     if (parsedType == null || parsedFrequency == null) return null
@@ -48,5 +30,5 @@ fun RecurringMovementEntity.asExternalModelOrNull(): RecurringMovement? {
     )
 }
 
-fun List<RecurringMovementEntity>.asExternalModel(): List<RecurringMovement> =
-    mapNotNull(RecurringMovementEntity::asExternalModelOrNull)
+fun List<Recurring_movements>.asExternalModel(): List<RecurringMovement> =
+    mapNotNull(Recurring_movements::asExternalModelOrNull)

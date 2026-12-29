@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.category
 
+import com.emm.justchill.core.database.Categories
 import com.emm.justchill.core.domain.category.CategoryType
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -10,8 +11,8 @@ class CategoryMapperTest {
 
     @Test
     fun `asExternalModelOrNull - valid Income type returns Category`() {
-        val entity = categoryEntity("cat-1", "Income")
-        val result = entity.asExternalModelOrNull()
+        val row = categoryRow("cat-1", "Income")
+        val result = row.asExternalModelOrNull()
         assertNotNull(result)
         assertEquals(CategoryType.Income, result.categoryType)
         assertEquals("cat-1", result.categoryId.value)
@@ -19,35 +20,35 @@ class CategoryMapperTest {
 
     @Test
     fun `asExternalModelOrNull - valid Spend type returns Category`() {
-        val entity = categoryEntity("cat-1", "Spend")
-        val result = entity.asExternalModelOrNull()
+        val row = categoryRow("cat-1", "Spend")
+        val result = row.asExternalModelOrNull()
         assertNotNull(result)
         assertEquals(CategoryType.Spend, result.categoryType)
     }
 
     @Test
     fun `asExternalModelOrNull - unknown type INCOME returns null`() {
-        assertNull(categoryEntity("cat-1", "INCOME").asExternalModelOrNull())
+        assertNull(categoryRow("cat-1", "INCOME").asExternalModelOrNull())
     }
 
     @Test
     fun `asExternalModelOrNull - unknown type lowercase income returns null`() {
-        assertNull(categoryEntity("cat-1", "income").asExternalModelOrNull())
+        assertNull(categoryRow("cat-1", "income").asExternalModelOrNull())
     }
 
     @Test
     fun `asExternalModelOrNull - completely unknown type returns null`() {
-        assertNull(categoryEntity("cat-1", "Budget").asExternalModelOrNull())
+        assertNull(categoryRow("cat-1", "Budget").asExternalModelOrNull())
     }
 
     @Test
     fun `list asExternalModel - unknown categoryType rows are skipped`() {
-        val entities = listOf(
-            categoryEntity("cat-good-1", "Income"),
-            categoryEntity("cat-bad", "INCOME"),
-            categoryEntity("cat-good-2", "Spend"),
+        val rows = listOf(
+            categoryRow("cat-good-1", "Income"),
+            categoryRow("cat-bad", "INCOME"),
+            categoryRow("cat-good-2", "Spend"),
         )
-        val result = entities.asExternalModel()
+        val result = rows.asExternalModel()
         assertEquals(2, result.size)
         assertEquals("cat-good-1", result[0].categoryId.value)
         assertEquals("cat-good-2", result[1].categoryId.value)
@@ -55,14 +56,14 @@ class CategoryMapperTest {
 
     @Test
     fun `list asExternalModel - all-bad list returns empty list`() {
-        val entities = listOf(
-            categoryEntity("cat-1", "INCOME"),
-            categoryEntity("cat-2", "SPEND"),
+        val rows = listOf(
+            categoryRow("cat-1", "INCOME"),
+            categoryRow("cat-2", "SPEND"),
         )
-        assertEquals(emptyList(), entities.asExternalModel())
+        assertEquals(emptyList(), rows.asExternalModel())
     }
 
-    private fun categoryEntity(id: String, type: String) = CategoryEntity(
+    private fun categoryRow(id: String, type: String) = Categories(
         categoryId = id,
         name = "Test",
         icon = "icon",
@@ -71,5 +72,8 @@ class CategoryMapperTest {
         isDefault = false,
         updatedAt = 0L,
         createdAt = 0L,
+        userId = null,
+        deletedAt = null,
+        syncState = "Pending",
     )
 }

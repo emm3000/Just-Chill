@@ -3,9 +3,7 @@ package com.emm.justchill.core.database.backup
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
-import com.emm.justchill.core.database.account.asEntity
 import com.emm.justchill.core.database.account.asExternalModel
-import com.emm.justchill.core.database.category.asEntity
 import com.emm.justchill.core.database.category.asExternalModel
 import com.emm.justchill.core.database.provideSqlDriver
 import com.emm.justchill.core.domain.account.Account
@@ -71,11 +69,9 @@ class RestoreOverTheSeedTest {
         assertEquals(seeded, store.export())
     }
 
-    private fun liveCategories(): List<Category> =
-        database.categoriesQueries.all().executeAsList().asEntity().asExternalModel()
+    private fun liveCategories(): List<Category> = database.categoriesQueries.all().executeAsList().asExternalModel()
 
-    private fun liveAccounts(): List<Account> =
-        database.accountsQueries.all().executeAsList().asEntity().asExternalModel()
+    private fun liveAccounts(): List<Account> = database.accountsQueries.all().executeAsList().asExternalModel()
 
     private fun spendCategory(id: String, name: String, icon: String): Category =
         Category(CategoryId(id), name, icon, "orange", CategoryType.Spend)
