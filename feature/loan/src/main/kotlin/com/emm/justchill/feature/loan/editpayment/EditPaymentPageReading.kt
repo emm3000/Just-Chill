@@ -16,7 +16,6 @@ internal fun EditPaymentPage.afterReading(read: ReadPayment?): EditPaymentPage {
             loan = read.loan,
             paidByTheOthers = read.paidByTheOthers,
             noteRewriteCount = editing.rewritesOfNoteAfter(read.stored),
-            isStale = false,
         )
     }
 }
@@ -27,4 +26,4 @@ private fun EditPaymentPage.Editing.rewritesOfNoteAfter(read: LoanPayment): Int 
 }
 
 internal fun EditPaymentPage.afterFailedRead(): EditPaymentPage =
-    this as? EditPaymentPage.Editing ?: EditPaymentPage.Unreadable(isRetrying = false)
+    this as? EditPaymentPage.Editing ?: EditPaymentPage.Unreadable

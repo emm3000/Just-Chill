@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
@@ -48,7 +47,6 @@ class EditPaymentViewModel(
 
     override fun onIntent(intent: EditPaymentIntent) {
         if (isLeaving) return
-        if (currentState.editing != null) paymentRead.restartIfStopped()
         when (intent) {
             is EditPaymentIntent.PaymentEdit -> updateUnlessWriting { after(intent) }
             is EditPaymentIntent.FieldTold -> updateState { withEditing { following(intent) } }
@@ -60,14 +58,12 @@ class EditPaymentViewModel(
             EditPaymentIntent.LeaveConfirmed -> leave()
             EditPaymentIntent.RetryClicked -> readAgain()
         }
+        if (currentState.editing != null) paymentRead.restartIfStopped()
     }
 
     private fun readPayment(): Job = loanPaymentRepository.byId(editedId)
         .flatMapLatest { stored: LoanPayment? -> if (stored == null) flowOf(null) else readWithItsLoan(stored) }
         .onEach { read: ReadPayment? -> updateState { copy(page = page.afterReading(read)) } }
-        .onCompletion { failure: Throwable? ->
-            if (failure != null) updateState { withEditing { copy(isStale = true) } }
-        }
         .launchSafeIn(
             onError = {
                 updateState { copy(page = page.afterFailedRead()) }
@@ -85,21 +81,14 @@ class EditPaymentViewModel(
     }
 
     private fun readAgain() {
-        if (currentState.page != EditPaymentPage.Unreadable(isRetrying = false)) return
-        updateState { copy(page = EditPaymentPage.Unreadable(isRetrying = true)) }
+        if (currentState.page != EditPaymentPage.Unreadable) return
+        updateState { copy(page = EditPaymentPage.Loading) }
         paymentRead.restartIfStopped()
     }
 
     private fun saveChanges() {
         val page: EditPaymentPage.Editing = currentState.editing ?: return
-        when {
-            !page.canSave || page.isAskingToLeave -> Unit
-            page.isStale -> updateState { withEditing { refusedAsStale() } }
-            else -> writeChanges(page)
-        }
-    }
-
-    private fun writeChanges(page: EditPaymentPage.Editing) {
+        if (!page.canSave || page.isAskingToLeave) return
         updateState { withEditing { copy(writing = writing.started(EditorWrite.Save)) } }
         launchSafe(onError = { error -> tellFailure(error, error.toSaveFailure()) }) {
             updatePayment(page.stored, page.edited)
@@ -153,6 +142,3 @@ private fun EditPaymentPage.Editing.after(edit: EditPaymentIntent.PaymentEdit): 
 
 private fun EditPaymentPage.Editing.editedTo(edits: PaymentEdits): EditPaymentPage.Editing =
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
-
-private fun EditPaymentPage.Editing.refusedAsStale(): EditPaymentPage.Editing =
-    copy(writing = writing.failedWith(LoanOrPaymentWriteFailure.NotSaved))

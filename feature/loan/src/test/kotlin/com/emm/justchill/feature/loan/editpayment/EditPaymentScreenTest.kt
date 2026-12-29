@@ -163,7 +163,7 @@ class EditPaymentScreenTest {
         show()
         composeRule.onNodeWithContentDescription("Borrar pago").assertIsDisplayed()
 
-        listOf(EditPaymentPage.Gone, EditPaymentPage.Unreadable(isRetrying = false)).forEach { empty: EditPaymentPage ->
+        listOf(EditPaymentPage.Gone, EditPaymentPage.Unreadable).forEach { empty: EditPaymentPage ->
             page = empty
             composeRule.waitForIdle()
 
@@ -183,7 +183,7 @@ class EditPaymentScreenTest {
 
     @Test
     fun `what could not be read is asked for again`() {
-        show(EditPaymentPage.Unreadable(isRetrying = false))
+        show(EditPaymentPage.Unreadable)
 
         composeRule.onNodeWithText("Reintentar").performClick()
 

@@ -65,9 +65,8 @@ internal fun EditPaymentScreen(
         when (page) {
             EditPaymentPage.Loading -> LoadingState(modifier = Modifier.weight(1f))
 
-            is EditPaymentPage.Unreadable -> FailedState(
+            EditPaymentPage.Unreadable -> FailedState(
                 title = "No pudimos leer este pago",
-                isRetrying = page.isRetrying,
                 onRetry = { onIntent(EditPaymentIntent.RetryClicked) },
                 modifier = Modifier.weight(1f),
             )
