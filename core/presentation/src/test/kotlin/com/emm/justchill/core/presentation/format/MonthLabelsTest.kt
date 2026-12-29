@@ -36,6 +36,12 @@ class MonthLabelsTest {
     }
 
     @Test
+    fun `the chip of a month says the year only when it is another one`() {
+        assertEquals("Sep", september.monthChipLabel(YearMonth(2026, Month.DECEMBER)))
+        assertEquals("Sep 2026", september.monthChipLabel(YearMonth(2027, Month.JANUARY)))
+    }
+
+    @Test
     fun allLabelsComeFromTheOneMonthTable() {
         Month.entries.forEach { month ->
             val yearMonth = YearMonth(2026, month)

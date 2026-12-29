@@ -15,6 +15,7 @@ import com.emm.justchill.core.presentation.format.monthYearLabel
 import com.emm.justchill.core.ui.atoms.EmmSheet
 import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.LoadingState
+import com.emm.justchill.core.ui.sheets.MonthChips
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.feature.home.CALENDAR_HINT
 import com.emm.justchill.feature.home.HomeIntent

@@ -6,11 +6,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -217,6 +225,17 @@ class ReportScreenTest {
     }
 
     @Test
+    fun `a month chosen from a scrolled page opens at the top`() {
+        render(ReportPage.Loaded(decemberReport))
+        composeRule.onNode(hasText("Efectivo")).performScrollTo()
+        composeRule.onNodeWithText("Gastaste").assertIsNotDisplayed()
+
+        state = state.copy(month = november, page = ReportPage.Loaded(novemberReport))
+
+        composeRule.onNodeWithText("Gastaste en noviembre").assertIsDisplayed()
+    }
+
+    @Test
     fun `a failure offers no figure to share`() {
         render(ReportPage.Loaded(decemberReport))
         composeRule.onNodeWithContentDescription(SHARE).assertExists()
@@ -280,6 +299,32 @@ class ReportScreenTest {
     }
 
     @Test
+    fun `the sheet names the month shown and marks its chip`() {
+        openTheMonths()
+
+        composeRule.onNode(isHeading() and hasText("Diciembre 2026") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        monthChip("Diciembre 2026").assertIsSelected()
+        monthChip("Noviembre 2026").assertIsNotSelected()
+    }
+
+    @Test
+    fun `a month of the sheet is chosen and closes it`() {
+        openTheMonths()
+
+        monthChip("Noviembre 2026").performClick()
+
+        assertEquals(listOf(ReportIntent.MonthSelected(november), ReportIntent.MonthSheetDismissed), intents)
+    }
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of the sheet is whole on the smallest phone at font scale 1_3`() {
+        state = state.copy(isMonthSheetOpen = true, firstMonth = november)
+
+        assertEveryWordIsWhole(ReportPage.Loaded(decemberReport), expected = "Diciembre 2026")
+    }
+
+    @Test
     fun `the header button shares the month`() {
         render(ReportPage.Loaded(decemberReport))
 
@@ -287,6 +332,14 @@ class ReportScreenTest {
 
         assertEquals(listOf<ReportIntent>(ReportIntent.ShareClicked), intents)
     }
+
+    private fun openTheMonths() {
+        state = state.copy(isMonthSheetOpen = true, firstMonth = november)
+        render(ReportPage.Loaded(decemberReport))
+    }
+
+    private fun monthChip(spoken: String): SemanticsNodeInteraction =
+        composeRule.onNode(hasContentDescription(spoken) and hasClickAction() and hasAnyAncestor(isDialog()))
 
     private fun assertRetryAsksOnce(retrying: ReportPage) {
         val retryCenter: Offset = composeRule.onNodeWithText(RETRY).fetchSemanticsNode().boundsInRoot.center

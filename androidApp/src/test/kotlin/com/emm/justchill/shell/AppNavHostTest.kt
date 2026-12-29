@@ -55,6 +55,7 @@ class AppNavHostTest {
 
     @Test
     fun `Resumen keeps the month it was on after a visit to Deudas`() {
+        host.saveASpend(Month.JULY)
         openApp()
         composeRule.tab("Resumen").performClick()
         composeRule.tapOnceDrawn(hasText("Agosto") and hasClickAction())

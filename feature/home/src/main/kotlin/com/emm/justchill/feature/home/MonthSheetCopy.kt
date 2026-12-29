@@ -5,7 +5,6 @@ import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.presentation.format.SpanishDateFormat
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatNeutral
-import com.emm.justchill.core.presentation.format.monthAbbrevLabel
 import com.emm.justchill.core.presentation.format.monthLabel
 import com.emm.justchill.core.presentation.format.monthYearLabel
 import kotlinx.datetime.LocalDate
@@ -15,9 +14,6 @@ internal const val CALENDAR_HINT: String = "Debajo de cada día, lo que gastaste
 
 internal fun YearMonth.pageTitle(currentMonth: YearMonth): String =
     if (year == currentMonth.year) monthLabel() else monthYearLabel()
-
-internal fun YearMonth.chipLabel(currentMonth: YearMonth): String =
-    if (year == currentMonth.year) monthAbbrevLabel() else "${monthAbbrevLabel()} $year"
 
 internal fun LocalDate.spokenDay(noted: MonthDayUi?, today: LocalDate): String {
     val weekday: String = SpanishDateFormat.fullWeekday(dayOfWeek.isoDayNumber)

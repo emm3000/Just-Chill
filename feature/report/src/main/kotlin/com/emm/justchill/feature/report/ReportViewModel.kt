@@ -7,6 +7,8 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
+import com.emm.justchill.core.domain.transaction.MonthLedger
+import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.TransactionRepository
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.presentation.mvi.MviViewModel
@@ -23,6 +25,7 @@ import kotlinx.datetime.LocalDate
 class ReportViewModel(
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
+    private val monthLedgerRepository: MonthLedgerRepository,
     private val monthlyLimitRepository: MonthlyLimitRepository,
     private val todayFlow: TodayFlow,
 ) : MviViewModel<ReportUiState, ReportIntent, ReportEffect>(
@@ -36,9 +39,23 @@ class ReportViewModel(
         ReportIntent.ScreenShown, ReportIntent.RetryClicked -> pageRead.restartIfStopped()
         ReportIntent.ScreenHidden -> pageRead.stop()
         ReportIntent.ShareClicked -> shareReport()
-        ReportIntent.MonthTitleClicked -> updateState { copy(isMonthSheetOpen = true) }
+        ReportIntent.MonthTitleClicked -> openMonthSheet()
         ReportIntent.MonthSheetDismissed -> updateState { copy(isMonthSheetOpen = false) }
         is ReportIntent.MonthSelected -> selectMonth(intent.month)
+    }
+
+    private fun openMonthSheet() {
+        updateState { copy(isMonthSheetOpen = true) }
+        launchSafe(
+            onError = { _: DomainException ->
+                updateState { copy(firstMonth = firstMonth ?: month) }
+                null
+            },
+        ) {
+            val ledger: MonthLedger = monthLedgerRepository.observe(currentState.month).first()
+            val firstMonth: YearMonth? = (ledger as? MonthLedger.Noted)?.let { YearMonth.of(it.firstDay) }
+            updateState { copy(firstMonth = firstMonth ?: month) }
+        }
     }
 
     private fun selectMonth(month: YearMonth) {

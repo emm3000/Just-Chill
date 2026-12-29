@@ -152,7 +152,7 @@ class DoubleTapThatOpensASheetTest(private val gapMillis: Long) {
     fun `the month of Resumen stays open`() {
         composeRule.tab("Resumen").performClick()
 
-        assertStaysOpenAfterADoubleTapOn(button("Agosto"), hasText("Selecciona mes"))
+        assertStaysOpenAfterADoubleTapOn(button("Agosto"), hasText("Agosto 2026"))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.report
 
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.presentation.month.pickableMonths
 import com.emm.justchill.core.presentation.mvi.UiState
 
 data class ReportUiState(
@@ -8,4 +9,12 @@ data class ReportUiState(
     val currentMonth: YearMonth,
     val page: ReportPage = ReportPage.Loading,
     val isMonthSheetOpen: Boolean = false,
-) : UiState
+    val firstMonth: YearMonth? = null,
+) : UiState {
+
+    val pickableMonths: List<YearMonth>
+        get() {
+            val first: YearMonth = firstMonth ?: return emptyList()
+            return pickableMonths(firstMonth = first, shownMonth = month, currentMonth = currentMonth)
+        }
+}

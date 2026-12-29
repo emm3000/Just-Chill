@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.shared.YearMonth
@@ -29,12 +30,12 @@ import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
-import com.emm.justchill.core.ui.sheets.MonthPickerSheet
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.report.components.MonthReport
+import com.emm.justchill.feature.report.components.ReportMonthSheet
 import com.emm.justchill.feature.report.components.previewMonthReport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -65,7 +66,7 @@ internal fun ReportContent(
     modifier: Modifier = Modifier,
     reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
-    val scrollState: ScrollState = rememberScrollState()
+    val scrollState: ScrollState = key(state.month) { rememberScrollState() }
     val aboveTheBar: Modifier = Modifier.padding(bottom = BottomBarSpace)
 
     TabReselectedEffect(ReportRoute, reselections) { scrollState.animateScrollTo(0) }
@@ -99,10 +100,12 @@ internal fun ReportContent(
         }
     }
 
-    if (state.isMonthSheetOpen) {
-        MonthPickerSheet(
-            current = state.month,
-            onSelect = { month: YearMonth -> onIntent(ReportIntent.MonthSelected(month)) },
+    if (state.isMonthSheetOpen && state.pickableMonths.isNotEmpty()) {
+        ReportMonthSheet(
+            months = state.pickableMonths,
+            chosen = state.month,
+            currentMonth = state.currentMonth,
+            onPick = { month: YearMonth -> onIntent(ReportIntent.MonthSelected(month)) },
             onDismiss = { onIntent(ReportIntent.MonthSheetDismissed) },
         )
     }

@@ -9,3 +9,6 @@ fun YearMonth.monthYearLabel(): String = SpanishDateFormat.monthYear(year, month
 fun YearMonth.monthLabel(): String = SpanishDateFormat.fullMonth(month).titlecaseFirstChar()
 
 fun YearMonth.monthAbbrevLabel(): String = SpanishDateFormat.shortMonth(month).take(ABBREV_LENGTH).titlecaseFirstChar()
+
+fun YearMonth.monthChipLabel(currentMonth: YearMonth): String =
+    if (year == currentMonth.year) monthAbbrevLabel() else "${monthAbbrevLabel()} $year"

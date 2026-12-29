@@ -97,8 +97,8 @@ class SheetWhileThePhoneIsPausedTest {
         composeRule.waitUntilDrawn(row)
         composeRule.waitForIdle()
         composeRule.onNode(row).performClick()
+        composeRule.waitUntil { composeRule.onAllNodes(isRoot()).fetchSemanticsNodes().size == 2 }
         composeRule.waitForIdle()
-        composeRule.onAllNodes(isRoot()).assertCountEquals(2)
 
         composeRule.runOnUiThread(phone::pause)
         composeRule.onAllNodes(isRoot()).onLast().performTouchInput { click(Offset(x = centerX, y = 1f)) }

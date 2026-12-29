@@ -13,15 +13,12 @@ class MonthSheetCopyTest {
 
     @Test
     fun `a month of this year goes without its year`() {
-        assertEquals("Noviembre" to "Nov", NOVEMBER.pageTitle(DECEMBER) to NOVEMBER.chipLabel(DECEMBER))
+        assertEquals("Noviembre", NOVEMBER.pageTitle(DECEMBER))
     }
 
     @Test
     fun `a month of another year says which`() {
-        assertEquals(
-            "Diciembre 2025" to "Dic 2025",
-            lastDecember.pageTitle(DECEMBER) to lastDecember.chipLabel(DECEMBER),
-        )
+        assertEquals("Diciembre 2025", lastDecember.pageTitle(DECEMBER))
     }
 
     @Test

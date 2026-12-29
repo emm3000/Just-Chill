@@ -258,7 +258,7 @@ class OpenReportTest {
 
     private fun TestScope.openedReport(): ReportViewModel {
         ledger.movements += lunch
-        val vm = ReportViewModel(ledger, accounts, limits, FakeTodayFlow(dates))
+        val vm = ReportViewModel(ledger, accounts, ledger, limits, FakeTodayFlow(dates))
         send(vm, ReportIntent.ScreenShown)
         return vm
     }
