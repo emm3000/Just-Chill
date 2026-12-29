@@ -4,12 +4,14 @@ import com.emm.justchill.core.backup.AnotherPhone
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.BackupRecord
 import com.emm.justchill.core.backup.BackupRecordLock
+import com.emm.justchill.core.backup.ChangesAfterAFailure
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
 import com.emm.justchill.core.backup.DefaultCopyOwnershipStore
 import com.emm.justchill.core.backup.FirstUploadWait
 import com.emm.justchill.core.backup.LedgerUpload
 import com.emm.justchill.core.backup.LocalExportHistory
+import com.emm.justchill.core.backup.OwedRetryStore
 import com.emm.justchill.core.backup.PublishedHealth
 import com.emm.justchill.core.backup.RetentionAfterUpload
 import com.emm.justchill.core.backup.SignedInAccount
@@ -24,6 +26,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
+import com.emm.justchill.core.domain.shared.backup.LedgerReplacementListener
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
@@ -62,6 +65,10 @@ val backupModule: Module = module {
     factoryOf(::DefaultCopyDecisionStore) { bind<CopyDecisionStore>() }
     factoryOf(::DefaultCopyOwnershipStore) { bind<CopyOwnershipStore>() }
 
+    factory { OwedRetryStore(get(durableSettingsQualifier)) } withOptions {
+        bind<LedgerReplacementListener>()
+    }
+
     factoryOf(::UndecidedCopies)
 
     factoryOf(::LocalExportHistory) { bind<ExportHistory>() }
@@ -88,6 +95,7 @@ val backupModule: Module = module {
     factory {
         LedgerUpload(
             backupRepository = get(),
+            metadata = get(),
             uploader = get(),
             firstUploadWait = get(),
             anotherPhone = get(),
@@ -103,12 +111,15 @@ val backupModule: Module = module {
 
     factoryOf(::SnapshotCycle)
 
+    factoryOf(::ChangesAfterAFailure)
+
     single {
         BackupOrchestrator(
             snapshotCycle = get(),
             record = get(),
             published = get(),
             account = get(),
+            changesAfterAFailure = get(),
             getSessionStatus = get(),
             sessionBoundWork = get<SupabaseClient>().sessionBoundWork(),
             externalScope = get(appScopeQualifier),

@@ -18,6 +18,7 @@ internal class BackupRecord(
     private val metadata: BackupMetadataStore,
     private val copyDecisions: CopyDecisionStore,
     private val copyOwnership: CopyOwnershipStore,
+    private val owedRetries: OwedRetryStore,
     private val published: PublishedHealth,
     private val anotherPhone: AnotherPhone,
     private val lock: BackupRecordLock,
@@ -37,12 +38,18 @@ internal class BackupRecord(
         anotherPhone.settleUntil(userId, newestCopySeen)
     }
 
-    fun recordUpload(userId: String, takenAt: Instant) {
-        metadata.clearFailures(userId)
+    fun recordUpload(userId: String, takenAt: Instant, holdsLastChange: Boolean) {
+        if (holdsLastChange) {
+            owedRetries.clear(userId)
+            metadata.clearFailures(userId)
+        } else {
+            owedRetries.owe(userId, notBefore = clock.now())
+        }
         setMark(userId, BackupMark.uploadedAt(takenAt.toEpochMilliseconds()))
     }
 
     override fun record(userId: String, mark: BackupMark) {
+        owedRetries.onLedgerReplaced()
         setMark(userId, mark)
         anotherPhone.settleUntil(
             userId,
@@ -62,14 +69,23 @@ internal class BackupRecord(
     fun recordFailureUnlessForgotten(userId: String, reason: BackupFailureReason): BackupFailureState? =
         synchronized(lock) {
             if (metadata.destinationDisclosedAt(userId) == null) return null
-            metadata.recordFailure(userId, reason).also { state -> published.publish(userId, state) }
+            val state: BackupFailureState = metadata.recordFailure(userId, reason)
+            owedRetries.owe(userId, notBefore = clock.now() + state.waitBeforeTheNextTry())
+            published.publish(userId, state)
+            state
         }
+
+    fun retryOwedNotBefore(userId: String): Instant? = synchronized(lock) {
+        val isDeleteInFlight: Boolean = markAwaitingItsDelete?.first == userId
+        if (isDeleteInFlight) null else owedRetries.notBefore(userId)
+    }
 
     override fun forget(userId: String) {
         synchronized(lock) {
             metadata.clear(userId)
             copyDecisions.clear(userId)
             copyOwnership.clear(userId)
+            owedRetries.clear(userId)
             published.publish(userId)
         }
     }

@@ -37,6 +37,7 @@ class BackupOrchestrator internal constructor(
     private val record: BackupRecord,
     private val published: PublishedHealth,
     private val account: SignedInAccount,
+    private val changesAfterAFailure: ChangesAfterAFailure,
     private val getSessionStatus: GetSessionStatusUseCase,
     private val sessionBoundWork: SessionBoundWork,
     private val externalScope: CoroutineScope,
@@ -102,7 +103,7 @@ class BackupOrchestrator internal constructor(
                     emptyFlow()
                 } else {
                     published.publish(userId)
-                    merge(backgroundEvents, resumeEvents)
+                    merge(backgroundEvents, resumeEvents, changesAfterAFailure(userId))
                 }
             }.collect { requestBackup() }
         }
@@ -137,7 +138,7 @@ class BackupOrchestrator internal constructor(
             logger.warn(
                 "backup cycle failed ($kind): reason=$reason, consecutive failures=${state.consecutiveFailures}, " +
                     "${e::class.simpleName}. " +
-                    "The last-successful watermark is untouched, so the next trigger retries.",
+                    "The last-successful watermark is untouched, so a later trigger retries.",
                 e,
             )
         } finally {
