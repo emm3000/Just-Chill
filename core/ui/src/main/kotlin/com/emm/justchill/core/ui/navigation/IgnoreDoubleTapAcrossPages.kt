@@ -8,11 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
@@ -30,18 +25,18 @@ fun Modifier.ignoreDoubleTapAcrossPages(currentPage: () -> Any?): Modifier {
 
     return onPlaced { coordinates: LayoutCoordinates -> root = coordinates }.pointerInput(view) {
         awaitPointerEventScope {
+            val secondTap = SecondTap(viewConfiguration, density = this)
             var liftedHere: LiftedFinger? = null
-            var secondDown: PointerInputChange? = null
             while (true) {
                 awaitPointerEvent(PointerEventPass.Initial).changes.forEach { change: PointerInputChange ->
-                    val onScreen: Offset = checkNotNull(root).localToScreen(change.position)
-                    val lifted: LiftedFinger? = latestOf(liftedHere, view.lastLiftOnASheet)
-                    if (change.changedToDown() && repeatsOnAnotherPage(lifted, change, onScreen, page())) {
-                        secondDown = change
+                    val finger: Finger = change.fingerOn(checkNotNull(root))
+                    if (change.changedToDown()) {
+                        secondTap.onDown(finger, latestOf(liftedHere, view.lastLiftOnASheet), page())
                     }
                     if (change.changedToUp()) {
-                        liftedHere = LiftedFinger(onScreen, change.uptimeMillis, page())
-                        if (isTap(secondDown, change)) change.consume()
+                        liftedHere = LiftedFinger(finger, page())
+                        view.lastLiftOnAPage = liftedHere
+                        if (secondTap.endsWith(finger)) change.consume()
                     }
                 }
             }
@@ -49,23 +44,5 @@ fun Modifier.ignoreDoubleTapAcrossPages(currentPage: () -> Any?): Modifier {
     }
 }
 
-private fun latestOf(here: LiftedFinger?, onASheet: LiftedFinger?): LiftedFinger? =
-    listOfNotNull(here, onASheet).maxByOrNull(LiftedFinger::uptimeMillis)
-
-private fun AwaitPointerEventScope.repeatsOnAnotherPage(
-    lifted: LiftedFinger?,
-    down: PointerInputChange,
-    downOnScreen: Offset,
-    page: Any?,
-): Boolean {
-    if (lifted == null || lifted.page == page) return false
-    val touchTarget: Size = viewConfiguration.minimumTouchTargetSize.toSize()
-    val samePlace: Rect = Rect(lifted.positionOnScreen - touchTarget.center, touchTarget)
-    val isInTime: Boolean = down.uptimeMillis - lifted.uptimeMillis <= viewConfiguration.doubleTapTimeoutMillis
-    return isInTime && downOnScreen in samePlace
-}
-
-private fun AwaitPointerEventScope.isTap(down: PointerInputChange?, up: PointerInputChange): Boolean = down != null &&
-    down.id == up.id &&
-    up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis &&
-    (up.position - down.position).getDistance() <= viewConfiguration.touchSlop
+private fun PointerInputChange.fingerOn(root: LayoutCoordinates): Finger =
+    Finger(id.value, root.localToScreen(position), uptimeMillis)

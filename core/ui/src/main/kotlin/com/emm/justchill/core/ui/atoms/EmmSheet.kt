@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
-import com.emm.justchill.core.ui.navigation.TellLiftsOnTheSheet
+import com.emm.justchill.core.ui.navigation.IgnoreDoubleTapAcrossSheets
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -55,7 +55,7 @@ fun EmmSheet(
             shouldDismissOnClickOutside = isDismissible,
         ),
     ) {
-        TellLiftsOnTheSheet(pageUnder)
+        IgnoreDoubleTapAcrossSheets(pageUnder)
         Column(modifier = Modifier.fillMaxWidth().sheetEdgeOverContent { handleHeight }) {
             val scope: EmmSheetScope = remember(this, sheetState) { EmmSheetScope(column = this, sheetState) }
             scope.content()
