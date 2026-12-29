@@ -5,7 +5,7 @@ import com.emm.justchill.core.ui.chips.ChipGridFit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class PadHeightsTest {
+class FitPadHeightTest {
 
     private val five: ChipGridFit<String> = gridOf(rows = 5)
     private val four: ChipGridFit<String> = gridOf(rows = 4)
@@ -58,5 +58,5 @@ class PadHeightsTest {
     private fun categories(count: Int): List<String> = List(count) { index: Int -> "Category $index" }
 
     private fun fit(spareHeight: Int): PadFit<String> =
-        PadHeights(spareHeight, shortestAmount = 40, tightGap = 4, looseGap = 8).fit(listOf(five, four, three))
+        fitPadHeight(listOf(five, four, three), spareHeight, shortestAmount = 40, tightGap = 4, looseGap = 8)
 }

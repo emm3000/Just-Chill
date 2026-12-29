@@ -25,7 +25,7 @@ fun <Chip> BoxWithConstraintsScope.rememberPadFit(
     lastLabel: String,
     drawingSize: Dp,
     dateLabel: String,
-    linesHeight: Int,
+    promptAndNoticeHeight: Int,
 ): PadFit<Chip> {
     val text: ChipTextMeasurer = rememberChipTextMeasurer()
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -34,23 +34,25 @@ fun <Chip> BoxWithConstraintsScope.rememberPadFit(
     val mostRowsFirst: List<List<Chip>> =
         (MOST_ROWS downTo FEWEST_ROWS).map { rows: Int -> chipsFor(rows * CHIP_COLUMNS - 1) }
 
-    return remember(mostRowsFirst, constraints, text, dateLabel, linesHeight) {
+    return remember(mostRowsFirst, constraints, text, dateLabel, promptAndNoticeHeight) {
         with(density) {
             val chipWidth: Int = (constraints.maxWidth - spacing.s2.roundToPx()) / CHIP_COLUMNS
             val optionsHeight: Int = text.heightOf(dateLabel, constraints.maxWidth, drawingSize = null)
+            // The spacers and paddings that PadBody and AddLoanBody draw: change them together.
             val gaps: Int = spacing.s1.roundToPx() * 2 + spacing.s3.roundToPx()
-            val fixedHeight: Int = gaps + optionsHeight + linesHeight + ShortestKeypadHeight.roundToPx()
+            val fixedHeight: Int = gaps + optionsHeight + promptAndNoticeHeight + ShortestKeypadHeight.roundToPx()
 
             val grids: List<ChipGridFit<Chip>> = mostRowsFirst.map { chips: List<Chip> ->
                 text.gridOf(chips, nameOf, lastLabel, chipWidth, drawingSize)
             }
 
-            PadHeights(
+            fitPadHeight(
+                mostRowsFirst = grids,
                 spareHeight = constraints.maxHeight - fixedHeight,
                 shortestAmount = spacing.s10.roundToPx(),
                 tightGap = spacing.s1.roundToPx(),
                 looseGap = spacing.s2.roundToPx(),
-            ).fit(grids)
+            )
         }
     }
 }
