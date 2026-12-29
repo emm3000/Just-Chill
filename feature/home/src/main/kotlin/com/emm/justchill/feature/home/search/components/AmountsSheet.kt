@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.input.insert
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -19,6 +20,7 @@ import com.emm.justchill.core.ui.atoms.HalvesOrStack
 import com.emm.justchill.core.ui.atoms.TypedText
 import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.sheets.SheetTitle
+import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheSheetIsUp
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.home.search.SearchIntent
@@ -53,6 +55,7 @@ internal fun AmountsSheet(range: TypedAmountRange, onIntent: (SearchIntent) -> U
     val onClose: () -> Unit = { onIntent(SheetIntent.AmountsClosed(smallest.text, largest.text)) }
 
     EmmSheet(onDismissRequest = onClose) {
+        val focusOnceUp: FocusRequester = rememberFocusOnceTheSheetIsUp()
         SheetTitle(text = "Monto")
         Column(
             modifier = Modifier
@@ -67,7 +70,7 @@ internal fun AmountsSheet(range: TypedAmountRange, onIntent: (SearchIntent) -> U
                     placeholder = "Sin\u00A0mínimo",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     outputTransformation = currencyBeforeAmount,
-                    modifier = Modifier.focusRequester(rememberFocusOnFirstOpen()),
+                    modifier = Modifier.focusRequester(focusOnceUp),
                 )
                 EmmTextField(
                     label = "Hasta",

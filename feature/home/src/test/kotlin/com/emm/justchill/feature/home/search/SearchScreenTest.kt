@@ -47,6 +47,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.util.ReflectionHelpers
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -345,8 +346,11 @@ class SearchScreenTest {
     }
 
     @Test
-    fun `the sheet of amounts opens on the smallest`() {
+    fun `the smallest amount takes the keyboard only once its sheet is up`() {
         render(SearchUiState(openSheet = SearchSheet.Amounts(TypedAmountRange())))
+        end("Desde").assertIsNotFocused()
+
+        giveTheSheetTheFocusOfThePhone()
 
         end("Desde").assertIsFocused()
     }
@@ -406,6 +410,18 @@ class SearchScreenTest {
         }
         composeRule.waitForIdle()
         return (sheetWindow.height - height).toFloat()
+    }
+
+    private fun giveTheSheetTheFocusOfThePhone() {
+        val sheetWindow: View = checkNotNull(ShadowDialog.getLatestDialog().window).decorView
+        composeRule.runOnUiThread {
+            ReflectionHelpers.callInstanceMethod<Unit>(
+                sheetWindow.viewTreeObserver,
+                "dispatchOnWindowFocusChange",
+                ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true),
+            )
+        }
+        composeRule.waitForIdle()
     }
 
     private fun settle() {
