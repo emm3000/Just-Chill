@@ -126,7 +126,7 @@ class CloudCopyReaderTest {
     }
 
     @Test
-    fun `the first failure keeps saying which copy is still there`() = runTest {
+    fun `the first failure keeps saying which copy came before it`() = runTest {
         controller.health.value = healthOf(madeOn(day = 26), failures = 1, reason = BackupFailureReason.Network)
 
         assertEquals(
@@ -272,7 +272,6 @@ class CloudCopyReaderTest {
     private fun TestScope.recorded(of: CloudCopyReader = reader): List<CloudCopyStatus> {
         val statuses: MutableList<CloudCopyStatus> = mutableListOf()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { of().toList(statuses) }
-        of.onPageShown()
         return statuses
     }
 }

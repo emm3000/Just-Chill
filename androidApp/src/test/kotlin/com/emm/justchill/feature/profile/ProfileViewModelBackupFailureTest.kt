@@ -21,7 +21,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
-import com.emm.justchill.core.domain.shared.backup.cloud.FindCopyInAccountUseCase
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
@@ -280,7 +279,6 @@ class ProfileViewModelBackupFailureTest {
             backupRepository = backupRepository,
             getBackupStaleness = mockk<GetBackupStalenessUseCase>(relaxed = true),
             isLedgerUntouched = touchedLedgerCheck(),
-            findCopyInAccount = FindCopyInAccountUseCase(FakeCloudSnapshots(), copyOwnership, logger),
             todayFlow = todayFlow,
             timeZone = TimeZone.UTC,
             logger = logger,

@@ -24,10 +24,7 @@ internal fun CloudCopyStatus.action(): CloudCopyAction? = when (this) {
 
     CloudCopyStatus.ConsentPending -> CloudCopyAction.ReviewConsent
 
-    CloudCopyStatus.AwaitingDecision,
-    is CloudCopyStatus.TakenByAnotherPhone,
-    is CloudCopyStatus.SharedWithAnotherPhone,
-    -> CloudCopyAction.DecideOnCopies
+    CloudCopyStatus.AwaitingDecision -> CloudCopyAction.DecideOnCopies
 
     CloudCopyStatus.NotMadeYet -> CloudCopyAction.MakeTheFirst
 
@@ -37,8 +34,6 @@ internal fun CloudCopyStatus.action(): CloudCopyAction? = when (this) {
         if (reason == BackupFailureReason.Unauthorized) CloudCopyAction.OpenIdentity else CloudCopyAction.UploadAgain
 
     is CloudCopyStatus.Stale -> CloudCopyAction.CatchUp
-
-    is CloudCopyStatus.NotConfirmed -> CloudCopyAction.MakeAnother.takeIf { hasSomethingToCopy }
 
     is CloudCopyStatus.UpToDate -> CloudCopyAction.MakeAnother.takeIf { hasSomethingToCopy }
 
