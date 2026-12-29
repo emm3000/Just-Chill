@@ -64,14 +64,19 @@ class PersonLoansViewModel(
         updateState { copy(requestDraft = requestDraft?.copy(typedText = requestText, isBeingChanged = true)) }
     }
 
-    private fun copyPaymentRequest() {
-        val message: String = currentState.requestText?.takeIf(String::isNotBlank) ?: return
+    private fun followTheField(text: String) {
+        if (currentState.requestDraft?.isBeingChanged != true) return
+        updateState { copy(requestDraft = requestDraft?.copy(typedText = text)) }
+    }
+
+    private fun copyPaymentRequest(typedText: String?) {
+        val message: String = currentState.messageToSend(typedText) ?: return
         updateState { copy(requestDraft = null) }
         sendEffect(PersonLoansEffect.CopyPaymentRequest(message))
     }
 
-    private fun sharePaymentRequest() {
-        val message: String = currentState.requestText?.takeIf(String::isNotBlank) ?: return
+    private fun sharePaymentRequest(typedText: String?) {
+        val message: String = currentState.messageToSend(typedText) ?: return
         if (isShareSheetOpen) return
         isShareSheetOpen = true
         sendEffect(PersonLoansEffect.SharePaymentRequest(message))
@@ -89,13 +94,11 @@ class PersonLoansViewModel(
 
             PersonLoansIntent.PaymentRequestChangeClicked -> startChangingTheText()
 
-            is PersonLoansIntent.PaymentRequestTextChanged -> updateState {
-                copy(requestDraft = requestDraft?.copy(typedText = intent.text))
-            }
+            is PersonLoansIntent.PaymentRequestTextChanged -> followTheField(intent.text)
 
-            PersonLoansIntent.PaymentRequestSendClicked -> sharePaymentRequest()
+            is PersonLoansIntent.PaymentRequestSendClicked -> sharePaymentRequest(intent.typedText)
 
-            PersonLoansIntent.PaymentRequestCopyClicked -> copyPaymentRequest()
+            is PersonLoansIntent.PaymentRequestCopyClicked -> copyPaymentRequest(intent.typedText)
 
             PersonLoansIntent.PaymentClicked -> sendEffect(
                 PersonLoansEffect.NavigateToPaymentPad(currentState.personName),

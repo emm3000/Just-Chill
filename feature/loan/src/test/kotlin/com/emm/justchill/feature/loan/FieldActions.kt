@@ -40,6 +40,8 @@ internal fun PageRule.nameField(): SemanticsNodeInteraction = field("Nombre")
 
 internal fun PageRule.interestField(): SemanticsNodeInteraction = field("Porcentaje sobre el monto")
 
+internal fun PageRule.messageField(): SemanticsNodeInteraction = field("Mensaje")
+
 internal fun PageRule.type(field: SemanticsNodeInteraction, text: String) {
     field.performTextInput(text)
     waitForIdle()

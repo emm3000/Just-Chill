@@ -52,9 +52,9 @@ class PaymentRequestSheetTest(private val theme: String, private val isDark: Boo
 
         assertEquals(
             listOf(
-                PersonLoansIntent.PaymentRequestSendClicked,
+                PersonLoansIntent.PaymentRequestSendClicked(typedText = null),
                 PersonLoansIntent.PaymentRequestChangeClicked,
-                PersonLoansIntent.PaymentRequestCopyClicked,
+                PersonLoansIntent.PaymentRequestCopyClicked(typedText = null),
             ),
             intents.toList(),
         )
@@ -65,6 +65,7 @@ class PaymentRequestSheetTest(private val theme: String, private val isDark: Boo
         render(asking(PaymentRequestDraft(typedText = "Hola", isBeingChanged = true)))
 
         composeRule.onNodeWithContentDescription("Mensaje").performTextReplacement("Hola\nAna")
+        composeRule.waitForIdle()
 
         assertEquals(listOf<PersonLoansIntent>(PersonLoansIntent.PaymentRequestTextChanged("Hola\nAna")), intents)
     }
@@ -74,6 +75,16 @@ class PaymentRequestSheetTest(private val theme: String, private val isDark: Boo
         render(asking(PaymentRequestDraft(typedText = " ", isBeingChanged = true)))
 
         composeRule.onNodeWithText("Enviar por…").assertIsNotEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h420dp-xxhdpi")
+    fun `a long message leaves its actions in sight over the keyboard`() {
+        val longMessage: String = List(40) { "Una línea" }.joinToString("\n")
+        render(asking(PaymentRequestDraft(typedText = longMessage, isBeingChanged = true)))
+
+        composeRule.onNodeWithText("Enviar por…").assertIsDisplayed()
+        composeRule.onNodeWithText("Copiar").assertIsDisplayed()
     }
 
     @Test
