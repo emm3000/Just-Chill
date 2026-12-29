@@ -432,6 +432,55 @@ class BackupOrchestratorTest {
     }
 
     @Test
+    fun `an upload whose account signed out is reported without the id of the account`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        every { metadata.mark(any()) } returns null
+        coEvery { uploader.upload(USER_ID, any(), any()) } coAnswers {
+            sessionFlow.value = SessionStatus.NotAuthenticated
+            delay(1)
+        }
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+
+        backgroundFlow.emit(Unit)
+        advanceUntilIdle()
+
+        verify(exactly = 0) { logger.warn(match { USER_ID in it }, any()) }
+    }
+
+    @Test
+    fun `a cycle without consent is reported without the id of the account`() = runTest(testDispatcher) {
+        disclosed.clear()
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+
+        backgroundFlow.emit(Unit)
+        advanceUntilIdle()
+
+        verify(atLeast = 1) { logger.warn(match { it.startsWith("backup cycle refused") }, any()) }
+        verify(exactly = 0) { logger.warn(match { USER_ID in it }, any()) }
+    }
+
+    @Test
+    fun `copies that could not be pruned are reported without their names`() = runTest(testDispatcher) {
+        val storedCopy: String = "$USER_ID/${backupSnapshotName(NOW)}"
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        every { metadata.mark(USER_ID) } returns null
+        coEvery { pruner.prune() } returns
+            BackupPruneReport(kept = 1, deleted = 0, failedDeletes = listOf(storedCopy))
+        val orchestrator: BackupOrchestrator = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+
+        backgroundFlow.emit(Unit)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { logger.warn("backup prune could not delete 1 object(s)", isNull()) }
+    }
+
+    @Test
     fun `a manual request uploads with a clean ledger already backed up today`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns null
         every { metadata.mark(USER_ID) } returns
