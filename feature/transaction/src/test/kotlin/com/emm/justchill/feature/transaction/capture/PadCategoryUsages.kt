@@ -11,9 +11,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
-internal class PadCategoryUsages(vararg categories: Category) : CategoryUsageRepository {
+internal class PadCategoryUsages(val stored: MutableStateFlow<List<Category>>) : CategoryUsageRepository {
 
-    val stored: MutableStateFlow<List<Category>> = MutableStateFlow(categories.toList())
+    constructor(vararg categories: Category) : this(MutableStateFlow(categories.toList()))
+
+    val timesUsed: MutableMap<Category, Int> = mutableMapOf()
     val isReadable: MutableStateFlow<Boolean> = MutableStateFlow(true)
     val monthsAsked: MutableList<MonthRange> = mutableListOf()
 
@@ -21,14 +23,14 @@ internal class PadCategoryUsages(vararg categories: Category) : CategoryUsageRep
         monthsAsked += months
         return stored.map { categories: List<Category> ->
             if (!isReadable.value) throw DomainException.DatabaseReadError(IllegalStateException("unreadable"))
-            categories.filter { it.categoryType == type }.mapIndexed(::neverUsed)
+            categories.filter { it.categoryType == type }.mapIndexed(::usageOf)
         }
     }
 
-    private fun neverUsed(position: Int, category: Category): CategoryUsage = CategoryUsage(
+    private fun usageOf(position: Int, category: Category): CategoryUsage = CategoryUsage(
         category = category,
         createdAt = Instant.fromEpochSeconds(position.toLong()),
-        timesUsed = 0,
+        timesUsed = timesUsed[category] ?: 0,
         lastUsedAt = null,
         lastSavedAt = null,
         latestMovementAt = null,

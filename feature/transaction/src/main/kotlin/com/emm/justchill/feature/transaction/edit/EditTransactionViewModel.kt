@@ -3,7 +3,10 @@ package com.emm.justchill.feature.transaction.edit
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.category.Category
-import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.CategoryOrder
+import com.emm.justchill.core.domain.category.CategoryType
+import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
+import com.emm.justchill.core.domain.category.ordersByType
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -28,10 +31,10 @@ class EditTransactionViewModel(
     transactionId: String,
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
-    private val categoryRepository: CategoryRepository,
+    private val getCategoryOrder: GetCategoryOrderUseCase,
     private val updateTransaction: UpdateTransactionUseCase,
     private val transactionUndoRepository: TransactionUndoRepository,
-    todayFlow: TodayFlow,
+    private val todayFlow: TodayFlow,
 ) : MviViewModel<EditTransactionUiState, EditTransactionIntent, EditTransactionEffect>(
     EditTransactionUiState(today = todayFlow.today()),
 ) {
@@ -74,9 +77,9 @@ class EditTransactionViewModel(
     private fun readMovement(): Job = combine(
         transactionRepository.observeTotals().map { transactionRepository.find(editedId) },
         accountRepository.all(),
-        categoryRepository.all(),
-    ) { stored: Transaction?, accounts: List<Account>, categories: List<Category> ->
-        ReadMovement(stored, accounts, categories.map(Category::toSelectable))
+        getCategoryOrder.ordersByType(todayFlow()),
+    ) { stored: Transaction?, accounts: List<Account>, orders: Map<CategoryType, CategoryOrder> ->
+        ReadMovement(stored, accounts, orders.values.flatMap(CategoryOrder::categories).map(Category::toSelectable))
     }
         .onEach { read: ReadMovement -> updateState { copy(page = page.afterReading(read)) } }
         .onCompletion { failure: Throwable? ->
@@ -178,7 +181,7 @@ private fun EditTransactionPage.Editing.editedTo(edits: MovementEdits): EditTran
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
 
 private fun EditTransactionPage.Editing.refusedAsStale(): EditTransactionPage.Editing =
-    copy(writing = writing.failedWith(MovementWriteFailure.NotReadAgain))
+    copy(writing = writing.failedWith(MovementWriteFailure.NotSaved))
 
 private fun EditTransactionPage.Editing.deletedWith(undo: Undo): DeletedMovement = DeletedMovement(
     type = stored.type,

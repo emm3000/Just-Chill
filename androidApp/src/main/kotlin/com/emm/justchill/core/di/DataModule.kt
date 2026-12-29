@@ -52,6 +52,7 @@ import com.emm.justchill.core.domain.account.AccountMovementCountsRepository
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryUsageRepository
+import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.loan.LoanPaymentRepository
@@ -117,6 +118,7 @@ val dataModule: Module = module {
     factoryOf(::DefaultTransactionStatsRepository) { bind<TransactionStatsRepository>() }
     factoryOf(::DefaultCategoryRepository) { bind<CategoryRepository>() }
     factoryOf(::DefaultCategoryUsageRepository) { bind<CategoryUsageRepository>() }
+    factoryOf(::GetCategoryOrderUseCase)
     factoryOf(::DefaultMovementCountsRepository) { bind<MovementCountsRepository>() }
     factoryOf(::DefaultAccountRepository) { bind<AccountRepository>() }
     factoryOf(::DefaultAccountMovementCountsRepository) { bind<AccountMovementCountsRepository>() }

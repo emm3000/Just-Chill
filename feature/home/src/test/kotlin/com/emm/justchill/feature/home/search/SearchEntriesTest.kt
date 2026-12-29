@@ -30,7 +30,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import com.emm.justchill.core.domain.category.CategoryRepository
+import com.emm.justchill.core.domain.category.GetCategoryOrderUseCase
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.TransactionSearchRepository
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
@@ -43,6 +43,7 @@ import com.emm.justchill.feature.home.bindingsOver
 import com.emm.justchill.feature.home.december
 import com.emm.justchill.feature.home.homeModule
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -78,7 +79,7 @@ class SearchEntriesTest {
             homeModule,
             module {
                 single<TransactionSearchRepository> { ledger }
-                single<CategoryRepository> { FakeCategories(carCategory) }
+                single { GetCategoryOrderUseCase(FakeCategories(carCategory), TimeZone.UTC) }
                 single<TodayFlow> { FakeTodayFlow(MutableStateFlow(december(27))) }
             },
         )

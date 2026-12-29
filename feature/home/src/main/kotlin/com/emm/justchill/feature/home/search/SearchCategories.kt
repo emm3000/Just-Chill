@@ -19,11 +19,9 @@ sealed interface SearchCategories {
 
         fun matching(type: CategoryType, query: String): List<SelectableCategory> {
             val term = SearchTerm(query)
-            return categories
-                .filter { category: SelectableCategory ->
-                    category.categoryType == type && term.isFoundIn(category.name)
-                }
-                .sortedBy { category: SelectableCategory -> category.name.lowercase() }
+            return categories.filter { category: SelectableCategory ->
+                category.categoryType == type && term.isFoundIn(category.name)
+            }
         }
     }
 }

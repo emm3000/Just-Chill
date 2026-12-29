@@ -24,7 +24,6 @@ internal val TransactionType.whatLeavingLoses: String
 internal val MovementWriteFailure.message: String
     get() = when (this) {
         MovementWriteFailure.NotSaved -> "No se guardó. Prueba otra vez"
-        MovementWriteFailure.NotReadAgain -> "No pudimos leer el movimiento y no se guardó. Prueba otra vez"
         MovementWriteFailure.DayAhead -> "Ese día aún no llega. Elige otro"
         MovementWriteFailure.NotDeleted -> "No se borró. Prueba otra vez"
     }

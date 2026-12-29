@@ -16,8 +16,9 @@ class SearchCategoriesTest {
     )
 
     @Test
-    fun `the categories of a type go by name`() {
-        assertEquals(listOf("Café", "Transporte"), namesOf(CategoryType.Spend, ""))
+    fun `the categories of a type keep the order they came in, also while a word is typed`() {
+        assertEquals(listOf("Transporte", "Café"), namesOf(CategoryType.Spend, ""))
+        assertEquals(listOf("Transporte", "Café"), namesOf(CategoryType.Spend, "a"))
     }
 
     @Test

@@ -44,6 +44,7 @@ class EditTransactionViewModelTest {
     private val effects: MutableList<EditTransactionEffect> = mutableListOf()
     private val locked: DomainException = DomainException.Busy("locked")
     private val pets: Category = Category(CategoryId("pets"), "Mascotas", "pets", "teal", CategoryType.Spend)
+    private val refund: Category = Category(CategoryId("refund"), "Reembolso", "refund", "teal", CategoryType.Income)
 
     @Test
     fun `the page opens on the movement as it was saved`() = runTest {
@@ -484,6 +485,19 @@ class EditTransactionViewModelTest {
     }
 
     @Test
+    fun `the categories of both types come in the pad's order`() = runTest {
+        ledger.categories.value = listOf(food, salary, transport, refund)
+        ledger.usages.timesUsed += mapOf(food to 1, transport to 3, refund to 2)
+
+        val page: EditTransactionPage.Editing = open().editing
+
+        val names: List<List<String>> = listOf(TransactionType.Spend, TransactionType.Income).map { type: TransactionType ->
+            page.categoriesMatching("o", type).map(SelectableCategory::name)
+        }
+        assertEquals(listOf(listOf("Transporte", "Comida"), listOf("Reembolso", "Sueldo")), names)
+    }
+
+    @Test
     fun `a save over values that could not be read again is refused`() = runTest {
         val vm: EditTransactionViewModel = open()
         vm.onIntent(EditTransactionIntent.NoteChanged("Menú"))
@@ -493,7 +507,7 @@ class EditTransactionViewModelTest {
 
         vm.onIntent(EditTransactionIntent.SaveClicked)
 
-        assertEquals(MovementWriteFailure.NotReadAgain, vm.editing.writing.failure)
+        assertEquals(MovementWriteFailure.NotSaved, vm.editing.writing.failure)
         assertEquals(emptyList(), ledger.movements.updates)
     }
 
