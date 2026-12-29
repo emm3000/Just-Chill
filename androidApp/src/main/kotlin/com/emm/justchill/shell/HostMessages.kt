@@ -26,7 +26,7 @@ internal class HostMessages(
     private val snackbarHostState: SnackbarHostState,
     private val tabStacks: TabBackStacks,
     private val unread: SnapshotStateList<UnreadMessage>,
-    private val undoNotice: UndoNoticeLife,
+    private val undoNotice: UndoNoticeHolder,
 ) {
 
     private val isHolding: Boolean
@@ -60,7 +60,7 @@ internal class HostMessages(
 internal fun rememberHostMessages(
     snackbarHostState: SnackbarHostState,
     tabStacks: TabBackStacks,
-    undoNotice: UndoNoticeLife,
+    undoNotice: UndoNoticeHolder,
 ): HostMessages {
     val unread: SnapshotStateList<UnreadMessage> = retain { mutableStateListOf() }
     val messages: HostMessages = remember(snackbarHostState, tabStacks, unread, undoNotice) {

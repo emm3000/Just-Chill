@@ -32,7 +32,7 @@ import kotlin.time.TestTimeSource
 private val PAD: AddTransactionRoute = AddTransactionRoute()
 private val JUST_UNDER_TEN_SECONDS: Duration = 9_999.milliseconds
 
-class UndoNoticeLifeTest {
+class UndoNoticeHolderTest {
 
     private val driver: SqlDriver = inMemorySqliteDriver()
     private val ledgerWrites = LedgerWrites(driver)
@@ -45,203 +45,203 @@ class UndoNoticeLifeTest {
 
     @Test
     fun `a notice is still up just before its 10 seconds`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val saved: UndoNotice = notice()
 
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
         advanceTimeBy(JUST_UNDER_TEN_SECONDS)
         runCurrent()
 
-        assertSame(saved, life.state.value?.notice)
+        assertSame(saved, holder.state.value?.notice)
     }
 
     @Test
     fun `a notice ends at its 10 seconds`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
 
-        life.showFromHome(notice())
-        assertNotNull(life.state.value)
+        holder.showFromHome(notice())
+        assertNotNull(holder.state.value)
         advanceTimeBy(10.seconds)
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `a notice lasts as long as the accessibility setting asks for`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.keepFor(30.seconds)
+        val holder: UndoNoticeHolder = holder()
+        holder.keepFor(30.seconds)
 
-        life.showFromHome(notice())
+        holder.showFromHome(notice())
         advanceTimeBy(29_999.milliseconds)
         runCurrent()
-        assertNotNull(life.state.value)
+        assertNotNull(holder.state.value)
         advanceTimeBy(1.milliseconds)
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `hearing the same limit again does not give a notice more time`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.showFromHome(notice())
+        val holder: UndoNoticeHolder = holder()
+        holder.showFromHome(notice())
         advanceTimeBy(6.seconds)
 
-        life.keepFor(NOTICE_TIME)
-        assertNotNull(life.state.value)
+        holder.keepFor(NOTICE_TIME)
+        assertNotNull(holder.state.value)
         advanceTimeBy(4.seconds)
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `a notice without a time limit does not end by itself`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.keepFor(Duration.INFINITE)
+        val holder: UndoNoticeHolder = holder()
+        holder.keepFor(Duration.INFINITE)
 
-        life.showFromHome(notice())
+        holder.showFromHome(notice())
         advanceTimeBy(5.hours)
         runCurrent()
 
-        assertNotNull(life.state.value)
-        life.end()
+        assertNotNull(holder.state.value)
+        holder.end()
     }
 
     @Test
     fun `losing its time limit stops the clock of a notice that is up`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.showFromHome(notice())
+        val holder: UndoNoticeHolder = holder()
+        holder.showFromHome(notice())
         advanceTimeBy(JUST_UNDER_TEN_SECONDS)
 
-        life.keepFor(Duration.INFINITE)
+        holder.keepFor(Duration.INFINITE)
         advanceTimeBy(5.hours)
         runCurrent()
 
-        assertNotNull(life.state.value)
-        life.end()
+        assertNotNull(holder.state.value)
+        holder.end()
     }
 
     @Test
     fun `a notice that gets a time limit has the whole of it from then on`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.keepFor(Duration.INFINITE)
-        life.showFromHome(notice())
+        val holder: UndoNoticeHolder = holder()
+        holder.keepFor(Duration.INFINITE)
+        holder.showFromHome(notice())
         advanceTimeBy(5.hours)
 
-        life.keepFor(NOTICE_TIME)
+        holder.keepFor(NOTICE_TIME)
         advanceTimeBy(JUST_UNDER_TEN_SECONDS)
         runCurrent()
-        assertNotNull(life.state.value)
+        assertNotNull(holder.state.value)
         advanceTimeBy(1.milliseconds)
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `the time that passed while the phone slept counts when the app comes back`() = runTest {
         val clock = TestTimeSource()
-        val life = UndoNoticeLife(backgroundScope, clock, ledgerWrites)
-        life.showFromHome(notice())
-        assertNotNull(life.state.value)
+        val holder = UndoNoticeHolder(backgroundScope, clock, ledgerWrites)
+        holder.showFromHome(notice())
+        assertNotNull(holder.state.value)
         clock += 10.seconds
 
-        life.keepFor(NOTICE_TIME)
+        holder.keepFor(NOTICE_TIME)
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `an undo pressed once the time is over does not run`() = runTest {
         val clock = TestTimeSource()
-        val life = UndoNoticeLife(backgroundScope, clock, ledgerWrites)
+        val holder = UndoNoticeHolder(backgroundScope, clock, ledgerWrites)
         val saved: UndoNotice = notice()
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
         clock += 10.seconds
 
-        life.undo(saved)
+        holder.undo(saved)
         runCurrent()
 
         assertEquals(0, undone)
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `the last thing done takes the place of the notice before it`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val second: UndoNotice = notice()
-        life.showFromHome(notice())
+        holder.showFromHome(notice())
 
-        life.showFromHome(second)
+        holder.showFromHome(second)
 
-        assertSame(second, life.state.value?.notice)
-        life.end()
+        assertSame(second, holder.state.value?.notice)
+        holder.end()
     }
 
     @Test
     fun `a notice has its whole time when it takes the place of another`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.showFromHome(notice())
+        val holder: UndoNoticeHolder = holder()
+        holder.showFromHome(notice())
         advanceTimeBy(6.seconds)
         val second: UndoNotice = notice()
 
-        life.showFromHome(second)
+        holder.showFromHome(second)
         advanceTimeBy(JUST_UNDER_TEN_SECONDS)
         runCurrent()
 
-        assertSame(second, life.state.value?.notice)
-        life.end()
+        assertSame(second, holder.state.value?.notice)
+        holder.end()
     }
 
     @Test
     fun `an undo pressed on a notice that was replaced does not run`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val first: UndoNotice = notice()
-        life.showFromHome(first)
-        life.showFromHome(UndoNotice("Guardaste S/ 9.00 en Ropa") { error("not the one pressed") })
+        holder.showFromHome(first)
+        holder.showFromHome(UndoNotice("Guardaste S/ 9.00 en Ropa") { error("not the one pressed") })
 
-        life.undo(first)
+        holder.undo(first)
         runCurrent()
 
         assertEquals(0, undone)
-        life.end()
+        holder.end()
     }
 
     @Test
     fun `another write to the ledger ends the notice`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.showFromHome(notice())
-        assertNotNull(life.state.value)
+        val holder: UndoNoticeHolder = holder()
+        holder.showFromHome(notice())
+        assertNotNull(holder.state.value)
 
         writeToTheLedger()
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `the writes made before a notice do not end it`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         writeToTheLedger()
 
-        life.showFromHome(notice())
+        holder.showFromHome(notice())
         runCurrent()
 
-        assertNotNull(life.state.value)
-        life.end()
+        assertNotNull(holder.state.value)
+        holder.end()
     }
 
     @Test
     fun `an undo pressed right after another write does not run`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val saved: UndoNotice = notice()
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
         runCurrent()
 
         writeToTheLedger()
-        life.undo(saved)
+        holder.undo(saved)
         runCurrent()
 
         assertEquals(0, undone)
@@ -249,58 +249,58 @@ class UndoNoticeLifeTest {
 
     @Test
     fun `a pad that opens ends the notice`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.showFromHome(notice())
-        assertNotNull(life.state.value)
+        val holder: UndoNoticeHolder = holder()
+        holder.showFromHome(notice())
+        assertNotNull(holder.state.value)
 
-        life.followTopRoute(PAD)
+        holder.followTopRoute(PAD)
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `any other page leaves the notice up`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.showFromHome(notice())
+        val holder: UndoNoticeHolder = holder()
+        holder.showFromHome(notice())
 
-        life.followTopRoute(LoansRoute)
+        holder.followTopRoute(LoansRoute)
 
-        assertNotNull(life.state.value)
-        life.end()
+        assertNotNull(holder.state.value)
+        holder.end()
     }
 
     @Test
     fun `the pad that sent the notice does not end it by still being open`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.show(notice(), sentFrom = PAD)
+        val holder: UndoNoticeHolder = holder()
+        holder.show(notice(), sentFrom = PAD)
 
-        life.followTopRoute(PAD)
+        holder.followTopRoute(PAD)
 
-        assertNotNull(life.state.value)
-        life.end()
+        assertNotNull(holder.state.value)
+        holder.end()
     }
 
     @Test
     fun `the pad that sent the notice ends it when it opens again`() = runTest {
-        val life: UndoNoticeLife = life()
-        life.show(notice(), sentFrom = PAD)
-        life.followTopRoute(HomeRoute)
-        assertNotNull(life.state.value)
+        val holder: UndoNoticeHolder = holder()
+        holder.show(notice(), sentFrom = PAD)
+        holder.followTopRoute(HomeRoute)
+        assertNotNull(holder.state.value)
 
-        life.followTopRoute(PAD)
+        holder.followTopRoute(PAD)
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `two quick presses undo once`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
         val saved: UndoNotice = notice { hold.await() }
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
 
-        life.undo(saved)
-        life.undo(saved)
+        holder.undo(saved)
+        holder.undo(saved)
         runCurrent()
         hold.complete(Unit)
         runCurrent()
@@ -310,26 +310,26 @@ class UndoNoticeLifeTest {
 
     @Test
     fun `a notice that was undone is gone`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val saved: UndoNotice = notice()
-        life.showFromHome(saved)
-        assertNotNull(life.state.value)
+        holder.showFromHome(saved)
+        assertNotNull(holder.state.value)
 
-        life.undo(saved)
+        holder.undo(saved)
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `the page that asks again opens once the undo is done`() = runTest {
-        val life: UndoNoticeLife = life()
-        val effects: List<UndoNoticeEffect> = record(life)
+        val holder: UndoNoticeHolder = holder()
+        val effects: List<UndoNoticeEffect> = record(holder)
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
         val saved: UndoNotice = notice(pageAfterUndo = PAD) { hold.await() }
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
 
-        life.undo(saved)
+        holder.undo(saved)
         runCurrent()
         assertTrue(effects.isEmpty())
         hold.complete(Unit)
@@ -340,12 +340,12 @@ class UndoNoticeLifeTest {
 
     @Test
     fun `no page opens when there is none to ask again`() = runTest {
-        val life: UndoNoticeLife = life()
-        val effects: List<UndoNoticeEffect> = record(life)
+        val holder: UndoNoticeHolder = holder()
+        val effects: List<UndoNoticeEffect> = record(holder)
         val deleted: UndoNotice = notice(pageAfterUndo = null)
-        life.showFromHome(deleted)
+        holder.showFromHome(deleted)
 
-        life.undo(deleted)
+        holder.undo(deleted)
         runCurrent()
 
         assertEquals(1, undone)
@@ -354,17 +354,17 @@ class UndoNoticeLifeTest {
 
     @Test
     fun `an undo that is running is not cut by the time of its notice`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
-        val effects: List<UndoNoticeEffect> = record(life)
+        val effects: List<UndoNoticeEffect> = record(holder)
         val saved: UndoNotice = notice(pageAfterUndo = PAD) { hold.await() }
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
         advanceTimeBy(JUST_UNDER_TEN_SECONDS)
 
-        life.undo(saved)
+        holder.undo(saved)
         advanceTimeBy(10.seconds)
-        life.keepFor(NOTICE_TIME)
-        assertSame(saved, life.state.value?.notice)
+        holder.keepFor(NOTICE_TIME)
+        assertSame(saved, holder.state.value?.notice)
         hold.complete(Unit)
         runCurrent()
 
@@ -373,15 +373,15 @@ class UndoNoticeLifeTest {
 
     @Test
     fun `a pad opened while the undo runs is not replaced by the page that asks again`() = runTest {
-        val life: UndoNoticeLife = life()
-        val effects: List<UndoNoticeEffect> = record(life)
+        val holder: UndoNoticeHolder = holder()
+        val effects: List<UndoNoticeEffect> = record(holder)
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
         val saved: UndoNotice = notice(pageAfterUndo = AddTransactionRoute()) { hold.await() }
-        life.showFromHome(saved)
-        life.undo(saved)
+        holder.showFromHome(saved)
+        holder.undo(saved)
 
-        life.followTopRoute(PAD)
-        assertNull(life.state.value)
+        holder.followTopRoute(PAD)
+        assertNull(holder.state.value)
         hold.complete(Unit)
         runCurrent()
 
@@ -391,105 +391,105 @@ class UndoNoticeLifeTest {
 
     @Test
     fun `an undo that finishes late leaves the notice that took its place`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
         val first: UndoNotice = notice {
             hold.await()
             writeToTheLedger()
         }
         val second: UndoNotice = notice()
-        life.showFromHome(first)
-        life.undo(first)
-        life.showFromHome(second)
+        holder.showFromHome(first)
+        holder.undo(first)
+        holder.showFromHome(second)
 
         hold.complete(Unit)
         runCurrent()
 
         assertEquals(1, undone)
-        assertSame(second, life.state.value?.notice)
-        life.end()
+        assertSame(second, holder.state.value?.notice)
+        holder.end()
     }
 
     @Test
     fun `a failed undo is said in the notice that offered it`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val saved: UndoNotice = notice { error("the ledger is locked") }
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
 
-        life.undo(saved)
+        holder.undo(saved)
         runCurrent()
 
-        assertEquals(UndoNoticeState(saved, UndoProgress.Failed), life.state.value)
-        life.end()
+        assertEquals(UndoNoticeState(saved, UndoProgress.Failed), holder.state.value)
+        holder.end()
     }
 
     @Test
     fun `a failed undo can be pressed again`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         var isLocked: Boolean = true
         val saved: UndoNotice = notice { check(!isLocked) }
-        life.showFromHome(saved)
-        life.undo(saved)
+        holder.showFromHome(saved)
+        holder.undo(saved)
         runCurrent()
-        assertEquals(UndoProgress.Failed, life.state.value?.progress)
+        assertEquals(UndoProgress.Failed, holder.state.value?.progress)
 
         isLocked = false
-        life.undo(saved)
+        holder.undo(saved)
         runCurrent()
 
         assertEquals(2, undone)
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `a failed undo has the whole time again`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val saved: UndoNotice = notice { error("the ledger is locked") }
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
         advanceTimeBy(JUST_UNDER_TEN_SECONDS)
-        life.undo(saved)
+        holder.undo(saved)
 
         advanceTimeBy(JUST_UNDER_TEN_SECONDS)
         runCurrent()
-        assertNotNull(life.state.value)
+        assertNotNull(holder.state.value)
         advanceTimeBy(1.milliseconds)
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `the failure of an undo whose notice has ended is said without it`() = runTest {
-        val life: UndoNoticeLife = life()
-        val effects: List<UndoNoticeEffect> = record(life)
+        val holder: UndoNoticeHolder = holder()
+        val effects: List<UndoNoticeEffect> = record(holder)
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
         val saved: UndoNotice = notice { hold.await() }
-        life.showFromHome(saved)
-        life.undo(saved)
-        life.followTopRoute(PAD)
+        holder.showFromHome(saved)
+        holder.undo(saved)
+        holder.followTopRoute(PAD)
 
         hold.completeExceptionally(IllegalStateException("the ledger is locked"))
         runCurrent()
 
         assertEquals(listOf<UndoNoticeEffect>(UndoNoticeEffect.SayUndoFailed), effects)
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
     }
 
     @Test
     fun `an effect whose screen is recreated before it hears it waits for the next one`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val screen = HandRunDispatcher()
         val heardByTheFirst: MutableList<UndoNoticeEffect> = mutableListOf()
-        val firstCollector: Job = launch(screen) { life.effect.collect(heardByTheFirst::add) }
+        val firstCollector: Job = launch(screen) { holder.effect.collect(heardByTheFirst::add) }
         screen.runQueued()
         val saved: UndoNotice = notice(pageAfterUndo = PAD)
-        life.showFromHome(saved)
+        holder.showFromHome(saved)
 
-        life.undo(saved)
+        holder.undo(saved)
         runCurrent()
         firstCollector.cancel()
         screen.runQueued()
-        val effects: List<UndoNoticeEffect> = record(life)
+        val effects: List<UndoNoticeEffect> = record(holder)
         runCurrent()
 
         assertEquals(emptyList(), heardByTheFirst)
@@ -498,62 +498,62 @@ class UndoNoticeLifeTest {
 
     @Test
     fun `a failed undo is not offered again once something else was written`() = runTest {
-        val life: UndoNoticeLife = life()
-        val effects: List<UndoNoticeEffect> = record(life)
+        val holder: UndoNoticeHolder = holder()
+        val effects: List<UndoNoticeEffect> = record(holder)
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
         val saved: UndoNotice = notice { hold.await() }
-        life.showFromHome(saved)
-        life.undo(saved)
+        holder.showFromHome(saved)
+        holder.undo(saved)
 
         writeToTheLedger()
         hold.completeExceptionally(IllegalStateException("the ledger is locked"))
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
         assertEquals(listOf<UndoNoticeEffect>(UndoNoticeEffect.SayUndoFailed), effects)
     }
 
     @Test
     fun `another write still ends a notice while the undo before it runs`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val hold: CompletableDeferred<Unit> = CompletableDeferred()
         val first: UndoNotice = notice { hold.await() }
-        life.showFromHome(first)
-        life.undo(first)
-        life.showFromHome(notice())
+        holder.showFromHome(first)
+        holder.undo(first)
+        holder.showFromHome(notice())
         runCurrent()
-        assertNotNull(life.state.value)
+        assertNotNull(holder.state.value)
 
         writeToTheLedger()
         runCurrent()
 
-        assertNull(life.state.value)
+        assertNull(holder.state.value)
         hold.complete(Unit)
     }
 
     @Test
     fun `an undo that was cancelled with the screen it waited on has failed`() = runTest {
-        val life: UndoNoticeLife = life()
+        val holder: UndoNoticeHolder = holder()
         val workOfTheScreen: CompletableDeferred<Unit> = CompletableDeferred()
         val saved: UndoNotice = notice { workOfTheScreen.await() }
-        life.showFromHome(saved)
-        life.undo(saved)
+        holder.showFromHome(saved)
+        holder.undo(saved)
         runCurrent()
 
         workOfTheScreen.cancel()
         runCurrent()
 
-        assertEquals(UndoNoticeState(saved, UndoProgress.Failed), life.state.value)
-        life.end()
+        assertEquals(UndoNoticeState(saved, UndoProgress.Failed), holder.state.value)
+        holder.end()
     }
 
     private fun writeToTheLedger() {
         driver.notifyListeners("transactions")
     }
 
-    private fun TestScope.life(): UndoNoticeLife = UndoNoticeLife(backgroundScope, testTimeSource, ledgerWrites)
+    private fun TestScope.holder(): UndoNoticeHolder = UndoNoticeHolder(backgroundScope, testTimeSource, ledgerWrites)
 
-    private fun UndoNoticeLife.showFromHome(notice: UndoNotice) {
+    private fun UndoNoticeHolder.showFromHome(notice: UndoNotice) {
         show(notice, sentFrom = HomeRoute)
     }
 
@@ -563,9 +563,9 @@ class UndoNoticeLifeTest {
             work()
         }
 
-    private fun TestScope.record(life: UndoNoticeLife): List<UndoNoticeEffect> {
+    private fun TestScope.record(holder: UndoNoticeHolder): List<UndoNoticeEffect> {
         val effects: MutableList<UndoNoticeEffect> = mutableListOf()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { life.effect.collect(effects::add) }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { holder.effect.collect(effects::add) }
         return effects
     }
 }
