@@ -21,24 +21,28 @@ import com.emm.justchill.core.ui.atoms.ChipTone
 import com.emm.justchill.core.ui.atoms.EmmChip
 import com.emm.justchill.core.ui.category.resolvedHue
 import com.emm.justchill.core.ui.category.resolvedIcon
+import com.emm.justchill.core.ui.chips.CHIP_COLUMNS
+import com.emm.justchill.core.ui.chips.ChipGridFit
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
 
+internal const val MORE_LABEL: String = "Más"
+
 internal val chipDrawingSize: Dp
     @Composable get() = LocalEmmSpacing.current.s6
 
 @Composable
 internal fun ColumnScope.CategoryChipRows(
-    fit: ChipGridFit,
+    fit: ChipGridFit<SelectableCategory>,
     press: CategoryChipPress,
     onPick: (SelectableCategory) -> Unit,
     lastChip: (@Composable (Modifier) -> Unit)?,
 ) {
     val rowHeight: Dp = with(LocalDensity.current) { fit.rowHeight.toDp() }
-    val cells: List<SelectableCategory?> = if (lastChip == null) fit.categories else fit.categories + null
+    val cells: List<SelectableCategory?> = if (lastChip == null) fit.chips else fit.chips + null
 
     cells.chunked(CHIP_COLUMNS).forEach { row: List<SelectableCategory?> ->
         Row(horizontalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2)) {

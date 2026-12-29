@@ -16,6 +16,8 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.atoms.ChipTone
 import com.emm.justchill.core.ui.atoms.EmmChip
+import com.emm.justchill.core.ui.atoms.scrollThumb
+import com.emm.justchill.core.ui.chips.ChipGridFit
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -23,14 +25,12 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
 import com.emm.justchill.feature.transaction.categorychips.CategoryChipPress
 import com.emm.justchill.feature.transaction.categorychips.CategoryChipRows
-import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
 import com.emm.justchill.feature.transaction.categorychips.MORE_LABEL
 import com.emm.justchill.feature.transaction.categorychips.chipDrawingSize
-import com.emm.justchill.feature.transaction.scrollThumb
 
 @Composable
 internal fun PadChipGrid(
-    fit: ChipGridFit,
+    fit: ChipGridFit<SelectableCategory>,
     rowGap: Dp,
     amount: Money,
     onPick: (SelectableCategory) -> Unit,

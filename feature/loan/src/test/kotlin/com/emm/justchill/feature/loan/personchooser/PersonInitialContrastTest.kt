@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.ui.chips.ChipGridFit
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import org.junit.Rule
@@ -98,7 +99,7 @@ class PersonInitialContrastTest {
                 plate = LocalEmmColors.current.surface2
                 Box(modifier = Modifier.testTag(GRID)) {
                     PersonChipGrid(
-                        fit = PersonGridFit(listOf("Ana"), rowHeight = 0, hasInitials = true),
+                        fit = ChipGridFit(listOf("Ana"), rowHeight = 0, hasDrawings = true),
                         rowGap = 0.dp,
                         press = press,
                         onPick = {},

@@ -10,11 +10,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.emm.justchill.core.ui.atoms.scrollThumb
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.loan.scrollThumb
 
 @Composable
 internal fun PaymentDestinations(destinations: List<String>, modifier: Modifier = Modifier) {

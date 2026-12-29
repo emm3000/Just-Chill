@@ -20,6 +20,7 @@ import com.emm.justchill.core.ui.atoms.IconPlate
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.NeutralButton
 import com.emm.justchill.core.ui.atoms.PersonTile
+import com.emm.justchill.core.ui.atoms.scrollThumb
 import com.emm.justchill.core.ui.editor.EditedAmount
 import com.emm.justchill.core.ui.editor.EditorFoot
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -33,7 +34,6 @@ import com.emm.justchill.feature.loan.editor.EditorRow
 import com.emm.justchill.feature.loan.editor.EditorWrite
 import com.emm.justchill.feature.loan.editor.NoteRow
 import com.emm.justchill.feature.loan.percentLabel
-import com.emm.justchill.feature.loan.scrollThumb
 import kotlinx.datetime.LocalDate
 
 @Composable

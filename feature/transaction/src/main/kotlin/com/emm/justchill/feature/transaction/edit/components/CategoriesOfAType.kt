@@ -10,13 +10,13 @@ import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.ui.atoms.SectionTitle
+import com.emm.justchill.core.ui.chips.ChipGridFit
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.transaction.categorychips.CategoryChipPress
 import com.emm.justchill.feature.transaction.categorychips.CategoryChipRows
-import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
 import com.emm.justchill.feature.transaction.categorychips.NewCategoryChip
 import com.emm.justchill.feature.transaction.categorychips.rememberFitOf
 import com.emm.justchill.feature.transaction.edit.EditTransactionPage
@@ -42,11 +42,11 @@ internal fun CategoriesOfAType(
 
     SectionTitle(title = type.sectionLabel)
     BoxWithConstraints(modifier = Modifier.padding(horizontal = spacing.s5)) {
-        val fitOfAll: ChipGridFit = rememberFitOf(page.categoriesOf(type))
+        val fitOfAll: ChipGridFit<SelectableCategory> = rememberFitOf(page.categoriesOf(type))
 
         Column(verticalArrangement = Arrangement.spacedBy(spacing.s2)) {
             CategoryChipRows(
-                fit = fitOfAll.copy(categories = found),
+                fit = fitOfAll.copy(chips = found),
                 press = CategoryChipPress.Choose(chosen = page.category?.categoryId),
                 onPick = onPick,
                 lastChip = newChip.takeIf { canCreateHere && !isSearching },

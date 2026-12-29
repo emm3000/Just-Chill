@@ -17,6 +17,7 @@ import com.emm.justchill.core.ui.atoms.NeutralButton
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.atoms.QuietButtonTone
 import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.editor.LeaveUnsavedSheet
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -24,7 +25,6 @@ import com.emm.justchill.feature.category.form.CategoryFormChange
 import com.emm.justchill.feature.category.form.CategoryFormPage
 import com.emm.justchill.feature.category.form.CategoryFormSave
 import com.emm.justchill.feature.category.form.CategoryFormUi
-import com.emm.justchill.feature.category.form.LeaveUnsavedSheet
 
 @Composable
 fun EditCategoryScreen(
@@ -117,7 +117,7 @@ private fun EditingSheet(page: EditCategoryPage.Editing, onIntent: (EditCategory
         null -> Unit
 
         EditCategorySheet.LeaveUnsaved -> LeaveUnsavedSheet(
-            text = "Se pierde lo que cambiaste en «$name».",
+            whatIsLost = "Se pierde lo que cambiaste en «$name».",
             onLeave = { onIntent(EditCategoryIntent.LeaveConfirmed) },
             onStay = onDismiss,
         )

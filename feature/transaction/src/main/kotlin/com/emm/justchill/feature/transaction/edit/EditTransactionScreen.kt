@@ -21,6 +21,7 @@ import com.emm.justchill.core.ui.atoms.NeutralButton
 import com.emm.justchill.core.ui.atoms.QuietButton
 import com.emm.justchill.core.ui.atoms.QuietButtonTone
 import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.atoms.scrollThumb
 import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -32,7 +33,6 @@ import com.emm.justchill.feature.transaction.edit.components.EditorActions
 import com.emm.justchill.feature.transaction.edit.components.EditorSheet
 import com.emm.justchill.feature.transaction.edit.components.MovementAmount
 import com.emm.justchill.feature.transaction.edit.components.MovementRows
-import com.emm.justchill.feature.transaction.scrollThumb
 import com.emm.justchill.feature.transaction.split.SplitOfferBlock
 import kotlinx.datetime.LocalDate
 

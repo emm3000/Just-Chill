@@ -21,6 +21,7 @@ import com.emm.justchill.core.ui.atoms.ListRow
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.NeutralButton
 import com.emm.justchill.core.ui.atoms.RowEnd
+import com.emm.justchill.core.ui.atoms.scrollThumb
 import com.emm.justchill.core.ui.editor.EditedAmount
 import com.emm.justchill.core.ui.editor.EditorFoot
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -36,7 +37,6 @@ import com.emm.justchill.feature.loan.editor.NoteRow
 import com.emm.justchill.feature.loan.icon
 import com.emm.justchill.feature.loan.label
 import com.emm.justchill.feature.loan.labels
-import com.emm.justchill.feature.loan.scrollThumb
 import kotlinx.datetime.LocalDate
 
 @Composable

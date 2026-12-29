@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.ui.atoms.EmmChip
+import com.emm.justchill.core.ui.chips.ChipTextMeasurer
+import com.emm.justchill.core.ui.chips.rememberChipTextMeasurer
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -25,8 +27,6 @@ import com.emm.justchill.feature.transaction.accountoptions.icon
 import com.emm.justchill.feature.transaction.capture.AddTransactionSheet
 import com.emm.justchill.feature.transaction.capture.AddTransactionUiState
 import com.emm.justchill.feature.transaction.capture.populatedCaptureState
-import com.emm.justchill.feature.transaction.categorychips.ChipTextRoom
-import com.emm.justchill.feature.transaction.categorychips.rememberChipTextRoom
 
 private const val EMPTY_NOTE: String = "Nota"
 private const val NEW_ACCOUNT: String = "Crear cuenta"
@@ -80,7 +80,7 @@ internal fun PadDetailsRow(
 
 @Composable
 private fun rememberDetailsFit(rowWidth: Int, account: String, day: String, note: String): PadDetailsFit {
-    val text: ChipTextRoom = rememberChipTextRoom()
+    val text: ChipTextMeasurer = rememberChipTextMeasurer()
     val drawingSize: Dp = LocalEmmSpacing.current.s5
     val gap: Int = with(LocalDensity.current) { LocalEmmSpacing.current.s2.roundToPx() }
 

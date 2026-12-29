@@ -10,6 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.ui.atoms.EmmSheet
+import com.emm.justchill.core.ui.chips.CHIP_COLUMNS
+import com.emm.justchill.core.ui.chips.ChipGridFit
+import com.emm.justchill.core.ui.chips.ChipTextMeasurer
+import com.emm.justchill.core.ui.chips.gridOf
+import com.emm.justchill.core.ui.chips.rememberChipTextMeasurer
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -17,15 +22,11 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.loan.ChipTextRoom
-import com.emm.justchill.feature.loan.personchooser.CHIP_COLUMNS
+import com.emm.justchill.feature.loan.personchooser.OTHER_PERSON_LABEL
 import com.emm.justchill.feature.loan.personchooser.PersonChipGrid
 import com.emm.justchill.feature.loan.personchooser.PersonChipPress
-import com.emm.justchill.feature.loan.personchooser.PersonGridFit
 import com.emm.justchill.feature.loan.personchooser.chipInitialSize
-import com.emm.justchill.feature.loan.personchooser.gridOf
 import com.emm.justchill.feature.loan.personchooser.personQuestion
-import com.emm.justchill.feature.loan.rememberChipTextRoom
 
 @Composable
 internal fun LoanPersonSheet(
@@ -61,13 +62,15 @@ internal fun LoanPersonSheet(
 }
 
 @Composable
-private fun BoxWithConstraintsScope.rememberGridOf(people: List<String>): PersonGridFit {
-    val text: ChipTextRoom = rememberChipTextRoom()
+private fun BoxWithConstraintsScope.rememberGridOf(people: List<String>): ChipGridFit<String> {
+    val text: ChipTextMeasurer = rememberChipTextMeasurer()
     val initialSize: Dp = chipInitialSize
     val gap: Int = with(LocalDensity.current) { LocalEmmSpacing.current.s2.roundToPx() }
     val chipWidth: Int = (constraints.maxWidth - gap) / CHIP_COLUMNS
 
-    return remember(people, text, chipWidth) { text.gridOf(people, chipWidth, initialSize) }
+    return remember(people, text, chipWidth) {
+        text.gridOf(people, nameOf = { name: String -> name }, OTHER_PERSON_LABEL, chipWidth, initialSize)
+    }
 }
 
 @PreviewAtom

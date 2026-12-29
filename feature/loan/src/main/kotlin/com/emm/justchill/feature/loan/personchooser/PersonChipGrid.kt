@@ -21,18 +21,22 @@ import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.atoms.ChipTone
 import com.emm.justchill.core.ui.atoms.EmmChip
+import com.emm.justchill.core.ui.atoms.scrollThumb
+import com.emm.justchill.core.ui.chips.CHIP_COLUMNS
+import com.emm.justchill.core.ui.chips.ChipGridFit
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.feature.loan.saveWords
-import com.emm.justchill.feature.loan.scrollThumb
+
+internal const val OTHER_PERSON_LABEL: String = "Otra persona"
 
 private val PreviewAmount: Money = Money(5_000L)
 
 @Composable
 internal fun PersonChipGrid(
-    fit: PersonGridFit,
+    fit: ChipGridFit<String>,
     rowGap: Dp,
     press: PersonChipPress,
     onPick: (String) -> Unit,
@@ -41,7 +45,7 @@ internal fun PersonChipGrid(
 ) {
     val scroll: ScrollState = rememberScrollState()
     val rowHeight: Dp = with(LocalDensity.current) { fit.rowHeight.toDp() }
-    val cells: List<String?> = fit.people + null
+    val cells: List<String?> = fit.chips + null
 
     Column(
         verticalArrangement = Arrangement.spacedBy(rowGap),
@@ -57,7 +61,7 @@ internal fun PersonChipGrid(
                         PersonChip(
                             name = name,
                             press = press,
-                            hasInitial = fit.hasInitials,
+                            hasInitial = fit.hasDrawings,
                             onClick = { onPick(name) },
                             modifier = cell,
                         )
@@ -119,7 +123,7 @@ private fun OtherPersonChip(onClick: () -> Unit, modifier: Modifier = Modifier) 
 private fun PersonChipGridPreview() {
     EmmTheme {
         PersonChipGrid(
-            fit = PersonGridFit(listOf("Ana Torres", "Luis", "Juan", "Rosa"), rowHeight = 0, hasInitials = true),
+            fit = ChipGridFit(listOf("Ana Torres", "Luis", "Juan", "Rosa"), rowHeight = 0, hasDrawings = true),
             rowGap = LocalEmmSpacing.current.s2,
             press = PersonChipPress.Save(LoanDirection.Lent, PreviewAmount),
             onPick = {},

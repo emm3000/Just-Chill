@@ -33,6 +33,7 @@ import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.atoms.scrollThumb
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.TypedAmountSheet
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -40,7 +41,6 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.transaction.scrollThumb
 import com.emm.justchill.feature.transaction.split.components.KnownPeopleChips
 import com.emm.justchill.feature.transaction.split.components.PersonField
 import com.emm.justchill.feature.transaction.split.components.ShareRows

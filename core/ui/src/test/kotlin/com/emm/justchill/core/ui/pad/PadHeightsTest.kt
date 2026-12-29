@@ -1,18 +1,15 @@
-package com.emm.justchill.feature.transaction.capture.components
+package com.emm.justchill.core.ui.pad
 
-import com.emm.justchill.core.presentation.category.SelectableCategory
-import com.emm.justchill.feature.transaction.capture.selectableCategory
-import com.emm.justchill.feature.transaction.categorychips.CHIP_COLUMNS
-import com.emm.justchill.feature.transaction.categorychips.ChipGridFit
-import com.emm.justchill.feature.transaction.categorychips.gridOf
+import com.emm.justchill.core.ui.chips.CHIP_COLUMNS
+import com.emm.justchill.core.ui.chips.ChipGridFit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class PadRoomTest {
+class PadHeightsTest {
 
-    private val five: ChipGridFit = gridOf(rows = 5)
-    private val four: ChipGridFit = gridOf(rows = 4)
-    private val three: ChipGridFit = gridOf(rows = 3)
+    private val five: ChipGridFit<String> = gridOf(rows = 5)
+    private val four: ChipGridFit<String> = gridOf(rows = 4)
+    private val three: ChipGridFit<String> = gridOf(rows = 3)
 
     @Test
     fun `five rows stay while they fit to the pixel`() {
@@ -55,12 +52,11 @@ class PadRoomTest {
     private fun rowCountOf(categoryCount: Int): Int =
         ChipGridFit(categories(categoryCount), rowHeight = 1, hasDrawings = true).heightWith(rowGap = 0)
 
-    private fun gridOf(rows: Int): ChipGridFit =
+    private fun gridOf(rows: Int): ChipGridFit<String> =
         ChipGridFit(categories(rows * CHIP_COLUMNS - 1), rowHeight = 48, hasDrawings = true)
 
-    private fun categories(count: Int): List<SelectableCategory> =
-        List(count) { index: Int -> selectableCategory("$index", "Category $index") }
+    private fun categories(count: Int): List<String> = List(count) { index: Int -> "Category $index" }
 
-    private fun fit(spareHeight: Int): PadFit =
-        PadRoom(spareHeight, shortestAmount = 40, tightGap = 4, looseGap = 8).fit(listOf(five, four, three))
+    private fun fit(spareHeight: Int): PadFit<String> =
+        PadHeights(spareHeight, shortestAmount = 40, tightGap = 4, looseGap = 8).fit(listOf(five, four, three))
 }
