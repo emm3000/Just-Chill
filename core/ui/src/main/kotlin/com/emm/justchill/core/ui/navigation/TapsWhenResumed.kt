@@ -13,8 +13,12 @@ import com.emm.justchill.core.presentation.mvi.UiIntent
 fun <I : UiIntent> rememberTapsWhenResumed(onTap: (I) -> Unit): (I) -> Unit {
     val lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
     val currentOnTap: (I) -> Unit by rememberUpdatedState(onTap)
+    val sheets: SheetsOfThePage? = LocalSheetsOfThePage.current
 
-    return remember(lifecycleOwner) {
-        { tap: I -> if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) currentOnTap(tap) }
+    return remember(lifecycleOwner, sheets) {
+        { tap: I ->
+            val isResumed: Boolean = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            if (isResumed && sheets?.isCovered() != true) currentOnTap(tap)
+        }
     }
 }

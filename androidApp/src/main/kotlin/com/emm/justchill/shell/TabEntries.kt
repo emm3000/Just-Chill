@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.PageThatCanBeCovered
 import com.emm.justchill.core.ui.navigation.TabBackStacks
 
 @Composable
@@ -24,7 +25,11 @@ internal fun rememberTabEntries(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
-                entryProvider = { route -> entryProvider(route).placedIn(TabPlace(tab, isRoot = route == tab)) },
+                entryProvider = { route ->
+                    entryProvider(route).placedIn(TabPlace(tab, isRoot = route == tab)) {
+                        tabStacks.isCovered(route, tab)
+                    }
+                },
             )
         }
     }
@@ -38,12 +43,15 @@ internal val Scene<NavKey>.tabPlace: TabPlace
 
 private const val TAB_PLACE: String = "tabPlace"
 
-private fun NavEntry<NavKey>.placedIn(place: TabPlace): NavEntry<NavKey> {
+private fun TabBackStacks.isCovered(route: NavKey, tab: BottomBarRoute): Boolean =
+    route in stacks.getValue(tab) && (tab != selectedTab || route != currentRoute)
+
+private fun NavEntry<NavKey>.placedIn(place: TabPlace, isCovered: () -> Boolean): NavEntry<NavKey> {
     val entry: NavEntry<NavKey> = this
     return NavEntry(
         key = place.tab,
         contentKey = contentKey,
         metadata = metadata + (TAB_PLACE to place),
-        content = { entry.Content() },
+        content = { PageThatCanBeCovered(isCovered) { entry.Content() } },
     )
 }
