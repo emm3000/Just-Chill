@@ -32,4 +32,18 @@ class PersonKeyTest {
         assertEquals(personKey("Pérez"), personKey(decomposed))
         assertEquals(personKey("Perez"), personKey(decomposed))
     }
+
+    @Test
+    fun `Tú names the reader, however it is spelled`() {
+        listOf("Tú", "tu", "TÚ", "  Tú ", "Tu\u0301").forEach { spelling: String ->
+            assertEquals(true, namesTheReader(spelling), spelling)
+        }
+    }
+
+    @Test
+    fun `a name that only contains Tú is another person`() {
+        listOf("", "Tulio", "Tú Quispe", "Arturo").forEach { name: String ->
+            assertEquals(false, namesTheReader(name), name)
+        }
+    }
 }

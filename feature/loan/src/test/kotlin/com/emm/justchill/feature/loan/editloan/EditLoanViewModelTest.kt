@@ -39,6 +39,7 @@ class EditLoanViewModelTest {
     private val locked: DomainException = DomainException.Busy("locked")
     private val edited: Loan = concertTickets.balance.loan
     private val changedElsewhere: Loan = edited.copy(principal = Money(20_000L), totalDue = Money(20_000L))
+    private val withTheReader: Loan = edited.copy(personName = "Tú", personKey = "tu")
     private val saved: Loan get() = ledger.rows.loans.value.single { it.id == edited.id }
 
     @Test
@@ -205,6 +206,112 @@ class EditLoanViewModelTest {
         vm.onIntent(EditLoanIntent.SaveClicked)
 
         assertEquals(edited.copy(personName = "Ána Torres"), saved)
+    }
+
+    @Test
+    fun `the reader is not the person of a debt, however it is spelled`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
+
+        listOf("Tú", " tu ", "TÚ", "Tu\u0301").forEach { spelling: String ->
+            vm.onIntent(EditLoanIntent.OtherPersonNameChanged(spelling))
+            repeat(2) { vm.onIntent(EditLoanIntent.OtherPersonConfirmed) }
+            vm.onIntent(EditLoanIntent.SaveClicked)
+
+            assertEquals(0, ledger.rows.writes, spelling)
+            assertEquals("Ana Torres" to EditLoanSheet.OtherPerson, vm.editing.run { personName to sheet }, spelling)
+        }
+    }
+
+    @Test
+    fun `the refusal of the reader is told again on each try and goes with the name`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
+        repeat(2) { vm.onIntent(EditLoanIntent.OtherPersonConfirmed) }
+        val refused: Int = vm.editing.readerRefusals
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tul"))
+        val renamed: Int = vm.editing.readerRefusals
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
+
+        assertEquals(listOf(2, 0, 0), listOf(refused, renamed, vm.editing.readerRefusals))
+    }
+
+    @Test
+    fun `another name after the reader was refused is taken`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.SheetRequested(EditLoanSheet.OtherPerson))
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tú"))
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+
+        vm.onIntent(EditLoanIntent.OtherPersonNameChanged("Tulio"))
+        vm.onIntent(EditLoanIntent.OtherPersonConfirmed)
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals("Tulio", saved.personName)
+    }
+
+    @Test
+    fun `a debt stored with the reader does not offer them for another`() = runTest {
+        ledger.rows.loans.value += withTheReader.copy(id = LoanId("other"))
+        val vm: EditLoanViewModel = open()
+
+        vm.onIntent(EditLoanIntent.PersonPicked("Tú"))
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(listOf("Ana Torres"), vm.editing.people)
+        assertEquals(edited, saved)
+    }
+
+    @Test
+    fun `a debt stored with the reader takes every other change`() = runTest {
+        val christmas = LocalDate(2026, Month.DECEMBER, 25)
+        val changes: Map<Loan, EditLoanIntent> = mapOf(
+            withTheReader.copy(principal = Money(9_000L), totalDue = Money(9_000L)) to
+                EditLoanIntent.AmountTyped(Money(9_000L)),
+            withTheReader.copy(lentAt = LocalDateTime(christmas, LocalTime(12, 0))) to
+                EditLoanIntent.DayPicked(christmas),
+            withTheReader.copy(note = "Otra") to EditLoanIntent.NoteChanged("Otra"),
+            withTheReader.copy(interestBps = 1_000, totalDue = Money(19_800L)) to EditLoanIntent.InterestChanged("10"),
+            withTheReader.copy(personName = "Luis", personKey = "luis") to EditLoanIntent.PersonPicked("Luis"),
+        )
+
+        changes.forEach { (expected: Loan, change: EditLoanIntent) ->
+            storeWithTheReader()
+            val vm: EditLoanViewModel = open()
+            vm.onIntent(change)
+            vm.onIntent(EditLoanIntent.SaveClicked)
+
+            assertEquals(expected, saved)
+        }
+    }
+
+    @Test
+    fun `a debt stored with the reader can go back to them before it is saved`() = runTest {
+        storeWithTheReader()
+        val goingBack: List<List<EditLoanIntent>> = listOf(
+            listOf(EditLoanIntent.PersonPicked("Tú")),
+            listOf(EditLoanIntent.OtherPersonNameChanged("Tú"), EditLoanIntent.OtherPersonConfirmed),
+        )
+
+        goingBack.forEach { intents: List<EditLoanIntent> ->
+            val vm: EditLoanViewModel = open()
+            vm.onIntent(EditLoanIntent.PersonPicked("Luis"))
+            intents.forEach(vm::onIntent)
+
+            assertEquals("Tú" to false, vm.editing.run { personName to hasChanges })
+        }
+    }
+
+    @Test
+    fun `a debt stored with the reader can be deleted`() = runTest {
+        storeWithTheReader()
+
+        open().onIntent(EditLoanIntent.DeleteClicked)
+
+        assertEquals(emptyList(), ledger.rows.loans.value.filter { it.id == edited.id })
     }
 
     @Test
@@ -493,6 +600,10 @@ class EditLoanViewModelTest {
         ledger.rows.loans.value = ledger.rows.loans.value.map { stored: Loan ->
             if (stored.id == edited.id) changedElsewhere else stored
         }
+    }
+
+    private fun storeWithTheReader() {
+        ledger.rows.loans.value = listOf(withTheReader)
     }
 
     private fun TestScope.open(): EditLoanViewModel {

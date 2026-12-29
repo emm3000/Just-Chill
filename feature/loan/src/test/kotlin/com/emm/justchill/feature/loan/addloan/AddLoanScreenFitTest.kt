@@ -153,6 +153,11 @@ class AddLoanScreenFitTest(private val theme: String, private val isDark: Boolea
         ),
         fullPad.copy(
             openSheet = AddLoanSheet.OtherPerson,
+            otherPersonName = "Tú",
+            attempt = AddLoanAttempt.NamedTheReader,
+        ),
+        fullPad.copy(
+            openSheet = AddLoanSheet.OtherPerson,
             attempt = AddLoanAttempt.AlreadyNoted(canNoteAnother = false),
         ),
         fullPad.copy(openSheet = AddLoanSheet.Interest),

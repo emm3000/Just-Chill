@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.loan.LoanRepository
 import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.UpdateLoanUseCase
+import com.emm.justchill.core.domain.loan.namesTheReader
 import com.emm.justchill.core.domain.loan.personKey
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Undo
@@ -132,7 +133,7 @@ class EditLoanViewModel(
 }
 
 private fun EditLoanPage.Editing.opening(sheet: EditLoanSheet): EditLoanPage.Editing =
-    copy(sheet = sheet, otherPersonName = "")
+    copy(sheet = sheet, otherPersonName = "", readerRefusals = 0)
 
 private fun EditLoanPage.Editing.withoutSheet(): EditLoanPage.Editing =
     copy(sheet = null, edits = edits.apartFrom(stored))
@@ -140,12 +141,12 @@ private fun EditLoanPage.Editing.withoutSheet(): EditLoanPage.Editing =
 private fun EditLoanPage.Editing.after(edit: EditLoanIntent.LoanEdit): EditLoanPage.Editing = when (edit) {
     is EditLoanIntent.AmountTyped -> copy(sheet = null).editedTo(edits.copy(amount = edit.amount))
 
-    is EditLoanIntent.PersonPicked -> copy(sheet = null).editedTo(edits.copy(personName = edit.name))
+    is EditLoanIntent.PersonPicked -> naming(edit.name)
 
-    is EditLoanIntent.OtherPersonNameChanged -> copy(otherPersonName = edit.name)
+    is EditLoanIntent.OtherPersonNameChanged -> copy(otherPersonName = edit.name, readerRefusals = 0)
 
     EditLoanIntent.OtherPersonConfirmed ->
-        if (otherPersonName.isBlank()) this else after(EditLoanIntent.PersonPicked(typedPerson()))
+        if (otherPersonName.isBlank()) this else naming(typedPerson())
 
     is EditLoanIntent.DayPicked -> editedTo(edits.copy(date = edit.date))
 
@@ -156,6 +157,13 @@ private fun EditLoanPage.Editing.after(edit: EditLoanIntent.LoanEdit): EditLoanP
 
     EditLoanIntent.EditsDiscarded -> editedTo(LoanEdits())
 }
+
+private fun EditLoanPage.Editing.naming(person: String): EditLoanPage.Editing =
+    if (namesTheReader(person) && person != stored.personName) {
+        copy(readerRefusals = readerRefusals + 1)
+    } else {
+        copy(sheet = null).editedTo(edits.copy(personName = person))
+    }
 
 private fun EditLoanPage.Editing.typedPerson(): String =
     if (personKey(otherPersonName) == stored.personKey) otherPersonName.trim() else people.spellingOf(otherPersonName)

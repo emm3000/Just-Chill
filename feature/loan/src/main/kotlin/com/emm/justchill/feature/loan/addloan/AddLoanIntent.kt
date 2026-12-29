@@ -32,4 +32,6 @@ sealed interface AddLoanIntent : UiIntent {
     data object OnRetryClicked : AddLoanIntent
 
     data object OnResumed : AddLoanIntent
+
+    data object OnPaused : AddLoanIntent
 }

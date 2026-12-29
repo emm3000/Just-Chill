@@ -6,6 +6,8 @@ sealed interface AddLoanAttempt {
 
     data object AmountMissing : AddLoanAttempt
 
+    data object NamedTheReader : AddLoanAttempt
+
     data object Running : AddLoanAttempt
 
     data object Failed : AddLoanAttempt

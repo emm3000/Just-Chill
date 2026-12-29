@@ -30,6 +30,7 @@ sealed interface EditLoanPage {
         val balances: List<DirectedPersonBalance>,
         val edits: LoanEdits = LoanEdits(),
         val otherPersonName: String = "",
+        val readerRefusals: Int = 0,
         val sheet: EditLoanSheet? = null,
         val writing: EditorWriting = EditorWriting(),
         val isStale: Boolean = false,

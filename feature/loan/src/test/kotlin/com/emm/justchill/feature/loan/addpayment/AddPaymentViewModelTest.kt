@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.loan.addpayment
 
 import androidx.lifecycle.SavedStateHandle
+import com.emm.justchill.core.domain.loan.Loan
 import com.emm.justchill.core.domain.loan.LoanBalance
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.LoanPayment
@@ -109,6 +110,20 @@ class AddPaymentViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf("taxi" to 3_000L), savedAmounts)
+    }
+
+    @Test
+    fun `a debt stored with the reader takes a payment`() = runTest(testDispatcher) {
+        val stored: Loan = concertTickets.balance.loan.copy(personName = "Tú", personKey = "tu")
+        ledger.payments.balances.value = listOf(concertTickets.balance.copy(loan = stored))
+        val pad: AddPaymentViewModel = ledger.openPad(AddPaymentRoute("tu", "Tú", LoanDirection.Lent))
+        advanceUntilIdle()
+
+        pad.press("50")
+        pad.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(CONCERT to 5_000L), savedAmounts)
     }
 
     @Test
@@ -593,7 +608,6 @@ class AddPaymentViewModelTest {
 
         val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
         val exits: List<AddPaymentEffect> = exitsOf(reopened)
-        reopened.onIntent(AddPaymentIntent.OnResumed)
         advanceUntilIdle()
 
         val savedBeforeDying: SavedPayment = savedByAna(5_000L).copy(undoable = emptyList())

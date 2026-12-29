@@ -8,8 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.atoms.ControlHeader
@@ -35,7 +34,10 @@ internal fun AddLoanScreen(vm: AddLoanViewModel, onClose: () -> Unit, onSave: (S
         }
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onIntent(AddLoanIntent.OnResumed) }
+    LifecycleResumeEffect(vm) {
+        vm.onIntent(AddLoanIntent.OnResumed)
+        onPauseOrDispose { vm.onIntent(AddLoanIntent.OnPaused) }
+    }
 
     AddLoanScreenContent(state = state, onIntent = vm::onIntent, onClose = onClose)
 }
