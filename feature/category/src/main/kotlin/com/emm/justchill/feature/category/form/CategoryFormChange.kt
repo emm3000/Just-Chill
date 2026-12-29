@@ -2,15 +2,19 @@ package com.emm.justchill.feature.category.form
 
 sealed interface CategoryFormChange {
 
-    data class NameTyped(val name: String) : CategoryFormChange
+    sealed interface Typing : CategoryFormChange
 
-    data class ColorPicked(val colorId: String) : CategoryFormChange
+    sealed interface Tap : CategoryFormChange
 
-    data class IconPicked(val iconId: String) : CategoryFormChange
+    data class NameTyped(val name: String) : Typing
 
-    data class IconQueryTyped(val query: String) : CategoryFormChange
+    data class IconQueryTyped(val query: String) : Typing
 
-    data object IconSearchOpened : CategoryFormChange
+    data class ColorPicked(val colorId: String) : Tap
 
-    data object IconSearchClosed : CategoryFormChange
+    data class IconPicked(val iconId: String) : Tap
+
+    data object IconSearchOpened : Tap
+
+    data object IconSearchClosed : Tap
 }

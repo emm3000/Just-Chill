@@ -30,12 +30,16 @@ import com.emm.justchill.core.ui.atoms.FailureLine
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import kotlin.math.roundToInt
+
+private const val CATEGORY_NAME: String = "categoryName"
 
 @Composable
 internal fun CategoryFormPage(
@@ -44,7 +48,7 @@ internal fun CategoryFormPage(
     save: CategoryFormSave,
     namePlaceholder: String,
     onChange: (CategoryFormChange) -> Unit,
-    onBack: () -> Unit,
+    onBack: (name: String) -> Unit,
     modifier: Modifier = Modifier,
     isNameFocusedAtFirst: Boolean = false,
     underSave: @Composable ColumnScope.() -> Unit = { Spacer(modifier = Modifier.height(LocalEmmSpacing.current.s4)) },
@@ -54,12 +58,19 @@ internal fun CategoryFormPage(
     val scroll: ScrollState = rememberScrollState()
     var iconsTop: Int by remember { mutableIntStateOf(0) }
     val isSearchingIcons: Boolean = form.iconQuery != null
+    val name: TypedText = rememberTypedText(
+        recordId = CATEGORY_NAME,
+        startingText = form.name,
+        onTextChange = { typed: String -> onChange(CategoryFormChange.NameTyped(typed)) },
+        canChange = { _, _ -> form.canBeTyped },
+    )
     val saveAfterTyping: () -> Unit = {
         focusManager.clearFocus()
-        save.onSave()
+        save.onSave(name.text)
     }
+    val leave: () -> Unit = { onBack(name.text) }
 
-    BackHandler(enabled = form.hasChanges || form.saving.isRunning, onBack = onBack)
+    BackHandler(enabled = form.hasChanges || form.saving.isRunning, onBack = leave)
     LaunchedEffect(form.saving.failureCount) {
         if (form.saving.failure?.isAboutTheName == true) scroll.animateScrollTo(0)
     }
@@ -68,13 +79,13 @@ internal fun CategoryFormPage(
     }
 
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
-        ScreenHeader(title = title, exit = HeaderExit.Back(onBack))
+        ScreenHeader(title = title, exit = HeaderExit.Back(leave))
         Column(modifier = Modifier.weight(1f).verticalScroll(scroll)) {
             CategoryPreview(form = form, modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2))
             CategoryNameField(
                 form = form,
+                name = name,
                 placeholder = namePlaceholder,
-                onChange = onChange,
                 onDone = saveAfterTyping,
                 isFocusedAtFirst = isNameFocusedAtFirst,
                 modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s3),

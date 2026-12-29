@@ -42,7 +42,7 @@ class AddCategoryViewModelTest {
         viewModel.change(CategoryFormChange.IconPicked("pets"))
         viewModel.change(CategoryFormChange.ColorPicked("teal"))
 
-        viewModel.onIntent(AddCategoryIntent.SaveClicked)
+        viewModel.onIntent(AddCategoryIntent.SaveClicked(viewModel.state.value.form.name))
 
         assertEquals(
             listOf(CategoryUpsert(CategoryId("new"), "Alquiler", "pets", "teal", CategoryType.Income)),
@@ -56,8 +56,8 @@ class AddCategoryViewModelTest {
         val effects: List<AddCategoryEffect> = effectsOf(viewModel)
         viewModel.change(CategoryFormChange.NameTyped("Mascotas"))
 
-        viewModel.onIntent(AddCategoryIntent.SaveClicked)
-        viewModel.onIntent(AddCategoryIntent.SaveClicked)
+        viewModel.onIntent(AddCategoryIntent.SaveClicked(viewModel.state.value.form.name))
+        viewModel.onIntent(AddCategoryIntent.SaveClicked(viewModel.state.value.form.name))
 
         assertEquals(1, repository.created.size)
         assertIs<AddCategoryEffect.CategorySaved>(effects.single())
@@ -68,7 +68,7 @@ class AddCategoryViewModelTest {
         val viewModel: AddCategoryViewModel = openForm()
         viewModel.change(CategoryFormChange.NameTyped("comida"))
 
-        viewModel.onIntent(AddCategoryIntent.SaveClicked)
+        viewModel.onIntent(AddCategoryIntent.SaveClicked(viewModel.state.value.form.name))
 
         assertEquals(CategoryWriteFailure.NameRepeated, viewModel.state.value.form.saving.failure)
     }
@@ -79,11 +79,11 @@ class AddCategoryViewModelTest {
         val viewModel: AddCategoryViewModel = openForm()
         val effects: List<AddCategoryEffect> = effectsOf(viewModel)
         viewModel.change(CategoryFormChange.NameTyped("Mascotas"))
-        viewModel.onIntent(AddCategoryIntent.SaveClicked)
+        viewModel.onIntent(AddCategoryIntent.SaveClicked(viewModel.state.value.form.name))
         assertEquals(CategoryWriteFailure.NotWritten, viewModel.state.value.form.saving.failure)
 
         repository.isWritable = true
-        viewModel.onIntent(AddCategoryIntent.SaveClicked)
+        viewModel.onIntent(AddCategoryIntent.SaveClicked(viewModel.state.value.form.name))
 
         assertIs<AddCategoryEffect.CategorySaved>(effects.single())
     }
@@ -93,7 +93,7 @@ class AddCategoryViewModelTest {
         val viewModel: AddCategoryViewModel = openForm()
         val effects: List<AddCategoryEffect> = effectsOf(viewModel)
 
-        viewModel.onIntent(AddCategoryIntent.BackClicked)
+        viewModel.onIntent(AddCategoryIntent.BackClicked(viewModel.state.value.form.name))
 
         assertEquals(listOf<AddCategoryEffect>(AddCategoryEffect.NavigateBack), effects)
         assertFalse(viewModel.state.value.isLeaveAsked)
@@ -105,7 +105,7 @@ class AddCategoryViewModelTest {
         val effects: List<AddCategoryEffect> = effectsOf(viewModel)
         viewModel.change(CategoryFormChange.ColorPicked("red"))
 
-        viewModel.onIntent(AddCategoryIntent.BackClicked)
+        viewModel.onIntent(AddCategoryIntent.BackClicked(viewModel.state.value.form.name))
         assertTrue(viewModel.state.value.isLeaveAsked)
         assertEquals(emptyList(), effects)
 
@@ -117,7 +117,7 @@ class AddCategoryViewModelTest {
     fun `staying keeps what was picked`() = runTest {
         val viewModel: AddCategoryViewModel = openForm()
         viewModel.change(CategoryFormChange.ColorPicked("red"))
-        viewModel.onIntent(AddCategoryIntent.BackClicked)
+        viewModel.onIntent(AddCategoryIntent.BackClicked(viewModel.state.value.form.name))
 
         viewModel.onIntent(AddCategoryIntent.LeaveDismissed)
 
@@ -131,12 +131,45 @@ class AddCategoryViewModelTest {
         val viewModel: AddCategoryViewModel = openForm()
         val effects: List<AddCategoryEffect> = effectsOf(viewModel)
         viewModel.change(CategoryFormChange.NameTyped("Mascotas"))
-        viewModel.onIntent(AddCategoryIntent.SaveClicked)
+        viewModel.onIntent(AddCategoryIntent.SaveClicked(viewModel.state.value.form.name))
 
-        viewModel.onIntent(AddCategoryIntent.BackClicked)
+        viewModel.onIntent(AddCategoryIntent.BackClicked(viewModel.state.value.form.name))
 
         assertFalse(viewModel.state.value.isLeaveAsked)
         assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `what is stored is the name that came with the save`() = runTest {
+        val viewModel: AddCategoryViewModel = openForm()
+        viewModel.change(CategoryFormChange.NameTyped("Mascota"))
+
+        viewModel.onIntent(AddCategoryIntent.SaveClicked("Mascotas"))
+
+        assertEquals("Mascotas", repository.created.single().name)
+    }
+
+    @Test
+    fun `a name that only came with Back is a change`() = runTest {
+        val viewModel: AddCategoryViewModel = openForm()
+        val effects: List<AddCategoryEffect> = effectsOf(viewModel)
+
+        viewModel.onIntent(AddCategoryIntent.BackClicked("M"))
+
+        assertTrue(viewModel.state.value.isLeaveAsked)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `a name that came with Back as it began is no change`() = runTest {
+        val viewModel: AddCategoryViewModel = openForm()
+        val effects: List<AddCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("M"))
+
+        viewModel.onIntent(AddCategoryIntent.BackClicked(""))
+
+        assertFalse(viewModel.state.value.isLeaveAsked)
+        assertEquals(listOf<AddCategoryEffect>(AddCategoryEffect.NavigateBack), effects)
     }
 
     private fun openForm(type: CategoryType = CategoryType.Spend): AddCategoryViewModel =

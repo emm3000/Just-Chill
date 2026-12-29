@@ -58,7 +58,7 @@ class EditCategoryScreenTest {
 
         composeRule.onNodeWithText("Guardar cambios").assertIsEnabled().performClick()
 
-        assertEquals(listOf<EditCategoryIntent>(EditCategoryIntent.SaveClicked), intents)
+        assertEquals(listOf<EditCategoryIntent>(EditCategoryIntent.SaveClicked("Comida")), intents)
     }
 
     @Test
@@ -78,7 +78,7 @@ class EditCategoryScreenTest {
 
         state = editing(form = formOf(food).copy(draft = CategoryDraft(colorId = "red")))
         composeRule.runOnIdle { back.onBackPressed() }
-        assertEquals(listOf<EditCategoryIntent>(EditCategoryIntent.BackClicked), intents)
+        assertEquals(listOf<EditCategoryIntent>(EditCategoryIntent.FormBackClicked("Comida")), intents)
     }
 
     @Test

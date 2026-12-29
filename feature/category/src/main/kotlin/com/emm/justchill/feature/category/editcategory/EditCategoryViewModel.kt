@@ -32,7 +32,7 @@ class EditCategoryViewModel(
     override fun onIntent(intent: EditCategoryIntent) {
         when (intent) {
             is EditCategoryIntent.FormChanged -> updateEditing { copy(form = form.after(intent.change)) }
-            EditCategoryIntent.SaveClicked -> saveChanges()
+            is EditCategoryIntent.SaveClicked -> saveChanges(intent.name)
             EditCategoryIntent.RetryClicked -> readAgain()
             is EditCategoryIntent.ExitIntent -> onExitIntent(intent)
         }
@@ -40,7 +40,9 @@ class EditCategoryViewModel(
 
     private fun onExitIntent(intent: EditCategoryIntent.ExitIntent) {
         when (intent) {
-            EditCategoryIntent.BackClicked -> leaveOrAsk()
+            EditCategoryIntent.BackClicked -> sendEffect(EditCategoryEffect.NavigateBack)
+
+            is EditCategoryIntent.FormBackClicked -> leaveOrAsk(intent.name)
 
             EditCategoryIntent.LeaveConfirmed -> leave()
 
@@ -78,11 +80,11 @@ class EditCategoryViewModel(
         categoryRead.restartIfStopped()
     }
 
-    private fun leaveOrAsk() {
-        val form: CategoryFormUi? = editing()?.form
+    private fun leaveOrAsk(name: String) {
+        val form: CategoryFormUi? = editing()?.form?.withName(name)
         when {
             form?.saving?.isRunning == true -> Unit
-            form?.hasChanges == true -> updateEditing { copy(sheet = EditCategorySheet.LeaveUnsaved) }
+            form?.hasChanges == true -> updateEditing { copy(form = form, sheet = EditCategorySheet.LeaveUnsaved) }
             else -> sendEffect(EditCategoryEffect.NavigateBack)
         }
     }
@@ -93,8 +95,8 @@ class EditCategoryViewModel(
         sendEffect(EditCategoryEffect.NavigateBack)
     }
 
-    private fun saveChanges() {
-        val form: CategoryFormUi = editing()?.form ?: return
+    private fun saveChanges(name: String) {
+        val form: CategoryFormUi = editing()?.form?.withName(name) ?: return
         if (form.saving.isRunning || !form.hasChanges) return
         updateEditing { copy(form = form.copy(saving = form.saving.started())) }
         launchSafe(onError = ::tellSaveFailure) {

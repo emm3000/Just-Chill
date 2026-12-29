@@ -28,18 +28,18 @@ class AddCategoryViewModel(
     override fun onIntent(intent: AddCategoryIntent) {
         when (intent) {
             is AddCategoryIntent.FormChanged -> updateState { copy(form = form.after(intent.change)) }
-            AddCategoryIntent.SaveClicked -> saveCategory()
-            AddCategoryIntent.BackClicked -> leaveOrAsk()
+            is AddCategoryIntent.SaveClicked -> saveCategory(intent.name)
+            is AddCategoryIntent.BackClicked -> leaveOrAsk(intent.name)
             AddCategoryIntent.LeaveConfirmed -> leave()
             AddCategoryIntent.LeaveDismissed -> updateState { copy(isLeaveAsked = false) }
         }
     }
 
-    private fun leaveOrAsk() {
-        val form: CategoryFormUi = currentState.form
+    private fun leaveOrAsk(name: String) {
+        val form: CategoryFormUi = currentState.form.withName(name)
         when {
             form.saving.isRunning -> Unit
-            form.hasChanges -> updateState { copy(isLeaveAsked = true) }
+            form.hasChanges -> updateState { copy(form = form, isLeaveAsked = true) }
             else -> sendEffect(AddCategoryEffect.NavigateBack)
         }
     }
@@ -50,8 +50,8 @@ class AddCategoryViewModel(
         sendEffect(AddCategoryEffect.NavigateBack)
     }
 
-    private fun saveCategory() {
-        val form: CategoryFormUi = currentState.form
+    private fun saveCategory(name: String) {
+        val form: CategoryFormUi = currentState.form.withName(name)
         if (form.saving.isRunning) return
         updateState { copy(form = form.copy(saving = form.saving.started())) }
         launchSafe(onError = ::tellFailure) {

@@ -26,6 +26,8 @@ import com.emm.justchill.core.domain.category.CategoryUpdate
 import com.emm.justchill.core.ui.atoms.EmmTextField
 import com.emm.justchill.core.ui.atoms.HeaderButton
 import com.emm.justchill.core.ui.atoms.SectionTitle
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -33,6 +35,8 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 import com.emm.justchill.core.ui.theme.edgeGiveback
+
+private const val ICON_SEARCH: String = "iconSearch"
 
 @Composable
 internal fun CategoryIconPicker(
@@ -46,7 +50,7 @@ internal fun CategoryIconPicker(
         if (form.iconQuery == null) {
             IconsTitle(onSearch = { onChange(CategoryFormChange.IconSearchOpened) })
         } else {
-            IconSearch(query = form.iconQuery, onChange = onChange)
+            IconSearch(query = form.iconQuery, canBeTyped = form.canBeTyped, onChange = onChange)
         }
         if (form.offeredIcons.isEmpty()) {
             NoIconFound(query = form.iconQuery.orEmpty())
@@ -72,16 +76,21 @@ private fun IconsTitle(onSearch: () -> Unit) {
 }
 
 @Composable
-private fun IconSearch(query: String, onChange: (CategoryFormChange) -> Unit) {
+private fun IconSearch(query: String, canBeTyped: Boolean, onChange: (CategoryFormChange) -> Unit) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val focus: FocusRequester = remember { FocusRequester() }
+    val typed: TypedText = rememberTypedText(
+        recordId = ICON_SEARCH,
+        startingText = query,
+        onTextChange = { text: String -> onChange(CategoryFormChange.IconQueryTyped(text)) },
+        canChange = { _, _ -> canBeTyped },
+    )
 
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     EmmTextField(
         label = "Buscar un dibujo",
-        value = query,
-        onValueChange = { typed: String -> onChange(CategoryFormChange.IconQueryTyped(typed)) },
+        typed = typed,
         placeholder = "ej. perro",
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         trailing = {

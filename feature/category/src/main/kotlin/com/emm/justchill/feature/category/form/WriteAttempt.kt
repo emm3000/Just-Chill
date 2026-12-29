@@ -11,5 +11,5 @@ data class WriteAttempt(val step: WriteStep = WriteStep.Idle, val failureCount: 
     fun failedWith(failure: CategoryWriteFailure): WriteAttempt =
         WriteAttempt(step = WriteStep.Failed(failure), failureCount = failureCount + 1)
 
-    fun withoutFailure(): WriteAttempt = copy(step = WriteStep.Idle)
+    fun withoutFailure(): WriteAttempt = if (isRunning) this else copy(step = WriteStep.Idle)
 }

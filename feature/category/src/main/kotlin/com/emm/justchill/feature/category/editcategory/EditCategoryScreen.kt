@@ -57,7 +57,7 @@ fun EditCategoryScreen(
         }
 
         is EditCategoryPage.Editing -> {
-            EditingForm(page = page, onIntent = onIntent, onBack = onBack, modifier = modifier)
+            EditingForm(page = page, onIntent = onIntent, modifier = modifier)
             EditingSheet(page = page, onIntent = onIntent)
         }
     }
@@ -79,7 +79,6 @@ private fun PageWithoutForm(
 private fun EditingForm(
     page: EditCategoryPage.Editing,
     onIntent: (EditCategoryIntent) -> Unit,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val form: CategoryFormUi = page.form
@@ -90,11 +89,11 @@ private fun EditingForm(
         save = CategoryFormSave(
             label = if (form.isNamed) "Guardar cambios" else "Escribe un nombre",
             canSave = form.isNamed && form.hasChanges,
-            onSave = { onIntent(EditCategoryIntent.SaveClicked) },
+            onSave = { name: String -> onIntent(EditCategoryIntent.SaveClicked(name)) },
         ),
         namePlaceholder = form.start.name,
         onChange = { change: CategoryFormChange -> onIntent(EditCategoryIntent.FormChanged(change)) },
-        onBack = onBack,
+        onBack = { name: String -> onIntent(EditCategoryIntent.FormBackClicked(name)) },
         underSave = {
             QuietButton(
                 label = "Borrar categoría",
