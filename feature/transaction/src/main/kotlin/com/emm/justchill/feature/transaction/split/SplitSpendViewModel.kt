@@ -29,6 +29,8 @@ class SplitSpendViewModel(
     override fun onIntent(intent: SplitSpendIntent) {
         if (currentState.splitting != null) spendRead.restartIfStopped()
         when (intent) {
+            is SplitSpendIntent.NameTyped -> updateState { withSplitting { after(intent) } }
+
             is SplitSpendIntent.SplitEdit -> updateState {
                 withSplitting { if (saving.isLocked) this else after(intent) }
             }

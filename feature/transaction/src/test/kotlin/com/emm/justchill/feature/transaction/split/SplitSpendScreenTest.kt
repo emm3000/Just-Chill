@@ -143,7 +143,7 @@ class SplitSpendScreenTest {
         composeRule.onNodeWithText(SAVE).assertIsNotEnabled()
         composeRule.onNodeWithContentDescription("Agregar a María").performClick()
 
-        assertEquals(listOf<SplitSpendIntent>(SplitSpendIntent.TypedPersonAdded), window.intents)
+        assertEquals(listOf<SplitSpendIntent>(SplitSpendIntent.TypedPersonAdded("María ", 0)), window.intents)
     }
 
     @Test
@@ -152,7 +152,7 @@ class SplitSpendScreenTest {
 
         composeRule.onNode(hasSetTextAction()).performImeAction()
 
-        assertEquals(listOf<SplitSpendIntent>(SplitSpendIntent.TypedPersonAdded), window.intents)
+        assertEquals(listOf<SplitSpendIntent>(SplitSpendIntent.TypedPersonAdded("María", 0)), window.intents)
         composeRule.onNode(hasSetTextAction()).assertIsFocused()
     }
 

@@ -7,9 +7,9 @@ sealed interface SplitSpendIntent : UiIntent {
 
     sealed interface SplitEdit : SplitSpendIntent
 
-    data class NameTyped(val name: String) : SplitEdit
+    data class NameTyped(val name: String, val rewriteCount: Int) : SplitEdit
 
-    data object TypedPersonAdded : SplitEdit
+    data class TypedPersonAdded(val name: String, val rewriteCount: Int) : SplitEdit
 
     data class KnownPersonClicked(val name: String) : SplitEdit
 

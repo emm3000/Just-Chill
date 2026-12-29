@@ -133,11 +133,12 @@ class SplitFitsTheWindowTest {
     fun `the field stays whole over the keyboard while people are added`() {
         val alone: SplitSpendPage.Splitting =
             populatedSplitPage().copy(people = emptyList(), typed = TypedPerson("María"))
-        val added: SplitSpendPage.Splitting = alone.copy(people = equal.people, typed = TypedPerson())
+        val added: SplitSpendPage.Splitting = alone.copy(people = equal.people, typed = TypedPerson(rewriteCount = 1))
         window.show(alone)
+        val typedAgain: SplitSpendPage.Splitting = added.copy(typed = TypedPerson("Rosa", rewriteCount = 2))
         window.openKeyboard()
 
-        listOf(alone, added, added.copy(typed = TypedPerson("Rosa"))).forEach { page: SplitSpendPage.Splitting ->
+        listOf(alone, added, typedAgain).forEach { page: SplitSpendPage.Splitting ->
             window.page = page
             window.inBothThemes {
                 window.assertIsATarget("the field", field)
@@ -150,7 +151,7 @@ class SplitFitsTheWindowTest {
     fun `over the keyboard the largest amounts leave the box of the field`() {
         window.show(equal.copy(typed = TypedPerson("María")))
         window.openKeyboard()
-        window.page = equal
+        window.page = equal.copy(typed = TypedPerson(rewriteCount = 1))
 
         window.inBothThemes {
             val shown: DpRect = field.getBoundsInRoot()
@@ -180,7 +181,7 @@ class SplitFitsTheWindowTest {
     fun `someone already in is told whole over the keyboard`() {
         window.show(equal)
         window.openKeyboard()
-        window.page = equal.copy(typed = TypedPerson("ana torres", refusal = NameRefusal.AlreadyIn))
+        window.page = equal.copy(typed = TypedPerson("ana torres", NameRefusal.AlreadyIn, rewriteCount = 1))
 
         window.inBothThemes {
             window.assertWhole("Esa persona ya está en el reparto")

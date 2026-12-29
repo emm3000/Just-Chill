@@ -98,7 +98,10 @@ class SplitSpendViewModelTest {
 
         vm.type("María", "maria ", "maria ")
 
-        assertEquals(TypedPerson("maria ", refusal = NameRefusal.AlreadyIn, refusalCount = 2), vm.splitting.typed)
+        assertEquals(
+            TypedPerson("maria ", NameRefusal.AlreadyIn, refusalCount = 2, rewriteCount = 1, "María"),
+            vm.splitting.typed,
+        )
         assertEquals(listOf("María"), vm.names())
     }
 
@@ -113,11 +116,85 @@ class SplitSpendViewModelTest {
     }
 
     @Test
+    fun `whoever goes in is the one that came with the press`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+        vm.typeName("Mar")
+
+        vm.addTyped("María")
+
+        assertEquals(listOf("María"), vm.names())
+    }
+
+    @Test
+    fun `a refused name is the one that came with the press`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+        vm.type("Luis")
+        vm.typeName("lui")
+
+        vm.addTyped("luis")
+
+        assertEquals("luis" to NameRefusal.AlreadyIn, vm.splitting.typed.run { name to refusal })
+    }
+
+    @Test
+    fun `a name told again keeps its refusal`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+        vm.addTyped("Tú")
+
+        vm.typeName("Tú")
+
+        assertEquals(NameRefusal.IsTheReader, vm.splitting.typed.refusal)
+    }
+
+    @Test
+    fun `a second press on the same name is not a refusal`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+        val press = SplitSpendIntent.TypedPersonAdded("María", vm.splitting.typed.rewriteCount)
+
+        repeat(2) { vm.onIntent(press) }
+
+        assertEquals(listOf("María") to null, vm.names() to vm.splitting.typed.refusal)
+    }
+
+    @Test
+    fun `a name told late does not come back after it went in`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+        val rewriteCount: Int = vm.splitting.typed.rewriteCount
+        vm.addTyped("María")
+
+        vm.onIntent(SplitSpendIntent.NameTyped("María", rewriteCount))
+
+        assertEquals("", vm.splitting.typed.name)
+    }
+
+    @Test
+    fun `what was typed after the name that went in stays`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+        val rewriteCount: Int = vm.splitting.typed.rewriteCount
+        vm.addTyped("María")
+
+        vm.onIntent(SplitSpendIntent.NameTyped("MaríaLu", rewriteCount))
+
+        assertEquals("Lu", vm.splitting.typed.name)
+    }
+
+    @Test
+    fun `a search told late does not come back after a known person went in`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+        val rewriteCount: Int = vm.splitting.typed.rewriteCount
+        vm.onIntent(SplitSpendIntent.KnownPersonClicked("Luis"))
+
+        vm.onIntent(SplitSpendIntent.NameTyped("lu", rewriteCount))
+
+        assertEquals("", vm.splitting.typed.name)
+    }
+
+    @Test
     fun `typing again clears the refused name`() = runTest(dispatcher) {
         val vm: SplitSpendViewModel = openedPage()
         vm.type("Luis", "luis")
 
-        vm.onIntent(SplitSpendIntent.NameTyped("luisa"))
+        vm.typeName("luisa")
 
         assertNull(vm.splitting.typed.refusal)
     }
@@ -127,7 +204,7 @@ class SplitSpendViewModelTest {
         val vm: SplitSpendViewModel = openedPage()
         vm.type("Luis")
 
-        vm.onIntent(SplitSpendIntent.NameTyped("María"))
+        vm.typeName("María")
         save(vm)
 
         assertEquals(emptyList(), ledger.writes.written)
@@ -136,7 +213,7 @@ class SplitSpendViewModelTest {
     @Test
     fun `a known person goes in with one press`() = runTest(dispatcher) {
         val vm: SplitSpendViewModel = openedPage()
-        vm.onIntent(SplitSpendIntent.NameTyped("lu"))
+        vm.typeName("lu")
 
         vm.onIntent(SplitSpendIntent.KnownPersonClicked("Luis"))
 
@@ -179,7 +256,7 @@ class SplitSpendViewModelTest {
         ledger.people.value = listOf("María Fernanda", "Mario", "Luis").map { name: String -> lentTo(name) }
         val vm: SplitSpendViewModel = openedPage()
 
-        vm.onIntent(SplitSpendIntent.NameTyped("maria"))
+        vm.typeName("maria")
 
         assertEquals(listOf("María Fernanda"), vm.splitting.offeredPeople)
     }
@@ -298,10 +375,22 @@ class SplitSpendViewModelTest {
         save(vm)
         val saving: SplitSpendPage.Splitting = vm.splitting
 
-        vm.type("Luis")
+        vm.addTyped("Luis")
         vm.onIntent(SplitSpendIntent.PersonRemoved("Ana Torres"))
 
         assertEquals(saving, vm.splitting)
+    }
+
+    @Test
+    fun `the name follows its field while a save runs`() = runTest(dispatcher) {
+        val vm: SplitSpendViewModel = openedPage()
+        vm.type("Ana Torres")
+        ledger.writes.gate = CompletableDeferred()
+        save(vm)
+
+        vm.typeName("Luis")
+
+        assertEquals("Luis", vm.splitting.typed.name)
     }
 
     @Test
