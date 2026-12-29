@@ -66,7 +66,7 @@ internal fun ReportContent(
     modifier: Modifier = Modifier,
     reselections: Flow<BottomBarRoute> = emptyFlow(),
 ) {
-    val scrollState: ScrollState = key(state.month) { rememberScrollState() }
+    val scrollState: ScrollState = key(state.placeKey) { rememberScrollState() }
     val aboveTheBar: Modifier = Modifier.padding(bottom = BottomBarSpace)
 
     TabReselectedEffect(ReportRoute, reselections) { scrollState.animateScrollTo(0) }

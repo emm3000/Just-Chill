@@ -12,6 +12,9 @@ data class ReportUiState(
     val firstMonth: YearMonth? = null,
 ) : UiState {
 
+    val placeKey: String
+        get() = month.startInclusiveDay()
+
     val pickableMonths: List<YearMonth>
         get() {
             val first: YearMonth = firstMonth ?: return emptyList()
