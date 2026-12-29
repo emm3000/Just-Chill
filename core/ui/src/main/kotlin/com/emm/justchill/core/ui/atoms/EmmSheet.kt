@@ -1,7 +1,6 @@
 package com.emm.justchill.core.ui.atoms
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
@@ -29,7 +28,7 @@ fun EmmSheet(
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberExpandedSheetState(),
     isDismissible: Boolean = true,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable EmmSheetScope.() -> Unit,
 ) {
     var handleHeight: Int by remember { mutableIntStateOf(0) }
 
@@ -52,7 +51,10 @@ fun EmmSheet(
             shouldDismissOnClickOutside = isDismissible,
         ),
     ) {
-        Column(modifier = Modifier.fillMaxWidth().sheetEdgeOverContent { handleHeight }, content = content)
+        Column(modifier = Modifier.fillMaxWidth().sheetEdgeOverContent { handleHeight }) {
+            val scope: EmmSheetScope = remember(this, sheetState) { SettledSheetScope(column = this, sheetState) }
+            scope.content()
+        }
     }
 }
 

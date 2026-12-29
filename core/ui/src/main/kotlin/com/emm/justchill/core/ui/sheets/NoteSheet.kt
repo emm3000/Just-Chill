@@ -21,6 +21,7 @@ fun NoteSheet(note: String, onNoteChange: (String) -> Unit, onDismiss: () -> Uni
             note = note,
             onNoteChange = onNoteChange,
             onDone = onDismiss,
+            focusRequester = rememberFocusOnceTheSheetIsUp(),
             modifier = Modifier.weight(1f, fill = false).padding(horizontal = spacing.s5),
         )
         MainButton(

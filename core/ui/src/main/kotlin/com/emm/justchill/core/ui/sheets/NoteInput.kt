@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -55,6 +56,7 @@ internal fun NoteInput(
     note: String,
     onNoteChange: (String) -> Unit,
     onDone: () -> Unit,
+    focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
     val colors: EmmColors = LocalEmmColors.current
@@ -84,7 +86,7 @@ internal fun NoteInput(
             modifier = Modifier
                 .weight(1f, fill = false)
                 .fillMaxWidth()
-                .focusRequester(rememberFocusOnceTheWindowHasIt())
+                .focusRequester(focusRequester)
                 .semantics { contentDescription = "Nota" },
             decorationBox = { innerTextField: @Composable () -> Unit ->
                 NoteBox(isEmpty = typed.text.isEmpty(), isFocused = isFocused, innerTextField = innerTextField)
@@ -144,8 +146,13 @@ private fun NoteInputPreview() {
             verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4),
             modifier = Modifier.background(LocalEmmColors.current.bg).padding(LocalEmmSpacing.current.s5),
         ) {
-            NoteInput(note = "", onNoteChange = {}, onDone = {})
-            NoteInput(note = "Menú con Ana", onNoteChange = {}, onDone = {})
+            NoteInput(note = "", onNoteChange = {}, onDone = {}, focusRequester = remember { FocusRequester() })
+            NoteInput(
+                note = "Menú con Ana",
+                onNoteChange = {},
+                onDone = {},
+                focusRequester = remember { FocusRequester() },
+            )
         }
     }
 }

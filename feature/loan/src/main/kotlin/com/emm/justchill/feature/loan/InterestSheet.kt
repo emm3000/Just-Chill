@@ -15,7 +15,7 @@ import com.emm.justchill.core.ui.atoms.TypedText
 import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
-import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheWindowHasIt
+import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheSheetIsUp
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
@@ -55,7 +55,7 @@ internal fun InterestSheet(
             onKeyboardAction = { closeWithThePercent() },
             modifier = Modifier
                 .padding(horizontal = spacing.s5)
-                .focusRequester(rememberFocusOnceTheWindowHasIt()),
+                .focusRequester(rememberFocusOnceTheSheetIsUp()),
         )
         MainButton(
             label = "Listo",
