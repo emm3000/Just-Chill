@@ -1,6 +1,6 @@
 # ADR 012 — Typed form input dies with the process
 
-- **Status**: Accepted. Amended on 2026-12-28: the pad of Anotar is the one exception
+- **Status**: Accepted. Amended on 2026-12-28: the three pads are the exceptions
   (`## Amendments (2026-12-28)`). [ADR 032](032-the-field-holds-its-text-and-the-viewmodel-a-copy.md)
   amends Decision 1: a field on screen holds its own text, and `UiState` a copy of it.
 - **Date**: 2026-08-27
@@ -103,9 +103,12 @@
 
 ## Amendments (2026-12-28)
 
-- **The pad of Anotar is the one exception to Decisions 1 and 2.** What is typed on it, and which of
-  its sheets is open, live in `SavedStateHandle` too, through one mirror, `SavedPadDraft`. Two reasons.
-  The reader leaves the pad to look at an amount in another app, and Android may end the process
-  there. And the draft carries the id of its movement, so a save repeated after the process died
-  replaces its own row instead of writing a second one.
-- Every other form keeps the rule: what is typed dies with the process.
+- **The three pads are the exceptions to Decisions 1 and 2**: Anotar, a Loan and a payment. What is
+  typed on one, and which of its sheets is open, live in `SavedStateHandle` too, each through one
+  mirror: `SavedPadDraft`, `SavedLoanDraft` and `SavedPaymentDraft`. Two reasons. The reader leaves
+  the pad to look at an amount in another app, and Android may end the process there. And the draft
+  carries the id of what it notes, so a save repeated after the process died never writes a second
+  row: a movement or a Loan rewrites its own while nobody has touched it since, and a payment is
+  refused. Changing the Amount drops the id.
+- Every other form keeps the rule, the page that splits a Spend included: what is typed dies with the
+  process.

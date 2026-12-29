@@ -1,27 +1,16 @@
 # :feature:onboarding — CLAUDE.md
 
-The manifesto: the first screen a fresh install opens on. Nothing opens it again today: no caller passes `isRevisit = true`. One Compose screen in `com.emm.justchill.feature.onboarding`, no ViewModel and no state holder — the copy is static and the only decision is `isRevisit`.
+Bienvenida: the page a fresh install opens on, and nothing opens it again. One Compose screen, `WelcomeScreen`, in `com.emm.justchill.feature.onboarding`, with no ViewModel, so there is no Koin module here and no wiring file in `:androidApp`: add both the day a ViewModel arrives.
 
-`justchill.android.feature`, plus `androidx-material-icons-extended` for the `Icons.AutoMirrored.Outlined` back arrow.
+`justchill.android.feature`.
 
-## DI and navigation
+## Navigation
 
-- No Koin module: nothing here is injected, so the feature has no `onboardingModule` and no wiring file in `:androidApp`. Add both the day a ViewModel arrives.
-- `OnboardingRoutes.kt` holds `ManifestoRoute` (`@Serializable`, carrying `isRevisit`) and `onboardingRoutes`, the registry `:androidApp`'s `RouteSerializationTest` unions.
-- `onboardingEntries(bindings, onFirstLaunchSeen)` takes the first-launch write as a callback: `AppPreferences` lives in `:androidApp`'s `core/preferences/`, which a feature module never depends on, so `:androidApp` supplies `{ appPrefs.firstLaunchSeen = true }` at the `entryProvider` call site.
-
-## Feature gotchas
-
-- `isRevisit` flips the button, not the screen: "Empezar" pops nothing and marks first launch seen; "Volver" with a back arrow only pops. Marking the preference on a revisit is harmless today and still wrong — the flag means "the manifesto was shown once".
-- `nav.replaceAll(home)` on first launch, never `pop()`: the manifesto is the home tab's root there, and `pop()` at that root changes nothing. `home` is `:androidApp`'s `HOME_ROUTE`, the Movimientos list, supplied at the `entryProvider` call site for the same reason `onFirstLaunchSeen` is — a feature module never names another feature's route.
-- The CTA is `:core:ui`'s: `StickyCTA` for "Empezar", with no arrow, and `OutlinedCta` with the back arrow in `leading` for "Volver". A screen never hand-draws an atom that exists.
+- `onboardingEntries` takes `home`, the flag of the first launch and its write, the pad of the first Spend and the host that brings a copy from `:androidApp`: a feature module never names another feature's route, and `AppPreferences` is `:androidApp`'s.
+- Leaving is `nav.replaceAll(home)`, never `pop()`: the page is the root of the home tab, and `pop()` there changes nothing. The first Spend opens the pad over that new root.
+- After a copy lands the page leaves by reading `isFirstLaunchSeen` while it is RESUMED and the host brings nothing. It does not leave from an effect, which can be lost.
+- `MarkInTheRoomLeftPolicy` scales the mark into the room the words leave, and drops it when not even its smallest size fits.
 
 ## Testing
 
-`./gradlew :feature:onboarding:testDebugUnitTest`. Composition tests only — there is no pure function and no ViewModel here, so the harness `:feature:loan` piloted is what reaches the one decision: Robolectric and `androidx.compose.ui:ui-test-junit4` on `testImplementation`, `ui-test-manifest` on `debugImplementation`, `testOptions.unitTests.isIncludeAndroidResources` in this build file, and `src/test/resources/robolectric.properties` carrying `sdk=35` and `qualifiers=w411dp-h891dp` once for the module rather than a `@Config` per suite.
-
-`ManifestoScreenTest` renders `ManifestoScreen` inside `EmmTheme` and pins the `isRevisit` branch by label: "Empezar" on a fresh install, "Volver" on a revisit, each with a click action and each invoking `onStart` exactly once, plus the absence of "Empezar" on the revisit. The arrow on "Volver" is decorative and hidden — `RevisitArrow` passes `contentDescription = null`, so the label alone names the action. Both branches also assert `Role.Button`, which the two atoms carry.
-
-`OnboardingEntriesTest` reaches `onboardingEntries` without a `NavDisplay` — nav3's `entryProvider { }` returns a `(NavKey) -> NavEntry<NavKey>` and `NavEntry.Content()` is public, so the real entry body composes against a real `NavBackStack` and a test `AppRoute` standing in for the home list. First launch calls `onFirstLaunchSeen` once and leaves the stack rooted at that route; the revisit pops one entry and never writes the preference. The revisit seeds three entries on purpose: `AppNavigator.pop()` leaves a stack of one as it was, and on a two-entry stack `pop()` and `replaceAll(home)` both land on `[home]`, so the stack shape alone would not tell the branches apart. Composing an entry outside a `NavDisplay` also makes `LocalLifecycleOwner` the Robolectric activity, always RESUMED, so `AppNavigator`'s mid-transition guard is inert here — the full recipe and its caveat live in `feature/loan/CLAUDE.md`.
-
-`ManifestoRoute`'s round trip is covered by `:androidApp`'s `RouteSerializationTest`.
+`./gradlew :feature:onboarding:testDebugUnitTest`. All compose on `feature/loan/CLAUDE.md`'s "## Composition tests". `WelcomeScreenTest` pins what the page does, `WelcomeScreenFitTest` that no word is cut or broken at 360dp and font scale 1.3 in both themes, and `OnboardingEntriesTest` the real entry over a real `NavBackStack`. The route's round trip is `:androidApp`'s `RouteSerializationTest`.

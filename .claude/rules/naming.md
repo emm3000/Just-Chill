@@ -43,12 +43,12 @@ A name that needs a comment to be understood is the wrong name. Rename it instea
 A path answers "what is this" before the file is opened. `principles.md`, the tree test, is how a review checks it.
 
 - **One package per screen**, inside the feature's package. A feature with one screen keeps it at the root.
-- **One prefix per screen.** The package and every file of the screen use the same words: `LoanDetailScreen.kt`, `LoanDetailViewModel.kt` and `LoanDetailUiState.kt` belong in `loandetail/`. A package named `list` full of `SeeTransactions*` files makes the reader learn two words for one screen.
-- **The role is the suffix**, always: `Screen`, `ViewModel`, `UiState`, `Intent`, `Effect`, `Entries`, `Routes`, `Module`, `Sheet`, `Dialog`. `EditTransaction.kt` does not say it is a screen.
+- **One prefix per screen.** The package and every file of the screen use the same words: `EditCategoryScreen.kt`, `EditCategoryViewModel.kt` and `EditCategoryUiState.kt` belong in `editcategory/`. A package whose files carry another word makes the reader learn two words for one screen.
+- **The role is the suffix**, always: `Screen`, `ViewModel`, `UiState`, `Intent`, `Effect`, `Entries`, `Routes`, `Module`, `Sheet`, `Dialog`. A bare `EditCategory.kt` would not say it is a screen.
 - **What two screens of a feature share** goes in a package named for what it draws or does, or at the feature's root. Never `common`, `shared` or the other screen's package.
 - **One word per feature in every module.** `loan` is `loan` in the domain, the database, the presentation layer and the feature.
 
-It binds a new screen and a new file. Older packages do not comply yet (`:feature:loan` keeps a loan's page and its form together at the root, and `:feature:transaction`'s `capture/` holds two screens): they move in their own tickets, because a move mixed with a behaviour change cannot be reviewed.
+It binds a new screen and a new file. Older packages do not comply yet (`:feature:profile` keeps Ajustes and the page that brings a copy together at its root, and `:feature:transaction`'s `capture/` holds `AddTransaction*`): they move in their own tickets, because a move mixed with a behaviour change cannot be reviewed.
 
 ## Patterns by layer
 
@@ -65,10 +65,10 @@ It binds a new screen and a new file. Older packages do not comply yet (`:featur
 | UiState | `<Feature>UiState` — data class, all fields `val` | `AuthUiState` |
 | Intent | `<Feature>Intent` — sealed interface, past tense or noun-verb | `EmailChanged`, `Submit`, `GoogleSignInClicked` |
 | Effect | `<Feature>Effect` — sealed interface, describes the effect | `NavigateBack`, `ShowError` |
-| Presentation model | `<Thing>Ui` with a `toUi` mapper | `TransactionUi`, `PersonBalanceUi` |
+| Presentation model | `<Thing>Ui` with a `toUi` mapper | `TransactionUi` |
 | Koin module | `<feature>Module` in the feature root; its `:androidApp` half is `<feature>Wiring` in `wiring/<Feature>Wiring.kt` | `authModule`, `authWiring` |
 | Screen / entries / route | `<Feature>Screen`, `<Feature>Entries.kt`, `<Feature>Route` | `AuthScreen`, `authEntries`, `AuthRoute` |
-| Atom | role name, file matches, under `core/ui/atoms/` | `IconBtn`, `Pill`, `StickyCTA` |
+| Atom | role name, file matches, under `core/ui/atoms/` | `IconBtn`, `MainButton`, `ListRow` |
 | Exposed Flow/StateFlow | name without the `Flow` suffix | `val accounts: Flow<List<Account>>`, not `accountsFlow` |
 | Booleans | `is`, `has`, `can`, `should` prefix | `isLoading`, `hasLoans`, `canResend` |
 | Callbacks in a Composable | `on` prefix | `onIntent`, `onBack`, `onDismiss` |
@@ -80,5 +80,5 @@ It binds a new screen and a new file. Older packages do not comply yet (`:featur
 - `Intent` names describe **what the user did**, not what the ViewModel should do: `DeleteClicked`, not `TriggerDelete`.
 - `Effect` describes **the resulting effect**, not the action: `NavigateBack`, not `GoBack`.
 - A private ViewModel function takes the `handle` prefix only when it groups several sub-cases. If it does one thing, name it directly: `loadLoan()`, not `handleLoadLoan()`.
-- Avoid redundant prefixes inside a scope: inside `LoanDetailViewModel`, `loadLoan()`, not `loadLoanDetail()`.
+- Avoid redundant prefixes inside a scope: inside `EditLoanViewModel`, `loadLoan()`, not `loadEditLoan()`.
 - A test expectation is pinned to the rule, not to the current output.

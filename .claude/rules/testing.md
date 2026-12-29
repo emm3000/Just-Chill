@@ -17,7 +17,7 @@ The libraries, the test names and the waiting rule are root `CLAUDE.md`, Test st
 
 ## Fakes first
 
-- A new test class passes a hand-written fake for an interface this repo owns. `FakeAccountRepository` (`:core:domain`'s tests) is the shape: it implements the interface, holds its data in memory and exposes one way to feed it.
+- A new test class passes a hand-written fake for an interface this repo owns. `FakeCategoryRepository` (`:core:domain`'s tests) is the shape: it implements the interface, holds its data in memory and exposes one way to feed it.
 - A fake one module uses lives beside its tests; one that two modules use moves to `:core:testing`.
 - MockK stays where it is already used. A case added to a class that mocks follows that class; no rewrite in passing.
 - MockK is still right for a type this repo does not own and cannot build, such as Ktor's `HttpResponse` or an Android `Context`.

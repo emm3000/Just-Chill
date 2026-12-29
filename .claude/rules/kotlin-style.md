@@ -70,11 +70,11 @@ rg -n -e '!!' -e 'lateinit var' -e 'GlobalScope' -e 'runBlocking' -g '**/src/**/
 
 A `.kt` file holds one public top-level type, or one public composable, and carries its name. Private helpers only it uses may share the file. Three kinds of file hold a set on purpose and are named for the set: `EntityIds.kt`, `<Feature>Routes.kt` and a versioned backup format (`BackupV1.kt`).
 
-It binds a new file, and an existing file from the moment a change would add a type to it. About twenty older files hold several types, `ProfileUiState.kt` and `SeeTransactionsUiState.kt` the most: each is split in its own ticket, never inside another diff.
+It binds a new file, and an existing file from the moment a change would add a type to it. Some older files hold several types, as `ProfileUiState.kt` does: each is split in its own ticket, never inside another diff.
 
 ## Complexity limits
 
-detekt enforces them on the gate (ADR 018). The numbers live in `config/detekt/detekt.yml` and nowhere else: nesting depth, real returns per function (a labeled return out of a lambda is not one), functions per file, cyclomatic complexity, and function length, which holds in tests too. Nested `also` / `apply` / `run` / `let` chains get refactored into named intermediate functions or an early return. `@Composable` and `@Preview` functions are exempt from the length limit — see Compose sizing below, where decomposition is the measure instead.
+detekt enforces them on the gate (ADR 018). The numbers live in `config/detekt/detekt.yml` and nowhere else: nesting depth, real returns per function (a labeled return out of a lambda is not one), functions per file, cyclomatic complexity, and function length, which holds in tests too, except the migration tests. Nested `also` / `apply` / `run` / `let` chains get refactored into named intermediate functions or an early return. `@Composable` and `@Preview` functions are exempt from the length limit — see Compose sizing below, where decomposition is the measure instead.
 
 A finding is fixed in code or its rule is changed in that file; there is no baseline. Passing the gate is necessary, never sufficient: a reviewer may require a change no rule forbids.
 
@@ -82,7 +82,7 @@ A finding is fixed in code or its rule is changed in that file; there is no base
 
 Function length is a weak signal in Compose: a flat 200-line layout reads fine, a 60-line one with remembered state and nested conditionals does not. The repo measures **decomposition, not length**: one file carrying state, layout *and* N sub-components fails review. Both routes count equally, a component package (`feature/report/components/`, `feature/transaction/capture/components/`) or sibling files in the feature package (`feature/profile/`, `feature/account/`).
 
-A parameter carrying a default does not count toward coupling: the number that matters is what every caller must supply, which is Compose's own idiom. The flag does not launder a real overage; the length and decomposition limits own what a composable builds out of what it receives.
+A parameter carrying a default does not count toward coupling: the number that matters is what every caller must supply, which is Compose's own idiom. The length and decomposition limits own what a composable builds out of what it receives.
 
 ### Check before committing
 
