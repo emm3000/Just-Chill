@@ -184,6 +184,15 @@ class ReportScreenTest {
     }
 
     @Test
+    @Config(fontScale = 1.3f)
+    fun `every word of a closed month whose limit changed is whole on the smallest phone at font scale 1_3`() {
+        assertEveryWordIsWhole(
+            ReportPage.Loaded(closedReportWithAChangedLimit),
+            expected = "Límite de noviembre S/\u00A01,800",
+        )
+    }
+
+    @Test
     fun `an empty month leaves out what came in`() {
         render(ReportPage.Loaded(decemberReport))
         composeRule.onNode(hasText("Entró")).assertExists()
