@@ -10,6 +10,7 @@ import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.LoanPaymentId
 import com.emm.justchill.core.domain.shared.Money
+import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.KeypadKey.DeleteAll
@@ -49,6 +50,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 private const val CONCERT: String = "concert"
 private const val LUNCH: String = "lunch"
@@ -386,18 +388,47 @@ class AddPaymentViewModelTest {
 
     @Test
     fun `a save leaves the pad once with every payment it wrote`() = padTest { pad ->
-        val exits: List<AddPaymentEffect> = exitsOf(pad)
+        val exits: List<AddPaymentEffect.PaymentSaved> = exitsOf(pad)
         pad.press("200")
         pad.save()
         advanceUntilIdle()
 
-        assertEquals(listOf<AddPaymentEffect>(AddPaymentEffect.PaymentSaved(savedByAna(20_000L))), exits)
+        assertEquals(listOf(savedByAna(20_000L)), exits.map { it.payment })
         assertEquals(2, savedPayments.size)
     }
 
     @Test
+    fun `Deshacer takes back every payment that the save stored`() = padTest { pad ->
+        val exits: List<AddPaymentEffect.PaymentSaved> = exitsOf(pad)
+        pad.press("200")
+        pad.save()
+        advanceUntilIdle()
+
+        val undo: Undo = assertNotNull(exits.single().undo)
+        undo()
+
+        assertEquals(ledger.payments.savedTogether.toList(), ledger.undo.undoneSaves.toList())
+    }
+
+    @Test
+    fun `a save that ended off screen offers Deshacer when the pad comes back`() = padTest { pad ->
+        pad.press("200")
+        pad.save()
+        pad.onIntent(AddPaymentIntent.OnPaused)
+        advanceUntilIdle()
+        val exits: List<AddPaymentEffect.PaymentSaved> = exitsOf(pad)
+
+        pad.onIntent(AddPaymentIntent.OnResumed)
+        advanceUntilIdle()
+        val undo: Undo = assertNotNull(exits.last().undo)
+        undo()
+
+        assertEquals(ledger.payments.savedTogether.toList(), ledger.undo.undoneSaves.toList())
+    }
+
+    @Test
     fun `coming back to a pad that saved leaves it again`() = padTest { pad ->
-        val exits: List<AddPaymentEffect> = exitsOf(pad)
+        val exits: List<AddPaymentEffect.PaymentSaved> = exitsOf(pad)
         pad.press("50")
         pad.save()
         advanceUntilIdle()
@@ -405,12 +436,12 @@ class AddPaymentViewModelTest {
         pad.onIntent(AddPaymentIntent.OnResumed)
         advanceUntilIdle()
 
-        assertEquals(List(2) { AddPaymentEffect.PaymentSaved(savedByAna(5_000L)) }, exits)
+        assertEquals(List(2) { savedByAna(5_000L) }, exits.map { it.payment })
     }
 
     @Test
     fun `coming back while the write runs does not leave the pad`() = padTest { pad ->
-        val exits: List<AddPaymentEffect> = exitsOf(pad)
+        val exits: List<AddPaymentEffect.PaymentSaved> = exitsOf(pad)
         ledger.held.gate = CompletableDeferred()
         pad.press("50")
         pad.save()
@@ -659,11 +690,12 @@ class AddPaymentViewModelTest {
         advanceUntilIdle()
 
         val reopened: AddPaymentViewModel = ledger.openPadAfterProcessDeath()
-        val exits: List<AddPaymentEffect> = exitsOf(reopened)
+        val exits: List<AddPaymentEffect.PaymentSaved> = exitsOf(reopened)
         advanceUntilIdle()
 
-        val savedBeforeDying: SavedPayment = savedByAna(5_000L).copy(undoable = emptyList())
-        assertEquals(listOf<AddPaymentEffect>(AddPaymentEffect.PaymentSaved(savedBeforeDying)), exits)
+        val savedBeforeDying: SavedPayment = savedByAna(5_000L).copy(undoable = null)
+        assertEquals(savedBeforeDying, exits.single().payment)
+        assertNull(exits.single().undo)
     }
 
     @Test
@@ -820,9 +852,15 @@ class AddPaymentViewModelTest {
         return gate
     }
 
-    private fun TestScope.exitsOf(pad: AddPaymentViewModel): List<AddPaymentEffect> {
-        val exits: MutableList<AddPaymentEffect> = mutableListOf()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pad.effect.collect(exits::add) }
+    private fun TestScope.exitsOf(pad: AddPaymentViewModel): List<AddPaymentEffect.PaymentSaved> {
+        val exits: MutableList<AddPaymentEffect.PaymentSaved> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            pad.effect.collect { exit: AddPaymentEffect ->
+                when (exit) {
+                    is AddPaymentEffect.PaymentSaved -> exits += exit
+                }
+            }
+        }
         return exits
     }
 

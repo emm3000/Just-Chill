@@ -24,14 +24,14 @@ import com.emm.justchill.feature.loan.InterestSheet
 internal const val NEW_LOAN: String = "newLoan"
 
 @Composable
-internal fun AddLoanScreen(vm: AddLoanViewModel, onClose: () -> Unit, onSave: (SavedLoan) -> Unit) {
+internal fun AddLoanScreen(vm: AddLoanViewModel, onClose: () -> Unit, onSave: (AddLoanEffect.LoanSaved) -> Unit) {
     val state: AddLoanUiState by vm.state.collectAsStateWithLifecycle()
-    val currentOnSave: (SavedLoan) -> Unit by rememberUpdatedState(onSave)
+    val currentOnSave: (AddLoanEffect.LoanSaved) -> Unit by rememberUpdatedState(onSave)
 
     LaunchedEffect(vm) {
         vm.effect.collect { effect: AddLoanEffect ->
             when (effect) {
-                is AddLoanEffect.LoanSaved -> currentOnSave(effect.loan)
+                is AddLoanEffect.LoanSaved -> currentOnSave(effect)
             }
         }
     }

@@ -32,17 +32,17 @@ private const val NEW_MOVEMENT: String = "newMovement"
 fun AddTransactionScreen(
     vm: AddTransactionViewModel,
     onClose: () -> Unit,
-    onSave: (SavedMovement) -> Unit,
+    onSave: (AddTransactionEffect.TransactionSaved) -> Unit,
     onAddNewCategory: (NewCategoryRequest) -> Boolean = { false },
     onAddNewAccount: () -> Boolean = { false },
 ) {
     val state: AddTransactionUiState by vm.state.collectAsStateWithLifecycle()
-    val currentOnSave: (SavedMovement) -> Unit by rememberUpdatedState(onSave)
+    val currentOnSave: (AddTransactionEffect.TransactionSaved) -> Unit by rememberUpdatedState(onSave)
 
     LaunchedEffect(vm) {
         vm.effect.collect { effect: AddTransactionEffect ->
             when (effect) {
-                is AddTransactionEffect.TransactionSaved -> currentOnSave(effect.movement)
+                is AddTransactionEffect.TransactionSaved -> currentOnSave(effect)
             }
         }
     }

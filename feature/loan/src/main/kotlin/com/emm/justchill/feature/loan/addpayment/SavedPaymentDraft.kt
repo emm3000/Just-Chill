@@ -57,6 +57,6 @@ private fun AddPaymentUiState.attemptIn(savedState: SavedStateHandle): AddPaymen
 }
 
 private fun AddPaymentUiState.savedBefore(cents: Long): AddPaymentAttempt = AddPaymentAttempt.Done(
-    payment = SavedPayment(direction, Money(cents), personName, undoable = emptyList()),
+    payment = SavedPayment(direction, Money(cents), personName, undoable = null),
     shownLoans = null,
 )

@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.shared.UniqueIdProvider
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.KeypadKey.Digit
 import com.emm.justchill.core.presentation.amount.KeypadKey.Point
+import com.emm.justchill.core.testing.FakeLoanPaymentUndoRepository
 import com.emm.justchill.core.testing.FakePersonPaymentRepository
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.feature.loan.AddPaymentRoute
@@ -31,6 +32,7 @@ internal class AddPaymentLedger {
         listOf(birthdayLunch.balance, concertTickets.balance, airportTaxi.balance),
     )
     val held: HeldPersonPaymentRepository = HeldPersonPaymentRepository(payments)
+    val undo: FakeLoanPaymentUndoRepository = FakeLoanPaymentUndoRepository()
 
     private val savedState: SavedStateHandle = SavedStateHandle()
     private val days: MutableStateFlow<LocalDate> = MutableStateFlow(today)
@@ -58,6 +60,7 @@ internal class AddPaymentLedger {
             uniqueIdProvider = ids,
             personPaymentRepository = held,
             loanPaymentRepository = PaymentsSavedByThePad(payments),
+            loanPaymentUndoRepository = undo,
             todayFlow = FakeTodayFlow(days),
             clock = clock,
             zone = lima,

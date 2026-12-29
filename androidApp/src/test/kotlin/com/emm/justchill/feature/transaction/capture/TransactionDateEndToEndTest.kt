@@ -249,6 +249,7 @@ class TransactionDateEndToEndTest {
         transactionStatsRepository = mockk<TransactionStatsRepository> {
             coEvery { lastUsedAccountId() } returns null
         },
+        transactionUndoRepository = mockk<TransactionUndoRepository>(),
         accountRepository = accountRepository,
         todayFlow = todayFlowOnTheTestClock(lima),
         clock = clock,

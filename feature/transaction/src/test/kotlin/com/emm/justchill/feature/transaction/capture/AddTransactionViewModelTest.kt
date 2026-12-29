@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.Undo
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionInsert
@@ -32,6 +33,7 @@ import kotlinx.datetime.Month
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class AddTransactionViewModelTest {
@@ -203,11 +205,11 @@ class AddTransactionViewModelTest {
         advanceUntilIdle()
 
         val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
-        val exits: List<AddTransactionEffect> = exitsOf(reopened)
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(reopened)
         advanceUntilIdle()
 
         val saved = SavedMovement(YearMonth(2026, Month.AUGUST), Money(1_800L), categoryName = null, undoable = null)
-        assertEquals(listOf<AddTransactionEffect>(AddTransactionEffect.TransactionSaved(saved)), exits)
+        assertEquals(listOf(saved), exits.map { it.movement })
     }
 
     @Test
@@ -450,18 +452,47 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `a save leaves the pad once with what the message says`() = padTest { pad ->
-        val exits: List<AddTransactionEffect> = exitsOf(pad)
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(pad)
         pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
         pad.press("18")
         pad.tap(food)
         advanceUntilIdle()
 
-        assertEquals(listOf<AddTransactionEffect>(savedInJune), exits)
+        assertEquals(listOf(savedInJune), exits.map { it.movement })
+    }
+
+    @Test
+    fun `Deshacer takes back the movement that the save stored`() = padTest { pad ->
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(pad)
+        pad.press("18")
+        pad.tap(food)
+        advanceUntilIdle()
+
+        val undo: Undo = assertNotNull(exits.single().undo)
+        undo()
+
+        assertEquals(ledger.transactions.rows.toList(), ledger.undo.undoneSaves.toList())
+    }
+
+    @Test
+    fun `a save that ended off screen offers Deshacer when the pad comes back`() = padTest { pad ->
+        pad.press("18")
+        pad.tap(food)
+        pad.onIntent(AddTransactionIntent.OnPaused)
+        advanceUntilIdle()
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(pad)
+
+        pad.onIntent(AddTransactionIntent.OnResumed)
+        advanceUntilIdle()
+        val undo: Undo = assertNotNull(exits.last().undo)
+        undo()
+
+        assertEquals(ledger.transactions.rows.toList(), ledger.undo.undoneSaves.toList())
     }
 
     @Test
     fun `coming back to a pad that saved leaves it again`() = padTest { pad ->
-        val exits: List<AddTransactionEffect> = exitsOf(pad)
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(pad)
         pad.onIntent(AddTransactionIntent.OnDateSelected(LocalDate(2026, Month.JUNE, 13)))
         pad.press("18")
         pad.tap(food)
@@ -470,12 +501,12 @@ class AddTransactionViewModelTest {
         pad.onIntent(AddTransactionIntent.OnResumed)
         advanceUntilIdle()
 
-        assertEquals(listOf<AddTransactionEffect>(savedInJune, savedInJune), exits)
+        assertEquals(listOf(savedInJune, savedInJune), exits.map { it.movement })
     }
 
     @Test
     fun `coming back while the write runs does not leave the pad`() = padTest { pad ->
-        val exits: List<AddTransactionEffect> = exitsOf(pad)
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(pad)
         ledger.transactions.gate = CompletableDeferred()
         pad.press("18")
         pad.tap(food)
@@ -489,7 +520,7 @@ class AddTransactionViewModelTest {
 
     @Test
     fun `coming back after a failed save does not leave the pad`() = padTest { pad ->
-        val exits: List<AddTransactionEffect> = exitsOf(pad)
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(pad)
         ledger.transactions.refusals = 1
         pad.press("18")
         pad.tap(food)
@@ -748,11 +779,12 @@ class AddTransactionViewModelTest {
         advanceUntilIdle()
 
         val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
-        val exits: List<AddTransactionEffect> = exitsOf(reopened)
+        val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(reopened)
         advanceUntilIdle()
 
-        val savedBeforeDying: SavedMovement = savedInJune.movement.copy(undoable = null)
-        assertEquals(listOf<AddTransactionEffect>(AddTransactionEffect.TransactionSaved(savedBeforeDying)), exits)
+        val savedBeforeDying: SavedMovement = savedInJune.copy(undoable = null)
+        assertEquals(savedBeforeDying, exits.single().movement)
+        assertNull(exits.single().undo)
     }
 
     @Test
@@ -814,21 +846,19 @@ class AddTransactionViewModelTest {
         assertNull(pad.state.value.openSheet)
     }
 
-    private val savedInJune = AddTransactionEffect.TransactionSaved(
-        SavedMovement(
-            month = YearMonth(2026, Month.JUNE),
-            amount = Money(1_800L),
-            categoryName = "Comida",
-            undoable = UndoableSave(
-                transactionId = TransactionId("movement-1"),
-                written = TransactionInsert(
-                    type = TransactionType.Spend,
-                    amount = Money(1_800L),
-                    description = "",
-                    categoryId = food.categoryId,
-                    occurredAt = LocalDateTime(2026, Month.JUNE, 13, 14, 30),
-                    accountId = yape.accountId,
-                ),
+    private val savedInJune = SavedMovement(
+        month = YearMonth(2026, Month.JUNE),
+        amount = Money(1_800L),
+        categoryName = "Comida",
+        undoable = UndoableSave(
+            transactionId = TransactionId("movement-1"),
+            written = TransactionInsert(
+                type = TransactionType.Spend,
+                amount = Money(1_800L),
+                description = "",
+                categoryId = food.categoryId,
+                occurredAt = LocalDateTime(2026, Month.JUNE, 13, 14, 30),
+                accountId = yape.accountId,
             ),
         ),
     )
@@ -866,9 +896,15 @@ class AddTransactionViewModelTest {
         return savedState.leftByTheProcess()
     }
 
-    private fun TestScope.exitsOf(pad: AddTransactionViewModel): List<AddTransactionEffect> {
-        val exits: MutableList<AddTransactionEffect> = mutableListOf()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { pad.effect.collect(exits::add) }
+    private fun TestScope.exitsOf(pad: AddTransactionViewModel): List<AddTransactionEffect.TransactionSaved> {
+        val exits: MutableList<AddTransactionEffect.TransactionSaved> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            pad.effect.collect { exit: AddTransactionEffect ->
+                when (exit) {
+                    is AddTransactionEffect.TransactionSaved -> exits += exit
+                }
+            }
+        }
         return exits
     }
 

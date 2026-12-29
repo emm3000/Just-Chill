@@ -24,14 +24,18 @@ import kotlinx.coroutines.flow.collect
 private const val NEW_PAYMENT: String = "newPayment"
 
 @Composable
-internal fun AddPaymentScreen(vm: AddPaymentViewModel, onClose: () -> Unit, onSave: (SavedPayment) -> Unit) {
+internal fun AddPaymentScreen(
+    vm: AddPaymentViewModel,
+    onClose: () -> Unit,
+    onSave: (AddPaymentEffect.PaymentSaved) -> Unit,
+) {
     val state: AddPaymentUiState by vm.state.collectAsStateWithLifecycle()
-    val currentOnSave: (SavedPayment) -> Unit by rememberUpdatedState(onSave)
+    val currentOnSave: (AddPaymentEffect.PaymentSaved) -> Unit by rememberUpdatedState(onSave)
 
     LaunchedEffect(vm) {
         vm.effect.collect { effect: AddPaymentEffect ->
             when (effect) {
-                is AddPaymentEffect.PaymentSaved -> currentOnSave(effect.payment)
+                is AddPaymentEffect.PaymentSaved -> currentOnSave(effect)
             }
         }
     }
