@@ -21,6 +21,7 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,12 +30,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -52,7 +50,7 @@ import kotlin.time.Duration.Companion.minutes
 class SignedOutStaysOutTest {
 
     private val sessions = HeldSessionManager()
-    private val isInForeground: MutableStateFlow<Boolean> = MutableStateFlow(true)
+    private val sessionBoundWork = SessionBoundWork()
     private val clients: MutableList<SupabaseClient> = CopyOnWriteArrayList()
     private val bearersSent: MutableList<String?> = CopyOnWriteArrayList()
     private val logoutStarted: CompletableDeferred<Unit> = CompletableDeferred()
@@ -103,16 +101,31 @@ class SignedOutStaysOutTest {
     }
 
     @Test
+    fun `signing out while a storage call refreshes the session leaves nobody signed in`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        assertEquals(NOBODY, whileAStorageCallRefreshes { signOut() })
+    }
+
+    @Test
+    fun `deleting the account while a storage call refreshes the session leaves nobody signed in`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        assertEquals(NOBODY, whileAStorageCallRefreshes { deleteAccount() })
+    }
+
+    @Test
+    fun `switching accounts while a storage call refreshes the session keeps the new account`() = runTest(
+        timeout = HANG_BOUND,
+    ) {
+        assertEquals(Outcome(SIGN_IN_TOKEN), whileAStorageCallRefreshes { switchAccount() })
+    }
+
+    @Test
     fun `a storage call after signing out never carries the old account`() = runTest(timeout = HANG_BOUND) {
         whileARefreshIsSaved { signOut() }
 
-        val _: Result<Unit> = runCatching {
-            SupabaseBackupObjectStore(clients.first()).list(
-                prefix = "$OWNER_ID/",
-                limit = 1,
-                offset = 0,
-            )
-        }
+        val _: Result<Unit> = runCatching { clients.first().listSnapshotsOf(OWNER_ID) }
 
         assertEquals(emptyList(), bearersSent)
     }
@@ -121,7 +134,7 @@ class SignedOutStaysOutTest {
     fun `a storage call after switching accounts carries only the new account`() = runTest(timeout = HANG_BOUND) {
         whileARefreshIsSaved { switchAccount() }
 
-        SupabaseBackupObjectStore(clients.first()).list(prefix = "$OTHER_ID/", limit = 1, offset = 0)
+        clients.first().listSnapshotsOf(OTHER_ID)
 
         assertEquals(listOf<String?>("Bearer $SIGN_IN_TOKEN"), bearersSent)
     }
@@ -140,7 +153,7 @@ class SignedOutStaysOutTest {
         val client: SupabaseClient = opened(session(expiresAt = Clock.System.now() + 1.hours))
         client.awaitScheduledRefresh()
 
-        val signingOut: Job = launch { DefaultAuthRepository(client).signOut() }
+        val signingOut: Job = launch { DefaultAuthRepository(client, sessionBoundWork).signOut() }
         logoutStarted.await()
         signingOut.cancelAndJoin()
 
@@ -156,30 +169,15 @@ class SignedOutStaysOutTest {
         }
         val client: SupabaseClient = opened(session(expiresAt = Clock.System.now() + 1.hours))
         client.awaitScheduledRefresh()
-        val signingOut: Job = launch { DefaultAuthRepository(client).signOut() }
+        val signingOut: Job = launch { DefaultAuthRepository(client, sessionBoundWork).signOut() }
         logoutStarted.await()
 
         val ran: MutableList<String> = mutableListOf()
-        val work: SessionBoundWork = client.sessionBoundWork()
-        work.runWithin(work.sessionNumber) { ran += "during the sign-out" }
+        sessionBoundWork.runWithin(sessionBoundWork.sessionNumber) { ran += "during the sign-out" }
         signingOut.cancelAndJoin()
-        work.runWithin(work.sessionNumber) { ran += "after it was cancelled" }
+        sessionBoundWork.runWithin(sessionBoundWork.sessionNumber) { ran += "after it was cancelled" }
 
         assertEquals(listOf("after it was cancelled"), ran)
-    }
-
-    @Test
-    fun `leaving the app still stops the refresh after switching accounts`() = runTest(timeout = HANG_BOUND) {
-        sessions.seed(session(expiresAt = Clock.System.now() + 1.hours))
-        val client: SupabaseClient = client()
-        client.auth.authScope.launch { SessionAutoRefresh(client.auth, Clock.System).follow(isInForeground) }
-        client.awaitScheduledRefresh()
-
-        DefaultAuthRepository(client).switchAccount()
-        client.awaitScheduledRefresh()
-        isInForeground.value = false
-
-        client.awaitNoRefreshRunning()
     }
 
     @Test
@@ -196,12 +194,33 @@ class SignedOutStaysOutTest {
         assertEquals(Outcome(SIGN_IN_TOKEN), outcome)
     }
 
-    private suspend fun TestScope.whileARefreshIsSaved(event: suspend AuthRepository.() -> Unit): Outcome {
+    private suspend fun whileARefreshIsSaved(event: suspend AuthRepository.() -> Unit): Outcome {
         val held: HeldCall = sessions.holdSaveOf(NEW_TOKEN)
-        return opened(session(expiresAt = Clock.System.now() + 5.minutes)).outcomeOf(held, event)
+        val aboutToExpire: UserSession = session(expiresAt = Clock.System.now() + 5.minutes)
+        val client: SupabaseClient = opened(aboutToExpire)
+        held.caller.await()
+        client.auth.setSessionStatus(SessionStatus.Authenticated(aboutToExpire))
+        return client.outcomeOf(held, event)
     }
 
-    private suspend fun TestScope.whileALoadIsSaved(event: suspend AuthRepository.() -> Unit): Outcome {
+    private suspend fun whileAStorageCallRefreshes(event: suspend AuthRepository.() -> Unit): Outcome {
+        val client: SupabaseClient = opened(session(expiresAt = Clock.System.now() + 1.hours))
+        client.awaitScheduledRefresh()
+        val expired: UserSession = session(expiresAt = Clock.System.now() - 1.hours)
+        sessions.seed(expired)
+        client.auth.setSessionStatus(SessionStatus.Authenticated(expired))
+        val held: HeldCall = sessions.holdSaveOf(NEW_TOKEN)
+        return withContext(Dispatchers.Default) {
+            val storageCall: Job = launch { val _: Result<Unit> = runCatching { client.listSnapshotsOf(OWNER_ID) } }
+            client.outcomeOf(held, event).also { storageCall.join() }
+        }
+    }
+
+    private suspend fun SupabaseClient.listSnapshotsOf(userId: String) {
+        SupabaseBackupObjectStore(this).list(prefix = "$userId/", limit = 1, offset = 0)
+    }
+
+    private suspend fun whileALoadIsSaved(event: suspend AuthRepository.() -> Unit): Outcome {
         val held: HeldCall = sessions.holdSaveOf(OLD_TOKEN)
         return opened(session(expiresAt = Clock.System.now() + 1.hours)).outcomeOf(held, event)
     }
@@ -209,8 +228,8 @@ class SignedOutStaysOutTest {
     private suspend fun SupabaseClient.outcomeOf(held: HeldCall, event: suspend AuthRepository.() -> Unit): Outcome =
         withContext(Dispatchers.Default) {
             if (!held.isReachedByTheEvent) held.caller.await()
-            val running: Job = launch(start = CoroutineStart.UNDISPATCHED) {
-                DefaultAuthRepository(this@outcomeOf).event()
+            val running: Job = launch(CALLED_BY_THE_EVENT, CoroutineStart.UNDISPATCHED) {
+                DefaultAuthRepository(this@outcomeOf, sessionBoundWork).event()
             }
             withTimeoutOrNull(TIME_TO_FINISH_WITHOUT_WAITING) { running.join() }
             val caller: Job? = withTimeoutOrNull(TIME_TO_FINISH_WITHOUT_WAITING) { held.caller.await() }
@@ -237,24 +256,16 @@ class SignedOutStaysOutTest {
     private fun SessionStatus.tokenShown(): String? = (this as? SessionStatus.Authenticated)?.session?.accessToken
 
     private suspend fun tokenAfterRestart(): String? {
-        val restarted: SupabaseClient = client()
-        restarted.auth.loadFromStorage(autoRefresh = false)
-        return restarted.auth.currentAccessTokenOrNull()
+        return client().settled().auth.currentAccessTokenOrNull()
     }
 
-    private suspend fun TestScope.opened(stored: UserSession): SupabaseClient {
+    private suspend fun opened(stored: UserSession): SupabaseClient {
         sessions.seed(stored)
-        val client: SupabaseClient = client()
-        backgroundScope.launch { SessionAutoRefresh(client.auth, Clock.System).follow(isInForeground) }
-        return client
+        return client()
     }
 
     private suspend fun SupabaseClient.awaitScheduledRefresh(): Unit = withContext(Dispatchers.Default) {
         while (!auth.isAutoRefreshRunning) delay(1.milliseconds)
-    }
-
-    private suspend fun SupabaseClient.awaitNoRefreshRunning(): Unit = withContext(Dispatchers.Default) {
-        while (auth.isAutoRefreshRunning) delay(1.milliseconds)
     }
 
     private suspend fun AuthRepository.switchAccount() {
@@ -340,7 +351,7 @@ class SignedOutStaysOutTest {
         }
 
         override suspend fun deleteSession() {
-            val held: HeldCall? = heldDelete.takeIf { currentCoroutineContext()[RefreshLeftToSession] == null }
+            val held: HeldCall? = heldDelete.takeIf { currentCoroutineContext()[CoroutineName] != CALLED_BY_THE_EVENT }
             if (held != null) {
                 heldDelete = null
                 held.holdAsAKeystoreCallThatCannotBeCancelled()
@@ -350,6 +361,8 @@ class SignedOutStaysOutTest {
     }
 
     private companion object {
+
+        val CALLED_BY_THE_EVENT = CoroutineName("the sign-out, deletion or switch under test")
 
         const val SIGN_IN_TOKEN: String = "sign-in-token"
         const val SESSION_NOT_FOUND: String =

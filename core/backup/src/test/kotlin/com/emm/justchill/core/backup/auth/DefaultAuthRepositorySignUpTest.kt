@@ -20,14 +20,14 @@ class DefaultAuthRepositorySignUpTest {
     fun `signUp answers nobody while no session is live, even when the server returns the new user`() = runTest {
         val client: SupabaseClient = clientAnswering(UNCONFIRMED_USER)
 
-        assertNull(DefaultAuthRepository(client).signUp(EMAIL, PASSWORD))
+        assertNull(DefaultAuthRepository(client, SessionBoundWork()).signUp(EMAIL, PASSWORD))
     }
 
     @Test
     fun `signUp answers the user of the session it opened`() = runTest {
         val client: SupabaseClient = clientAnswering(SESSION)
 
-        assertEquals(AuthUser(userId = "user-1", email = EMAIL), DefaultAuthRepository(client).signUp(EMAIL, PASSWORD))
+        assertEquals(AuthUser(userId = "user-1", email = EMAIL), DefaultAuthRepository(client, SessionBoundWork()).signUp(EMAIL, PASSWORD))
     }
 
     private suspend fun clientAnswering(body: String): SupabaseClient = createSupabaseClient(

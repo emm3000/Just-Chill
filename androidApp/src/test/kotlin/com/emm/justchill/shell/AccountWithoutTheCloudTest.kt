@@ -81,7 +81,7 @@ class AccountWithoutTheCloudTest {
     val host = AppHostRule(
         overrides = module {
             factory<BackupAvailability> { FakeBackupAvailability(isAvailable = false) }
-            factory<AuthRepository> { DefaultAuthRepository(get()) }
+            factory<AuthRepository> { DefaultAuthRepository(get(), get()) }
             single<SupabaseClient> {
                 provideSupabaseClient(
                     config = SupabaseConfig(url = "https://project.supabase.co", anonKey = "test-anon-key"),

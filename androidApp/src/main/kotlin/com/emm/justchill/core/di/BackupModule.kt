@@ -17,7 +17,6 @@ import com.emm.justchill.core.backup.RetentionAfterUpload
 import com.emm.justchill.core.backup.SignedInAccount
 import com.emm.justchill.core.backup.SnapshotCycle
 import com.emm.justchill.core.backup.SnapshotRefusals
-import com.emm.justchill.core.backup.auth.sessionBoundWork
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupMarkReader
@@ -38,7 +37,6 @@ import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerU
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.lifecycle.backgroundEvents
 import com.emm.justchill.core.lifecycle.resumeEvents
-import io.github.jan.supabase.SupabaseClient
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
@@ -121,7 +119,7 @@ val backupModule: Module = module {
             account = get(),
             changesAfterAFailure = get(),
             getSessionStatus = get(),
-            sessionBoundWork = get<SupabaseClient>().sessionBoundWork(),
+            sessionBoundWork = get(),
             externalScope = get(appScopeQualifier),
             backgroundEvents = backgroundEvents(),
             resumeEvents = resumeEvents(),

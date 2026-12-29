@@ -26,7 +26,6 @@ import io.github.jan.supabase.exceptions.UnauthorizedRestException
 import io.github.jan.supabase.postgrest.postgrest
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -34,7 +33,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import io.github.jan.supabase.auth.status.SessionStatus as SupabaseSessionStatus
 
-class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository {
+class DefaultAuthRepository(
+    private val client: SupabaseClient,
+    private val sessionBoundWork: SessionBoundWork,
+) : AuthRepository {
 
     override val sessionStatus: Flow<SessionStatus>
         get() = client.auth.sessionStatus
@@ -72,9 +74,9 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
     }
 
     override suspend fun signOut(): SignOutResult = authCall {
-        client.endSession {
+        sessionBoundWork.cancelDuring {
             val revoked: Boolean = revoke()
-            client.auth.clearSession()
+            client.auth.forgetSession()
             if (revoked) SignOutResult.Revoked else SignOutResult.LocalOnly
         }
     }
@@ -98,10 +100,12 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
 
     override suspend fun deleteAccount(): Unit = authCall {
         requestAccountDeletion()
-        try {
-            client.endSession { revoke() }
-        } finally {
-            withContext(NonCancellable) { client.endSession { client.auth.clearSession() } }
+        sessionBoundWork.cancelDuring {
+            try {
+                revoke()
+            } finally {
+                client.auth.forgetSession()
+            }
         }
     }
 
@@ -116,7 +120,7 @@ class DefaultAuthRepository(private val client: SupabaseClient) : AuthRepository
 
     @Suppress("TooGenericExceptionCaught")
     private suspend inline fun <T> authCall(crossinline block: suspend () -> T): T =
-        withContext(ioDispatcher + RefreshLeftToSession) {
+        withContext(ioDispatcher) {
             try {
                 block()
             } catch (e: CancellationException) {

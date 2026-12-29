@@ -115,7 +115,7 @@ class DefaultAuthRepositoryRefusalTest {
             }
             install(Auth) { minimalConfig() }
         }
-        return DefaultAuthRepository(client.settled())
+        return DefaultAuthRepository(client.settled(), SessionBoundWork())
     }
 
     private fun refusal(status: Int, code: String, message: String): Refusal =

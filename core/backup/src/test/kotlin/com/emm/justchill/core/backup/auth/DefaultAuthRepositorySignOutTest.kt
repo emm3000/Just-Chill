@@ -32,7 +32,7 @@ class DefaultAuthRepositorySignOutTest {
     @Test
     fun `signOut clears the local session and reports LocalOnly when the network is unreachable`() = runTest {
         val client = offlineClientWithSession()
-        val repository = DefaultAuthRepository(client)
+        val repository = DefaultAuthRepository(client, SessionBoundWork())
 
         val result = repository.signOut()
 
@@ -49,7 +49,7 @@ class DefaultAuthRepositorySignOutTest {
     fun `signOut reports LocalOnly on a request timeout too, the one failure supabase-kt rethrows unwrapped`() =
         runTest {
             val client: SupabaseClient = timedOutClientWithSession()
-            val repository = DefaultAuthRepository(client)
+            val repository = DefaultAuthRepository(client, SessionBoundWork())
 
             val result: SignOutResult = repository.signOut()
 
@@ -64,7 +64,7 @@ class DefaultAuthRepositorySignOutTest {
     @Test
     fun `signOut reports Revoked and clears the session when the server-side revoke succeeds`() = runTest {
         val client = respondingClientWithSession()
-        val repository = DefaultAuthRepository(client)
+        val repository = DefaultAuthRepository(client, SessionBoundWork())
 
         val result = repository.signOut()
 
@@ -78,7 +78,7 @@ class DefaultAuthRepositorySignOutTest {
         runTest(timeout = HANG_BOUND) {
             val requestStarted = CompletableDeferred<Unit>()
             val client = hangingClientWithSession(onRequestStarted = { requestStarted.complete(Unit) })
-            val repository = DefaultAuthRepository(client)
+            val repository = DefaultAuthRepository(client, SessionBoundWork())
 
             val deferred = async { repository.signOut() }
             requestStarted.await()
@@ -98,7 +98,7 @@ class DefaultAuthRepositorySignOutTest {
     @Test
     fun `signOut propagates a failing local clear instead of reporting LocalOnly`() = runTest {
         val client = respondingClientWithFailingLocalClear()
-        val repository = DefaultAuthRepository(client)
+        val repository = DefaultAuthRepository(client, SessionBoundWork())
 
         assertFailsWith<DomainException.Unknown> {
             repository.signOut()
@@ -115,7 +115,7 @@ class DefaultAuthRepositorySignOutTest {
         val client: SupabaseClient =
             respondingClientWithFailingLocalClear(NotImplementedError("no session store on this device"))
 
-        assertFailsWith<DomainException.Unknown> { DefaultAuthRepository(client).signOut() }
+        assertFailsWith<DomainException.Unknown> { DefaultAuthRepository(client, SessionBoundWork()).signOut() }
     }
 
     private suspend fun offlineClientWithSession(): SupabaseClient = createSupabaseClient(

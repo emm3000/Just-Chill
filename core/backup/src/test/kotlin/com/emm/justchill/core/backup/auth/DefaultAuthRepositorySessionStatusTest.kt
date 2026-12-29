@@ -25,7 +25,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -87,7 +86,7 @@ class DefaultAuthRepositorySessionStatusTest {
         val readsOnOpening: Int = sessions.reads.value
         val statuses: MutableList<SessionStatus> = mutableListOf()
         val recording: Job = launch {
-            DefaultAuthRepository(client).sessionStatus.onEach { statuses += it }
+            DefaultAuthRepository(client, SessionBoundWork()).sessionStatus.onEach { statuses += it }
                 .first { it is SessionStatus.NotAuthenticated }
         }
 
@@ -108,7 +107,7 @@ class DefaultAuthRepositorySessionStatusTest {
         val lateFailure: SupabaseSessionStatus = client.auth.sessionStatus.first {
             it is SupabaseSessionStatus.RefreshFailure
         }
-        DefaultAuthRepository(client).signOut()
+        DefaultAuthRepository(client, SessionBoundWork()).signOut()
 
         client.auth.setSessionStatus(lateFailure)
 
@@ -133,16 +132,17 @@ class DefaultAuthRepositorySessionStatusTest {
         val client: SupabaseClient = openedWithExpiredSession { throw IOException("network is unreachable") }
         client.auth.sessionStatus.first { it is SupabaseSessionStatus.RefreshFailure }
 
-        assertEquals(SignOutResult.LocalOnly, DefaultAuthRepository(client).signOut())
+        assertEquals(SignOutResult.LocalOnly, DefaultAuthRepository(client, SessionBoundWork()).signOut())
     }
 
     private suspend fun SupabaseClient.settledDomainStatus(): SessionStatus =
-        DefaultAuthRepository(this).sessionStatus.first { it !is SessionStatus.Initializing }
+        DefaultAuthRepository(this, SessionBoundWork()).sessionStatus.first { it !is SessionStatus.Initializing }
 
     private suspend fun openedWithExpiredSession(
         sessions: SessionManager = MemorySessionManager(),
         refresh: suspend MockRequestHandleScope.() -> HttpResponseData,
     ): SupabaseClient {
+        sessions.saveSession(session(USER, expiresAt = Clock.System.now() - 1.hours))
         val client: SupabaseClient = createSupabaseClient(
             supabaseUrl = "https://project.supabase.co",
             supabaseKey = "test-anon-key",
@@ -153,14 +153,10 @@ class DefaultAuthRepositorySessionStatusTest {
                 sessionManager = sessions
                 codeVerifierCache = MemoryCodeVerifierCache()
                 retryDelay = 10.milliseconds
-                autoLoadFromStorage = false
-                autoSetupPlatform = false
                 enableLifecycleCallbacks = false
             }
         }
         clients += client
-        client.auth.sessionManager.saveSession(session(USER, expiresAt = Clock.System.now() - 1.hours))
-        SessionAutoRefresh(client.auth, Clock.System).follow(emptyFlow())
         return client.settled()
     }
 
