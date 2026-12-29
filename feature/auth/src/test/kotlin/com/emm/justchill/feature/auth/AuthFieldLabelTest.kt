@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.auth
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsConfiguration
@@ -68,12 +69,14 @@ class AuthFieldLabelTest {
     private fun renderForm() {
         composeRule.setContent {
             EmmTheme {
-                AuthFormStep(
-                    state = form,
-                    onIntent = {},
-                    showGoogleSignIn = true,
-                    onBack = {},
-                )
+                key(form) {
+                    AuthFormStep(
+                        state = form,
+                        onIntent = {},
+                        showGoogleSignIn = true,
+                        onBack = {},
+                    )
+                }
             }
         }
     }

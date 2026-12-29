@@ -58,7 +58,7 @@ class AuthFieldKeyboardTest {
 
             passwordField().performImeAction()
 
-            assertEquals(listOf<AuthIntent>(AuthIntent.Submit), intents, shown.name)
+            assertEquals(listOf<AuthIntent>(AuthIntent.Submit(email = "", password = "")), intents, shown.name)
         }
     }
 

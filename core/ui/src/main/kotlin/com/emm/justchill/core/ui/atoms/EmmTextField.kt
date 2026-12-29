@@ -146,7 +146,7 @@ fun EmmTextField(
 }
 
 @Composable
-private fun LabeledBox(
+internal fun LabeledBox(
     label: String,
     placeholder: String,
     error: String?,

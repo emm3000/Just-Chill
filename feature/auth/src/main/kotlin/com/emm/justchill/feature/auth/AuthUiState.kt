@@ -62,6 +62,9 @@ sealed interface AuthUiState : UiState {
         val googleFailure: String?
             get() = failureAt(AuthFailurePlace.GoogleButton)
 
+        override fun toString(): String =
+            "Form(mode=$mode, submitting=$submitting, failure=$failure, failureCount=$failureCount)"
+
         private fun failureAt(place: AuthFailurePlace): String? = failure?.takeIf { it.place == place }?.message
     }
 
@@ -86,5 +89,9 @@ sealed interface AuthUiState : UiState {
 
         val resentNotice: String?
             get() = if (canResend) null else "Te lo mandamos otra vez"
+
+        override fun toString(): String =
+            "CheckEmail(reason=$reason, isResending=$isResending, canResend=$canResend, " +
+                "resendFailure=$resendFailure, failureCount=$failureCount)"
     }
 }

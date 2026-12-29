@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
@@ -25,9 +24,9 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import com.emm.justchill.core.ui.atoms.EmmTextField
+import com.emm.justchill.core.ui.atoms.EmmPasswordField
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedPassword
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
@@ -37,8 +36,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
 internal fun AuthPasswordField(
-    password: String,
-    onPasswordChange: (String) -> Unit,
+    password: TypedText,
     onSubmit: () -> Unit,
     autofillHint: ContentType,
     error: String?,
@@ -47,20 +45,15 @@ internal fun AuthPasswordField(
 ) {
     var isShownUntilRecreated: Boolean by remember { mutableStateOf(false) }
 
-    EmmTextField(
+    EmmPasswordField(
         label = "Contraseña",
-        value = password,
-        onValueChange = onPasswordChange,
+        typed = password,
+        isShown = isShownUntilRecreated,
         placeholder = "Mínimo 8 caracteres",
         error = error,
         failureCount = failureCount,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-        visualTransformation = if (isShownUntilRecreated) {
-            VisualTransformation.None
-        } else {
-            PasswordVisualTransformation()
-        },
+        onKeyboardAction = { onSubmit() },
         trailing = {
             PasswordVisibilityToggle(
                 isPasswordShown = isShownUntilRecreated,
@@ -99,8 +92,7 @@ private fun AuthPasswordFieldPreview() {
     EmmTheme {
         Box(modifier = Modifier.background(LocalEmmColors.current.bg).padding(LocalEmmSpacing.current.s5)) {
             AuthPasswordField(
-                password = "",
-                onPasswordChange = {},
+                password = rememberTypedPassword(startingText = "", onTextChange = {}),
                 onSubmit = {},
                 autofillHint = ContentType.Password,
                 error = "Ingresa tu contraseña",

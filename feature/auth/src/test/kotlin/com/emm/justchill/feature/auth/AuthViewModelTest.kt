@@ -59,19 +59,25 @@ class AuthViewModelTest {
         vm.onIntent(AuthIntent.ToggleMode)
         vm.onIntent(AuthIntent.EmailChanged("user@example.com"))
         vm.onIntent(AuthIntent.PasswordChanged("pass1234"))
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(AuthIntent.Submit("user@example.com", "pass1234"))
         advanceUntilIdle()
     }
+
+    private val submitEmpty = AuthIntent.Submit(email = "", password = "")
 
     private fun validation(code: ValidationCode): DomainException.ValidationError =
         DomainException.ValidationError("refused", code)
 
-    private fun TestScope.submitRefusedBy(vm: AuthViewModel, error: DomainException): List<AuthEffect> {
+    private fun TestScope.submitRefusedBy(
+        vm: AuthViewModel,
+        error: DomainException,
+        submit: AuthIntent.Submit = submitEmpty,
+    ): List<AuthEffect> {
         coEvery { signIn.invoke(any(), any()) } throws error
         coEvery { signUp.invoke(any(), any()) } throws error
         val effects: MutableList<AuthEffect> = mutableListOf()
         val job: Job = launch { vm.effect.collect { effects.add(it) } }
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(submit)
         advanceUntilIdle()
         job.cancel()
         return effects
@@ -210,9 +216,12 @@ class AuthViewModelTest {
     @Test
     fun `an address not confirmed yet opens Revisa tu correo for it`() = runTest(testDispatcher) {
         val vm: AuthViewModel = buildViewModel()
-        vm.onIntent(AuthIntent.EmailChanged(" user@example.com "))
 
-        submitRefusedBy(vm, validation(ValidationCode.EmailNotConfirmed))
+        submitRefusedBy(
+            vm,
+            validation(ValidationCode.EmailNotConfirmed),
+            AuthIntent.Submit(" user@example.com ", "pass1234"),
+        )
 
         val waiting: AuthUiState.CheckEmail = assertIs<AuthUiState.CheckEmail>(vm.state.value)
         assertEquals("user@example.com", waiting.email)
@@ -262,7 +271,7 @@ class AuthViewModelTest {
 
     @Test
     fun `a new try clears the last failure before it answers`() = runTest(testDispatcher) {
-        listOf(AuthIntent.Submit, AuthIntent.GoogleSignInClicked).forEach { retry: AuthIntent ->
+        listOf(submitEmpty, AuthIntent.GoogleSignInClicked).forEach { retry: AuthIntent ->
             val vm: AuthViewModel = buildViewModel()
             submitRefusedBy(vm, DomainException.NetworkUnavailable(RuntimeException("no net")))
             coEvery { signIn.invoke(any(), any()) } coAnswers { awaitCancellation() }
@@ -329,7 +338,7 @@ class AuthViewModelTest {
         submitRefusedBy(vm, validation(ValidationCode.PasswordTooShort))
         coEvery { signIn.invoke(any(), any()) } throws validation(ValidationCode.EmailInvalid)
 
-        val recording: Recording = record(vm, AuthIntent.Submit)
+        val recording: Recording = record(vm, submitEmpty)
 
         assertEquals(
             listOf(
@@ -348,7 +357,7 @@ class AuthViewModelTest {
         submitRefusedBy(vm, validation(ValidationCode.EmailInvalid))
         coEvery { signIn.invoke(any(), any()) } throws DomainException.NetworkUnavailable(RuntimeException("no net"))
 
-        val recording: Recording = record(vm, AuthIntent.Submit)
+        val recording: Recording = record(vm, submitEmpty)
 
         assertEquals(
             listOf(ValidationCode.EmailInvalid.toUserMessage() to null, null to null, null to null),
@@ -363,7 +372,7 @@ class AuthViewModelTest {
         submitRefusedBy(vm, validation(ValidationCode.EmailInvalid))
         coEvery { signIn.invoke(any(), any()) } returns AuthUser("uid1", "user@example.com")
 
-        val recording: Recording = record(vm, AuthIntent.Submit)
+        val recording: Recording = record(vm, submitEmpty)
 
         assertEquals(
             listOf(ValidationCode.EmailInvalid.toUserMessage() to null, null to null, null to null),
@@ -382,7 +391,7 @@ class AuthViewModelTest {
 
         vm.onIntent(AuthIntent.EmailChanged("user@example.com"))
         vm.onIntent(AuthIntent.PasswordChanged("pass1234"))
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(AuthIntent.Submit("user@example.com", "pass1234"))
         advanceUntilIdle()
 
         assertTrue(effects.any { it is AuthEffect.NavigateBack })
@@ -409,7 +418,7 @@ class AuthViewModelTest {
         vm.onIntent(AuthIntent.EmailChanged("  user@example.com  "))
         vm.onIntent(AuthIntent.PasswordChanged("password123"))
         vm.onIntent(AuthIntent.ToggleMode)
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(AuthIntent.Submit("  user@example.com  ", "password123"))
         advanceUntilIdle()
 
         val checkEmailState: AuthUiState.CheckEmail = assertIs<AuthUiState.CheckEmail>(vm.state.value)
@@ -427,7 +436,7 @@ class AuthViewModelTest {
         vm.onIntent(AuthIntent.ToggleMode)
         vm.onIntent(AuthIntent.EmailChanged("user@example.com"))
         vm.onIntent(AuthIntent.PasswordChanged("pass1234"))
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(AuthIntent.Submit("user@example.com", "pass1234"))
         advanceUntilIdle()
 
         assertFalse(effects.any { it is AuthEffect.NavigateBack })
@@ -447,7 +456,7 @@ class AuthViewModelTest {
         vm.onIntent(AuthIntent.ToggleMode)
         vm.onIntent(AuthIntent.EmailChanged("user@example.com"))
         vm.onIntent(AuthIntent.PasswordChanged("pass1234"))
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(AuthIntent.Submit("user@example.com", "pass1234"))
         advanceUntilIdle()
 
         assertTrue(effects.any { it is AuthEffect.NavigateBack })
@@ -466,7 +475,7 @@ class AuthViewModelTest {
         coEvery { signIn.invoke(any(), any()) } returns AuthUser("uid1", "u@e.com")
         coEvery { signUp.invoke(any(), any()) } returns SignUpResult.ConfirmationPending
 
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(submitEmpty)
         advanceUntilIdle()
 
         assertIs<AuthUiState.CheckEmail>(vm.state.value)
@@ -667,7 +676,7 @@ class AuthViewModelTest {
 
     @Test
     fun `a submit asks for nothing while any request runs`() = runTest(testDispatcher) {
-        listOf(AuthIntent.Submit, AuthIntent.GoogleSignInClicked).forEach { running: AuthIntent ->
+        listOf(submitEmpty, AuthIntent.GoogleSignInClicked).forEach { running: AuthIntent ->
             clearMocks(signIn, googleSignInLauncher)
             coEvery { signIn.invoke(any(), any()) } coAnswers { awaitCancellation() }
             coEvery { googleSignInLauncher.signIn(any()) } coAnswers { awaitCancellation() }
@@ -676,7 +685,7 @@ class AuthViewModelTest {
             runCurrent()
             clearMocks(signIn, answers = false)
 
-            vm.onIntent(AuthIntent.Submit)
+            vm.onIntent(submitEmpty)
             runCurrent()
 
             coVerify(exactly = 0) { signIn.invoke(any(), any()) }
@@ -728,8 +737,7 @@ class AuthViewModelTest {
 
     private fun TestScope.openCheckEmailFor(vm: AuthViewModel, email: String) {
         coEvery { signIn.invoke(any(), any()) } throws validation(ValidationCode.EmailNotConfirmed)
-        vm.onIntent(AuthIntent.EmailChanged(email))
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(AuthIntent.Submit(email, "pass1234"))
         runCurrent()
         assertEquals(email, assertIs<AuthUiState.CheckEmail>(vm.state.value).email)
     }
@@ -821,7 +829,7 @@ class AuthViewModelTest {
         val effects: MutableList<AuthEffect> = mutableListOf()
         val effectJob: Job = launch { vm.effect.collect { effects.add(it) } }
         if (mode == AuthMode.SignUp) vm.onIntent(AuthIntent.ToggleMode)
-        vm.onIntent(AuthIntent.Submit)
+        vm.onIntent(submitEmpty)
         runCurrent()
         assertFalse(assertIs<AuthUiState.Form>(vm.state.value).isIdle)
         vm.onIntent(AuthIntent.Back)

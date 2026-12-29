@@ -24,30 +24,33 @@ class AuthViewModel(
     private var resendJob: Job? = null
 
     override fun onIntent(intent: AuthIntent) = when (intent) {
-        is AuthIntent.EmailChanged -> updateForm { copy(email = intent.value).without(EMAIL_FAILURES) }
-        is AuthIntent.PasswordChanged -> updateForm { copy(password = intent.value).without(PASSWORD_FAILURES) }
+        is AuthIntent.EmailChanged -> updateForm { withEmail(intent.value) }
+        is AuthIntent.PasswordChanged -> updateForm { withPassword(intent.value) }
         AuthIntent.ToggleMode -> updateForm { copy(mode = mode.toggled(), failure = null) }
         AuthIntent.BackToSignIn -> backToSignIn()
-        AuthIntent.Submit -> submit()
+        is AuthIntent.Submit -> submit(intent)
         AuthIntent.GoogleSignInClicked -> submitWithGoogle()
         AuthIntent.ResendEmail -> resendEmail()
         AuthIntent.OpenEmailApp -> openEmailApp()
         AuthIntent.Back -> back()
     }
 
-    private fun submit() = launchSubmitting(by = Submitting.Email) { form ->
-        val email: String = form.email.trim()
-        when (form.mode) {
-            AuthMode.SignIn -> {
-                signIn(email, form.password)
-                sendEffect(AuthEffect.NavigateBack)
-            }
+    private fun submit(shown: AuthIntent.Submit) {
+        updateForm { withEmail(shown.email).withPassword(shown.password) }
+        launchSubmitting(by = Submitting.Email) { form ->
+            val email: String = form.email.trim()
+            when (form.mode) {
+                AuthMode.SignIn -> {
+                    signIn(email, form.password)
+                    sendEffect(AuthEffect.NavigateBack)
+                }
 
-            AuthMode.SignUp -> when (signUp(email, form.password)) {
-                is SignUpResult.SignedIn -> sendEffect(AuthEffect.NavigateBack)
+                AuthMode.SignUp -> when (signUp(email, form.password)) {
+                    is SignUpResult.SignedIn -> sendEffect(AuthEffect.NavigateBack)
 
-                SignUpResult.ConfirmationPending ->
-                    updateState { AuthUiState.CheckEmail(email = email) }
+                    SignUpResult.ConfirmationPending ->
+                        updateState { AuthUiState.CheckEmail(email = email) }
+                }
             }
         }
     }
@@ -138,13 +141,21 @@ class AuthViewModel(
 
     private companion object {
         const val RESEND_COOLDOWN_MS: Long = 30_000L
-        val EMAIL_FAILURES: Set<AuthFailurePlace> = setOf(AuthFailurePlace.Email, AuthFailurePlace.EmailAndPassword)
-        val PASSWORD_FAILURES: Set<AuthFailurePlace> =
-            setOf(AuthFailurePlace.Password, AuthFailurePlace.EmailAndPassword)
     }
 }
 
+private val EMAIL_FAILURES: Set<AuthFailurePlace> = setOf(AuthFailurePlace.Email, AuthFailurePlace.EmailAndPassword)
+
+private val PASSWORD_FAILURES: Set<AuthFailurePlace> =
+    setOf(AuthFailurePlace.Password, AuthFailurePlace.EmailAndPassword)
+
 private fun AuthMode.toggled(): AuthMode = if (this == AuthMode.SignIn) AuthMode.SignUp else AuthMode.SignIn
+
+private fun AuthUiState.Form.withEmail(shown: String): AuthUiState.Form =
+    if (shown == email) this else copy(email = shown).without(EMAIL_FAILURES)
+
+private fun AuthUiState.Form.withPassword(shown: String): AuthUiState.Form =
+    if (shown == password) this else copy(password = shown).without(PASSWORD_FAILURES)
 
 private fun AuthUiState.Form.without(places: Set<AuthFailurePlace>): AuthUiState.Form =
     if (failure?.place in places) copy(failure = null) else this

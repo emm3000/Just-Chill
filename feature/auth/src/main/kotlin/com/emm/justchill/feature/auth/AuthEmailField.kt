@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.emm.justchill.core.ui.atoms.EmmTextField
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -19,8 +21,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 
 @Composable
 internal fun AuthEmailField(
-    email: String,
-    onEmailChange: (String) -> Unit,
+    email: TypedText,
     autofillHint: ContentType,
     error: String?,
     failureCount: Int,
@@ -28,8 +29,7 @@ internal fun AuthEmailField(
 ) {
     EmmTextField(
         label = "Correo",
-        value = email,
-        onValueChange = onEmailChange,
+        typed = email,
         placeholder = "ana@correo.com",
         error = error,
         failureCount = failureCount,
@@ -50,8 +50,7 @@ private fun AuthEmailFieldPreview() {
     EmmTheme {
         Box(modifier = Modifier.background(LocalEmmColors.current.bg).padding(LocalEmmSpacing.current.s5)) {
             AuthEmailField(
-                email = "ana@correo",
-                onEmailChange = {},
+                email = rememberTypedText(recordId = "email", startingText = "ana@correo", onTextChange = {}),
                 autofillHint = ContentType.Username,
                 error = "Revisa el correo — no parece válido",
                 failureCount = 1,
