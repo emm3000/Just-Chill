@@ -8,7 +8,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
-import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.time.Clock
@@ -17,10 +16,8 @@ import kotlin.time.Instant
 internal class BackupRecord(
     private val metadata: BackupMetadataStore,
     private val copyDecisions: CopyDecisionStore,
-    private val copyOwnership: CopyOwnershipStore,
     private val owedRetries: OwedRetryStore,
     private val published: PublishedHealth,
-    private val anotherPhone: AnotherPhone,
     private val lock: BackupRecordLock,
     private val clock: Clock,
 ) : BackupMarkRecorder,
@@ -33,9 +30,9 @@ internal class BackupRecord(
         published.publish(userId)
     }
 
-    fun keepThisPhone(userId: String, newestCopySeen: Instant) {
+    fun keepThisPhone(userId: String) {
         copyDecisions.keepThisPhone(userId)
-        anotherPhone.settleUntil(userId, newestCopySeen)
+        published.publish(userId)
     }
 
     fun recordUpload(userId: String, takenAt: Instant, holdsLastChange: Boolean) {
@@ -51,10 +48,6 @@ internal class BackupRecord(
     override fun record(userId: String, mark: BackupMark) {
         owedRetries.onLedgerReplaced()
         setMark(userId, mark)
-        anotherPhone.settleUntil(
-            userId,
-            Instant.fromEpochMilliseconds(maxOf(mark.recordedAt, mark.snapshotTakenAt)),
-        )
     }
 
     private fun setMark(userId: String, mark: BackupMark) {
@@ -84,7 +77,6 @@ internal class BackupRecord(
         synchronized(lock) {
             metadata.clear(userId)
             copyDecisions.clear(userId)
-            copyOwnership.clear(userId)
             owedRetries.clear(userId)
             published.publish(userId)
         }

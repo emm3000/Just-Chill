@@ -71,7 +71,7 @@ class ChooseCopyViewModelTest {
     private val auth = FakeAuthRepository()
     private val controller = FakeBackupController()
     private val keptThisPhoneAndUploaded: List<String> =
-        listOf("keep this phone, copies seen until ${newest.takenAt}", "consent and copy")
+        listOf("keep this phone", "consent and copy")
     private val snapshots = FakeCloudSnapshots(listOf(newest, older)).also { it.content = copy }
     private val store = FakeSnapshotStore(phone)
     private val exportHistory = FakeExportHistory()

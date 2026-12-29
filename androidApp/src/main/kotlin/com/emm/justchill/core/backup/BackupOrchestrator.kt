@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
-import kotlin.time.Instant
 
 class BackupOrchestrator internal constructor(
     private val snapshotCycle: SnapshotCycle,
@@ -75,9 +74,9 @@ class BackupOrchestrator internal constructor(
         requestChannel.trySend(session)
     }
 
-    override fun keepThisPhone(newestCopySeen: Instant) {
+    override fun keepThisPhone() {
         val userId: String = account.userId ?: return
-        record.keepThisPhone(userId, newestCopySeen)
+        record.keepThisPhone(userId)
     }
 
     override fun acknowledgeDestination(requestCycle: Boolean) {
@@ -154,7 +153,7 @@ class BackupOrchestrator internal constructor(
 private const val OWNER_CHANGED: String = "Snapshot backup finished for an account that is no longer signed in"
 
 private fun SnapshotOutcome.toEventOrNull(): BackupEvent? = when (this) {
-    is SnapshotOutcome.Recorded -> BackupEvent.Succeeded
+    SnapshotOutcome.Recorded -> BackupEvent.Succeeded
 
     SnapshotOutcome.OwnerChanged -> BackupEvent.Failed(DomainException.Unauthorized(OWNER_CHANGED))
 

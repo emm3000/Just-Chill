@@ -2,7 +2,6 @@ package com.emm.justchill.feature.profile
 
 import androidx.lifecycle.ViewModelStore
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
-import com.emm.justchill.core.backup.DefaultCopyOwnershipStore
 import com.emm.justchill.core.backup.WiredBackup
 import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.backup.wiredBackup
@@ -76,7 +75,6 @@ class ProfileViewModelBackupFailureTest {
     private val pruner = mockk<BackupPruner>(relaxed = true)
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
     private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
-    private val copyOwnership = DefaultCopyOwnershipStore(MapSettings())
     private val undecidedCopies = UndecidedCopies(metadata, copyDecisions, FakeCloudSnapshots())
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
     private val remoteWriteMutex = RemoteWriteMutex()
@@ -248,7 +246,6 @@ class ProfileViewModelBackupFailureTest {
         pruner = pruner,
         undecidedCopies = undecidedCopies,
         copyDecisions = copyDecisions,
-        copyOwnership = copyOwnership,
         metadata = metadata,
         remoteWriteMutex = remoteWriteMutex,
         getSessionStatus = getSessionStatus,

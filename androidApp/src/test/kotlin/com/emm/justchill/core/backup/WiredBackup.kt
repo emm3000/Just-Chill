@@ -12,7 +12,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.LedgerReplacementListener
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
-import com.emm.justchill.core.domain.shared.backup.cloud.CopyOwnershipStore
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
@@ -38,7 +37,6 @@ internal fun wiredBackup(
     pruner: BackupPruner,
     undecidedCopies: UndecidedCopies,
     copyDecisions: CopyDecisionStore,
-    copyOwnership: CopyOwnershipStore,
     metadata: BackupMetadataStore,
     remoteWriteMutex: RemoteWriteMutex,
     getSessionStatus: GetSessionStatusUseCase,
@@ -54,15 +52,12 @@ internal fun wiredBackup(
 ): WiredBackup {
     val account = SignedInAccount()
     val lock = BackupRecordLock()
-    val published = PublishedHealth(metadata, copyDecisions, copyOwnership, account)
-    val anotherPhone = AnotherPhone(copyOwnership, published, lock)
+    val published = PublishedHealth(metadata, copyDecisions, account)
     val record = BackupRecord(
         metadata = metadata,
         copyDecisions = copyDecisions,
-        copyOwnership = copyOwnership,
         owedRetries = owedRetries,
         published = published,
-        anotherPhone = anotherPhone,
         lock = lock,
         clock = clock,
     )
@@ -83,14 +78,13 @@ internal fun wiredBackup(
             metadata = metadata,
             uploader = uploader,
             firstUploadWait = firstUploadWait,
-            anotherPhone = anotherPhone,
             record = record,
             account = account,
             appVersion = appVersion,
             clock = clock,
             logger = logger,
         ),
-        retention = RetentionAfterUpload(pruner, anotherPhone, account, logger),
+        retention = RetentionAfterUpload(pruner, logger),
         remoteWriteMutex = remoteWriteMutex,
     )
     val orchestrator = BackupOrchestrator(
