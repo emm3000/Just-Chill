@@ -19,7 +19,7 @@ Categorías: the list by type with how many movements each has, the page that ad
 - `WriteAttempt` stays running after a write that worked, until the page leaves, so a second tap writes nothing. While it runs the fields refuse what is typed, no tap changes the form (a colour, a drawing, opening or closing the search), and Back does nothing. The copy of the name still follows its field, because undo skips the field's rules (ADR 032). `failureCount` makes the same words twice two announcements.
 - Leaving with changes asks first (`LeaveUnsavedSheet`). Back carries the name its field shows, as the save does, because the copy can be a frame late. Once it is confirmed, the ViewModel ignores every intent (`isLeaving`). No save starts while a question is open.
 - `EditCategoryPage.Gone` is a Category that no longer exists, whether a read or the save found it out. While it is being deleted the page stays `Editing`, so it does not say so on its way out.
-- A failed read is a state of the page, never a message. `ScreenShown` and `RetryClicked` start the list's read again only after it failed.
+- A failed read is a state of the page, never a message. `ScreenShown` and `RetryClicked` start the list's read again only after it failed. With nothing to show the page goes back to `Loading`; old rows stay with their notice (`hasFailedRead`) until the read answers.
 - The question before a delete says how many movements are left without a Category, or that none is, so a harmless cleanup does not read as losing history (`DeleteCategorySheet.kt`).
 - Each colour carries its name for TalkBack and a ring on the chosen one, so none is told apart by hue alone.
 
