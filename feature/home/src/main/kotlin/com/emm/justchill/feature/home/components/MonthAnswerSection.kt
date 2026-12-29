@@ -14,7 +14,8 @@ import com.emm.justchill.feature.home.MonthAnswer
 internal fun MonthAnswerSection(
     answer: MonthAnswer,
     lineHeight: Dp,
-    onRetry: () -> Unit,
+    isLimitNoticeAllowed: Boolean,
+    onRetryLimit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
@@ -22,10 +23,10 @@ internal fun MonthAnswerSection(
 
     Column(modifier = modifier) {
         if (unreadableLimit == null || answer.isSpendTheFigure) AnswerHeadline(answer = answer)
-        if (unreadableLimit != null) {
+        if (unreadableLimit != null && isLimitNoticeAllowed) {
             UnreadableLimitNotice(
                 isRetrying = unreadableLimit.isRetrying,
-                onRetry = onRetry,
+                onRetry = onRetryLimit,
                 modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
             )
         }

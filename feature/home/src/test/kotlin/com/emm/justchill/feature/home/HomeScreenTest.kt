@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -248,6 +250,17 @@ class HomeScreenTest {
 
         composeRule.onNodeWithText("Reintentar").performClick()
 
+        assertEquals(listOf<HomeIntent>(HomeIntent.RetryClicked), intents)
+    }
+
+    @Test
+    fun `one notice covers the movements with the limit when neither could be read`() {
+        state = answered.copy(lastRead = comparedPage().withUnreadableLimit(), failure = ReadFailure())
+        render()
+
+        composeRule.onAllNodesWithText("Reintentar").assertCountEquals(1)
+        composeRule.onNodeWithText("No pudimos volver a leer tus movimientos ni tu límite.").assertExists()
+        composeRule.onNodeWithText("Reintentar").performClick()
         assertEquals(listOf<HomeIntent>(HomeIntent.RetryClicked), intents)
     }
 

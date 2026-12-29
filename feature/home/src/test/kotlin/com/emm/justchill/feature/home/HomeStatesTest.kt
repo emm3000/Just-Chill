@@ -187,6 +187,19 @@ class HomeStatesTest(private val theme: String) {
     }
 
     @Test
+    fun `a month with neither its last movements nor its limit read is whole`() {
+        render(stateOf(comparedPage().withUnreadableLimit(), failure = ReadFailure()))
+
+        assertWhole(
+            "Puede que falte lo último",
+            "No pudimos volver a leer tus movimientos ni tu límite.",
+            "Reintentar",
+            "Gastaste",
+            "S/\u00A01,157.50",
+        )
+    }
+
+    @Test
     fun `a closed month whose limit could not be read is whole`() {
         render(stateOf(closedNovember().withUnreadableLimit()))
 
