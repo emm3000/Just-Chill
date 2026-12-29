@@ -19,9 +19,9 @@ person actually promotes in Play Console. Nothing on this page is optional.
   `AndroidKeyStore` round trip and its 128-bit GCM tag only run on a device (`androidApp/CLAUDE.md` `## Session`).
   - Round trip: plant a cleartext session under `LEGACY_SESSION_KEY` by hand (`adb push` a crafted
     `shared_prefs/justchill_auth.xml`, `run-as <applicationId> cp` it into place), cold start, and
-    confirm `user.email` surfaces in Perfil. That proves the sweep encrypted into
+    confirm `user.email` surfaces in Ajustes. That proves the sweep encrypted into
     `ENCRYPTED_SESSION_KEY` and decrypted for real.
-  - Tag: sign in once, kill and relaunch; Perfil still shows the session. A wrong tag length fails
+  - Tag: sign in once, kill and relaunch; Ajustes still shows the session. A wrong tag length fails
     decryption outright, there is no partial-corruption state to probe.
   - Discard vs. keep: flip one byte in the ciphertext half of a stored `ENCRYPTED_SESSION_KEY`
     value, cold start; the app lands on the login screen and logs "discarded and signed out"
@@ -44,7 +44,7 @@ person actually promotes in Play Console. Nothing on this page is optional.
   each other. Re-verify the advertising ID with [`play/advertising-id.md`](play/advertising-id.md)
   rather than re-deriving it.
 - **Public privacy policy URL.** `https://emm3000.github.io/Just-Chill/play/`, GitHub Pages
-  serving `docs/play/privacy-policy.md` through the `docs/play/index.md` symlink (repo Pages
+  serving `docs/play/privacy-policy.md` through the `permalink` in its front matter (repo Pages
   source: branch `trunk`, path `/docs`). One copy of the text; editing the `.md` file is the only
   edit the hosted page ever needs.
 - **If this release flips `prod`'s `SNAPSHOT_BACKUP_ENABLED`**, update the privacy policy, the store listing

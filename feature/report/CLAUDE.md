@@ -1,6 +1,6 @@
 # :feature:report — CLAUDE.md
 
-The tab Reporte, one month at a time (ADR 015, ADR 028): what was spent, the difference with the month before, what came in, the categories, the last six months and the accounts; and the page of one category in one month. `ReportViewModel` with its `UiState` / `Intent` / `Effect`, `ReportScreen` and its `components/`, the two routes, `reportRoutes` and `reportEntries`, in one source set under `com.emm.justchill.feature.report`; `categoryreport/` holds the category's page. `reportEntries` takes `onOpenMovement`, the push `:androidApp` supplies. `MonthReportMapper.kt` turns the rows into `MonthReportUi`, `MonthReportTexts.kt` writes its sentences and `ReportShareText.kt` the shared text. `reportModule` in `di/` binds the two ViewModels, and `:androidApp` binds nothing for them. The transaction list is another feature's: before adding a section, find its owner.
+The tab Resumen, one month at a time (ADR 015, ADR 028): what was spent, the difference with the month before, what came in, the categories, the last six months and the accounts; and the page of one category in one month. `ReportViewModel` with its `UiState` / `Intent` / `Effect`, `ReportScreen` and its `components/`, the two routes, `reportRoutes` and `reportEntries`, in one source set under `com.emm.justchill.feature.report`; `categoryreport/` holds the category's page. `reportEntries` takes `onOpenMovement`, the push `:androidApp` supplies. `MonthReportMapper.kt` turns the rows into `MonthReportUi`, `MonthReportTexts.kt` writes its sentences and `ReportShareText.kt` the shared text. `reportModule` in `di/` binds the two ViewModels, and `:androidApp` binds nothing for them. The transaction list is another feature's: before adding a section, find its owner.
 
 `justchill.android.feature`, plus `androidx-lifecycle-runtime-compose` and `androidx-material-icons-extended`. It depends on `:core:domain`, `:core:presentation` and `:core:ui`, with `:core:testing` for its tests, and nothing else (`checkModuleBoundaries`). `compose_stability.conf` declares `com.emm.justchill.**` stable, so a `Money` or a `YearMonth` from `:core:domain` still skips recomposition.
 
@@ -20,7 +20,7 @@ The tab Reporte, one month at a time (ADR 015, ADR 028): what was spent, the dif
 - The report is collected while the screen is visible: `ScreenShown` starts the read and `ScreenHidden` stops it, because the ViewModel outlives a visit to another tab. `ScreenShown` and `RetryClicked` start a read only when none is running.
 - A category's page is collected too, and Deshacer can bring a movement back while either is on screen. `ScreenShown` and `RetryClicked` start its read again only when it stopped.
 - A midnight rollover reads again and never moves the month (`ReportViewModelTest`).
-- Sharing goes out through `bindings.platform.onShareText`, collected with `EffectsWhenResumed`.
+- Sharing goes out through `bindings.platform.onShareText`, collected with `EffectsWhenResumed`, and its tap goes through `rememberTapsWhenResumed` (`TapWhileReporteLeavesTest` in `:androidApp`).
 
 ## Testing
 

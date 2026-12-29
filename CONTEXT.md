@@ -142,8 +142,8 @@ _Avoid_: debt, total owed, exposure
 _UI term_: "Te debe", "Le debes"
 
 **Payment request**:
-A ready message that asks a Person, as tú, for their Person balance, and names the Loans it comes from.
-The user sends it from another app through the phone's share sheet; the app sends nothing and keeps
+A ready message that asks a Person, as tú, for their Person balance, and names the Loans it comes from when
+they are three or fewer. The user sends it from another app through the phone's share sheet; the app sends nothing and keeps
 nothing. A Person with nothing left to pay has none, and neither does money the user borrowed.
 _Avoid_: reminder, invoice, charge, notification, share (a Share is a part of a Split)
 _UI term_: "Pedirle la plata"

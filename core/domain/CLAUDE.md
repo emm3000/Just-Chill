@@ -16,7 +16,7 @@ Deletes are soft, and foreign keys fire only on a physical `DELETE`, so each ent
 
 - `DeleteAccountUseCase` refuses the last live Account, then one with live transactions. `AccountLocalDataSource.softDelete` refuses the last one again inside its transaction.
 - `DeleteCategoryUseCase` holds no rule, on purpose.
-- `DeleteLoanUseCase` is a passthrough; the cascade soft-delete of the loan's payments is `LoanLocalDataSource.softDelete`'s transaction, and `LoanRepository.delete` owes it.
+- Deleting a loan has no use case; the cascade soft-delete of its payments is `LoanLocalDataSource.softDelete`'s transaction, and `LoanRepository.delete` owes it.
 - `TransactionUndoRepository`, `LoanUndoRepository` and `LoanPaymentUndoRepository` delete with a way back (`deleteWithUndo`) and take back a save (`undoSave`), for ADR 028 Decision 4. A deletion is undone only while nothing in the ledger has changed since. A save is taken back only while its row is as saved, a Transaction's Account and Category are live and a Loan has no live payment. Otherwise they throw `DomainException.UndoRefused` and write nothing.
 
 Account names are trimmed, and one already taken is refused, ignoring capitals. An Account keeps its own name on an edit, so names repeated before this rule stay.
@@ -25,7 +25,7 @@ Category names are trimmed, and one already taken in the same type is refused, i
 
 ## A payment for a Person
 
-`PersonPayment` shares one amount among a Person's Loans in one direction, from the oldest (ADR 030 Decision 5). `parts` is the one place that says which Loan the money goes to, and `refusal` why its amount cannot be saved. `RegisterPersonPaymentUseCase` writes one Payment per part and returns them as `LoanPaymentUndoRepository.undoSave` takes them. No screen calls it yet.
+`PersonPayment` shares one amount among a Person's Loans in one direction, from the oldest (ADR 030 Decision 5). `parts` is the one place that says which Loan the money goes to, and `refusal` why its amount cannot be saved. `RegisterPersonPaymentUseCase` writes one Payment per part and returns them as `LoanPaymentUndoRepository.undoSave` takes them. The caller chooses the id of the first one, so a repeated save is refused (`PaymentAlreadyNoted`).
 
 ## Backup and session
 
