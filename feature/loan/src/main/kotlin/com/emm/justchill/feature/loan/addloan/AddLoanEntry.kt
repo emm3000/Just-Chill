@@ -6,7 +6,6 @@ import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
-import com.emm.justchill.core.ui.navigation.TabBackStacks
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.loan.AddLoanRoute
 import com.emm.justchill.feature.loan.TakenBackLoan
@@ -27,9 +26,6 @@ internal fun AddLoanEntry(route: AddLoanRoute, bindings: NavHostBindings) {
         onSave = { loan -> if (bindings.popFrom(route, nav)) bindings.tell(loan, undoRepository) },
     )
 }
-
-internal fun TabBackStacks.openAddLoanRoute(): AddLoanRoute? =
-    currentStack.filterIsInstance<AddLoanRoute>().lastOrNull()
 
 private fun NavHostBindings.tell(loan: SavedLoan, undoRepository: LoanUndoRepository) {
     val text: String = loan.savedWords()

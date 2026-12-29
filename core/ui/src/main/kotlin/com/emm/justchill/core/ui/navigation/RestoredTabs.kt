@@ -10,3 +10,7 @@ internal fun NavBackStack<NavKey>.goToRootIfSavedForAnotherTab(tab: BottomBarRou
     clear()
     add(tab)
 }
+
+internal fun NavBackStack<NavKey>.keepOnlyTheFirstRoot(tab: BottomBarRoute) {
+    while (lastIndexOf(tab) > 0) removeAt(lastIndexOf(tab))
+}

@@ -31,8 +31,14 @@ class RestoredTabsTest {
     }
 
     @Test
-    fun `a form left behind the root of its own tab stays`() {
-        assertEquals(listOf(debts, form, debts), restored(debts, debts, form, debts))
+    fun `a form saved behind a second root of its tab comes back on top`() {
+        assertEquals(listOf(debts, form), restored(debts, debts, form, debts))
+    }
+
+    @Test
+    fun `the pages saved over a second root of their tab stay`() {
+        val page: AppRoute = PageRoute("page")
+        assertEquals(listOf(home, form, page), restored(home, home, form, home, page))
     }
 
     @Test
@@ -43,6 +49,7 @@ class RestoredTabsTest {
     private fun restored(tab: BottomBarRoute, vararg saved: NavKey): List<NavKey> {
         val stack: NavBackStack<NavKey> = NavBackStack(*saved)
         stack.goToRootIfSavedForAnotherTab(tab, home)
+        stack.keepOnlyTheFirstRoot(tab)
         return stack.toList()
     }
 }

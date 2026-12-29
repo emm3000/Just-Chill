@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.preferences.AppPreferences
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.feature.account.AccountsRoute
+import com.emm.justchill.feature.account.AddAccountRoute
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.onboarding.WelcomeRoute
 import com.emm.justchill.feature.profile.ProfileRoute
@@ -164,6 +166,22 @@ class RetiredRouteRestoreTest {
         assertEquals(1, renamed)
         composeRule.waitUntilDrawn(hasText("Gastaste", substring = true))
         composeRule.tab("Inicio").assertIsSelected()
+    }
+
+    @Test
+    fun `a movement saved behind a second Inicio comes back in sight`() {
+        host.saveASpend()
+        openApp()
+        composeRule.openFromInicio("Menú")
+        composeRule.tapOnceDrawn(hasText("Yape") and hasClickAction())
+        composeRule.tapOnceDrawn(hasText("Agregar otra cuenta"))
+        composeRule.waitUntilDrawn(hasText("Con qué pagas"))
+
+        val renamed: Int = restoreRenaming(AddAccountRoute::class.java.name, to = HOME_ROUTE::class.java.name)
+
+        assertEquals(1, renamed)
+        composeRule.waitUntilDrawn(hasContentDescription("Borrar gasto"))
+        composeRule.onNodeWithContentDescription("Borrar gasto").assertIsDisplayed()
     }
 
     private fun comesBackOnInicioFrom(formerTab: AppRoute) {

@@ -2,7 +2,6 @@ package com.emm.justchill
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -12,18 +11,25 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpsert
+import com.emm.justchill.core.domain.loan.CreateLoanUseCase
+import com.emm.justchill.core.domain.loan.Loan
+import com.emm.justchill.core.domain.loan.LoanDirection
+import com.emm.justchill.core.domain.loan.LoanInsert
 import com.emm.justchill.core.domain.shared.CategoryId
+import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionRepository
-import com.emm.justchill.shell.movementRow
+import com.emm.justchill.shell.ACTION_ADD_TRANSACTION
+import com.emm.justchill.shell.ACTION_OPEN_LOANS
+import com.emm.justchill.shell.openDeudas
 import com.emm.justchill.shell.openFromInicio
 import com.emm.justchill.shell.openTheSplit
 import com.emm.justchill.shell.saveASpend
@@ -31,8 +37,9 @@ import com.emm.justchill.shell.splitWith
 import com.emm.justchill.shell.tab
 import com.emm.justchill.shell.tapOnceDrawn
 import com.emm.justchill.shell.waitUntilDrawn
-import com.emm.justchill.shell.waitUntilOnInicio
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Month
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -80,47 +87,38 @@ class PadLeftInAnotherTabTest {
     fun closeTheApp() = app.close()
 
     @Test
-    fun `Anotar comes back to the pad left over Inicio after a split in Resumen`() {
+    fun `a split in Resumen ends on the pad left over Inicio`() {
         leaveFiveOverInicio()
 
-        splitTheMenuFromResumen()
-        openThePad()
+        openTheMenuFromResumen()
+        splitTheMenu()
 
+        composeRule.waitUntilDrawn(hasContentDescription(FIVE_SOLES))
         composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
     }
 
     @Test
-    fun `a split in Resumen ends on Inicio and not on the pad left over it`() {
+    fun `the pad left over Inicio closes on Inicio, and then the split is told`() {
         leaveFiveOverInicio()
-
-        splitTheMenuFromResumen()
-
-        composeRule.tab("Inicio").assertIsSelected()
-        composeRule.onNodeWithContentDescription("Cerrar").assertDoesNotExist()
-    }
-
-    @Test
-    fun `the pad left over Inicio closes on Inicio`() {
-        leaveFiveOverInicio()
-        splitTheMenuFromResumen()
-        openThePad()
+        openTheMenuFromResumen()
+        splitTheMenu()
+        composeRule.waitUntilDrawn(hasContentDescription(FIVE_SOLES))
 
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
+        composeRule.waitUntilDrawn(hasText(SPLIT_DONE))
         composeRule.tab("Inicio").assertIsSelected()
-        openThePad()
-        composeRule.onNodeWithContentDescription(FIVE_SOLES).assertDoesNotExist()
     }
 
     @Test
     fun `the pad left over Inicio comes back when the process ends after the split`() {
         leaveFiveOverInicio()
-        splitTheMenuFromResumen()
+        openTheMenuFromResumen()
+        splitTheMenu()
+        composeRule.waitUntilDrawn(hasContentDescription(FIVE_SOLES))
 
         endTheProcess()
 
-        composeRule.tab("Inicio").assertIsSelected()
-        openThePad()
         composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
     }
 
@@ -132,54 +130,25 @@ class PadLeftInAnotherTabTest {
         endTheProcess()
 
         splitTheMenu()
-        openThePad()
+        composeRule.waitUntilDrawn(hasContentDescription(FIVE_SOLES))
         composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
     }
 
     @Test
-    fun `a movement edited over Inicio comes back from its row after a save in Deudas`() {
+    fun `a save in Deudas ends on the movement left edited over Inicio`() {
         leaveTheMenuEditedOverInicio()
 
         saveFiveFromDeudas()
-        composeRule.onNode(editForm).assertDoesNotExist()
-        openTheMenuUnderTheBar()
 
-        composeRule.waitUntilDrawn(saveChanges)
-    }
-
-    @Test
-    fun `back on Inicio comes back to the movement edited over it`() {
-        leaveTheMenuEditedOverInicio()
-        saveFiveFromDeudas()
-
-        pressBack()
-
-        composeRule.waitUntilDrawn(saveChanges)
-    }
-
-    @Test
-    fun `a pad reached with back and saved leaves the movement edited over Inicio`() {
-        leaveTheMenuEditedOverInicio()
-        saveFiveFromDeudas()
-        leaveFiveOverInicio()
-        splitTheMenuFromResumen()
-        pressBack()
-        composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
-
-        composeRule.tapOnceDrawn(hasContentDescription(SAVE_FIVE))
-        composeRule.waitUntilDrawn(hasText("Guardaste S/\u00A05.00 en Comida"))
-        openTheMenuUnderTheBar()
-
-        composeRule.waitUntilDrawn(saveChanges)
+        composeRule.onNode(saveChanges).assertIsDisplayed()
     }
 
     @Test
     fun `a movement edited over Inicio and split in Resumen is saved with its new share`() {
         leaveTheMenuEditedOverInicio()
-        saveFiveFromDeudas()
-        splitTheMenuFromResumen()
 
-        openTheMenuUnderTheBar()
+        openTheMenuFromResumen()
+        splitTheMenu()
         composeRule.tapOnceDrawn(saveChanges)
         composeRule.waitUntilDrawn(hasText("Cambios guardados"))
 
@@ -191,18 +160,45 @@ class PadLeftInAnotherTabTest {
     @Test
     fun `a movement edited over Inicio and deleted in Resumen comes back as gone`() {
         leaveTheMenuEditedOverInicio()
-        saveFiveFromDeudas()
         openTheMenuFromResumen()
         composeRule.tapOnceDrawn(editForm)
         composeRule.waitUntilDrawn(hasText("Borraste Menú, S/\u00A018.00"))
         composeRule.waitForIdle()
-        pressBackUntilInicio()
 
+        pressBack()
         pressBack()
 
         composeRule.waitUntilDrawn(hasText("Este movimiento ya no está"))
         composeRule.onNode(saveChanges).assertDoesNotExist()
         assertEquals(null, storedMenu())
+    }
+
+    @Test
+    fun `a movement being edited is there after Gasto saves another one`() {
+        editTheMenu()
+
+        tapInTheLauncher(ACTION_ADD_TRANSACTION)
+        typeFive()
+        composeRule.tapOnceDrawn(hasContentDescription(SAVE_FIVE))
+
+        composeRule.waitUntilDrawn(saveChanges)
+        composeRule.onNodeWithText("Guardaste S/\u00A05.00 en Comida").assertIsDisplayed()
+        composeRule.onNodeWithText("Deshacer").assertIsDisplayed()
+    }
+
+    @Test
+    fun `Deudas opens on the payment left half typed`() {
+        lendToAna()
+        composeRule.openDeudas()
+        composeRule.tapOnceDrawn(hasText("Ana"))
+        composeRule.tapOnceDrawn(hasText("Me pagó"))
+        composeRule.waitUntilDrawn(hasText("Ana te pagó"))
+        typeFive()
+
+        tapInTheLauncher(ACTION_OPEN_LOANS)
+
+        composeRule.onNodeWithText("Ana te pagó").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(FIVE_SOLES).assertIsDisplayed()
     }
 
     private fun leaveFiveOverInicio() {
@@ -212,30 +208,23 @@ class PadLeftInAnotherTabTest {
     }
 
     private fun leaveTheMenuEditedOverInicio() {
+        editTheMenu()
+        openDeudasFromTheLauncher()
+    }
+
+    private fun editTheMenu() {
         composeRule.openFromInicio("Menú")
         composeRule.waitUntilDrawn(editForm)
         composeRule.onNode(hasText("En qué")).performScrollTo().performClick()
         composeRule.tapOnceDrawn(hasText("Comida") and hasClickAction())
         composeRule.waitUntilDrawn(saveChanges)
-        openDeudasFromTheLauncher()
-    }
-
-    private fun openTheMenuUnderTheBar() {
-        composeRule.waitUntilOnInicio(movementRow("Menú"))
-        composeRule.onNode(movementRow("Menú")).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun saveFiveFromDeudas() {
         openThePad()
         typeFive()
         composeRule.tapOnceDrawn(hasContentDescription(SAVE_FIVE))
-        composeRule.waitUntilDrawn(hasText("Guardaste S/\u00A05.00 en Comida"))
-        composeRule.tab("Inicio").assertIsSelected()
-    }
-
-    private fun splitTheMenuFromResumen() {
-        openTheMenuFromResumen()
-        splitTheMenu()
+        composeRule.waitUntilDrawn(saveChanges)
     }
 
     private fun openTheMenuFromResumen() {
@@ -248,7 +237,6 @@ class PadLeftInAnotherTabTest {
     private fun splitTheMenu() {
         composeRule.openTheSplit()
         composeRule.splitWith("Ana")
-        composeRule.waitUntilDrawn(hasText(SPLIT_DONE))
     }
 
     private fun openThePad() {
@@ -262,17 +250,29 @@ class PadLeftInAnotherTabTest {
     }
 
     private fun openDeudasFromTheLauncher() {
-        app.pause()
-        app.newIntent(Intent(launcher).setAction("com.emm.justchill.action.OPEN_LOANS"))
-        app.resume()
-        composeRule.waitForIdle()
+        tapInTheLauncher(ACTION_OPEN_LOANS)
         composeRule.tab("Deudas").assertIsSelected()
     }
 
-    private fun pressBackUntilInicio() {
-        pressBack()
-        pressBack()
-        composeRule.tab("Inicio").assertIsSelected()
+    private fun tapInTheLauncher(action: String) {
+        app.pause()
+        app.newIntent(Intent(launcher).setAction(action))
+        app.resume()
+        composeRule.waitForIdle()
+    }
+
+    private fun lendToAna(): Unit = runBlocking {
+        val _: Loan = graph.host.get<CreateLoanUseCase>()(
+            LoanId("loan-ana"),
+            LoanInsert(
+                direction = LoanDirection.Lent,
+                personName = "Ana",
+                principal = Money(20_000L),
+                interestBps = 0,
+                note = "",
+                lentAt = LocalDateTime(2026, Month.AUGUST, 3, 9, 0),
+            ),
+        )
     }
 
     private fun pressBack() {

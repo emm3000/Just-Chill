@@ -79,7 +79,7 @@ fun AppNavHost(
         val messages: HostMessages = rememberHostMessages(snackbarHostState, tabStacks, undoNotice)
         EffectsWhenResumed(undoNotice.effect) { effect ->
             when (effect) {
-                is UndoNoticeEffect.OpenPage -> hostNav.pushToTop(effect.route)
+                is UndoNoticeEffect.OpenPage -> hostNav.push(effect.route)
                 UndoNoticeEffect.SayUndoFailed -> messages.show(UNDO_FAILED_WITHOUT_NOTICE, EmmSnackbarTone.Error)
             }
         }

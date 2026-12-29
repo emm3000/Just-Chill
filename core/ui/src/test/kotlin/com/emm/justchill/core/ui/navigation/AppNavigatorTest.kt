@@ -19,6 +19,8 @@ private data class CaptureFormRoute(val preselection: String? = null) : CaptureR
 
 private data class CaptureDetailRoute(val id: String) : CaptureRoute
 
+private data object EditPageRoute : NoticeFreeRoute
+
 private data class PickerRoute(val propagates: Boolean = false) : AppRoute
 
 private data object SignInRoute : AppRoute
@@ -81,51 +83,21 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `opening a tab from outside leaves the pages that were over it`() {
-        reportStack.addAll(listOf(DeepRoute, DeepDetailRoute("ana")))
-
-        navigator.openTabKeepingCaptures(reportTab)
-
-        assertEquals(reportTab, tabStacks.selectedTab)
-        assertEquals(listOf<NavKey>(reportTab), reportStack.toList())
-    }
-
-    @Test
-    fun `opening a tab from outside keeps the form open in it behind its root`() {
+    fun `opening a tab from outside shows it as it was left`() {
         reportStack.addAll(listOf(DeepRoute, CaptureFormRoute(), PickerRoute()))
 
-        navigator.openTabKeepingCaptures(reportTab)
+        navigator.openTab(reportTab)
 
-        assertEquals(listOf<NavKey>(reportTab, CaptureFormRoute(), reportTab), reportStack.toList())
-    }
-
-    @Test
-    fun `opening a tab from outside twice adds nothing`() {
-        reportStack.add(CaptureFormRoute())
-        navigator.openTabKeepingCaptures(reportTab)
-
-        navigator.openTabKeepingCaptures(reportTab)
-
-        assertEquals(listOf<NavKey>(reportTab, CaptureFormRoute(), reportTab), reportStack.toList())
+        assertEquals(reportTab, tabStacks.selectedTab)
+        assertEquals(listOf<NavKey>(reportTab, DeepRoute, CaptureFormRoute(), PickerRoute()), reportStack.toList())
     }
 
     @Test
     fun `opening a tab from outside leaves the form of the tab it left`() {
         backStack.add(CaptureFormRoute())
 
-        navigator.openTabKeepingCaptures(reportTab)
+        navigator.openTab(reportTab)
 
-        assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
-    }
-
-    @Test
-    fun `returning to a form selects its tab without the pages over it`() {
-        backStack.addAll(listOf(CaptureFormRoute(), PickerRoute()))
-        tabStacks.selectedTab = reportTab
-
-        navigator.returnToCapture(root) { true }
-
-        assertEquals(root, tabStacks.selectedTab)
         assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
     }
 
@@ -212,8 +184,8 @@ class AppNavigatorTest {
         assertEquals(frozen, backStack.toList(), "replaceAll ran mid-transition")
         assertNull(navigator.popToCapture(), "popToCapture claimed a landing it did not make")
         assertEquals(frozen, backStack.toList(), "popToCapture ran mid-transition")
-        navigator.pushToTop(DeepRoute)
-        assertEquals(frozen, backStack.toList(), "pushToTop ran mid-transition")
+        navigator.replaceTop(DeepRoute)
+        assertEquals(frozen, backStack.toList(), "replaceTop ran mid-transition")
         assertFalse(navigator.popToHome(), "popToHome claimed an exit it did not make")
         assertEquals(frozen, backStack.toList(), "popToHome ran mid-transition")
 
@@ -222,11 +194,8 @@ class AppNavigatorTest {
         ready = false
         navigator.selectTab(accountsTab)
         assertEquals(root, tabStacks.selectedTab, "selectTab ran mid-transition")
-        navigator.openTabKeepingCaptures(accountsTab)
-        assertEquals(root, tabStacks.selectedTab, "openTabKeepingCaptures ran mid-transition")
-        reportStack.add(CaptureFormRoute())
-        navigator.returnToCapture(reportTab) { true }
-        assertEquals(root, tabStacks.selectedTab, "returnToCapture ran mid-transition")
+        navigator.openTab(accountsTab)
+        assertEquals(root, tabStacks.selectedTab, "openTab ran mid-transition")
     }
 
     @Test
@@ -284,109 +253,6 @@ class AppNavigatorTest {
         assertNull(navigator.popToCapture())
 
         assertEquals(frozen, backStack.toList(), "with no capture screen to reach, the stack was drained empty")
-    }
-
-    @Test
-    fun `pushToTop reveals a buried route equal to the target, dropping only what sits above it`() {
-        navigator.push(DeepRoute)
-        navigator.push(DeepDetailRoute("carlos"))
-
-        navigator.pushToTop(DeepRoute)
-
-        assertEquals(
-            listOf<NavKey>(root, DeepRoute),
-            backStack.toList(),
-            "push's contains guard leaves a buried route buried; a shortcut must still land on it",
-        )
-    }
-
-    @Test
-    fun `pushToTop is a no-op when the target is already on top`() {
-        navigator.push(DeepRoute)
-        val frozen: List<NavKey> = backStack.toList()
-
-        navigator.pushToTop(DeepRoute)
-
-        assertEquals(frozen, backStack.toList())
-    }
-
-    @Test
-    fun `pushToTop pushes the route when it is nowhere in the stack`() {
-        navigator.pushToTop(DeepRoute)
-
-        assertEquals(listOf<NavKey>(root, DeepRoute), backStack.toList())
-    }
-
-    @Test
-    fun `pushToTop replaces a buried route of the same type but a different value`() {
-        navigator.push(CaptureFormRoute(preselection = "account-1"))
-        navigator.push(PickerRoute())
-
-        navigator.pushToTop(CaptureFormRoute(preselection = "account-2"))
-
-        assertEquals(
-            listOf<NavKey>(root, CaptureFormRoute(preselection = "account-2")),
-            backStack.toList(),
-            "a different combo replaces the stale one instead of stacking a second CaptureFormRoute",
-        )
-    }
-
-    @Test
-    fun `pushToTopKeepingCaptures leaves a form opened over the route behind it`() {
-        val typedForm = CaptureFormRoute(preselection = "account-1")
-        navigator.push(DeepRoute)
-        navigator.push(typedForm)
-        navigator.push(PickerRoute())
-
-        val hasMoved: Boolean = navigator.pushToTopKeepingCaptures(DeepRoute)
-
-        assertTrue(hasMoved)
-        assertEquals(listOf<NavKey>(root, typedForm, DeepRoute), backStack.toList())
-    }
-
-    @Test
-    fun `pushToTopKeepingCaptures keeps the order of two forms`() {
-        navigator.push(DeepRoute)
-        navigator.push(CaptureDetailRoute("tx-1"))
-        navigator.push(CaptureFormRoute())
-
-        navigator.pushToTopKeepingCaptures(DeepRoute)
-
-        assertEquals(
-            listOf<NavKey>(root, CaptureDetailRoute("tx-1"), CaptureFormRoute(), DeepRoute),
-            backStack.toList(),
-        )
-    }
-
-    @Test
-    fun `pushToTopKeepingCaptures pushes a new route over an open form`() {
-        navigator.push(CaptureFormRoute())
-
-        navigator.pushToTopKeepingCaptures(DeepRoute)
-
-        assertEquals(listOf<NavKey>(root, CaptureFormRoute(), DeepRoute), backStack.toList())
-    }
-
-    @Test
-    fun `pushToTopKeepingCaptures drops what is over the route when no form is`() {
-        navigator.push(DeepRoute)
-        navigator.push(PickerRoute())
-
-        navigator.pushToTopKeepingCaptures(DeepRoute)
-
-        assertEquals(listOf<NavKey>(root, DeepRoute), backStack.toList())
-    }
-
-    @Test
-    fun `pushToTopKeepingCaptures moves nothing until the page is ready`() {
-        navigator.push(DeepRoute)
-        navigator.push(CaptureFormRoute())
-        ready = false
-
-        val hasMoved: Boolean = navigator.pushToTopKeepingCaptures(DeepRoute)
-
-        assertFalse(hasMoved)
-        assertEquals(listOf<NavKey>(root, DeepRoute, CaptureFormRoute()), backStack.toList())
     }
 
     @Test
@@ -462,8 +328,8 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `popToHome from the home tab lands on its root, not on the screen below`() {
-        navigator.push(CaptureDetailRoute("tx-1"))
+    fun `popToHome from the home tab closes the pages under the screen it leaves`() {
+        navigator.push(ListRoute)
         navigator.push(CaptureFormRoute())
 
         navigator.popToHome()
@@ -472,95 +338,57 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `popToHome from another tab keeps the forms left over Inicio behind its root`() {
-        backStack.addAll(listOf(DeepRoute, CaptureDetailRoute("tx-1"), CaptureFormRoute(), PickerRoute()))
+    fun `popToHome from the home tab lands on the form left open under the screen it leaves`() {
+        navigator.push(ListRoute)
+        navigator.push(CaptureDetailRoute("tx-1"))
+        navigator.push(DeepRoute)
+        navigator.push(CaptureFormRoute())
+
+        navigator.popToHome()
+
+        assertEquals(listOf<NavKey>(root, ListRoute, CaptureDetailRoute("tx-1")), backStack.toList())
+    }
+
+    @Test
+    fun `popToHome lands on an edit page that no created category comes back to`() {
+        navigator.push(EditPageRoute)
+        navigator.push(CaptureFormRoute())
+
+        navigator.popToHome()
+
+        assertEquals(listOf<NavKey>(root, EditPageRoute), backStack.toList())
+    }
+
+    @Test
+    fun `replaceTop takes the place of the page on top`() {
+        navigator.push(DeepRoute)
+        navigator.push(DeepDetailRoute("ana"))
+
+        navigator.replaceTop(DeepDetailRoute("carlos"))
+
+        assertEquals(listOf<NavKey>(root, DeepRoute, DeepDetailRoute("carlos")), backStack.toList())
+    }
+
+    @Test
+    fun `popToHome from another tab lands on the form left over Inicio`() {
+        backStack.addAll(listOf(CaptureDetailRoute("tx-1"), PickerRoute()))
         tabStacks.selectedTab = reportTab
         navigator.push(CaptureDetailRoute("tx-2"))
 
         navigator.popToHome()
 
-        assertEquals(root, tabStacks.currentRoute)
-        assertEquals(listOf<NavKey>(root, CaptureDetailRoute("tx-1"), CaptureFormRoute(), root), backStack.toList())
+        assertEquals(root, tabStacks.selectedTab)
+        assertEquals(listOf<NavKey>(root, CaptureDetailRoute("tx-1")), backStack.toList())
+        assertEquals(listOf<NavKey>(reportTab), reportStack.toList())
     }
 
     @Test
     fun `popToHome from the home tab leaves the form open in another tab`() {
-        reportStack.addAll(listOf(CaptureDetailRoute("debt"), reportTab))
+        reportStack.add(CaptureDetailRoute("debt"))
         navigator.push(CaptureFormRoute())
 
         navigator.popToHome()
 
-        assertEquals(listOf<NavKey>(reportTab, CaptureDetailRoute("debt"), reportTab), reportStack.toList())
-    }
-
-    @Test
-    fun `popToHome from the home tab keeps the forms behind its root`() {
-        backStack.addAll(listOf(CaptureFormRoute(), root, DeepRoute, CaptureDetailRoute("tx-1")))
-
-        navigator.popToHome()
-
-        assertEquals(listOf<NavKey>(root, CaptureFormRoute(), root), backStack.toList())
-    }
-
-    @Test
-    fun `returning to a form behind the root keeps the other forms behind it`() {
-        backStack.addAll(listOf(CaptureFormRoute(), CaptureDetailRoute("tx-1"), root))
-
-        navigator.returnToCapture(root) { capture -> capture is CaptureFormRoute }
-
-        assertEquals(
-            listOf<NavKey>(root, CaptureDetailRoute("tx-1"), root, CaptureFormRoute()),
-            backStack.toList(),
-        )
-    }
-
-    @Test
-    fun `returning to one of two forms of the same kind keeps the other`() {
-        backStack.addAll(listOf(CaptureDetailRoute("tx-1"), CaptureDetailRoute("tx-2"), root))
-
-        navigator.returnToCapture(root) { capture -> capture == CaptureDetailRoute("tx-1") }
-
-        assertEquals(
-            listOf<NavKey>(root, CaptureDetailRoute("tx-2"), root, CaptureDetailRoute("tx-1")),
-            backStack.toList(),
-        )
-    }
-
-    @Test
-    fun `returning to the only form behind the root leaves one root under it`() {
-        backStack.addAll(listOf(CaptureFormRoute(), root))
-
-        navigator.returnToCapture(root) { true }
-
-        assertEquals(listOf<NavKey>(root, CaptureFormRoute()), backStack.toList())
-    }
-
-    @Test
-    fun `a pad reached with back from Inicio leaves the movement behind it when it is saved`() {
-        backStack.addAll(listOf(CaptureDetailRoute("tx-1"), CaptureFormRoute(), root))
-        navigator.pop()
-
-        navigator.popToHome()
-
-        assertEquals(listOf<NavKey>(root, CaptureDetailRoute("tx-1"), root), backStack.toList())
-    }
-
-    @Test
-    fun `a movement reached with back from Inicio leaves the pad behind it when it is saved`() {
-        backStack.addAll(listOf(CaptureFormRoute(), CaptureDetailRoute("tx-1"), root))
-        navigator.pop()
-
-        navigator.popToHome()
-
-        assertEquals(listOf<NavKey>(root, CaptureFormRoute(), root), backStack.toList())
-    }
-
-    @Test
-    fun `back from the root shows the last form left behind it`() {
-        backStack.addAll(listOf(CaptureDetailRoute("tx-1"), CaptureFormRoute(), root))
-
-        navigator.pop()
-
-        assertEquals(CaptureFormRoute(), tabStacks.currentRoute)
+        assertEquals(listOf<NavKey>(reportTab, CaptureDetailRoute("debt")), reportStack.toList())
     }
 }
