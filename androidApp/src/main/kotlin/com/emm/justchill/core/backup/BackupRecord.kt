@@ -17,7 +17,6 @@ import kotlin.time.Instant
 internal class BackupRecord(
     private val metadata: BackupMetadataStore,
     private val copyDecisions: CopyDecisionStore,
-    private val owedRetries: OwedRetryStore,
     private val published: PublishedHealth,
     private val clock: Clock,
 ) : BackupMarkRecorder,
@@ -26,7 +25,7 @@ internal class BackupRecord(
 
     private val lock = Any()
 
-    private var markAwaitingItsDelete: Pair<String, BackupMark>? = null
+    private var accountOfTheDeleteInFlight: String? = null
 
     fun acknowledgeDestination(userId: String) {
         metadata.setDestinationDisclosed(userId, clock.now().toEpochMilliseconds())
@@ -38,13 +37,8 @@ internal class BackupRecord(
         published.publish(userId)
     }
 
-    fun recordUpload(userId: String, takenAt: Instant, holdsLastChange: Boolean) {
-        if (holdsLastChange) {
-            owedRetries.clear(userId)
-            metadata.clearFailures(userId)
-        } else {
-            owedRetries.owe(userId, OwedRetry(notBefore = clock.now(), refusals = 0))
-        }
+    fun recordUpload(userId: String, takenAt: Instant) {
+        metadata.clearFailures(userId)
         setMark(userId, BackupMark.uploadedAt(takenAt.toEpochMilliseconds()))
     }
 
@@ -55,7 +49,6 @@ internal class BackupRecord(
 
     override fun onLedgerReplaced() {
         synchronized(lock) {
-            owedRetries.onLedgerReplaced()
             metadata.clearFailuresOfEveryAccount()
             published.publishSignedInAccount()
         }
@@ -66,29 +59,20 @@ internal class BackupRecord(
         published.publish(userId)
     }
 
-    fun markUnlessDeleted(userId: String): BackupMark? = synchronized(lock) {
-        metadata.mark(userId) ?: markAwaitingItsDelete?.takeIf { [owner: String] -> owner == userId }?.second
-    }
+    fun isDeleteInFlight(userId: String): Boolean = synchronized(lock) { accountOfTheDeleteInFlight == userId }
 
     fun recordFailureUnlessForgotten(userId: String, reason: BackupFailureReason): BackupFailureState? =
         synchronized(lock) {
             if (metadata.destinationDisclosedAt(userId) == null) return null
             val state: BackupFailureState = metadata.recordFailure(userId, reason)
-            owedRetries.owe(userId, owedRetries.retry(userId).afterAFailure(reason, clock.now()))
             published.publish(userId, state)
             state
         }
-
-    fun owedRetryUnlessDeleting(userId: String): OwedRetry? = synchronized(lock) {
-        val isDeleteInFlight: Boolean = markAwaitingItsDelete?.first == userId
-        if (isDeleteInFlight) null else owedRetries.retry(userId)
-    }
 
     override fun forget(userId: String) {
         synchronized(lock) {
             metadata.clear(userId)
             copyDecisions.clear(userId)
-            owedRetries.clear(userId)
             published.publish(userId)
         }
     }
@@ -101,7 +85,7 @@ internal class BackupRecord(
         val mark: BackupMark = metadata.mark(userId) ?: return deleteCopy()
         copyDecisions.keepThisPhone(userId)
         synchronized(lock) {
-            markAwaitingItsDelete = userId to mark
+            accountOfTheDeleteInFlight = userId
             metadata.clearMark(userId)
         }
         var answer: DeleteAnswer = DeleteAnswer.NeverCame
@@ -116,7 +100,7 @@ internal class BackupRecord(
     private fun settle(userId: String, mark: BackupMark, answer: DeleteAnswer) {
         synchronized(lock) {
             if (answer == DeleteAnswer.Refused) metadata.setMark(userId, mark)
-            markAwaitingItsDelete = null
+            accountOfTheDeleteInFlight = null
             published.publish(userId)
         }
     }

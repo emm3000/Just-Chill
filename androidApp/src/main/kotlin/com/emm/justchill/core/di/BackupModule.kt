@@ -2,13 +2,11 @@ package com.emm.justchill.core.di
 
 import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.BackupRecord
-import com.emm.justchill.core.backup.ChangesAfterAFailure
 import com.emm.justchill.core.backup.DefaultBackupMetadataStore
 import com.emm.justchill.core.backup.DefaultCopyDecisionStore
 import com.emm.justchill.core.backup.FirstUploadWait
 import com.emm.justchill.core.backup.LedgerUpload
 import com.emm.justchill.core.backup.LocalExportHistory
-import com.emm.justchill.core.backup.OwedRetryStore
 import com.emm.justchill.core.backup.PublishedHealth
 import com.emm.justchill.core.backup.RetentionAfterUpload
 import com.emm.justchill.core.backup.SignedInAccount
@@ -57,8 +55,6 @@ val backupModule: Module = module {
 
     factoryOf(::DefaultCopyDecisionStore) { bind<CopyDecisionStore>() }
 
-    factory { OwedRetryStore(get(durableSettingsQualifier)) }
-
     factoryOf(::UndecidedCopies)
 
     factoryOf(::LocalExportHistory) { bind<ExportHistory>() }
@@ -82,7 +78,6 @@ val backupModule: Module = module {
     factory {
         LedgerUpload(
             backupRepository = get(),
-            metadata = get(),
             uploader = get(),
             firstUploadWait = get(),
             record = get(),
@@ -97,15 +92,12 @@ val backupModule: Module = module {
 
     factoryOf(::SnapshotCycle)
 
-    factoryOf(::ChangesAfterAFailure)
-
     single {
         BackupOrchestrator(
             snapshotCycle = get(),
             record = get(),
             published = get(),
             account = get(),
-            changesAfterAFailure = get(),
             getSessionStatus = get(),
             sessionBoundWork = get(),
             externalScope = get(appScopeQualifier),

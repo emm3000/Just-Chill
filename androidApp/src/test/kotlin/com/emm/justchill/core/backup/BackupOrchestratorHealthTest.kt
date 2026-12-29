@@ -23,6 +23,7 @@ import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.touchedLedgerCheck
 import com.russhwolf.settings.MapSettings
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -41,6 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -52,6 +54,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -214,6 +217,21 @@ class BackupOrchestratorHealthTest {
         advanceUntilIdle()
 
         assertEquals(health(null, 2, BackupFailureReason.Unverified), orchestrator.health.value)
+    }
+
+    @Test
+    fun `a phone with no network is not tried again while the app stays in front`() = runTest(testDispatcher) {
+        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
+        coEvery { uploader.upload(any(), any(), any()) } throws
+            DomainException.NetworkUnavailable(RuntimeException("no net"))
+        val orchestrator: WiredBackup = buildOrchestrator()
+        orchestrator.start()
+        authenticate()
+        resumeFlow.emit(Unit)
+
+        advanceTimeBy(1.days)
+
+        coVerify(exactly = 1) { uploader.upload(any(), any(), any()) }
     }
 
     @Test

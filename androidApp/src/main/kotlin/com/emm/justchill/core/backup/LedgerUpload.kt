@@ -1,6 +1,5 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
@@ -9,7 +8,6 @@ import kotlin.time.Instant
 
 internal class LedgerUpload(
     private val backupRepository: BackupRepository,
-    private val metadata: BackupMetadataStore,
     private val uploader: BackupUploader,
     private val firstUploadWait: FirstUploadWait,
     private val record: BackupRecord,
@@ -20,8 +18,6 @@ internal class LedgerUpload(
 ) {
 
     suspend fun send(userId: String): SnapshotOutcome {
-        val isFailing: Boolean = metadata.failureState(userId).consecutiveFailures > 0
-        val changeBefore: Long? = if (isFailing) backupRepository.latestLocalChangeAt() else null
         val takenAt: Instant = clock.now()
         val payload: String = backupRepository.exportToJson(
             exportedAt = takenAt.toEpochMilliseconds(),
@@ -30,7 +26,6 @@ internal class LedgerUpload(
         val fileName: String = backupSnapshotName(takenAt)
         firstUploadWait.rememberNameWrittenHere(userId, fileName)
         uploader.upload(userId, fileName, payload)
-        val holdsLastChange: Boolean = !isFailing || backupRepository.latestLocalChangeAt() == changeBefore
         if (account.userId != userId) {
             logger.warn(
                 "backup upload finished for an account that is no longer signed in; the watermark " +
@@ -41,7 +36,7 @@ internal class LedgerUpload(
             )
             return SnapshotOutcome.OwnerChanged
         }
-        record.recordUpload(userId, takenAt, holdsLastChange)
+        record.recordUpload(userId, takenAt)
         return SnapshotOutcome.Recorded
     }
 }
