@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.emm.justchill.core.ui.atoms.Block
 import com.emm.justchill.core.ui.atoms.ButtonState
 import com.emm.justchill.core.ui.atoms.EmmSheet
+import com.emm.justchill.core.ui.atoms.EmmSheetScope
 import com.emm.justchill.core.ui.atoms.EmmTextField
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.QuietButton
@@ -25,7 +26,7 @@ import com.emm.justchill.core.ui.atoms.TypedText
 import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.SheetTitle
-import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheWindowHasIt
+import com.emm.justchill.core.ui.sheets.rememberFocusOnceTheSheetIsUp
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
@@ -79,14 +80,14 @@ internal fun PaymentRequestSheet(
 }
 
 @Composable
-private fun RequestText(text: String, typedMessage: TypedText?, modifier: Modifier = Modifier) {
+private fun EmmSheetScope.RequestText(text: String, typedMessage: TypedText?, modifier: Modifier = Modifier) {
     if (typedMessage != null) {
         EmmTextField(
             label = "Mensaje",
             typed = typedMessage,
             isMultiline = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            modifier = modifier.focusRequester(rememberFocusOnceTheWindowHasIt()),
+            modifier = modifier.focusRequester(rememberFocusOnceTheSheetIsUp()),
         )
     } else {
         Block(modifier = modifier) {

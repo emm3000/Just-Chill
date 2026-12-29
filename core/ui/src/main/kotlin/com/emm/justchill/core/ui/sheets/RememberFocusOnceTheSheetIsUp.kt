@@ -7,15 +7,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import com.emm.justchill.core.ui.atoms.EmmSheetScope
 import kotlinx.coroutines.flow.first
 
 @Composable
-fun rememberFocusOnceTheWindowHasIt(): FocusRequester {
+fun EmmSheetScope.rememberFocusOnceTheSheetIsUp(): FocusRequester {
+    val sheet: EmmSheetScope = this
     val focusRequester: FocusRequester = remember { FocusRequester() }
     val windowInfo: WindowInfo = LocalWindowInfo.current
 
-    LaunchedEffect(windowInfo) {
-        snapshotFlow { windowInfo.isWindowFocused }.first { hasFocus: Boolean -> hasFocus }
+    LaunchedEffect(sheet, windowInfo) {
+        snapshotFlow { sheet.isUp && windowInfo.isWindowFocused }.first { canType: Boolean -> canType }
         focusRequester.requestFocus()
     }
     return focusRequester
