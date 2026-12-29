@@ -476,8 +476,39 @@ class ReportViewModelTest {
         assertFalse(vm.state.value.isMonthSheetOpen)
     }
 
+    @Test
+    fun `the sheet offers the months since the first movement`() = runTest {
+        ledger.movements = listOf(spend(october, 300L), spend(december, 500L))
+        val vm: ReportViewModel = viewModel()
+        send(vm, ReportIntent.ScreenShown)
+
+        send(vm, ReportIntent.MonthTitleClicked)
+
+        assertEquals(listOf(october, november, december), vm.state.value.pickableMonths)
+    }
+
+    @Test
+    fun `the sheet of a ledger with no movement offers this month`() = runTest {
+        val vm: ReportViewModel = viewModel()
+
+        send(vm, ReportIntent.MonthTitleClicked)
+
+        assertEquals(listOf(december), vm.state.value.pickableMonths)
+    }
+
+    @Test
+    fun `the sheet still offers the month shown when the first one could not be read`() = runTest {
+        ledger.isReadable = false
+        val vm: ReportViewModel = viewModel()
+        send(vm, ReportIntent.MonthSelected(november))
+
+        send(vm, ReportIntent.MonthTitleClicked)
+
+        assertEquals(listOf(november, december), vm.state.value.pickableMonths)
+    }
+
     private fun viewModel(): ReportViewModel =
-        ReportViewModel(ledger, FakeAccounts(listOf(yape, cash)), limits, FakeTodayFlow(dates))
+        ReportViewModel(ledger, FakeAccounts(listOf(yape, cash)), ledger, limits, FakeTodayFlow(dates))
 
     private fun TestScope.viewModelWithOutdatedDecember(): ReportViewModel {
         ledger.movements = listOf(spend(december, 1_800L))

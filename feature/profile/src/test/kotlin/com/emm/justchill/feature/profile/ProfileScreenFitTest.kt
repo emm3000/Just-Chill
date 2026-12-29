@@ -31,6 +31,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 
+private const val USUAL_FONT_SCALE: Float = 1f
+private const val LARGEST_FONT_SCALE: Float = 2f
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = SMALL_PHONE)
@@ -72,6 +75,26 @@ class ProfileScreenFitTest {
     @Test
     fun `no text of the page is cut or broken on a small phone with large letters`() {
         assertEveryStateIsWhole(pages)
+    }
+
+    @Test
+    fun `no text of the page is cut or broken with letters of the usual size`() {
+        assertEveryStateIsWhole(pages, USUAL_FONT_SCALE)
+    }
+
+    @Test
+    fun `no text of the page is cut or broken with the largest letters`() {
+        assertEveryStateIsWhole(pages, LARGEST_FONT_SCALE)
+    }
+
+    @Test
+    fun `no text of the question before replacing is cut or broken with letters of the usual size`() {
+        assertEveryStateIsWhole(everyQuestionOnThePage(), USUAL_FONT_SCALE)
+    }
+
+    @Test
+    fun `no text of the question before replacing is cut or broken with the largest letters`() {
+        assertEveryStateIsWhole(everyQuestionOnThePage(), LARGEST_FONT_SCALE)
     }
 
     @Test
@@ -117,8 +140,8 @@ class ProfileScreenFitTest {
         composeRule.onNodeWithText("Ahora no").assertIsDisplayed()
     }
 
-    private fun assertEveryStateIsWhole(states: List<ProfileUiState>) {
-        render(LARGE_FONT_SCALE)
+    private fun assertEveryStateIsWhole(states: List<ProfileUiState>, fontScale: Float = LARGE_FONT_SCALE) {
+        render(fontScale)
         for (state: ProfileUiState in states) {
             for (isDark: Boolean in listOf(true, false)) {
                 drawn = state to isDark
@@ -137,6 +160,10 @@ class ProfileScreenFitTest {
                 WithFontScale(fontScale, isDark) { ProfileScreen(state = state, appVersion = "2.7.0") }
             }
         }
+    }
+
+    private fun everyQuestionOnThePage(): List<ProfileUiState> = everyQuestion().map { question: ReplaceQuestion ->
+        filled.copy(dialog = ProfileDialog.Replace(question))
     }
 
     private fun everyQuestion(): List<ReplaceQuestion> {

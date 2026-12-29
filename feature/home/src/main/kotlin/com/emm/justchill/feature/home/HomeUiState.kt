@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.presentation.month.pickableMonths
 import com.emm.justchill.core.presentation.mvi.UiState
 import kotlinx.datetime.LocalDate
 
@@ -34,9 +35,7 @@ data class HomeUiState(
     val pickableMonths: List<YearMonth>
         get() {
             val firstMonth: YearMonth = (lastRead as? HomePage.Answered)?.firstMonth ?: return emptyList()
-            return generateSequence(minOf(firstMonth, month), YearMonth::next)
-                .takeWhile { pickable: YearMonth -> pickable <= currentMonth }
-                .toList()
+            return pickableMonths(firstMonth = firstMonth, shownMonth = month, currentMonth = currentMonth)
         }
 }
 

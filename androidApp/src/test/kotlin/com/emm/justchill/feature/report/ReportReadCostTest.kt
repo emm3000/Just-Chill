@@ -9,7 +9,9 @@ import com.emm.justchill.core.database.account.DefaultAccountRepository
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.database.limit.DefaultMonthlyLimitRepository
 import com.emm.justchill.core.database.limit.MonthlyLimitLocalDataSource
+import com.emm.justchill.core.database.transaction.DefaultMonthLedgerRepository
 import com.emm.justchill.core.database.transaction.DefaultTransactionRepository
+import com.emm.justchill.core.database.transaction.MonthLedgerLocalDataSource
 import com.emm.justchill.core.database.transaction.TransactionLocalDataSource
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.limit.MonthlyLimit
@@ -151,6 +153,7 @@ class ReportReadCostTest {
         val vm = ReportViewModel(
             transactionRepository = DefaultTransactionRepository(TransactionLocalDataSource(reads, phoneClock)),
             accountRepository = DefaultAccountRepository(AccountLocalDataSource(reads, phoneClock)),
+            monthLedgerRepository = DefaultMonthLedgerRepository(MonthLedgerLocalDataSource(reads)),
             monthlyLimitRepository = DefaultMonthlyLimitRepository(MonthlyLimitLocalDataSource(reads, phoneClock)),
             todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.DECEMBER, 28))),
         )

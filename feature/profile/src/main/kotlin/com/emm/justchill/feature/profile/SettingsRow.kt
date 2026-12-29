@@ -18,6 +18,7 @@ internal fun SettingsRow(
     ListRow(
         title = title,
         secondLine = secondLine,
+        isSecondLineWhole = true,
         end = end,
         lead = { IconPlate(icon = icon) },
         action = action,

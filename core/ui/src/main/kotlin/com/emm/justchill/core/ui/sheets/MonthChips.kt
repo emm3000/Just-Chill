@@ -1,4 +1,4 @@
-package com.emm.justchill.feature.home.components
+package com.emm.justchill.core.ui.sheets
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,14 +8,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.presentation.format.monthChipLabel
 import com.emm.justchill.core.presentation.format.monthYearLabel
 import com.emm.justchill.core.ui.atoms.EmmChip
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.home.chipLabel
 
 @Composable
-internal fun MonthChips(
+fun MonthChips(
     months: List<YearMonth>,
     chosen: YearMonth,
     currentMonth: YearMonth,
@@ -33,7 +33,7 @@ internal fun MonthChips(
     ) {
         items(items = months, key = YearMonth::startInclusiveDay) { month: YearMonth ->
             EmmChip(
-                label = month.chipLabel(currentMonth),
+                label = month.monthChipLabel(currentMonth),
                 onClick = { onPick(month) },
                 isSelected = month == chosen,
                 spokenLabel = month.monthYearLabel(),

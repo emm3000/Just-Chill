@@ -1,11 +1,6 @@
 package com.emm.justchill.feature.profile.replace
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,36 +23,25 @@ import kotlinx.datetime.LocalDate
 internal fun LedgerSides(preview: RestorePreview, today: LocalDate, modifier: Modifier = Modifier) {
     val hasDebts: Boolean = preview.copy.debts > 0 || preview.phone.debts > 0
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2),
-        modifier = modifier.height(IntrinsicSize.Min),
-    ) {
+    HalvesOrStack(gap = LocalEmmSpacing.current.s2, modifier = modifier) {
         LedgerSide(
             name = "La copia",
             moment = copyMomentText(preview.copyTakenAt, today),
             figures = preview.copy,
             hasDebts = hasDebts,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
         LedgerSide(
             name = "Este teléfono",
             moment = "Ahora",
             figures = preview.phone,
             hasDebts = hasDebts,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }
 
 @Composable
-private fun LedgerSide(
-    name: String,
-    moment: String,
-    figures: LedgerFigures,
-    hasDebts: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Block(modifier = modifier.semantics(mergeDescendants = true) {}) {
+private fun LedgerSide(name: String, moment: String, figures: LedgerFigures, hasDebts: Boolean) {
+    Block(modifier = Modifier.semantics(mergeDescendants = true) {}) {
         Text(text = name, style = LocalEmmType.current.titleM, color = LocalEmmColors.current.textPrimary)
         SmallText(moment)
         Figure(count = figures.movements, thing = MOVEMENTS)
