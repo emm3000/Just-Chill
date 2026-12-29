@@ -58,7 +58,7 @@ private fun ReadMonth(
     onRetry: () -> Unit,
     onPickDay: (LocalDate) -> Unit,
 ) {
-    if (failure != null) OutdatedPageNotice(failure = failure, onRetry = onRetry)
+    if (failure != null) OutdatedPageNotice(isRetrying = failure.isRetrying, onRetry = onRetry)
     MonthCalendar(
         month = page.month,
         today = page.today,

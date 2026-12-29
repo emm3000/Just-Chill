@@ -6,14 +6,13 @@ import androidx.compose.ui.Modifier
 import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
-import com.emm.justchill.feature.home.ReadFailure
 
 @Composable
 internal fun OutdatedPageNotice(
-    failure: ReadFailure,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     isLimitUnreadable: Boolean = false,
+    isRetrying: Boolean = false,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
@@ -23,7 +22,7 @@ internal fun OutdatedPageNotice(
         } else {
             "No pudimos volver a leer tus movimientos."
         },
-        isRetrying = failure.isRetrying,
+        isRetrying = isRetrying,
         onRetry = onRetry,
         modifier = modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
     )

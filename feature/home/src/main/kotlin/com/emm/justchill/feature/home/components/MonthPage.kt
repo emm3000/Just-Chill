@@ -52,7 +52,7 @@ internal fun MonthPage(
                 Column {
                     if (failure != null) {
                         OutdatedPageNotice(
-                            failure = failure,
+                            isRetrying = failure.isRetrying,
                             isLimitUnreadable = page.answer.unreadableLimit != null,
                             onRetry = onRetry,
                         )

@@ -39,7 +39,6 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.december
 import com.emm.justchill.feature.home.search.SearchIntent.SheetIntent
 import org.junit.Rule
@@ -208,7 +207,7 @@ class SearchScreenTest {
 
     @Test
     fun `a failure offers to try again`() {
-        render(SearchUiState(filter = word, lastFailure = FailedSearch(word, ReadFailure())))
+        render(SearchUiState(filter = word, lastFailedAsk = word))
 
         composeRule.onNodeWithText("Reintentar").performScrollTo().performClick()
 
@@ -217,7 +216,7 @@ class SearchScreenTest {
 
     @Test
     fun `a failure over results offers to try again above them`() {
-        render(oneTaxi.copy(lastFailure = FailedSearch(word, ReadFailure())))
+        render(oneTaxi.copy(lastFailedAsk = word))
         composeRule.onNodeWithText("Diciembre, 1 movimiento").assertExists()
 
         composeRule.onNodeWithText("Reintentar").performClick()

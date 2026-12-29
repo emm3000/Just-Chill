@@ -13,7 +13,6 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.transaction.TransactionFilter
 import com.emm.justchill.core.domain.transaction.TransactionWithCategory
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.assertShownWithNoTextCut
 import com.emm.justchill.feature.home.december
 import com.emm.justchill.feature.home.income
@@ -150,7 +149,7 @@ class SearchStatesTest(private val theme: String) {
 
     @Test
     fun `a failure is whole`() {
-        render(SearchUiState(filter = word, lastFailure = FailedSearch(word, ReadFailure())))
+        render(SearchUiState(filter = word, lastFailedAsk = word))
 
         assertWhole("No pudimos buscar en tus movimientos", "Reintentar")
     }
@@ -158,7 +157,7 @@ class SearchStatesTest(private val theme: String) {
     @Test
     fun `a failure over results is whole`() {
         val read: SearchUiState = searchState(word, taxi(december(27), 1_250L))
-        render(read.copy(lastFailure = FailedSearch(word, ReadFailure())))
+        render(read.copy(lastFailedAsk = word))
 
         assertWhole("Reintentar", "1 movimiento, S/\u00A012.50")
     }
@@ -174,7 +173,7 @@ class SearchStatesTest(private val theme: String) {
     fun `the sheet of categories that could not be read is whole`() {
         render(
             SearchUiState(
-                categories = SearchCategories.Unreadable(ReadFailure()),
+                categories = SearchCategories.Unreadable,
                 openSheet = SearchSheet.Categories,
             ),
         )

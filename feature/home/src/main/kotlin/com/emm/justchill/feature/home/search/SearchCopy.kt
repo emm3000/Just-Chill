@@ -8,7 +8,6 @@ import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.format.format
 import com.emm.justchill.core.presentation.format.formatIncome
 import com.emm.justchill.core.presentation.format.formatNeutral
-import com.emm.justchill.feature.home.ReadFailure
 import com.emm.justchill.feature.home.pageTitle
 
 internal const val NEWEST_ONLY: String = "Solo cuenta los $SEARCH_RESULT_LIMIT movimientos más recientes."
@@ -66,7 +65,7 @@ internal val TransactionFilter.hasAmounts: Boolean
 internal fun nothingFoundPage(
     asked: TransactionFilter,
     chosen: List<SelectableCategory>,
-    failure: ReadFailure?,
+    hasFailedRead: Boolean,
 ): SearchPage.NothingFound = SearchPage.NothingFound(
     title = listOfNotNull(
         "Nada",
@@ -80,7 +79,7 @@ internal fun nothingFoundPage(
         asked.hasAmounts || asked.categoryIds.isNotEmpty() -> "Quitar el filtro"
         else -> null
     },
-    failure = failure,
+    hasFailedRead = hasFailedRead,
 )
 
 private fun TransactionFilter.amountsInASentence(): String? {
