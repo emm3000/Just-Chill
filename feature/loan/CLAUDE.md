@@ -56,6 +56,7 @@ Stored in basis points, and written with no zeros at the end (`bpsToPercentText`
 
 ## The pads
 
+- `LoanSaved` and `PaymentSaved` carry the `Undo` of the save, built in the ViewModel. It is null once the process died, and the message then offers no Deshacer.
 - A tap on a person saves a Loan, and a button saves a payment. What is typed outlives the process (ADR 012).
 - The Loan pad opens without the people it could not read: `KnownPeople.Unread` offers Reintentar, and "another person" still saves.
 - A payment is noted against the Loans on screen. When they changed meanwhile, `LoansChangedMeanwhile` refuses it and the pad shows the new ones. While a save runs, the pad draws the Loans it was sent with (`shownLoans`), so its figures do not move as the rows land.
