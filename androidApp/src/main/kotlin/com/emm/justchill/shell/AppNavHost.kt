@@ -34,7 +34,6 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.BottomBarSpace
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
-import com.emm.justchill.core.ui.navigation.ForgetTheLastTapOnLeavingTheApp
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.PlatformHostActions
 import com.emm.justchill.core.ui.navigation.ScreenResults
@@ -72,7 +71,6 @@ fun AppNavHost(
             rememberTabBackStacks(home = HOME_ROUTE, tabs = TAB_ROUTES, firstRoute = firstRoute)
         val hostNav: AppNavigator = rememberAppNavigator(tabStacks)
         val results: ScreenResults = rememberScreenResults()
-        ForgetTheLastTapOnLeavingTheApp()
         LaunchedEffect(shortcutRequestId) {
             if (appPrefs.firstLaunchSeen) openShortcut(shortcut, hostNav, tabStacks, results.padType)
         }

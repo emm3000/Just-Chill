@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -29,7 +29,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 private const val PAGE: String = "page"
-private const val UNTIL_THE_SHEET_IS_UP_MILLIS: Long = 1_000L
 
 private data object SheetTap : UiIntent
 
@@ -40,16 +39,22 @@ class PageThatCanBeCoveredTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     private var isCovered: Boolean by mutableStateOf(false)
+    private var shortcutsOpened: Int by mutableIntStateOf(0)
     private var isSheetOpen: Boolean by mutableStateOf(false)
     private var isSheetOpenedByTheSameTap: Boolean = false
     private var isWriting: Boolean by mutableStateOf(false)
     private var tapsHeard: Int = 0
     private var dismissals: Int = 0
     private lateinit var onSheetTap: (SheetTap) -> Unit
+    private lateinit var openPageOverTheSheet: (() -> Boolean) -> Boolean
 
     @Before
     fun openThePage() {
-        composeRule.setContent { EmmTheme { PageThatCanBeCovered(isCovered = { isCovered }) { ProbePage() } } }
+        composeRule.setContent {
+            EmmTheme {
+                PageThatCanBeCovered(isCovered = { isCovered }, shortcutsOpened = { shortcutsOpened }) { ProbePage() }
+            }
+        }
         composeRule.waitForIdle()
     }
 
@@ -74,18 +79,6 @@ class PageThatCanBeCoveredTest {
     }
 
     @Test
-    fun `a finger on the page since before the sheet came up closes it too`() {
-        composeRule.onNodeWithTag(PAGE).performTouchInput { down(Offset(x = 10f, y = 10f)) }
-        openTheSheet()
-        composeRule.mainClock.advanceTimeBy(UNTIL_THE_SHEET_IS_UP_MILLIS)
-
-        composeRule.onNodeWithTag(PAGE).performTouchInput { up() }
-        composeRule.waitForIdle()
-
-        assertEquals(1, dismissals)
-    }
-
-    @Test
     fun `a sheet with a write in flight is not told to close`() {
         isWriting = true
         openTheSheet()
@@ -97,12 +90,53 @@ class PageThatCanBeCoveredTest {
     }
 
     @Test
-    fun `a page covered with no tap on it keeps its sheet`() {
+    fun `a page that a shortcut covers keeps its sheet`() {
         openTheSheet()
 
-        cover()
+        composeRule.runOnIdle {
+            shortcutsOpened++
+            isCovered = true
+        }
+        composeRule.waitForIdle()
 
         assertEquals(0, dismissals)
+    }
+
+    @Test
+    fun `a shortcut that covered nothing does not keep the sheet of a later page`() {
+        composeRule.runOnIdle { shortcutsOpened++ }
+        openTheSheet()
+
+        composeRule.onNodeWithTag(PAGE).performTouchInput { click() }
+        composeRule.waitForIdle()
+
+        assertEquals(1, dismissals)
+    }
+
+    @Test
+    fun `a page that a sheet opens keeps that sheet, and the next page does not`() {
+        openTheSheet()
+
+        composeRule.runOnIdle { openPageOverTheSheet { true.also { isCovered = true } } }
+        composeRule.waitForIdle()
+        val whileItsPageIsOpen: Int = dismissals
+        composeRule.runOnIdle { isCovered = false }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { isCovered = true }
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(0, 1), listOf(whileItsPageIsOpen, dismissals))
+    }
+
+    @Test
+    fun `a page that a sheet could not open does not keep the sheet`() {
+        openTheSheet()
+
+        composeRule.runOnIdle { openPageOverTheSheet { false } }
+        composeRule.runOnIdle { isCovered = true }
+        composeRule.waitForIdle()
+
+        assertEquals(1, dismissals)
     }
 
     @Test
@@ -130,15 +164,11 @@ class PageThatCanBeCoveredTest {
         composeRule.waitForIdle()
     }
 
-    private fun cover() {
-        composeRule.runOnIdle { isCovered = true }
-        composeRule.waitForIdle()
-    }
-
     @Composable
     private fun ProbePage() {
+        openPageOverTheSheet = rememberPageOpenerOfASheet()
         onSheetTap = rememberTapsWhenResumed { tapsHeard++ }
-        Box(Modifier.fillMaxSize().ignoreDoubleTapAcrossPages { PAGE }) {
+        Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier.fillMaxSize().testTag(PAGE).clickable {
                     if (isSheetOpenedByTheSameTap) isSheetOpen = true

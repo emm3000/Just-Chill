@@ -1,6 +1,5 @@
 package com.emm.justchill.core.ui.navigation
 
-import android.view.View
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -8,32 +7,29 @@ internal val LocalSheetsOfThePage: ProvidableCompositionLocal<SheetsOfThePage?> 
 
 internal class SheetsOfThePage(val isCovered: () -> Boolean) {
 
-    private val openSheets: MutableList<OpenSheet> = mutableListOf()
-    private var hasBeenOnTop: Boolean = false
+    private val closings: MutableList<() -> Unit> = mutableListOf()
+    private var shortcutsWhileOnTop: Int? = null
+    private var hasASheetOpenedThePage: Boolean = false
 
-    fun add(sheet: OpenSheet) {
-        openSheets += sheet
+    fun add(close: () -> Unit) {
+        closings += close
     }
 
-    fun remove(sheet: OpenSheet) {
-        openSheets -= sheet
+    fun remove(close: () -> Unit) {
+        closings -= close
     }
 
-    fun onPageOnTop() {
-        hasBeenOnTop = true
+    fun onPageOpenedByASheet() {
+        hasASheetOpenedThePage = true
     }
 
-    fun onPageCovered() {
-        if (!hasBeenOnTop) return
-        openSheets.filter(OpenSheet::isLastTapOnThePageUnder).forEach { sheet: OpenSheet -> sheet.onClose() }
+    fun onPageOnTop(shortcuts: Int) {
+        shortcutsWhileOnTop = shortcuts
+        hasASheetOpenedThePage = false
     }
-}
 
-internal class OpenSheet(private val pageUnder: View, val onClose: () -> Unit) {
-
-    val isLastTapOnThePageUnder: Boolean
-        get() {
-            val lastLift: LiftedFinger = pageUnder.lastLift ?: return false
-            return lastLift === pageUnder.lastLiftOnAPage
-        }
+    fun onPageCovered(shortcuts: Int) {
+        if (hasASheetOpenedThePage || shortcuts != shortcutsWhileOnTop) return
+        closings.toList().forEach { close: () -> Unit -> close() }
+    }
 }

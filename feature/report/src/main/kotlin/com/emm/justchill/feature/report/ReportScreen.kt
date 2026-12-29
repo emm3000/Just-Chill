@@ -27,7 +27,7 @@ import com.emm.justchill.core.ui.atoms.OutdatedRowsNotice
 import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
 import com.emm.justchill.core.ui.navigation.BottomBarSpace
-import com.emm.justchill.core.ui.navigation.CloseWhenATapCoversThePage
+import com.emm.justchill.core.ui.navigation.CloseWhenThePageIsCovered
 import com.emm.justchill.core.ui.navigation.TabReselectedEffect
 import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.preview.PreviewAtom
@@ -109,7 +109,7 @@ private fun OpenMonthSheet(state: ReportUiState, onIntent: (ReportIntent) -> Uni
     val onDismiss: () -> Unit = { onIntent(ReportIntent.MonthSheetDismissed) }
 
     if (state.pickableMonths.isEmpty()) {
-        CloseWhenATapCoversThePage(onDismiss)
+        CloseWhenThePageIsCovered(onDismiss)
     } else {
         ReportMonthSheet(
             months = state.pickableMonths,

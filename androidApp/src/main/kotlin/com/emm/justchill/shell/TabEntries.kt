@@ -26,8 +26,12 @@ internal fun rememberTabEntries(
                     rememberViewModelStoreNavEntryDecorator(),
                 ),
                 entryProvider = { route ->
-                    entryProvider(route).placedIn(TabPlace(tab, isRoot = route == tab)) {
-                        tabStacks.isCovered(route, tab)
+                    entryProvider(route).placedIn(TabPlace(tab, isRoot = route == tab)) { content ->
+                        PageThatCanBeCovered(
+                            isCovered = { tabStacks.isCovered(route, tab) },
+                            shortcutsOpened = tabStacks::shortcutsOpened,
+                            content = content,
+                        )
                     }
                 },
             )
@@ -46,12 +50,15 @@ private const val TAB_PLACE: String = "tabPlace"
 private fun TabBackStacks.isCovered(route: NavKey, tab: BottomBarRoute): Boolean =
     route in stacks.getValue(tab) && (tab != selectedTab || route != currentRoute)
 
-private fun NavEntry<NavKey>.placedIn(place: TabPlace, isCovered: () -> Boolean): NavEntry<NavKey> {
+private fun NavEntry<NavKey>.placedIn(
+    place: TabPlace,
+    page: @Composable (content: @Composable () -> Unit) -> Unit,
+): NavEntry<NavKey> {
     val entry: NavEntry<NavKey> = this
     return NavEntry(
         key = place.tab,
         contentKey = contentKey,
         metadata = metadata + (TAB_PLACE to place),
-        content = { PageThatCanBeCovered(isCovered) { entry.Content() } },
+        content = { page { entry.Content() } },
     )
 }

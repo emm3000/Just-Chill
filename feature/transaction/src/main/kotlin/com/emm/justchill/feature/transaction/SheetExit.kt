@@ -5,13 +5,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.emm.justchill.core.ui.atoms.rememberExpandedSheetState
+import com.emm.justchill.core.ui.navigation.rememberPageOpenerOfASheet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
-internal class SheetExit(val sheetState: SheetState, private val scope: CoroutineScope) {
+internal class SheetExit(
+    val sheetState: SheetState,
+    private val scope: CoroutineScope,
+    private val openPageOverTheSheet: (openPage: () -> Boolean) -> Boolean,
+) {
 
     private var isLeaving: Boolean = false
 
@@ -24,7 +29,7 @@ internal class SheetExit(val sheetState: SheetState, private val scope: Coroutin
         isLeaving = true
         scope.launch {
             hideUntilTouched()
-            if (!openPage()) comeBack()
+            if (!openPageOverTheSheet(openPage)) comeBack()
         }
     }
 
@@ -46,5 +51,6 @@ internal class SheetExit(val sheetState: SheetState, private val scope: Coroutin
 internal fun rememberSheetExit(): SheetExit {
     val sheetState: SheetState = rememberExpandedSheetState()
     val scope: CoroutineScope = rememberCoroutineScope()
-    return remember(sheetState, scope) { SheetExit(sheetState, scope) }
+    val openPageOverTheSheet: (openPage: () -> Boolean) -> Boolean = rememberPageOpenerOfASheet()
+    return remember(sheetState, scope, openPageOverTheSheet) { SheetExit(sheetState, scope, openPageOverTheSheet) }
 }
