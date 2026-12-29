@@ -19,7 +19,6 @@ import com.emm.justchill.feature.loan.editor.toSaveFailure
 import com.emm.justchill.feature.loan.personchooser.spellingOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 
@@ -45,7 +44,6 @@ class EditLoanViewModel(
 
     override fun onIntent(intent: EditLoanIntent) {
         if (isLeaving) return
-        if (currentState.editing != null) loanRead.restartIfStopped()
         when (intent) {
             is EditLoanIntent.LoanEdit -> updateUnlessWriting { after(intent) }
             is EditLoanIntent.FieldTold -> updateState { withEditing { following(intent) } }
@@ -57,6 +55,7 @@ class EditLoanViewModel(
             EditLoanIntent.LeaveConfirmed -> leave()
             EditLoanIntent.RetryClicked -> readAgain()
         }
+        if (currentState.editing != null) loanRead.restartIfStopped()
     }
 
     private fun readLoan(): Job = combine(
@@ -66,9 +65,6 @@ class EditLoanViewModel(
         ::ReadLoan,
     )
         .onEach { read: ReadLoan -> updateState { copy(page = page.afterReading(read)) } }
-        .onCompletion { failure: Throwable? ->
-            if (failure != null) updateState { withEditing { copy(isStale = true) } }
-        }
         .launchSafeIn(
             onError = {
                 updateState { copy(page = page.afterFailedRead()) }
@@ -77,21 +73,14 @@ class EditLoanViewModel(
         )
 
     private fun readAgain() {
-        if (currentState.page != EditLoanPage.Unreadable(isRetrying = false)) return
-        updateState { copy(page = EditLoanPage.Unreadable(isRetrying = true)) }
+        if (currentState.page != EditLoanPage.Unreadable) return
+        updateState { copy(page = EditLoanPage.Loading) }
         loanRead.restartIfStopped()
     }
 
     private fun saveChanges() {
         val page: EditLoanPage.Editing = currentState.editing ?: return
-        when {
-            !page.canSave || page.isAskingToLeave -> Unit
-            page.isStale -> updateState { withEditing { refusedAsStale() } }
-            else -> writeChanges(page)
-        }
-    }
-
-    private fun writeChanges(page: EditLoanPage.Editing) {
+        if (!page.canSave || page.isAskingToLeave) return
         updateState { withEditing { copy(writing = writing.started(EditorWrite.Save)) } }
         launchSafe(onError = { error -> tellFailure(error, error.toSaveFailure()) }) {
             updateLoan(page.stored, page.edited)
@@ -165,6 +154,3 @@ private fun EditLoanPage.Editing.typedPerson(): String =
 
 private fun EditLoanPage.Editing.editedTo(edits: LoanEdits): EditLoanPage.Editing =
     copy(edits = edits.apartFrom(stored), writing = writing.withoutFailure())
-
-private fun EditLoanPage.Editing.refusedAsStale(): EditLoanPage.Editing =
-    copy(writing = writing.failedWith(LoanOrPaymentWriteFailure.NotSaved))
