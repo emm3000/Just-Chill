@@ -43,9 +43,8 @@ internal fun AccountsScreen(
             when (val page: AccountsPage = state.page) {
                 AccountsPage.Loading -> LoadingState()
 
-                is AccountsPage.Failed -> FailedState(
+                AccountsPage.Unreadable -> FailedState(
                     title = "No pudimos leer con qué pagas",
-                    isRetrying = page.isRetrying,
                     onRetry = { onIntent(AccountsIntent.RetryClicked) },
                 )
 

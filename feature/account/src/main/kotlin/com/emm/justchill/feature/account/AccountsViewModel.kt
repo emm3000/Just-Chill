@@ -11,6 +11,7 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.mvi.MviViewModel
+import com.emm.justchill.core.presentation.mvi.RestartableRead
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
@@ -23,16 +24,16 @@ class AccountsViewModel(
     private val deleteAccount: DeleteAccountUseCase,
 ) : MviViewModel<AccountsUiState, AccountsIntent, AccountsEffect>(AccountsUiState()) {
 
-    private var accountsRead: Job = readAccounts()
+    private val accountsRead: RestartableRead = RestartableRead(::readAccounts)
 
     override fun onIntent(intent: AccountsIntent) {
         when (intent) {
             AccountsIntent.ScreenShown -> {
                 updateSuggestionAdd { settled() }
-                readAgainWhatFailed()
+                readAgainIfStopped()
             }
 
-            AccountsIntent.RetryClicked -> readAgainWhatFailed()
+            AccountsIntent.RetryClicked -> readAgainIfStopped()
 
             is AccountsIntent.SuggestionClicked -> addSuggested(intent.suggestion)
 
@@ -72,10 +73,9 @@ class AccountsViewModel(
             },
         )
 
-    private fun readAgainWhatFailed() {
-        if (!currentState.page.hasFailedRead || accountsRead.isActive) return
-        updateState { copy(page = page.whileItRetries()) }
-        accountsRead = readAccounts()
+    private fun readAgainIfStopped() {
+        if (currentState.page == AccountsPage.Unreadable) updateState { copy(page = AccountsPage.Loading) }
+        accountsRead.restartIfStopped()
     }
 
     private fun addSuggested(suggestion: AccountSuggestion) {

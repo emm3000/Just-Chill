@@ -30,10 +30,9 @@ internal fun AccountsList(
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState).padding(bottom = spacing.s8)) {
-        if (page.freshness != AccountsFreshness.UpToDate) {
+        if (page.hasFailedRead) {
             OutdatedRowsNotice(
                 text = "No pudimos volver a leer con qué pagas.",
-                isRetrying = page.freshness == AccountsFreshness.RetryingOutdated,
                 onRetry = { onIntent(AccountsIntent.RetryClicked) },
                 modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
             )
