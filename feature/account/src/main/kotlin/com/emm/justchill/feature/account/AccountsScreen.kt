@@ -36,7 +36,7 @@ internal fun AccountsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(LocalEmmColors.current.bg)
-            .ignoreDoubleTapAcrossPages { state.page },
+            .ignoreDoubleTapAcrossPages { state.page to state.suggestionAdd.failure },
     ) {
         ScreenHeader(title = "Con qué pagas", exit = exit)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {

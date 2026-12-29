@@ -79,7 +79,7 @@ class AccountsViewModel(
         ) {
             createAccount(name = suggestion.name, type = suggestion.type)
             updateSuggestionAdd { ended(suggestion) }
-            if (currentState.suggestionAdd.adding.isEmpty()) sendEffect(AccountsEffect.AccountAdded)
+            if (currentState.suggestionAdd.isAllAdded) sendEffect(AccountsEffect.AccountAdded)
         }
     }
 
