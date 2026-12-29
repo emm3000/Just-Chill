@@ -96,7 +96,8 @@ its record, and one saved for another record is dropped.
 | The undo history | Dies | Dies |
 
 The password uses `BasicSecureTextField`, which saves nothing by itself, with a `TypedText`
-kept by a plain `remember`: a saved selection would tell how long the password is.
+kept by a plain `remember`: a saved selection would tell how long the password is. It has a
+scroll of its own too, because the default one is saved and tells the same.
 
 ### 7. A test types where the text is
 
