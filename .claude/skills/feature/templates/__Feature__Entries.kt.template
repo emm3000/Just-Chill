@@ -2,6 +2,7 @@ package com.emm.justchill.feature.__feature__
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
@@ -11,7 +12,7 @@ fun EntryProviderScope<NavKey>.__feature__Entries(bindings: NavHostBindings) {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         __Feature__Screen(
             onBack = { nav.pop() },
-            snackbarHostState = bindings.snackbarHostState,
+            onError = { message: String -> bindings.showMessage(message, EmmSnackbarTone.Error) },
         )
     }
 }
