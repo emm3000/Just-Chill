@@ -198,7 +198,7 @@ class BackupOrchestrator(
     private suspend fun refusalOf(userId: String, manual: Boolean): SnapshotOutcome? = when {
         metadata.destinationDisclosedAt(userId) == null -> {
             logger.warn(
-                "backup cycle refused: this device has not disclosed to $userId that its whole " +
+                "backup cycle refused: this device has not disclosed to this account that its whole " +
                     "ledger, including rows written under a previous account, goes into this " +
                     "account's backup. Nothing is exported or uploaded until Perfil is acknowledged.",
             )
@@ -224,7 +224,7 @@ class BackupOrchestrator(
             logger.warn(
                 "backup upload finished for an account that is no longer signed in; the watermark " +
                     "is NOT recorded, the failure streak is left exactly as it was, and retention " +
-                    "was skipped. Recording the watermark would mark $userId backed up for the day " +
+                    "was skipped. Recording the watermark would mark that account backed up for the day " +
                     "on the strength of a snapshot this device can no longer see, and suppress the " +
                     "real one.",
             )
@@ -296,7 +296,7 @@ private suspend fun BackupPruner.pruneOrWarn(logger: DiagnosticsLogger) {
     try {
         val failed: List<String> = prune().failedDeletes
         if (failed.isNotEmpty()) {
-            logger.warn("backup prune could not delete ${failed.size} object(s): $failed")
+            logger.warn("backup prune could not delete ${failed.size} object(s)")
         }
     } catch (e: CancellationException) {
         throw e
