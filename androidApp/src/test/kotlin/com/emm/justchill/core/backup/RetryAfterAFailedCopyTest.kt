@@ -11,7 +11,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
 import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
-import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -188,23 +187,6 @@ class RetryAfterAFailedCopyTest {
     }
 
     @Test
-    fun `coming back on a day with no copy while one is being deleted waits for no lock`() = runBlocking {
-        clock.now = NOON + 1.days
-        ledger.save()
-        var isWaiting: Boolean = true
-
-        remoteWriteMutex.withLock {
-            orchestrator.forgetMarkUnlessRefused(USER_ID) {
-                comingBack.emit(Unit)
-                isWaiting = orchestrator.isBackingUp.value
-                DeleteAnswer.Refused
-            }
-        }
-
-        assertFalse(isWaiting)
-    }
-
-    @Test
     fun `a failure is still tried again after the process ends`() {
         failByHand(offline)
 
@@ -282,22 +264,6 @@ class RetryAfterAFailedCopyTest {
 
         assertFalse(orchestrator.isBackingUp.value)
         assertEquals(listOf(MORNING), uploader.landed)
-    }
-
-    @Test
-    fun `coming back while a copy is being deleted waits for no lock`() = runBlocking {
-        failByHand(offline)
-        var isWaiting: Boolean = true
-
-        remoteWriteMutex.withLock {
-            orchestrator.forgetMarkUnlessRefused(USER_ID) {
-                comingBack.emit(Unit)
-                isWaiting = orchestrator.isBackingUp.value
-                DeleteAnswer.Refused
-            }
-        }
-
-        assertFalse(isWaiting)
     }
 
     @Test

@@ -60,7 +60,6 @@ internal fun wiredBackup(
     val snapshotCycle = SnapshotCycle(
         refusals = SnapshotRefusals(
             metadata = metadata,
-            record = record,
             backupRepository = backupRepository,
             isLedgerUntouched = isLedgerUntouched,
             firstUploadWait = firstUploadWait,
