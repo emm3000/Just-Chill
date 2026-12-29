@@ -287,21 +287,17 @@ class AppGraphKoinTest {
     private fun Koin.ownTimeFields(): List<Pair<Any, Field>> =
         ownFields { type: Class<*> -> type == Clock::class.java || type == TimeZone::class.java }
 
-    private fun Koin.ownFields(isWanted: (Class<*>) -> Boolean): List<Pair<Any, Field>> = definitions().flatMap { definition ->
-        val instance: Any = get(
-            definition.primaryType,
-            definition.qualifier,
-            runtimeParametersFor(definition.primaryType),
-        )
-        if (!instance::class.java.name.startsWith(OWN_PACKAGE_PREFIX)) {
-            emptyList()
-        } else {
-            instance::class.java.declaredFields
-                .filter { isWanted(it.type) }
-                .onEach { it.isAccessible = true }
-                .map { instance to it }
+    private fun Koin.ownFields(isWanted: (Class<*>) -> Boolean): List<Pair<Any, Field>> = definitions()
+        .map { definition: BeanDefinition<*> ->
+            get<Any>(definition.primaryType, definition.qualifier, runtimeParametersFor(definition.primaryType))
         }
-    }
+        .filter { instance: Any -> instance::class.java.name.startsWith(OWN_PACKAGE_PREFIX) }
+        .flatMap { instance: Any ->
+            instance::class.java.declaredFields
+                .filter { field: Field -> isWanted(field.type) }
+                .onEach { field: Field -> field.isAccessible = true }
+                .map { field: Field -> instance to field }
+        }
 
     private fun expectedFor(field: Field, boundClock: Clock, boundZone: TimeZone): Any =
         if (field.type == Clock::class.java) boundClock else boundZone
