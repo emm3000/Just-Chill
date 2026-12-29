@@ -199,7 +199,7 @@ class ReportViewModelTest {
         ledger.movements = listOf(spend(december, 500L))
         limits.isReadable = false
 
-        assertEquals(ReportPage.Failed(), shownPage())
+        assertEquals(ReportPage.Unreadable, shownPage())
     }
 
     @Test
@@ -228,7 +228,7 @@ class ReportViewModelTest {
     fun `a month that could not be read shows the failure`() = runTest {
         ledger.isReadable = false
 
-        assertEquals(ReportPage.Failed(), shownPage())
+        assertEquals(ReportPage.Unreadable, shownPage())
     }
 
     @Test
@@ -238,7 +238,7 @@ class ReportViewModelTest {
         val vm: ReportViewModel = viewModel()
         send(vm, ReportIntent.ScreenShown)
         send(vm, ReportIntent.MonthSelected(november))
-        assertEquals(ReportPage.Failed(), vm.state.value.page)
+        assertEquals(ReportPage.Unreadable, vm.state.value.page)
 
         ledger.isReadable = true
         send(vm, ReportIntent.RetryClicked)
@@ -256,47 +256,78 @@ class ReportViewModelTest {
         send(vm, ReportIntent.MonthSelected(november))
 
         assertEquals(
-            listOf(ReportPage.Loading, ReportPage.Failed(), ReportPage.Loading, ReportPage.Failed()),
+            listOf(ReportPage.Loading, ReportPage.Unreadable, ReportPage.Loading, ReportPage.Unreadable),
             pages.distinctUntilChanged(),
         )
     }
 
     @Test
-    fun `a failure stays on screen as being retried until the read answers`() = runTest {
+    fun `a retry goes from the failure to loading and to the figures`() = runTest {
+        ledger.movements = listOf(spend(december, 1_800L))
         ledger.isReadable = false
         val vm: ReportViewModel = viewModel()
         send(vm, ReportIntent.ScreenShown)
-        val answer: CompletableDeferred<Unit> = CompletableDeferred()
-        ledger.gate = answer
+        val pages: List<ReportPage> = record(vm)
 
+        ledger.isReadable = true
         send(vm, ReportIntent.RetryClicked)
-        assertEquals(ReportPage.Failed(isRetrying = true), vm.state.value.page)
 
-        answer.complete(Unit)
-        advanceUntilIdle()
-        assertEquals(ReportPage.Failed(), vm.state.value.page)
+        assertEquals(listOf(ReportPage.Unreadable, ReportPage.Loading, ReportPage.Loaded(vm.report())), pages)
+        assertEquals(Money(1_800L), vm.report().spend)
     }
 
     @Test
-    fun `figures being retried stay on screen until the read answers`() = runTest {
+    fun `a retry that fails too goes back to the failure`() = runTest {
+        ledger.isReadable = false
+        val vm: ReportViewModel = viewModel()
+        send(vm, ReportIntent.ScreenShown)
+        val pages: List<ReportPage> = record(vm)
+
+        send(vm, ReportIntent.RetryClicked)
+
+        assertEquals(listOf<ReportPage>(ReportPage.Unreadable, ReportPage.Loading, ReportPage.Unreadable), pages)
+    }
+
+    @Test
+    fun `an old month and its notice stay in sight until the retry answers`() = runTest {
         val vm: ReportViewModel = viewModelWithOutdatedDecember()
-        val report: MonthReportUi = vm.report()
-        ledger.gate = CompletableDeferred()
+        val before: MonthReportUi = vm.report()
+        val pages: List<ReportPage> = record(vm)
 
+        ledger.movements += spend(december, 200L)
+        ledger.isReadable = true
         send(vm, ReportIntent.RetryClicked)
 
-        assertEquals(ReportPage.Loaded(report, ReportFreshness.RetryingOutdated), vm.state.value.page)
+        assertEquals(
+            listOf(ReportPage.Loaded(before, hasFailedRead = true), ReportPage.Loaded(vm.report())),
+            pages,
+        )
+        assertEquals(Money(2_000L), vm.report().spend)
     }
 
     @Test
-    fun `asking for another month ends the retry of outdated figures`() = runTest {
+    fun `a month with nothing noted keeps its page under the notice when it is not read again`() = runTest {
+        ledger.movements = listOf(spend(november, 900L))
+        val vm: ReportViewModel = viewModel()
+        send(vm, ReportIntent.ScreenShown)
+        val before: MonthReportUi = vm.report()
+        assertFalse(before.hasMovements)
+
+        ledger.isReadable = false
+        comeBackTo(vm)
+
+        assertEquals(ReportPage.Loaded(before, hasFailedRead = true), vm.state.value.page)
+    }
+
+    @Test
+    fun `outdated figures keep their notice while another month is read`() = runTest {
         val vm: ReportViewModel = viewModelWithOutdatedDecember()
         ledger.gate = CompletableDeferred()
         send(vm, ReportIntent.RetryClicked)
 
         send(vm, ReportIntent.MonthSelected(november))
 
-        assertEquals(ReportFreshness.Outdated, (vm.state.value.page as ReportPage.Loaded).freshness)
+        assertTrue((vm.state.value.page as ReportPage.Loaded).hasFailedRead)
     }
 
     @Test
@@ -372,7 +403,7 @@ class ReportViewModelTest {
         ledger.isReadable = false
         comeBackTo(vm)
 
-        assertEquals(ReportPage.Loaded(before, ReportFreshness.Outdated), vm.state.value.page)
+        assertEquals(ReportPage.Loaded(before, hasFailedRead = true), vm.state.value.page)
     }
 
     @Test
@@ -385,7 +416,7 @@ class ReportViewModelTest {
         ledger.isReadable = true
         send(vm, ReportIntent.RetryClicked)
 
-        assertEquals(ReportFreshness.UpToDate, (vm.state.value.page as ReportPage.Loaded).freshness)
+        assertFalse((vm.state.value.page as ReportPage.Loaded).hasFailedRead)
     }
 
     @Test
@@ -398,7 +429,7 @@ class ReportViewModelTest {
         send(vm, ReportIntent.MonthSelected(november))
 
         assertEquals(november, vm.state.value.month)
-        assertEquals(ReportPage.Failed(), vm.state.value.page)
+        assertEquals(ReportPage.Unreadable, vm.state.value.page)
     }
 
     @Test
@@ -409,7 +440,7 @@ class ReportViewModelTest {
         ledger.isReadable = false
         comeBackTo(vm)
 
-        assertEquals(ReportPage.Failed(), vm.state.value.page)
+        assertEquals(ReportPage.Unreadable, vm.state.value.page)
     }
 
     @Test

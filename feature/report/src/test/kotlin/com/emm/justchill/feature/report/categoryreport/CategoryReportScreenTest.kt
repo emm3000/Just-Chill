@@ -16,7 +16,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.report.MonthSpendUi
-import com.emm.justchill.feature.report.ReportFreshness
 import com.emm.justchill.feature.report.everyDrawnText
 import com.emm.justchill.feature.report.isCut
 import com.emm.justchill.feature.report.isWordBroken
@@ -84,7 +83,7 @@ class CategoryReportScreenTest {
     @Test
     @Config(fontScale = 1.3f)
     fun `every word of a failure is whole on the smallest phone at font scale 1_3`() {
-        assertEveryWordIsWhole(CategoryReportPage.Failed(), expected = "No pudimos leer esta categoría")
+        assertEveryWordIsWhole(CategoryReportPage.Unreadable, expected = "No pudimos leer esta categoría")
     }
 
     @Test
@@ -97,7 +96,7 @@ class CategoryReportScreenTest {
     @Config(fontScale = 1.3f)
     fun `every word of an outdated page is whole on the smallest phone at font scale 1_3`() {
         assertEveryWordIsWhole(
-            CategoryReportPage.Loaded(decemberFood, ReportFreshness.Outdated),
+            CategoryReportPage.Loaded(decemberFood, hasFailedRead = true),
             expected = "No pudimos volver a leer esta categoría.",
         )
     }
@@ -150,7 +149,7 @@ class CategoryReportScreenTest {
 
     @Test
     fun `the button of a failure asks to read again`() {
-        render(CategoryReportPage.Failed())
+        render(CategoryReportPage.Unreadable)
 
         composeRule.onNodeWithText(RETRY).performClick()
 
@@ -159,7 +158,7 @@ class CategoryReportScreenTest {
 
     @Test
     fun `an outdated page keeps its figures beside the way to read again`() {
-        render(CategoryReportPage.Loaded(decemberFood, ReportFreshness.Outdated))
+        render(CategoryReportPage.Loaded(decemberFood, hasFailedRead = true))
 
         composeRule.onNode(hasText("S/\u00A0375.60")).assertExists()
         composeRule.onNodeWithText(RETRY).performClick()

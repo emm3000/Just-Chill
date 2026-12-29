@@ -33,10 +33,10 @@ class ReportViewModel(
 ) {
 
     private var requestedMonth: YearMonth = currentState.month
-    private val pageRead = RestartableRead(::readRequestedMonth)
+    private val pageRead = RestartableRead { read(requestedMonth) }
 
     override fun onIntent(intent: ReportIntent): Unit = when (intent) {
-        ReportIntent.ScreenShown, ReportIntent.RetryClicked -> pageRead.restartIfStopped()
+        ReportIntent.ScreenShown, ReportIntent.RetryClicked -> readAgainIfStopped()
         ReportIntent.ScreenHidden -> pageRead.stop()
         ReportIntent.ShareClicked -> shareReport()
         ReportIntent.MonthTitleClicked -> openMonthSheet()
@@ -61,12 +61,13 @@ class ReportViewModel(
     private fun selectMonth(month: YearMonth) {
         pageRead.stop()
         requestedMonth = month
+        updateState { waitingFor(month) }
         pageRead.restartIfStopped()
     }
 
-    private fun readRequestedMonth(): Job {
-        updateState { waitingFor(requestedMonth) }
-        return read(requestedMonth)
+    private fun readAgainIfStopped() {
+        if (currentState.page == ReportPage.Unreadable) updateState { copy(page = ReportPage.Loading) }
+        pageRead.restartIfStopped()
     }
 
     private fun read(month: YearMonth): Job = todayFlow()
@@ -125,29 +126,13 @@ class ReportViewModel(
     }
 }
 
-private fun ReportUiState.waitingFor(requestedMonth: YearMonth): ReportUiState =
-    if (requestedMonth == month) copy(page = page.beingRetried()) else leavingRetry(requestedMonth)
-
-private fun ReportPage.beingRetried(): ReportPage = when (this) {
-    is ReportPage.Failed -> copy(isRetrying = true)
-    is ReportPage.Loaded -> beingRetried()
-    ReportPage.Loading, ReportPage.EmptyLedger -> this
+private fun ReportUiState.waitingFor(requestedMonth: YearMonth): ReportUiState = when (page) {
+    ReportPage.Loading, ReportPage.Unreadable -> copy(month = requestedMonth, page = ReportPage.Loading)
+    ReportPage.EmptyLedger, is ReportPage.Loaded -> this
 }
-
-private fun ReportPage.Loaded.beingRetried(): ReportPage.Loaded =
-    if (freshness == ReportFreshness.UpToDate) this else copy(freshness = ReportFreshness.RetryingOutdated)
-
-private fun ReportUiState.leavingRetry(requestedMonth: YearMonth): ReportUiState = when (page) {
-    is ReportPage.Failed, ReportPage.Loading -> copy(month = requestedMonth, page = ReportPage.Loading)
-    is ReportPage.Loaded -> copy(page = page.withRetryEnded())
-    ReportPage.EmptyLedger -> this
-}
-
-private fun ReportPage.Loaded.withRetryEnded(): ReportPage.Loaded =
-    if (freshness == ReportFreshness.RetryingOutdated) copy(freshness = ReportFreshness.Outdated) else this
 
 private fun ReportPage.afterFailedRead(month: YearMonth, currentMonth: YearMonth): ReportPage {
     val shown: ReportPage.Loaded = (this as? ReportPage.Loaded)?.takeIf { it.report.month == month }
-        ?: return ReportPage.Failed()
-    return ReportPage.Loaded(report = shown.report.asOf(currentMonth), freshness = ReportFreshness.Outdated)
+        ?: return ReportPage.Unreadable
+    return ReportPage.Loaded(report = shown.report.asOf(currentMonth), hasFailedRead = true)
 }

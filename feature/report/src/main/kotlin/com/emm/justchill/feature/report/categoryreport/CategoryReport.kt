@@ -18,7 +18,6 @@ import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.report.ReportFreshness
 import com.emm.justchill.feature.report.components.LastMonths
 import com.emm.justchill.feature.report.components.SpendHero
 import com.emm.justchill.feature.report.components.resolvedCategoryIcon
@@ -28,18 +27,17 @@ import com.emm.justchill.feature.report.unsignedFormatted
 @Composable
 internal fun CategoryReport(
     report: CategoryReportUi,
-    freshness: ReportFreshness,
+    hasFailedRead: Boolean,
     onRetry: () -> Unit,
     onOpenMovement: (String) -> Unit,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
     LazyColumn(contentPadding = PaddingValues(bottom = spacing.s8), modifier = Modifier.fillMaxSize()) {
-        if (freshness != ReportFreshness.UpToDate) {
+        if (hasFailedRead) {
             item {
                 OutdatedRowsNotice(
                     text = "No pudimos volver a leer esta categoría.",
-                    isRetrying = freshness == ReportFreshness.RetryingOutdated,
                     onRetry = onRetry,
                     modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
                 )

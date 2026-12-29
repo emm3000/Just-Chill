@@ -26,6 +26,7 @@ import kotlinx.datetime.Month
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class OpenReportTest {
@@ -182,7 +183,7 @@ class OpenReportTest {
 
         send(vm, ReportIntent.ScreenShown)
 
-        assertEquals(ReportFreshness.UpToDate, vm.freshness())
+        assertFalse(vm.hasFailedRead())
     }
 
     @Test
@@ -229,7 +230,7 @@ class OpenReportTest {
 
         breakTheLedger()
 
-        assertEquals(ReportPage.Loaded(before, ReportFreshness.Outdated), vm.state.value.page)
+        assertEquals(ReportPage.Loaded(before, hasFailedRead = true), vm.state.value.page)
     }
 
     @Test
@@ -242,7 +243,7 @@ class OpenReportTest {
         ledger.movements += spend(december, 200L)
         advanceUntilIdle()
 
-        assertEquals(ReportFreshness.UpToDate, vm.freshness())
+        assertFalse(vm.hasFailedRead())
         assertEquals(Money(2_001L), vm.report().spend)
     }
 
@@ -292,7 +293,7 @@ class OpenReportTest {
 
     private fun ReportViewModel.report(): MonthReportUi = (state.value.page as ReportPage.Loaded).report
 
-    private fun ReportViewModel.freshness(): ReportFreshness = (state.value.page as ReportPage.Loaded).freshness
+    private fun ReportViewModel.hasFailedRead(): Boolean = (state.value.page as ReportPage.Loaded).hasFailedRead
 
     private fun spend(month: YearMonth, cents: Long, day: Int = 10): TransactionWithCategory =
         movement(TransactionType.Spend, LocalDate(month.year, month.month, day), cents, food, yape)

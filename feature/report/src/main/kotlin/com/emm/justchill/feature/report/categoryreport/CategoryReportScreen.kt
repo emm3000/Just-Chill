@@ -32,9 +32,8 @@ internal fun CategoryReportScreen(
             when (val page: CategoryReportPage = state.page) {
                 CategoryReportPage.Loading -> LoadingState()
 
-                is CategoryReportPage.Failed -> FailedState(
+                CategoryReportPage.Unreadable -> FailedState(
                     title = "No pudimos leer esta categoría",
-                    isRetrying = page.isRetrying,
                     onRetry = onRetry,
                 )
 
@@ -45,7 +44,7 @@ internal fun CategoryReportScreen(
 
                 is CategoryReportPage.Loaded -> CategoryReport(
                     report = page.report,
-                    freshness = page.freshness,
+                    hasFailedRead = page.hasFailedRead,
                     onRetry = onRetry,
                     onOpenMovement = onOpenMovement,
                 )
