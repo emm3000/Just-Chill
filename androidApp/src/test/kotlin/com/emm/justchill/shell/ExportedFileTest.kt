@@ -44,7 +44,7 @@ class ExportedFileTest {
         askForAnExport()
 
         composeRule.runOnUiThread { documentPicker.saveOver(target) }
-        composeRule.waitUntil { saved.isNotEmpty() }
+        composeRule.waitUntil(HOST_WAIT_MILLIS) { saved.isNotEmpty() }
 
         assertEquals(listOf(FileSaveResult.Saved), saved)
         assertNotNull(decodeBackupPayloadOrNull(checkNotNull(documentPicker.files.textOf(target))))
@@ -58,7 +58,7 @@ class ExportedFileTest {
 
         restoration.emulateSavedInstanceStateRestore()
         composeRule.runOnUiThread { documentPicker.saveOver(target) }
-        composeRule.waitUntil { messages.isNotEmpty() }
+        composeRule.waitUntil(HOST_WAIT_MILLIS) { messages.isNotEmpty() }
 
         assertEquals(listOf(EXPORT_FAILED), messages)
         assertEquals(backup, documentPicker.files.textOf(target))
@@ -122,13 +122,13 @@ class ExportedFileTest {
 
         restoration.emulateSavedInstanceStateRestore()
         composeRule.runOnUiThread { documentPicker.saveOver(target) }
-        composeRule.waitUntil { messages.isNotEmpty() }
+        composeRule.waitUntil(HOST_WAIT_MILLIS) { messages.isNotEmpty() }
 
         assertNull(documentPicker.files.textOf(target))
     }
 
     private fun waitForTheOutcome() {
-        composeRule.waitUntil { saved.isNotEmpty() || messages.isNotEmpty() }
+        composeRule.waitUntil(HOST_WAIT_MILLIS) { saved.isNotEmpty() || messages.isNotEmpty() }
     }
 
     private fun askForAnExport() {

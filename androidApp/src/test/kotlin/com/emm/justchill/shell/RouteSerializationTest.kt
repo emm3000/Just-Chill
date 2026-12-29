@@ -1,18 +1,24 @@
 package com.emm.justchill.shell
 
-import androidx.navigation3.runtime.NavBackStack
+import android.os.Bundle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.serialization.NavBackStackSerializer
-import androidx.navigation3.runtime.serialization.NavKeySerializer
-import androidx.savedstate.SavedState
-import androidx.savedstate.serialization.decodeFromSavedState
-import androidx.savedstate.serialization.encodeToSavedState
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.loan.PaymentMethod
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
+import com.emm.justchill.core.ui.navigation.TabBackStacks
+import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.feature.account.AccountsRoute
 import com.emm.justchill.feature.account.AddAccountRoute
 import com.emm.justchill.feature.account.accountRoutes
@@ -55,8 +61,9 @@ import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.transactionRoutes
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.Serializable
+import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -64,8 +71,22 @@ import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@Serializable
+internal data object NothingRestored : NavKey
+
 @RunWith(RobolectricTestRunner::class)
 class RouteSerializationTest {
+
+    @get:Rule
+    val composeRule: ComposeContentTestRule = createComposeRule()
+
+    private var open: OpenTabs? by mutableStateOf(null)
+    private lateinit var stacks: TabBackStacks
+
+    @Before
+    fun setTheTabs() {
+        composeRule.setContent { open?.let { current: OpenTabs -> Tabs(current) } }
+    }
 
     @Test
     fun `every registered route has a sample`() {
@@ -95,62 +116,70 @@ class RouteSerializationTest {
     }
 
     @Test
-    fun `every route survives a round trip through the Android reflection serializer`() {
-        val serializer: KSerializer<NavBackStack<NavKey>> =
-            NavBackStackSerializer(elementSerializer = NavKeySerializer())
-
+    fun `every route survives being saved and restored by the tabs`() {
         samplesWithNonDefaultFields.forEach { (routeClass, route) ->
-            val encoded: String = Json.encodeToString(serializer, NavBackStack<NavKey>(route))
-            val decoded: NavBackStack<NavKey> = Json.decodeFromString(serializer, encoded)
-
             assertEquals(
                 listOf<NavKey>(route),
-                decoded.toList(),
-                "${routeClass.render()} does not survive the reflective NavKey round trip, so " +
-                    "rememberNavBackStack will fail on process-death restore. Encoded as $encoded.",
+                restoreAfterSaving(route),
+                "${routeClass.render()} does not survive a save and a restore, so the app loses it on process death.",
             )
         }
     }
 
     @Test
     fun `a pad saved while the route carried an account still restores`() {
-        val serializer: KSerializer<NavBackStack<NavKey>> =
-            NavBackStackSerializer(elementSerializer = NavKeySerializer())
         val pad = AddTransactionRoute(preselectedType = TransactionType.Income)
-        val savedByOlderVersion: SavedState = encodeToSavedState(serializer, NavBackStack<NavKey>(pad))
-        val savedFields: SavedState = checkNotNull(savedByOlderVersion.getBundle("0")?.getBundle("value"))
-        savedFields.putString("preselectedAccountId", "acc-1")
-        savedFields.putString("preselectedCategoryId", "cat-1")
 
-        val restored: NavBackStack<NavKey> = decodeFromSavedState(serializer, savedByOlderVersion)
+        val restored: List<NavKey> = restoreAfterSaving(pad) { fields: Bundle ->
+            fields.putString("preselectedAccountId", "acc-1")
+            fields.putString("preselectedCategoryId", "cat-1")
+        }
 
-        assertEquals(listOf<NavKey>(pad), restored.toList())
+        assertEquals(listOf<NavKey>(pad), restored)
     }
 
     @Test
     fun `a person's page saved before the route carried a name still restores`() {
-        val serializer: KSerializer<NavBackStack<NavKey>> =
-            NavBackStackSerializer(elementSerializer = NavKeySerializer())
-        val savedByOlderVersion: String =
-            """[{"type":"com.emm.justchill.feature.loan.PersonLoansRoute","value":{"personKey":"person-1"}}]"""
+        val restored: List<NavKey> = restoreAfterSaving(PersonLoansRoute("person-1", "Ana")) { fields: Bundle ->
+            fields.remove("personName")
+        }
 
-        val restored: NavBackStack<NavKey> = Json.decodeFromString(serializer, savedByOlderVersion)
-
-        assertEquals(listOf<NavKey>(PersonLoansRoute(personKey = "person-1", personName = "")), restored.toList())
+        assertEquals(listOf<NavKey>(PersonLoansRoute(personKey = "person-1", personName = "")), restored)
     }
 
     @Test
     fun `a person's page saved before the route carried a direction restores what they owe`() {
-        val serializer: KSerializer<NavBackStack<NavKey>> =
-            NavBackStackSerializer(elementSerializer = NavKeySerializer())
-        val savedByOlderVersion: String =
-            """[{"type":"com.emm.justchill.feature.loan.PersonLoansRoute",""" +
-                """"value":{"personKey":"person-1","personName":"Ana"}}]"""
+        val page = PersonLoansRoute("person-1", "Ana", LoanDirection.Borrowed)
 
-        val restored: NavBackStack<NavKey> = Json.decodeFromString(serializer, savedByOlderVersion)
+        val restored: List<NavKey> = restoreAfterSaving(page) { fields: Bundle -> fields.remove("direction") }
 
-        assertEquals(listOf<NavKey>(PersonLoansRoute("person-1", "Ana", LoanDirection.Lent)), restored.toList())
+        assertEquals(listOf<NavKey>(PersonLoansRoute("person-1", "Ana", LoanDirection.Lent)), restored)
     }
+
+    private fun restoreAfterSaving(route: NavKey, changeFields: (Bundle) -> Unit = {}): List<NavKey> {
+        val home: BottomBarRoute = route as? BottomBarRoute ?: HOME_ROUTE
+        show(OpenTabs(home, firstRoute = route, SaveableStateRegistry(emptyMap()) { true }))
+        val saved: Map<String, List<Any?>> = composeRule.runOnIdle { checkNotNull(open).registry.performSave() }
+        val stack: Bundle = saved.values.flatten().filterIsInstance<Bundle>().single()
+        changeFields(checkNotNull(stack.getBundle("0")?.getBundle("value")))
+        show(null)
+        show(OpenTabs(home, firstRoute = NothingRestored, SaveableStateRegistry(saved) { true }))
+        return composeRule.runOnIdle { stacks.currentStack.toList() }.also { show(null) }
+    }
+
+    private fun show(tabs: OpenTabs?) {
+        composeRule.runOnIdle { open = tabs }
+        composeRule.waitForIdle()
+    }
+
+    @Composable
+    private fun Tabs(tabs: OpenTabs) {
+        CompositionLocalProvider(LocalSaveableStateRegistry provides tabs.registry) {
+            stacks = rememberTabBackStacks(tabs.home, listOf(tabs.home), tabs.firstRoute)
+        }
+    }
+
+    private class OpenTabs(val home: BottomBarRoute, val firstRoute: NavKey, val registry: SaveableStateRegistry)
 
     private val registries: List<List<KClass<out AppRoute>>> =
         listOf(

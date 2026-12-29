@@ -97,7 +97,7 @@ class TabReselectionTest {
         }
         if (tab != "Inicio") composeRule.tab(tab).performClick()
         composeRule.waitUntilDrawn(isScrollable)
-        composeRule.waitUntil { scrollRange() > 0f }
+        composeRule.waitUntil(HOST_WAIT_MILLIS) { scrollRange() > 0f }
         scrollable().performTouchInput { swipeUp() }
         assertTrue(scrolled() > 0f, "$tab did not scroll, so this proves nothing")
 

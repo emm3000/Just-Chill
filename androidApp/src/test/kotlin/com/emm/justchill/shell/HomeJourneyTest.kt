@@ -102,7 +102,7 @@ class HomeJourneyTest {
 
         composeRule.waitUntilDrawn(isTab("Inicio"))
         composeRule.tab("Inicio").assertIsSelected()
-        composeRule.waitUntilOnInicio("Comida")
+        composeRule.waitUntilOnInicio(movementRow("Comida"))
     }
 
     private fun openAMovementFoundInBuscar() {

@@ -86,11 +86,11 @@ class EditMovementTest {
         val before: Transactions = storedLunch()
         composeRule.onNode(deleteButton).performClick()
         composeRule.waitUntilDrawn(hasText(DELETED))
-        composeRule.waitForIdle()
+        composeRule.waitUntilDrawn(hasText("Todavía no anotas nada"))
         composeRule.onNode(movementRow("Almuerzo")).assertDoesNotExist()
 
         composeRule.tapOnceDrawn(hasText(UNDO))
-        composeRule.waitUntilOnInicio("Almuerzo")
+        composeRule.waitUntilOnInicio(movementRow("Almuerzo"))
 
         val back: Transactions = storedLunch()
         assertEquals(before, back.copy(updatedAt = before.updatedAt, syncState = before.syncState))

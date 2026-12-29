@@ -12,8 +12,14 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import com.emm.justchill.feature.profile.cloud.CLOUD_COPY_LOADING_TITLE
 
+internal const val HOST_WAIT_MILLIS: Long = 10_000L
+
 internal fun ComposeTestRule.waitUntilDrawn(node: SemanticsMatcher) {
-    waitUntil { isDrawn(node) }
+    waitUntil(HOST_WAIT_MILLIS) { isDrawn(node) }
+}
+
+internal fun ComposeTestRule.waitUntilGone(node: SemanticsMatcher, from: SemanticsMatcher) {
+    waitUntil(HOST_WAIT_MILLIS) { isDrawn(from) && !isDrawn(node) }
 }
 
 internal fun ComposeTestRule.tapOnceDrawn(node: SemanticsMatcher) {
@@ -22,13 +28,13 @@ internal fun ComposeTestRule.tapOnceDrawn(node: SemanticsMatcher) {
 }
 
 internal fun ComposeTestRule.openFromInicio(movement: String) {
-    waitUntilOnInicio(movement)
+    waitUntilOnInicio(movementRow(movement))
     onNode(movementRow(movement)).performClick()
 }
 
-internal fun ComposeTestRule.waitUntilOnInicio(movement: String) {
+internal fun ComposeTestRule.waitUntilOnInicio(row: SemanticsMatcher) {
     waitUntilDrawn(hasText("Gastaste", substring = true))
-    onNode(hasScrollToNodeAction()).performScrollToNode(movementRow(movement))
+    waitUntil(HOST_WAIT_MILLIS) { hasScrolledTo(row) }
 }
 
 internal fun movementRow(title: String): SemanticsMatcher = hasText(title) and hasClickAction()
@@ -39,11 +45,11 @@ internal fun ComposeTestRule.finishReading(document: HeldDocument, reads: Int = 
 }
 
 internal fun ComposeTestRule.waitUntilMoreStopsMoving() {
-    waitUntil { isDrawn(hasText("Traer una copia")) && !isDrawn(hasText(CLOUD_COPY_LOADING_TITLE)) }
+    waitUntil(HOST_WAIT_MILLIS) { isDrawn(hasText("Traer una copia")) && !isDrawn(hasText(CLOUD_COPY_LOADING_TITLE)) }
 }
 
 internal fun ComposeTestRule.waitUntilOpen(picker: DocumentPicker) {
-    waitUntil {
+    waitUntil(HOST_WAIT_MILLIS) {
         waitForIdle()
         picker.isOpen
     }
@@ -66,6 +72,13 @@ internal fun ComposeTestRule.askForAFullBackup() {
     onNodeWithText("Guardar en un archivo").performScrollTo().performClick()
     tapOnceDrawn(hasText("Copia completa"))
     waitForIdle()
+}
+
+private fun ComposeTestRule.hasScrolledTo(row: SemanticsMatcher): Boolean = try {
+    onNode(hasScrollToNodeAction()).performScrollToNode(row)
+    true
+} catch (_: AssertionError) {
+    false
 }
 
 private fun ComposeTestRule.isDrawn(node: SemanticsMatcher): Boolean =

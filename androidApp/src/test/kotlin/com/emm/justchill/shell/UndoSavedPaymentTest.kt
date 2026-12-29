@@ -1,12 +1,13 @@
 package com.emm.justchill.shell
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.domain.loan.CreateLoanUseCase
 import com.emm.justchill.core.domain.loan.Loan
@@ -38,6 +39,8 @@ class UndoSavedPaymentTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private val saveButton: SemanticsMatcher = hasText("Guardar el pago") and isEnabled()
+
     @Test
     fun `a payment covers the oldest debt first`() {
         payOneHundredFifty()
@@ -61,6 +64,7 @@ class UndoSavedPaymentTest {
         undo()
 
         listOf("S/\u00A0150", "Le faltarían S/\u00A050.00").forEach { spoken: String ->
+            composeRule.waitUntilDrawn(hasContentDescription(spoken))
             composeRule.onNodeWithContentDescription(spoken).assertIsDisplayed()
         }
     }
@@ -70,7 +74,7 @@ class UndoSavedPaymentTest {
         payOneHundredFifty()
         undo()
 
-        composeRule.onNodeWithText("Guardar el pago").performClick()
+        composeRule.tapOnceDrawn(saveButton)
         composeRule.waitUntilDrawn(hasText(SAVED))
 
         assertEquals(mapOf("tickets" to 10_000L, "lunch" to 5_000L), paidByDebt())
@@ -89,7 +93,7 @@ class UndoSavedPaymentTest {
         composeRule.tapOnceDrawn(hasText("Me pagó"))
         composeRule.waitUntilDrawn(hasText("Ana te pagó"))
         listOf("1", "5", "0").forEach { key: String -> composeRule.onNodeWithContentDescription(key).performClick() }
-        composeRule.onNodeWithText("Guardar el pago").performClick()
+        composeRule.tapOnceDrawn(saveButton)
         composeRule.waitUntilDrawn(hasText(SAVED))
     }
 

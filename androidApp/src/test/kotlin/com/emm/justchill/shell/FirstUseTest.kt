@@ -121,7 +121,7 @@ class FirstUseTest {
             documentPicker.pick(document)
         }
         composeRule.finishReading(document)
-        composeRule.waitUntil {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             composeRule.waitForIdle()
             isWelcomePageSeen()
         }

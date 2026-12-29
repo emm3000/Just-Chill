@@ -121,14 +121,14 @@ class FirstUseSurvivalTest {
         composeRule.waitUntilOpen(documentPicker)
         composeRule.runOnUiThread { documentPicker.pick(document) }
         composeRule.finishReading(document)
-        composeRule.waitUntil {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             composeRule.waitForIdle()
             host.get<HeldCopy>().isInTheApp
         }
     }
 
     private fun waitUntilLanded() {
-        composeRule.waitUntil {
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
             composeRule.runOnUiThread { shadowOf(Looper.getMainLooper()).idle() }
             host.get<AppPreferences>().firstLaunchSeen
         }

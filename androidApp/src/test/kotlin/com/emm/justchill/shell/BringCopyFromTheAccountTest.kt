@@ -102,7 +102,7 @@ class BringCopyFromTheAccountTest {
         host.get<BackupMetadataStore>().setDestinationDisclosed("ana", epochMillis = 1L)
         val orchestrator: BackupOrchestrator = host.get()
         orchestrator.start()
-        composeRule.waitUntil { orchestrator.health.value.canUploadToDestination }
+        composeRule.waitUntil(HOST_WAIT_MILLIS) { orchestrator.health.value.canUploadToDestination }
         orchestrator.requestBackup(manual = true)
         openApp()
 

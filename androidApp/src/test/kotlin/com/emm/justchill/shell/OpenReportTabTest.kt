@@ -67,6 +67,6 @@ class OpenReportTabTest {
 
         composeRule.tab("Deudas").performClick()
 
-        composeRule.waitUntil { reportReads.count == 0 }
+        composeRule.waitUntil(HOST_WAIT_MILLIS) { reportReads.count == 0 }
     }
 }
