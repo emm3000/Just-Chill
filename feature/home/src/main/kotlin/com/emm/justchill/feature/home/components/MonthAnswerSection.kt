@@ -7,14 +7,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.emm.justchill.core.ui.theme.EmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
+import com.emm.justchill.feature.home.LineReference
 import com.emm.justchill.feature.home.MonthAnswer
 
 @Composable
-internal fun MonthAnswerSection(answer: MonthAnswer, lineHeight: Dp, modifier: Modifier = Modifier) {
+internal fun MonthAnswerSection(
+    answer: MonthAnswer,
+    lineHeight: Dp,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
+    val unreadableLimit: LineReference.UnreadableLimit? = answer.unreadableLimit
 
     Column(modifier = modifier) {
-        AnswerHeadline(answer = answer)
+        if (unreadableLimit == null || answer.isSpendTheFigure) AnswerHeadline(answer = answer)
+        if (unreadableLimit != null) {
+            UnreadableLimitNotice(
+                isRetrying = unreadableLimit.isRetrying,
+                onRetry = onRetry,
+                modifier = Modifier.padding(horizontal = spacing.s5, vertical = spacing.s2),
+            )
+        }
         MonthLine(answer = answer, lineHeight = lineHeight, modifier = Modifier.padding(top = spacing.s2))
         AmountsUnderTheLine(
             answer = answer,

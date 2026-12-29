@@ -22,16 +22,15 @@ import com.emm.justchill.feature.home.MonthAnswer
 @Composable
 internal fun AmountsUnderTheLine(answer: MonthAnswer, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val isSpendOnTop: Boolean = answer.limitStillRunning == null
     val hasIncome: Boolean = answer.income != Money.Zero
-    if (isSpendOnTop && !hasIncome) return
+    if (answer.isSpendTheFigure && !hasIncome) return
 
     HalvesOrStack(columnGap = spacing.s4, rowGap = spacing.s2, modifier = modifier) {
-        if (!isSpendOnTop) {
+        if (!answer.isSpendTheFigure) {
             LabeledAmount(label = "Gastaste", amount = formatNeutral(answer.spend.format()), tone = AmountTone.Neutral)
         }
         if (hasIncome) SignedAmount(label = "Entró", amount = answer.income)
-        if (hasIncome && isSpendOnTop) SignedAmount(label = "Diferencia", amount = answer.net)
+        if (hasIncome && answer.isSpendTheFigure) SignedAmount(label = "Diferencia", amount = answer.net)
     }
 }
 

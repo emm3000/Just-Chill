@@ -11,11 +11,12 @@ internal fun buildMonthAnswer(
     today: LocalDate,
     month: YearMonth,
     ledger: MonthLedger.Noted,
-    limit: Money?,
+    limit: LimitOfMonth,
 ): MonthAnswer {
     val byDay = MonthByDay(month, ledger.monthAndMonthBefore)
     val monthBefore = MonthByDay(month.previous(), ledger.monthAndMonthBefore)
     val isClosed: Boolean = month < YearMonth.of(today)
+    val limitInForce: Money? = (limit as? LimitOfMonth.Answered)?.amount
 
     return MonthAnswer(
         today = today,
@@ -25,8 +26,15 @@ internal fun buildMonthAnswer(
         net = byDay.net,
         runningSpend = byDay.runningSpendUntil(today),
         reference = when {
-            limit != null -> limitReference(today, LeftToSpend(limit, byDay), ledger)
+            limit is LimitOfMonth.Unreadable -> LineReference.UnreadableLimit(
+                isRetrying = limit.isRetrying,
+                isFirstDayOfLedger = ledger.isOnItsFirstDay(today),
+            )
+
+            limitInForce != null -> limitReference(today, LeftToSpend(limitInForce, byDay), ledger)
+
             isClosed -> closedReference(byDay, monthBefore, ledger)
+
             else -> currentReference(today, byDay, monthBefore, ledger)
         },
     )
@@ -34,8 +42,7 @@ internal fun buildMonthAnswer(
 
 private fun limitReference(today: LocalDate, left: LeftToSpend, ledger: MonthLedger.Noted): LineReference =
     LineReference.Limit(
-        amount = left.limit,
-        left = left.amount,
+        leftToSpend = left,
         perDay = left.perDay(today)?.takeUnless { perDay: Money -> perDay == Money.Zero },
         isFirstDayOfLedger = ledger.isOnItsFirstDay(today),
     )

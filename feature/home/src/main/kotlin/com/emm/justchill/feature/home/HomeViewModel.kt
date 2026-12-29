@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
-import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
@@ -14,8 +13,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 
 class HomeViewModel(
@@ -26,11 +29,13 @@ class HomeViewModel(
 ) : MviViewModel<HomeUiState, HomeIntent, Nothing>(HomeUiState(today = todayFlow.today())) {
 
     private val chosenClosedMonth: MutableStateFlow<YearMonth?> = MutableStateFlow(null)
+    private val limitOfMonth: MutableStateFlow<LimitOfMonth?> = MutableStateFlow(null)
+    private val limitRead = RestartableRead(::readLimit)
     private val pageRead = RestartableRead(::readPage)
 
     override fun onIntent(intent: HomeIntent) {
         when (intent) {
-            HomeIntent.ScreenShown, HomeIntent.RetryClicked -> pageRead.restartIfStopped()
+            HomeIntent.ScreenShown, HomeIntent.RetryClicked -> readAgain()
             HomeIntent.MonthTitleClicked -> updateState { copy(isMonthSheetOpen = true) }
             HomeIntent.MonthSheetDismissed -> updateState { copy(isMonthSheetOpen = false) }
             HomeIntent.ClosedMonthLeft -> showMonth(YearMonth.of(todayFlow.today()))
@@ -51,12 +56,36 @@ class HomeViewModel(
 
         chosenClosedMonth.value = month.takeIf { picked: YearMonth -> picked < YearMonth.of(todayFlow.today()) }
         updateState { copy(month = month, failure = null) }
+        limitOfMonth.update { read: LimitOfMonth? -> read.takeUnless { it is LimitOfMonth.Unreadable } }
+        readAgain()
+    }
+
+    private fun readAgain() {
+        limitRead.restartIfStopped()
         pageRead.restartIfStopped()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
+    private fun readLimit(): Job {
+        limitOfMonth.update { read: LimitOfMonth? ->
+            if (read is LimitOfMonth.Unreadable) read.copy(isRetrying = true) else read
+        }
+        return combine(todayFlow(), chosenClosedMonth, ::monthShownOn)
+            .distinctUntilChanged()
+            .flatMapLatest { month: YearMonth -> observeLimitOf(month, monthlyLimitRepository, limitOffer) }
+            .onEach { read: LimitOfMonth.Answered -> limitOfMonth.value = read }
+            .launchSafeIn(
+                onError = { _: DomainException ->
+                    limitOfMonth.value = LimitOfMonth.Unreadable()
+                    null
+                },
+            )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun readPage(): Job {
-        updateState { beingReadOn(todayFlow.today()) }
+        val today: LocalDate = todayFlow.today()
+        updateState { beingReadOn(today, month = monthShownOn(today, chosenClosedMonth.value)) }
         return combine(todayFlow(), chosenClosedMonth, ::observePage)
             .flatMapLatest { page: Flow<HomePage> -> page }
             .onEach(::showPage)
@@ -70,20 +99,11 @@ class HomeViewModel(
 
     private fun observePage(today: LocalDate, closedMonth: YearMonth?): Flow<HomePage> {
         val month: YearMonth = monthShownOn(today, closedMonth)
-        return combine(monthLedgerRepository.observe(month), observeLimitOf(month)) {
-                ledger: MonthLedger,
-                limit: LimitOfMonth,
-            ->
-            buildHomePage(today, month, ledger, limit)
+        val limit: Flow<LimitOfMonth> =
+            limitOfMonth.filterNotNull().filter { read: LimitOfMonth -> read.answersFor(month) }
+        return combine(monthLedgerRepository.observe(month), limit) { ledger: MonthLedger, read: LimitOfMonth ->
+            buildHomePage(today, month, ledger, read)
         }
-    }
-
-    private fun observeLimitOf(month: YearMonth): Flow<LimitOfMonth> = combine(
-        monthlyLimitRepository.inForceIn(month),
-        monthlyLimitRepository.hasEverBeenSet(),
-        limitOffer.isLimitOfferDeclined,
-    ) { amount: Money?, hasEverBeenSet: Boolean, isDeclined: Boolean ->
-        LimitOfMonth(amount = amount, canBeOffered = !hasEverBeenSet && !isDeclined)
     }
 
     private fun showPage(page: HomePage) {
@@ -98,13 +118,6 @@ class HomeViewModel(
                 isMonthSheetOpen = isMonthSheetOpen && !isLedgerEmpty,
             )
         }
-    }
-
-    private fun HomeUiState.beingReadOn(today: LocalDate): HomeUiState {
-        val retried: HomeUiState = copy(failure = failure?.copy(isRetrying = true))
-        if (page != null) return retried
-
-        return retried.copy(today = today, month = monthShownOn(today, chosenClosedMonth.value))
     }
 }
 

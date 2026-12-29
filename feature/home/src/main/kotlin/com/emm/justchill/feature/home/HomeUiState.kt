@@ -35,3 +35,8 @@ data class HomeUiState(
                 .toList()
         }
 }
+
+internal fun HomeUiState.beingReadOn(today: LocalDate, month: YearMonth): HomeUiState {
+    val retried: HomeUiState = copy(failure = failure?.copy(isRetrying = true))
+    return if (page != null) retried else retried.copy(today = today, month = month)
+}
