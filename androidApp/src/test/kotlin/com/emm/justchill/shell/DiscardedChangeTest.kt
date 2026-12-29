@@ -1,8 +1,12 @@
 package com.emm.justchill.shell
 
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteractionCollection
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.shared.Money
@@ -77,18 +81,31 @@ class DiscardedChangeTest(private val gapMillis: Long) {
     }
 
     @Test
-    fun `a movement opened again after leaving is saved`() {
+    fun `a movement opened again as soon as it was left is saved`() {
         composeRule.openFromInicio("Menú")
         composeRule.addAFiveTo("S/\u00A018.00")
         composeRule.askToLeave()
-        composeRule.tapTheSameSpot(leaveUnsavedButton, taps = 2, gapMillis = gapMillis)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNode(leaveUnsavedButton).performClick()
+        tapTheRowUntilItOpensAgain()
+        composeRule.mainClock.autoAdvance = true
 
-        composeRule.openFromInicio("Menú")
         composeRule.addAFiveTo("S/\u00A018.00")
         composeRule.onNode(saveChangesButton).performClick()
         composeRule.waitUntilDrawn(hasText("Cambios guardados"))
 
         assertEquals(Money(18_500L), host.amountOf("menu"))
+    }
+
+    private fun tapTheRowUntilItOpensAgain() {
+        val row: SemanticsMatcher = movementRow("Menú") and !hasText("Nota")
+        val openedAgain: SemanticsMatcher = hasText("S/\u00A018.00") and hasClickAction() and !hasText("Menú")
+        composeRule.waitUntil(HOST_WAIT_MILLIS) {
+            composeRule.letTheHostWorkFor(gapMillis)
+            val rows: SemanticsNodeInteractionCollection = composeRule.onAllNodes(row)
+            if (rows.fetchSemanticsNodes().isNotEmpty()) rows.onFirst().performClick()
+            composeRule.onAllNodes(openedAgain).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun assertTheLedgerStaysAfterLeaving(downTheButton: Float = 0.5f) {
@@ -104,6 +121,6 @@ class DiscardedChangeTest(private val gapMillis: Long) {
 
         @JvmStatic
         @Parameters(name = "{0} ms")
-        fun gaps(): List<Long> = listOf(16L, 50L, 100L, 180L, 300L)
+        fun gaps(): List<Long> = DOUBLE_TAP_GAPS_MILLIS
     }
 }

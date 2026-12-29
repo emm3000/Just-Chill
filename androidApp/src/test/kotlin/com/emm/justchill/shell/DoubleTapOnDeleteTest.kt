@@ -46,21 +46,28 @@ class DoubleTapOnDeleteTest(private val gapMillis: Long) {
     fun `Deshacer brings back the one movement that was deleted`() {
         composeRule.openFromInicio("Menú")
 
-        assertDeshacerBringsBack(hasContentDescription("Borrar gasto")) { row: Any -> row is Transactions }
+        assertDeshacerBringsBack(hasContentDescription("Borrar gasto")) { row: Any ->
+            row is Transactions
+        }
     }
 
     @Test
     fun `Deshacer brings back the one debt that was deleted`() {
         composeRule.openTheDebt()
 
-        assertDeshacerBringsBack(hasContentDescription("Borrar deuda")) { row: Any -> row is Loans || row is Loan_payments }
+        assertDeshacerBringsBack(hasContentDescription("Borrar deuda")) { row: Any ->
+            row is Loans ||
+                row is Loan_payments
+        }
     }
 
     @Test
     fun `Deshacer brings back the one payment that was deleted`() {
         composeRule.openThePayment()
 
-        assertDeshacerBringsBack(hasContentDescription("Borrar pago")) { row: Any -> row is Loan_payments }
+        assertDeshacerBringsBack(hasContentDescription("Borrar pago")) { row: Any ->
+            row is Loan_payments
+        }
     }
 
     @Test
@@ -82,7 +89,7 @@ class DoubleTapOnDeleteTest(private val gapMillis: Long) {
         val before: List<Any> = host.ledgerRowsWithoutStamps()
         composeRule.waitUntilDrawn(deleteButton)
 
-        composeRule.tapTheSameSpot(deleteButton, taps = 2, gapMillis = gapMillis)
+        composeRule.doubleTapInPlace(deleteButton, gapMillis)
         val left: List<Any> = host.ledgerRowsWithoutStamps()
         composeRule.tapOnceDrawn(hasText("Deshacer"))
         composeRule.waitForIdle()
@@ -95,6 +102,6 @@ class DoubleTapOnDeleteTest(private val gapMillis: Long) {
 
         @JvmStatic
         @Parameters(name = "{0} ms")
-        fun gaps(): List<Long> = listOf(16L, 50L, 100L, 180L, 300L)
+        fun gaps(): List<Long> = DOUBLE_TAP_GAPS_MILLIS
     }
 }
