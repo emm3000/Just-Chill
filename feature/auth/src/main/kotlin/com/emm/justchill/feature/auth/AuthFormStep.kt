@@ -20,12 +20,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.ButtonState
 import com.emm.justchill.core.ui.atoms.FailureLine
+import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.MainButtonGround
 import com.emm.justchill.core.ui.atoms.QuietButton
+import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.atoms.TypedText
 import com.emm.justchill.core.ui.atoms.rememberTypedPassword
 import com.emm.justchill.core.ui.atoms.rememberTypedText
@@ -58,7 +59,7 @@ internal fun AuthFormStep(
     )
     val submitWhatIsShown: () -> Unit = { onIntent(AuthIntent.Submit(email.text, password.text)) }
 
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = spacing.s5)) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
@@ -67,24 +68,29 @@ internal fun AuthFormStep(
                 .verticalScroll(rememberScrollState()),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
-                BackBtn(onClick = onBack, modifier = Modifier.padding(top = spacing.s2))
-                FormOpening(heading = state.heading, explanation = state.explanation)
-                if (showGoogleSignIn) GoogleSignIn(state = state, onIntent = onIntent)
-                EmailAndPassword(state = state, email = email, password = password, onSubmit = submitWhatIsShown)
+                ScreenHeader(title = null, exit = HeaderExit.Back(onBack))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(spacing.s4),
+                    modifier = Modifier.padding(horizontal = spacing.s5),
+                ) {
+                    FormOpening(heading = state.heading, explanation = state.explanation)
+                    if (showGoogleSignIn) GoogleSignIn(state = state, onIntent = onIntent)
+                    EmailAndPassword(state = state, email = email, password = password, onSubmit = submitWhatIsShown)
+                }
             }
             FailureLine(
                 message = state.submitFailure,
                 failureCount = state.failureCount,
                 modifier = Modifier
                     .broughtIntoViewOnFailure(state.submitFailure, state.failureCount)
-                    .padding(vertical = spacing.s2),
+                    .padding(horizontal = spacing.s5, vertical = spacing.s2),
             )
         }
         MainButton(
             label = state.submitLabel,
             state = state.submitting.toButtonState(busyWhen = Submitting.Email),
             onClick = submitWhatIsShown,
-            modifier = Modifier.padding(top = spacing.s2),
+            modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s2),
         )
         ModeToggle(state = state, password = password, onIntent = onIntent)
     }
@@ -160,6 +166,7 @@ private fun EmailAndPassword(state: AuthUiState.Form, email: TypedText, password
 
 @Composable
 private fun ModeToggle(state: AuthUiState.Form, password: TypedText, onIntent: (AuthIntent) -> Unit) {
+    val spacing: EmmSpacing = LocalEmmSpacing.current
     val autofillManager: AutofillManager? = LocalAutofillManager.current
     val focusManager: FocusManager = LocalFocusManager.current
 
@@ -173,7 +180,7 @@ private fun ModeToggle(state: AuthUiState.Form, password: TypedText, onIntent: (
             }
             onIntent(AuthIntent.ToggleMode)
         },
-        modifier = Modifier.fillMaxWidth().padding(vertical = LocalEmmSpacing.current.s1),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.s5, vertical = spacing.s1),
     )
 }
 

@@ -18,12 +18,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import com.emm.justchill.core.ui.atoms.BackBtn
 import com.emm.justchill.core.ui.atoms.FailureLine
+import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.InlineAction
 import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.MainButton
 import com.emm.justchill.core.ui.atoms.QuietButton
+import com.emm.justchill.core.ui.atoms.ScreenHeader
 import com.emm.justchill.core.ui.navigation.rememberTapsWhenResumed
 import com.emm.justchill.core.ui.theme.EmmColors
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -44,7 +45,7 @@ internal fun CheckEmailStep(
     val spacing: EmmSpacing = LocalEmmSpacing.current
     val onOpenEmailAppTap: (AuthIntent.OpenEmailApp) -> Unit = rememberTapsWhenResumed(onIntent)
 
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = spacing.s5)) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(spacing.s4),
             modifier = Modifier
@@ -52,8 +53,11 @@ internal fun CheckEmailStep(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            BackBtn(onClick = onBack, modifier = Modifier.padding(top = spacing.s2))
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.s2)) {
+            ScreenHeader(title = null, exit = HeaderExit.Back(onBack))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(spacing.s2),
+                modifier = Modifier.padding(horizontal = spacing.s5),
+            ) {
                 Text(
                     text = "Revisa tu correo",
                     style = type.headlineL,
@@ -62,26 +66,26 @@ internal fun CheckEmailStep(
                 )
                 Text(text = state.explanation, style = type.bodyL, color = colors.textSecondary)
             }
-            ResendLink(state = state, onIntent = onIntent)
+            ResendLink(state = state, onIntent = onIntent, modifier = Modifier.padding(horizontal = spacing.s5))
         }
         MainButton(
             label = "Abrir mi correo",
             onClick = { onOpenEmailAppTap(AuthIntent.OpenEmailApp) },
-            modifier = Modifier.padding(top = spacing.s2),
+            modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s2),
         )
         QuietButton(
             label = "Entrar",
             onClick = { onIntent(AuthIntent.BackToSignIn) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = spacing.s1),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.s5, vertical = spacing.s1),
         )
     }
 }
 
 @Composable
-private fun ResendLink(state: AuthUiState.CheckEmail, onIntent: (AuthIntent) -> Unit) {
+private fun ResendLink(state: AuthUiState.CheckEmail, onIntent: (AuthIntent) -> Unit, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
 
-    Column {
+    Column(modifier = modifier) {
         Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.heightIn(min = spacing.s12)) {
             if (state.resentNotice == null) {
                 InlineAction(
