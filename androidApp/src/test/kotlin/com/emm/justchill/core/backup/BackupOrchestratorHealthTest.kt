@@ -104,6 +104,7 @@ class BackupOrchestratorHealthTest {
             next
         }
         every { metadata.clearFailures(any()) } answers { failures -= firstArg<String>() }
+        every { metadata.clearFailuresOfEveryAccount() } answers { failures.clear() }
     }
 
     private fun orchestratorOn(scope: CoroutineScope): WiredBackup = wiredBackup(
@@ -164,7 +165,7 @@ class BackupOrchestratorHealthTest {
     }
 
     @Test
-    fun `a snapshot brought back keeps the streak of failed uploads`() = runTest(testDispatcher) {
+    fun `a snapshot brought back ends the streak of failed uploads`() = runTest(testDispatcher) {
         failures[USER_ID] = BackupFailureState(2, BackupFailureReason.Network)
         val orchestrator: WiredBackup = buildOrchestrator()
         orchestrator.start()
@@ -174,8 +175,7 @@ class BackupOrchestratorHealthTest {
 
         orchestrator.record(USER_ID, mark)
 
-        assertEquals(health(CHANGED_AT, 2, BackupFailureReason.Network), orchestrator.health.value)
-        assertEquals(BackupFailureState(2, BackupFailureReason.Network), failures[USER_ID])
+        assertEquals(health(CHANGED_AT, 0, null), orchestrator.health.value)
     }
 
     @Test

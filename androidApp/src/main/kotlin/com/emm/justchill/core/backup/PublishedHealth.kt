@@ -33,6 +33,10 @@ internal class PublishedHealth(
         if (account.userId != userId) _health.compareAndSet(published, BackupHealth.None)
     }
 
+    fun publishSignedInAccount() {
+        account.userId?.let { userId: String -> publish(userId) }
+    }
+
     fun withdraw() {
         _health.value = BackupHealth.None
     }

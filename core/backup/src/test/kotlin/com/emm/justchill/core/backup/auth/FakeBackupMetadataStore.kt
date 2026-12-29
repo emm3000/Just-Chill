@@ -33,6 +33,10 @@ internal class FakeBackupMetadataStore : BackupMetadataStore {
         failures -= userId
     }
 
+    override fun clearFailuresOfEveryAccount() {
+        failures.clear()
+    }
+
     override fun destinationDisclosedAt(userId: String): Long? = disclosures[userId]
 
     override fun setDestinationDisclosed(userId: String, epochMillis: Long) {

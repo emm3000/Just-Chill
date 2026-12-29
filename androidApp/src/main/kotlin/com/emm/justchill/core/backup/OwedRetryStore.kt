@@ -1,10 +1,9 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.domain.shared.backup.LedgerReplacementListener
 import com.russhwolf.settings.Settings
 import kotlin.time.Instant
 
-internal class OwedRetryStore(private val settings: Settings) : LedgerReplacementListener {
+internal class OwedRetryStore(private val settings: Settings) {
 
     fun retry(userId: String): OwedRetry? {
         val stored: String = settings.getStringOrNull("$KEY_OWED_RETRY_PREFIX$userId") ?: return null
@@ -23,7 +22,7 @@ internal class OwedRetryStore(private val settings: Settings) : LedgerReplacemen
         settings.remove("$KEY_OWED_RETRY_PREFIX$userId")
     }
 
-    override fun onLedgerReplaced() {
+    fun onLedgerReplaced() {
         settings.keys.filter { key: String -> key.startsWith(KEY_OWED_RETRY_PREFIX) }.forEach(settings::remove)
     }
 

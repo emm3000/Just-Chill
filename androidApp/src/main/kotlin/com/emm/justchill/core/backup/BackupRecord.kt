@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
+import com.emm.justchill.core.domain.shared.backup.LedgerReplacementListener
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -20,7 +21,8 @@ internal class BackupRecord(
     private val published: PublishedHealth,
     private val clock: Clock,
 ) : BackupMarkRecorder,
-    BackupRecordEraser {
+    BackupRecordEraser,
+    LedgerReplacementListener {
 
     private val lock = Any()
 
@@ -47,8 +49,16 @@ internal class BackupRecord(
     }
 
     override fun record(userId: String, mark: BackupMark) {
-        owedRetries.onLedgerReplaced()
+        onLedgerReplaced()
         setMark(userId, mark)
+    }
+
+    override fun onLedgerReplaced() {
+        synchronized(lock) {
+            owedRetries.onLedgerReplaced()
+            metadata.clearFailuresOfEveryAccount()
+            published.publishSignedInAccount()
+        }
     }
 
     private fun setMark(userId: String, mark: BackupMark) {

@@ -12,6 +12,8 @@ interface BackupMetadataStore : BackupMarkReader {
 
     fun clearFailures(userId: String)
 
+    fun clearFailuresOfEveryAccount()
+
     fun destinationDisclosedAt(userId: String): Long?
 
     fun setDestinationDisclosed(userId: String, epochMillis: Long)
