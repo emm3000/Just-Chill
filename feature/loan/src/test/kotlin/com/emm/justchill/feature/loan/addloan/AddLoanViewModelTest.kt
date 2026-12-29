@@ -311,7 +311,7 @@ class AddLoanViewModelTest {
     }
 
     @Test
-    fun `each try to name the reader is refused and counts, so it can be told again`() = padTest { pad ->
+    fun `each refused try to name the reader counts, so it can be told again`() = padTest { pad ->
         pad.press("50")
         pad.nameAnother("Tú")
 
