@@ -55,9 +55,10 @@ Desde ahí se borra: Google explica cómo en
 Lee antes su aviso, porque borrar todo elimina también las copias de tus
 teléfonos y de WhatsApp.
 
-**De un teléfono a otro**: en algunas marcas, cuando pasas tus cosas a un
-teléfono nuevo, Android puede copiar también lo que anotaste en JustChill,
-en cualquier versión. No podemos impedirlo desde la app.
+**De un teléfono a otro**: cuando pasas tus cosas a un teléfono nuevo,
+Android puede copiar también lo que anotaste en JustChill. Con la versión
+2.4.0 o una anterior puede pasar en cualquier teléfono que permita ese
+traspaso; desde la 2.5.0, solo en los de algunas marcas.
 
 ## Lo que recibe Google
 
