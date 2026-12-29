@@ -38,7 +38,7 @@ class UndoableMessageTest {
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private val driver: SqlDriver = inMemorySqliteDriver()
-    private var life: UndoNoticeHolder = newLife()
+    private var holder: UndoNoticeHolder = newHolder()
     private lateinit var tabStacks: TabBackStacks
     private lateinit var messages: HostMessages
     private var undone: Int = 0
@@ -89,14 +89,14 @@ class UndoableMessageTest {
         composeRule.runOnIdle { messages.showUndoable(SAVED, pageAfterUndo = null) { undone++ } }
         composeRule.onNodeWithText(SAVED).assertIsDisplayed()
 
-        life = newLife()
+        holder = newHolder()
         process.emulateSavedInstanceStateRestore()
 
         composeRule.runOnIdle { assertEquals(AccountsRoute, tabStacks.currentRoute) }
         composeRule.onNodeWithText(SAVED).assertDoesNotExist()
     }
 
-    private fun newLife(): UndoNoticeHolder = UndoNoticeHolder(scope, TimeSource.Monotonic, LedgerWrites(driver))
+    private fun newHolder(): UndoNoticeHolder = UndoNoticeHolder(scope, TimeSource.Monotonic, LedgerWrites(driver))
 
     private fun sendFromThePad() {
         composeRule.runOnIdle { tabStacks.currentStack.add(AddTransactionRoute()) }
@@ -112,8 +112,8 @@ class UndoableMessageTest {
     private fun Host() {
         EmmTheme {
             tabStacks = rememberTabBackStacks(home = HOME_ROUTE, tabs = TAB_ROUTES, firstRoute = HOME_ROUTE)
-            messages = rememberHostMessages(remember { SnackbarHostState() }, tabStacks, life)
-            UndoNoticeHost(life)
+            messages = rememberHostMessages(remember { SnackbarHostState() }, tabStacks, holder)
+            UndoNoticeHost(holder)
         }
     }
 }
