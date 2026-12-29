@@ -3,7 +3,6 @@ package com.emm.justchill.feature.loan
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.ui.navigation.AppRoute
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
-import com.emm.justchill.core.ui.navigation.FormAwaitingResultRoute
 import com.emm.justchill.core.ui.navigation.FormRoute
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
@@ -19,7 +18,7 @@ data class PersonLoansRoute(
 ) : AppRoute
 
 @Serializable
-data class AddLoanRoute(val takenBack: TakenBackLoan? = null) : FormAwaitingResultRoute
+data class AddLoanRoute(val takenBack: TakenBackLoan? = null) : FormRoute
 
 @Serializable
 data class AddPaymentRoute(
@@ -27,7 +26,7 @@ data class AddPaymentRoute(
     val personName: String,
     val direction: LoanDirection,
     val takenBack: TakenBackPayment? = null,
-) : FormAwaitingResultRoute
+) : FormRoute
 
 @Serializable
 data class EditLoanRoute(val loanId: String) : FormRoute

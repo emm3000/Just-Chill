@@ -87,8 +87,6 @@ class RouteSerializationTest {
     private val formsAwaitingAResult: Set<KClass<out AppRoute>> = setOf(
         AddTransactionRoute::class,
         EditTransactionRoute::class,
-        AddLoanRoute::class,
-        AddPaymentRoute::class,
     )
 
     @Before
@@ -132,6 +130,8 @@ class RouteSerializationTest {
         assertEquals(
             formsAwaitingAResult + setOf(
                 LimitPadRoute::class,
+                AddLoanRoute::class,
+                AddPaymentRoute::class,
                 EditLoanRoute::class,
                 EditPaymentRoute::class,
                 CategoryRoute::class,
@@ -143,7 +143,7 @@ class RouteSerializationTest {
     }
 
     @Test
-    fun `exactly the pads that write and the page of a movement can await a result`() {
+    fun `exactly the pad and the edit page of a movement await a result`() {
         val marked: Set<KClass<out AppRoute>> = registries.flatten()
             .filter { FormAwaitingResultRoute::class.java.isAssignableFrom(it.java) }
             .toSet()
