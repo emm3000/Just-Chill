@@ -43,7 +43,7 @@ class AddLoanNoteTypingTest {
             "Listo" to { composeRule.onNodeWithText("Listo").tapping() },
             "done key" to { composeRule.noteField().pressingDone() },
             "Back" to { ::goBack },
-            "outside" to { composeRule.onNodeWithContentDescription("Close sheet").tapping() },
+            "outside" to { composeRule.onNodeWithContentDescription("Cerrar hoja").tapping() },
         )
 
         val kept: Map<String, String> = ways.mapValues { [_, way: () -> () -> Boolean] ->
