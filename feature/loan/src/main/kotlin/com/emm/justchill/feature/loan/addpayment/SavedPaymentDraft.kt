@@ -12,6 +12,7 @@ private const val AMOUNT: String = "amount"
 private const val METHOD: String = "method"
 private const val DATE: String = "date"
 private const val NOTE: String = "note"
+private const val TYPED_NOTE: String = "typedNote"
 private const val TAKEN_BACK_TIME: String = "takenBackTime"
 private const val PAYMENT_ID: String = "paymentId"
 private const val SHEET: String = "sheet"
@@ -23,6 +24,7 @@ internal fun SavedStateHandle.keepDraftOf(state: AddPaymentUiState) {
     set(METHOD, state.method.name)
     set(DATE, state.date?.toString())
     set(NOTE, state.note)
+    set(TYPED_NOTE, state.typedNote)
     set(TAKEN_BACK_TIME, state.takenBackTime?.toString())
     set(PAYMENT_ID, state.paymentId?.value)
     set(SHEET, state.openSheet?.name)
@@ -37,6 +39,7 @@ internal fun AddPaymentUiState.withDraftIn(savedState: SavedStateHandle): AddPay
         method = savedState.get<String>(METHOD)?.let(PaymentMethod::valueOf) ?: method,
         date = savedState.get<String>(DATE)?.let(LocalDate::parse),
         note = savedState.get<String>(NOTE).orEmpty(),
+        typedNote = savedState.get<String>(TYPED_NOTE),
         takenBackTime = savedState.get<String>(TAKEN_BACK_TIME)?.let(LocalTime::parse),
         paymentId = savedState.get<String>(PAYMENT_ID)?.let(::LoanPaymentId),
         openSheet = savedState.get<String>(SHEET)?.let(AddPaymentSheet::valueOf),

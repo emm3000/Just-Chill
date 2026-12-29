@@ -23,6 +23,8 @@ sealed interface EditPaymentPage {
         val loan: Loan,
         val paidByTheOthers: Money,
         val edits: PaymentEdits = PaymentEdits(),
+        val typedNote: String? = null,
+        val noteRewriteCount: Int = 0,
         val sheet: EditPaymentSheet? = null,
         val writing: EditorWriting = EditorWriting(),
         val isStale: Boolean = false,
@@ -35,6 +37,8 @@ sealed interface EditPaymentPage {
         val date: LocalDate get() = edits.date ?: stored.paidAt.date
 
         val note: String get() = edits.note ?: stored.note
+
+        val noteBeingTyped: String get() = typedNote ?: note
 
         val mostThatFits: Money get() = Money((loan.totalDue - paidByTheOthers).cents.coerceAtLeast(0L))
 

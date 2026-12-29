@@ -64,7 +64,7 @@ class AddLoanViewModelTest {
 
     @Test
     fun `a tap on a person writes what was typed`() = padTest { pad ->
-        pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
+        pad.note("Entradas")
         pad.chargeInterest("10")
         pad.press("50.5")
         pad.tap(LUIS)
@@ -186,7 +186,7 @@ class AddLoanViewModelTest {
     fun `a failed save keeps everything typed`() = padTest { pad ->
         ledger.loans.refusals = 1
         pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
-        pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
+        pad.note("Entradas")
         pad.press("50")
         val draft: AddLoanUiState = pad.state.value
         pad.tap(LUIS)
@@ -537,7 +537,7 @@ class AddLoanViewModelTest {
     fun `what was typed survives a process death`() = padTest { pad ->
         pad.onIntent(AddLoanIntent.OnDirectionChange(LoanDirection.Borrowed))
         pad.onIntent(AddLoanIntent.OnDateSelected(LocalDate(2026, Month.DECEMBER, 5)))
-        pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
+        pad.note("Entradas")
         pad.chargeInterest("7.5")
         pad.press("0.5")
         pad.nameAnother("Bet")
@@ -822,7 +822,7 @@ class AddLoanViewModelTest {
 
         padTest { pad ->
             pad.press("50")
-            pad.onIntent(AddLoanIntent.OnNoteChange("Entradas"))
+            pad.note("Entradas")
             pad.nameAnother("ana  tórres")
             val typed: AddLoanUiState = pad.state.value
 

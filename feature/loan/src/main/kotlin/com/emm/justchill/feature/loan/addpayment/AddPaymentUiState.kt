@@ -22,6 +22,7 @@ data class AddPaymentUiState(
     val method: PaymentMethod = PaymentMethod.Cash,
     val date: LocalDate? = null,
     val note: String = "",
+    val typedNote: String? = null,
     val takenBackTime: LocalTime? = null,
     val owed: OwedLoans = OwedLoans.Loading,
     val attempt: AddPaymentAttempt = AddPaymentAttempt.None,
@@ -34,6 +35,8 @@ data class AddPaymentUiState(
     val dateLabel: String get() = date?.let { relativeDayLabel(it, today) } ?: "Hoy"
 
     val pickerDate: LocalDate get() = date ?: today
+
+    val noteBeingTyped: String get() = typedNote ?: note
 
     val isSaving: Boolean
         get() = when (attempt) {

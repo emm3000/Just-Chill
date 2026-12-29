@@ -14,3 +14,8 @@ internal fun AddTransactionViewModel.press(keys: String) {
 internal fun AddTransactionViewModel.tap(category: Category) {
     onIntent(AddTransactionIntent.OnCategoryPicked(category.toSelectable()))
 }
+
+internal fun AddTransactionViewModel.note(text: String) {
+    onIntent(AddTransactionIntent.OnSheetRequested(AddTransactionSheet.Note))
+    onIntent(AddTransactionIntent.OnNoteClosed(text))
+}

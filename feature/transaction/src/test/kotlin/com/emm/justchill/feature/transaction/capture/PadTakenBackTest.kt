@@ -112,7 +112,7 @@ class PadTakenBackTest {
     @Test
     fun `a movement told twice does not undo what was typed after it`() = padTest { pad ->
         pad.onIntent(AddTransactionIntent.OnTakenBack(quincena))
-        pad.onIntent(AddTransactionIntent.OnNoteChange("Bono"))
+        pad.note("Bono")
 
         pad.onIntent(AddTransactionIntent.OnTakenBack(quincena))
 
@@ -122,7 +122,7 @@ class PadTakenBackTest {
     @Test
     fun `the pad that came back survives a process death`() = padTest { pad ->
         pad.onIntent(AddTransactionIntent.OnTakenBack(quincena))
-        pad.onIntent(AddTransactionIntent.OnNoteChange("Bono"))
+        pad.note("Bono")
         advanceUntilIdle()
 
         val reopened: AddTransactionViewModel = ledger.openPadAfterProcessDeath()
@@ -135,7 +135,7 @@ class PadTakenBackTest {
 
     @Test
     fun `a save tells what Deshacer has to take back`() = padTest { pad ->
-        pad.onIntent(AddTransactionIntent.OnNoteChange("Menú"))
+        pad.note("Menú")
         pad.press("18.5")
         pad.tap(food)
         advanceUntilIdle()

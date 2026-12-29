@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.transaction.edit
 
 import com.emm.justchill.core.domain.account.Account
+import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.presentation.category.SelectableCategory
 
 internal fun EditTransactionPage.afterReading(read: ReadMovement): EditTransactionPage {
@@ -16,9 +17,15 @@ internal fun EditTransactionPage.afterReading(read: ReadMovement): EditTransacti
             accounts = read.accounts,
             categories = read.categories,
             edits = editing.editsStillPossible(read),
+            noteRewriteCount = editing.rewritesOfNoteAfter(read.stored),
             isStale = false,
         )
     }
+}
+
+private fun EditTransactionPage.Editing.rewritesOfNoteAfter(read: Transaction): Int {
+    val isRewritten: Boolean = typedNote == null && edits.note == null && read.description != stored.description
+    return if (isRewritten) noteRewriteCount + 1 else noteRewriteCount
 }
 
 internal fun EditTransactionPage.afterFailedRead(): EditTransactionPage =

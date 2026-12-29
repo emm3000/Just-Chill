@@ -20,11 +20,15 @@ sealed interface EditTransactionIntent : UiIntent {
 
     data class DayPicked(val date: LocalDate) : MovementEdit
 
-    data class NoteChanged(val note: String) : MovementEdit
-
     data object EditsDiscarded : MovementEdit
 
     data class CategoryCreated(val category: SelectableCategory) : EditTransactionIntent
+
+    sealed interface FieldTold : EditTransactionIntent
+
+    data class NoteChanged(val note: String) : FieldTold
+
+    data class NoteClosed(val note: String) : FieldTold
 
     data class SheetRequested(val sheet: EditTransactionSheet) : EditTransactionIntent
 

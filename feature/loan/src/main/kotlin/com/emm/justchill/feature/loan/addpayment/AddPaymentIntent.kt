@@ -20,11 +20,13 @@ sealed interface AddPaymentIntent : UiIntent {
 
     data class OnDateSelected(val value: LocalDate) : IgnoredWhileSaving
 
-    data class OnNoteChange(val value: String) : IgnoredWhileSaving
-
     data class OnSheetRequested(val sheet: AddPaymentSheet) : IgnoredWhileSaving
 
     data object OnSaveClicked : IgnoredWhileSaving
+
+    data class OnNoteChange(val value: String) : AddPaymentIntent
+
+    data class OnNoteClosed(val value: String) : AddPaymentIntent
 
     data object OnSheetDismissed : AddPaymentIntent
 

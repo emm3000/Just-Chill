@@ -20,6 +20,7 @@ data class AddLoanUiState(
     val typed: TypedAmount = TypedAmount(),
     val date: LocalDate? = null,
     val note: String = "",
+    val typedNote: String? = null,
     val interest: TypedInterest = TypedInterest(),
     val otherPersonName: String = "",
     val knownPeople: KnownPeople = KnownPeople.Loading,
@@ -34,6 +35,8 @@ data class AddLoanUiState(
     val dateLabel: String get() = date?.let { relativeDayLabel(it, today) } ?: "Hoy"
 
     val pickerDate: LocalDate get() = date ?: today
+
+    val noteBeingTyped: String get() = typedNote ?: note
 
     val hasAmount: Boolean get() = typed.money != Money.Zero
 

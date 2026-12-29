@@ -29,6 +29,8 @@ sealed interface EditLoanPage {
         val payments: List<LoanPayment>,
         val balances: List<DirectedPersonBalance>,
         val edits: LoanEdits = LoanEdits(),
+        val typedNote: String? = null,
+        val noteRewriteCount: Int = 0,
         val otherPersonName: String = "",
         val readerRefusals: Int = 0,
         val interestRewriteCount: Int = 0,
@@ -44,6 +46,8 @@ sealed interface EditLoanPage {
         val date: LocalDate get() = edits.date ?: stored.lentAt.date
 
         val note: String get() = edits.note ?: stored.note
+
+        val noteBeingTyped: String get() = typedNote ?: note
 
         val interest: TypedInterest get() = edits.interest ?: typedInterestOf(stored.interestBps)
 

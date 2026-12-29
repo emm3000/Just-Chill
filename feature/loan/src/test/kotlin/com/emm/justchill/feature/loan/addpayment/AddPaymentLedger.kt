@@ -85,3 +85,8 @@ internal fun AddPaymentViewModel.press(keys: String) {
 internal fun AddPaymentViewModel.save() {
     onIntent(AddPaymentIntent.OnSaveClicked)
 }
+
+internal fun AddPaymentViewModel.note(text: String) {
+    onIntent(AddPaymentIntent.OnSheetRequested(AddPaymentSheet.Note))
+    onIntent(AddPaymentIntent.OnNoteClosed(text))
+}

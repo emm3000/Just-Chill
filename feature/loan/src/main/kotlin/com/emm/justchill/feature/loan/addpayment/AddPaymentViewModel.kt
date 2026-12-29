@@ -66,6 +66,8 @@ class AddPaymentViewModel(
         updateState { copy(today = todayFlow.today()) }
         when (intent) {
             is IgnoredWhileSaving -> if (!currentState.isSaving) onDraftIntent(intent)
+            is AddPaymentIntent.OnNoteChange -> updateState { typingNote(intent.value) }
+            is AddPaymentIntent.OnNoteClosed -> updateState { closingNote(intent.value) }
             AddPaymentIntent.OnSheetDismissed -> updateState { copy(openSheet = null) }
             AddPaymentIntent.OnRetryClicked -> retryReading()
             AddPaymentIntent.OnResumed -> comeOnScreen()
@@ -80,7 +82,6 @@ class AddPaymentViewModel(
             AddPaymentIntent.OnHalfPicked -> updateState { changingAmount(half.toTypedAmount()) }
             is AddPaymentIntent.OnMethodSelected -> updateState { copy(method = intent.value) }
             is AddPaymentIntent.OnDateSelected -> updateState { copy(date = intent.value) }
-            is AddPaymentIntent.OnNoteChange -> updateState { copy(note = intent.value) }
             is AddPaymentIntent.OnSheetRequested -> updateState { copy(openSheet = intent.sheet) }
             AddPaymentIntent.OnSaveClicked -> save()
         }

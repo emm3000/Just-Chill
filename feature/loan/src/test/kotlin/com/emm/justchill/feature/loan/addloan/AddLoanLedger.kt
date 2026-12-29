@@ -79,3 +79,8 @@ internal fun AddLoanViewModel.press(keys: String) {
 internal fun AddLoanViewModel.tap(personName: String) {
     onIntent(AddLoanIntent.OnPersonPicked(personName))
 }
+
+internal fun AddLoanViewModel.note(text: String) {
+    onIntent(AddLoanIntent.OnSheetRequested(AddLoanSheet.Note))
+    onIntent(AddLoanIntent.OnNoteClosed(text))
+}

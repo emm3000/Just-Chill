@@ -12,6 +12,7 @@ import kotlinx.datetime.LocalTime
 
 private const val AMOUNT: String = "amount"
 private const val NOTE: String = "note"
+private const val TYPED_NOTE: String = "typedNote"
 private const val TYPE: String = "type"
 private const val DATE: String = "date"
 private const val ACCOUNT: String = "account"
@@ -27,6 +28,7 @@ private const val ALREADY_NOTED: String = "alreadyNoted"
 internal fun SavedStateHandle.keepDraftOf(state: AddTransactionUiState) {
     set(AMOUNT, state.typed.text)
     set(NOTE, state.note)
+    set(TYPED_NOTE, state.typedNote)
     set(TYPE, state.transactionType.name)
     set(DATE, state.date?.toString())
     set(ACCOUNT, state.accountId?.value)
@@ -47,6 +49,7 @@ private fun SavedStateHandle.keepSavedMovement(movement: SavedMovement?) {
 internal fun AddTransactionUiState.withDraftIn(savedState: SavedStateHandle): AddTransactionUiState = copy(
     typed = TypedAmount(savedState.get<String>(AMOUNT).orEmpty()),
     note = savedState.get<String>(NOTE).orEmpty(),
+    typedNote = savedState.get<String>(TYPED_NOTE),
     transactionType = savedState.get<String>(TYPE)?.let(TransactionType::valueOf) ?: transactionType,
     date = savedState.get<String>(DATE)?.let(LocalDate::parse),
     accountId = savedState.get<String>(ACCOUNT)?.let(::AccountId),
