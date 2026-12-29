@@ -7,7 +7,7 @@ internal fun AddTransactionUiState.requestedOn(type: TransactionType): AddTransa
 
     is SaveAttempt.Done -> emptiedOn(type)
 
-    SaveAttempt.None, SaveAttempt.Failed, is SaveAttempt.AlreadyNoted, is SaveAttempt.Refused ->
+    SaveAttempt.None, SaveAttempt.Failed, SaveAttempt.AlreadyNoted, is SaveAttempt.Refused ->
         copy(transactionType = type)
 }
 
@@ -17,7 +17,6 @@ private fun AddTransactionUiState.emptiedOn(type: TransactionType): AddTransacti
     accountId = accountSelected?.accountId,
     catalog = catalog,
     isPreselectConsumed = true,
-    isOnScreen = isOnScreen,
 )
 
 internal fun AddTransactionUiState.preselecting(request: AddTransactionIntent.OnPreselected): AddTransactionUiState =

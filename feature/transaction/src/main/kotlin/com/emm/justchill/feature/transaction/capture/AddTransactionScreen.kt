@@ -49,7 +49,7 @@ fun AddTransactionScreen(
 
     LifecycleResumeEffect(vm) {
         vm.onIntent(AddTransactionIntent.OnResumed)
-        onPauseOrDispose { vm.onIntent(AddTransactionIntent.OnPaused) }
+        onPauseOrDispose { }
     }
 
     AddTransactionScreenContent(

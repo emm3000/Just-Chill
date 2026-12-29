@@ -23,7 +23,6 @@ import com.emm.justchill.core.domain.transaction.TransactionUndoRepository
 import com.emm.justchill.core.presentation.account.AccountSuggestion
 import com.emm.justchill.core.presentation.amount.KeypadKey
 import com.emm.justchill.core.presentation.amount.TypedAmount
-import com.emm.justchill.core.presentation.amount.onceAlreadyNotedIsRead
 import com.emm.justchill.core.presentation.amount.toTypedAmount
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.presentation.mvi.MviViewModel
@@ -33,7 +32,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -68,9 +66,6 @@ class AddTransactionViewModel(
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
         readCatalog()
-        state.map { it.isWaitingUnderItsWords }
-            .onceAlreadyNotedIsRead(::offerAnother)
-            .launchSafeIn(onError = { null })
     }
 
     override fun onIntent(intent: AddTransactionIntent) {
@@ -84,8 +79,7 @@ class AddTransactionViewModel(
             is AddTransactionIntent.OnPadRequested -> updateState { requestedOn(intent.type) }
             is AddTransactionIntent.OnTakenBack -> openWith { bringingBack(intent.movement) }
             AddTransactionIntent.OnRetryClicked -> readAgain()
-            AddTransactionIntent.OnResumed -> comeOnScreen()
-            AddTransactionIntent.OnPaused -> updateState { copy(isOnScreen = false) }
+            AddTransactionIntent.OnResumed -> leaveAgainIfSaved()
         }
     }
 
@@ -147,7 +141,7 @@ class AddTransactionViewModel(
 
     private fun save(category: SelectableCategory?) {
         if (category != null && category.categoryType != currentState.transactionType.categoryType) return
-        if (currentState.isAskedForAnotherTooSoon) return updateState { copy(openSheet = null) }
+        if (currentState.attempt == SaveAttempt.AlreadyNoted) return tellAgain()
         val hasAmount: Boolean = currentState.hasAmount
         val movementId: TransactionId = currentState.movementId ?: TransactionId(uniqueIdProvider.id)
         updateState {
@@ -159,6 +153,10 @@ class AddTransactionViewModel(
             )
         }
         if (hasAmount) write(movementId, category, occurredAt = chosenMoment())
+    }
+
+    private fun tellAgain() {
+        updateState { copy(attemptCount = attemptCount + 1, openSheet = null) }
     }
 
     private fun chosenMoment(): LocalDateTime {
@@ -192,15 +190,7 @@ class AddTransactionViewModel(
         }
     }
 
-    private fun offerAnother() {
-        updateState {
-            if (!isWaitingUnderItsWords) return@updateState this
-            copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = true))
-        }
-    }
-
-    private fun comeOnScreen() {
-        updateState { copy(isOnScreen = true) }
+    private fun leaveAgainIfSaved() {
         val done: SaveAttempt.Done = currentState.attempt as? SaveAttempt.Done ?: return
         sendEffect(done.movement.toEffect(transactionUndoRepository))
     }
@@ -217,7 +207,7 @@ private fun AddTransactionUiState.typing(key: KeypadKey): AddTransactionUiState 
     val next: TypedAmount = typed.after(key)
     val isAnswered: Boolean = when (attempt) {
         is SaveAttempt.Refused -> next.money != Money.Zero
-        is SaveAttempt.AlreadyNoted -> next.money != typed.money
+        SaveAttempt.AlreadyNoted -> next.money != typed.money
         SaveAttempt.None, SaveAttempt.Running, SaveAttempt.Failed, is SaveAttempt.Done -> false
     }
     return copy(
@@ -230,11 +220,7 @@ private fun AddTransactionUiState.typing(key: KeypadKey): AddTransactionUiState 
 private fun AddTransactionUiState.refusedWith(error: DomainException): AddTransactionUiState {
     val isAlreadyNoted: Boolean =
         error is DomainException.ValidationError && error.code == ValidationCode.MovementAlreadyNoted
-    return if (isAlreadyNoted) {
-        copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = false), movementId = null)
-    } else {
-        copy(attempt = SaveAttempt.Failed)
-    }
+    return copy(attempt = if (isAlreadyNoted) SaveAttempt.AlreadyNoted else SaveAttempt.Failed)
 }
 
 private fun AddTransactionUiState.bringingBack(movement: TakenBackMovement): AddTransactionUiState = copy(

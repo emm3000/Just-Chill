@@ -13,7 +13,6 @@ import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.TransactionInsert
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.amount.KeypadKey
-import com.emm.justchill.core.presentation.amount.TIME_TO_READ_ALREADY_NOTED_MS
 import com.emm.justchill.core.presentation.category.SelectableCategory
 import com.emm.justchill.core.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
@@ -23,9 +22,7 @@ import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -478,7 +475,6 @@ class AddTransactionViewModelTest {
     fun `a save that ended off screen offers Deshacer when the pad comes back`() = padTest { pad ->
         pad.press("18")
         pad.tap(food)
-        pad.onIntent(AddTransactionIntent.OnPaused)
         advanceUntilIdle()
         val exits: List<AddTransactionEffect.TransactionSaved> = exitsOf(pad)
 
@@ -658,13 +654,18 @@ class AddTransactionViewModelTest {
     }
 
     @Test
-    fun `the tap after being told notes another movement on purpose`() = padTest { pad ->
+    fun `every tap on a told pad says it again and notes nothing`() = padTest { pad ->
         val reopened: AddTransactionViewModel = toldThatItWasNoted(pad)
+        val timesTold: Int = reopened.state.value.attemptCount
 
-        reopened.tap(food)
-        advanceUntilIdle()
+        repeat(3) {
+            reopened.tap(food)
+            advanceUntilIdle()
+        }
 
-        assertEquals(listOf(TransactionId("movement-2")), ledger.transactions.rows.keys.toList())
+        assertEquals(emptyList(), ledger.transactions.rows.keys.toList())
+        assertEquals(PadPrompt.AlreadyNoted, reopened.state.value.prompt)
+        assertEquals(timesTold + 3, reopened.state.value.attemptCount)
     }
 
     @Test
@@ -678,7 +679,7 @@ class AddTransactionViewModelTest {
     @Test
     fun `a tap as a told pad comes back leaves one movement`() = padTest { pad ->
         val reopened: AddTransactionViewModel = ledger.openPad(leftAfterBeingTold(pad))
-        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
+        advanceUntilIdle()
         reopened.tap(food)
         advanceUntilIdle()
 
@@ -686,55 +687,13 @@ class AddTransactionViewModelTest {
     }
 
     @Test
-    fun `a second tap before the words can be read notes nothing`() = padTest { pad ->
-        val reopened: AddTransactionViewModel = reopenedAfterDyingInTheWrite(pad)
-        ledger.transactions.rows.clear()
-        reopened.tap(food)
-        advanceTimeBy(TIME_TO_READ_ALREADY_NOTED_MS - 1)
-
-        reopened.tap(food)
-        advanceUntilIdle()
-
-        assertEquals(emptyList(), ledger.transactions.rows.keys.toList())
-    }
-
-    @Test
-    fun `a tap in the sheet too soon closes it`() = padTest { pad ->
+    fun `a tap in the sheet of a told pad closes it`() = padTest { pad ->
         val savedState: SavedStateHandle = leftAfterBeingTold(pad, AddTransactionSheet.Category)
         val reopened: AddTransactionViewModel = ledger.openPad(savedState)
 
         reopened.tap(food)
 
         assertNull(reopened.state.value.openSheet)
-    }
-
-    @Test
-    fun `the time a sheet covers the words is not time to read them`() = padTest { pad ->
-        val savedState: SavedStateHandle = leftAfterBeingTold(pad, AddTransactionSheet.Note)
-        val reopened: AddTransactionViewModel = ledger.openPad(savedState)
-        advanceUntilIdle()
-
-        reopened.onIntent(AddTransactionIntent.OnSheetDismissed)
-        reopened.tap(food)
-        advanceUntilIdle()
-
-        assertEquals(1, ledger.transactions.rows.size)
-    }
-
-    @Test
-    fun `the words wait for the catalog before another tap counts`() = padTest { pad ->
-        val savedState: SavedStateHandle = leftAfterBeingTold(pad)
-        ledger.categories.isReadable.value = false
-        val reopened: AddTransactionViewModel = ledger.openPad(savedState)
-        advanceUntilIdle()
-
-        ledger.categories.isReadable.value = true
-        reopened.onIntent(AddTransactionIntent.OnRetryClicked)
-        runCurrent()
-        reopened.tap(food)
-        advanceUntilIdle()
-
-        assertEquals(1, ledger.transactions.rows.size)
     }
 
     @Test
@@ -747,6 +706,24 @@ class AddTransactionViewModelTest {
         val shown: AddTransactionUiState = reopened.state.value
         assertEquals(listOf("18", "Menú"), listOf(shown.typed.text, shown.note))
         assertEquals(PadPrompt.AskCategory, shown.prompt)
+    }
+
+    @Test
+    fun `a draft told by the version before, which kept no id, notes nothing until the amount changes`() = padTest {
+        val told = SavedStateHandle(mapOf("draft" to """{"amount":"18","note":"Menú","isAlreadyNoted":true}"""))
+        val reopened: AddTransactionViewModel = ledger.openPad(told)
+        advanceUntilIdle()
+        assertEquals("18" to "Menú", reopened.state.value.typed.text to reopened.state.value.note)
+
+        reopened.tap(food)
+        advanceUntilIdle()
+        assertEquals(emptyList(), ledger.transactions.written)
+        assertEquals(PadPrompt.AlreadyNoted, reopened.state.value.prompt)
+
+        reopened.press("5")
+        reopened.tap(food)
+        advanceUntilIdle()
+        assertEquals(listOf(Money(18_500L)), ledger.transactions.written.map(TransactionInsert::amount))
     }
 
     @Test
@@ -941,7 +918,6 @@ class AddTransactionViewModelTest {
             accountId = bcp.accountId,
             catalog = shown.catalog,
             isPreselectConsumed = true,
-            isOnScreen = true,
         )
         assertEquals(expected, shown)
     }

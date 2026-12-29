@@ -10,7 +10,7 @@ sealed interface SaveAttempt {
 
     data object Failed : SaveAttempt
 
-    data class AlreadyNoted(val canNoteAnother: Boolean) : SaveAttempt
+    data object AlreadyNoted : SaveAttempt
 
     data class Done(val movement: SavedMovement) : SaveAttempt
 }
