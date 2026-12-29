@@ -1,7 +1,9 @@
 package com.emm.justchill.core.ui.atoms
 
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +27,8 @@ class TypedText internal constructor(
 
     internal val state: TextFieldState = TextFieldState(startingText, startingSelection)
 
+    internal var drawnText: String = ""
+
     internal var canChange: (from: String, to: String) -> Boolean = { _, _ -> true }
 
     internal var onTextChange: (String) -> Unit = {}
@@ -36,6 +40,7 @@ class TypedText internal constructor(
     private val refusedTexts: Channel<String> = Channel(Channel.CONFLATED)
 
     internal val refusal: InputTransformation = InputTransformation {
+        dropDrawnText()
         val from: String = originalText.toString()
         val to: String = toString()
         if (to != from && !canChange(from, to)) {
@@ -63,6 +68,15 @@ class TypedText internal constructor(
         state.setTextAndPlaceCursorAtEnd(rewritten)
     }
 
+    private fun TextFieldBuffer.dropDrawnText() {
+        if (drawnText.isEmpty()) return
+        var start: Int = toString().indexOf(drawnText)
+        while (start >= 0) {
+            delete(start, start + drawnText.length)
+            start = toString().indexOf(drawnText)
+        }
+    }
+
     private fun tell() {
         val current: String = text
         if (current == toldText) return
@@ -79,11 +93,13 @@ fun rememberTypedText(
     canChange: (from: String, to: String) -> Boolean = { _, _ -> true },
     onRefuse: (String) -> Unit = {},
     rewriteCount: Int = 0,
+    drawnText: String = "",
 ): TypedText {
     val typed: TypedText = rememberSaveable(recordId, saver = selectionSaver(recordId, startingText, rewriteCount)) {
         TypedText(startingText, TextRange(startingText.length), rewriteCount)
     }
     SideEffect {
+        typed.drawnText = drawnText
         typed.canChange = canChange
         typed.onTextChange = onTextChange
         typed.onRefuse = onRefuse

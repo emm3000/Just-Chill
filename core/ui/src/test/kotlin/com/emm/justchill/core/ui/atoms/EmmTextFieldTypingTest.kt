@@ -293,6 +293,17 @@ class EmmTextFieldTypingTest {
     }
 
     @Test
+    fun `what is only drawn is dropped from a text that brings it`() {
+        render(drawnText = "S/ ", canChange = ::fits)
+
+        type("S/ 1000")
+
+        assertEquals("1000", shown())
+        assertEquals(listOf("1000"), told)
+        assertEquals(emptyList(), refused)
+    }
+
+    @Test
     fun `what ends the field is drawn and can be tapped`() {
         var closeCount: Int = 0
         render(
@@ -375,6 +386,7 @@ class EmmTextFieldTypingTest {
         canChange: (from: String, to: String) -> Boolean = { _, _ -> true },
         onKeyboardAction: KeyboardActionHandler? = null,
         outputTransformation: OutputTransformation? = null,
+        drawnText: String = "",
         trailing: (@Composable () -> Unit)? = null,
         onTold: (String) -> Unit = {},
     ) {
@@ -394,6 +406,7 @@ class EmmTextFieldTypingTest {
                             },
                             canChange = canChange,
                             rewriteCount = rewriteCount,
+                            drawnText = drawnText,
                             onRefuse = { text: String ->
                                 refused += text
                                 heard += "refused $text"
