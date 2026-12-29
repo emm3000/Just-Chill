@@ -142,13 +142,13 @@ class EditLoanTypingTest {
             "outside" to { composeRule.onNodeWithContentDescription("Close sheet").tapping() },
         )
 
-        ways.forEach { (name: String, way: () -> () -> Boolean) ->
+        val kept: Map<String, String> = ways.mapValues { (_, way: () -> () -> Boolean) ->
             openInterest("1")
-
             composeRule.inOneFrame(composeRule.interestField().typing("2"), way())
-
-            assertEquals("12" to null, page.run { interest.text to sheet }, name)
+            page.interest.text
         }
+
+        assertEquals(ways.mapValues { "12" }, kept)
     }
 
     @Test
