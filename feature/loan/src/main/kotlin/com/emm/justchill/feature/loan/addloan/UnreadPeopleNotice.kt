@@ -18,7 +18,7 @@ import com.emm.justchill.feature.loan.padLineHeight
 internal fun unreadPeopleNoticeHeight(): Dp = padLineHeight() + QuietButtonHeight
 
 @Composable
-internal fun UnreadPeopleNotice(isRetrying: Boolean, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+internal fun UnreadPeopleNotice(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         PadLine(
             text = "No pudimos leer con quién tienes deudas",
@@ -27,7 +27,6 @@ internal fun UnreadPeopleNotice(isRetrying: Boolean, onRetry: () -> Unit, modifi
         )
         InlineAction(
             action = LabeledAction(label = "Reintentar", onClick = onRetry),
-            isBusy = isRetrying,
             modifier = Modifier.height(QuietButtonHeight),
         )
     }
@@ -36,5 +35,5 @@ internal fun UnreadPeopleNotice(isRetrying: Boolean, onRetry: () -> Unit, modifi
 @PreviewAtom
 @Composable
 private fun UnreadPeopleNoticePreview() {
-    EmmTheme { UnreadPeopleNotice(isRetrying = false, onRetry = {}) }
+    EmmTheme { UnreadPeopleNotice(onRetry = {}) }
 }

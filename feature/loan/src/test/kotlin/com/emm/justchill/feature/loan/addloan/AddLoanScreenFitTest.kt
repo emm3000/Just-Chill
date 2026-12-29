@@ -82,7 +82,7 @@ class AddLoanScreenFitTest(private val theme: String, private val isDark: Boolea
 
     @Test
     fun `nothing is cut on a pad without the known people`() {
-        window.state = fullPad.copy(knownPeople = KnownPeople.Unread(isRetrying = false))
+        window.state = fullPad.copy(knownPeople = KnownPeople.Unread)
         window.show()
 
         statesWithoutKnownPeople().forEach { state: AddLoanUiState ->
@@ -132,11 +132,8 @@ class AddLoanScreenFitTest(private val theme: String, private val isDark: Boolea
         addLoanWith(typed = ""),
     )
 
-    private fun statesWithoutKnownPeople(): List<AddLoanUiState> = listOf(false, true).flatMap { isRetrying: Boolean ->
-        padStates().map { state: AddLoanUiState ->
-            state.copy(knownPeople = KnownPeople.Unread(isRetrying = isRetrying))
-        }
-    }
+    private fun statesWithoutKnownPeople(): List<AddLoanUiState> =
+        padStates().map { state: AddLoanUiState -> state.copy(knownPeople = KnownPeople.Unread) }
 
     private fun sheetStates(): List<AddLoanUiState> = listOf(
         fullPad.copy(openSheet = AddLoanSheet.OtherPerson),
