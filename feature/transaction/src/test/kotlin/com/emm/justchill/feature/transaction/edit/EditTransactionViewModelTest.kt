@@ -579,6 +579,96 @@ class EditTransactionViewModelTest {
     }
 
     @Test
+    fun `nothing is saved once leaving is confirmed`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(2_500L)))
+        vm.onIntent(EditTransactionIntent.BackClicked)
+        vm.onIntent(EditTransactionIntent.LeaveConfirmed)
+
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(emptyList(), ledger.movements.updates)
+        assertEquals(listOf<EditTransactionEffect>(EditTransactionEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is deleted once leaving is confirmed`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(2_500L)))
+        vm.onIntent(EditTransactionIntent.BackClicked)
+        vm.onIntent(EditTransactionIntent.LeaveConfirmed)
+
+        vm.onIntent(EditTransactionIntent.DeleteClicked)
+
+        assertEquals(listOf<EditTransactionEffect>(EditTransactionEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `leaving is confirmed once`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(2_500L)))
+
+        repeat(2) {
+            vm.onIntent(EditTransactionIntent.BackClicked)
+            vm.onIntent(EditTransactionIntent.LeaveConfirmed)
+        }
+
+        assertEquals(listOf<EditTransactionEffect>(EditTransactionEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is saved while it asks before it leaves`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(2_500L)))
+        vm.onIntent(EditTransactionIntent.BackClicked)
+
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+        vm.onIntent(EditTransactionIntent.LeaveConfirmed)
+
+        assertEquals(emptyList(), ledger.movements.updates)
+        assertEquals(listOf<EditTransactionEffect>(EditTransactionEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is deleted while it asks before it leaves`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(2_500L)))
+        vm.onIntent(EditTransactionIntent.BackClicked)
+
+        vm.onIntent(EditTransactionIntent.DeleteClicked)
+        vm.onIntent(EditTransactionIntent.LeaveConfirmed)
+
+        assertEquals(listOf<EditTransactionEffect>(EditTransactionEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `a save after staying is written at once`() = runTest {
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(2_500L)))
+        vm.onIntent(EditTransactionIntent.BackClicked)
+        vm.onIntent(EditTransactionIntent.SheetDismissed)
+
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+
+        assertEquals(listOf<EditTransactionEffect>(EditTransactionEffect.MovementSaved), effects)
+    }
+
+    @Test
+    fun `leaving after a failed save stores nothing`() = runTest {
+        ledger.movements.refusal = locked
+        val vm: EditTransactionViewModel = open()
+        vm.onIntent(EditTransactionIntent.AmountTyped(Money(2_500L)))
+        vm.onIntent(EditTransactionIntent.SaveClicked)
+        ledger.movements.refusal = null
+        vm.onIntent(EditTransactionIntent.BackClicked)
+
+        vm.onIntent(EditTransactionIntent.LeaveConfirmed)
+
+        assertEquals(listOf(lunch), ledger.movements.stored.value)
+        assertEquals(listOf<EditTransactionEffect>(EditTransactionEffect.NavigateBack), effects)
+    }
+
+    @Test
     fun `only a saved spend is split`() = runTest {
         val vm: EditTransactionViewModel = open()
         vm.onIntent(EditTransactionIntent.SplitClicked)

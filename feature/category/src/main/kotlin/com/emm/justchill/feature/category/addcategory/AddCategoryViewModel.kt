@@ -25,7 +25,10 @@ class AddCategoryViewModel(
     ),
 ) {
 
+    private var isLeaving: Boolean = false
+
     override fun onIntent(intent: AddCategoryIntent) {
+        if (isLeaving) return
         when (intent) {
             is AddCategoryIntent.FormChanged -> updateState { copy(form = form.after(intent.change)) }
             is AddCategoryIntent.SaveClicked -> saveCategory(intent.name)
@@ -46,13 +49,14 @@ class AddCategoryViewModel(
 
     private fun leave() {
         if (!currentState.isLeaveAsked) return
+        isLeaving = true
         updateState { copy(isLeaveAsked = false) }
         sendEffect(AddCategoryEffect.NavigateBack)
     }
 
     private fun saveCategory(name: String) {
         val form: CategoryFormUi = currentState.form.withName(name)
-        if (form.saving.isRunning) return
+        if (currentState.isLeaveAsked || form.saving.isRunning) return
         updateState { copy(form = form.copy(saving = form.saving.started())) }
         launchSafe(onError = ::tellFailure) {
             val created: Category = createCategory(

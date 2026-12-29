@@ -35,6 +35,7 @@ class EditLoanViewModel(
 
     private val editedId: LoanId = LoanId(loanId)
     private val loanRead: RestartableRead = RestartableRead(::readLoan)
+    private var isLeaving: Boolean = false
 
     init {
         todayFlow()
@@ -43,6 +44,7 @@ class EditLoanViewModel(
     }
 
     override fun onIntent(intent: EditLoanIntent) {
+        if (isLeaving) return
         if (currentState.editing != null) loanRead.restartIfStopped()
         when (intent) {
             is EditLoanIntent.LoanEdit -> updateUnlessWriting { after(intent) }
@@ -83,7 +85,7 @@ class EditLoanViewModel(
     private fun saveChanges() {
         val page: EditLoanPage.Editing = currentState.editing ?: return
         when {
-            !page.canSave -> Unit
+            !page.canSave || page.isAskingToLeave -> Unit
             page.isStale -> updateState { withEditing { refusedAsStale() } }
             else -> writeChanges(page)
         }
@@ -99,7 +101,7 @@ class EditLoanViewModel(
 
     private fun deleteLoan() {
         val page: EditLoanPage.Editing = currentState.editing ?: return
-        if (page.writing.isRunning) return
+        if (page.writing.isRunning || page.isAskingToLeave) return
         updateState { withEditing { copy(writing = writing.started(EditorWrite.Delete)) } }
         launchSafe(onError = { error -> tellFailure(error, EditorWriteFailure.NotDeleted) }) {
             val undo: Undo = loanUndoRepository.deleteWithUndo(editedId)
@@ -123,7 +125,8 @@ class EditLoanViewModel(
     }
 
     private fun leave() {
-        if (currentState.editing?.sheet != EditLoanSheet.LeaveUnsaved) return
+        if (currentState.editing?.isAskingToLeave != true) return
+        isLeaving = true
         updateState { withEditing { copy(sheet = null) } }
         sendEffect(EditLoanEffect.NavigateBack)
     }

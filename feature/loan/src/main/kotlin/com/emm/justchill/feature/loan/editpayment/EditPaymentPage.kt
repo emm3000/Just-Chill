@@ -53,6 +53,8 @@ sealed interface EditPaymentPage {
         val isTooMuch: Boolean get() = hasChanges && !writing.isRunning && amount.cents > mostThatFits.cents
 
         val canSave: Boolean get() = hasChanges && !isTooMuch && !writing.isRunning
+
+        val isAskingToLeave: Boolean get() = sheet == EditPaymentSheet.LeaveUnsaved
     }
 }
 

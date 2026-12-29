@@ -225,6 +225,110 @@ class EditCategoryViewModelTest {
     }
 
     @Test
+    fun `nothing is saved once leaving is confirmed`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.LeaveConfirmed)
+
+        viewModel.onIntent(EditCategoryIntent.SaveClicked("Almuerzos"))
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), repository.updates)
+        assertEquals(listOf<EditCategoryEffect>(EditCategoryEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is deleted once leaving is confirmed`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.LeaveConfirmed)
+
+        viewModel.onIntent(EditCategoryIntent.DeleteClicked)
+        viewModel.onIntent(EditCategoryIntent.DeleteConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), repository.deleted)
+        assertEquals(listOf<EditCategoryEffect>(EditCategoryEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `leaving is confirmed once`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+
+        repeat(2) {
+            viewModel.onIntent(EditCategoryIntent.FormBackClicked("Almuerzos"))
+            viewModel.onIntent(EditCategoryIntent.LeaveConfirmed)
+        }
+        advanceUntilIdle()
+
+        assertEquals(listOf<EditCategoryEffect>(EditCategoryEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is saved while it asks before it leaves`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked("Almuerzos"))
+
+        viewModel.onIntent(EditCategoryIntent.SaveClicked("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.LeaveConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), repository.updates)
+        assertEquals(listOf<EditCategoryEffect>(EditCategoryEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is saved while it asks before it deletes`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.DeleteClicked)
+
+        viewModel.onIntent(EditCategoryIntent.SaveClicked("Almuerzos"))
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), repository.updates)
+    }
+
+    @Test
+    fun `nothing is saved once deleting is confirmed`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.DeleteClicked)
+        viewModel.onIntent(EditCategoryIntent.DeleteConfirmed)
+
+        viewModel.onIntent(EditCategoryIntent.SaveClicked("Almuerzos"))
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), repository.updates)
+        assertEquals(listOf<EditCategoryEffect>(EditCategoryEffect.CategoryDeleted("Comida")), effects)
+    }
+
+    @Test
+    fun `a save after staying is written at once`() = runTest {
+        val viewModel: EditCategoryViewModel = openEditor()
+        val effects: List<EditCategoryEffect> = effectsOf(viewModel)
+        viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.FormBackClicked("Almuerzos"))
+        viewModel.onIntent(EditCategoryIntent.SheetDismissed)
+
+        viewModel.onIntent(EditCategoryIntent.SaveClicked("Almuerzos"))
+        advanceUntilIdle()
+
+        assertEquals("Almuerzos", repository.updates.single().name)
+        assertEquals(listOf<EditCategoryEffect>(EditCategoryEffect.CategorySaved), effects)
+    }
+
+    @Test
     fun `staying keeps what was typed`() = runTest {
         val viewModel: EditCategoryViewModel = openEditor()
         viewModel.change(CategoryFormChange.NameTyped("Almuerzos"))

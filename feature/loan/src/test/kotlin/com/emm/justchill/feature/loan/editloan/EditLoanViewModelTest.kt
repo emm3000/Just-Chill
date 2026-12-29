@@ -690,6 +690,81 @@ class EditLoanViewModelTest {
     }
 
     @Test
+    fun `nothing is saved once leaving is confirmed`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditLoanIntent.BackClicked)
+        vm.onIntent(EditLoanIntent.LeaveConfirmed)
+
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(0, ledger.rows.writes)
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is deleted once leaving is confirmed`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditLoanIntent.BackClicked)
+        vm.onIntent(EditLoanIntent.LeaveConfirmed)
+
+        vm.onIntent(EditLoanIntent.DeleteClicked)
+
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `leaving is confirmed once`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+
+        repeat(2) {
+            vm.onIntent(EditLoanIntent.BackClicked)
+            vm.onIntent(EditLoanIntent.LeaveConfirmed)
+        }
+
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is saved while it asks before it leaves`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditLoanIntent.BackClicked)
+
+        vm.onIntent(EditLoanIntent.SaveClicked)
+        vm.onIntent(EditLoanIntent.LeaveConfirmed)
+
+        assertEquals(0, ledger.rows.writes)
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is deleted while it asks before it leaves`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditLoanIntent.BackClicked)
+
+        vm.onIntent(EditLoanIntent.DeleteClicked)
+        vm.onIntent(EditLoanIntent.LeaveConfirmed)
+
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `a save after staying is written at once`() = runTest {
+        val vm: EditLoanViewModel = open()
+        vm.onIntent(EditLoanIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditLoanIntent.BackClicked)
+        vm.onIntent(EditLoanIntent.SheetDismissed)
+
+        vm.onIntent(EditLoanIntent.SaveClicked)
+
+        assertEquals(listOf<EditLoanEffect>(EditLoanEffect.LoanSaved), effects)
+    }
+
+    @Test
     fun `what could not be read is read on retry`() = runTest {
         ledger.rows.isReadable = false
         val vm: EditLoanViewModel = open()

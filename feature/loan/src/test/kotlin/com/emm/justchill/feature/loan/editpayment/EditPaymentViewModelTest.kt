@@ -397,6 +397,81 @@ class EditPaymentViewModelTest {
     }
 
     @Test
+    fun `nothing is saved once leaving is confirmed`() = runTest {
+        val vm: EditPaymentViewModel = open()
+        vm.onIntent(EditPaymentIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditPaymentIntent.BackClicked)
+        vm.onIntent(EditPaymentIntent.LeaveConfirmed)
+
+        vm.onIntent(EditPaymentIntent.SaveClicked)
+
+        assertEquals(0, ledger.rows.writes)
+        assertEquals(listOf<EditPaymentEffect>(EditPaymentEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is deleted once leaving is confirmed`() = runTest {
+        val vm: EditPaymentViewModel = open()
+        vm.onIntent(EditPaymentIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditPaymentIntent.BackClicked)
+        vm.onIntent(EditPaymentIntent.LeaveConfirmed)
+
+        vm.onIntent(EditPaymentIntent.DeleteClicked)
+
+        assertEquals(listOf<EditPaymentEffect>(EditPaymentEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `leaving is confirmed once`() = runTest {
+        val vm: EditPaymentViewModel = open()
+        vm.onIntent(EditPaymentIntent.AmountTyped(Money(9_000L)))
+
+        repeat(2) {
+            vm.onIntent(EditPaymentIntent.BackClicked)
+            vm.onIntent(EditPaymentIntent.LeaveConfirmed)
+        }
+
+        assertEquals(listOf<EditPaymentEffect>(EditPaymentEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is saved while it asks before it leaves`() = runTest {
+        val vm: EditPaymentViewModel = open()
+        vm.onIntent(EditPaymentIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditPaymentIntent.BackClicked)
+
+        vm.onIntent(EditPaymentIntent.SaveClicked)
+        vm.onIntent(EditPaymentIntent.LeaveConfirmed)
+
+        assertEquals(0, ledger.rows.writes)
+        assertEquals(listOf<EditPaymentEffect>(EditPaymentEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `nothing is deleted while it asks before it leaves`() = runTest {
+        val vm: EditPaymentViewModel = open()
+        vm.onIntent(EditPaymentIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditPaymentIntent.BackClicked)
+
+        vm.onIntent(EditPaymentIntent.DeleteClicked)
+        vm.onIntent(EditPaymentIntent.LeaveConfirmed)
+
+        assertEquals(listOf<EditPaymentEffect>(EditPaymentEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun `a save after staying is written at once`() = runTest {
+        val vm: EditPaymentViewModel = open()
+        vm.onIntent(EditPaymentIntent.AmountTyped(Money(9_000L)))
+        vm.onIntent(EditPaymentIntent.BackClicked)
+        vm.onIntent(EditPaymentIntent.SheetDismissed)
+
+        vm.onIntent(EditPaymentIntent.SaveClicked)
+
+        assertEquals(listOf<EditPaymentEffect>(EditPaymentEffect.PaymentSaved), effects)
+    }
+
+    @Test
     fun `what could not be read is read on retry`() = runTest {
         ledger.rows.isReadable = false
         val vm: EditPaymentViewModel = open()
