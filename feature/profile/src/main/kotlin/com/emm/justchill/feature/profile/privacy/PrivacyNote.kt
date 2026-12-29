@@ -17,8 +17,8 @@ internal fun privacyNotes(isCloudBackupAvailable: Boolean): List<PrivacyNote> = 
     withAnIdentity.takeIf { isCloudBackupAvailable },
     PrivacyNote(
         title = "No miramos ni vendemos",
-        text = "No hay anuncios ni seguimiento. Si algo falla, la versión de Play Store nos manda el error, " +
-            "nunca tus montos.",
+        text = "No hay anuncios ni seguimiento. Si algo falla, la versión de Play Store nos manda el tipo de " +
+            "error y en qué parte de la app ocurrió, nunca lo que anotaste.",
     ),
     PrivacyNote(
         title = "Los archivos son tuyos",
