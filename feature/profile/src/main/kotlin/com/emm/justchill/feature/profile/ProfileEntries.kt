@@ -85,6 +85,7 @@ private fun ProfileEntry(
     val vm: ProfileViewModel = koinViewModel()
     val uriHandler: UriHandler = LocalUriHandler.current
     val profileState: ProfileUiState by vm.state.collectAsStateWithLifecycle()
+    // Up here because the click is picked in a plain lambda, where no composable can be called.
     val onReviewConsent: () -> Unit = dropUnlessResumed { vm.onIntent(ProfileIntent.ConsentReviewed) }
 
     val openSignIn: () -> Unit = rememberSignInDoor(

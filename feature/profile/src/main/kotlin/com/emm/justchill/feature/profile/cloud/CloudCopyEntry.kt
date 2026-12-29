@@ -22,6 +22,7 @@ internal fun EntryProviderScope<NavKey>.cloudCopyEntry(
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
         val vm: CloudCopyViewModel = koinViewModel()
         val state: CloudCopyUiState by vm.state.collectAsStateWithLifecycle()
+        // Up here because the click is picked in a plain lambda, where no composable can be called.
         val onReviewConsent: () -> Unit = dropUnlessResumed { vm.onIntent(CloudCopyIntent.ConsentReviewed) }
         val openSignIn: () -> Unit = rememberSignInDoor(
             onOpen = { onSignInClick(nav) },
