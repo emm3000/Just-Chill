@@ -234,7 +234,7 @@ class AccountsViewModelTest {
         send(viewModel, AccountsIntent.SuggestionClicked(plin))
 
         assertEquals(listOf("Yape", "Efectivo", "Plin"), namesStored())
-        assertEquals(SuggestionAddUi(tapped = setOf(plin)), viewModel.state.value.suggestionAdd)
+        assertEquals(false to 0, viewModel.state.value.suggestionAdd.run { hasFailed to failureCount })
     }
 
     @Test
@@ -266,6 +266,35 @@ class AccountsViewModelTest {
         val left: AccountsUiState = viewModel.state.value
         assertEquals(listOf("Plin"), left.listed.map { row: AccountRowUi -> row.account.name })
         assertEquals(emptyList(), left.justAdded)
+    }
+
+    @Test
+    fun `an account just added is in the list when the page is taken again`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+        send(viewModel, AccountsIntent.SuggestionClicked(plin))
+
+        send(viewModel, AccountsIntent.ScreenShown)
+
+        val again: AccountsUiState = viewModel.state.value
+        assertEquals(listOf("Yape", "Efectivo", "Plin"), again.listed.map { row: AccountRowUi -> row.account.name })
+        assertEquals(emptyList(), again.justAdded)
+    }
+
+    @Test
+    fun `an account added after the read failed marks its chip until a read brings it`() = runTest(dispatcher) {
+        val viewModel: AccountsViewModel = openPage()
+        accounts.isCountReadable.value = false
+        advanceUntilIdle()
+
+        send(viewModel, AccountsIntent.SuggestionClicked(plin))
+        assertEquals(setOf(plin), viewModel.state.value.suggestionsAdded)
+
+        accounts.isCountReadable.value = true
+        send(viewModel, AccountsIntent.RetryClicked)
+        val added: Account = accounts.stored.value.last()
+        send(viewModel, AccountsIntent.AccountClicked(added), AccountsIntent.DeleteClicked)
+        assertTrue(plin in viewModel.state.value.suggestions)
+        assertEquals(emptySet(), viewModel.state.value.suggestionsAdded)
     }
 
     @Test

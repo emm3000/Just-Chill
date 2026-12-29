@@ -22,7 +22,7 @@ data class AccountsUiState(
         get() = suggestionsMissingFrom(listed.map(AccountRowUi::account))
 
     val suggestionsAdded: Set<AccountSuggestion>
-        get() = suggestionAdd.tapped.filterTo(mutableSetOf()) { suggestion: AccountSuggestion ->
+        get() = suggestionAdd.unread + suggestionAdd.tapped.filter { suggestion: AccountSuggestion ->
             justAdded.any { row: AccountRowUi -> row.isNamedAs(suggestion) }
         }
 
@@ -36,6 +36,9 @@ data class AccountsUiState(
                 else -> AccountDeletion.Allowed
             }
         }
+
+    fun afterReading(rows: List<AccountRowUi>): AccountsUiState =
+        copy(page = AccountsPage.Loaded(rows), suggestionAdd = suggestionAdd.read())
 
     fun opening(editor: AccountEditorUi): AccountsUiState =
         copy(editor = editor, suggestionAdd = suggestionAdd.copy(hasFailed = false))
