@@ -681,6 +681,20 @@ class AddTransactionViewModelTest {
     }
 
     @Test
+    fun `the time a sheet covers the words is not time to read them`() = padTest { pad ->
+        val savedState: SavedStateHandle = leftAfterBeingTold(pad)
+        savedState["sheet"] = AddTransactionSheet.Note.name
+        val reopened: AddTransactionViewModel = ledger.openPad(savedState)
+        advanceUntilIdle()
+
+        reopened.onIntent(AddTransactionIntent.OnSheetDismissed)
+        reopened.tap(food)
+        advanceUntilIdle()
+
+        assertEquals(1, ledger.transactions.rows.size)
+    }
+
+    @Test
     fun `the words wait for the catalog before another tap counts`() = padTest { pad ->
         val savedState: SavedStateHandle = leftAfterBeingTold(pad)
         ledger.categories.isReadable.value = false

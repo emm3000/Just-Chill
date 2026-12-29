@@ -29,9 +29,12 @@ import com.emm.justchill.feature.transaction.TakenBackMovement
 import com.emm.justchill.feature.transaction.capture.AddTransactionIntent.IgnoredWhileSaving
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -67,7 +70,10 @@ class AddTransactionViewModel(
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
         readCatalog()
-        if (currentState.isAskedForAnotherTooSoon) offerAnotherOnceTold()
+        state.map { it.isWaitingUnderItsWords }
+            .distinctUntilChanged()
+            .mapLatest { isWaiting: Boolean -> if (isWaiting) offerAnotherOnceRead() }
+            .launchSafeIn(onError = { null })
     }
 
     override fun onIntent(intent: AddTransactionIntent) {
@@ -167,7 +173,6 @@ class AddTransactionViewModel(
         launchSafe(
             onError = { error: DomainException ->
                 updateState { refusedWith(error) }
-                if (currentState.isAskedForAnotherTooSoon) offerAnotherOnceTold()
                 null
             },
         ) {
@@ -190,14 +195,11 @@ class AddTransactionViewModel(
         }
     }
 
-    private fun offerAnotherOnceTold() {
-        launchSafe(onError = { null }) {
-            state.first { it.catalog is PadCatalog.Loaded }
-            delay(TIME_TO_READ_ALREADY_NOTED_MS)
-            updateState {
-                if (attempt !is SaveAttempt.AlreadyNoted) return@updateState this
-                copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = true))
-            }
+    private suspend fun offerAnotherOnceRead() {
+        delay(TIME_TO_READ_ALREADY_NOTED_MS)
+        updateState {
+            if (!isWaitingUnderItsWords) return@updateState this
+            copy(attempt = SaveAttempt.AlreadyNoted(canNoteAnother = true))
         }
     }
 

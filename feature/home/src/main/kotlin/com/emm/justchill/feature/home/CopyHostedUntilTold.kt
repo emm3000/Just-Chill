@@ -14,6 +14,7 @@ internal fun CopyHostedUntilTold(
     host: @Composable (page: @Composable (isBringing: Boolean, onBringCopy: () -> Unit) -> Unit) -> Unit,
     page: @Composable (isBringing: Boolean, onBringCopy: () -> Unit) -> Unit,
 ) {
+    val currentOnIntent: (HomeIntent) -> Unit by rememberUpdatedState(onIntent)
     val currentPage: @Composable (Boolean, () -> Unit) -> Unit by rememberUpdatedState(page)
     val pageThatStays: @Composable (Boolean, () -> Unit) -> Unit = remember {
         movableContentOf { isBringing: Boolean, onBringCopy: () -> Unit -> currentPage(isBringing, onBringCopy) }
@@ -23,7 +24,7 @@ internal fun CopyHostedUntilTold(
         host { isBringing: Boolean, onBringCopy: () -> Unit ->
             pageThatStays(isBringing, onBringCopy)
             LaunchedEffect(state.isLedgerEmpty, isBringing) {
-                if (!state.isLedgerEmpty && !isBringing) onIntent(HomeIntent.CopyTold)
+                if (!state.isLedgerEmpty && !isBringing) currentOnIntent(HomeIntent.CopyTold)
             }
         }
     } else {

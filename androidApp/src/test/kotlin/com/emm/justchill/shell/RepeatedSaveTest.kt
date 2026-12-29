@@ -1,5 +1,6 @@
 package com.emm.justchill.shell
 
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.hasContentDescription
@@ -30,6 +31,8 @@ import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -39,6 +42,7 @@ import kotlin.time.Instant
 private const val FOOD_CHIP: String = "Guardar S/\u00A018.00 en Comida"
 private const val BUS_CHIP: String = "Guardar S/\u00A018.00 en Transporte"
 private const val ALREADY_NOTED: String = "Ya lo habías anotado. Toca para anotar otro"
+private val TIME_TO_READ_THE_WORDS: Duration = Duration.ofSeconds(2)
 
 @RunWith(RobolectricTestRunner::class)
 class RepeatedSaveTest {
@@ -111,6 +115,8 @@ class RepeatedSaveTest {
         dieAfterTheFirstWrite()
         val edited: Transaction = editTheMovement()
         repeatTheTap()
+        composeRule.runOnUiThread { shadowOf(Looper.getMainLooper()).idleFor(TIME_TO_READ_THE_WORDS) }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithContentDescription(FOOD_CHIP).performClick()
         composeRule.waitUntil(HOST_WAIT_MILLIS) {

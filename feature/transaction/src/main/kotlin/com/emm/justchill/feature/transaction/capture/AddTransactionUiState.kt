@@ -80,6 +80,9 @@ data class AddTransactionUiState(
 
     val isAskedForAnotherTooSoon: Boolean get() = attempt == SaveAttempt.AlreadyNoted(canNoteAnother = false)
 
+    val isWaitingUnderItsWords: Boolean
+        get() = isAskedForAnotherTooSoon && openSheet == null && catalog is PadCatalog.Loaded
+
     val prompt: PadPrompt
         get() = when {
             !hasAmount -> if (attempt.lacks(MissingField.Amount)) PadPrompt.AmountMissing else PadPrompt.AskAmount
