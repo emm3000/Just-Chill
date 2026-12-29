@@ -1,6 +1,10 @@
 # Play Store listing — JustChill
 
-The text to paste in Play Console, in Spanish and addressed as tú; everything around it is for us.
+**This is a draft for the first release after 2.7.0, not a description of 2.7.0 or of any version
+published today.** GitHub Pages serves this file too, at
+https://emm3000.github.io/Just-Chill/play/listing, so it can be read before that release exists.
+
+The text to paste in Play Console is in Spanish and addressed as tú; everything around it is for us.
 
 It describes the `prod` flavor of `trunk` after `v2.7.0`: Inicio, the monthly limit, Repartir and
 the debts the user owes are not in `v2.7.0`. Paste it with the release that carries them, never
@@ -49,7 +53,7 @@ Tus datos se quedan contigo
 • Guarda una copia en un archivo cuando quieras y tráela de vuelta, también en otro teléfono.
 • Saca todos tus movimientos en una tabla CSV, para Excel.
 • Si desinstalas la app o cambias de teléfono sin guardar esa copia, no podemos recuperar lo que anotaste.
-• Para encontrar y corregir fallas usamos Firebase Crashlytics, de Google. Recibe datos técnicos, como el modelo de tu teléfono, y nunca tus movimientos.
+• Para encontrar y corregir fallas usamos Firebase Crashlytics, de Google. Recibe datos técnicos, como el error que ocurrió y el modelo de tu teléfono.
 
 Lo que no hace
 • No se conecta a tu banco ni ve tus saldos.
