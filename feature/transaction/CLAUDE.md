@@ -38,7 +38,7 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 ## Edit
 
 - `MovementEdits` holds only what was changed, and null means untouched. It is drawn over what is stored, so a new read renews the rest. A pick that was deleted elsewhere is dropped (`editsStillPossible`). A save reads the movement again and puts the edits over that, never over the copy on the page.
-- `observeTotals()` is what makes this page and the split read their movement again: it emits after a write to the table, and each emission runs `find`.
+- `TransactionRepository.observe(id)` is what this page and the split follow: it reads the movement again after each write to the table, and gives null once it is deleted.
 - The type of a movement is its Category's. `CategoryEdit.Removed` keeps the type when the Category goes.
 - `EditTransactionPage.Gone` is a movement that no longer exists; the page does not say it while its own delete runs.
 - Deleting asks nothing: it deletes at once and offers Deshacer.
