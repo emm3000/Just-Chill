@@ -55,7 +55,7 @@ Tus datos se quedan contigo
 • Guarda una copia en un archivo cuando quieras y tráela de vuelta, también en otro teléfono.
 • Saca todos tus movimientos en una tabla CSV, para Excel.
 • Antes de cambiar de teléfono o desinstalar la app, guarda ese archivo: la copia de Android puede estar atrasada o no existir, y nosotros no podemos recuperar lo que anotaste.
-• Para encontrar y corregir fallas usamos Firebase Crashlytics, de Google. Recibe datos técnicos, como el error que ocurrió y el modelo de tu teléfono.
+• Para encontrar y corregir fallas usamos Firebase Crashlytics, de Google. Recibe datos técnicos, como el error que ocurrió, el modelo de tu teléfono e identificadores al azar de la instalación y de la sesión de uso.
 
 Lo que no hace
 • No se conecta a tu banco ni ve tus saldos.
