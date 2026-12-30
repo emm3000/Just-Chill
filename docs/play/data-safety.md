@@ -16,8 +16,8 @@ closed testing, open testing or production:
 | Active version | What it would add |
 |---|---|
 | 2.1.0 or earlier | Google Analytics: advertising ID, approximate location, app interactions |
-| One that lets a person create an account (before 2.7.0) | Email address, User IDs, and Name for a Google sign-in |
-| One that synced | The ledger too: Purchase history, Other financial info, Other user-generated content |
+| 2.2.0 to 2.6.0, where a person could create an account | Email address, User IDs, and Name for a Google sign-in |
+| 2.2.0 to 2.4.0, which synced with an account | The ledger too: Purchase history, Other financial info, Other user-generated content |
 
 ## 1. Data collection and security
 
@@ -25,7 +25,7 @@ closed testing, open testing or production:
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | Crashlytics sends data off the phone, and Google counts what SDKs send, "irrespective of whether data is transmitted to you or a third-party server" |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | "Firebase services encrypt data in transit using HTTPS" ([Firebase][privacy]) |
-| Do you provide a way for users to request that their data is deleted? | **Yes** | An old account is deleted by email. For the rest, Google accepts data whose deletion starts "within 90 days of collection", and Crashlytics keeps its reports and identifiers "for 90 days before starting the process of removing it" ([Firebase][privacy]) |
+| Do you provide a way for users to request that their data is deleted? | **No** | An email cannot be matched to an installation, and Google's other way, deletion that starts "within 90 days of collection", is not met: Firebase deletes an installation ID after "270 days of inactivity" ([Firebase][installations]). "Yes" would need a button in the app that deletes the installation ID |
 
 ### Accounts and deletion
 
@@ -35,7 +35,7 @@ wording. **Check in the form.** What to answer from:
 | If it asks | Answer | Why |
 |---|---|---|
 | Whether people can create an account in the app | **No** | `prod` has no way to sign in or sign up ([below](#what-prod-can-reach)) |
-| For a link to delete an account | `https://emm3000.github.io/Just-Chill/play/` | Section "Cómo eliminar tu cuenta de JustChill", for accounts made with an older version |
+| For a link to delete an account | `https://emm3000.github.io/Just-Chill/play/#c%C3%B3mo-eliminar-tu-cuenta-de-justchill` | Section "Cómo eliminar tu cuenta de JustChill", for accounts made with an older version. This is only about accounts, so it does not change the "No" above |
 
 ## 2. Data types
 
@@ -68,7 +68,7 @@ The form asks this once per type. The answers are the same for **Crash logs**, *
 | Question | Mark | Why |
 |---|---|---|
 | Is this data collected, shared, or both? | **Collected** only | A transfer to a "service provider" is not sharing, and with Firebase Google "generally operates as a service provider" ([Firebase][privacy], on the CCPA) |
-| Is this data processed ephemerally? | **No** | It is stored for 90 days |
+| Is this data processed ephemerally? | **No** | It is stored. Crashlytics keeps its reports for 90 days |
 | Is this data required for your app, or can users choose whether it's collected? | **Data collection is required** | `prod` has no switch to turn Crashlytics off |
 | Why is this user data collected? | **Analytics** only | Google's definition includes "to diagnose and fix bugs or crashes" |
 | Why is this user data shared? | Leave empty | Nothing is shared |
@@ -131,9 +131,8 @@ The preview should show no data shared, and collected data only under "App info 
 
 | Question | Marked here | The other answer |
 |---|---|---|
-| A person who updated with an old session open: the app renews it with Supabase, and the token belongs to an account. Google does not cover it | Nothing, because this build asks for no personal data | Email address and User IDs: collected, optional, for Account management |
+| A person who updated with an old session open: the app renews it with Supabase, and signing out or deleting the account sends its token too. The token belongs to an account, and "collect" means "transmitting data from your app off a user's device" | Nothing: no page of Google's names a session from an older version, and a new person never has one. It is the less cautious answer | Email address and User IDs: collected, optional, for Account management |
 | Is the time of each opening "App interactions"? Google's examples are page visits and taps. Firebase calls it "usage data", used for "crash and performance metrics" | Diagnostics | Also App interactions: collected, required, for Analytics |
-| How long does Firebase keep what `firebase-sessions` sends? Its pages give the 90 days for Crashlytics and do not name sessions | Deletion: Yes | None, unless Firebase says it is longer |
 
 ## The day the cloud copy reaches `prod`
 
@@ -147,6 +146,7 @@ Change the form in the same release as the flag, with the privacy policy and the
 | Purchase history, Other financial info, Other user-generated content | Collected, optional, for App functionality: the copy holds movements, debts and notes, and we could read it |
 | Collected or shared | Still Collected only, while Supabase only stores it for us |
 | Encrypted in transit | Still Yes. Check that the `prod` address of Supabase is `https` |
+| Deletion | Still No for the installation ID, even if deleting the account deletes its copies |
 | Account creation | Yes, with the ways to sign in that the build offers, and the deletion link |
 
 If the copy goes to the person's own Google Drive instead, read Google's answer on Drive and Dropbox again:
@@ -156,4 +156,5 @@ it may not need these rows.
 [deletion]: https://support.google.com/googleplay/android-developer/answer/13327111
 [firebase]: https://firebase.google.com/docs/android/play-data-disclosure
 [privacy]: https://firebase.google.com/support/privacy
+[installations]: https://firebase.google.com/docs/projects/manage-installations
 [autobackup]: https://developer.android.com/identity/data/autobackup
