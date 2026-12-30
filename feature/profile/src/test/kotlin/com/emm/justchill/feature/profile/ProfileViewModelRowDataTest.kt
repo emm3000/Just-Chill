@@ -1,8 +1,6 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.account.Account
-import com.emm.justchill.core.domain.auth.AuthRepository
-import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
@@ -11,25 +9,19 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.RecoveringRead
-import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
-import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -63,14 +55,7 @@ class ProfileViewModelRowDataTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(testDispatcher)
 
-    private val backupRepository: BackupRepository = mockk {
-        every { observeLatestLocalChangeAt() } returns flowOf(null)
-    }
-
-    private val backupController: BackupController = mockk(relaxed = true) {
-        every { isBackingUp } returns MutableStateFlow(false)
-        every { health } returns MutableStateFlow(BackupHealth.None)
-    }
+    private val backupRepository: BackupRepository = mockk()
 
     private val categoryRepository: CategoryRepository = mockk {
         every { all() } returns flowOf(emptyList())
@@ -85,10 +70,6 @@ class ProfileViewModelRowDataTest {
     private val august = YearMonth(2026, Month.AUGUST)
     private val today: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, 8, 28))
 
-    private val authRepository: AuthRepository = mockk(relaxed = true) {
-        every { sessionStatus } returns MutableSharedFlow<SessionStatus>(replay = 1)
-    }
-
     private fun category(id: String, type: CategoryType) = Category(
         categoryId = CategoryId(id),
         name = id,
@@ -100,29 +81,22 @@ class ProfileViewModelRowDataTest {
     private val todayFlow = FakeTodayFlow(today)
 
     private fun buildViewModel() = ProfileViewModel(
-        backupController = backupController,
-        cloudCopyReader = cloudCopyReaderOver(),
-        backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = mockk(),
         themeSetting = HeldTheme(),
         phoneFileExport = PhoneFileExport(
-            phoneFileWriter = PhoneFileWriter(
-                backupRepository = backupRepository,
-                todayFlow = todayFlow,
-                clock = object : Clock {
-                    override fun now(): Instant = Instant.parse("2026-08-28T15:04:05Z")
-                },
-                appVersion = "1.0.0",
-            ),
+            backupRepository = backupRepository,
             exportHistory = localExportHistory,
             todayFlow = todayFlow,
+            clock = object : Clock {
+                override fun now(): Instant = Instant.parse("2026-08-28T15:04:05Z")
+            },
+            appVersion = "1.0.0",
         ),
         rows = ProfileRowsReader(
             todayFlow = todayFlow,
             monthlyLimitRepository = limits,
             categoryRepository = categoryRepository,
             accountRepository = ReadOnlyAccountRepository(accounts),
-            authRepository = authRepository,
         ),
     )
 

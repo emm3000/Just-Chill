@@ -32,14 +32,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.account.CreateAccountUseCase
-import com.emm.justchill.core.domain.auth.AuthRepository
-import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.platform.DeviceTimeSource
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.feature.loan.LoansRoute
 import com.emm.justchill.feature.transaction.AddTransactionRoute
 import kotlinx.coroutines.CompletableDeferred
@@ -75,9 +70,6 @@ class UndoNoticeHostTest {
         overrides = module {
             single<TimeSource> { DeviceTimeSource }
             factory<BackupRepository> { backupRepository }
-            factory<AuthRepository> { SignedInAuthRepository() }
-            single<BackupAvailability> { FakeBackupAvailability(isAvailable = true) }
-            factory<BackupEraser> { NothingToErase() }
         },
     )
 
@@ -183,7 +175,7 @@ class UndoNoticeHostTest {
         composeRule.openAjustes()
         send()
 
-        composeRule.waitUntilMoreStopsMoving()
+        composeRule.waitUntilStill(hasText("Traer una copia"))
         composeRule.onNodeWithText("Categorías").performScrollTo().performClick()
         composeRule.waitUntilDrawn(hasContentDescription("Nueva categoría"))
 
@@ -214,28 +206,6 @@ class UndoNoticeHostTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(SAVED).assertDoesNotExist()
-    }
-
-    @Test
-    fun `the notice outlives signing out`() {
-        openApp()
-        send()
-
-        runBlocking { host.get<AuthRepository>().signOut() }
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText(SAVED).assertIsDisplayed()
-    }
-
-    @Test
-    fun `the notice outlives deleting the identity`() {
-        openApp()
-        send()
-
-        runBlocking { host.get<DeleteUserAccountUseCase>()() }
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText(SAVED).assertIsDisplayed()
     }
 
     @Test
@@ -311,7 +281,7 @@ class UndoNoticeHostTest {
     fun `a message is drawn above the notice, which stays where it was`() {
         openApp()
         composeRule.openAjustes()
-        composeRule.waitUntilMoreStopsMoving()
+        composeRule.waitUntilStill(hasText("Traer una copia"))
         send()
         val alone: DpRect = composeRule.onNodeWithText(SAVED).getUnclippedBoundsInRoot()
 
@@ -384,8 +354,4 @@ private class ThirtySecondsForControls : ComposeAccessibilityManager {
         containsText: Boolean,
         containsControls: Boolean,
     ): Long = if (containsControls) 30_000L else originalTimeoutMillis
-}
-
-private class NothingToErase : BackupEraser {
-    override suspend fun eraseOwnedBackups(userId: String) = Unit
 }

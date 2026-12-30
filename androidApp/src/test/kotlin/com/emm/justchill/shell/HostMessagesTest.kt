@@ -14,10 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.account.AccountRepository
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
@@ -40,7 +38,6 @@ class HostMessagesTest {
     @get:Rule(order = 0)
     val host = AppHostRule(
         overrides = module {
-            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = false) }
             factory<AccountRepository> { UnwritableAccountRepository() }
             factory<BackupRepository> { backupRepository }
         },

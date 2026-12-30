@@ -89,10 +89,9 @@ class BringCopySheetFitTest {
             key(drawn) {
                 WithFontScale(fontScale, isDark) {
                     BringCopyScreen(
-                        state = BringCopyUiState(isCloudBackupAvailable = true, sheet = sheet),
+                        state = BringCopyUiState(sheet = sheet),
                         isFileOnItsWay = false,
                         onBack = {},
-                        onFromIdentityClick = {},
                         onFromFileClick = {},
                         onUpdateAppClick = {},
                         onIntent = {},

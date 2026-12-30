@@ -31,14 +31,13 @@ import kotlinx.coroutines.flow.first
 
 @Composable
 internal fun ExportSheet(
-    op: ProfileOp,
+    isExporting: Boolean,
     csvFailure: CsvExportFailureUi?,
     actions: ExportActions,
     onDismiss: () -> Unit,
 ) {
     val sheetState: SheetState = rememberExpandedSheetState()
     val spacing: EmmSpacing = LocalEmmSpacing.current
-    val isIdle: Boolean = op == ProfileOp.None
     val isFailureWaiting: Boolean = csvFailure?.isShown == false
 
     LaunchedEffect(isFailureWaiting) {
@@ -61,13 +60,13 @@ internal fun ExportSheet(
                 icon = Icons.Rounded.Download,
                 title = "Copia completa",
                 secondLine = "Para volver a traerla a JustChill",
-                action = LabeledAction(label = "Guardar la copia", onClick = actions.onCopy).takeIf { isIdle },
+                action = LabeledAction(label = "Guardar la copia", onClick = actions.onCopy).takeUnless { isExporting },
             )
             ExportRow(
                 icon = Icons.Rounded.TableChart,
                 title = "Tabla para Excel",
                 secondLine = "Todos tus movimientos, en CSV",
-                action = LabeledAction(label = "Enviar la tabla", onClick = actions.onCsv).takeIf { isIdle },
+                action = LabeledAction(label = "Enviar la tabla", onClick = actions.onCsv).takeUnless { isExporting },
             )
             FailureLine(
                 message = ProfileMessage.CsvExportFailed.toText().takeIf { csvFailure?.isShown == true },

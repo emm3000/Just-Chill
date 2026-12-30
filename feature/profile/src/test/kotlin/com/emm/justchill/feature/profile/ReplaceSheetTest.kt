@@ -155,10 +155,9 @@ class ReplaceSheetTest {
         composeRule.setContent {
             EmmTheme {
                 BringCopyScreen(
-                    state = BringCopyUiState(isCloudBackupAvailable = false, sheet = sheet),
+                    state = BringCopyUiState(sheet = sheet),
                     isFileOnItsWay = false,
                     onBack = {},
-                    onFromIdentityClick = {},
                     onFromFileClick = {},
                     onUpdateAppClick = { updates++ },
                     onIntent = { intent: BringCopyIntent -> taps += intent },

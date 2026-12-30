@@ -1,12 +1,10 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.SnapshotFile
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
-import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.MviViewModel
@@ -24,16 +22,14 @@ import kotlinx.coroutines.sync.withLock
 class BringCopyViewModel(
     private val fileReader: SnapshotFileReader,
     previewRestore: PreviewRestoreUseCase,
-    private val restoreSnapshot: RestoreSnapshotUseCase,
+    restoreSnapshot: RestoreSnapshotUseCase,
     private val backupController: BackupController,
     private val phoneFileExport: PhoneFileExport,
     todayFlow: TodayFlow,
-    backupAvailability: BackupAvailability,
-) : MviViewModel<BringCopyUiState, BringCopyIntent, BringCopyEffect>(
-    BringCopyUiState(isCloudBackupAvailable = backupAvailability.isAvailable),
-) {
+) : MviViewModel<BringCopyUiState, BringCopyIntent, BringCopyEffect>(BringCopyUiState()) {
     private val copyReplacement = CopyReplacement(
         previewRestore = previewRestore,
+        restoreSnapshot = restoreSnapshot,
         today = todayFlow::today,
         show = { question: ReplaceQuestion -> updateState { copy(sheet = BringCopySheet.Replace(question)) } },
         land = { landed: LandedCopy ->
@@ -81,9 +77,7 @@ class BringCopyViewModel(
         try {
             val file: SnapshotFile = fileReader.read(text)
             file.refusal()?.let(::refuse)
-            if (file is SnapshotFile.Copy) {
-                copyReplacement.bring(file.snapshot) { shown: PreviewedLedger -> restoreSnapshot(file.snapshot, shown) }
-            }
+            if (file is SnapshotFile.Copy) copyReplacement.bring(file.snapshot)
         } finally {
             updateState { copy(isBringing = false) }
         }

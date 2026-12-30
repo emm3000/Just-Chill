@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import com.emm.justchill.feature.profile.cloud.CLOUD_COPY_LOADING_TITLE
 
 internal const val HOST_WAIT_MILLIS: Long = 10_000L
 
@@ -51,10 +50,6 @@ internal fun ComposeTestRule.finishReading(document: HeldDocument, reads: Int = 
     document.releaseAndAwaitItsReads(reads)
 }
 
-internal fun ComposeTestRule.waitUntilMoreStopsMoving() {
-    waitUntil(HOST_WAIT_MILLIS) { isDrawn(hasText("Traer una copia")) && !isDrawn(hasText(CLOUD_COPY_LOADING_TITLE)) }
-}
-
 internal fun ComposeTestRule.waitUntilOpen(picker: DocumentPicker) {
     waitUntil(HOST_WAIT_MILLIS) {
         waitForIdle()
@@ -79,13 +74,6 @@ internal fun ComposeTestRule.openDeudas() {
 
 internal fun ComposeTestRule.openAjustes() {
     onNodeWithContentDescription("Ajustes").performClick()
-}
-
-internal fun ComposeTestRule.openSignInFromAjustes() {
-    openAjustes()
-    onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
-    tapOnceDrawn(hasText("Entrar") and hasClickAction())
-    waitUntilDrawn(hasText("Entra a tu cuenta"))
 }
 
 internal fun ComposeTestRule.askForAFullBackup() {

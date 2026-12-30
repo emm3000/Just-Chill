@@ -12,12 +12,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
-import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
@@ -30,9 +27,7 @@ class SheetWhileThePhoneIsPausedTest {
     private val documentPicker: DocumentPicker = DocumentPicker()
 
     @get:Rule(order = 0)
-    val host: AppHostRule = AppHostRule(
-        overrides = module { factory<BackupAvailability> { FakeBackupAvailability(isAvailable = false) } },
-    )
+    val host: AppHostRule = AppHostRule()
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()

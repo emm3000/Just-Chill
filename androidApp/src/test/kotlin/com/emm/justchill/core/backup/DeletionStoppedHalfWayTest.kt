@@ -22,7 +22,6 @@ import com.emm.justchill.core.testing.FakeCloudSnapshots
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.emm.justchill.core.testing.cloudSnapshotTakenAt
 import com.emm.justchill.core.testing.touchedLedgerCheck
-import com.emm.justchill.shell.SignedInAuthRepository
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
 import io.github.jan.supabase.SupabaseClient

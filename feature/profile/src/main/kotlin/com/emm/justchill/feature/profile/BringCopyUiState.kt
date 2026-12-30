@@ -5,7 +5,6 @@ import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 import com.emm.justchill.feature.profile.replace.ReplaceStep
 
 data class BringCopyUiState(
-    val isCloudBackupAvailable: Boolean,
     val isBringing: Boolean = false,
     val isChoosingFile: Boolean = false,
     val sheet: BringCopySheet = BringCopySheet.None,

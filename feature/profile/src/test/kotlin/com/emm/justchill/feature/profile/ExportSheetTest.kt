@@ -39,7 +39,7 @@ class ExportSheetTest {
     private val failureInTheSheet: SemanticsMatcher = hasText(FAILURE) and hasAnyAncestor(isDialog())
 
     private var failure: CsvExportFailureUi? by mutableStateOf(null)
-    private var op: ProfileOp = ProfileOp.None
+    private var isExporting: Boolean = false
     private var taps: List<String> = emptyList()
     private var dismissals: Int = 0
 
@@ -97,7 +97,7 @@ class ExportSheetTest {
 
     @Test
     fun `no row answers while a file is being made`() {
-        op = ProfileOp.Exporting
+        isExporting = true
         renderSheet()
 
         composeRule.onNodeWithText("Copia completa").assertHasNoClickAction()
@@ -141,7 +141,7 @@ class ExportSheetTest {
         composeRule.setContent {
             EmmTheme {
                 ExportSheet(
-                    op = op,
+                    isExporting = isExporting,
                     csvFailure = failure,
                     actions = ExportActions(
                         onCopy = { taps += "copy" },

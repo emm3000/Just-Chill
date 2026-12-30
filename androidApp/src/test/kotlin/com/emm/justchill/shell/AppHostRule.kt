@@ -32,7 +32,7 @@ class AppHostRule(private val overrides: Module = module { }) : ExternalResource
     private val hostModule: Module = module {
         factory<Clock> { midAugust }
         factory { TimeZoneContext.System.get("America/Lima") }
-        factory<AuthRepository> { HeldSignInRepository() }
+        factory<AuthRepository> { SignedOutAuthRepository() }
     }
 
     inline fun <reified T : Any> get(): T = app.koin.get()

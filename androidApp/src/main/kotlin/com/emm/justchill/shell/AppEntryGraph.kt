@@ -6,7 +6,6 @@ import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.feature.account.AccountsRoute
 import com.emm.justchill.feature.account.AddAccountRoute
 import com.emm.justchill.feature.account.accountEntries
-import com.emm.justchill.feature.auth.AuthRoute
 import com.emm.justchill.feature.auth.authEntries
 import com.emm.justchill.feature.category.CategoriesListRoute
 import com.emm.justchill.feature.category.CategoryRoute
@@ -70,7 +69,6 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         onLimitClick = { nav -> nav.push(LimitPadRoute) },
         onCategoriesClick = { nav -> nav.push(CategoriesListRoute) },
         onAccountsClick = { nav -> nav.push(AccountsRoute) },
-        onSignInClick = { nav -> nav.push(AuthRoute) },
     )
 }
 

@@ -35,7 +35,6 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.registerSqliteDriverOfThisClassLoader
 import com.emm.justchill.core.testing.EMPTY_LEDGER
-import com.emm.justchill.shell.SignedInAuthRepository
 import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking

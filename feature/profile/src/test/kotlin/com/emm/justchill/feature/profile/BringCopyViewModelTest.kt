@@ -18,12 +18,10 @@ import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeSnapshotStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.replace.LandedCopy
-import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import com.emm.justchill.feature.profile.replace.ReplaceFailure
 import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 import com.emm.justchill.feature.profile.replace.ReplaceStep
@@ -783,17 +781,13 @@ class BringCopyViewModelTest {
             restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store) { },
             backupController = backupController,
             phoneFileExport = PhoneFileExport(
-                phoneFileWriter = PhoneFileWriter(
-                    backupRepository = backupRepository,
-                    todayFlow = todayFlow,
-                    clock = fixedClock,
-                    appVersion = "1.0.0",
-                ),
+                backupRepository = backupRepository,
                 exportHistory = exportHistory,
                 todayFlow = todayFlow,
+                clock = fixedClock,
+                appVersion = "1.0.0",
             ),
             todayFlow = todayFlow,
-            backupAvailability = FakeBackupAvailability(isAvailable = false),
         )
     }
 

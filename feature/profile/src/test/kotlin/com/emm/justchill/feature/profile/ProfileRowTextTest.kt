@@ -23,13 +23,7 @@ class ProfileRowTextTest {
 
     @Test
     fun `a file being prepared says so in its row`() {
-        assertEquals("Preparando…", ProfileUiState(op = ProfileOp.Exporting).exportLine)
-    }
-
-    @Test
-    fun `the row of a copy names where it can come from`() {
-        assertEquals("Desde un archivo que guardaste", ProfileUiState(isCloudBackupAvailable = false).importLine)
-        assertEquals("Desde tu cuenta o un archivo", ProfileUiState(isCloudBackupAvailable = true).importLine)
+        assertEquals("Preparando…", ProfileUiState(isExporting = true).exportLine)
     }
 
     @Test
