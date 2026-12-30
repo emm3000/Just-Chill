@@ -6,11 +6,8 @@ import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
-import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.backup.LedgerReplacementListener
 import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -65,36 +62,19 @@ internal class BackupRecord(
             state
         }
 
-    override fun forget(userId: String) {
+    override fun forgetMark(userId: String) {
+        if (metadata.mark(userId) == null) return
+        copyDecisions.keepThisPhone(userId)
         synchronized(lock) {
-            metadata.clear(userId)
-            copyDecisions.clear(userId)
+            metadata.clearMark(userId)
             published.publish(userId)
         }
     }
 
-    override suspend fun forgetMarkUnlessRefused(
-        userId: String,
-        deleteCopy: suspend () -> DeleteAnswer,
-    ): DeleteAnswer {
-        currentCoroutineContext().ensureActive()
-        val mark: BackupMark = metadata.mark(userId) ?: return deleteCopy()
-        copyDecisions.keepThisPhone(userId)
+    override fun forget(userId: String) {
         synchronized(lock) {
-            metadata.clearMark(userId)
-        }
-        var answer: DeleteAnswer = DeleteAnswer.NeverCame
-        try {
-            answer = deleteCopy()
-            return answer
-        } finally {
-            settle(userId, mark, answer)
-        }
-    }
-
-    private fun settle(userId: String, mark: BackupMark, answer: DeleteAnswer) {
-        synchronized(lock) {
-            if (answer == DeleteAnswer.Refused) metadata.setMark(userId, mark)
+            metadata.clear(userId)
+            copyDecisions.clear(userId)
             published.publish(userId)
         }
     }
