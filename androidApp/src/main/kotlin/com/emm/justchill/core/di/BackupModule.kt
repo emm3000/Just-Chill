@@ -53,7 +53,7 @@ val backupModule: Module = module {
         bind<BackupMarkReader>()
     }
 
-    factoryOf(::DefaultCopyDecisionStore) { bind<CopyDecisionStore>() }
+    factory<CopyDecisionStore> { DefaultCopyDecisionStore(get(durableSettingsQualifier)) }
 
     factoryOf(::UndecidedCopies)
 

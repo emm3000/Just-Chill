@@ -33,6 +33,7 @@ import kotlin.time.TimeSource
 
 internal const val PREFS_NAME = "justchill_prefs"
 internal const val AUTH_PREFS_NAME = "justchill_auth"
+internal const val CLOUD_COPY_PREFS_NAME = "justchill_cloud_copy"
 private const val PREFS_MIGRATED_FLAG = "_migrated_from_build_id"
 
 val androidPlatformModule = module {
@@ -43,7 +44,10 @@ val androidPlatformModule = module {
     single<Settings> { SharedPreferencesSettings(provideSharedPreferences(androidContext())) }
 
     single<Settings>(durableSettingsQualifier) {
-        SharedPreferencesSettings(provideSharedPreferences(androidContext()), commit = true)
+        SharedPreferencesSettings(
+            androidContext().getSharedPreferences(CLOUD_COPY_PREFS_NAME, Context.MODE_PRIVATE),
+            commit = true,
+        )
     }
 
     single {
