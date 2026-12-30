@@ -103,7 +103,7 @@ fun EmmTextField(
 }
 
 @Composable
-internal fun LabeledBox(
+private fun LabeledBox(
     label: String,
     placeholder: String,
     error: String?,

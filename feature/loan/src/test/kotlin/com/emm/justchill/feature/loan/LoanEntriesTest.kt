@@ -93,7 +93,6 @@ private class RecordingPlatformHostActions : PlatformHostActions {
     val shares: MutableList<Pair<String, String>> = mutableListOf()
 
     override val onShareText: (String, String) -> Unit = { title, text -> shares += title to text }
-    override val onOpenEmailApp: () -> Unit = {}
     override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = { _, _, _ -> }
     override val requestImport: (() -> Unit) -> Unit = {}
     override val shareCsv: (String, String, () -> Unit) -> Unit = { _, _, _ -> }

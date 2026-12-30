@@ -149,17 +149,6 @@ fun rememberPlatformHostActions(
                 context.startActivity(Intent.createChooser(intent, title))
             }
 
-            override val onOpenEmailApp: () -> Unit = {
-                try {
-                    val intent = Intent(Intent.ACTION_MAIN)
-                        .addCategory(Intent.CATEGORY_APP_EMAIL)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
-                } catch (_: ActivityNotFoundException) {
-                    currentShowMessage("No encontramos una app de correo en tu teléfono.", EmmSnackbarTone.Error)
-                }
-            }
-
             override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = {
                     fileName,
                     json,

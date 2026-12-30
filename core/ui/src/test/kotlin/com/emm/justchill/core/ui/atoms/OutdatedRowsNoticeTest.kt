@@ -1,7 +1,5 @@
 package com.emm.justchill.core.ui.atoms
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,8 +13,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isHeading
@@ -47,16 +43,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private const val BLOCK: String = "block"
-private const val TITLE: String = "Tu copia tiene 12 días"
-private const val LOSS: String = "Si pierdes el teléfono, pierdes lo que anotaste desde el 15 de diciembre."
+private const val NOTICE: String = "notice"
+private const val TITLE: String = "Puede que falte lo último"
 private const val OUTDATED: String = "No pudimos volver a leer tus deudas."
-private const val MAKE_A_COPY: String = "Hacer una copia"
+private const val RETRY: String = "Reintentar"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h640dp-xxhdpi")
-class NoticeBlockTest {
+class OutdatedRowsNoticeTest {
 
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -66,129 +61,69 @@ class NoticeBlockTest {
     private var pressed: Int = 0
 
     @Test
-    fun `a block sits on surface1`() {
-        render { Block(modifier = Modifier.testTag(BLOCK)) { Box(Modifier.height(48.dp)) } }
-
-        inBothThemes { name: String -> assertEquals(colors.surface1, block().colorAt(160.dp, 8.dp), name) }
-    }
-
-    @Test
     fun `a warning sits on the ground of its status with its icon`() {
-        render { Notice(NoticeBlockTone.Warning) }
+        render { Notice() }
 
         inBothThemes { name: String ->
-            assertEquals(colors.warningGround, block().colorAt(160.dp, 8.dp), name)
-            assertTrue(block().hasPixelOf(colors.warning), name)
-        }
-    }
-
-    @Test
-    fun `a failure sits on the ground of its status with its icon`() {
-        render { Notice(NoticeBlockTone.Danger) }
-
-        inBothThemes { name: String ->
-            assertEquals(colors.dangerGround, block().colorAt(160.dp, 8.dp), name)
-            assertTrue(block().hasPixelOf(colors.danger), name)
+            assertEquals(colors.warningGround, notice().colorAt(160.dp, 8.dp), name)
+            assertTrue(notice().hasPixelOf(colors.warning), name)
         }
     }
 
     @Test
     fun `only the title of a block is a heading`() {
-        render { Notice(NoticeBlockTone.Warning) }
+        render { Notice() }
 
-        assertEquals(3, block().talkBackNodes().size)
+        assertEquals(3, notice().talkBackNodes().size)
         composeRule.onNodeWithText(TITLE).assert(isHeading())
-        composeRule.onNodeWithText(LOSS).assert(isHeading().not())
-        composeRule.onNodeWithText(MAKE_A_COPY).assert(hasClickAction())
+        composeRule.onNodeWithText(OUTDATED).assert(isHeading().not())
+        composeRule.onNodeWithText(RETRY).assert(hasClickAction())
     }
 
     @Test
     fun `a block that appears is read aloud`() {
-        render { Notice(NoticeBlockTone.Warning) }
+        render { Notice() }
 
-        listOf(TITLE, LOSS).forEach { words: String -> composeRule.onNodeWithText(words).assert(isPoliteRegion()) }
+        listOf(TITLE, OUTDATED).forEach { words: String -> composeRule.onNodeWithText(words).assert(isPoliteRegion()) }
     }
 
     @Test
     fun `the action starts under the words`() {
-        render { Notice(NoticeBlockTone.Warning) }
+        render { Notice() }
 
-        assertEquals(boundsOf(TITLE).left, boundsOf(MAKE_A_COPY).left)
-        composeRule.onNodeWithText(MAKE_A_COPY).assertHeightIsAtLeast(48.dp)
+        assertEquals(boundsOf(TITLE).left, boundsOf(RETRY).left)
+        composeRule.onNodeWithText(RETRY).assertHeightIsAtLeast(48.dp)
     }
 
     @Test
     fun `the action is underlined because it has the ground of the block`() {
-        render { Notice(NoticeBlockTone.Warning) }
+        render { Notice() }
 
-        assertEquals(TextDecoration.Underline, text(MAKE_A_COPY).textLayout().layoutInput.style.textDecoration)
+        assertEquals(TextDecoration.Underline, text(RETRY).textLayout().layoutInput.style.textDecoration)
     }
 
     @Test
     fun `pressing the action runs it`() {
-        render { Notice(NoticeBlockTone.Warning) }
+        render { Notice() }
 
-        composeRule.onNodeWithText(MAKE_A_COPY).performClick()
-
-        assertEquals(1, pressed)
-    }
-
-    @Test
-    fun `a busy action does not run twice`() {
-        var isBusy: Boolean by mutableStateOf(false)
-        render {
-            NoticeBlock(
-                title = TITLE,
-                text = LOSS,
-                tone = NoticeBlockTone.Warning,
-                action = NoticeBlockAction(
-                    label = MAKE_A_COPY,
-                    isBusy = isBusy,
-                    onClick = {
-                        pressed++
-                        isBusy = true
-                    },
-                ),
-            )
-        }
-
-        repeat(2) { composeRule.onNodeWithText(MAKE_A_COPY).performClick() }
+        composeRule.onNodeWithText(RETRY).performClick()
 
         assertEquals(1, pressed)
-        composeRule.onNodeWithText(MAKE_A_COPY).assertIsNotEnabled().assert(
-            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "En curso"),
-        )
     }
 
     @Test
     @Config(fontScale = 1.3f)
     fun `every word is whole at font scale 1_3`() {
-        render { Notice(NoticeBlockTone.Warning) }
+        render { Notice() }
 
-        listOf(TITLE, LOSS, MAKE_A_COPY).forEach { words: String ->
+        listOf(TITLE, OUTDATED, RETRY).forEach { words: String ->
             assertFalse(text(words).isTextCut() || text(words).isWordBroken(), words)
         }
     }
 
-    @Test
-    fun `a page that keeps older rows says that the last ones may be missing`() {
-        render { OutdatedRowsNotice(text = OUTDATED, onRetry = { pressed++ }) }
-
-        composeRule.onNodeWithText("Puede que falte lo último").assertIsDisplayed()
-        composeRule.onNodeWithText("Reintentar").performClick()
-
-        assertEquals(1, pressed)
-    }
-
     @Composable
-    private fun Notice(tone: NoticeBlockTone) {
-        NoticeBlock(
-            title = TITLE,
-            text = LOSS,
-            tone = tone,
-            action = NoticeBlockAction(label = MAKE_A_COPY, isBusy = false, onClick = { pressed++ }),
-            modifier = Modifier.testTag(BLOCK),
-        )
+    private fun Notice() {
+        OutdatedRowsNotice(text = OUTDATED, onRetry = { pressed++ }, modifier = Modifier.testTag(NOTICE))
     }
 
     private fun inBothThemes(check: (name: String) -> Unit) {
@@ -202,7 +137,7 @@ class NoticeBlockTest {
     private fun isPoliteRegion(): SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 
-    private fun block(): SemanticsNodeInteraction = composeRule.onNodeWithTag(BLOCK)
+    private fun notice(): SemanticsNodeInteraction = composeRule.onNodeWithTag(NOTICE)
 
     private fun text(words: String): SemanticsNodeInteraction =
         composeRule.onNodeWithText(words, useUnmergedTree = true)
