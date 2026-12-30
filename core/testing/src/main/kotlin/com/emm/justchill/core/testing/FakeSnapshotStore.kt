@@ -2,7 +2,6 @@ package com.emm.justchill.core.testing
 
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
-import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.CompletableDeferred
@@ -24,13 +23,13 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
         return ledger
     }
 
-    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? {
+    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): ImportStats? {
         if (ledger != replacing) return null
         restoreFailure?.let { failure: DomainException -> throw failure }
         restoreCount++
         ledger = snapshot
         writing.await()
-        val stats = ImportStats(
+        return ImportStats(
             accounts = snapshot.accounts.size,
             categories = snapshot.categories.size,
             transactions = snapshot.transactions.size,
@@ -39,7 +38,6 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
             loanPayments = snapshot.loanPayments.size,
             monthlyLimits = snapshot.monthlyLimits.orEmpty().size,
         )
-        return RestoredLedger(stats, stampedAt = 0L)
     }
 
     override suspend fun latestLocalChangeAt(): Long? = null

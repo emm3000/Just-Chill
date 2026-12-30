@@ -1,7 +1,7 @@
 package com.emm.justchill.core.preferences
 
+import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
-import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.testing.EMPTY_LEDGER
 import com.emm.justchill.core.testing.FakeSnapshotStore
@@ -26,7 +26,7 @@ class FirstLaunchSeenOnRestoreTest {
     fun `a copy that nobody waits for any more is still marked when it lands`() = runTest {
         val landing: CompletableDeferred<Unit> = CompletableDeferred()
         val held: SnapshotStore = object : SnapshotStore by ledger {
-            override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? {
+            override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): ImportStats? {
                 landing.await()
                 return ledger.restore(snapshot, replacing)
             }

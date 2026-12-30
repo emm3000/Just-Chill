@@ -150,7 +150,7 @@ class LoanDirectionRestoreTest {
 
     @Test
     fun `the count of a restore leaves out the borrowed loans it did not touch`() = runTest {
-        val stats: ImportStats = store.replaceAllWith(snapshotOf(setOf(LoanDirection.Lent), lentInFile)).stats
+        val stats: ImportStats = store.replaceAllWith(snapshotOf(setOf(LoanDirection.Lent), lentInFile))
 
         assertEquals(listOf(1, 1), listOf(stats.loans, stats.loanPayments))
     }
