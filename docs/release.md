@@ -47,7 +47,8 @@ person actually promotes in Play Console. Nothing on this page is optional.
   source: branch `trunk`, path `/docs`). One copy of the text; editing the `.md` file is the only
   edit the hosted page ever needs.
 - **If this release flips `prod`'s `SNAPSHOT_BACKUP_ENABLED`**, update the privacy policy, the store listing
-  and the Data Safety answer in this same release — the app stops being "nothing leaves your phone".
+  and the Data Safety answer in this same release — the ledger starts to reach our server. Until then
+  only what Crashlytics sends and Android's own encrypted copy leave the phone without a tap.
   Not after. Flipping the flag is a compliance event, not a feature flag; a "Yes" set to unblock
   one release becomes permanent.
 
