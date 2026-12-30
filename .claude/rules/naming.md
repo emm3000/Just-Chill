@@ -21,7 +21,7 @@ Three combined sources: Uncle Bob (Clean Code), official Kotlin, and professiona
 | Meaningful distinction | `getLoan` vs `fetchLoan` vs `retrieveLoan` | one verb per concept |
 | Pronounceable | `genDtTmStmp` | `generatedAt` |
 | Searchable (no magic literals) | `if (days > 3)` | `if (days > BACKUP_STALE_AFTER_DAYS)` |
-| Classes: nouns | `DataProcessor`, `Manager` | `LoanRepository`, `AuthViewModel` |
+| Classes: nouns | `DataProcessor`, `Manager` | `LoanRepository`, `ReportViewModel` |
 | Functions: verbs | `loan()`, `data()` | `loadLoan()`, `buildState()` |
 | One word per concept | `fetch` in one place, `get` in another | pick one and use it across the codebase |
 | No humor or jargon | `whack()`, `eatMyShorts()` | `delete()`, `clear()` |
@@ -30,7 +30,7 @@ A name that needs a comment to be understood is the wrong name. Rename it instea
 
 ## Official Kotlin
 
-- **Classes / objects / interfaces**: `PascalCase` — `AuthViewModel`, `UiState`
+- **Classes / objects / interfaces**: `PascalCase` — `ReportViewModel`, `UiState`
 - **Functions / properties**: `camelCase` — `loadLoan()`, `isLoading`
 - **Constants** (`const val`, companion, top-level): `SCREAMING_SNAKE_CASE` — `RESEND_COOLDOWN_MS`
 - **Packages**: `lowercase.nounderscores`, under `com.emm.justchill.<core|feature>.<name>`
@@ -61,13 +61,13 @@ It binds a new screen and a new file. Older packages do not comply yet (`:featur
 | Repository (interface) | `{Entity}Repository` in `:core:domain` | `LoanRepository` |
 | Repository (impl) | `Default{Entity}Repository` in `:core:database` | `DefaultLoanRepository` |
 | Local source / mappers | `{Entity}LocalDataSource`, `{entity}Mappers.kt`. The local model is the class SQLDelight generates; a `{Entity}Entity` exists only when several queries feed one mapper | `LoanLocalDataSource`, `LoanEntity` |
-| ViewModel | `<Feature>ViewModel` | `AuthViewModel` |
-| UiState | `<Feature>UiState` — data class, all fields `val` | `AuthUiState` |
-| Intent | `<Feature>Intent` — sealed interface, past tense or noun-verb | `EmailChanged`, `Submit`, `GoogleSignInClicked` |
+| ViewModel | `<Feature>ViewModel` | `ReportViewModel` |
+| UiState | `<Feature>UiState` — data class, all fields `val` | `ReportUiState` |
+| Intent | `<Feature>Intent` — sealed interface, past tense or noun-verb | `MonthSelected`, `ShareClicked`, `ScreenShown` |
 | Effect | `<Feature>Effect` — sealed interface, describes the effect | `NavigateBack`, `ShowError` |
 | Presentation model | `<Thing>Ui` with a `toUi` mapper | `TransactionUi` |
-| Koin module | `<feature>Module` in the feature root; its `:androidApp` half is `<feature>Wiring` in `wiring/<Feature>Wiring.kt` | `authModule`, `authWiring` |
-| Screen / entries / route | `<Feature>Screen`, `<Feature>Entries.kt`, `<Feature>Route` | `AuthScreen`, `authEntries`, `AuthRoute` |
+| Koin module | `<feature>Module` in the feature root; its `:androidApp` half is `<feature>Wiring` in `wiring/<Feature>Wiring.kt` | `loanModule`, `loanWiring` |
+| Screen / entries / route | `<Feature>Screen`, `<Feature>Entries.kt`, `<Feature>Route` | `ReportScreen`, `reportEntries`, `ReportRoute` |
 | Atom | role name, file matches, under `core/ui/atoms/` | `HeaderButton`, `MainButton`, `ListRow` |
 | Exposed Flow/StateFlow | name without the `Flow` suffix | `val accounts: Flow<List<Account>>`, not `accountsFlow` |
 | Booleans | `is`, `has`, `can`, `should` prefix | `isLoading`, `hasLoans`, `canResend` |
