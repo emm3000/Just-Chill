@@ -15,7 +15,7 @@ Sealed `DomainException` in `shared/error/` is the canonical failure type for ev
 Deletes are soft, and foreign keys fire only on a physical `DELETE`, so each entity answers integrity here or in its data source:
 
 - `DeleteAccountUseCase` refuses the last live Account, then one with live transactions. `AccountLocalDataSource.softDelete` refuses the last one again inside its transaction.
-- `DeleteCategoryUseCase` holds no rule, on purpose.
+- Deleting a category has no use case and no rule, on purpose: `CategoryRepository.delete` marks it, and its movements keep their link.
 - Deleting a loan has no use case; the cascade soft-delete of its payments is `LoanLocalDataSource.softDelete`'s transaction, and `LoanRepository.delete` owes it.
 - `TransactionUndoRepository`, `LoanUndoRepository` and `LoanPaymentUndoRepository` delete with a way back (`deleteWithUndo`) and take back a save (`undoSave`), for ADR 028 Decision 4. A deletion is undone only while nothing in the ledger has changed since. A save is taken back only while its row is as saved, a Transaction's Account and Category are live and a Loan has no live payment. Otherwise they throw `DomainException.UndoRefused` and write nothing.
 

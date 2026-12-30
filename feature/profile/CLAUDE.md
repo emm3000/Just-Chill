@@ -10,7 +10,7 @@ The packages import one way: the root imports the rest and none imports the root
 
 ## Koin and the graph
 
-`profileModule` is declared here and binds the five ViewModels, `CloudCopyReader`, `ProfileRowsReader`, `PhoneFileExport` and `PhoneFileWriter`. `ChooseCopyViewModel` takes its route as a parameter. `:androidApp`'s `wiring/ProfileWiring.kt` includes it and binds one use case of its own, `ExportTransactionsCsvUseCase`, and `ThemeSetting`, this feature's port of the theme choice, to `:androidApp`'s `ThemePreference`; `ThemeSheet` picks it. Every other port this feature injects is app-level backup, auth, account or category vocabulary already bound in `backupModule`, `dataModule` and `authWiring`. Every ViewModel here is listed in `AppGraphKoinTest`'s `EXPECTED_VIEW_MODELS`.
+`profileModule` is declared here and binds the five ViewModels, `CloudCopyReader`, `ProfileRowsReader`, `PhoneFileExport` and `PhoneFileWriter`. `ChooseCopyViewModel` takes its route as a parameter. `:androidApp`'s `wiring/ProfileWiring.kt` includes it and binds one use case of its own, `ExportTransactionsCsvUseCase`, and `ThemeSetting`, this feature's port of the theme choice, to `:androidApp`'s `ThemePreference`; `ThemeSheet` picks it. Every other port this feature injects is app-level backup, auth, account or category vocabulary already bound in `backupModule`, `dataModule`, `supabaseModule` and `authWiring`. Every ViewModel here is listed in `AppGraphKoinTest`'s `EXPECTED_VIEW_MODELS`.
 
 ## Routes and cross-feature navigation
 
