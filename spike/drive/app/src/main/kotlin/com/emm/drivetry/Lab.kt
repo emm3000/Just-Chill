@@ -4,15 +4,22 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Process
+import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import java.io.File
+import java.io.IOException
 import java.time.ZoneId
 import java.util.UUID
+import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class Lab(private val context: Context) {
 
@@ -25,7 +32,7 @@ class Lab(private val context: Context) {
     val servicesProblem: MutableStateFlow<String?> = MutableStateFlow(null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val diary = Diary(File(context.filesDir, "diary.jsonl"))
+    val diary = Diary(File(context.filesDir, "diary.jsonl"))
     private val access: Access = accessOf(context)
     private val drive = Drive(DRIVE_ADDRESS)
     private val uploader = Uploader(context, scope, journal, connection, access, drive, processId, ::loseAccess)
@@ -38,7 +45,38 @@ class Lab(private val context: Context) {
     fun left() {
         if (ownScreenOpen || connection.state.value != ConnectionState.CONNECTED) return
         uploader.start(size.value)
+        copyOneMinuteAfterLeaving(context)
     }
+
+    suspend fun copyInBackground(order: String): Boolean = withContext(Dispatchers.IO) {
+        if (connection.state.value != ConnectionState.CONNECTED) return@withContext true
+        val isOpen: Boolean = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        val processSeconds: Long = (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()) / 1_000
+        val about: String = "$order, app ${if (isOpen) "abierta" else "cerrada"}, proceso de $processSeconds s, " +
+            "token anterior hace ${connection.hoursSinceLastToken?.let(::hoursText)}, ${currentNetwork(context).label}"
+        try {
+            val token: String = when (val answer: TokenAnswer = access.ask()) {
+                is TokenAnswer.Granted -> answer.token
+                is TokenAnswer.NeedsScreen -> throw AccessLost("Google pidió una pantalla")
+            }
+            val name = CopyName(phoneCode(), connection.installation, System.currentTimeMillis(), CopySize.YEAR, Random.nextInt(0, Int.MAX_VALUE))
+            drive.upload(token = token, fileName = name.fileName, content = compressedCopy(name), onSent = {})
+            connection.gotToken()
+            diary.add(EventKind.BACKGROUND_COPY, "SUBIÓ: $about")
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (problem: Exception) {
+            diary.add(EventKind.BACKGROUND_COPY, "NO SUBIÓ (${describe(problem)}): $about")
+            problem !is IOException
+        }
+    }
+
+    fun backgroundCopies(events: List<Event>): String = events
+        .filter { it.kind == EventKind.BACKGROUND_COPY }
+        .takeLast(8)
+        .joinToString("\n") { "${momentText(it.at, ZoneId.systemDefault())} ${it.detail}" }
+        .ifEmpty { "ninguna todavía" }
 
     fun cameBack() {
         servicesProblem.value = access.missingServices()

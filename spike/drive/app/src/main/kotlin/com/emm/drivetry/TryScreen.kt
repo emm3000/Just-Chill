@@ -30,6 +30,7 @@ fun TryScreen(lab: Lab, onConnect: () -> Unit, onShare: () -> Unit) {
     val size: CopySize by lab.size.collectAsState()
     val files: List<DriveFile>? by lab.files.collectAsState()
     val tries: List<Try> by lab.journal.tries.collectAsState()
+    val events: List<Event> by lab.diary.events.collectAsState()
     val usable: Boolean = servicesProblem == null
     val connected: Boolean = usable && state == ConnectionState.CONNECTED
 
@@ -53,6 +54,7 @@ fun TryScreen(lab: Lab, onConnect: () -> Unit, onShare: () -> Unit) {
                     item { Text(text = "En Drive: ${found.size}", style = MaterialTheme.typography.titleMedium) }
                     items(items = found, key = DriveFile::id) { file -> FileRow(lab, file) }
                 }
+                item { Text(text = "Con la app cerrada:\n" + lab.backgroundCopies(events)) }
                 item { Text(text = "Intentos: ${tries.size}", style = MaterialTheme.typography.titleMedium) }
                 items(items = tries, key = Try::id) { attempt ->
                     Card(modifier = Modifier.fillMaxWidth()) {

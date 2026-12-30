@@ -21,6 +21,7 @@ class DriveTryApp : Application() {
                 override fun onStop(owner: LifecycleOwner) = lab.left()
             },
         )
+        copyEveryQuarterHour(this)
         watchBlockedNetwork(this, lab::networkBlocked)
     }
 }

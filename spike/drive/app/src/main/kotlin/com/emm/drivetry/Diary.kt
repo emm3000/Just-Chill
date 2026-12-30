@@ -11,6 +11,7 @@ enum class EventKind {
     CONNECTED,
     TOKEN_WITH_APP_OPEN,
     ACCESS_LOST,
+    BACKGROUND_COPY,
     LISTED,
     READ_OWN,
     READ_FROM_REINSTALL,
