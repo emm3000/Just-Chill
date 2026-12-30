@@ -5,8 +5,6 @@ enum class ValidationCode {
     AccountNameTaken,
     CategoryNameTaken,
     CategoryNameReserved,
-    AccountRequired,
-    AmountRequired,
     AmountMustBePositive,
     DateInTheFuture,
     AccountHasTransactions,
