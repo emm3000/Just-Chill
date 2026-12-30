@@ -20,7 +20,7 @@ internal class CopyReplacement(
     suspend fun bring(copy: DatedSnapshot, restore: suspend (PreviewedLedger) -> RestoreOutcome) {
         val held = CopyInHand(copy, restore, shown = previewRestore(copy), isShownPhoneSaved = false)
         val question = ReplaceQuestion(preview = held.shown.preview, today = today())
-        if (question.preview.isPhoneUntouched) {
+        if (question.preview.isPhoneUntouched && question.preview.unreadRowsOfCopy == 0) {
             replacePhone(held, question, failureIfPhoneChanged = null)
         } else {
             ask(held, question)

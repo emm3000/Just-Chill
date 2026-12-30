@@ -233,6 +233,17 @@ class ChooseCopyViewModelTest {
     }
 
     @Test
+    fun `a copy of the account with something unread asks over an untouched phone too`() = runTest(testDispatcher) {
+        store.ledger = ledgerOf()
+        snapshots.unreadRows = 1
+
+        val vm: ChooseCopyViewModel = pageThatAsks()
+
+        assertEquals(1, vm.question().preview.unreadRowsOfCopy)
+        assertEquals(ledgerOf(), store.ledger)
+    }
+
+    @Test
     fun `a phone that changed under the question is asked about again`() = runTest(testDispatcher) {
         val vm: ChooseCopyViewModel = pageThatAsks()
         val changed: LocalSnapshot = ledgerOf("both", "here", "meanwhile")

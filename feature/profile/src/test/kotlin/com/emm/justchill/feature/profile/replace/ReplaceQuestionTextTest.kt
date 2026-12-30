@@ -107,6 +107,19 @@ class ReplaceQuestionTextTest {
     }
 
     @Test
+    fun `what could not be read of the copy is counted`() {
+        val sentenceByCount: Map<Int, String?> = mapOf(
+            0 to null,
+            1 to "No pudimos leer 1 cosa de esta copia. No vas a traerla.",
+            3 to "No pudimos leer 3 cosas de esta copia. No vas a traerlas.",
+        )
+
+        for ([count: Int, sentence: String?] in sentenceByCount) {
+            assertEquals(sentence, questionOf(unreadRowsOfCopy = count).unreadSentence())
+        }
+    }
+
+    @Test
     fun `each failure says that the phone did not change`() {
         val failuresWithNoChange: List<ReplaceFailure> = ReplaceFailure.entries - ReplaceFailure.PhoneChanged
 

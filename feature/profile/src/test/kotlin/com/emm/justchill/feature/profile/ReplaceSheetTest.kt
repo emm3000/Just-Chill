@@ -3,6 +3,7 @@ package com.emm.justchill.feature.profile
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
@@ -23,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val SAVE_FIRST: String = "Guardar antes en un archivo"
 
@@ -59,6 +61,23 @@ class ReplaceSheetTest {
         sheet = BringCopySheet.Replace(questionOf(phone = none, copy = none))
         composeRule.onAllNodesWithText("movimientos").assertCountEquals(2)
         composeRule.onAllNodesWithText("deudas").assertCountEquals(0)
+    }
+
+    @Test
+    fun `what could not be read is heard after the two sides and before what is lost`() {
+        sheet = BringCopySheet.Replace(questionOf(unreadRowsOfCopy = 3))
+        render()
+
+        val unread: Rect = boundsOf("No pudimos leer 3 cosas de esta copia. No vas a traerlas.")
+        assertTrue(boundsOf("Este teléfono").bottom <= unread.top)
+        assertTrue(unread.bottom <= boundsOf("Nada de lo que tienes aquí", isWhole = false).top)
+    }
+
+    @Test
+    fun `a copy that was read whole says nothing of it`() {
+        render()
+
+        composeRule.onAllNodesWithText("No pudimos leer", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -128,6 +147,9 @@ class ReplaceSheetTest {
             assertEquals(true, reason.explanation().endsWith("Lo que tienes en este teléfono no cambió."), "$reason")
         }
     }
+
+    private fun boundsOf(text: String, isWhole: Boolean = true): Rect =
+        composeRule.onNodeWithText(text, substring = !isWhole).fetchSemanticsNode().boundsInRoot
 
     private fun render() {
         composeRule.setContent {

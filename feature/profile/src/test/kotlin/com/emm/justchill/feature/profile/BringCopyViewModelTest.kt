@@ -146,6 +146,37 @@ class BringCopyViewModelTest {
     }
 
     @Test
+    fun `a copy with something unread asks over an untouched ledger too`() = runTest(testDispatcher) {
+        val vm: BringCopyViewModel = untouchedPhoneThatAsks()
+
+        assertEquals(1, vm.question().preview.unreadRowsOfCopy)
+        assertEquals(ledgerOf(), store.ledger)
+        assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun `going on with a copy with something unread brings the rest`() = runTest(testDispatcher) {
+        val vm: BringCopyViewModel = untouchedPhoneThatAsks()
+
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
+        advanceUntilIdle()
+
+        assertEquals(copy, store.ledger)
+        assertEquals(listOf<BringCopyEffect>(landed), effects)
+    }
+
+    @Test
+    fun `cancelling a copy with something unread leaves the phone as it was`() = runTest(testDispatcher) {
+        val vm: BringCopyViewModel = untouchedPhoneThatAsks()
+
+        vm.onIntent(BringCopyIntent.SheetDismissed)
+        advanceUntilIdle()
+
+        assertEquals(BringCopySheet.None, vm.state.value.sheet)
+        assertEquals(ledgerOf(), store.ledger)
+    }
+
+    @Test
     fun `each file that is not read says why`() = runTest(testDispatcher) {
         val reasonByFile: Map<SnapshotFile, RefusedFile> = mapOf(
             SnapshotFile.Damaged to RefusedFile.Damaged,
@@ -701,6 +732,12 @@ class BringCopyViewModelTest {
         advanceUntilIdle()
         assertIs<BringCopySheet.Replace>(vm.state.value.sheet)
         return vm
+    }
+
+    private fun TestScope.untouchedPhoneThatAsks(): BringCopyViewModel {
+        store.ledger = ledgerOf()
+        file = SnapshotFile.Copy(DatedSnapshot(Instant.parse("2026-12-15T21:40:00Z"), copy, unreadRows = 1))
+        return viewModelThatAsks()
     }
 
     private fun TestScope.recordedViewModel(): BringCopyViewModel {
