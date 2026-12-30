@@ -23,7 +23,7 @@ class LocalExportHistoryTest {
 
     private val august28 = LocalDate(2026, 8, 28)
 
-    private fun writingAt(now: String) = LocalExportHistory(
+    private fun writingAt(now: String): LocalExportHistory = LocalExportHistory(
         preferences = phone,
         clock = object : Clock {
             override fun now(): Instant = Instant.parse(now)
@@ -54,7 +54,7 @@ class LocalExportHistoryTest {
     @Test
     fun `one stored export keeps ageing as the day it is measured against moves`() {
         writingAt("2026-08-28T15:00:00Z").recordExport()
-        val history = writingAt("2026-08-28T15:00:00Z")
+        val history: LocalExportHistory = writingAt("2026-08-28T15:00:00Z")
 
         assertEquals(0, history.daysSinceLastExport(august28))
         assertEquals(1, history.daysSinceLastExport(LocalDate(2026, 8, 29)))
