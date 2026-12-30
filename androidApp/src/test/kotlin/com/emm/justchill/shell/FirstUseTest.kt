@@ -1,5 +1,6 @@
 package com.emm.justchill.shell
 
+import android.content.SharedPreferences
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -21,7 +23,6 @@ import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
 import com.emm.justchill.core.preferences.AppPreferences
-import com.russhwolf.settings.Settings
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -66,12 +67,12 @@ class FirstUseTest {
     @Before
     fun forgetEveryPreference() {
         host.get<AppPreferences>().firstLaunchSeen = false
-        host.get<Settings>().clear()
+        host.get<SharedPreferences>().edit { clear() }
     }
 
     @Test
     fun `a phone with the key it holds today opens on its movements`() {
-        host.get<Settings>().putBoolean("first_launch_seen", true)
+        host.get<SharedPreferences>().edit { putBoolean("first_launch_seen", true) }
 
         openApp()
 

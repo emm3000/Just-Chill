@@ -3,23 +3,26 @@ package com.emm.justchill.core.preferences
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
+import com.emm.justchill.core.phonePreferences
 import com.emm.justchill.core.testing.EMPTY_LEDGER
 import com.emm.justchill.core.testing.FakeSnapshotStore
-import com.russhwolf.settings.MapSettings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@RunWith(RobolectricTestRunner::class)
 class FirstLaunchSeenOnRestoreTest {
 
     private val phone: LocalSnapshot = EMPTY_LEDGER
-    private val preferences = AppPreferences(MapSettings())
+    private val preferences = AppPreferences(phonePreferences())
     private val ledger = FakeSnapshotStore(phone)
 
     @Test

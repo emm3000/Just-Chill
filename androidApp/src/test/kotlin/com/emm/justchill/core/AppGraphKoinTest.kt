@@ -38,6 +38,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.koin.core.Koin
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.definition.BeanDefinition
@@ -46,6 +47,7 @@ import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.Qualifier
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import org.robolectric.RobolectricTestRunner
 import java.lang.reflect.Field
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
@@ -54,6 +56,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+@RunWith(RobolectricTestRunner::class)
 @OptIn(KoinInternalApi::class)
 class AppGraphKoinTest {
 

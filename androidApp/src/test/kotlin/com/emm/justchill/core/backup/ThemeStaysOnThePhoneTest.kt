@@ -1,11 +1,11 @@
 package com.emm.justchill.core.backup
 
+import android.content.SharedPreferences
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.preferences.ThemePreference
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.shell.AppHostRule
-import com.russhwolf.settings.Settings
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -41,7 +41,7 @@ class ThemeStaysOnThePhoneTest {
         runBlocking { FileCopies(host.get<SnapshotStore>()).restore(madeInDark) }
 
         assertEquals(ThemeChoice.Light, theme.choice.value)
-        assertEquals(ThemeChoice.Light, ThemePreference(host.get<Settings>()).choice.value)
+        assertEquals(ThemeChoice.Light, ThemePreference(host.get<SharedPreferences>()).choice.value)
     }
 
     private fun export(): String = runBlocking {

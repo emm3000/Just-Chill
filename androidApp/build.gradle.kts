@@ -107,13 +107,9 @@ dependencies {
 
     implementation(libs.androidx.activity.ktx)
 
-    implementation(libs.multiplatform.settings)
-
     debugImplementation(libs.androidx.ui.test.manifest)
     testImplementation(projects.core.testing)
     testImplementation(libs.androidx.ui.test.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.sqlite.driver)
-
-    testImplementation(libs.multiplatform.settings.test)
 }
