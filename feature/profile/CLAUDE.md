@@ -48,7 +48,6 @@ A CSV that fails under the open export sheet is `ProfileUiState.csvFailure`, dra
 ## Screens
 
 - In Ajustes, Copia en la nube and `BringCopyEntry`, a tap that opens a sheet or the file picker ("Tema", "Guardar en un archivo", "Revisar") is `dropUnlessResumed`; what a sheet sends does not (`SheetTappedWhileAjustesLeavesTest` and `SheetWhileThePhoneIsPausedTest` in `:androidApp`).
-- The buttons of the page of the cloud that sign in, copy or read again are `dropUnlessResumed` too, so the second tap of a double tap in Ajustes presses nothing there (`TapOnACloudPageStillArrivingTest`).
 - `ReplaceSheet` and `FileRefusedSheet` use `AskSheet`.
 - The table row of the export sheet leaves it open and its copy row closes it itself; the answers of `ReplaceSheet` leave it open to say how they ended. `DialogChange` opens or closes one, and opens none while an operation runs.
 - Cuenta leaves by itself, once, when the session ends (`hasLeft`).
