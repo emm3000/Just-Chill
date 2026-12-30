@@ -276,6 +276,34 @@ class BackupRoundTripTest {
             assertEquals("acc-bank", spendTransaction.accountId)
         }
 
+    @Test
+    fun `a template already on the device gets every field the file carries, not the stale local values`() = runTest {
+        roundTripOnPopulatedDb()
+
+        val activeTemplate = template("rec-active")
+        assertEquals("Alquiler", activeTemplate.name)
+        assertEquals("Spend", activeTemplate.type)
+        assertEquals(1200_00L, activeTemplate.amount)
+        assertEquals("Depa", activeTemplate.description)
+        assertEquals("cat-spend", activeTemplate.categoryId)
+        assertEquals("acc-bank", activeTemplate.accountId)
+        assertEquals("Monthly", activeTemplate.frequency)
+        assertEquals(5L, activeTemplate.dayOfMonth)
+        assertEquals(1L, activeTemplate.isActive)
+        assertEquals(ACTIVE_TEMPLATE_CREATED, activeTemplate.createdAt)
+        assertEquals("2026-07", activeTemplate.lastConfirmedPeriod)
+
+        val pausedTemplate = template("rec-paused")
+        assertEquals("Gimnasio", pausedTemplate.name)
+        assertEquals("Income", pausedTemplate.type)
+        assertNull(pausedTemplate.amount)
+        assertNull(pausedTemplate.categoryId)
+        assertNull(pausedTemplate.lastConfirmedPeriod)
+        assertEquals(20L, pausedTemplate.dayOfMonth)
+        assertEquals(0L, pausedTemplate.isActive)
+        assertEquals(PAUSED_TEMPLATE_CREATED, pausedTemplate.createdAt)
+    }
+
     private suspend fun roundTrip(): ImportStats {
         val json = repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION)
         wipePhysically()
@@ -319,6 +347,18 @@ class BackupRoundTripTest {
             "UPDATE transactions SET " +
                 "type = CASE type WHEN 'Income' THEN 'Spend' ELSE 'Income' END, " +
                 "amount = 1, description = 'Stale', occurredAt = '2020-01-01T00:00:00', " +
+                "accountId = CASE accountId " +
+                "WHEN 'acc-wallet' THEN 'acc-bank' WHEN 'acc-bank' THEN 'acc-wallet' ELSE accountId END " +
+                "WHERE deletedAt IS NULL",
+            0,
+        )
+        driver.execute(
+            null,
+            "UPDATE recurring_movements SET " +
+                "name = 'Stale', type = CASE type WHEN 'Income' THEN 'Spend' ELSE 'Income' END, " +
+                "amount = 1, description = 'Stale', frequency = 'Weekly', dayOfMonth = 28, " +
+                "isActive = CASE isActive WHEN 1 THEN 0 ELSE 1 END, lastConfirmedPeriod = '2020-01', " +
+                "createdAt = 0, " +
                 "accountId = CASE accountId " +
                 "WHEN 'acc-wallet' THEN 'acc-bank' WHEN 'acc-bank' THEN 'acc-wallet' ELSE accountId END " +
                 "WHERE deletedAt IS NULL",
