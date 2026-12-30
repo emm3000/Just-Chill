@@ -5,7 +5,8 @@ código no puede mostrar — **qué está fuera de alcance** y **contra qué cri
 que entra**.
 
 **Los ids de fila de §1 son inmutables**: los ADRs enmiendan este doc citándolos (ADR 001 →
-W-02 / W-03 / W-11; ADR 009 → W-04, W-08; ADR 029 → W-05). Renumerar rompe esas referencias.
+W-02 / W-03 / W-11; ADR 009 → W-04, W-08; ADR 029 → W-05; ADR 034 →
+W-02 / W-03). Renumerar rompe esas referencias.
 
 ---
 
@@ -27,15 +28,15 @@ decisión se firma en un ADR.
 | W-12 | **OCR / lectura automática de notificaciones Yape** | Se eligió el mensaje radical (manual, 30 segundos) por sobre la integración audaz. |
 | W-13 | **Movimientos recurrentes / autocobros programados** | Retirados por ADR 023: una plantilla mensual que igual había que confirmar a mano no ahorraba tiempo. La tabla y la sección del snapshot se conservan. |
 
-### Revisados como opcionales opt-in (ADR 001)
+### Revisados (ADR 001, ADR 034)
 
-Estos tres eran Won't. Siguen siendo **opt-in**: la app funciona 100% sin ellos, sin cuenta y
-sin red, y el estado "sin cuenta" es permanente y soportado.
+Estos tres eran Won't y ADR 001 los hizo opcionales. ADR 034 retira el servidor y la cuenta: la app
+no tiene ninguno de los dos, y funciona 100% sin red.
 
 | ID | Decisión original | Estado |
 |---|---|---|
-| W-02 | **Cloud backend propio** | **Opt-in.** Supabase solo se usa si el usuario activa el respaldo desde Perfil (ADR 009 reemplaza "sync" por "respaldo" sin tocar la fila). |
-| W-03 | **Google Sign-In / cuenta** | **Opcional.** Cuenta email/password o Google Sign-In, únicamente si el usuario quiere respaldo. |
+| W-02 | **Cloud backend propio** | **No se hace.** No hay servidor nuestro. Las copias van al Google Drive de la persona, solo si ella lo conecta (ADR 034; apagado en `prod` hasta #935). |
+| W-03 | **Google Sign-In / cuenta** | **Sin cuenta de JustChill.** Google se usa solo para guardar las copias, si la persona lo conecta (ADR 034). |
 | W-11 | **Sync entre dispositivos** | **Opt-in**, y ADR 009 lo redujo a snapshot backup: no hay replicación fila a fila ni convergencia multi-device. |
 
 ---
@@ -51,9 +52,9 @@ sin red, y el estado "sin cuenta" es permanente y soportado.
 | **Mínimo Android** | `minSdk` no es uniforme entre módulos, y eso es deliberado: la fuente es `build-logic/.../BuildConventions.kt`. |
 | **Idioma** | Solo español. Sin fallback a inglés, sin selector. |
 | **Accesibilidad** | Texto escalable sin breakage, contraste WCAG AA en los dos temas, content descriptions en elementos interactivos. TalkBack está comprometido en anotar, en Deshacer y en el resumen del mes; en el resto de la app, no. |
-| **Offline** | 100% funcional sin red para lectura y escritura. **Lo anotado no sale a ningún servidor nuestro sin consentimiento explícito**: sin cuenta, la app no lo envía. La única red sin cuenta es Crashlytics, solo en `prod`. |
+| **Offline** | 100% funcional sin red para lectura y escritura. **Lo anotado no sale a ningún servidor nuestro**: no hay ninguno. La app lo envía solo al Google Drive de la persona, y solo si ella lo conecta (ADR 034). Sin eso, la única red es Crashlytics, solo en `prod`. |
 | **Persistencia** | SQLDelight local es la única fuente de verdad. Un crash o force-close no pierde data. Toda migración preserva la data del usuario. |
-| **Batería** | Sin WorkManager periódico ni servicios en segundo plano. Con sesión activa, el respaldo corre en background/resume; sin sesión, la única red es la de Crashlytics en `prod`. |
+| **Batería** | Sin WorkManager periódico ni servicios en segundo plano. La copia en Drive es un pedido de WorkManager que corre una sola vez: sale al dejar la app, si algo cambió, y espera a que haya red (ADR 034). Sin Drive conectado, la única red es la de Crashlytics en `prod`. |
 | **Crashes** | Telemetría solo en el flavor `prod`. El flavor `dev` no reporta (`androidApp/CLAUDE.md`). |
 
 ---
