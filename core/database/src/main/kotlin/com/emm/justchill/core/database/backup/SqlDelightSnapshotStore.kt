@@ -19,7 +19,6 @@ import com.emm.justchill.core.database.transaction.asExternalModel
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
-import com.emm.justchill.core.domain.shared.backup.RestoredLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
@@ -30,7 +29,7 @@ class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val cl
         ledger.onIo { transactionWithResult { readLive() } }
     }
 
-    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? = safeDbWrite {
+    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): ImportStats? = safeDbWrite {
         ledger.onIo {
             val stampedAt: Long = clock.nowMillis()
             transactionWithResult { if (readLive() == replacing) replaceWith(snapshot, stampedAt) else null }
@@ -58,7 +57,7 @@ private fun JustChillDatabase.readLive(): LocalSnapshot = LocalSnapshot(
     monthlyLimits = monthly_limitsQueries.all().executeAsList().asExternalModel(),
 )
 
-private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): RestoredLedger {
+private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): ImportStats {
     transactionsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
     if (snapshot.recurringMovements != null) {
         recurring_movementsQueries.softDeleteAllLive(deletedAt = now, updatedAt = now)
@@ -81,7 +80,7 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): R
     val restoredLoanPayments: Int = snapshot.loanPayments.count { payment -> restore(payment, now) }
     snapshot.monthlyLimits?.forEach { limit -> monthly_limitsQueries.save(limit, now) }
 
-    val stats = ImportStats(
+    return ImportStats(
         accounts = snapshot.accounts.size,
         categories = snapshot.categories.size,
         transactions = snapshot.transactions.size,
@@ -90,5 +89,4 @@ private fun JustChillDatabase.replaceWith(snapshot: LocalSnapshot, now: Long): R
         loanPayments = restoredLoanPayments,
         monthlyLimits = snapshot.monthlyLimits?.size ?: 0,
     )
-    return RestoredLedger(stats, stampedAt = now)
 }

@@ -96,11 +96,11 @@ private class LedgerInMemory(var ledger: LocalSnapshot) : SnapshotStore {
 
     override suspend fun export(): LocalSnapshot = ledger
 
-    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): RestoredLedger? {
+    override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): ImportStats? {
         beforeReplacing()
         if (ledger != replacing) return null
         ledger = snapshot
-        val stats = ImportStats(
+        return ImportStats(
             accounts = snapshot.accounts.size,
             categories = snapshot.categories.size,
             transactions = snapshot.transactions.size,
@@ -109,7 +109,6 @@ private class LedgerInMemory(var ledger: LocalSnapshot) : SnapshotStore {
             loanPayments = snapshot.loanPayments.size,
             monthlyLimits = snapshot.monthlyLimits.orEmpty().size,
         )
-        return RestoredLedger(stats, stampedAt = 0L)
     }
 
     override suspend fun latestLocalChangeAt(): Long? = null

@@ -9,8 +9,8 @@ class RestoreSnapshotUseCase(
 ) {
 
     suspend operator fun invoke(copy: DatedSnapshot, shown: PreviewedLedger): RestoreOutcome {
-        val restored: RestoredLedger = snapshotStore.restore(copy.content, replacing = shown.ledger)
+        val stats: ImportStats = snapshotStore.restore(copy.content, replacing = shown.ledger)
             ?: return RestoreOutcome.PhoneChanged(previewRestore(copy))
-        return RestoreOutcome.Restored(restored.stats)
+        return RestoreOutcome.Restored(stats)
     }
 }
