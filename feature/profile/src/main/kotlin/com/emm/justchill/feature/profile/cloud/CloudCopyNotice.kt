@@ -22,11 +22,7 @@ import kotlinx.datetime.Month
 internal const val OPEN_CLOUD_COPY: String = "Ver tu copia en la nube"
 
 @Composable
-internal fun CloudCopyNotice(
-    status: CloudCopyStatus,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun CloudCopyNotice(status: CloudCopyStatus, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val tone: NoticeBlockTone = when (status.severity()) {
         CloudCopySeverity.Normal -> return
         CloudCopySeverity.Warning -> NoticeBlockTone.Warning
