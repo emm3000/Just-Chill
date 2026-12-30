@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9 to 11. The files are the ones of data_extraction_rules.xml, which says why. -->
+<full-backup-content>
+    <include domain="database" path="com.emm.data.db" requireFlags="clientSideEncryption" />
+    <include domain="database" path="com.emm.data.db-wal" requireFlags="clientSideEncryption" />
+    <include domain="database" path="com.emm.data.db-journal" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="justchill_prefs.xml" requireFlags="clientSideEncryption" />
+</full-backup-content>
