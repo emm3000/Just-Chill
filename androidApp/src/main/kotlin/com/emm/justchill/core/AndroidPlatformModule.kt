@@ -31,9 +31,9 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import kotlin.time.TimeSource
 
-internal const val PREFS_NAME = "justchill_prefs"
-internal const val AUTH_PREFS_NAME = "justchill_auth"
-internal const val CLOUD_COPY_PREFS_NAME = "justchill_cloud_copy"
+internal const val PREFS_NAME: String = "justchill_prefs"
+internal const val AUTH_PREFS_NAME: String = "justchill_auth"
+internal const val CLOUD_COPY_PREFS_NAME: String = "justchill_cloud_copy"
 private const val PREFS_MIGRATED_FLAG = "_migrated_from_build_id"
 
 val androidPlatformModule = module {
