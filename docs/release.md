@@ -11,29 +11,18 @@ person actually promotes in Play Console. Nothing on this page is optional.
 - **QA passes**, on a real device:
   - clean install
   - a week of offline-first use
-  - late sign-in — use the app accountless first, sign in after
-  - sign-out
   - a real upgrade over an old APK with `adb install -r` — never a fresh install; only an upgrade
     runs the migrations against real data
-- **Session device check**, on a `dev` build with the local Supabase up, because `prod` has no way to
-  sign in. Host tests run the cipher over an in-memory JCA provider; the real
-  `AndroidKeyStore` round trip and its 128-bit GCM tag only run on a device (`androidApp/CLAUDE.md` `## Session`).
-  - Round trip and tag: sign in once, kill and relaunch; Ajustes still shows the session, which
-    proves that the real key encrypted it into `ENCRYPTED_SESSION_KEY` and read it back. A wrong tag
-    length fails decryption outright, there is no partial-corruption state to probe.
-  - Discard vs. keep: flip one byte in the ciphertext half of a stored `ENCRYPTED_SESSION_KEY`
-    value, cold start; the app lands on the login screen and logs "discarded and signed out"
-    (`AEADBadTagException` through `willNeverReadBack()` into `reportUnreadableSession`'s
-    `prefs.edit { remove(...) }`). An untouched value keeps the session.
 - **Restore drill.** [ADR 009](adr/009-backup-is-a-snapshot-not-row-replication.md) Decision 4
   requires a continuously proven restore before backup ships, and this line is its only
   enforcement: delete it and nothing in the repo asks for the drill again.
-  - While `prod`'s `SNAPSHOT_BACKUP_ENABLED` is `false` (its state today), the drill runs over the manual
-    export: export from the installed build, record each account's "este mes" net (naming the
+  - While `prod`'s `SNAPSHOT_BACKUP_ENABLED` is `false` (its state today), the drill runs over the file
+    saved by hand: export from the installed build, record each account's "este mes" net (naming the
     month), the Cuentas count, the Categorías count and each person's loan balance first, import
     onto a clean install, and confirm all four figures and the ledger survive. The month net resets
     each month: run the drill within one calendar month or compare the named month.
-  - Once `prod`'s flag flips, the drill runs over the newest verified snapshot instead.
+  - Once `prod`'s flag flips, the drill runs over the newest copy in the person's Google Drive instead
+    ([ADR 034](adr/034-the-copies-live-in-the-persons-google-drive.md)).
   - Read the figures from the app, not from the import snackbar: `LandedCopy.toText()` never
     reports accounts or categories, and omits any clause whose count is zero.
 - **The declarations agree.** The advertising-ID answer, the Data Safety form,
@@ -46,9 +35,10 @@ person actually promotes in Play Console. Nothing on this page is optional.
   serving `docs/play/privacy-policy.md` through the `permalink` in its front matter (repo Pages
   source: branch `trunk`, path `/docs`). One copy of the text; editing the `.md` file is the only
   edit the hosted page ever needs.
-- **If this release flips `prod`'s `SNAPSHOT_BACKUP_ENABLED`**, update the privacy policy, the store listing
-  and the Data Safety answer in this same release. Not after. The ledger starts to reach our server;
-  until then only what Crashlytics sends and Android's own encrypted copy leave the phone without a tap.
+- **If this release flips `prod`'s `SNAPSHOT_BACKUP_ENABLED`**, update the privacy policy, the store listing,
+  the Privacidad page and the Data Safety answer in this same release (#935). Not after. The ledger
+  starts to reach the person's Google Drive, never a server of ours: there is none. Until then only what
+  Crashlytics sends and Android's own encrypted copy leave the phone without a tap.
   Flipping the flag is a compliance event, not a feature flag; a "Yes" set to unblock
   one release becomes permanent.
 
