@@ -70,7 +70,8 @@ el teléfono nuevo la app no entra sola a ninguna cuenta.
 
 **Versiones 2.4.0 y anteriores**: si tenías activada la copia de
 seguridad de Android, tu teléfono podía guardar los datos de la app, con
-todo lo que habías anotado, en tu cuenta de Google.
+todo lo que habías anotado, en tu cuenta de Google. Si habías entrado con tu
+cuenta de JustChill, esa copia también podía guardar tu sesión.
 
 **Para borrarla**: una copia que ya se hizo puede seguir en tu cuenta de
 Google aunque cambies de versión o borres la app. Desde ahí se borra: Google
