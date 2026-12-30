@@ -6,8 +6,9 @@ import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
 import com.emm.justchill.core.domain.shared.backup.cloud.VerifiedCloudSnapshot
 import com.emm.justchill.core.domain.shared.error.DomainException
 
-class FakeCloudSnapshots(var copies: List<CloudSnapshot> = emptyList()) : CloudSnapshots {
+class FakeCloudSnapshots : CloudSnapshots {
 
+    var copies: List<CloudSnapshot> = emptyList()
     var listFailure: DomainException? = null
 
     override suspend fun newestFirst(): List<CloudSnapshot> {

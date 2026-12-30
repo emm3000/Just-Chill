@@ -270,13 +270,6 @@ class ListRowTest {
     }
 
     @Test
-    fun `a row that is dangerous writes its title in danger`() {
-        render(title = "Eliminar mi cuenta", isDanger = true, end = RowEnd.Bare, action = opens())
-
-        assertTrue(text("Eliminar mi cuenta").hasPixelOf(colors.danger))
-    }
-
-    @Test
     @Config(fontScale = 1.3f)
     fun `a second line that has to be whole takes the lines it needs`() {
         val date: String = "Desde el 22 de noviembre de 2025"
@@ -491,7 +484,6 @@ class ListRowTest {
         title: String,
         titleDetail: String? = null,
         labelAbove: String? = null,
-        isDanger: Boolean = false,
         secondLine: String? = null,
         end: RowEnd = RowEnd.Amount("S/\u00A018.00"),
         action: LabeledAction? = null,
@@ -507,7 +499,6 @@ class ListRowTest {
                             title = title,
                             titleDetail = titleDetail,
                             labelAbove = labelAbove,
-                            isDanger = isDanger,
                             secondLine = secondLine,
                             isSecondLineWhole = isSecondLineWhole,
                             end = end,
