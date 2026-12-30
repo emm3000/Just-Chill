@@ -76,7 +76,7 @@ SELECT * FROM categories WHERE categoryId = ? AND deletedAt IS NULL;
 -- Deliberately NOT filtered by `deletedAt`: this exists to answer exactly the question the
 -- composite foreign key on transactions/recurring_movements asks, and to SQLite a tombstoned
 -- category is a row like any other. Filtering would report a live movement's soft-deleted category
--- as absent and strip a link the key is perfectly happy with — the link DeleteCategoryUseCase
+-- as absent and strip a link the key is perfectly happy with — the link softDelete
 -- tombstones instead of deleting precisely in order to preserve.
 --
 -- The absent case and the mismatched case are different answers on purpose; the callers in
