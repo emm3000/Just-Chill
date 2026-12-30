@@ -35,6 +35,7 @@ class PreviewRestoreUseCase(
         copyTakenAt = copy.exportedAt.toLocalDateTime(timeZone),
         phone = phone.figures(),
         copy = copy.content.figures(),
+        unreadRowsOfCopy = copy.unreadRows,
         onlyOnPhone = onlyOnPhone(phone, copy.content),
         leftAlone = leftAlone(phone, copy.content),
         isPhoneUntouched = seeds.isUntouched(phone),

@@ -48,11 +48,13 @@ internal fun questionOf(
     leftAlone: LeftAlone = nothingLeftAlone,
     phone: LedgerFigures = LedgerFigures(movements = 412, debts = 5),
     copy: LedgerFigures = LedgerFigures(movements = 399, debts = 4),
+    unreadRowsOfCopy: Int = 0,
 ): ReplaceQuestion = ReplaceQuestion(
     preview = RestorePreview(
         copyTakenAt = LocalDateTime(2026, Month.DECEMBER, 15, 21, 40),
         phone = phone,
         copy = copy,
+        unreadRowsOfCopy = unreadRowsOfCopy,
         onlyOnPhone = onlyOnPhone,
         leftAlone = leftAlone,
         isPhoneUntouched = false,
