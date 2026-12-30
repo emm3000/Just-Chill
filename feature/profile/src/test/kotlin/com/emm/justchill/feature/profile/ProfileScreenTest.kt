@@ -1,5 +1,8 @@
 package com.emm.justchill.feature.profile
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -141,6 +144,22 @@ class ProfileScreenTest {
         press("Traer una copia")
 
         assertEquals(listOf("export", "import"), pressed)
+    }
+
+    @Test
+    fun `no copy is brought while a file is being saved`() {
+        var state: ProfileUiState by mutableStateOf(ProfileUiState())
+        composeRule.setContent { EmmTheme { ProfileScreen(state = state) } }
+        composeRule.onNode(hasText("Traer una copia") and hasClickAction()).assertExists()
+        val saving: List<ProfileUiState> =
+            listOf(ProfileUiState(op = ProfileOp.Exporting), ProfileUiState(isChoosingFile = true))
+
+        for (shown: ProfileUiState in saving) {
+            state = shown
+
+            composeRule.onNodeWithText("Traer una copia").assertExists()
+            composeRule.onNode(hasText("Traer una copia") and hasClickAction()).assertDoesNotExist()
+        }
     }
 
     @Test

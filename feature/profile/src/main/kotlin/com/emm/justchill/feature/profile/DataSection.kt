@@ -41,7 +41,7 @@ internal fun DataSection(
             action = LabeledAction(
                 label = if (state.isCloudBackupAvailable) "Elegir de dónde" else "Elegir el archivo",
                 onClick = onBringCopyClick,
-            ),
+            ).takeUnless { state.isSavingFile },
         )
     }
 }

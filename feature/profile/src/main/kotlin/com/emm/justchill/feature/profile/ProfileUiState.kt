@@ -61,6 +61,9 @@ data class ProfileUiState(
     val hasIdentitySection: Boolean
         get() = session is SessionUiState.SignedIn
 
+    val isSavingFile: Boolean
+        get() = op == ProfileOp.Exporting || isChoosingFile
+
     val exportLine: String
         get() = when {
             op == ProfileOp.Exporting -> "Preparando…"
