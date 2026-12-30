@@ -4,9 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.emm.justchill.core.di.durableSettingsQualifier
 import com.emm.justchill.core.platform.DeviceTimeSource
-import com.emm.justchill.core.session.KeystoreSessionManager
 import com.russhwolf.settings.Settings
-import io.github.jan.supabase.auth.SessionManager
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -16,29 +14,11 @@ import org.junit.Test
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.Koin
 import org.koin.dsl.koinApplication
-import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
 class AndroidPlatformModuleTest {
-
-    @Test
-    fun `androidPlatformModule keeps the supabase session behind the Keystore`() {
-        val koin = koinApplication {
-            androidContext(mockk<Context>(relaxed = true))
-            modules(androidPlatformModule)
-        }.koin
-
-        try {
-            assertIs<KeystoreSessionManager>(
-                koin.get<SessionManager>(),
-                "androidPlatformModule no longer stores the Supabase session encrypted.",
-            )
-        } finally {
-            koin.close()
-        }
-    }
 
     @Test
     fun `the preferences this install already wrote are still the ones the app reads`() {
@@ -82,24 +62,6 @@ class AndroidPlatformModuleTest {
             koin.get<Settings>(durableSettingsQualifier).putString("phone", "a1")
 
             verify(exactly = 1) { editor.commit() }
-        } finally {
-            koin.close()
-        }
-    }
-
-    @Test
-    fun `the session is kept in a file of its own, which no copy names`() {
-        val context: Context = mockk(relaxed = true)
-        val koin: Koin = koinApplication {
-            androidContext(context)
-            modules(androidPlatformModule)
-        }.koin
-
-        try {
-            koin.get<SessionManager>()
-
-            verify(exactly = 1) { context.getSharedPreferences(any(), any()) }
-            verify(exactly = 1) { context.getSharedPreferences("justchill_auth", Context.MODE_PRIVATE) }
         } finally {
             koin.close()
         }

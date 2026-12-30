@@ -1,18 +1,9 @@
-import java.io.FileInputStream
-import java.util.Properties
-
 plugins {
     id("justchill.android.application")
     id("justchill.android.release")
     id("justchill.screenshot")
     id("org.jetbrains.kotlin.plugin.serialization")
     alias(libs.plugins.google.services)
-}
-
-val supabasePropertiesFile = rootProject.file("supabase.properties")
-val supabaseProperties = Properties()
-if (supabasePropertiesFile.exists()) {
-    supabaseProperties.load(FileInputStream(supabasePropertiesFile))
 }
 
 android {
@@ -35,8 +26,6 @@ android {
             manifestPlaceholders["app_name"] = appName
             manifestPlaceholders["flavor_suffix"] = "-DEV"
             applicationIdSuffix = ".dev"
-            buildConfigField("String", "SUPABASE_URL", "\"${supabaseProperties.getProperty("dev.supabase.url", "")}\"")
-            buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseProperties.getProperty("dev.supabase.anonKey", "")}\"")
             buildConfigField("boolean", "SNAPSHOT_BACKUP_ENABLED", "true")
         }
 
@@ -45,8 +34,6 @@ android {
             manifestPlaceholders["app_name"] = "Just Chill"
             manifestPlaceholders["flavor_suffix"] = ""
             signingConfig = signingConfigs.findByName("release")
-            buildConfigField("String", "SUPABASE_URL", "\"${supabaseProperties.getProperty("prod.supabase.url", "")}\"")
-            buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseProperties.getProperty("prod.supabase.anonKey", "")}\"")
             buildConfigField("boolean", "SNAPSHOT_BACKUP_ENABLED", "false")
         }
     }
@@ -127,8 +114,6 @@ dependencies {
     testImplementation(libs.androidx.ui.test.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.sqlite.driver)
-    testImplementation(libs.ktor.client.mock)
 
     testImplementation(libs.multiplatform.settings.test)
-    testImplementation(libs.multiplatform.settings.no.arg)
 }

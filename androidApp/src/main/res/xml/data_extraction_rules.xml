@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Android 12 and later. An include leaves out every file that it does not name, the session among
-  them, and a section with no include copies everything. The two files beside the database hold a
+  Android 12 and later. An include leaves out every file that it does not name, the record of
+  the cloud copy among them, and a section with no include copies everything. The two files beside the database hold a
   write that is not in it yet: Android picks which one it uses.
 -->
 <data-extraction-rules>
