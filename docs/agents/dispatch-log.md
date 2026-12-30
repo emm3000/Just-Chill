@@ -15,7 +15,7 @@ Totals of rows already folded out of Recent.
 | 1 | sonnet:low | 17 | 13 | 2 | 2 | 0 | 0 | 0 |
 | 2 | sonnet:medium | 47 | 22 | 12 | 10 | 3 | - | - |
 | 2 | sonnet:high | 10 | 3 | 4 | 2 | 1 | 0 | 0 |
-| 2 | opus:medium | 168 | 73 | 44 | 44 | 7 | 2 | 0 |
+| 2 | opus:medium | 193 | 84 | 47 | 54 | 8 | 2 | 10 |
 | 2 | opus:high | 19 | 15 | 1 | 3 | 0 | 0 | 0 |
 | 2 | opus:max | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | 3 | opus:medium | 102 | 69 | 8 | 15 | 10 | 0 | 0 |
@@ -28,26 +28,26 @@ Last 20 PRs, oldest first. Model:effort is what actually ran, which may differ f
 
 | PR | Issue | Row | Model:effort | First review | Cause | Review | Nudges | Minutes |
 |---|---|---|---|---|---|---|---|---|
-| #1096 | #1094 | 2 | opus:medium | FIX FIRST | judgment | ok | 0 | 11 |
-| #1097 | #1095 | 2 | opus:medium | FIX FIRST | judgment | ok | 0 | 11 |
-| #1098 | #1093 | 2 | opus:medium | FIX FIRST | checklist | ok | 0 | 16 |
-| #1100 | #1088 | 2 | opus:medium | FIX FIRST | judgment | ok | 0 | 53 |
-| #1101 | #1092 | 2 | opus:medium | FIX FIRST | judgment | ok | 0 | 22 |
-| #1106 | #1105 | 2 | opus:medium | FIX FIRST | judgment | ok | 0 | 10 |
-| #1107 | #1103 | 2 | opus:medium | FIX FIRST | checklist | ok | 0 | 13 |
-| #1108 | #1104 | 2 | opus:medium | MERGE | - | ok | 0 | 34 |
-| #1120 | #1109 | 2 | opus:medium | MERGE | - | ok | 0 | 5 |
-| #1122 | #1112 | 2 | opus:medium | MERGE | - | ok | 0 | 19 |
-| #1123 | #1110 | 2 | opus:medium | MERGE | - | ok | 1 | 21 |
-| #1124 | #1113 | 2 | opus:medium | FIX FIRST | judgment | ok | 1 | 22 |
-| #1126 | #1114 | 2 | opus:medium | FIX FIRST | judgment | ok | 1 | 14 |
-| #1127 | #1118 | 2 | opus:medium | MERGE | - | ok | 0 | 14 |
-| #1129 | #1117 | 2 | opus:medium | FIX FIRST | judgment | ok | 1 | 11 |
-| #1131 | #1130 | 2 | opus:medium | MERGE | - | ok | 0 | 6 |
-| #1125 | #1111 | 2 | opus:medium | FIX FIRST | spec | ok | 1 | 23 |
-| #1133 | #1115 | 2 | opus:medium | MERGE | - | ok | 0 | 5 |
-| #1135 | #1116 | 2 | opus:medium | MERGE | - | ok | 1 | 17 |
-| #1134 | #1119 | 2 | opus:medium | FIX FIRST | judgment | ok | 1 | 12 |
+| #1174 | #1152 | 2 | opus:medium | MERGE | - | ok | 0 | 7 |
+| #1175 | #1150 | 2 | opus:medium | MERGE | - | ok | 0 | 3 |
+| #1177 | #1147 | 2 | opus:medium | MERGE | - | ok | 0 | 4 |
+| #1178 | #1148 | 2 | opus:medium | MERGE | - | ok | 0 | 5 |
+| #1179 | #1149 | 2 | opus:medium | MERGE | - | ok | 0 | 13 |
+| #1181 | #1158 | 2 | opus:medium | MERGE | - | ok | 0 | 15 |
+| #1183 | #1159 | 2 | opus:medium | MERGE | - | ok | 0 | 21 |
+| #1182 | #1146 | 2 | opus:medium | FIX FIRST | checklist | ok | 1 | 37 |
+| #1185 | #1161 | 2 | opus:medium | FIX FIRST | judgment | ok | 1 | 5 |
+| #1187 | #1160 | 2 | opus:medium | MERGE | - | ok | 1 | 17 |
+| #1189 | #1151 | 2 | opus:medium | MERGE | - | ok | 1 | 21 |
+| #1191 | #1162 | 2 | opus:medium | MERGE | - | ok | 1 | 14 |
+| #1192 | #1153 | 2 | opus:medium | MERGE | - | ok | 0 | 15 |
+| #1194 | #1163 | 2 | opus:medium | MERGE | - | ok | 1 | 16 |
+| #1196 | #1154 | 2 | opus:medium | MERGE | - | ok | 0 | 18 |
+| #1197 | #1165 | 2 | opus:medium | FIX FIRST | judgment | ok | 1 | 8 |
+| #1200 | #1155 | 2 | opus:medium | FIX FIRST | checklist | ok | 1 | 17 |
+| #1202 | #1156 | 2 | opus:medium | FIX FIRST | checklist | ok | 1 | 28 |
+| #1204 | #1157 | 2 | opus:medium | MERGE | - | ok | 0 | 14 |
+| #1206 | #1164 | 2 | opus:medium | MERGE | - | ok | 0 | 14 |
 
 ## Changes
 
