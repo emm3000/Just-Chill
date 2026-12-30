@@ -5,7 +5,6 @@ import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
@@ -70,8 +69,6 @@ class BringCopyViewModelTest {
     private var fileRead: CompletableDeferred<Unit> = CompletableDeferred(Unit)
     private var exportedJson: CompletableDeferred<String> = CompletableDeferred("{}")
 
-    private val isBackingUpFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    private val backupController: BackupController = mockk { every { isBackingUp } returns isBackingUpFlow }
     private val backupRepository: BackupRepository = mockk {
         coEvery { exportToJson(any(), any()) } coAnswers { exportedJson.await() }
     }
@@ -95,9 +92,10 @@ class BringCopyViewModelTest {
     }
 
     @Test
-    fun `a copy is not asked for while an operation runs`() = runTest(testDispatcher) {
+    fun `a copy is not asked for while a file is read`() = runTest(testDispatcher) {
+        fileRead = CompletableDeferred()
         val vm: BringCopyViewModel = recordedViewModel()
-        isBackingUpFlow.value = true
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
         advanceUntilIdle()
 
         vm.onIntent(BringCopyIntent.ChooseFileClicked)
@@ -231,23 +229,6 @@ class BringCopyViewModelTest {
     }
 
     @Test
-    fun `a file picked while the phone backs up is read once that ends`() = runTest(testDispatcher) {
-        val vm: BringCopyViewModel = recordedViewModel()
-        isBackingUpFlow.value = true
-        advanceUntilIdle()
-
-        vm.onIntent(BringCopyIntent.FilePicked("copy"))
-        advanceUntilIdle()
-        val sheetMeanwhile: BringCopySheet = vm.state.value.sheet
-        isBackingUpFlow.value = false
-        advanceUntilIdle()
-
-        assertEquals(BringCopySheet.None, sheetMeanwhile)
-        assertIs<BringCopySheet.Replace>(vm.state.value.sheet)
-        assertEquals(emptyList(), effects)
-    }
-
-    @Test
     fun `confirming replaces the phone and tells what landed`() = runTest(testDispatcher) {
         val vm: BringCopyViewModel = viewModelThatAsks()
 
@@ -271,27 +252,30 @@ class BringCopyViewModelTest {
     }
 
     @Test
+    fun `a file that arrives while a copy lands waits for it`() = runTest(testDispatcher) {
+        val vm: BringCopyViewModel = viewModelThatAsks()
+        store.writing = CompletableDeferred()
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
+        advanceUntilIdle()
+
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
+        advanceUntilIdle()
+        val stepMeanwhile: ReplaceStep = vm.question().step
+        store.writing.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ReplaceStep.Replacing, stepMeanwhile)
+        assertEquals(ReplaceStep.Asking, vm.question().step)
+        assertEquals(1, store.restoreCount)
+    }
+
+    @Test
     fun `the question is busy from the tap until the copy lands`() = runTest(testDispatcher) {
         val vm: BringCopyViewModel = viewModelThatAsks()
 
         vm.onIntent(BringCopyIntent.ReplaceConfirmed)
 
         assertEquals(ReplaceStep.Replacing, vm.question().step)
-    }
-
-    @Test
-    fun `a confirm while the phone backs up waits its turn`() = runTest(testDispatcher) {
-        val vm: BringCopyViewModel = viewModelThatAsks()
-        isBackingUpFlow.value = true
-        advanceUntilIdle()
-
-        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
-        advanceUntilIdle()
-        val ledgerMeanwhile: LocalSnapshot = store.ledger
-        isBackingUpFlow.value = false
-        advanceUntilIdle()
-
-        assertEquals(listOf(phone, copy), listOf(ledgerMeanwhile, store.ledger))
     }
 
     @Test
@@ -558,12 +542,13 @@ class BringCopyViewModelTest {
     }
 
     @Test
-    fun `a copy asked for while the phone backs up does not hold the next one`() = runTest(testDispatcher) {
+    fun `a copy asked for while a file is read does not hold the next one`() = runTest(testDispatcher) {
+        fileRead = CompletableDeferred()
         val vm: BringCopyViewModel = recordedViewModel()
-        isBackingUpFlow.value = true
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
         advanceUntilIdle()
         vm.onIntent(BringCopyIntent.ChooseFileClicked)
-        isBackingUpFlow.value = false
+        fileRead.complete(Unit)
         advanceUntilIdle()
 
         vm.onIntent(BringCopyIntent.ChooseFileClicked)
@@ -779,7 +764,6 @@ class BringCopyViewModelTest {
             },
             previewRestore = previewRestore,
             restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store) { },
-            backupController = backupController,
             phoneFileExport = PhoneFileExport(
                 backupRepository = backupRepository,
                 exportHistory = exportHistory,
