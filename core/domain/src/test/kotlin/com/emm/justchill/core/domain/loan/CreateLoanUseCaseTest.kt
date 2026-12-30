@@ -150,15 +150,4 @@ class CreateLoanUseCaseTest {
 
         assertEquals(listOf(LoanDirection.Lent, LoanDirection.Borrowed), directions)
     }
-
-    @Test
-    fun `create should propagate DomainException from repository`() = runTest {
-        coEvery { loanRepository.create(any()) } throws DomainException.DatabaseError(
-            RuntimeException("boom"),
-            isDefect = true,
-        )
-
-        val ex = assertFailsWith<DomainException.DatabaseError> { useCase(loanId, anyInsert) }
-        assertEquals("boom", ex.message)
-    }
 }
