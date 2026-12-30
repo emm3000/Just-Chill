@@ -83,7 +83,7 @@ private fun ProfileEntry(
     val vm: ProfileViewModel = koinViewModel()
     val profileState: ProfileUiState by vm.state.collectAsStateWithLifecycle()
 
-    ScreenVisibilityEffect(vm, ProfileIntent::ScreenVisibilityChanged)
+    ScreenVisibilityEffect { isShown: Boolean -> vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown)) }
 
     EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
         bindings.handle(effect, vm)
