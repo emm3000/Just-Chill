@@ -76,11 +76,10 @@ class AndroidPlatformModuleTest {
             every { apply() } just Runs
         }
         val installed: SharedPreferences = mockk {
-            every { getBoolean("_migrated_from_build_id", any()) } returns true
             every { edit() } returns editor
         }
         val context: Context = mockk(relaxed = true) {
-            every { getSharedPreferences("justchill_prefs", Context.MODE_PRIVATE) } returns installed
+            every { getSharedPreferences("justchill_cloud_copy", Context.MODE_PRIVATE) } returns installed
         }
         val koin: Koin = koinApplication {
             androidContext(context)
