@@ -65,5 +65,5 @@ Return the list `@<name> #<n> <model>:<effort>` and nothing else until a peer re
 - `docs/agents/multi-session.md` — dispatch checklist, isolation, review cycle.
 - `docs/agents/peer.md` — the one playbook a peer reads.
 - `docs/agents/dispatch-log.md` — the outcomes per table row.
-- `scripts/justchill-wave` — opens the herdr panes and starts `claude -w` in each; `.worktreeinclude` lists the gitignored files each worktree gets.
+- `scripts/justchill-wave` — opens the herdr panes and starts `claude -w` in each.
 - `scripts/justchill-merge`, `scripts/justchill-wave-close`, `scripts/justchill-orphans` — merge the reviewed SHA and log it, close one peer, list what closed cycles left behind; their use is the playbook's Between tickets.
