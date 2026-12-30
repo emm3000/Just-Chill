@@ -193,17 +193,17 @@ class DeleteUserAccountUseCaseTest {
         coEvery { authRepository.deleteAccount() } just Runs
         every { backupRecordEraser.forget(userId) } just Runs
 
-        val syncGate = CompletableDeferred<Unit>()
-        val syncJob = launch { remoteWriteMutex.withLock { syncGate.await() } }
+        val remoteWriteGate = CompletableDeferred<Unit>()
+        val remoteWriteJob = launch { remoteWriteMutex.withLock { remoteWriteGate.await() } }
         val deleteJob = launch { useCase() }
         testScheduler.runCurrent()
 
         coVerify(exactly = 0) { backupEraser.eraseOwnedBackups(userId) }
         coVerify(exactly = 0) { authRepository.deleteAccount() }
 
-        syncGate.complete(Unit)
+        remoteWriteGate.complete(Unit)
         testScheduler.advanceUntilIdle()
-        syncJob.join()
+        remoteWriteJob.join()
         deleteJob.join()
 
         coVerify(exactly = 1) { backupEraser.eraseOwnedBackups(userId) }
@@ -243,7 +243,7 @@ class DeleteUserAccountUseCaseTest {
     }
 
     @Test
-    fun `a session stuck in Initializing fails with NetworkUnavailable and releases the sync mutex`() = runTest {
+    fun `a session stuck in Initializing fails with NetworkUnavailable and frees the remote write mutex`() = runTest {
         every { authRepository.sessionStatus } returns MutableStateFlow(SessionStatus.Initializing)
 
         assertFailsWith<DomainException.NetworkUnavailable> { useCase() }
