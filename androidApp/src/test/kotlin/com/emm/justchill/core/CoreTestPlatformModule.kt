@@ -3,7 +3,6 @@ package com.emm.justchill.core
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.provideDb
-import com.emm.justchill.core.di.durableSettingsQualifier
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.FakeBackupAvailability
@@ -26,8 +25,6 @@ val coreTestPlatformModule: Module = module {
     single { provideDb(get()) }
 
     single<Settings> { MapSettings() }
-
-    single<Settings>(durableSettingsQualifier) { get<Settings>() }
 
     single<DiagnosticsLogger> { NoOpDiagnosticsLogger() }
 

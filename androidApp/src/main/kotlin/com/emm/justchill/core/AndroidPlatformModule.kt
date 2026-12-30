@@ -6,7 +6,6 @@ import com.emm.justchill.core.backup.FlavorBackupAvailability
 import com.emm.justchill.core.crash.CrashReportingDiagnosticsLogger
 import com.emm.justchill.core.database.provideDb
 import com.emm.justchill.core.database.provideSqlDriver
-import com.emm.justchill.core.di.durableSettingsQualifier
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.platform.DeviceTimeSource
@@ -20,7 +19,6 @@ import org.koin.dsl.module
 import kotlin.time.TimeSource
 
 internal const val PREFS_NAME: String = "justchill_prefs"
-internal const val CLOUD_COPY_PREFS_NAME: String = "justchill_cloud_copy"
 
 val androidPlatformModule = module {
 
@@ -29,13 +27,6 @@ val androidPlatformModule = module {
 
     single<Settings> {
         SharedPreferencesSettings(androidContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
-    }
-
-    single<Settings>(durableSettingsQualifier) {
-        SharedPreferencesSettings(
-            androidContext().getSharedPreferences(CLOUD_COPY_PREFS_NAME, Context.MODE_PRIVATE),
-            commit = true,
-        )
     }
 
     single<TimeSource> { DeviceTimeSource }
