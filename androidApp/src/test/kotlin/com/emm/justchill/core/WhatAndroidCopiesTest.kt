@@ -86,7 +86,9 @@ class WhatAndroidCopiesTest {
         assertContains(context.databaseList().toList(), "com.emm.data.db")
     }
 
-    private fun parse(path: String): Document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path))
+    private fun parse(path: String): Document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
+        File(path),
+    )
 }
 
 private fun Document.only(tag: String): Element = getElementsByTagName(tag).elements().single()
