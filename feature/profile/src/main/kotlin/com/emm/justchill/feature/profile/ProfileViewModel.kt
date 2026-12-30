@@ -103,6 +103,7 @@ class ProfileViewModel(
             is ProfileIntent.ScreenVisibilityChanged -> {
                 outbox.onVisibilityChanged(intent.isShown)
                 if (intent.isShown) {
+                    updateState { copy(lastExport = phoneFileExport.lastOne()) }
                     limitRead.restartIfStopped()
                     categoriesRead.restartIfStopped()
                     accountsRead.restartIfStopped()

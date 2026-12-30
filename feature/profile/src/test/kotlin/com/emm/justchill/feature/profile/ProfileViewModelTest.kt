@@ -322,6 +322,18 @@ class ProfileViewModelTest {
         }
 
     @Test
+    fun `a file saved from another page is counted on the way back`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel()
+        advanceUntilIdle()
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+        every { localExportHistory.daysSinceLastExport(any()) } returns 0
+
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+
+        assertEquals(LastExportUi.DaysAgo(0), vm.state.value.lastExport)
+    }
+
+    @Test
     fun `two taps on save a copy open one picker`() = runTest(testDispatcher) {
         coEvery { backupRepository.exportToJson(any(), any()) } returns "{}"
         val vm: ProfileViewModel = buildViewModel()
