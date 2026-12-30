@@ -23,7 +23,7 @@ class LocalExportHistory(
         return exportDay.daysUntil(today).coerceAtLeast(0)
     }
 
-    override fun recordExport() = preferences.edit {
+    override fun recordExport(): Unit = preferences.edit {
         putLong(KEY_LAST_EXPORT_AT, clock.now().toEpochMilliseconds())
     }
 
