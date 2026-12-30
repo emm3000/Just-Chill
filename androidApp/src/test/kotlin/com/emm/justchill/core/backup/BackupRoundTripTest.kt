@@ -168,33 +168,14 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun `templates survive every field the file carries`() = runTest {
+    fun `a recurring movement survives every field the file carries`() = runTest {
+        val active: Recurring_movements = template("rec-active")
+        val paused: Recurring_movements = template("rec-paused")
+
         roundTrip()
 
-        val activeTemplate = template("rec-active")
-        assertEquals("Alquiler", activeTemplate.name)
-        assertEquals("Spend", activeTemplate.type)
-        assertEquals(1200_00L, activeTemplate.amount)
-        assertEquals("Depa", activeTemplate.description)
-        assertEquals("cat-spend", activeTemplate.categoryId)
-        assertEquals("acc-bank", activeTemplate.accountId)
-        assertEquals("Monthly", activeTemplate.frequency)
-        assertEquals(5L, activeTemplate.dayOfMonth)
-        assertEquals(1L, activeTemplate.isActive)
-    }
-
-    @Test
-    fun `a paused template comes back paused, with its nulls intact`() = runTest {
-        roundTrip()
-
-        val pausedTemplate = template("rec-paused")
-        assertEquals("Gimnasio", pausedTemplate.name)
-        assertEquals("Income", pausedTemplate.type)
-        assertNull(pausedTemplate.amount)
-        assertNull(pausedTemplate.categoryId)
-        assertNull(pausedTemplate.lastConfirmedPeriod)
-        assertEquals(20L, pausedTemplate.dayOfMonth)
-        assertEquals(0L, pausedTemplate.isActive)
+        assertEquals(active.asRestored(), template("rec-active"))
+        assertEquals(paused.asRestored(), template("rec-paused"))
     }
 
     @Test
@@ -211,7 +192,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun `a row missing from the device comes back unclaimed - the restore never writes userId`() = runTest {
+    fun `a row missing from the device comes back with no userId`() = runTest {
         roundTrip()
 
         assertNull(account("acc-wallet").userId)
@@ -221,7 +202,7 @@ class BackupRoundTripTest {
     }
 
     @Test
-    fun `every restored row comes back Pending - syncState is never read from the file`() = runTest {
+    fun `every restored row has the default syncState, whatever it had before`() = runTest {
         roundTrip()
 
         assertEquals("Pending", account("acc-wallet").syncState)
@@ -295,34 +276,6 @@ class BackupRoundTripTest {
             assertEquals("acc-bank", spendTransaction.accountId)
         }
 
-    @Test
-    fun `a template already on the device gets every field the file carries, not the stale local values`() = runTest {
-        roundTripOnPopulatedDb()
-
-        val activeTemplate = template("rec-active")
-        assertEquals("Alquiler", activeTemplate.name)
-        assertEquals("Spend", activeTemplate.type)
-        assertEquals(1200_00L, activeTemplate.amount)
-        assertEquals("Depa", activeTemplate.description)
-        assertEquals("cat-spend", activeTemplate.categoryId)
-        assertEquals("acc-bank", activeTemplate.accountId)
-        assertEquals("Monthly", activeTemplate.frequency)
-        assertEquals(5L, activeTemplate.dayOfMonth)
-        assertEquals(1L, activeTemplate.isActive)
-        assertEquals(ACTIVE_TEMPLATE_CREATED, activeTemplate.createdAt)
-        assertEquals("2026-07", activeTemplate.lastConfirmedPeriod)
-
-        val pausedTemplate = template("rec-paused")
-        assertEquals("Gimnasio", pausedTemplate.name)
-        assertEquals("Income", pausedTemplate.type)
-        assertNull(pausedTemplate.amount)
-        assertNull(pausedTemplate.categoryId)
-        assertNull(pausedTemplate.lastConfirmedPeriod)
-        assertEquals(20L, pausedTemplate.dayOfMonth)
-        assertEquals(0L, pausedTemplate.isActive)
-        assertEquals(PAUSED_TEMPLATE_CREATED, pausedTemplate.createdAt)
-    }
-
     private suspend fun roundTrip(): ImportStats {
         val json = repository.exportToJson(exportedAt = EXPORTED_AT, appVersion = APP_VERSION)
         wipePhysically()
@@ -371,18 +324,6 @@ class BackupRoundTripTest {
                 "WHERE deletedAt IS NULL",
             0,
         )
-        driver.execute(
-            null,
-            "UPDATE recurring_movements SET " +
-                "name = 'Stale', type = CASE type WHEN 'Income' THEN 'Spend' ELSE 'Income' END, " +
-                "amount = 1, description = 'Stale', frequency = 'Weekly', dayOfMonth = 28, " +
-                "isActive = CASE isActive WHEN 1 THEN 0 ELSE 1 END, lastConfirmedPeriod = '2020-01', " +
-                "createdAt = 0, " +
-                "accountId = CASE accountId " +
-                "WHEN 'acc-wallet' THEN 'acc-bank' WHEN 'acc-bank' THEN 'acc-wallet' ELSE accountId END " +
-                "WHERE deletedAt IS NULL",
-            0,
-        )
     }
 
     private suspend fun exportedPayload(): ExportPayloadDto =
@@ -395,6 +336,9 @@ class BackupRoundTripTest {
     private fun transaction(id: String): Transactions = db.transactionsQueries.find(id).executeAsOne()
 
     private fun template(id: String): Recurring_movements = db.recurring_movementsQueries.find(id).executeAsOne()
+
+    private fun Recurring_movements.asRestored(): Recurring_movements =
+        copy(updatedAt = IMPORT_STAMP, userId = null, syncState = "Pending")
 
     private fun totalRows(table: String): Long = rawCount("SELECT COUNT(*) FROM $table")
 

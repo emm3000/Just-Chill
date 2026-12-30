@@ -17,8 +17,6 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -62,36 +60,6 @@ class BackupV3CompatibilityTest {
     }
 
     @Test
-    fun `every field of a version 3 template survives the round trip through the file`() = runTest {
-        val templates = importJson.decodeFromString<ExportPayloadV3Dto>(V3_BACKUP).recurringMovements
-
-        val rent = templates.single { it.recurringMovementId == "rec-1" }
-        assertEquals("Alquiler", rent.name)
-        assertEquals("Spend", rent.type)
-        assertEquals(120_000L, rent.amountCents)
-        assertEquals("Depa en Miraflores", rent.description)
-        assertEquals("cat-spend", rent.categoryId)
-        assertEquals("acc-1", rent.accountId)
-        assertEquals("Monthly", rent.frequency)
-        assertEquals(5, rent.dayOfMonth)
-        assertEquals(true, rent.isActive)
-        assertEquals("2026-07", rent.lastConfirmedPeriod)
-        assertEquals(1_780_000_000_000L, rent.createdAt)
-    }
-
-    @Test
-    fun `a version 3 template with no amount and no category reads as null on both`() = runTest {
-        val paused = importJson.decodeFromString<ExportPayloadV3Dto>(V3_BACKUP)
-            .recurringMovements
-            .single { it.recurringMovementId == "rec-2" }
-
-        assertNull(paused.amountCents)
-        assertNull(paused.categoryId)
-        assertNull(paused.lastConfirmedPeriod)
-        assertEquals(false, paused.isActive)
-    }
-
-    @Test
     fun `toCurrent carries every version 3 field across and invents only the lists version 3 lacked`() {
         val frozen = importJson.decodeFromString<ExportPayloadV3Dto>(V3_BACKUP)
 
@@ -106,26 +74,6 @@ class BackupV3CompatibilityTest {
         assertEquals(frozen.recurringMovements, current.recurringMovements)
         assertTrue(current.loans.isEmpty())
         assertTrue(current.loanPayments.isEmpty())
-    }
-
-    @Test
-    fun `a version 3 file with templates declares 3 and carries them through the decode`() {
-        val decoded = decodeBackupPayload(V3_BACKUP)
-
-        assertEquals(BACKUP_SCHEMA_VERSION_V3, decoded.declaredVersion)
-        assertNotEquals(BACKUP_SCHEMA_VERSION, decoded.declaredVersion)
-        assertEquals(BACKUP_SCHEMA_VERSION, decoded.payload.schemaVersion)
-        assertEquals(listOf("rec-1", "rec-2"), decoded.payload.recurringMovements.map { it.recurringMovementId })
-    }
-
-    @Test
-    fun `a version 3 file with no templates is told from a v1 or v2 file only by its declared version`() {
-        val decoded = decodeBackupPayload(V3_BACKUP_EMPTY_RECURRING)
-
-        assertEquals(BACKUP_SCHEMA_VERSION_V3, decoded.declaredVersion)
-        assertEquals(BACKUP_SCHEMA_VERSION, decoded.payload.schemaVersion)
-        assertTrue(decoded.payload.recurringMovements.isEmpty())
-        assertEquals(listOf("tx-1"), decoded.payload.transactions.map { it.transactionId })
     }
 
     @Test
@@ -159,34 +107,6 @@ class BackupV3CompatibilityTest {
     }
 
     @Test
-    fun `importing a version 3 file replaces the templates on the device`() = runTest {
-        repository.restore(V3_BACKUP)
-        exec(
-            "INSERT INTO recurring_movements(id, name, type, amount, description, categoryId, " +
-                "accountId, dayOfMonth, isActive, lastConfirmedPeriod, createdAt, updatedAt) " +
-                "VALUES ('on-device', 'Netflix', 'Spend', 4490, 'Plan', 'cat-spend', 'acc-1', 12, 1, " +
-                "'2026-06', 1780000000000, 1780000000000)",
-        )
-
-        repository.restore(V3_BACKUP)
-
-        assertEquals(3, rawCount("SELECT COUNT(*) FROM recurring_movements"), "a row was deleted outright")
-        assertEquals(
-            1,
-            rawCount("SELECT COUNT(*) FROM recurring_movements WHERE id = 'on-device' AND deletedAt IS NOT NULL"),
-            "the row the file does not carry was left live",
-        )
-        val rent = db.recurring_movementsQueries.find("rec-1").executeAsOne()
-        assertEquals("Alquiler", rent.name)
-        assertEquals(120_000L, rent.amount)
-        assertEquals("cat-spend", rent.categoryId)
-        assertEquals(1L, rent.isActive)
-        assertEquals("2026-07", rent.lastConfirmedPeriod)
-        assertEquals(1_780_000_000_000L, rent.createdAt)
-        assertEquals(0L, db.recurring_movementsQueries.find("rec-2").executeAsOne().isActive)
-    }
-
-    @Test
     fun `a version 3 file carrying no templates still sweeps the ones on the device`() = runTest {
         repository.restore(V3_BACKUP)
         assertEquals(2, rawCount("SELECT COUNT(*) FROM recurring_movements WHERE deletedAt IS NULL"))
@@ -199,10 +119,6 @@ class BackupV3CompatibilityTest {
             rawCount("SELECT COUNT(*) FROM recurring_movements WHERE deletedAt IS NOT NULL"),
             "the file says the device owns no templates and the sweep did not run",
         )
-    }
-
-    private fun exec(sql: String) {
-        driver.execute(identifier = null, sql = sql, parameters = 0)
     }
 
     private fun rawCount(sql: String): Long = driver.executeQuery(

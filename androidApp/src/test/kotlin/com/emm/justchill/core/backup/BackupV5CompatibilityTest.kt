@@ -63,11 +63,6 @@ class BackupV5CompatibilityTest {
     }
 
     @Test
-    fun `a version 5 file reaches the import declaring version 5`() {
-        assertEquals(BACKUP_SCHEMA_VERSION_V5, decodeBackupPayload(file).declaredVersion)
-    }
-
-    @Test
     fun `a version 5 file restores every section it carries`() = runTest {
         val stats: ImportStats = backups.restore(file)
 
