@@ -76,7 +76,7 @@ class ProfileEntriesTest {
     private val status: MutableStateFlow<CloudCopyStatus> = MutableStateFlow(CloudCopyStatus.Loading)
     private val graph: KoinApplication = koinApplication { modules(module { viewModel { profileViewModel() } }) }
 
-    private val notice: SemanticsMatcher = hasText("Ver tu copia en la nube") and hasClickAction()
+    private val notice: SemanticsMatcher = hasText("Abrir Copia en la nube") and hasClickAction()
     private val row: SemanticsMatcher = hasText("Copia en la nube") and hasClickAction()
 
     @Test

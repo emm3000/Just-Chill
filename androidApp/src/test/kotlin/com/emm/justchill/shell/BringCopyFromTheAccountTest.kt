@@ -113,7 +113,7 @@ class BringCopyFromTheAccountTest {
 
         composeRule.openAjustes()
         composeRule.waitUntilDrawn(hasText(COPIES_FOUND))
-        composeRule.tapOnceDrawn(hasText("Ver tu copia en la nube") and hasClickAction())
+        composeRule.tapOnceDrawn(hasText("Abrir Copia en la nube") and hasClickAction())
         composeRule.tapOnceDrawn(hasText("Elegir") and hasClickAction())
 
         composeRule.waitUntilDrawn(hasText("Seguir con lo de este teléfono"))

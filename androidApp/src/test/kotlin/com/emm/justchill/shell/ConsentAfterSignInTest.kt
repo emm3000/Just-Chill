@@ -56,7 +56,7 @@ class ConsentAfterSignInTest {
         composeRule.onNodeWithContentDescription("Volver").performClick()
 
         composeRule.waitUntilDrawn(hasText("Traer una copia"))
-        composeRule.onNode(hasText("Ver tu copia en la nube") and hasClickAction()).assertIsDisplayed()
+        composeRule.onNode(hasText("Abrir Copia en la nube") and hasClickAction()).assertIsDisplayed()
     }
 
     @Test

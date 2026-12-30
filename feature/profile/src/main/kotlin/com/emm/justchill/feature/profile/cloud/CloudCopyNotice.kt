@@ -19,7 +19,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 
-internal const val OPEN_CLOUD_COPY: String = "Ver tu copia en la nube"
+internal const val OPEN_CLOUD_COPY: String = "Abrir Copia en la nube"
 
 @Composable
 internal fun CloudCopyNotice(status: CloudCopyStatus, onOpen: () -> Unit, modifier: Modifier = Modifier) {
