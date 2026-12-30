@@ -137,3 +137,8 @@ Decision 5. That consent is still asked before this phone's first upload.
   - **What does not change.** The first upload still waits for a decision when the account holds
     copies that this phone did not make, the Retention keeps and deletes the same copies, and a
     copy brought back still counts as the last one.
+- **The question says how much of the copy could not be read** (#1157). It amends Decision 4.
+  A row that the app cannot read is still left out, and the sheet counts them: "No pudimos leer
+  3 cosas de esta copia. No vas a traerlas." With a count over zero it asks over an Untouched
+  ledger too, because a new phone is where a copy is brought most. Recurring movements are not
+  counted (ADR 023), nor is a payment whose debt could not be read.
