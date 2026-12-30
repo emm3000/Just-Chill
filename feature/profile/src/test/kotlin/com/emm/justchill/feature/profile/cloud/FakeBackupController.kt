@@ -21,8 +21,8 @@ internal class FakeBackupController(health: BackupHealth = BackupHealth.None) : 
         health.value = health.value.copy(isAwaitingCopyDecision = false)
     }
 
-    override fun acknowledgeDestination(requestCycle: Boolean) {
-        asked += if (requestCycle) "consent and copy" else "consent"
+    override fun acknowledgeDestination() {
+        asked += "consent and copy"
         health.value = health.value.copy(canUploadToDestination = true)
     }
 }

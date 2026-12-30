@@ -66,7 +66,7 @@ class CloudCopyViewModel(
 
             CloudCopyIntent.ConsentGiven -> {
                 updateState { copy(isAskingConsent = false) }
-                backupController.acknowledgeDestination(requestCycle = true)
+                backupController.acknowledgeDestination()
             }
 
             CloudCopyIntent.ConsentPostponed -> updateState { copy(isAskingConsent = false) }

@@ -60,7 +60,7 @@ class RetryAfterAFailedCopyTest {
 
     @Before
     fun setUp() {
-        orchestrator.acknowledgeDestination(requestCycle = false)
+        metadata.setDestinationDisclosed(USER_ID, MORNING.toEpochMilliseconds())
         ledger.save()
         comeBack()
         assertEquals(listOf(MORNING), uploader.landed)
@@ -271,7 +271,7 @@ class RetryAfterAFailedCopyTest {
         failByHand(offline)
 
         orchestrator.forget(USER_ID)
-        orchestrator.acknowledgeDestination(requestCycle = false)
+        metadata.setDestinationDisclosed(USER_ID, MORNING.toEpochMilliseconds())
         metadata.setMark(USER_ID, BackupMark.uploadedAt(NOON.toEpochMilliseconds()))
         comeBackAfter(1.minutes)
 

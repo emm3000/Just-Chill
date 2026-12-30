@@ -12,5 +12,5 @@ interface BackupController {
 
     fun keepThisPhone()
 
-    fun acknowledgeDestination(requestCycle: Boolean = true)
+    fun acknowledgeDestination()
 }

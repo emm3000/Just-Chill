@@ -264,7 +264,7 @@ class DeletionStoppedHalfWayTest {
         cycle.askByHandAndWaitForTheLock()
 
         cycle.forget(USER_ID)
-        cycle.acknowledgeDestination(requestCycle = false)
+        metadata.setDestinationDisclosed(USER_ID, DISCLOSED_AT)
         cyclesTime.advanceTimeBy(LONGER_THAN_THE_LOCK_WAITS)
 
         assertEquals(BackupFailureReason.Busy, cycle.health.value.lastFailureReason)
