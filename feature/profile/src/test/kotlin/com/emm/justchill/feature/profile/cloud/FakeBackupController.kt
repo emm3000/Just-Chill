@@ -1,15 +1,12 @@
 package com.emm.justchill.feature.profile.cloud
 
 import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 internal class FakeBackupController(health: BackupHealth = BackupHealth.None) : BackupController {
 
     override val isBackingUp: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    override val events: MutableSharedFlow<BackupEvent> = MutableSharedFlow(extraBufferCapacity = 4)
     override val health: MutableStateFlow<BackupHealth> = MutableStateFlow(health)
 
     var asked: List<String> = emptyList()

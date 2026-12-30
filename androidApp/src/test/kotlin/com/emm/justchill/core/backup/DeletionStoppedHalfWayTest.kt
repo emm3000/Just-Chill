@@ -7,7 +7,6 @@ import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
-import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
@@ -242,7 +241,6 @@ class DeletionStoppedHalfWayTest {
     @Test
     fun `a cycle that waited in vain and finds its account forgotten records no failure`() = runBlocking {
         val cycle: WiredBackup = startedOnTheTestsClock()
-        val failures: List<BackupEvent> = eventsOf(cycle)
         val server = CopiesOnTheServer(TODAY).apply { answersLate += TODAY }
         authRepository.holdsTheIdentity = true
         val deletion: Job = launch(Dispatchers.Default) { deleteAccountOn(server, cycle) }
@@ -256,7 +254,6 @@ class DeletionStoppedHalfWayTest {
         assertFalse(cycle.isBackingUp.value)
         assertEquals(BackupFailureState.None, metadata.failureState(USER_ID))
         assertEquals(forgotten, cycle.health.value)
-        assertEquals(emptyList(), failures)
         deletion.cancelAndJoin()
     }
 
@@ -333,12 +330,6 @@ class DeletionStoppedHalfWayTest {
         requestBackup(manual = true)
         cyclesTime.runCurrent()
         assertTrue(isBackingUp.value)
-    }
-
-    private fun eventsOf(cycle: WiredBackup): List<BackupEvent> {
-        val heard: MutableList<BackupEvent> = CopyOnWriteArrayList()
-        scope.launch { cycle.events.collect(heard::add) }
-        return heard
     }
 
     private fun orchestratorOfThisProcess(externalScope: CoroutineScope = scope): WiredBackup {

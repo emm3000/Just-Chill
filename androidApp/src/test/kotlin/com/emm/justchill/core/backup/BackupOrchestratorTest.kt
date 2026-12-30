@@ -5,9 +5,9 @@ import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
-import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
+import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
@@ -622,136 +622,28 @@ class BackupOrchestratorTest {
     }
 
     @Test
-    fun `a manual cycle that records a snapshot publishes Succeeded`() = runTest(testDispatcher) {
+    fun `an account switch mid-cycle leaves a manual request with no copy to show`() = runTest(testDispatcher) {
         coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.mark(USER_ID) } returns null
-
-        val orchestrator = buildOrchestrator()
-        val events = mutableListOf<BackupEvent>()
-        val job = launch { orchestrator.events.collect { events += it } }
-        advanceUntilIdle()
-
-        orchestrator.start()
-        authenticate()
-        orchestrator.requestBackup(manual = true)
-        advanceUntilIdle()
-
-        assertEquals(listOf<BackupEvent>(BackupEvent.Succeeded), events)
-
-        job.cancel()
-    }
-
-    @Test
-    fun `a failed manual cycle publishes Failed and never a success`() = runTest(testDispatcher) {
-        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.mark(USER_ID) } returns null
-        coEvery { uploader.upload(any(), any(), any()) } throws
-            DomainException.NetworkUnavailable(RuntimeException("no net"))
-
-        val orchestrator = buildOrchestrator()
-        val events = mutableListOf<BackupEvent>()
-        val job = launch { orchestrator.events.collect { events += it } }
-        advanceUntilIdle()
-
-        orchestrator.start()
-        authenticate()
-        orchestrator.requestBackup(manual = true)
-        advanceUntilIdle()
-
-        val failure = events.singleOrNull()
-        assertTrue(
-            failure is BackupEvent.Failed && failure.cause is DomainException.NetworkUnavailable,
-            "Expected exactly one Failed(NetworkUnavailable), got: $events",
-        )
-
-        job.cancel()
-    }
-
-    @Test
-    fun `an account switch mid-cycle answers a manual request with a failure, not a success`() =
-        runTest(testDispatcher) {
-            coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-            every { metadata.mark(any()) } returns null
-            coEvery { uploader.upload(USER_ID, any(), any()) } coAnswers {
-                sessionFlow.value = SessionStatus.Authenticated(AuthUser(userId = OTHER_USER_ID, email = "b@b.com"))
-                delay(1)
-            }
-
-            val orchestrator = buildOrchestrator()
-            val events = mutableListOf<BackupEvent>()
-            val job = launch { orchestrator.events.collect { events += it } }
-            advanceUntilIdle()
-
-            orchestrator.start()
-            authenticate()
-            orchestrator.requestBackup(manual = true)
-            advanceUntilIdle()
-
-            verify(exactly = 0) { metadata.setMark(any(), any()) }
-            assertTrue(
-                events.singleOrNull() is BackupEvent.Failed,
-                "A cycle that recorded nothing must not be reported as a success: $events",
-            )
-
-            job.cancel()
+        every { metadata.mark(any()) } returns null
+        coEvery { uploader.upload(USER_ID, any(), any()) } coAnswers {
+            sessionFlow.value = SessionStatus.Authenticated(AuthUser(userId = OTHER_USER_ID, email = "b@b.com"))
+            delay(1)
         }
 
-    @Test
-    fun `an automatic cycle publishes no event, whether it succeeds or fails`() = runTest(testDispatcher) {
-        coEvery { backupRepository.latestLocalChangeAt() } returns CHANGED_AT
-        every { metadata.mark(USER_ID) } returns null
-
         val orchestrator = buildOrchestrator()
-        val events = mutableListOf<BackupEvent>()
-        val job = launch { orchestrator.events.collect { events += it } }
-        advanceUntilIdle()
-
         orchestrator.start()
         authenticate()
-
-        backgroundFlow.emit(Unit)
-        advanceUntilIdle()
-
-        coEvery { uploader.upload(any(), any(), any()) } throws
-            DomainException.NetworkUnavailable(RuntimeException("no net"))
-        every { metadata.mark(USER_ID) } returns null
-        resumeFlow.emit(Unit)
-        advanceUntilIdle()
-
-        assertEquals(emptyList<BackupEvent>(), events, "Automatic cycles must publish nothing")
-
-        job.cancel()
-    }
-
-    @Test
-    fun `a manual request while signed out publishes Failed, not nothing`() = runTest(testDispatcher) {
-        val orchestrator = buildOrchestrator()
-        val events = mutableListOf<BackupEvent>()
-        val job = launch { orchestrator.events.collect { events += it } }
-        advanceUntilIdle()
-
-        orchestrator.start()
-        sessionFlow.value = SessionStatus.NotAuthenticated
-        advanceUntilIdle()
-
         orchestrator.requestBackup(manual = true)
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { backupRepository.exportToJson(any(), any()) }
-        val failure = events.singleOrNull()
-        assertTrue(failure is BackupEvent.Failed, "Expected exactly one Failed, got: $events")
-
-        job.cancel()
+        verify(exactly = 0) { metadata.setMark(any(), any()) }
+        assertEquals(BackupHealth.None, orchestrator.health.value)
     }
 
     @Test
-    fun `a manual request whose session ends before the consumer drains it still gets an answer`() =
+    fun `a manual request with the session already ended uploads nothing and shows no health`() =
         runTest(testDispatcher) {
             val orchestrator = buildOrchestrator()
-            val events = mutableListOf<BackupEvent>()
-            val job = launch { orchestrator.events.collect { events += it } }
-            advanceUntilIdle()
-
             orchestrator.start()
             authenticate()
 
@@ -763,10 +655,7 @@ class BackupOrchestratorTest {
 
             coVerify(exactly = 0) { backupRepository.exportToJson(any(), any()) }
             verify(exactly = 0) { metadata.setMark(any(), any()) }
-            val failure = events.singleOrNull()
-            assertTrue(failure is BackupEvent.Failed, "Expected exactly one Failed, got: $events")
-
-            job.cancel()
+            assertEquals(BackupHealth.None, orchestrator.health.value)
         }
 
     @Test

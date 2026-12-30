@@ -9,13 +9,12 @@ internal class SnapshotCycle(
     private val remoteWriteMutex: RemoteWriteMutex,
 ) {
 
-    suspend fun run(userId: String, manual: Boolean): SnapshotOutcome {
-        refusals.beforeTheLock(userId, manual)?.let { refusal: SnapshotOutcome -> return refusal }
+    suspend fun run(userId: String, manual: Boolean) {
+        if (refusals.beforeTheLock(userId, manual) != null) return
 
         val outcome: SnapshotOutcome = remoteWriteMutex.withLock {
             refusals.underTheLock(userId, manual) ?: ledgerUpload.send(userId)
         }
         if (outcome == SnapshotOutcome.Recorded) retention.prune()
-        return outcome
     }
 }
