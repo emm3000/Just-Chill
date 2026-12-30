@@ -1,5 +1,5 @@
 ---
-status: superseded by 034
+status: superseded by 034, except for the restore itself (Decisions 1 to 5 and 7, as 034 lists them)
 date: 2026-12-27
 ---
 # A copy in the account can be brought back
