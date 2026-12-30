@@ -169,10 +169,10 @@ class AccountWithoutTheCloudTest {
     }
 
     @Test
-    fun `a copy whose delete got no proof of its end says that deleting had begun`() {
+    fun `a copy that could not be deleted says that the account was not`() {
         stopHalfWay()
 
-        composeRule.onNode(hasContentDescription(HALF_WAY)).assertExists()
+        composeRule.onNode(hasContentDescription(NOT_DELETED)).assertExists()
     }
 
     @Test
@@ -311,8 +311,7 @@ class AccountWithoutTheCloudTest {
     private companion object {
         const val DELETE_ACCOUNT: String = "POST /rest/v1/rpc/delete_account"
         const val DELETED: String = "Cuenta eliminada. Tus datos siguen en este teléfono."
-        const val HALF_WAY: String =
-            "Empezamos a borrar lo que guarda tu cuenta y no terminamos. Tu cuenta no fue eliminada"
+        const val NOT_DELETED: String = "No pudimos eliminar tu cuenta. Inténtalo de nuevo más tarde"
         const val NO_LONGER_WRITTEN: String = "recurring movements"
     }
 }

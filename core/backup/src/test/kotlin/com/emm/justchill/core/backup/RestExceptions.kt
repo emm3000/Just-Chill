@@ -7,10 +7,7 @@ import io.ktor.http.HttpStatusCode
 import io.mockk.every
 import io.mockk.mockk
 
-internal fun restException(
-    status: Int,
-    error: String,
-): RestException = StorageRestException(
+internal fun restException(status: Int, error: String): RestException = StorageRestException(
     error = error,
     description = "",
     response = responseWith(status),
