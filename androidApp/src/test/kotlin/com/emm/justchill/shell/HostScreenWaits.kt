@@ -75,6 +75,13 @@ internal fun ComposeTestRule.openAjustes() {
     onNodeWithContentDescription("Ajustes").performClick()
 }
 
+internal fun ComposeTestRule.openSignInFromAjustes() {
+    openAjustes()
+    onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
+    tapOnceDrawn(hasText("Entrar") and hasClickAction())
+    waitUntilDrawn(hasText("Entra a tu cuenta"))
+}
+
 internal fun ComposeTestRule.askForAFullBackup() {
     onNodeWithText("Guardar en un archivo").performScrollTo().performClick()
     tapOnceDrawn(hasText("Copia completa"))

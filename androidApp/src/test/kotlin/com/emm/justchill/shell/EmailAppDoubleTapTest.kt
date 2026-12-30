@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
@@ -55,8 +54,7 @@ class EmailAppDoubleTapTest {
 
     private fun signUpWithAnUnconfirmedEmail() {
         composeRule.openTheAppOn(phone, host.app)
-        composeRule.openAjustes()
-        composeRule.onNode(button("Copia en la nube")).performScrollTo().performClick()
+        composeRule.openSignInFromAjustes()
         composeRule.tapOnceDrawn(button("No tengo cuenta"))
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@example.com")
         composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("clave-segura-1")

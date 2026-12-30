@@ -95,13 +95,13 @@ class BringCopyFromTheAccountTest {
 
         composeRule.waitUntilDrawn(hasText(CONSENT))
         composeRule.onNodeWithText("Ahora no").performClick()
-        composeRule.waitUntilDrawn(hasText("Traer una copia"))
-        composeRule.onNode(hasText("Revisar") and hasClickAction()).performScrollTo().assertIsDisplayed()
+        composeRule.waitUntilDrawn(hasText("Falta tu permiso"))
+        composeRule.onNode(hasText("Revisar") and hasClickAction()).assertIsDisplayed()
         assertEquals(listOf("menu"), movements())
     }
 
     @Test
-    fun `copies found after the consent are told in Ajustes, where the button opens the list`() {
+    fun `copies found after the consent are told in Ajustes, and the page of the cloud opens the list`() {
         repository.answerSignIn()
         runBlocking { repository.signIn("ana@example.com", "clave-segura-1") }
         host.get<BackupMetadataStore>().setDestinationDisclosed("ana", epochMillis = 1L)
@@ -113,7 +113,8 @@ class BringCopyFromTheAccountTest {
 
         composeRule.openAjustes()
         composeRule.waitUntilDrawn(hasText(COPIES_FOUND))
-        composeRule.onNode(hasText("Elegir") and hasClickAction()).performScrollTo().performClick()
+        composeRule.tapOnceDrawn(hasText("Ver tu copia en la nube") and hasClickAction())
+        composeRule.tapOnceDrawn(hasText("Elegir") and hasClickAction())
 
         composeRule.waitUntilDrawn(hasText("Seguir con lo de este teléfono"))
         composeRule.onNodeWithText("Ayer").assertIsDisplayed()
@@ -134,7 +135,7 @@ class BringCopyFromTheAccountTest {
     }
 
     @Test
-    fun `a file cut halfway after leaving the copies is told in Ajustes`() {
+    fun `a file cut halfway after leaving the copies is told on the page behind them`() {
         val write: HeldWrite = savePhoneFirstHeldHalfway()
         composeRule.onNodeWithText("Cancelar").performClick()
         composeRule.onNodeWithContentDescription("Volver").performClick()
@@ -228,8 +229,7 @@ class BringCopyFromTheAccountTest {
     }
 
     private fun signInFromAjustes() {
-        composeRule.openAjustes()
-        composeRule.onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
+        composeRule.openSignInFromAjustes()
         signIn()
     }
 

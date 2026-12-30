@@ -6,9 +6,7 @@ import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
-import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.SnapshotFile
@@ -21,7 +19,6 @@ import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
-import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import com.emm.justchill.feature.profile.identity.SessionUiState
 import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.CapturingSlot
@@ -30,7 +27,6 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
-import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -64,14 +60,12 @@ class ProfileViewModelTest {
     }
 
     private val backingUpFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    private val backupEvents: MutableSharedFlow<BackupEvent> = MutableSharedFlow<BackupEvent>(extraBufferCapacity = 4)
 
     private val disclosedHealthFlow: MutableStateFlow<BackupHealth> = MutableStateFlow(
         BackupHealth.None.copy(canUploadToDestination = true),
     )
     private val backupController: BackupController = mockk(relaxed = true) {
         every { isBackingUp } returns backingUpFlow
-        every { events } returns backupEvents
         every { health } returns disclosedHealthFlow
     }
 
@@ -105,7 +99,6 @@ class ProfileViewModelTest {
             restoreSnapshot = mockk(),
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(controller = backupController),
-            hasCopiesFromElsewhere = copiesFromElsewhereOver(controller = backupController),
             backupAvailability = backupAvailability,
             exportTransactionsCsv = mockk(),
             themeSetting = themeSetting,
@@ -369,51 +362,6 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `BackUpNow asks the orchestrator for a MANUAL cycle`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        signIn()
-        advanceUntilIdle()
-
-        vm.onIntent(ProfileIntent.BackUpNow)
-        advanceUntilIdle()
-
-        verify(exactly = 1) { backupController.requestBackup(manual = true) }
-    }
-
-    @Test
-    fun `BackUpNow while another op is in flight reports OperationInProgress and asks for nothing`() =
-        runTest(testDispatcher) {
-            val gate: CompletableDeferred<Unit> = CompletableDeferred()
-            coEvery { backupRepository.exportToJson(any(), any()) } coAnswers {
-                gate.await()
-                ""
-            }
-
-            val vm: ProfileViewModel = buildViewModel()
-            signIn()
-            advanceUntilIdle()
-
-            val effects: MutableList<ProfileEffect> = mutableListOf()
-            val job: Job = launch { vm.effect.collect { effects.add(it) } }
-
-            vm.onIntent(ProfileIntent.ExportRequested)
-            advanceUntilIdle()
-            assertEquals(ProfileOp.Exporting, vm.state.value.op)
-
-            vm.onIntent(ProfileIntent.BackUpNow)
-            advanceUntilIdle()
-
-            verify(exactly = 0) { backupController.requestBackup(any()) }
-            assertTrue(
-                effects.any { it is ProfileEffect.Notify && it.message == ProfileMessage.OperationInProgress },
-                "Expected OperationInProgress notify not found in $effects",
-            )
-
-            gate.cancel()
-            job.cancel()
-        }
-
-    @Test
     fun `isBackingUp drives the op into BackingUp and back out`() = runTest(testDispatcher) {
         val vm: ProfileViewModel = buildViewModel()
         advanceUntilIdle()
@@ -454,86 +402,6 @@ class ProfileViewModelTest {
         gate.cancel()
     }
 
-    @Test
-    fun `a successful backup cycle notifies BackupDone`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        val effects: MutableList<ProfileEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
-        advanceUntilIdle()
-
-        backupEvents.emit(BackupEvent.Succeeded)
-        advanceUntilIdle()
-
-        assertTrue(
-            effects.any { it is ProfileEffect.Notify && it.message == ProfileMessage.BackupDone },
-            "Expected BackupDone notify not found in $effects",
-        )
-
-        job.cancel()
-    }
-
-    @Test
-    fun `a failed backup notifies BackupFailed and never raises a session error`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        val effects: MutableList<ProfileEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
-        advanceUntilIdle()
-
-        backupEvents.emit(BackupEvent.Failed(DomainException.Unauthorized("the signed-in account changed")))
-        advanceUntilIdle()
-
-        assertTrue(
-            effects.any { it is ProfileEffect.Notify && it.message is ProfileMessage.BackupFailed },
-            "Expected BackupFailed notify not found in $effects",
-        )
-        assertTrue(
-            effects.none { it is ProfileEffect.ShowError },
-            "A backup failure must never become a ShowError — that is the effect toUserMessage() reads: $effects",
-        )
-        job.cancel()
-    }
-
-    @Test
-    fun `an Unauthorized backup failure is not rendered as the expired-credentials message`() =
-        runTest(testDispatcher) {
-            val vm: ProfileViewModel = buildViewModel()
-            val effects: MutableList<ProfileEffect> = mutableListOf()
-            val job: Job = launch { vm.effect.collect { effects.add(it) } }
-            advanceUntilIdle()
-
-            backupEvents.emit(BackupEvent.Failed(DomainException.Unauthorized("the signed-in account changed")))
-            advanceUntilIdle()
-
-            val shown: String? = effects.filterIsInstance<ProfileEffect.Notify>().firstOrNull()?.message?.toText()
-            assertEquals(
-                "Tu sesión venció. Cierra sesión y vuelve a entrar para hacer la copia.",
-                shown,
-                "A backup failure must read as a backup failure",
-            )
-
-            job.cancel()
-        }
-
-    @Test
-    fun `a backup that failed while the screen was hidden is not read after a later one succeeded`() =
-        runTest(testDispatcher) {
-            val vm: ProfileViewModel = buildViewModel()
-            val effects: MutableList<ProfileEffect> = mutableListOf()
-            val job: Job = launch { vm.effect.collect { effects.add(it) } }
-            advanceUntilIdle()
-            vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
-
-            backupEvents.emit(BackupEvent.Failed(DomainException.NetworkUnavailable(IllegalStateException("offline"))))
-            advanceUntilIdle()
-            disclosedHealthFlow.value = disclosedHealthFlow.value.copy(mark = BackupMark.uploadedAt(2_000L))
-            vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
-            advanceUntilIdle()
-
-            assertEquals(emptyList(), effects)
-
-            job.cancel()
-        }
-
     private fun TestScope.notifiedBy(vm: ProfileViewModel, intent: ProfileIntent): List<ProfileMessage> {
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val job: Job = launch { vm.effect.collect { effects.add(it) } }
@@ -551,7 +419,6 @@ class ProfileViewModelTest {
         val openings: List<ProfileIntent> = listOf(
             ProfileIntent.ExportClicked,
             ProfileIntent.BringCopyClicked,
-            ProfileIntent.ConsentReviewed,
             ProfileIntent.ThemeClicked,
         )
         val vm: ProfileViewModel = buildViewModel()

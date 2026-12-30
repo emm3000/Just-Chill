@@ -2,6 +2,7 @@ package com.emm.justchill.feature.profile.cloud
 
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
+import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshot
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -67,6 +68,25 @@ class CloudCopyViewModelTest {
         vm.onIntent(CloudCopyIntent.CopyClicked)
 
         assertEquals(listOf("manual copy"), controller.asked)
+    }
+
+    @Test
+    fun `a copy that ends well is told by the page, also to who left it and came back`() = runTest(testDispatcher) {
+        val upToDate: CloudCopyStatus = CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = true)
+
+        assertEquals(listOf(upToDate, upToDate), toldBeforeAndAfterComingBack(healthOf(madeOn(day = 27))))
+    }
+
+    @Test
+    fun `a copy that fails is told by the page, also to who left it and came back`() = runTest(testDispatcher) {
+        val failed: CloudCopyStatus = CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.NoRecord)
+
+        assertEquals(
+            listOf(failed, failed),
+            toldBeforeAndAfterComingBack(
+                healthOf(mark = null, failures = 1, reason = BackupFailureReason.Network),
+            ),
+        )
     }
 
     @Test
@@ -212,6 +232,22 @@ class CloudCopyViewModelTest {
         advanceUntilIdle()
 
         assertEquals(CloudCopyStatus.UpToDate(momentOn(day = 23), hasSomethingToCopy = true), vm.state.value.status)
+    }
+
+    private fun TestScope.toldBeforeAndAfterComingBack(end: BackupHealth): List<CloudCopyStatus> {
+        controller.health.value = healthOf(mark = null)
+        val open: CloudCopyViewModel = buildViewModel()
+        controller.isBackingUp.value = true
+        advanceUntilIdle()
+        assertEquals(CloudCopyStatus.Uploading, open.state.value.status)
+
+        controller.health.value = end
+        controller.isBackingUp.value = false
+        advanceUntilIdle()
+        val openedAgain: CloudCopyViewModel = buildViewModel()
+        advanceUntilIdle()
+
+        return listOf(open.state.value.status, openedAgain.state.value.status)
     }
 
     private fun TestScope.recordedEffects(vm: CloudCopyViewModel): List<CloudCopyEffect> {

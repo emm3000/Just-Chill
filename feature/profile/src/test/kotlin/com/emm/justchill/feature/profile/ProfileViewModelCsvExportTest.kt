@@ -13,7 +13,6 @@ import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
-import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -63,7 +62,6 @@ class ProfileViewModelCsvExportTest {
     }
     private val backupController: BackupController = mockk(relaxed = true) {
         every { isBackingUp } returns MutableStateFlow(false)
-        every { events } returns emptyFlow()
         every { health } returns MutableStateFlow(BackupHealth.None)
     }
     private val categoryRepository: CategoryRepository = mockk {
@@ -84,7 +82,6 @@ class ProfileViewModelCsvExportTest {
         restoreSnapshot = mockk(),
         backupController = backupController,
         cloudCopyReader = cloudCopyReaderOver(),
-        hasCopiesFromElsewhere = copiesFromElsewhereOver(),
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = exportTransactionsCsv,
         themeSetting = HeldTheme(),

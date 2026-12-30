@@ -13,11 +13,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.ui.theme.EmmTheme
-import com.emm.justchill.feature.profile.cloud.CloudCopyAction
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
-import com.emm.justchill.feature.profile.cloud.EarlierCopy
 import com.emm.justchill.feature.profile.cloud.momentOn
 import com.emm.justchill.feature.profile.identity.SessionUiState
 import org.junit.Rule
@@ -80,48 +77,12 @@ class ProfileScreenTest {
     }
 
     @Test
-    fun `signed out, the row of the cloud copy opens the sign-in`() {
+    fun `signed out, the row of the cloud copy opens its page`() {
         render(ProfileUiState(session = SessionUiState.SignedOut, isCloudBackupAvailable = true))
 
         press("Copia en la nube")
 
-        assertEquals(listOf("sign-in"), pressed)
-    }
-
-    @Test
-    fun `the notice of a pending permission opens the sheet that asks for it`() {
-        render(withCloudBackup(CloudCopyStatus.ConsentPending))
-
-        press("Revisar")
-
-        assertEquals(listOf("ReviewConsent"), pressed)
-    }
-
-    @Test
-    fun `the notice of an old copy makes another`() {
-        render(withCloudBackup(CloudCopyStatus.Stale(momentOn(day = 15))))
-
-        press("Hacer una copia")
-
-        assertEquals(listOf("CatchUp"), pressed)
-    }
-
-    @Test
-    fun `the notice of a failed copy tries again`() {
-        render(withCloudBackup(CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.NoRecord)))
-
-        press("Reintentar")
-
-        assertEquals(listOf("UploadAgain"), pressed)
-    }
-
-    @Test
-    fun `the notice of an expired session opens the account that has to close it`() {
-        render(withCloudBackup(CloudCopyStatus.Failed(BackupFailureReason.Unauthorized, EarlierCopy.NoRecord)))
-
-        press("Ver tu cuenta")
-
-        assertEquals(listOf("OpenIdentity"), pressed)
+        assertEquals(listOf("cloud copy"), pressed)
     }
 
     @Test
@@ -211,8 +172,6 @@ class ProfileScreenTest {
                     onAccountsClick = { pressed += "accounts" },
                     onBack = { pressed += "back" },
                     onCloudCopyClick = { pressed += "cloud copy" },
-                    onCloudCopyAction = { action: CloudCopyAction -> pressed += action.name },
-                    onSignInClick = { pressed += "sign-in" },
                     onExportClick = { pressed += "export" },
                     onBringCopyClick = { pressed += "import" },
                     onThemeClick = { pressed += "theme" },

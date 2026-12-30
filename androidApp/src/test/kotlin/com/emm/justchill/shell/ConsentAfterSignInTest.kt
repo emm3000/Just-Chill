@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
@@ -43,7 +42,7 @@ class ConsentAfterSignInTest {
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `not now at the last step of signing in leaves the consent in Ajustes`() {
+    fun `not now at the last step of signing in leaves the consent pending on its page and in Ajustes`() {
         openSignIn()
         signIn()
 
@@ -52,7 +51,12 @@ class ConsentAfterSignInTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(CONSENT).assertDoesNotExist()
-        composeRule.onNode(hasText("Revisar") and hasClickAction()).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasText("Revisar") and hasClickAction()).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        composeRule.waitUntilDrawn(hasText("Traer una copia"))
+        composeRule.onNode(hasText("Ver tu copia en la nube") and hasClickAction()).assertIsDisplayed()
     }
 
     @Test
@@ -62,15 +66,13 @@ class ConsentAfterSignInTest {
         composeRule.onNodeWithContentDescription("Volver").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Copia en la nube").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Sin cuenta").assertIsDisplayed()
         composeRule.onNodeWithText(CONSENT).assertDoesNotExist()
     }
 
     private fun openSignIn() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.openAjustes()
-        composeRule.onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
-        composeRule.waitUntilDrawn(hasText("Entra a tu cuenta"))
+        composeRule.openSignInFromAjustes()
     }
 
     private fun signIn() {

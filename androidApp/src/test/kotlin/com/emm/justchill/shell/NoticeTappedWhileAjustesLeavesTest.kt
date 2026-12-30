@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h1600dp")
-class ConsentTappedWhileAjustesLeavesTest(private val page: String) {
+class NoticeTappedWhileAjustesLeavesTest(private val page: String) {
 
     private val ledgerIo: HoldableIo = HoldableIo()
 
@@ -39,20 +39,22 @@ class ConsentTappedWhileAjustesLeavesTest(private val page: String) {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val reviewButton: SemanticsMatcher = row("Revisar")
+    private val notice: SemanticsMatcher = row("Ver tu copia en la nube")
 
     @Before
     fun openAjustes() {
         host.saveASpend()
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.openAjustes()
-        composeRule.waitUntilDrawn(reviewButton)
+        composeRule.waitUntilDrawn(notice)
         composeRule.waitUntilDrawn(row(page))
     }
 
     @Test
-    fun `the consent tapped while a page opens is closed on the way back`() {
-        composeRule.assertNoSheetIsLeftOpen(row(page), reviewButton, ledgerIo)
+    fun `the notice tapped while a page opens leaves one page to go back from`() {
+        composeRule.tapInARow(row(page), notice, ledgerIo, gapMillis = 16L)
+
+        composeRule.goBackTo(row(page))
     }
 
     private fun row(title: String): SemanticsMatcher = hasText(title) and hasClickAction()

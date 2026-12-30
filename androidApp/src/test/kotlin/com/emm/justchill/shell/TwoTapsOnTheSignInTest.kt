@@ -2,13 +2,9 @@ package com.emm.justchill.shell
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Rule
@@ -36,8 +32,7 @@ class TwoTapsOnTheSignInTest {
     @Test
     fun `two quick taps on the eye of the password hide it again`() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.openAjustes()
-        composeRule.onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
+        composeRule.openSignInFromAjustes()
         composeRule.waitUntilDrawn(showPassword)
 
         composeRule.tapTheSameSpot(showPassword, taps = 2, gapMillis = QUICK_MILLIS)

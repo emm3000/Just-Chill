@@ -69,7 +69,6 @@ private fun SheetOfACopy(dialog: ProfileDialog, onIntent: (ProfileIntent) -> Uni
         ProfileDialog.None,
         ProfileDialog.Export,
         ProfileDialog.Theme,
-        ProfileDialog.CloudConsent,
         -> Unit
     }
 }

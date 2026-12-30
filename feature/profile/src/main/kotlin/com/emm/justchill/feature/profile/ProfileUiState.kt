@@ -33,7 +33,6 @@ data class ProfileUiState(
     val session: SessionUiState = SessionUiState.Initializing,
     val cloudCopy: CloudCopyStatus = CloudCopyStatus.Loading,
     val isCloudBackupAvailable: Boolean = false,
-    val isLookingForCopies: Boolean = false,
     val theme: ThemeChoice = ThemeChoice.Dark,
     val isChoosingFile: Boolean = false,
 ) : UiState {
@@ -62,9 +61,6 @@ data class ProfileUiState(
     val hasCsvFailureWithNoSheet: Boolean
         get() = csvFailure != null && dialog != ProfileDialog.Export
 
-    val shouldAskToSignIn: Boolean
-        get() = isCloudBackupAvailable && session == SessionUiState.SignedOut
-
     val hasIdentitySection: Boolean
         get() = session is SessionUiState.SignedIn
 
@@ -87,16 +83,6 @@ private fun categoryCountLine(count: Int): String = when (count) {
     0 -> "Todavía no tienes ninguna"
     1 -> "1 categoría"
     else -> "$count categorías"
-}
-
-internal fun ProfileUiState.withCloudCopy(status: CloudCopyStatus): ProfileUiState {
-    val isConsentSettled: Boolean = dialog == ProfileDialog.CloudConsent && status != CloudCopyStatus.ConsentPending
-    return copy(cloudCopy = status, dialog = if (isConsentSettled) ProfileDialog.None else dialog)
-}
-
-internal fun ProfileUiState.askingConsentOverThePage(): ProfileUiState {
-    val canAsk: Boolean = dialog == ProfileDialog.None && cloudCopy == CloudCopyStatus.ConsentPending
-    return if (canAsk) withDialog(ProfileDialog.CloudConsent) else this
 }
 
 internal fun ProfileUiState.questionAt(step: ReplaceStep): ReplaceQuestion? =

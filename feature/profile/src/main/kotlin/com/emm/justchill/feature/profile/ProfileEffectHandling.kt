@@ -7,10 +7,8 @@ import com.emm.justchill.core.ui.atoms.EmmSnackbarTone
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import kotlinx.coroutines.isActive
 
-internal fun NavHostBindings.handle(effect: ProfileEffect, vm: ProfileViewModel, onCopiesOffer: () -> Unit = {}) {
+internal fun NavHostBindings.handle(effect: ProfileEffect, vm: ProfileViewModel) {
     when (effect) {
-        ProfileEffect.OfferCopies -> onCopiesOffer()
-
         is ProfileEffect.ShowError -> showMessage(effect.error.toUserMessage(), EmmSnackbarTone.Error)
 
         is ProfileEffect.ShowReadError ->
@@ -55,11 +53,9 @@ private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
     ProfileMessage.CsvExportFailed,
     ProfileMessage.ImportFailed,
     ProfileMessage.OperationInProgress,
-    is ProfileMessage.BackupFailed,
     -> EmmSnackbarTone.Error
 
     ProfileMessage.ExportDone,
     is ProfileMessage.ImportDone,
-    ProfileMessage.BackupDone,
     -> EmmSnackbarTone.Success
 }
