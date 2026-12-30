@@ -1,7 +1,6 @@
 package com.emm.justchill.core
 
 import app.cash.sqldelight.db.SqlDriver
-import com.emm.justchill.core.SupabaseConfig
 import com.emm.justchill.core.backup.FlavorBackupAvailability
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.provideDb
@@ -11,8 +10,6 @@ import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
 import com.russhwolf.settings.MapSettings
 import com.russhwolf.settings.Settings
-import io.github.jan.supabase.auth.SessionManager
-import io.github.jan.supabase.auth.SettingsSessionManager
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -32,15 +29,11 @@ val testPlatformModule: Module = module {
 
     single<Settings>(durableSettingsQualifier) { get<Settings>() }
 
-    single<SessionManager> { SettingsSessionManager(MapSettings()) }
-
     single<DiagnosticsLogger> { NoOpDiagnosticsLogger() }
 
     single<TimeSource> { TimeSource.Monotonic }
 
     single(named("appVersion")) { "0.0.0-test" }
-
-    single { SupabaseConfig.withOfflineFallback(url = "", anonKey = "") }
 
     single<BackupAvailability> { FlavorBackupAvailability() }
 }

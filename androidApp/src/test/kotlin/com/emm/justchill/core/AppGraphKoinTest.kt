@@ -1,6 +1,5 @@
 package com.emm.justchill.core
 
-import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import app.cash.sqldelight.Transacter
@@ -29,8 +28,6 @@ import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
 import com.emm.justchill.feature.transaction.capture.AddTransactionViewModel
 import com.emm.justchill.feature.transaction.edit.EditTransactionViewModel
 import com.emm.justchill.feature.transaction.split.SplitSpendViewModel
-import com.russhwolf.settings.SettingsInitializer
-import io.mockk.mockk
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -69,14 +66,13 @@ class AppGraphKoinTest {
 
     @Before
     fun setUp() {
-        SettingsInitializer().create(mockk<Context>(relaxed = true))
         koin = koinApplication { modules(appModules(testPlatformModule)) }.koin
     }
 
     @After
     fun tearDown() {
         DefectReports.sendTo(null)
-        koin.closeGraph()
+        koin.close()
     }
 
     @Test
@@ -164,7 +160,7 @@ class AppGraphKoinTest {
         val timeFields: List<Pair<Any, Field>> = try {
             overridden.ownTimeFields()
         } finally {
-            overridden.closeGraph()
+            overridden.close()
         }
 
         val mismatches: List<String> = timeFields

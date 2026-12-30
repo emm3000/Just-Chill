@@ -1,6 +1,5 @@
 package com.emm.justchill.core.crash
 
-import android.content.Context
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.emm.justchill.core.database.JustChillDatabase
@@ -13,20 +12,6 @@ import com.emm.justchill.core.presentation.mvi.UiIntent
 import com.emm.justchill.core.presentation.mvi.UiState
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.google.firebase.crashlytics.FirebaseCrashlytics
-import com.russhwolf.settings.SettingsInitializer
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.annotations.SupabaseInternal
-import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.minimalConfig
-import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.storage.Storage
-import io.github.jan.supabase.storage.storage
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.HttpRequestTimeoutException
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -53,10 +38,8 @@ private const val AMOUNT: String = "1234.567"
 private const val PERSON: String = "Ana Torres"
 private const val NOTE: String = "Entradas"
 private const val FILE: String = "Mi copia.json"
-private const val ACCOUNT_ID: String = "user-1234"
-private val PRIVATE: List<String> = listOf(AMOUNT, PERSON, NOTE, FILE, ACCOUNT_ID)
+private val PRIVATE: List<String> = listOf(AMOUNT, PERSON, NOTE, FILE)
 
-@OptIn(SupabaseInternal::class)
 @RunWith(RobolectricTestRunner::class)
 class NothingPrivateIsRecordedTest {
 
@@ -78,26 +61,10 @@ class NothingPrivateIsRecordedTest {
         "an amount being typed" to { TypedAmount(AMOUNT) },
         "a key a map lacks" to { mapOf(NOTE to AMOUNT).getValue(PERSON) },
         "a file that is not there" to { FileInputStream("/sdcard/$FILE") },
-        "an answer of the server" to {
-            clientAnsweredBy(
-                MockEngine {
-                    respond(
-                        content = """{"statusCode":"400","error":"Invalid","message":"$PERSON $AMOUNT"}""",
-                        status = HttpStatusCode.BadRequest,
-                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                    )
-                },
-            ).downloadOwnCopy()
-        },
-        "a server that does not answer" to {
-            clientAnsweredBy(MockEngine { request -> throw HttpRequestTimeoutException(request.url.toString(), 10) })
-                .downloadOwnCopy()
-        },
     )
 
     @Before
     fun setUp() {
-        SettingsInitializer().create(mockk<Context>(relaxed = true))
         val crashlytics: FirebaseCrashlytics = mockk()
         every { crashlytics.recordException(capture(recorded)) } just Runs
         every { crashlytics.log(capture(said)) } just Runs
@@ -134,16 +101,6 @@ class NothingPrivateIsRecordedTest {
             PRIVATE.forEach { secret: String -> assertFalse(secret in sent, "$name: $sent") }
         }
     }
-
-    private fun clientAnsweredBy(engine: MockEngine): SupabaseClient =
-        createSupabaseClient(supabaseUrl = "https://project.supabase.co", supabaseKey = "test-anon-key") {
-            httpEngine = engine
-            install(Auth) { minimalConfig() }
-            install(Storage)
-        }
-
-    private suspend fun SupabaseClient.downloadOwnCopy(): ByteArray =
-        storage.from("backups").downloadAuthenticated("$ACCOUNT_ID/copy.json")
 }
 
 private object NoState : UiState

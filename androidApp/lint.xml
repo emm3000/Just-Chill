@@ -10,8 +10,7 @@
     <issue id="OldTargetApi" severity="ignore" />
 
     <!-- Both only report that a newer version exists, which .github/dependabot.yml already
-         does as a monthly grouped PR the quality gate validates in CI. okio is pinned on top
-         of that to whatever supabase-kt and Ktor resolve — see gradle/libs.versions.toml. -->
+         does as a monthly grouped PR the quality gate validates in CI. -->
     <issue id="GradleDependency" severity="ignore" />
     <issue id="NewerVersionAvailable" severity="ignore" />
 

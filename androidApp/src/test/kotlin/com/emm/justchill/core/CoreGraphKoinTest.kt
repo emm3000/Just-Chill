@@ -1,10 +1,7 @@
 package com.emm.justchill.core
 
-import android.content.Context
 import com.emm.justchill.core.di.coreModules
 import com.emm.justchill.core.testing.MainDispatcherRule
-import com.russhwolf.settings.SettingsInitializer
-import io.mockk.mockk
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Before
@@ -27,13 +24,12 @@ class CoreGraphKoinTest {
 
     @Before
     fun setUp() {
-        SettingsInitializer().create(mockk<Context>(relaxed = true))
         koin = koinApplication { modules(coreModules + coreTestPlatformModule) }.koin
     }
 
     @After
     fun tearDown() {
-        koin.closeGraph()
+        koin.close()
     }
 
     @Test
