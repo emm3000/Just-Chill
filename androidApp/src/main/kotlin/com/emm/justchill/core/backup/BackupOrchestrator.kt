@@ -4,7 +4,6 @@ import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
@@ -17,10 +16,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -46,9 +43,6 @@ class BackupOrchestrator internal constructor(
 
     private val _isBackingUp: MutableStateFlow<Boolean> = MutableStateFlow(false)
     override val isBackingUp: StateFlow<Boolean> = _isBackingUp.asStateFlow()
-
-    private val _events: MutableSharedFlow<BackupEvent> = MutableSharedFlow(replay = 0, extraBufferCapacity = 1)
-    override val events: Flow<BackupEvent> = _events.asSharedFlow()
 
     override val health: StateFlow<BackupHealth> = published.health
 
@@ -111,28 +105,21 @@ class BackupOrchestrator internal constructor(
     private suspend fun runBackup(session: Int) {
         val manual: Boolean = manualRequestSession == session
         manualRequestSession = null
+        val userId: String = account.userId ?: return
         _isBackingUp.value = true
-        val userId: String? = account.userId
         try {
-            if (userId == null) {
-                if (manual) _events.tryEmit(BackupEvent.Failed(DomainException.Unauthorized(NO_SESSION)))
-                return
-            }
-            val event: BackupEvent? = snapshotCycle.run(userId, manual).toEventOrNull()
-            if (manual && event != null) _events.tryEmit(event)
+            snapshotCycle.run(userId, manual)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             val kind: String = if (manual) "manual" else "auto"
-            val failure: DomainException = e.asDomainException()
-            val reason: BackupFailureReason = failure.toBackupFailureReason()
-            val state: BackupFailureState? = userId?.let { record.recordFailureUnlessForgotten(it, reason) }
+            val reason: BackupFailureReason = e.asDomainException().toBackupFailureReason()
+            val state: BackupFailureState? = record.recordFailureUnlessForgotten(userId, reason)
             if (state == null) {
                 logger.warn("backup cycle failed ($kind) for an account already forgotten: reason=$reason", e)
                 return
             }
-            if (manual) _events.tryEmit(BackupEvent.Failed(failure))
             logger.warn(
                 "backup cycle failed ($kind): reason=$reason, consecutive failures=${state.consecutiveFailures}, " +
                     "${e::class.simpleName}. " +
@@ -143,24 +130,6 @@ class BackupOrchestrator internal constructor(
             _isBackingUp.value = false
         }
     }
-
-    private companion object {
-        const val NO_SESSION: String = "Snapshot backup requested with no session; the request was discarded"
-    }
-}
-
-private const val OWNER_CHANGED: String = "Snapshot backup finished for an account that is no longer signed in"
-
-private fun SnapshotOutcome.toEventOrNull(): BackupEvent? = when (this) {
-    SnapshotOutcome.Recorded -> BackupEvent.Succeeded
-
-    SnapshotOutcome.OwnerChanged -> BackupEvent.Failed(DomainException.Unauthorized(OWNER_CHANGED))
-
-    SnapshotOutcome.NotDue,
-    SnapshotOutcome.DestinationUndisclosed,
-    SnapshotOutcome.LedgerUntouched,
-    SnapshotOutcome.CopiesUndecided,
-    -> null
 }
 
 private fun Flow<SessionStatus>.settledUserId(): Flow<String?> = this

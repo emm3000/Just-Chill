@@ -15,7 +15,6 @@ import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
-import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
 import com.emm.justchill.core.domain.shared.backup.BackupMark
@@ -59,8 +58,6 @@ import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -68,9 +65,7 @@ import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -193,7 +188,7 @@ class BackgroundBackupTest {
         expireSession()
 
         returnWhileTheMainThreadIsBusy(untilStarted = ledger.exports)
-        orchestrator.awaitQueuedCycles()
+        orchestrator.awaitTheRunningAndTheQueuedCycleToFail()
 
         assertEquals(setOf(BackupFailureReason.Network), metadata.failures.toSet())
     }
@@ -283,14 +278,6 @@ class BackgroundBackupTest {
     @Test
     fun `signing out during a backup reports no failure, not even for a second request`() = runBlocking {
         val orchestrator: WiredBackup = openAppWithAnUploadInProgress()
-        val events: MutableList<BackupEvent> = CopyOnWriteArrayList()
-        val succeeded: CompletableDeferred<Unit> = CompletableDeferred()
-        scope.launch(Dispatchers.Unconfined) {
-            orchestrator.events.collect {
-                events += it
-                if (it == BackupEvent.Succeeded) succeeded.complete(Unit)
-            }
-        }
         orchestrator.requestBackup(manual = true)
         val repository = DefaultAuthRepository(client, sessionBoundWork)
 
@@ -301,9 +288,8 @@ class BackgroundBackupTest {
         repository.signIn("user@example.com", "password")
         withTimeout(DEADLOCK_GUARD) { orchestrator.health.first { it.canUploadToDestination } }
         orchestrator.requestBackup(manual = true)
-        withTimeout(DEADLOCK_GUARD) { succeeded.await() }
 
-        assertEquals(listOf<BackupEvent>(BackupEvent.Succeeded), events)
+        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
         assertEquals(emptyList(), metadata.failures)
     }
 
@@ -397,9 +383,12 @@ class BackgroundBackupTest {
 
     @Test
     fun `a manual request made during a sign-out does not turn the next automatic backup manual`() = runBlocking {
-        val orchestrator: WiredBackup = openApp(FakeSnapshotLedger())
-        val events: MutableList<BackupEvent> = CopyOnWriteArrayList()
-        scope.launch(Dispatchers.Unconfined) { orchestrator.events.collect { events += it } }
+        val ledger = FakeSnapshotLedger()
+        val orchestrator: WiredBackup = openApp(ledger)
+        orchestrator.requestBackup(manual = true)
+        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
+        orchestrator.awaitIdle()
+        val dueChecksBefore: Int = ledger.dueChecks.value
         server.logoutGate = CompletableDeferred()
         val signingOut: Job = scope.launch { DefaultAuthRepository(client, sessionBoundWork).signOut() }
         withTimeout(DEADLOCK_GUARD) { server.logoutStarted.await() }
@@ -407,10 +396,10 @@ class BackgroundBackupTest {
         orchestrator.requestBackup(manual = true)
         signingOut.cancelAndJoin()
         orchestrator.requestBackup()
-        assertEquals(CycleEnd.Uploaded, metadata.awaitCycleEnd())
+        withTimeout(DEADLOCK_GUARD) { ledger.dueChecks.first { it > dueChecksBefore } }
         orchestrator.awaitIdle()
 
-        assertEquals(emptyList(), events)
+        assertEquals(1, ledger.exports.value)
     }
 
     private suspend fun WiredBackup.switchAccount() {
@@ -478,10 +467,10 @@ class BackgroundBackupTest {
             runBlocking { withTimeoutOrNull(FIRST_FRAME) { untilStarted.first { it > startedBefore } } }
         }
 
-    private suspend fun WiredBackup.awaitQueuedCycles(): Unit = coroutineScope {
-        val answer: Deferred<BackupEvent> = async(start = CoroutineStart.UNDISPATCHED) { events.first() }
+    private suspend fun WiredBackup.awaitTheRunningAndTheQueuedCycleToFail(): Unit = repeat(RUNNING_AND_QUEUED) {
+        val failuresBefore: Int = health.value.consecutiveFailures
         requestBackup(manual = true)
-        withTimeout(DEADLOCK_GUARD) { answer.await() }
+        withTimeout(DEADLOCK_GUARD) { health.first { it.consecutiveFailures > failuresBefore } }
     }
 
     private suspend fun openApp(
@@ -556,6 +545,7 @@ private const val BACKUP_OBSERVERS = 2
 private val EXPORT_OUTLASTING_THE_AUTH_REACTION: Duration = 200.milliseconds
 private val DEADLOCK_GUARD: Duration = 30.seconds
 private val FIRST_FRAME: Duration = 200.milliseconds
+private const val RUNNING_AND_QUEUED: Int = 2
 private val REFRESH_DURATION: Duration = 200.milliseconds
 private val ACCOUNT = AuthUser(userId = USER_ID, email = "user@example.com")
 private const val RATE_LIMITED: String =
@@ -632,6 +622,8 @@ private class FakeSnapshotLedger(private val onExport: suspend () -> Unit = {}) 
 
     val exports: MutableStateFlow<Int> = MutableStateFlow(0)
 
+    val dueChecks: MutableStateFlow<Int> = MutableStateFlow(0)
+
     override suspend fun exportToJson(exportedAt: Long, appVersion: String): String {
         exports.value++
         onExport()
@@ -639,7 +631,10 @@ private class FakeSnapshotLedger(private val onExport: suspend () -> Unit = {}) 
         return checkNotNull(javaClass.getResource("/backup/snapshot-v6.json")).readText()
     }
 
-    override suspend fun latestLocalChangeAt(): Long = CHANGED_AT
+    override suspend fun latestLocalChangeAt(): Long {
+        dueChecks.value++
+        return CHANGED_AT
+    }
 
     override fun observeLatestLocalChangeAt(): Flow<Long?> = emptyFlow()
 }
