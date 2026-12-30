@@ -359,5 +359,5 @@ private fun snapshotOf(content: LocalSnapshot): VerifiedCloudSnapshot = Verified
         takenAt = SNAPSHOT_MOMENT,
         takenAtLocalTime = LocalDateTime(2026, Month.DECEMBER, 20, 10, 0),
     ),
-    datedSnapshot = DatedSnapshot(SNAPSHOT_MOMENT, content),
+    datedSnapshot = DatedSnapshot(SNAPSHOT_MOMENT, content, unreadRows = 0),
 )

@@ -43,7 +43,7 @@ fun decodeBackupPayload(json: String): DecodedBackup {
 
         else -> throw unknownVersion(declaredVersion)
     }
-    return DecodedBackup(declaredVersion = declaredVersion, payload = payload)
+    return DecodedBackup(declaredVersion = declaredVersion, payload = payload, rowsInFile = root.countedRows())
 }
 
 private fun schemaVersionOf(root: JsonObject): Int {

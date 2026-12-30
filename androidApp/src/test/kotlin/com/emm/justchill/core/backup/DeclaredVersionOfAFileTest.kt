@@ -26,6 +26,11 @@ class DeclaredVersionOfAFileTest(private val version: Int) {
     }
 
     @Test
+    fun `a sound file of any version has no unread row`() = runTest {
+        assertEquals(0, DefaultSnapshotReader().read(file).unreadRows)
+    }
+
+    @Test
     fun `a file that declares the version after the last one is refused`() = runTest {
         assertEquals(ValidationCode.BackupVersionUnsupported, refusalOfTheFileDeclaring(7))
     }

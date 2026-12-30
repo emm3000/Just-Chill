@@ -67,7 +67,7 @@ class BringCopyViewModelTest {
     private val copy: LocalSnapshot = ledgerOf("both", "x", "y")
     private val store = FakeSnapshotStore(phone)
     private var file: SnapshotFile =
-        SnapshotFile.Copy(DatedSnapshot(Instant.parse("2026-12-15T21:40:00Z"), copy))
+        SnapshotFile.Copy(DatedSnapshot(Instant.parse("2026-12-15T21:40:00Z"), copy, unreadRows = 0))
     private var fileRead: CompletableDeferred<Unit> = CompletableDeferred(Unit)
     private var exportedJson: CompletableDeferred<String> = CompletableDeferred("{}")
 
@@ -488,7 +488,8 @@ class BringCopyViewModelTest {
 
     @Test
     fun `an edit to what the copy leaves alone is asked about again too`() = runTest(testDispatcher) {
-        file = SnapshotFile.Copy(DatedSnapshot(Instant.parse("2026-12-15T21:40:00Z"), copy.copy(monthlyLimits = null)))
+        val withNoLimits: LocalSnapshot = copy.copy(monthlyLimits = null)
+        file = SnapshotFile.Copy(DatedSnapshot(Instant.parse("2026-12-15T21:40:00Z"), withNoLimits, unreadRows = 0))
         val vm: BringCopyViewModel = viewModelThatAsks()
         val withALimit: LocalSnapshot = phone.copy(
             monthlyLimits = listOf(MonthlyLimit(YearMonth(2026, Month.DECEMBER), Money(150_000L))),
