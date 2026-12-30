@@ -42,7 +42,10 @@ class EditTransactionViewModelTest {
 
     private val ledger: EditorLedger = EditorLedger()
     private val effects: MutableList<EditTransactionEffect> = mutableListOf()
-    private val locked: DomainException = DomainException.Busy("locked")
+    private val locked: DomainException = DomainException.DatabaseError(
+        IllegalStateException("locked"),
+        isDefect = false,
+    )
     private val pets: Category = Category(CategoryId("pets"), "Mascotas", "pets", "teal", CategoryType.Spend)
     private val refund: Category = Category(CategoryId("refund"), "Reembolso", "refund", "teal", CategoryType.Income)
 

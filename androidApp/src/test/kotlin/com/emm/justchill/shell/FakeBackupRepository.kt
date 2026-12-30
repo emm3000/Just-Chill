@@ -2,8 +2,6 @@ package com.emm.justchill.shell
 
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 
 internal class FakeBackupRepository : BackupRepository {
 
@@ -22,8 +20,4 @@ internal class FakeBackupRepository : BackupRepository {
     } finally {
         export = CompletableDeferred()
     }
-
-    override suspend fun latestLocalChangeAt(): Long? = null
-
-    override fun observeLatestLocalChangeAt(): Flow<Long?> = flowOf(null)
 }

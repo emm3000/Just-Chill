@@ -8,4 +8,6 @@ internal class FileCopies(private val store: SnapshotStore) : BackupRepository b
 
     suspend fun restore(json: String): ImportStats =
         store.replaceAllWith(DefaultSnapshotReader().read(json).content).stats
+
+    suspend fun latestLocalChangeAt(): Long? = store.latestLocalChangeAt()
 }

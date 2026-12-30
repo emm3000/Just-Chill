@@ -36,7 +36,10 @@ class EditLoanViewModelTest {
 
     private val ledger: EditedLedger = EditedLedger()
     private val effects: MutableList<EditLoanEffect> = mutableListOf()
-    private val locked: DomainException = DomainException.Busy("locked")
+    private val locked: DomainException = DomainException.DatabaseError(
+        IllegalStateException("locked"),
+        isDefect = false,
+    )
     private val edited: Loan = concertTickets.balance.loan
     private val changedElsewhere: Loan = edited.copy(principal = Money(20_000L), totalDue = Money(20_000L))
     private val withTheReader: Loan = edited.copy(personName = "Tú", personKey = "tu")

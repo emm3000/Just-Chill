@@ -306,7 +306,7 @@ class EditedNoteTypingTest {
     }
 
     private fun saveFailing() {
-        ledger.movements.refusal = DomainException.Busy("locked")
+        ledger.movements.refusal = DomainException.DatabaseError(IllegalStateException("locked"), isDefect = false)
         save()
         ledger.movements.refusal = null
     }

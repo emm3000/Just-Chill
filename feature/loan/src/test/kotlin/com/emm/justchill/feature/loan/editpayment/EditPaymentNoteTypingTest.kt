@@ -303,7 +303,7 @@ class EditPaymentNoteTypingTest {
     }
 
     private fun saveFailing() {
-        ledger.rows.refusal = DomainException.Busy("locked")
+        ledger.rows.refusal = DomainException.DatabaseError(IllegalStateException("locked"), isDefect = false)
         save()
         ledger.rows.refusal = null
     }

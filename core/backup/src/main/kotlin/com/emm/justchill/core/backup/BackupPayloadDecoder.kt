@@ -53,11 +53,8 @@ private fun schemaVersionOf(root: JsonObject): Int {
 
 private fun unknownVersion(declaredVersion: Int): DomainException {
     if (declaredVersion < BACKUP_SCHEMA_VERSION) return invalidFile(cause = null)
-    return unsupportedVersion()
+    return DomainException.ValidationError("Unsupported file version.", ValidationCode.BackupVersionUnsupported)
 }
-
-internal fun unsupportedVersion(): DomainException =
-    DomainException.ValidationError("Unsupported file version.", ValidationCode.BackupVersionUnsupported)
 
 internal inline fun <T> parseSnapshotJson(block: () -> T): T = try {
     block()

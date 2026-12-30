@@ -20,7 +20,7 @@ internal class PadAccounts(private val accounts: MutableStateFlow<List<Account>>
         gate.await()
         if (refusals > 0) {
             refusals--
-            throw DomainException.Busy("locked")
+            throw DomainException.DatabaseError(IllegalStateException("locked"), isDefect = false)
         }
         accounts.value += Account(account.accountId, account.name, account.type)
     }

@@ -316,7 +316,7 @@ class AddPaymentViewModelTest {
 
     @Test
     fun `a failed save keeps everything typed`() = padTest { pad ->
-        ledger.payments.refusal = DomainException.Busy("locked")
+        ledger.payments.refusal = DomainException.DatabaseError(IllegalStateException("locked"), isDefect = false)
         pad.note("Yape")
         pad.press("50")
         val draft: AddPaymentUiState = pad.state.value
@@ -335,7 +335,7 @@ class AddPaymentViewModelTest {
 
     @Test
     fun `the same tap tries a failed save again`() = padTest { pad ->
-        ledger.payments.refusal = DomainException.Busy("locked")
+        ledger.payments.refusal = DomainException.DatabaseError(IllegalStateException("locked"), isDefect = false)
         pad.press("50")
         pad.save()
         advanceUntilIdle()
@@ -350,7 +350,7 @@ class AddPaymentViewModelTest {
 
     @Test
     fun `another amount clears what the last try said`() = padTest { pad ->
-        ledger.payments.refusal = DomainException.Busy("locked")
+        ledger.payments.refusal = DomainException.DatabaseError(IllegalStateException("locked"), isDefect = false)
         pad.press("50")
         pad.save()
         advanceUntilIdle()

@@ -20,25 +20,6 @@ sealed class DomainException(message: String, cause: Throwable? = null) : Except
     class DatabaseReadError(cause: Throwable, override val isDefect: Boolean) :
         DomainException(cause.message ?: "Database read error", cause)
 
-    class Unauthorized(message: String, cause: Throwable? = null) : DomainException(message, cause)
-
-    class Busy(message: String, cause: Throwable? = null) : DomainException(message, cause)
-
-    class NetworkUnavailable(cause: Throwable, message: String = cause.message ?: "Network unavailable") :
-        DomainException(message, cause)
-
-    class RemoteRejected(message: String, val statusCode: Int, cause: Throwable) : DomainException(message, cause)
-
-    class BackupsNotErased(
-        val failedCount: Int,
-        val hasErasedSome: Boolean,
-        message: String = "$failedCount cloud backup objects survived the erase sweep",
-        cause: Throwable? = null,
-    ) : DomainException(message, cause)
-
-    class IdentityNotDeleted(val reason: DomainException) :
-        DomainException("The cloud backups were erased, but the account was not deleted", reason)
-
     class Unknown(cause: Throwable, message: String = cause.message ?: "Unknown error") :
         DomainException(message, cause) {
         override val isDefect: Boolean get() = true

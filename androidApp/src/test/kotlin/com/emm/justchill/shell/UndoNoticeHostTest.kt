@@ -56,7 +56,7 @@ private const val SAVED: String = "Guardaste S/ 18.00 en Comida"
 private const val UNDO: String = "Deshacer"
 private const val FAILED_WITH_ITS_BUTTON: String = "No se pudo deshacer. Prueba otra vez"
 private const val FAILED_WITHOUT_ONE: String = "No se pudo deshacer"
-private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
+private const val UNPREPARED: String = "No pudimos preparar tus datos — intenta de nuevo"
 private const val PAD_WITHOUT_ACCOUNTS: String = "Crear cuenta"
 private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
 
@@ -286,14 +286,14 @@ class UndoNoticeHostTest {
         val alone: DpRect = composeRule.onNodeWithText(SAVED).getUnclippedBoundsInRoot()
 
         composeRule.askForAFullBackup()
-        backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))
-        composeRule.waitUntilDrawn(hasText(UNREACHABLE))
+        backupRepository.failExport(DomainException.SerializationError(IllegalStateException("json")))
+        composeRule.waitUntilDrawn(hasText(UNPREPARED))
 
-        val message: DpRect = composeRule.onNodeWithText(UNREACHABLE).getUnclippedBoundsInRoot()
+        val message: DpRect = composeRule.onNodeWithText(UNPREPARED).getUnclippedBoundsInRoot()
         assertTrue(message.bottom < alone.top, "$message is not above $alone")
         assertEquals(alone, composeRule.onNodeWithText(SAVED).getUnclippedBoundsInRoot())
         composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_MESSAGE_MILLIS)
-        composeRule.onNodeWithText(UNREACHABLE).assertDoesNotExist()
+        composeRule.onNodeWithText(UNPREPARED).assertDoesNotExist()
         assertEquals(alone, composeRule.onNodeWithText(SAVED).getUnclippedBoundsInRoot())
     }
 
