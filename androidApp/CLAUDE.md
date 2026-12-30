@@ -55,8 +55,6 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 It also binds `named("googleServerClientId")` and `GoogleSignInLauncher`, which only `:feature:auth` reads, and `GoogleCredentialClient` and `CurrentActivityHolder`, which `ActivityGoogleSignInLauncher` takes and the second of which `EmmApp` registers for the activity callbacks.
 
-The handler of `EmmApp`'s startup scope logs through `Log`, not `DiagnosticsLogger`: resolving that logger is one of the lookups it catches.
-
 ## Product flavors
 
 Dimension `tier`. `dev` adds `applicationIdSuffix = ".dev"`. `justchill.android.release` owns the version from git, R8 and the `release` signing config from `keystore.properties`; `prod` opts into that config. Crashlytics is declared for every variant, but `src/dev/AndroidManifest.xml` sets `firebase_crashlytics_collection_enabled=false`, which keeps the privacy policy's "the dev flavor is telemetry-free" claim true. Firebase Analytics is not used.
