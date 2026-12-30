@@ -39,7 +39,7 @@ class NoticeTappedWhileAjustesLeavesTest(private val page: String) {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val notice: SemanticsMatcher = row("Ver tu copia en la nube")
+    private val notice: SemanticsMatcher = row("Abrir Copia en la nube")
 
     @Before
     fun openAjustes() {

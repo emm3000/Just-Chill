@@ -41,7 +41,7 @@ class ReviewTappedTwiceTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val notice: SemanticsMatcher = hasText("Ver tu copia en la nube") and hasClickAction()
+    private val notice: SemanticsMatcher = hasText("Abrir Copia en la nube") and hasClickAction()
     private val reviewButton: SemanticsMatcher = hasText("Revisar") and hasClickAction()
 
     @Before
