@@ -1,19 +1,13 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.category.CategoryRepository
-import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
-import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
-import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -23,7 +17,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,6 +29,7 @@ import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -60,15 +54,8 @@ class ProfileViewModelCsvExportTest {
     private val localExportHistory: ExportHistory = mockk(relaxed = true) {
         every { daysSinceLastExport(any()) } returns null
     }
-    private val backupController: BackupController = mockk(relaxed = true) {
-        every { isBackingUp } returns MutableStateFlow(false)
-        every { health } returns MutableStateFlow(BackupHealth.None)
-    }
     private val categoryRepository: CategoryRepository = mockk {
         every { all() } returns flowOf(emptyList())
-    }
-    private val authRepository: AuthRepository = mockk {
-        every { sessionStatus } returns emptyFlow()
     }
     private val fixedClock: Clock = object : Clock {
         override fun now(): Instant = Instant.parse("2026-09-25T15:00:00Z")
@@ -77,29 +64,20 @@ class ProfileViewModelCsvExportTest {
     private val todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, 9, 25)))
 
     private fun buildViewModel(): ProfileViewModel = ProfileViewModel(
-        backupController = backupController,
-        cloudCopyReader = cloudCopyReaderOver(),
-        backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = exportTransactionsCsv,
         themeSetting = HeldTheme(),
         phoneFileExport = PhoneFileExport(
-            phoneFileWriter = PhoneFileWriter(
-                backupRepository = mockk(relaxed = true) {
-                    every { observeLatestLocalChangeAt() } returns flowOf(null)
-                },
-                todayFlow = todayFlow,
-                clock = fixedClock,
-                appVersion = "1.0.0",
-            ),
+            backupRepository = mockk(),
             exportHistory = localExportHistory,
             todayFlow = todayFlow,
+            clock = fixedClock,
+            appVersion = "1.0.0",
         ),
         rows = ProfileRowsReader(
             todayFlow = todayFlow,
             monthlyLimitRepository = FakeMonthlyLimits(),
             categoryRepository = categoryRepository,
             accountRepository = ReadOnlyAccountRepository(),
-            authRepository = authRepository,
         ),
     )
 
@@ -145,8 +123,8 @@ class ProfileViewModelCsvExportTest {
         vm.onIntent(ProfileIntent.CsvExportRequested)
         advanceUntilIdle()
 
-        assertTrue(states.any { it.op == ProfileOp.Exporting })
-        assertEquals(ProfileOp.None, states.last().op)
+        assertTrue(states.any(ProfileUiState::isExporting))
+        assertFalse(states.last().isExporting)
         assertTrue(states.none { it.toString().contains(csv.content) })
     }
 
@@ -188,7 +166,7 @@ class ProfileViewModelCsvExportTest {
         advanceUntilIdle()
 
         assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.CsvExportFailed)), effects)
-        assertEquals(ProfileOp.None, vm.state.value.op)
+        assertFalse(vm.state.value.isExporting)
         recording.cancel()
     }
 
@@ -204,7 +182,7 @@ class ProfileViewModelCsvExportTest {
         advanceUntilIdle()
 
         assertEquals(ProfileDialog.Export, vm.state.value.dialog)
-        assertEquals(ProfileOp.Exporting, vm.state.value.op)
+        assertTrue(vm.state.value.isExporting)
         gate.complete(csv)
         advanceUntilIdle()
         recording.cancel()

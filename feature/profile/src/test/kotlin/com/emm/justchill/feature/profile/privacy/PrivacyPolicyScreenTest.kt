@@ -35,7 +35,6 @@ class PrivacyPolicyScreenTest {
 
     private var pressed: List<String> = emptyList()
     private var isDark: Boolean by mutableStateOf(true)
-    private var isCloudBackupAvailable: Boolean by mutableStateOf(true)
 
     @Test
     fun `the last note can be reached at the largest font`() {
@@ -67,14 +66,11 @@ class PrivacyPolicyScreenTest {
     fun `no text is cut or broken on a small phone with large letters`() {
         render(LARGE_FONT_SCALE)
 
-        for (cloud: Boolean in listOf(true, false)) {
-            for (dark: Boolean in listOf(true, false)) {
-                isCloudBackupAvailable = cloud
-                isDark = dark
-                composeRule.waitForIdle()
+        for (dark: Boolean in listOf(true, false)) {
+            isDark = dark
+            composeRule.waitForIdle()
 
-                composeRule.assertEveryTextIsWhole("cloud: $cloud, dark: $dark")
-            }
+            composeRule.assertEveryTextIsWhole("dark: $dark")
         }
     }
 
@@ -82,7 +78,6 @@ class PrivacyPolicyScreenTest {
         composeRule.setContent {
             WithFontScale(fontScale, isDark) {
                 PrivacyPolicyScreen(
-                    isCloudBackupAvailable = isCloudBackupAvailable,
                     onBack = { pressed += "back" },
                     onFullPolicyClick = { pressed += "policy" },
                 )

@@ -13,12 +13,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
-import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
@@ -28,9 +25,7 @@ class FilePickedWhileTheAppWasClosedTest {
     private val documentPicker = DocumentPicker()
 
     @get:Rule(order = 0)
-    val host = AppHostRule(
-        overrides = module { factory<BackupAvailability> { FakeBackupAvailability(isAvailable = false) } },
-    )
+    val host = AppHostRule()
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()

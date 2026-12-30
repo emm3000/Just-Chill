@@ -3,6 +3,7 @@ package com.emm.justchill.feature.profile.replace
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.RestoreOutcome
+import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.presentation.file.FileSaveResult
@@ -10,6 +11,7 @@ import kotlinx.datetime.LocalDate
 
 internal class CopyReplacement(
     private val previewRestore: PreviewRestoreUseCase,
+    private val restoreSnapshot: RestoreSnapshotUseCase,
     private val today: () -> LocalDate,
     private val show: (ReplaceQuestion) -> Unit,
     private val land: (LandedCopy) -> Unit,
@@ -17,8 +19,8 @@ internal class CopyReplacement(
     private var inHand: CopyInHand? = null
     private var phoneBeingSaved: PreviewedLedger? = null
 
-    suspend fun bring(copy: DatedSnapshot, restore: suspend (PreviewedLedger) -> RestoreOutcome) {
-        val held = CopyInHand(copy, restore, shown = previewRestore(copy), isShownPhoneSaved = false)
+    suspend fun bring(copy: DatedSnapshot) {
+        val held = CopyInHand(copy, shown = previewRestore(copy), isShownPhoneSaved = false)
         val question = ReplaceQuestion(preview = held.shown.preview, today = today())
         if (question.preview.isPhoneUntouched && question.preview.unreadRowsOfCopy == 0) {
             replacePhone(held, question, failureIfPhoneChanged = null)
@@ -63,7 +65,7 @@ internal class CopyReplacement(
         question: ReplaceQuestion,
         failureIfPhoneChanged: ReplaceFailure?,
     ) {
-        when (val outcome: RestoreOutcome = held.restore(held.shown)) {
+        when (val outcome: RestoreOutcome = restoreSnapshot(held.copy, held.shown)) {
             is RestoreOutcome.PhoneChanged -> ask(
                 held = held.shownAgain(outcome.phone),
                 question = question.askingAgain(failureIfPhoneChanged),

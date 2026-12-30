@@ -2,16 +2,12 @@ package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountRepository
-import com.emm.justchill.core.domain.auth.AuthRepository
-import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.limit.MonthlyLimitRepository
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.time.TodayFlow
-import com.emm.justchill.feature.profile.identity.SessionUiState
-import com.emm.justchill.feature.profile.identity.toSessionUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -23,7 +19,6 @@ class ProfileRowsReader(
     private val monthlyLimitRepository: MonthlyLimitRepository,
     private val categoryRepository: CategoryRepository,
     private val accountRepository: AccountRepository,
-    private val authRepository: AuthRepository,
 ) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,6 +31,4 @@ class ProfileRowsReader(
 
     fun accountNames(): Flow<List<String>> =
         accountRepository.all().map { accounts: List<Account> -> accounts.map(Account::name) }
-
-    fun session(): Flow<SessionUiState> = authRepository.sessionStatus.map(SessionStatus::toSessionUiState)
 }

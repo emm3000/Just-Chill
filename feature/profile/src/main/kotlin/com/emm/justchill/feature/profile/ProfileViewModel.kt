@@ -1,8 +1,6 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
@@ -10,24 +8,17 @@ import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.core.presentation.theme.ThemeChoice
-import com.emm.justchill.feature.profile.cloud.CloudCopyReader
-import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
-import com.emm.justchill.feature.profile.identity.SessionUiState
 import com.emm.justchill.feature.profile.replace.PhoneFile
 import kotlinx.coroutines.flow.onEach
 
 class ProfileViewModel(
-    backupController: BackupController,
-    private val cloudCopyReader: CloudCopyReader,
     private val phoneFileExport: PhoneFileExport,
     rows: ProfileRowsReader,
-    backupAvailability: BackupAvailability,
     private val exportTransactionsCsv: ExportTransactionsCsvUseCase,
     private val themeSetting: ThemeSetting,
 ) : MviViewModel<ProfileUiState, ProfileIntent, ProfileEffect>(
     ProfileUiState(
         lastExport = phoneFileExport.lastOne(),
-        isCloudBackupAvailable = backupAvailability.isAvailable,
         theme = themeSetting.choice.value,
     ),
 ) {
@@ -69,17 +60,6 @@ class ProfileViewModel(
             )
     }
 
-    private val cloudCopyRead = RestartableRead {
-        cloudCopyReader()
-            .onEach { status: CloudCopyStatus -> updateState { copy(cloudCopy = status) } }
-            .launchSafeIn(
-                onError = {
-                    updateState { copy(cloudCopy = CloudCopyStatus.Unreadable) }
-                    null
-                },
-            )
-    }
-
     init {
         phoneFileExport.lastOneAsDaysPass()
             .onEach { last: LastExportUi -> updateState { copy(lastExport = last) } }
@@ -87,14 +67,6 @@ class ProfileViewModel(
 
         themeSetting.choice
             .onEach { choice: ThemeChoice -> updateState { copy(theme = choice) } }
-            .launchSafeIn(onError = onDomainError)
-
-        rows.session()
-            .onEach { session: SessionUiState -> updateState { copy(session = session) } }
-            .launchSafeIn(onError = onDomainError)
-
-        backupController.isBackingUp
-            .onEach { backingUp -> updateState { withBackupProgress(backingUp) } }
             .launchSafeIn(onError = onDomainError)
     }
 
@@ -107,12 +79,11 @@ class ProfileViewModel(
                     limitRead.restartIfStopped()
                     categoriesRead.restartIfStopped()
                     accountsRead.restartIfStopped()
-                    if (currentState.cloudCopy == CloudCopyStatus.Unreadable) readCloudCopyAgain()
                 }
             }
 
             ProfileIntent.ExportRequested -> if (!currentState.isChoosingFile) {
-                launchOp(ProfileOp.Exporting, onDomainError) { prepareExport() }
+                launchExport(onDomainError) { prepareExport() }
             }
 
             is ProfileIntent.CsvExport -> onCsvExportIntent(intent)
@@ -128,28 +99,23 @@ class ProfileViewModel(
         }
     }
 
-    private fun readCloudCopyAgain() {
-        cloudCopyReader.readAgain()
-        cloudCopyRead.restartIfStopped()
-    }
-
     private fun changeDialog(dialog: ProfileDialog) {
-        val isRefused: Boolean = dialog != ProfileDialog.None && currentState.op != ProfileOp.None
+        val isRefused: Boolean = dialog != ProfileDialog.None && currentState.isExporting
         updateStateThenTellCsvFailureWithNoSheet { withDialog(if (isRefused) ProfileDialog.None else dialog) }
         if (isRefused) outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
     }
 
-    private fun launchOp(op: ProfileOp, onError: (DomainException) -> ProfileEffect?, block: suspend () -> Unit) {
-        if (currentState.op != ProfileOp.None) {
+    private fun launchExport(onError: (DomainException) -> ProfileEffect?, block: suspend () -> Unit) {
+        if (currentState.isExporting) {
             outbox.post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
             return
         }
-        updateState { copy(op = op) }
+        updateState { copy(isExporting = true) }
         launchSafe(onError = onError) {
             try {
                 block()
             } finally {
-                updateState { copy(op = ProfileOp.None) }
+                updateState { copy(isExporting = false) }
             }
         }
     }
@@ -171,8 +137,7 @@ class ProfileViewModel(
 
     private fun onCsvExportIntent(intent: ProfileIntent.CsvExport) {
         when (intent) {
-            ProfileIntent.CsvExportRequested -> launchOp(
-                op = ProfileOp.Exporting,
+            ProfileIntent.CsvExportRequested -> launchExport(
                 onError = {
                     updateStateThenTellCsvFailureWithNoSheet { withCsvFailure() }
                     null
@@ -196,10 +161,4 @@ class ProfileViewModel(
         updateState { copy(csvFailure = null) }
         outbox.post(ProfileEffect.Notify(ProfileMessage.CsvExportFailed))
     }
-}
-
-private fun ProfileUiState.withBackupProgress(backingUp: Boolean): ProfileUiState = when {
-    backingUp && op == ProfileOp.None -> copy(op = ProfileOp.BackingUp)
-    !backingUp && op == ProfileOp.BackingUp -> copy(op = ProfileOp.None)
-    else -> this
 }

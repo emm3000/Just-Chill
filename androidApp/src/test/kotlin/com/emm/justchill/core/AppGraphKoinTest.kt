@@ -35,8 +35,6 @@ import com.emm.justchill.feature.loan.addpayment.AddPaymentViewModel
 import com.emm.justchill.feature.loan.editloan.EditLoanViewModel
 import com.emm.justchill.feature.loan.editpayment.EditPaymentViewModel
 import com.emm.justchill.feature.loan.personloans.PersonLoansViewModel
-import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
-import com.emm.justchill.feature.profile.choose.ChooseCopyViewModel
 import com.emm.justchill.feature.report.CategoryReportRoute
 import com.emm.justchill.feature.report.categoryreport.CategoryReportViewModel
 import com.emm.justchill.feature.transaction.capture.AddTransactionViewModel
@@ -347,14 +345,11 @@ class AppGraphKoinTest {
             "BringCopyViewModel",
             "CategoriesViewModel",
             "CategoryReportViewModel",
-            "ChooseCopyViewModel",
-            "CloudCopyViewModel",
             "EditCategoryViewModel",
             "EditLoanViewModel",
             "EditPaymentViewModel",
             "EditTransactionViewModel",
             "HomeViewModel",
-            "IdentityViewModel",
             "LimitPadViewModel",
             "LoansViewModel",
             "PersonLoansViewModel",
@@ -370,7 +365,6 @@ class AppGraphKoinTest {
             CategoryReportViewModel::class to {
                 parametersOf(CategoryReportRoute("test-category-id", "Test Category", year = 2026, monthNumber = 12))
             },
-            ChooseCopyViewModel::class to { parametersOf(ChooseCopyRoute()) },
             EditCategoryViewModel::class to { parametersOf("test-category-id") },
             EditTransactionViewModel::class to { parametersOf("test-transaction-id") },
             SplitSpendViewModel::class to { parametersOf("test-transaction-id") },

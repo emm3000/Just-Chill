@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.presentation.theme.ThemeChoice
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.ScreenHeader
@@ -23,14 +22,6 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.profile.cloud.CloudCopyNotice
-import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
-import com.emm.justchill.feature.profile.cloud.CopyMoment
-import com.emm.justchill.feature.profile.cloud.EarlierCopy
-import com.emm.justchill.feature.profile.identity.SessionUiState
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.Month
 
 @Composable
 fun ProfileScreen(
@@ -46,21 +37,18 @@ fun ProfileScreen(
     onCsvFailureShow: () -> Unit = {},
     onBringCopyClick: () -> Unit = {},
     onPrivacyClick: () -> Unit = {},
-    onIdentityClick: () -> Unit = {},
     onDialogDismiss: () -> Unit = {},
-    onCloudCopyClick: () -> Unit = {},
     onThemeClick: () -> Unit = {},
     onThemeChoose: (ThemeChoice) -> Unit = {},
     onBack: () -> Unit = {},
 ) {
-    val spacing: EmmSpacing = LocalEmmSpacing.current
     val scrollState: ScrollState = rememberScrollState()
 
     when (val dialog: ProfileDialog = state.dialog) {
         ProfileDialog.None -> Unit
 
         ProfileDialog.Export -> ExportSheet(
-            op = state.op,
+            isExporting = state.isExporting,
             csvFailure = state.csvFailure,
             actions = ExportActions(
                 onCopy = onCopyExportClick,
@@ -80,13 +68,6 @@ fun ProfileScreen(
             .verticalScroll(scrollState),
     ) {
         ScreenHeader(title = "Ajustes", exit = HeaderExit.Back(onBack))
-        if (state.isCloudBackupAvailable) {
-            CloudCopyNotice(
-                status = state.cloudCopy,
-                onOpen = onCloudCopyClick,
-                modifier = Modifier.padding(start = spacing.s5, top = spacing.s3, end = spacing.s5),
-            )
-        }
         MonthSection(
             state = state,
             onLimitClick = onLimitClick,
@@ -95,12 +76,10 @@ fun ProfileScreen(
         )
         DataSection(
             state = state,
-            onCloudCopyClick = onCloudCopyClick,
             onExportClick = onExportClick,
             onBringCopyClick = onBringCopyClick,
         )
         AppSection(theme = state.theme, onThemeClick = onThemeClick, onPrivacyClick = onPrivacyClick)
-        if (state.hasIdentitySection) IdentitySection(state = state, onIdentityClick = onIdentityClick)
         AppVersion(appVersion)
     }
 }
@@ -119,62 +98,23 @@ private fun AppVersion(appVersion: String) {
 
 @Preview
 @Composable
-private fun ProfileScreenLocalOnlyPreview() {
-    ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedOut))
+private fun ProfileScreenDarkPreview() {
+    ProfileScreenPreview(isDark = true)
 }
 
 @Preview
 @Composable
-private fun ProfileScreenLocalOnlyLightPreview() {
-    ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedOut), isDark = false)
-}
-
-@Preview
-@Composable
-private fun ProfileScreenSignedInWithoutTheCloudPreview() {
-    ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedIn("qa@example.com")))
-}
-
-@Preview
-@Composable
-private fun ProfileScreenSignedOutPreview() {
-    ProfileScreenPreview(ProfileUiState(session = SessionUiState.SignedOut, isCloudBackupAvailable = true))
-}
-
-@Preview
-@Composable
-private fun ProfileScreenStalePreview() {
-    val moment = CopyMoment(
-        takenAt = LocalDateTime(2026, Month.DECEMBER, 15, 9, 12),
-        today = LocalDate(2026, Month.DECEMBER, 27),
-    )
-    ProfileScreenSignedInPreview(CloudCopyStatus.Stale(moment))
-}
-
-@Preview
-@Composable
-private fun ProfileScreenFailedPreview() {
-    ProfileScreenSignedInPreview(CloudCopyStatus.Failed(BackupFailureReason.Network, EarlierCopy.NoRecord))
-}
-
-@Composable
-private fun ProfileScreenSignedInPreview(cloudCopy: CloudCopyStatus) {
-    ProfileScreenPreview(
-        ProfileUiState(
-            session = SessionUiState.SignedIn("qa@example.com"),
-            cloudCopy = cloudCopy,
-            isCloudBackupAvailable = true,
-        ),
-    )
+private fun ProfileScreenLightPreview() {
+    ProfileScreenPreview(isDark = false)
 }
 
 private val previewLimit: Money = Money(180_000L)
 
 @Composable
-private fun ProfileScreenPreview(state: ProfileUiState, isDark: Boolean = true) {
+private fun ProfileScreenPreview(isDark: Boolean) {
     EmmTheme(isDark = isDark) {
         ProfileScreen(
-            state = state.copy(
+            state = ProfileUiState(
                 monthlyLimit = MonthlyLimitUi.Answered(previewLimit),
                 categoryCount = 15,
                 accountNames = listOf("Yape", "Efectivo", "BCP"),

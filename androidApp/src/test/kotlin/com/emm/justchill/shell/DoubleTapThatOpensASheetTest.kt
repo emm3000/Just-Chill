@@ -179,7 +179,7 @@ class DoubleTapThatOpensASheetTest(private val gapMillis: Long) {
     @Test
     fun `the files to save stay open`() {
         composeRule.openAjustes()
-        composeRule.waitUntilMoreStopsMoving()
+        composeRule.waitUntilStill(hasText("Traer una copia"))
 
         assertStaysOpenAfterADoubleTapOn(button("Guardar en un archivo"), hasText("Copia completa"))
     }

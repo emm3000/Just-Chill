@@ -1,24 +1,14 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.auth.AuthRepository
-import com.emm.justchill.core.domain.auth.AuthUser
-import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.CategoryRepository
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.theme.ThemeChoice
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
-import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
-import com.emm.justchill.feature.profile.identity.SessionUiState
-import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.CapturingSlot
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -27,7 +17,6 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -42,7 +31,6 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -54,19 +42,7 @@ class ProfileViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(testDispatcher)
 
-    private val backupRepository: BackupRepository = mockk {
-        every { observeLatestLocalChangeAt() } returns flowOf(null)
-    }
-
-    private val backingUpFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
-
-    private val disclosedHealthFlow: MutableStateFlow<BackupHealth> = MutableStateFlow(
-        BackupHealth.None.copy(canUploadToDestination = true),
-    )
-    private val backupController: BackupController = mockk(relaxed = true) {
-        every { isBackingUp } returns backingUpFlow
-        every { health } returns disclosedHealthFlow
-    }
+    private val backupRepository: BackupRepository = mockk()
 
     private val categoryRepository: CategoryRepository = mockk {
         every { all() } returns flowOf(emptyList())
@@ -78,89 +54,28 @@ class ProfileViewModelTest {
     private val today: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, 8, 28))
     private val todayFlow = FakeTodayFlow(today)
 
-    private val sessionFlow: MutableSharedFlow<SessionStatus> = MutableSharedFlow<SessionStatus>(replay = 1)
-    private val authRepository: AuthRepository = mockk(relaxed = true)
-
     private val fixedNow: Instant = Instant.parse("2026-08-11T15:04:05Z")
     private val fixedClock: Clock = object : Clock {
         override fun now(): Instant = fixedNow
     }
 
-    private fun buildViewModel(
-        backupAvailability: BackupAvailability = FakeBackupAvailability(isAvailable = false),
-        themeSetting: ThemeSetting = HeldTheme(),
-    ): ProfileViewModel {
-        every { authRepository.sessionStatus } returns sessionFlow
-        return ProfileViewModel(
-            backupController = backupController,
-            cloudCopyReader = cloudCopyReaderOver(controller = backupController),
-            backupAvailability = backupAvailability,
-            exportTransactionsCsv = mockk(),
-            themeSetting = themeSetting,
-            phoneFileExport = PhoneFileExport(
-                phoneFileWriter = PhoneFileWriter(
-                    backupRepository = backupRepository,
-                    todayFlow = todayFlow,
-                    clock = fixedClock,
-                    appVersion = "1.0.0",
-                ),
-                exportHistory = localExportHistory,
-                todayFlow = todayFlow,
-            ),
-            rows = ProfileRowsReader(
-                todayFlow = todayFlow,
-                monthlyLimitRepository = FakeMonthlyLimits(),
-                categoryRepository = categoryRepository,
-                accountRepository = ReadOnlyAccountRepository(),
-                authRepository = authRepository,
-            ),
-        )
-    }
-
-    @Test
-    fun `the cloud backup rows open when the snapshot backup is available`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel(backupAvailability = FakeBackupAvailability(isAvailable = true))
-
-        assertTrue(vm.state.value.isCloudBackupAvailable)
-    }
-
-    @Test
-    fun `the cloud backup rows stay closed when the snapshot backup is unavailable`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel(backupAvailability = FakeBackupAvailability(isAvailable = false))
-
-        assertFalse(vm.state.value.isCloudBackupAvailable)
-    }
-
-    @Test
-    fun `session emits Authenticated maps to SignedIn with email`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid1", email = "user@example.com")))
-        advanceUntilIdle()
-
-        val session: SessionUiState = vm.state.value.session
-        assertIs<SessionUiState.SignedIn>(session)
-        assertEquals("user@example.com", session.email)
-    }
-
-    @Test
-    fun `session emits Authenticated with null email maps to SignedIn with null email`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid2", email = null)))
-        advanceUntilIdle()
-
-        val session: SessionUiState = vm.state.value.session
-        assertIs<SessionUiState.SignedIn>(session)
-        assertEquals(null, session.email)
-    }
-
-    @Test
-    fun `session emits NotAuthenticated maps to SignedOut`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        sessionFlow.emit(SessionStatus.NotAuthenticated)
-        advanceUntilIdle()
-
-        assertEquals(SessionUiState.SignedOut, vm.state.value.session)
-    }
+    private fun buildViewModel(themeSetting: ThemeSetting = HeldTheme()): ProfileViewModel = ProfileViewModel(
+        exportTransactionsCsv = mockk(),
+        themeSetting = themeSetting,
+        phoneFileExport = PhoneFileExport(
+            backupRepository = backupRepository,
+            exportHistory = localExportHistory,
+            todayFlow = todayFlow,
+            clock = fixedClock,
+            appVersion = "1.0.0",
+        ),
+        rows = ProfileRowsReader(
+            todayFlow = todayFlow,
+            monthlyLimitRepository = FakeMonthlyLimits(),
+            categoryRepository = categoryRepository,
+            accountRepository = ReadOnlyAccountRepository(),
+        ),
+    )
 
     @Test
     fun `ExportRequested happy path emits ExportReady with the generated json`() = runTest(testDispatcher) {
@@ -177,7 +92,7 @@ class ProfileViewModelTest {
         val exportReady: ProfileEffect.ExportReady? =
             effects.filterIsInstance<ProfileEffect.ExportReady>().firstOrNull()
         assertEquals(expectedJson, exportReady?.json, "Expected ExportReady($expectedJson) not found in $effects")
-        assertEquals(ProfileOp.None, vm.state.value.op)
+        assertFalse(vm.state.value.isExporting)
 
         job.cancel()
     }
@@ -264,7 +179,7 @@ class ProfileViewModelTest {
             effects.any { it is ProfileEffect.ShowError && it.error is DomainException.DatabaseError },
             "Expected ShowError(DatabaseError) not found in $effects",
         )
-        assertEquals(ProfileOp.None, vm.state.value.op)
+        assertFalse(vm.state.value.isExporting)
 
         job.cancel()
     }
@@ -285,7 +200,7 @@ class ProfileViewModelTest {
             effects.any { it is ProfileEffect.ShowError && it.error is DomainException.Unknown },
             "Expected ShowError(Unknown) not found in $effects",
         )
-        assertEquals(ProfileOp.None, vm.state.value.op)
+        assertFalse(vm.state.value.isExporting)
 
         job.cancel()
     }
@@ -306,7 +221,7 @@ class ProfileViewModelTest {
             vm.onIntent(ProfileIntent.ExportRequested)
             advanceUntilIdle()
 
-            assertEquals(ProfileOp.Exporting, vm.state.value.op)
+            assertTrue(vm.state.value.isExporting)
 
             vm.onIntent(ProfileIntent.ExportRequested)
             advanceUntilIdle()
@@ -386,47 +301,6 @@ class ProfileViewModelTest {
         return effects
     }
 
-    @Test
-    fun `isBackingUp drives the op into BackingUp and back out`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        advanceUntilIdle()
-        assertEquals(ProfileOp.None, vm.state.value.op)
-
-        backingUpFlow.value = true
-        advanceUntilIdle()
-        assertEquals(ProfileOp.BackingUp, vm.state.value.op)
-
-        backingUpFlow.value = false
-        advanceUntilIdle()
-        assertEquals(ProfileOp.None, vm.state.value.op, "The op must clear when the cycle ends")
-    }
-
-    @Test
-    fun `an automatic backup starting mid-export does not steal the op slot`() = runTest(testDispatcher) {
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
-        coEvery { backupRepository.exportToJson(any(), any()) } coAnswers {
-            gate.await()
-            ""
-        }
-
-        val vm: ProfileViewModel = buildViewModel()
-        advanceUntilIdle()
-
-        vm.onIntent(ProfileIntent.ExportRequested)
-        advanceUntilIdle()
-        assertEquals(ProfileOp.Exporting, vm.state.value.op)
-
-        backingUpFlow.value = true
-        advanceUntilIdle()
-        assertEquals(ProfileOp.Exporting, vm.state.value.op, "A backup must not claim a slot it did not take")
-
-        backingUpFlow.value = false
-        advanceUntilIdle()
-        assertEquals(ProfileOp.Exporting, vm.state.value.op, "A backup must not release an op it never held")
-
-        gate.cancel()
-    }
-
     private fun TestScope.notifiedBy(vm: ProfileViewModel, intent: ProfileIntent): List<ProfileMessage> {
         val effects: MutableList<ProfileEffect> = mutableListOf()
         val job: Job = launch { vm.effect.collect { effects.add(it) } }
@@ -445,10 +319,11 @@ class ProfileViewModelTest {
             ProfileIntent.ExportClicked,
             ProfileIntent.ThemeClicked,
         )
+        val file: CompletableDeferred<String> = CompletableDeferred()
+        coEvery { backupRepository.exportToJson(any(), any()) } coAnswers { file.await() }
         val vm: ProfileViewModel = buildViewModel()
-        val effects: MutableList<ProfileEffect> = mutableListOf()
-        val recording: Job = launch { vm.effect.collect { effect -> effects += effect } }
-        backingUpFlow.value = true
+        val effects: List<ProfileEffect> = effectsOf(vm)
+        vm.onIntent(ProfileIntent.ExportRequested)
         advanceUntilIdle()
 
         for (opening: ProfileIntent in openings) {
@@ -461,18 +336,18 @@ class ProfileViewModelTest {
         val refusals: List<ProfileEffect> =
             openings.map { ProfileEffect.Notify(ProfileMessage.OperationInProgress) }
         assertEquals(refusals, effects)
-        recording.cancel()
+        file.cancel()
     }
 
     @Test
     fun `a refusal closes the sheet it was asked from, so its message is not behind it`() = runTest(testDispatcher) {
+        val file: CompletableDeferred<String> = CompletableDeferred()
+        coEvery { backupRepository.exportToJson(any(), any()) } coAnswers { file.await() }
         val vm: ProfileViewModel = buildViewModel()
-        val effects: MutableList<ProfileEffect> = mutableListOf()
-        val recording: Job = launch { vm.effect.collect { effect -> effects += effect } }
-        advanceUntilIdle()
+        val effects: List<ProfileEffect> = effectsOf(vm)
         vm.onIntent(ProfileIntent.ExportClicked)
         assertEquals(ProfileDialog.Export, vm.state.value.dialog)
-        backingUpFlow.value = true
+        vm.onIntent(ProfileIntent.ExportRequested)
         advanceUntilIdle()
 
         vm.onIntent(ProfileIntent.ThemeClicked)
@@ -480,7 +355,7 @@ class ProfileViewModelTest {
 
         assertEquals(ProfileDialog.None, vm.state.value.dialog)
         assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.OperationInProgress)), effects)
-        recording.cancel()
+        file.cancel()
     }
 
     @Test
@@ -503,42 +378,6 @@ class ProfileViewModelTest {
         assertEquals(ThemeChoice.Light, themeSetting.choice.value)
         assertEquals(ThemeChoice.Light, vm.state.value.theme)
         assertEquals(ProfileDialog.None, vm.state.value.dialog)
-    }
-
-    @Test
-    fun `where the cloud copy is off the account leaves with the session`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel(backupAvailability = FakeBackupAvailability(isAvailable = false))
-        advanceUntilIdle()
-        sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "ana", email = "ana@example.com")))
-        advanceUntilIdle()
-        assertTrue(vm.state.value.hasIdentitySection)
-
-        sessionFlow.emit(SessionStatus.NotAuthenticated)
-        advanceUntilIdle()
-
-        assertFalse(vm.state.value.hasIdentitySection)
-    }
-
-    @Test
-    fun `a session that ends leaves the theme sheet open`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        vm.onIntent(ProfileIntent.ThemeClicked)
-
-        sessionFlow.emit(SessionStatus.NotAuthenticated)
-        advanceUntilIdle()
-
-        assertEquals(ProfileDialog.Theme, vm.state.value.dialog)
-    }
-
-    @Test
-    fun `a session that ends leaves the export sheet open`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
-        vm.onIntent(ProfileIntent.ExportClicked)
-
-        sessionFlow.emit(SessionStatus.NotAuthenticated)
-        advanceUntilIdle()
-
-        assertEquals(ProfileDialog.Export, vm.state.value.dialog)
     }
 
     private companion object {

@@ -13,7 +13,6 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
-import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
 import com.emm.justchill.feature.profile.replace.toText
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -49,7 +48,6 @@ internal fun EntryProviderScope<NavKey>.bringCopyEntry(bindings: NavHostBindings
             state = state,
             isFileOnItsWay = bindings.results.pickedFile.pending != null,
             onBack = { nav.pop() },
-            onFromIdentityClick = { nav.push(ChooseCopyRoute()) },
             onFromFileClick = dropUnlessResumed { vm.onIntent(BringCopyIntent.ChooseFileClicked) },
             onUpdateAppClick = { bindings.openInBrowser(STORE_PAGE_URL, uriHandler) },
             onIntent = vm::onIntent,

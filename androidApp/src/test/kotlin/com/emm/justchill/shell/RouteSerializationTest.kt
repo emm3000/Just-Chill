@@ -48,9 +48,6 @@ import com.emm.justchill.feature.onboarding.WelcomeRoute
 import com.emm.justchill.feature.onboarding.onboardingRoutes
 import com.emm.justchill.feature.profile.BringCopyRoute
 import com.emm.justchill.feature.profile.ProfileRoute
-import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
-import com.emm.justchill.feature.profile.cloud.CloudCopyRoute
-import com.emm.justchill.feature.profile.identity.IdentityRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.profileRoutes
 import com.emm.justchill.feature.report.CategoryReportRoute
@@ -233,10 +230,7 @@ class RouteSerializationTest {
     private val samplesWithNonDefaultFields: Map<KClass<out AppRoute>, AppRoute> = listOf<AppRoute>(
         WelcomeRoute,
         PrivacyPolicyRoute,
-        CloudCopyRoute,
         BringCopyRoute,
-        ChooseCopyRoute(isAfterSignIn = true),
-        IdentityRoute,
         HomeRoute,
         SearchRoute,
         LimitPadRoute,

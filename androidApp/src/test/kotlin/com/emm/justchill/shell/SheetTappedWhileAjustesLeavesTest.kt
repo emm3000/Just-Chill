@@ -8,14 +8,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
-import org.koin.dsl.module
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.annotation.Config
@@ -27,12 +24,7 @@ class SheetTappedWhileAjustesLeavesTest(private val page: String) {
     private val ledgerIo: HoldableIo = HoldableIo()
 
     @get:Rule(order = 0)
-    val host: AppHostRule = AppHostRule(
-        overrides = module {
-            includes(ledgerOver(ledgerIo))
-            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = true) }
-        },
-    )
+    val host: AppHostRule = AppHostRule(overrides = ledgerOver(ledgerIo))
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -79,7 +71,6 @@ class SheetTappedWhileAjustesLeavesTest(private val page: String) {
             "Límite del mes",
             "Categorías",
             "Con qué pagas",
-            "Copia en la nube",
             "Traer una copia",
             "Privacidad",
         )

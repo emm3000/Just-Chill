@@ -8,16 +8,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
-import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -29,38 +26,21 @@ private const val LANDED: String = "Volvió tu copia del 12 de agosto de 2025, c
 class BringCopyFromInicioTest {
 
     private val documentPicker = DocumentPicker()
-    private var availability = FakeBackupAvailability(isAvailable = false)
 
     @get:Rule(order = 0)
-    val host = AppHostRule(
-        overrides = module {
-            factory<BackupAvailability> { availability }
-        },
-    )
+    val host = AppHostRule()
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
     @Test
-    fun `an empty Inicio opens the page that brings a copy, which offers only a file without the cloud copy`() {
+    fun `an empty Inicio opens the page that brings a copy`() {
         openApp()
 
         openTheCopyPage()
 
         composeRule.onNodeWithText("Desde un archivo").assertIsDisplayed()
-        composeRule.onNodeWithText("Desde tu cuenta").assertDoesNotExist()
         assertFalse(documentPicker.isOpen)
-    }
-
-    @Test
-    fun `where an account can hold copies the page offers both origins`() {
-        availability = FakeBackupAvailability(isAvailable = true)
-        openApp()
-
-        openTheCopyPage()
-
-        composeRule.onNodeWithText("Desde un archivo").assertIsDisplayed()
-        composeRule.onNodeWithText("Desde tu cuenta").assertIsDisplayed()
     }
 
     @Test

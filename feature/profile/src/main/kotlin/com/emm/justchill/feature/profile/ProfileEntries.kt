@@ -8,21 +8,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
-import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
-import com.emm.justchill.feature.profile.choose.chooseCopyEntry
-import com.emm.justchill.feature.profile.cloud.CloudCopyRoute
-import com.emm.justchill.feature.profile.cloud.cloudCopyEntry
-import com.emm.justchill.feature.profile.identity.IdentityRoute
-import com.emm.justchill.feature.profile.identity.identityEntry
 import com.emm.justchill.feature.profile.privacy.FULL_POLICY_URL
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyScreen
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 fun EntryProviderScope<NavKey>.profileEntries(
@@ -31,7 +23,6 @@ fun EntryProviderScope<NavKey>.profileEntries(
     onLimitClick: (AppNavigator) -> Unit,
     onCategoriesClick: (AppNavigator) -> Unit,
     onAccountsClick: (AppNavigator) -> Unit,
-    onSignInClick: (AppNavigator) -> Unit,
 ) {
     entry<ProfileRoute> {
         ProfileEntry(
@@ -43,28 +34,12 @@ fun EntryProviderScope<NavKey>.profileEntries(
         )
     }
 
-    cloudCopyEntry(
-        bindings = bindings,
-        onSignInClick = onSignInClick,
-        onCopiesOffer = { nav -> nav.push(ChooseCopyRoute(isAfterSignIn = true)) },
-    )
-
     bringCopyEntry(bindings)
-
-    chooseCopyEntry(
-        bindings = bindings,
-        onSignInClick = onSignInClick,
-        onUpdateAppClick = { uriHandler: UriHandler -> bindings.openInBrowser(STORE_PAGE_URL, uriHandler) },
-    )
-
-    identityEntry(bindings)
 
     entry<PrivacyPolicyRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
-        val backupAvailability: BackupAvailability = koinInject()
         val uriHandler: UriHandler = LocalUriHandler.current
         PrivacyPolicyScreen(
-            isCloudBackupAvailable = backupAvailability.isAvailable,
             onBack = { nav.pop() },
             onFullPolicyClick = { bindings.openInBrowser(FULL_POLICY_URL, uriHandler) },
         )
@@ -105,8 +80,6 @@ private fun ProfileEntry(
         onBringCopyClick = { nav.push(BringCopyRoute) },
         onDialogDismiss = { vm.onIntent(ProfileIntent.DialogDismissed) },
         onPrivacyClick = { nav.push(PrivacyPolicyRoute) },
-        onIdentityClick = { nav.push(IdentityRoute) },
-        onCloudCopyClick = { nav.push(CloudCopyRoute) },
         onThemeClick = dropUnlessResumed { vm.onIntent(ProfileIntent.ThemeClicked) },
         onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },
         onBack = nav::pop,

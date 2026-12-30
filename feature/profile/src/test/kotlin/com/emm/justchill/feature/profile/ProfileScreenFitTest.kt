@@ -8,10 +8,6 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.presentation.theme.ThemeChoice
-import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
-import com.emm.justchill.feature.profile.cloud.everyCloudCopyStatus
-import com.emm.justchill.feature.profile.cloud.momentOn
-import com.emm.justchill.feature.profile.identity.SessionUiState
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,29 +27,24 @@ class ProfileScreenFitTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private val filled: ProfileUiState = signedInProfile.copy(
+    private val filled: ProfileUiState = ProfileUiState(
         monthlyLimit = MonthlyLimitUi.Answered(Money(999_999_900L)),
         categoryCount = 15,
         accountNames = listOf("Yape", "Efectivo", "BCP"),
         lastExport = LastExportUi.DaysAgo(12),
     )
-    private val withCloudBackup: ProfileUiState = filled.copy(isCloudBackupAvailable = true)
-    private val upToDate: CloudCopyStatus = CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = true)
 
     private val pages: List<ProfileUiState> = listOf(
         filled,
         filled.copy(monthlyLimit = MonthlyLimitUi.Answered(amount = null)),
         ProfileUiState(
-            session = SessionUiState.SignedOut,
             monthlyLimit = MonthlyLimitUi.Unreadable,
             hasCategoryReadFailed = true,
             hasAccountReadFailed = true,
         ),
-        withCloudBackup.copy(session = SessionUiState.SignedOut),
-        withCloudBackup.copy(session = SessionUiState.Initializing),
         filled.copy(theme = ThemeChoice.Phone),
-    ) + everyCloudCopyStatus.map { status: CloudCopyStatus -> withCloudBackup.copy(cloudCopy = status) } +
-        ProfileOp.entries.map { op: ProfileOp -> withCloudBackup.copy(op = op, cloudCopy = upToDate) }
+        filled.copy(isExporting = true),
+    )
 
     private var drawn: Pair<ProfileUiState, Boolean> by mutableStateOf(filled to true)
 

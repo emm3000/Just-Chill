@@ -3,10 +3,8 @@ package com.emm.justchill.feature.profile
 import com.emm.justchill.core.presentation.format.wholeSolesFormatted
 import com.emm.justchill.core.presentation.mvi.UiState
 import com.emm.justchill.core.presentation.theme.ThemeChoice
-import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
-import com.emm.justchill.feature.profile.cloud.daysAgoLabel
-import com.emm.justchill.feature.profile.identity.SessionUiState
 import com.emm.justchill.feature.profile.phrase.accountNamesLine
+import com.emm.justchill.feature.profile.phrase.daysAgoLabel
 
 sealed interface LastExportUi {
 
@@ -15,10 +13,8 @@ sealed interface LastExportUi {
     data class DaysAgo(val days: Int) : LastExportUi
 }
 
-enum class ProfileOp { None, Exporting, BackingUp }
-
 data class ProfileUiState(
-    val op: ProfileOp = ProfileOp.None,
+    val isExporting: Boolean = false,
     val dialog: ProfileDialog = ProfileDialog.None,
     val csvFailure: CsvExportFailureUi? = null,
     val monthlyLimit: MonthlyLimitUi = MonthlyLimitUi.Reading,
@@ -27,9 +23,6 @@ data class ProfileUiState(
     val accountNames: List<String>? = null,
     val hasAccountReadFailed: Boolean = false,
     val lastExport: LastExportUi = LastExportUi.Never,
-    val session: SessionUiState = SessionUiState.Initializing,
-    val cloudCopy: CloudCopyStatus = CloudCopyStatus.Loading,
-    val isCloudBackupAvailable: Boolean = false,
     val theme: ThemeChoice = ThemeChoice.Dark,
     val isChoosingFile: Boolean = false,
 ) : UiState {
@@ -58,21 +51,15 @@ data class ProfileUiState(
     val hasCsvFailureWithNoSheet: Boolean
         get() = csvFailure != null && dialog != ProfileDialog.Export
 
-    val hasIdentitySection: Boolean
-        get() = session is SessionUiState.SignedIn
-
     val isSavingFile: Boolean
-        get() = op == ProfileOp.Exporting || isChoosingFile
+        get() = isExporting || isChoosingFile
 
     val exportLine: String
         get() = when {
-            op == ProfileOp.Exporting -> "Preparando…"
+            isExporting -> "Preparando…"
             lastExport is LastExportUi.DaysAgo -> "La última vez, ${daysAgoLabel(lastExport.days)}"
             else -> "No tenemos registro de uno"
         }
-
-    val importLine: String
-        get() = if (isCloudBackupAvailable) "Desde tu cuenta o un archivo" else "Desde un archivo que guardaste"
 }
 
 private fun categoryCountLine(count: Int): String = when (count) {

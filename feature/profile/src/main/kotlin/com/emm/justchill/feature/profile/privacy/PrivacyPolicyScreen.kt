@@ -24,12 +24,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-fun PrivacyPolicyScreen(
-    isCloudBackupAvailable: Boolean,
-    onBack: () -> Unit,
-    onFullPolicyClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun PrivacyPolicyScreen(onBack: () -> Unit, onFullPolicyClick: () -> Unit, modifier: Modifier = Modifier) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
     Column(
         modifier = modifier
@@ -45,7 +40,7 @@ fun PrivacyPolicyScreen(
                 .padding(horizontal = spacing.s5, vertical = spacing.s4),
             verticalArrangement = Arrangement.spacedBy(spacing.s6),
         ) {
-            privacyNotes(isCloudBackupAvailable).forEach { note: PrivacyNote -> NoteText(note) }
+            privacyNotes.forEach { note: PrivacyNote -> NoteText(note) }
         }
         QuietButton(
             label = "Leer la política completa",
@@ -72,7 +67,7 @@ private fun NoteText(note: PrivacyNote) {
 @Composable
 private fun PrivacyPolicyScreenPreview() {
     EmmTheme {
-        PrivacyPolicyScreen(isCloudBackupAvailable = false, onBack = {}, onFullPolicyClick = {})
+        PrivacyPolicyScreen(onBack = {}, onFullPolicyClick = {})
     }
 }
 
@@ -80,6 +75,6 @@ private fun PrivacyPolicyScreenPreview() {
 @Composable
 private fun PrivacyPolicyScreenLightPreview() {
     EmmTheme(isDark = false) {
-        PrivacyPolicyScreen(isCloudBackupAvailable = true, onBack = {}, onFullPolicyClick = {})
+        PrivacyPolicyScreen(onBack = {}, onFullPolicyClick = {})
     }
 }

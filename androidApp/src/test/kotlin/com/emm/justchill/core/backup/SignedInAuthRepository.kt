@@ -1,4 +1,4 @@
-package com.emm.justchill.shell
+package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser

@@ -5,15 +5,11 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.koin.compose.KoinIsolatedContext
-import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
@@ -23,12 +19,7 @@ class TapWhileAjustesLeavesTest {
     private val ledgerIo: HoldableIo = HoldableIo()
 
     @get:Rule(order = 0)
-    val host: AppHostRule = AppHostRule(
-        overrides = module {
-            includes(ledgerOver(ledgerIo))
-            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = true) }
-        },
-    )
+    val host: AppHostRule = AppHostRule(overrides = ledgerOver(ledgerIo))
 
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
@@ -55,11 +46,6 @@ class TapWhileAjustesLeavesTest {
     }
 
     @Test
-    fun `Copia en la nube tapped twice leaves one page to go back from`() {
-        assertOneBackReturnsToTheRow("Copia en la nube")
-    }
-
-    @Test
     fun `Traer una copia tapped twice leaves one page to go back from`() {
         assertOneBackReturnsToTheRow("Traer una copia")
     }
@@ -67,13 +53,6 @@ class TapWhileAjustesLeavesTest {
     @Test
     fun `Privacidad tapped twice leaves one page to go back from`() {
         assertOneBackReturnsToTheRow("Privacidad")
-    }
-
-    @Test
-    fun `the copies of the account tapped twice leave one page to go back from`() {
-        composeRule.onNode(row("Traer una copia")).performScrollTo().performClick()
-
-        assertOneBackReturnsToTheRow("Desde tu cuenta")
     }
 
     private fun assertOneBackReturnsToTheRow(title: String) {
