@@ -1,6 +1,6 @@
 package com.emm.justchill.feature.profile.cloud
 
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
@@ -25,7 +25,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 class CloudCopyReader(
-    private val getSessionStatus: GetSessionStatusUseCase,
+    private val authRepository: AuthRepository,
     private val backupController: BackupController,
     private val backupRepository: BackupRepository,
     private val getBackupStaleness: GetBackupStalenessUseCase,
@@ -48,7 +48,7 @@ class CloudCopyReader(
     }
 
     private fun read(): Flow<CloudCopyStatus> = combine(
-        getSessionStatus(),
+        authRepository.sessionStatus,
         backupController.health,
         backupController.isBackingUp,
         todayAtEveryLocalChange(),

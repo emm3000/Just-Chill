@@ -1,6 +1,6 @@
 package com.emm.justchill.feature.profile.choose
 
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
@@ -35,7 +35,7 @@ import kotlin.time.Clock
 
 class ChooseCopyViewModel(
     route: ChooseCopyRoute,
-    getSessionStatus: GetSessionStatusUseCase,
+    authRepository: AuthRepository,
     private val cloudSnapshots: CloudSnapshots,
     previewRestore: PreviewRestoreUseCase,
     private val restoreCloudSnapshot: RestoreCloudSnapshotUseCase,
@@ -72,7 +72,7 @@ class ChooseCopyViewModel(
             .onEach { today: LocalDate -> updateState { copy(today = today) } }
             .launchSafeIn(onError = { null })
 
-        getSessionStatus()
+        authRepository.sessionStatus
             .distinctUntilChangedBy { status: SessionStatus -> status.userIdOrNull() ?: status }
             .onEach(::startOverWith)
             .launchSafeIn(onError = { null })

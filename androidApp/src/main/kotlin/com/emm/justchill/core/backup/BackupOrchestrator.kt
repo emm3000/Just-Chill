@@ -1,7 +1,7 @@
 package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.backup.auth.SessionBoundWork
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
@@ -33,7 +33,7 @@ class BackupOrchestrator internal constructor(
     private val record: BackupRecord,
     private val published: PublishedHealth,
     private val account: SignedInAccount,
-    private val getSessionStatus: GetSessionStatusUseCase,
+    private val authRepository: AuthRepository,
     private val sessionBoundWork: SessionBoundWork,
     private val externalScope: CoroutineScope,
     private val backgroundEvents: Flow<Unit>,
@@ -88,7 +88,7 @@ class BackupOrchestrator internal constructor(
         }
 
         externalScope.launchResilientTrigger("lifecycle", logger) {
-            getSessionStatus().settledUserId().flatMapLatest { userId ->
+            authRepository.sessionStatus.settledUserId().flatMapLatest { userId ->
                 account.userId = userId
                 if (userId == null) {
                     published.withdraw()

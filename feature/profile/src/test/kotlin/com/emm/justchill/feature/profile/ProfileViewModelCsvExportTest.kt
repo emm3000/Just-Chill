@@ -1,6 +1,6 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
@@ -67,8 +67,8 @@ class ProfileViewModelCsvExportTest {
     private val categoryRepository: CategoryRepository = mockk {
         every { all() } returns flowOf(emptyList())
     }
-    private val getSessionStatus: GetSessionStatusUseCase = mockk {
-        every { this@mockk.invoke() } returns emptyFlow()
+    private val authRepository: AuthRepository = mockk {
+        every { sessionStatus } returns emptyFlow()
     }
     private val fixedClock: Clock = object : Clock {
         override fun now(): Instant = Instant.parse("2026-09-25T15:00:00Z")
@@ -99,7 +99,7 @@ class ProfileViewModelCsvExportTest {
             monthlyLimitRepository = FakeMonthlyLimits(),
             categoryRepository = categoryRepository,
             accountRepository = ReadOnlyAccountRepository(),
-            getSessionStatus = getSessionStatus,
+            authRepository = authRepository,
         ),
     )
 

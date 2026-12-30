@@ -1,8 +1,8 @@
 package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.backup.auth.SessionBoundWork
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
@@ -71,7 +71,7 @@ class BackupOrchestratorHealthTest {
     private val pruner = mockk<BackupPruner>(relaxed = true)
     private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
-    private val getSessionStatus = mockk<GetSessionStatusUseCase>(relaxed = true)
+    private val authRepository = mockk<AuthRepository>(relaxed = true)
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
 
     private val sessionFlow = MutableStateFlow<SessionStatus>(SessionStatus.Initializing)
@@ -88,7 +88,7 @@ class BackupOrchestratorHealthTest {
         every { metadata.setDestinationDisclosed(any(), any()) } answers {
             disclosed[firstArg()] = secondArg()
         }
-        every { getSessionStatus.invoke() } returns sessionFlow
+        every { authRepository.sessionStatus } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
         coEvery { pruner.prune() } returns BackupPruneReport(
             kept = 1,
@@ -119,7 +119,7 @@ class BackupOrchestratorHealthTest {
         copyDecisions = copyDecisions,
         metadata = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
-        getSessionStatus = getSessionStatus,
+        authRepository = authRepository,
         sessionBoundWork = SessionBoundWork(),
         appVersion = APP_VERSION,
         clock = fixedClock(NOW),

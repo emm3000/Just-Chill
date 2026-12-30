@@ -4,7 +4,6 @@ import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
@@ -344,7 +343,7 @@ class DeletionStoppedHalfWayTest {
             copyDecisions = copyDecisions,
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
-            getSessionStatus = GetSessionStatusUseCase(authRepository),
+            authRepository = authRepository,
             sessionBoundWork = SessionBoundWork(),
             appVersion = "1.0",
             clock = LaterThatDay,

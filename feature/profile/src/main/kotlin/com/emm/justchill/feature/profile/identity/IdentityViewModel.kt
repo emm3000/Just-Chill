@@ -2,7 +2,6 @@ package com.emm.justchill.feature.profile.identity
 
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -10,7 +9,6 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import kotlinx.coroutines.flow.onEach
 
 class IdentityViewModel(
-    getSessionStatus: GetSessionStatusUseCase,
     private val authRepository: AuthRepository,
     private val deleteUserAccount: DeleteUserAccountUseCase,
     backupAvailability: BackupAvailability,
@@ -21,7 +19,7 @@ class IdentityViewModel(
     private var hasLeft: Boolean = false
 
     init {
-        getSessionStatus()
+        authRepository.sessionStatus
             .onEach { status: SessionStatus ->
                 updateState { copy(session = status.toSessionUiState()) }
                 if (isSessionOver() && !currentState.isBusy) leave(notice = null)

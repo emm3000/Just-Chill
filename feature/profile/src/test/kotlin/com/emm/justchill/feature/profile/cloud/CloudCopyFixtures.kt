@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.profile.cloud
 
 import com.emm.justchill.core.domain.auth.AuthRepository
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
@@ -52,7 +51,7 @@ internal fun cloudCopyReaderOver(
     isLedgerUntouched: CheckUntouchedLedgerUseCase = touchedLedgerCheck(),
     today: MutableStateFlow<LocalDate> = MutableStateFlow(dec27),
 ): CloudCopyReader = CloudCopyReader(
-    getSessionStatus = GetSessionStatusUseCase(auth),
+    authRepository = auth,
     backupController = controller,
     backupRepository = repository,
     getBackupStaleness = GetBackupStalenessUseCase(

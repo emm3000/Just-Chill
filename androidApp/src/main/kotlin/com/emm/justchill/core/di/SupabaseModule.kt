@@ -5,7 +5,6 @@ import com.emm.justchill.core.backup.auth.DefaultAuthRepository
 import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.backup.auth.keepSessionOnRefusedRefresh
 import com.emm.justchill.core.domain.auth.AuthRepository
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.annotations.SupabaseInternal
@@ -32,7 +31,6 @@ val supabaseModule: Module = module {
     singleOf(::SessionBoundWork)
 
     factoryOf(::DefaultAuthRepository) { bind<AuthRepository>() }
-    factoryOf(::GetSessionStatusUseCase)
 }
 
 internal fun provideSupabaseClient(

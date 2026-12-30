@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.profile.cloud
 
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
@@ -258,7 +257,7 @@ class CloudCopyViewModelTest {
     }
 
     private fun buildViewModel(): CloudCopyViewModel = CloudCopyViewModel(
-        getSessionStatus = GetSessionStatusUseCase(auth),
+        authRepository = auth,
         cloudCopyReader = cloudCopyReaderOver(auth = auth, controller = controller, repository = repository),
         backupController = controller,
         hasCopiesFromElsewhere = copiesFromElsewhereOver(auth, controller, snapshots),
