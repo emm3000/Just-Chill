@@ -101,7 +101,6 @@ for pr in $pending; do refs="$refs refs/pull/$pr/head"; done
 git -C "$repo" fetch -q origin refs/heads/trunk $refs
 base=$(git -C "$repo" rev-parse refs/remotes/origin/trunk)
 git -C "$repo" worktree add -q --detach "$tree" "$base"
-cp "$repo/supabase.properties" "$tree/"
 
 build() {
   local pr onto files joined=

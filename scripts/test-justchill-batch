@@ -55,12 +55,10 @@ sandbox() {
   printf '#!/bin/sh\nexec "$STUB_DIR/gate"\n' >"$repo/gradlew"
   chmod +x "$repo/gradlew"
   echo works >"$repo/features/trunk"
-  echo supabase.properties >"$repo/.gitignore"
   git -C "$repo" add .
   git -C "$repo" commit -qm base
   git -C "$repo" push -q origin trunk
   base=$(git -C "$repo" rev-parse HEAD)
-  echo url=dev >"$repo/supabase.properties"
   gate '! rg -q breaks features'
 }
 
@@ -111,12 +109,6 @@ batch 1 2 3 4
 check "gates four green PRs once, joined on trunk" '[ "$status" -eq 0 ] && runs "pr1 pr2 pr3 pr4 trunk"'
 check "posts local-gate on each head and names the batch" 'posts 4 && posted 1 "#1 #2 #3 #4" && posted 4 "#1 #2 #3 #4"'
 check "leaves no worktree behind" clean
-
-sandbox
-pull_request 1 works
-gate 'rg -q -x url=dev supabase.properties'
-batch 1
-check "builds with the supabase.properties of the checkout it runs from" '[ "$status" -eq 0 ] && posts 1'
 
 sandbox
 for number in 1 2 4; do pull_request "$number" works; done

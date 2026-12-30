@@ -24,7 +24,6 @@ fi
 
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 main=$(git -C "$scripts" worktree list --porcelain | awk 'NR == 1 { print substr($0, 10) }')
-[ -f "$main/.worktreeinclude" ] || refuse "$main/.worktreeinclude is missing: pull trunk in the main checkout first"
 git -C "$main" fetch -q origin
 
 panes_per_tab=3

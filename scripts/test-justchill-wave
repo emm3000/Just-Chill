@@ -38,7 +38,6 @@ git init -q --bare "$work/origin.git"
 git init -q -b trunk "$repo"
 mkdir "$repo/scripts"
 cp "$source_scripts/justchill-wave" "$repo/scripts/"
-echo supabase.properties >"$repo/.worktreeinclude"
 git -C "$repo" add .
 git -C "$repo" -c user.name=t -c user.email=t@example.com commit -qm base
 git -C "$repo" remote add origin "$work/origin.git"
@@ -81,10 +80,6 @@ for spec in loans loans:sonnet loans:sonnet: Loans:sonnet:low ../loans:sonnet:lo
 done
 launch
 check "refuses an empty wave" '[ "$status" -eq 64 ]'
-
-/bin/rm "$repo/.worktreeinclude"
-launch loans:sonnet:low
-check "refuses without .worktreeinclude in the main checkout" '[ "$status" -eq 1 ] && [ ! -s "$calls" ]'
 
 echo "$((total - failures))/$total passed"
 [ "$failures" -eq 0 ]
