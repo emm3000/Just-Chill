@@ -56,7 +56,7 @@ private fun unknownVersion(declaredVersion: Int): DomainException {
     return DomainException.ValidationError("Unsupported file version.", ValidationCode.BackupVersionUnsupported)
 }
 
-internal inline fun <T> parseSnapshotJson(block: () -> T): T = try {
+private inline fun <T> parseSnapshotJson(block: () -> T): T = try {
     block()
 } catch (e: SerializationException) {
     throw invalidFile(e)
@@ -64,12 +64,12 @@ internal inline fun <T> parseSnapshotJson(block: () -> T): T = try {
     throw invalidFile(e)
 }
 
-internal fun invalidFile(cause: Throwable?): DomainException = DomainException.ValidationError(
+private fun invalidFile(cause: Throwable?): DomainException = DomainException.ValidationError(
     "Invalid or corrupted file",
     ValidationCode.BackupFileInvalid,
     cause = cause,
 )
 
-internal val snapshotJson: Json = Json {
+private val snapshotJson: Json = Json {
     ignoreUnknownKeys = true
 }
