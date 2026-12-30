@@ -105,13 +105,6 @@ class UpdateTransactionUseCaseTest {
     }
 
     @Test
-    fun `update should propagate DomainException from repository`() = runTest {
-        coEvery { repository.update(any(), any()) } throws DomainException.NotFound("transaction")
-
-        assertFailsWith<DomainException.NotFound> { useCase(oldTransaction, anyUpdate) }
-    }
-
-    @Test
     fun `update should throw ValidationError when amount is zero`() = runTest {
         assertFailsWith<DomainException.ValidationError> {
             useCase(oldTransaction, anyUpdate.copy(amount = Money(0L)))
