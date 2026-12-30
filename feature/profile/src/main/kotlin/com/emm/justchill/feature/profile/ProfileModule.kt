@@ -50,4 +50,6 @@ val profileModule: Module = module {
     }
 
     viewModelOf(::ProfileViewModel)
+
+    viewModelOf(::BringCopyViewModel)
 }

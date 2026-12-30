@@ -344,6 +344,7 @@ class AppGraphKoinTest {
             "AddPaymentViewModel",
             "AddTransactionViewModel",
             "AuthViewModel",
+            "BringCopyViewModel",
             "CategoriesViewModel",
             "CategoryReportViewModel",
             "ChooseCopyViewModel",

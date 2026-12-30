@@ -83,8 +83,8 @@ class ProfileEffectOutboxTest {
 
     @Test
     fun `a notice of a file that was not exported is worth reading later`() {
-        assertTrue(ProfileEffect.Notify(ProfileMessage.ExportFailed).isWorthReadingLater())
-        assertFalse(ProfileEffect.Notify(ProfileMessage.ExportDone).isWorthReadingLater())
+        assertTrue(ProfileMessage.ExportFailed.isWorthReadingLater())
+        assertFalse(ProfileMessage.ExportDone.isWorthReadingLater())
     }
 
     private fun readAfterHiding(vararg effects: ProfileEffect): List<ProfileEffect> {

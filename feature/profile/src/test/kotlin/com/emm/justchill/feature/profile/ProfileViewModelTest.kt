@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -357,8 +358,57 @@ class ProfileViewModelTest {
             job.cancel()
         }
 
-    private suspend fun signIn() {
-        sessionFlow.emit(SessionStatus.Authenticated(AuthUser(userId = "uid-backup", email = "a@b.com")))
+    @Test
+    fun `two taps on save a copy open one picker`() = runTest(testDispatcher) {
+        coEvery { backupRepository.exportToJson(any(), any()) } returns "{}"
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: List<ProfileEffect> = effectsOf(vm)
+
+        repeat(2) {
+            vm.onIntent(ProfileIntent.ExportRequested)
+            advanceUntilIdle()
+        }
+
+        assertEquals(listOf<ProfileEffect>(phoneFile), effects)
+    }
+
+    @Test
+    fun `any end of a save lets another one start`() = runTest(testDispatcher) {
+        coEvery { backupRepository.exportToJson(any(), any()) } returns "{}"
+        for (result: FileSaveResult in FileSaveResult.entries) {
+            val vm: ProfileViewModel = buildViewModel()
+            val effects: List<ProfileEffect> = effectsOf(vm)
+            vm.onIntent(ProfileIntent.ExportRequested)
+            advanceUntilIdle()
+            vm.onIntent(ProfileIntent.ExportFinished(result))
+
+            vm.onIntent(ProfileIntent.ExportRequested)
+            advanceUntilIdle()
+
+            assertEquals(2, effects.count { effect -> effect == phoneFile }, "$result")
+        }
+    }
+
+    @Test
+    fun `a file ready with the page hidden does not hold the next save`() = runTest(testDispatcher) {
+        coEvery { backupRepository.exportToJson(any(), any()) } returns "{}"
+        val vm: ProfileViewModel = buildViewModel()
+        val effects: List<ProfileEffect> = effectsOf(vm)
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+        vm.onIntent(ProfileIntent.ExportRequested)
+        advanceUntilIdle()
+        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+
+        vm.onIntent(ProfileIntent.ExportRequested)
+        advanceUntilIdle()
+
+        assertEquals(phoneFile, effects.last())
+    }
+
+    private fun TestScope.effectsOf(vm: ProfileViewModel): List<ProfileEffect> {
+        val effects: MutableList<ProfileEffect> = mutableListOf()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect(effects::add) }
+        return effects
     }
 
     @Test
@@ -515,5 +565,9 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ProfileDialog.Export, vm.state.value.dialog)
+    }
+
+    private companion object {
+        val phoneFile: ProfileEffect = ProfileEffect.ExportReady("justchill-backup-2026-08-28.json", "{}")
     }
 }
