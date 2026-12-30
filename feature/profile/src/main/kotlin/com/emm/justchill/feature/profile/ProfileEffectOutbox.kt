@@ -33,9 +33,7 @@ private fun ProfileEffect.whileHidden(): ProfileEffect? = when (this) {
     is ProfileEffect.Notify -> takeIf { message.isWorthReadingLater() }
 }
 
-internal fun ProfileEffect.Notify.isWorthReadingLater(): Boolean = message.isWorthReadingLater()
-
-private fun ProfileMessage.isWorthReadingLater(): Boolean = when (this) {
+internal fun ProfileMessage.isWorthReadingLater(): Boolean = when (this) {
     ProfileMessage.ExportDone,
     ProfileMessage.OperationInProgress,
     -> false

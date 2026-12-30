@@ -5,7 +5,6 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
@@ -19,11 +18,9 @@ import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeBackupAvailability
-import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeSnapshotStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
-import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
 import com.emm.justchill.feature.profile.replace.LandedCopy
 import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import com.emm.justchill.feature.profile.replace.ReplaceFailure
@@ -37,8 +34,6 @@ import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
@@ -59,7 +54,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-class ProfileViewModelReplaceTest {
+class BringCopyViewModelTest {
 
     private val testDispatcher: TestDispatcher = StandardTestDispatcher()
 
@@ -76,12 +71,8 @@ class ProfileViewModelReplaceTest {
     private var exportedJson: CompletableDeferred<String> = CompletableDeferred("{}")
 
     private val isBackingUpFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
-    private val backupController: BackupController = mockk(relaxed = true) {
-        every { isBackingUp } returns isBackingUpFlow
-        every { health } returns MutableStateFlow(BackupHealth.None)
-    }
-    private val backupRepository: BackupRepository = mockk(relaxed = true) {
-        every { observeLatestLocalChangeAt() } returns flowOf(null)
+    private val backupController: BackupController = mockk { every { isBackingUp } returns isBackingUpFlow }
+    private val backupRepository: BackupRepository = mockk {
         coEvery { exportToJson(any(), any()) } coAnswers { exportedJson.await() }
     }
     private val exportHistory: ExportHistory = mockk(relaxed = true) {
@@ -90,53 +81,53 @@ class ProfileViewModelReplaceTest {
     private val fixedClock: Clock = object : Clock {
         override fun now(): Instant = Instant.parse("2026-12-28T15:00:00Z")
     }
-    private val effects: MutableList<ProfileEffect> = mutableListOf()
+    private val effects: MutableList<BringCopyEffect> = mutableListOf()
 
     @Test
     fun `asking for a copy opens the picker of the phone at once`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
+        val vm: BringCopyViewModel = recordedViewModel()
 
-        vm.onIntent(ProfileIntent.BringCopyClicked)
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
         advanceUntilIdle()
 
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.PickCopy), effects)
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
+        assertEquals(listOf<BringCopyEffect>(BringCopyEffect.PickFile), effects)
+        assertEquals(BringCopySheet.None, vm.state.value.sheet)
     }
 
     @Test
     fun `a copy is not asked for while an operation runs`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
+        val vm: BringCopyViewModel = recordedViewModel()
         isBackingUpFlow.value = true
         advanceUntilIdle()
 
-        vm.onIntent(ProfileIntent.BringCopyClicked)
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
         advanceUntilIdle()
 
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.OperationInProgress)), effects)
+        assertEquals(listOf<BringCopyEffect>(BringCopyEffect.Notify(ProfileMessage.OperationInProgress)), effects)
     }
 
     @Test
     fun `a copy over a ledger with something in it asks with both sides`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
         val question: ReplaceQuestion = vm.question()
         assertEquals(listOf(3, 2), listOf(question.preview.copy.movements, question.preview.phone.movements))
         assertEquals(1, question.preview.onlyOnPhone.movements)
         assertEquals(phone, store.ledger)
-        assertEquals(ProfileOp.None, vm.state.value.op)
+        assertFalse(vm.state.value.isBringing)
     }
 
     @Test
     fun `a copy over an untouched ledger lands with no question`() = runTest(testDispatcher) {
         store.ledger = ledgerOf()
-        val vm: ProfileViewModel = recordedViewModel()
+        val vm: BringCopyViewModel = recordedViewModel()
 
-        vm.onIntent(ProfileIntent.CopyPicked("copy"))
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
         advanceUntilIdle()
 
         assertEquals(copy, store.ledger)
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(landed)), effects)
+        assertEquals(BringCopySheet.None, vm.state.value.sheet)
+        assertEquals(listOf<BringCopyEffect>(landed), effects)
     }
 
     @Test
@@ -151,105 +142,105 @@ class ProfileViewModelReplaceTest {
 
         for ([refused: SnapshotFile, reason: RefusedFile] in reasonByFile) {
             file = refused
-            val vm: ProfileViewModel = buildViewModel()
+            val vm: BringCopyViewModel = buildViewModel()
 
-            vm.onIntent(ProfileIntent.CopyPicked("anything"))
+            vm.onIntent(BringCopyIntent.FilePicked("anything"))
             advanceUntilIdle()
 
-            assertEquals(ProfileDialog.FileRefused(reason), vm.state.value.dialog)
+            assertEquals(BringCopySheet.FileRefused(reason), vm.state.value.sheet)
             assertEquals(phone, store.ledger)
         }
     }
 
     @Test
     fun `a file the phone could not open says so`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = buildViewModel()
+        val vm: BringCopyViewModel = buildViewModel()
 
-        vm.onIntent(ProfileIntent.FileRefused(RefusedFile.Unreadable))
+        vm.onIntent(BringCopyIntent.FileRefused(RefusedFile.Unreadable))
 
-        assertEquals(ProfileDialog.FileRefused(RefusedFile.Unreadable), vm.state.value.dialog)
+        assertEquals(BringCopySheet.FileRefused(RefusedFile.Unreadable), vm.state.value.sheet)
     }
 
     @Test
     fun `another file can be chosen from a refusal`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
-        vm.onIntent(ProfileIntent.FileRefused(RefusedFile.NotACopy))
+        val vm: BringCopyViewModel = recordedViewModel()
+        vm.onIntent(BringCopyIntent.FileRefused(RefusedFile.NotACopy))
 
-        vm.onIntent(ProfileIntent.BringCopyClicked)
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
         advanceUntilIdle()
 
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.PickCopy), effects)
+        assertEquals(BringCopySheet.None, vm.state.value.sheet)
+        assertEquals(listOf<BringCopyEffect>(BringCopyEffect.PickFile), effects)
     }
 
     @Test
     fun `a phone that cannot be compared says that nothing changed`() = runTest(testDispatcher) {
         store.readFailure = unreadableDisk
-        val vm: ProfileViewModel = recordedViewModel()
+        val vm: BringCopyViewModel = recordedViewModel()
 
-        vm.onIntent(ProfileIntent.CopyPicked("copy"))
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
         advanceUntilIdle()
 
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.ImportFailed)), effects)
+        assertEquals(listOf<BringCopyEffect>(BringCopyEffect.Notify(ProfileMessage.ImportFailed)), effects)
         assertEquals(phone, store.ledger)
     }
 
     @Test
     fun `a file picked while the phone backs up is read once that ends`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
+        val vm: BringCopyViewModel = recordedViewModel()
         isBackingUpFlow.value = true
         advanceUntilIdle()
 
-        vm.onIntent(ProfileIntent.CopyPicked("copy"))
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
         advanceUntilIdle()
-        val dialogMeanwhile: ProfileDialog = vm.state.value.dialog
+        val sheetMeanwhile: BringCopySheet = vm.state.value.sheet
         isBackingUpFlow.value = false
         advanceUntilIdle()
 
-        assertEquals(ProfileDialog.None, dialogMeanwhile)
-        assertIs<ProfileDialog.Replace>(vm.state.value.dialog)
+        assertEquals(BringCopySheet.None, sheetMeanwhile)
+        assertIs<BringCopySheet.Replace>(vm.state.value.sheet)
         assertEquals(emptyList(), effects)
     }
 
     @Test
     fun `confirming replaces the phone and tells what landed`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
         assertEquals(copy, store.ledger)
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(landed)), effects)
+        assertEquals(BringCopySheet.None, vm.state.value.sheet)
+        assertEquals(listOf<BringCopyEffect>(landed), effects)
     }
 
     @Test
     fun `two taps on confirm replace once`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
-        repeat(2) { vm.onIntent(ProfileIntent.ReplaceConfirmed) }
+        repeat(2) { vm.onIntent(BringCopyIntent.ReplaceConfirmed) }
         advanceUntilIdle()
 
         assertEquals(1, store.restoreCount)
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(landed)), effects)
+        assertEquals(listOf<BringCopyEffect>(landed), effects)
     }
 
     @Test
     fun `the question is busy from the tap until the copy lands`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
 
         assertEquals(ReplaceStep.Replacing, vm.question().step)
     }
 
     @Test
     fun `a confirm while the phone backs up waits its turn`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         isBackingUpFlow.value = true
         advanceUntilIdle()
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
         val ledgerMeanwhile: LocalSnapshot = store.ledger
         isBackingUpFlow.value = false
@@ -260,11 +251,11 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `a phone that changed under the question is asked about again`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         val changed: LocalSnapshot = ledgerOf("both", "here", "meanwhile")
         store.ledger = changed
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
         val question: ReplaceQuestion = vm.question()
@@ -276,12 +267,12 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `the second confirm goes through once the change was shown`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         store.ledger = ledgerOf("both", "here", "meanwhile")
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
         assertEquals(copy, store.ledger)
@@ -290,9 +281,9 @@ class ProfileViewModelReplaceTest {
     @Test
     fun `a restore that fails says so in the question`() = runTest(testDispatcher) {
         store.restoreFailure = unreadableDisk
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
         val question: ReplaceQuestion = vm.question()
@@ -305,10 +296,10 @@ class ProfileViewModelReplaceTest {
     @Test
     fun `a second failure counts as a new one to tell`() = runTest(testDispatcher) {
         store.restoreFailure = unreadableDisk
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
         val counts: List<Int> = List(2) {
-            vm.onIntent(ProfileIntent.ReplaceConfirmed)
+            vm.onIntent(BringCopyIntent.ReplaceConfirmed)
             advanceUntilIdle()
             vm.question().failureCount
         }
@@ -318,25 +309,25 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `cancelling replaces nothing`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
-        vm.onIntent(ProfileIntent.DialogDismissed)
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.SheetDismissed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
+        assertEquals(BringCopySheet.None, vm.state.value.sheet)
         assertEquals(phone, store.ledger)
     }
 
     @Test
     fun `saving first asks where to put the file`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
-        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
         advanceUntilIdle()
 
         assertEquals(
-            listOf<ProfileEffect>(ProfileEffect.ExportReady("justchill-backup-2026-12-28.json", "{}")),
+            listOf<BringCopyEffect>(BringCopyEffect.PhoneFileReady("justchill-backup-2026-12-28.json", "{}")),
             effects,
         )
         assertEquals(ReplaceStep.SavingFirst, vm.question().step)
@@ -344,7 +335,7 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `a file saved first comes back to the question`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
 
         vm.saveFirst(FileSaveResult.Saved)
 
@@ -353,13 +344,13 @@ class ProfileViewModelReplaceTest {
         assertNull(question.failure)
         assertEquals(ReplaceStep.Asking, question.step)
         assertEquals(phone, store.ledger)
-        assertTrue(effects.none { effect -> effect is ProfileEffect.Notify })
+        assertTrue(effects.none { effect -> effect is BringCopyEffect.Notify })
         verify(exactly = 1) { exportHistory.recordExport() }
     }
 
     @Test
     fun `what changed under the question is in the file saved after it`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         store.ledger = ledgerOf("both", "here", "meanwhile")
 
         vm.saveFirst(FileSaveResult.Saved)
@@ -372,12 +363,12 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `an amount edited while the file is saved is not in it`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
-        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+        val vm: BringCopyViewModel = viewModelThatAsks()
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
         advanceUntilIdle()
         store.ledger = phoneWithAnotherAmount
 
-        vm.onIntent(ProfileIntent.ExportFinished(FileSaveResult.Saved))
+        vm.onIntent(BringCopyIntent.PhoneFileFinished(FileSaveResult.Saved))
         advanceUntilIdle()
 
         val question: ReplaceQuestion = vm.question()
@@ -387,11 +378,11 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `an amount edited under the question is asked about again`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         val shown: RestorePreview = vm.question().preview
         store.ledger = phoneWithAnotherAmount
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
         assertEquals(phoneWithAnotherAmount, store.ledger)
@@ -401,12 +392,12 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `an amount edited after the save is asked about again as not saved`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         vm.saveFirst(FileSaveResult.Saved)
         assertTrue(vm.question().hasSavedPhoneFirst)
         store.ledger = phoneWithAnotherAmount
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
         assertEquals(phoneWithAnotherAmount, store.ledger)
@@ -419,14 +410,14 @@ class ProfileViewModelReplaceTest {
         runTest(testDispatcher) {
             for (result: FileSaveResult in FileSaveResult.entries) {
                 store.readFailure = null
-                val vm: ProfileViewModel = viewModelThatAsks()
+                val vm: BringCopyViewModel = viewModelThatAsks()
                 vm.saveFirst(FileSaveResult.Saved)
                 assertTrue(vm.question().hasSavedPhoneFirst, "$result")
-                vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+                vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
                 advanceUntilIdle()
                 store.readFailure = unreadableDisk
 
-                vm.onIntent(ProfileIntent.ExportFinished(result))
+                vm.onIntent(BringCopyIntent.PhoneFileFinished(result))
                 advanceUntilIdle()
 
                 assertFalse(vm.question().hasSavedPhoneFirst, "$result")
@@ -436,12 +427,12 @@ class ProfileViewModelReplaceTest {
     @Test
     fun `a saved phone that cannot be read by the next answer is no longer said to be in the file`() =
         runTest(testDispatcher) {
-            val answers: List<ProfileIntent> =
-                listOf(ProfileIntent.SavePhoneFirstClicked, ProfileIntent.ReplaceConfirmed)
+            val answers: List<BringCopyIntent> =
+                listOf(BringCopyIntent.SavePhoneFirstClicked, BringCopyIntent.ReplaceConfirmed)
 
-            for (answer: ProfileIntent in answers) {
+            for (answer: BringCopyIntent in answers) {
                 store.readFailure = null
-                val vm: ProfileViewModel = viewModelThatAsks()
+                val vm: BringCopyViewModel = viewModelThatAsks()
                 vm.saveFirst(FileSaveResult.Saved)
                 assertTrue(vm.question().hasSavedPhoneFirst, "$answer")
                 store.readFailure = unreadableDisk
@@ -459,7 +450,7 @@ class ProfileViewModelReplaceTest {
         val unfinished: List<FileSaveResult> = FileSaveResult.entries - FileSaveResult.Saved
 
         for (result: FileSaveResult in unfinished) {
-            val vm: ProfileViewModel = viewModelThatAsks()
+            val vm: BringCopyViewModel = viewModelThatAsks()
             vm.saveFirst(FileSaveResult.Saved)
 
             vm.saveFirst(result)
@@ -470,7 +461,7 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `a second save that is cancelled after an edit does not keep the first one`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         vm.saveFirst(FileSaveResult.Saved)
         assertTrue(vm.question().hasSavedPhoneFirst)
         store.ledger = phoneWithAnotherAmount
@@ -483,13 +474,13 @@ class ProfileViewModelReplaceTest {
     @Test
     fun `an edit to what the copy leaves alone is asked about again too`() = runTest(testDispatcher) {
         file = SnapshotFile.Copy(DatedSnapshot(Instant.parse("2026-12-15T21:40:00Z"), copy.copy(monthlyLimits = null)))
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         val withALimit: LocalSnapshot = phone.copy(
             monthlyLimits = listOf(MonthlyLimit(YearMonth(2026, Month.DECEMBER), Money(150_000L))),
         )
         store.ledger = withALimit
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
         assertEquals(withALimit, store.ledger)
@@ -498,83 +489,41 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `two taps on bring a copy open one picker`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
+        val vm: BringCopyViewModel = recordedViewModel()
 
         repeat(2) {
-            vm.onIntent(ProfileIntent.BringCopyClicked)
+            vm.onIntent(BringCopyIntent.ChooseFileClicked)
             advanceUntilIdle()
         }
 
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.PickCopy), effects)
+        assertEquals(listOf<BringCopyEffect>(BringCopyEffect.PickFile), effects)
     }
 
     @Test
     fun `a picker that closed can be opened again`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
-        vm.onIntent(ProfileIntent.BringCopyClicked)
-        vm.onIntent(ProfileIntent.PickerClosed)
+        val vm: BringCopyViewModel = recordedViewModel()
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
+        vm.onIntent(BringCopyIntent.PickerClosed)
 
-        vm.onIntent(ProfileIntent.BringCopyClicked)
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
         advanceUntilIdle()
 
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.PickCopy, ProfileEffect.PickCopy), effects)
+        assertEquals(listOf<BringCopyEffect>(BringCopyEffect.PickFile, BringCopyEffect.PickFile), effects)
     }
 
     @Test
     fun `a copy asked for while the phone backs up does not hold the next one`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
+        val vm: BringCopyViewModel = recordedViewModel()
         isBackingUpFlow.value = true
         advanceUntilIdle()
-        vm.onIntent(ProfileIntent.BringCopyClicked)
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
         isBackingUpFlow.value = false
         advanceUntilIdle()
 
-        vm.onIntent(ProfileIntent.BringCopyClicked)
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
         advanceUntilIdle()
 
-        assertEquals(ProfileEffect.PickCopy, effects.last())
-    }
-
-    @Test
-    fun `two taps on save a copy open one picker`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
-
-        repeat(2) {
-            vm.onIntent(ProfileIntent.ExportRequested)
-            advanceUntilIdle()
-        }
-
-        assertEquals(listOf<ProfileEffect>(phoneFile), effects)
-    }
-
-    @Test
-    fun `any end of a save lets another one start`() = runTest(testDispatcher) {
-        for (result: FileSaveResult in FileSaveResult.entries) {
-            effects.clear()
-            val vm: ProfileViewModel = recordedViewModel()
-            vm.onIntent(ProfileIntent.ExportRequested)
-            advanceUntilIdle()
-            vm.onIntent(ProfileIntent.ExportFinished(result))
-
-            vm.onIntent(ProfileIntent.ExportRequested)
-            advanceUntilIdle()
-
-            assertEquals(2, effects.count { effect -> effect == phoneFile }, "$result")
-        }
-    }
-
-    @Test
-    fun `a file ready with the page hidden does not hold the next save`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
-        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
-        vm.onIntent(ProfileIntent.ExportRequested)
-        advanceUntilIdle()
-        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
-
-        vm.onIntent(ProfileIntent.ExportRequested)
-        advanceUntilIdle()
-
-        assertEquals(phoneFile, effects.last())
+        assertEquals(BringCopyEffect.PickFile, effects.last())
     }
 
     @Test
@@ -586,7 +535,7 @@ class ProfileViewModelReplaceTest {
         )
 
         for ([result: FileSaveResult, failure: ReplaceFailure?] in failureByResult) {
-            val vm: ProfileViewModel = viewModelThatAsks()
+            val vm: BringCopyViewModel = viewModelThatAsks()
 
             vm.saveFirst(result)
 
@@ -601,10 +550,10 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `a ledger that cannot be prepared for saving says so in the question`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         exportedJson = CompletableDeferred<String>().apply { completeExceptionally(unreadableDisk) }
 
-        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
         advanceUntilIdle()
 
         assertEquals(ReplaceFailure.SaveFailed, vm.question().failure)
@@ -613,13 +562,13 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `a file ready while the page is hidden brings the question back`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
+        val vm: BringCopyViewModel = viewModelThatAsks()
         exportedJson = CompletableDeferred()
-        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
-        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
+        vm.onIntent(BringCopyIntent.ScreenVisibilityChanged(isShown = false))
         exportedJson.complete("{}")
         advanceUntilIdle()
-        vm.onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
+        vm.onIntent(BringCopyIntent.ScreenVisibilityChanged(isShown = true))
         advanceUntilIdle()
 
         assertEquals(ReplaceFailure.SaveFailed, vm.question().failure)
@@ -629,12 +578,12 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `a phone that cannot be compared after saving keeps its question`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
-        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+        val vm: BringCopyViewModel = viewModelThatAsks()
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
         advanceUntilIdle()
         store.readFailure = unreadableDisk
 
-        vm.onIntent(ProfileIntent.ExportFinished(FileSaveResult.Saved))
+        vm.onIntent(BringCopyIntent.PhoneFileFinished(FileSaveResult.Saved))
         advanceUntilIdle()
 
         assertEquals(ReplaceStep.Asking, vm.question().step)
@@ -643,28 +592,28 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `a save that ends after cancelling does not open the question again`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
-        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+        val vm: BringCopyViewModel = viewModelThatAsks()
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
         advanceUntilIdle()
         effects.clear()
 
-        vm.onIntent(ProfileIntent.DialogDismissed)
-        vm.onIntent(ProfileIntent.ExportFinished(FileSaveResult.Saved))
+        vm.onIntent(BringCopyIntent.SheetDismissed)
+        vm.onIntent(BringCopyIntent.PhoneFileFinished(FileSaveResult.Saved))
         advanceUntilIdle()
 
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
-        assertEquals(listOf<ProfileEffect>(ProfileEffect.Notify(ProfileMessage.ExportDone)), effects)
+        assertEquals(BringCopySheet.None, vm.state.value.sheet)
+        assertEquals(listOf<BringCopyEffect>(BringCopyEffect.Notify(ProfileMessage.ExportDone)), effects)
     }
 
     @Test
-    fun `a dialog refused while a file is read does not lose the copy`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = recordedViewModel()
-        store.onRead = { vm.onIntent(ProfileIntent.ThemeClicked) }
-        vm.onIntent(ProfileIntent.CopyPicked("copy"))
+    fun `a tap refused while a file is read does not lose the copy`() = runTest(testDispatcher) {
+        val vm: BringCopyViewModel = recordedViewModel()
+        store.onRead = { vm.onIntent(BringCopyIntent.ChooseFileClicked) }
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
         advanceUntilIdle()
         store.onRead = {}
 
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
+        vm.onIntent(BringCopyIntent.ReplaceConfirmed)
         advanceUntilIdle()
 
         assertEquals(copy, store.ledger)
@@ -672,59 +621,92 @@ class ProfileViewModelReplaceTest {
 
     @Test
     fun `cancelling while the figures are read again leaves no question behind`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
-        vm.onIntent(ProfileIntent.SavePhoneFirstClicked)
+        val vm: BringCopyViewModel = viewModelThatAsks()
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
         advanceUntilIdle()
 
-        store.onRead = { vm.onIntent(ProfileIntent.DialogDismissed) }
-        vm.onIntent(ProfileIntent.ExportFinished(FileSaveResult.Saved))
+        store.onRead = { vm.onIntent(BringCopyIntent.SheetDismissed) }
+        vm.onIntent(BringCopyIntent.PhoneFileFinished(FileSaveResult.Saved))
         advanceUntilIdle()
 
-        assertEquals(ProfileDialog.None, vm.state.value.dialog)
+        assertEquals(BringCopySheet.None, vm.state.value.sheet)
     }
 
-    private suspend fun ProfileViewModel.saveFirst(result: FileSaveResult) {
-        onIntent(ProfileIntent.SavePhoneFirstClicked)
+    @Test
+    fun `no other file is asked for until the phone saved first is written`() = runTest(testDispatcher) {
+        val vm: BringCopyViewModel = viewModelThatAsks()
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
+        advanceUntilIdle()
+        vm.onIntent(BringCopyIntent.SheetDismissed)
+        effects.clear()
+
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
+        advanceUntilIdle()
+        val effectsMeanwhile: List<BringCopyEffect> = effects.toList()
+        vm.onIntent(BringCopyIntent.PhoneFileFinished(FileSaveResult.Cancelled))
+        vm.onIntent(BringCopyIntent.ChooseFileClicked)
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), effectsMeanwhile)
+        assertEquals(listOf<BringCopyEffect>(BringCopyEffect.PickFile), effects)
+    }
+
+    @Test
+    fun `a file that arrives while the phone is being saved waits for it`() = runTest(testDispatcher) {
+        val vm: BringCopyViewModel = viewModelThatAsks()
+        exportedJson = CompletableDeferred()
+        vm.onIntent(BringCopyIntent.SavePhoneFirstClicked)
+        advanceUntilIdle()
+        vm.onIntent(BringCopyIntent.SheetDismissed)
+
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
+        advanceUntilIdle()
+        val sheetMeanwhile: BringCopySheet = vm.state.value.sheet
+        exportedJson.complete("{}")
+        advanceUntilIdle()
+
+        assertEquals(BringCopySheet.None, sheetMeanwhile)
+        assertIs<BringCopySheet.Replace>(vm.state.value.sheet)
+    }
+
+    private suspend fun BringCopyViewModel.saveFirst(result: FileSaveResult) {
+        onIntent(BringCopyIntent.SavePhoneFirstClicked)
         testDispatcher.scheduler.advanceUntilIdle()
-        onIntent(ProfileIntent.ExportFinished(result))
+        onIntent(BringCopyIntent.PhoneFileFinished(result))
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
-    private fun ProfileViewModel.question(): ReplaceQuestion =
-        assertIs<ProfileDialog.Replace>(state.value.dialog).question
+    private fun BringCopyViewModel.question(): ReplaceQuestion =
+        assertIs<BringCopySheet.Replace>(state.value.sheet).question
 
-    private fun TestScope.viewModelThatAsks(): ProfileViewModel {
-        val vm: ProfileViewModel = recordedViewModel()
-        vm.onIntent(ProfileIntent.CopyPicked("copy"))
+    private fun TestScope.viewModelThatAsks(): BringCopyViewModel {
+        val vm: BringCopyViewModel = recordedViewModel()
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
         advanceUntilIdle()
-        assertIs<ProfileDialog.Replace>(vm.state.value.dialog)
+        assertIs<BringCopySheet.Replace>(vm.state.value.sheet)
         return vm
     }
 
-    private fun TestScope.recordedViewModel(): ProfileViewModel {
-        val vm: ProfileViewModel = buildViewModel()
+    private fun TestScope.recordedViewModel(): BringCopyViewModel {
+        val vm: BringCopyViewModel = buildViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.effect.collect(effects::add) }
         return vm
     }
 
     private val todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, Month.DECEMBER, 28)))
 
-    private fun buildViewModel(): ProfileViewModel {
+    private fun buildViewModel(): BringCopyViewModel {
         val previewRestore = PreviewRestoreUseCase(
             liveLedger = store,
             seeds = LedgerSeeds(listOf(LedgerSeed(accounts = emptySet(), categories = emptySet()))),
             timeZone = TimeZone.UTC,
             comparing = Dispatchers.Unconfined,
         )
-        return ProfileViewModel(
+        return BringCopyViewModel(
             fileReader = { file },
             previewRestore = previewRestore,
             restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store) { },
             backupController = backupController,
-            cloudCopyReader = cloudCopyReaderOver(),
-            backupAvailability = FakeBackupAvailability(isAvailable = false),
-            exportTransactionsCsv = mockk(),
-            themeSetting = HeldTheme(),
             phoneFileExport = PhoneFileExport(
                 phoneFileWriter = PhoneFileWriter(
                     backupRepository = backupRepository,
@@ -735,20 +717,13 @@ class ProfileViewModelReplaceTest {
                 exportHistory = exportHistory,
                 todayFlow = todayFlow,
             ),
-            rows = ProfileRowsReader(
-                todayFlow = todayFlow,
-                monthlyLimitRepository = FakeMonthlyLimits(),
-                categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
-                accountRepository = ReadOnlyAccountRepository(),
-                getSessionStatus = mockk { every { this@mockk.invoke() } returns emptyFlow() },
-            ),
             todayFlow = todayFlow,
+            backupAvailability = FakeBackupAvailability(isAvailable = false),
         )
     }
 
     private companion object {
-        val phoneFile: ProfileEffect = ProfileEffect.ExportReady("justchill-backup-2026-12-28.json", "{}")
-        val landed: ProfileMessage = ProfileMessage.ImportDone(
+        val landed: BringCopyEffect = BringCopyEffect.CopyLanded(
             LandedCopy(
                 copyDay = LocalDate(2026, Month.DECEMBER, 15),
                 today = LocalDate(2026, Month.DECEMBER, 28),
