@@ -54,4 +54,5 @@ The pad's screenshot matrix lives in `:androidApp`, which applies `id("justchill
 - `rememberClickWhenStill` ignores a tap over something that has just moved under the finger.
 - Leaving after the save is `pop`, then `popToHome`. A failed save reads the movement again.
 - Adding carries the name its field shows, and the ViewModel empties the field with `rewriteCount`. The intents of the name carry the `rewriteCount` their field had taken, so `TypedPerson` can tell a second press or a late text from what was typed after.
+- Back asks before it loses the people added or a typed name, and carries the name its field shows. Leaving without saving is one `pop`.
 - The draft of a split dies with the process (ADR 012).
