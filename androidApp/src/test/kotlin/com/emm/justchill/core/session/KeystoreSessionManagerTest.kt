@@ -9,6 +9,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.security.KeyStoreException
@@ -50,39 +51,11 @@ class KeystoreSessionManagerTest {
     }
 
     @Test
-    fun `a legacy plaintext session survives the move and stops existing in the clear`() = runTest {
-        prefs.values[LEGACY_SESSION_KEY] = sessionJson.encodeToString(session)
-
-        assertEquals(session, manager.loadSession())
-        assertFalse(prefs.values.containsKey(LEGACY_SESSION_KEY))
-        assertTrue(prefs.values.containsKey(ENCRYPTED_SESSION_KEY))
-    }
-
-    @Test
-    fun `the move happens once, not on every load`() = runTest {
-        prefs.values[LEGACY_SESSION_KEY] = sessionJson.encodeToString(session)
-
-        manager.loadSession()
-        assertEquals(session, manager.loadSession())
-        assertEquals(1, cipher.encryptions)
-    }
-
-    @Test
     fun `a session the cipher can no longer read reads as no session at all`() = runTest {
         manager.saveSession(session)
         cipher.failure = AEADBadTagException("mac check in GCM failed")
 
         assertFailsWith<NoSessionFoundException> { manager.loadSession() }
-    }
-
-    @Test
-    fun `a plaintext key a downgraded build wrote back wins, and stops existing`() = runTest {
-        val newer = session.copy(refreshToken = "written-by-the-older-build")
-        manager.saveSession(session)
-        prefs.values[LEGACY_SESSION_KEY] = sessionJson.encodeToString(newer)
-
-        assertEquals(newer, manager.loadSession())
-        assertFalse(prefs.values.containsKey(LEGACY_SESSION_KEY))
     }
 
     @Test
@@ -93,31 +66,25 @@ class KeystoreSessionManagerTest {
     }
 
     @Test
-    fun `a plaintext session an older build left behind is still found`() = runTest {
-        prefs.values["session"] = sessionJson.encodeToString(session)
-
-        assertEquals(session, manager.loadSession())
-    }
-
-    @Test
-    fun `the launch sweep never puts an older session back over the one just saved`() = runTest {
-        val older: String = sessionJson.encodeToString(session)
-        val newer: UserSession = session.copy(refreshToken = "saved-during-the-sweep")
-        val sweepIsWriting = CountDownLatch(1)
+    fun `discarding an unreadable session never takes away the one saved meanwhile`() = runTest {
+        val newer: UserSession = session.copy(refreshToken = "saved-during-the-load")
+        val loadIsReading = CountDownLatch(1)
         val newerIsSaved = CountDownLatch(1)
-        prefs.values[LEGACY_SESSION_KEY] = older
-        cipher.beforeEncrypt = { plaintext ->
-            if (plaintext == older) {
-                sweepIsWriting.countDown()
-                newerIsSaved.await(RACE_WINDOW_MILLIS, TimeUnit.MILLISECONDS)
-            }
+        manager.saveSession(session)
+        cipher.failure = AEADBadTagException("mac check in GCM failed")
+        cipher.beforeDecrypt = {
+            loadIsReading.countDown()
+            newerIsSaved.await(RACE_WINDOW_MILLIS, TimeUnit.MILLISECONDS)
         }
 
-        val sweep: Thread = thread { manager.sweepLegacySession() }
-        assertTrue(sweepIsWriting.await(DEADLOCK_GUARD_SECONDS, TimeUnit.SECONDS))
+        val load: Thread = thread {
+            val _: Result<UserSession> = runCatching { runBlocking { manager.loadSession() } }
+        }
+        assertTrue(loadIsReading.await(DEADLOCK_GUARD_SECONDS, TimeUnit.SECONDS))
         manager.saveSession(newer)
         newerIsSaved.countDown()
-        sweep.join()
+        load.join()
+        cipher.failure = null
 
         assertEquals(newer, manager.loadSession())
     }
@@ -153,17 +120,6 @@ class KeystoreSessionManagerTest {
     }
 
     @Test
-    fun `signing out leaves neither the encrypted nor the legacy key behind`() = runTest {
-        manager.saveSession(session)
-        prefs.values[LEGACY_SESSION_KEY] = sessionJson.encodeToString(session)
-
-        manager.deleteSession()
-
-        assertFalse(prefs.values.containsKey(ENCRYPTED_SESSION_KEY))
-        assertFalse(prefs.values.containsKey(LEGACY_SESSION_KEY))
-    }
-
-    @Test
     fun `signing out has reached the disk by the time it returns`() = runTest {
         manager.saveSession(session)
         prefs.writePendingToDisk()
@@ -186,40 +142,9 @@ class KeystoreSessionManagerTest {
     }
 
     @Test
-    fun `the launch sweep takes the plaintext key away and leaves a readable session behind`() = runTest {
-        prefs.values[LEGACY_SESSION_KEY] = sessionJson.encodeToString(session)
-
-        manager.sweepLegacySession()
-
-        assertFalse(prefs.values.containsKey(LEGACY_SESSION_KEY))
-        assertEquals(session, manager.loadSession())
-    }
-
-    @Test
-    fun `the launch sweep writes nothing and reports nothing when there is no plaintext key`() = runTest {
-        manager.sweepLegacySession()
-
-        assertTrue(prefs.values.isEmpty())
-        assertEquals(0, cipher.encryptions)
-        assertTrue(diagnostics.reports.isEmpty())
-    }
-
-    @Test
-    fun `a keystore that cannot encrypt is reported by the launch sweep, never thrown at onCreate`() = runTest {
-        prefs.values[LEGACY_SESSION_KEY] = sessionJson.encodeToString(session)
-        cipher.writable = false
-
-        manager.sweepLegacySession()
-
-        assertEquals(1, diagnostics.reports.size)
-        assertTrue(prefs.values.containsKey(LEGACY_SESSION_KEY))
-    }
-
-    @Test
     fun `a store that works end to end reports nothing at all`() = runTest {
         manager.saveSession(session)
         manager.loadSession()
-        manager.sweepLegacySession()
         manager.deleteSession()
 
         assertTrue(diagnostics.reports.isEmpty())
@@ -378,18 +303,17 @@ private class FakeSessionCipher : SessionCipher {
 
     var failure: Throwable? = null
     var writable: Boolean = true
-    var encryptions: Int = 0
-    var beforeEncrypt: (String) -> Unit = {}
+    var beforeDecrypt: () -> Unit = {}
 
     override fun encrypt(plaintext: String): String {
         check(writable) { "keystore unavailable" }
-        beforeEncrypt(plaintext)
-        encryptions++
         return plaintext.reversed()
     }
 
-    override fun decrypt(payload: String): Result<String> =
-        failure?.let { Result.failure(it) } ?: Result.success(payload.reversed())
+    override fun decrypt(payload: String): Result<String> {
+        beforeDecrypt()
+        return failure?.let { Result.failure(it) } ?: Result.success(payload.reversed())
+    }
 }
 
 private class FakePreferences : SharedPreferences {

@@ -36,11 +36,6 @@ class AndroidPlatformModuleTest {
                 koin.get<SessionManager>(),
                 "androidPlatformModule no longer stores the Supabase session encrypted.",
             )
-            assertSame(
-                koin.get<KeystoreSessionManager>(),
-                koin.get<SessionManager>(),
-                "The launch sweep and the Supabase client no longer share one session manager.",
-            )
         } finally {
             koin.close()
         }

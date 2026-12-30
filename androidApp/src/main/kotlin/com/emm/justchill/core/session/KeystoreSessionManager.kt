@@ -14,8 +14,6 @@ import kotlin.reflect.KClass
 
 internal const val ENCRYPTED_SESSION_KEY = "session_encrypted"
 
-internal const val LEGACY_SESSION_KEY = "session"
-
 internal val sessionJson: Json = Json { encodeDefaults = true }
 
 internal class KeystoreSessionManager(
@@ -35,20 +33,15 @@ internal class KeystoreSessionManager(
     }
 
     override suspend fun loadSession(): UserSession {
-        val plaintext: String? = synchronized(storeLock) { adoptLegacySession() ?: readEncryptedSession() }
+        val plaintext: String? = synchronized(storeLock) { readEncryptedSession() }
         return decodeSession(plaintext ?: throw NoSessionFoundException())
     }
 
     override suspend fun deleteSession() {
         val isOnDisk: Boolean = synchronized(storeLock) {
-            prefs.edit().remove(ENCRYPTED_SESSION_KEY).remove(LEGACY_SESSION_KEY).commit()
+            prefs.edit().remove(ENCRYPTED_SESSION_KEY).commit()
         }
         if (!isOnDisk) diagnostics.warn("The sign-out did not reach the disk; a restart may come back signed in")
-    }
-
-    fun sweepLegacySession() {
-        runCatching { synchronized(storeLock) { adoptLegacySession() } }
-            .onFailure { diagnostics.warn("Legacy session sweep failed; the cleartext key survives", it) }
     }
 
     private fun decodeSession(plaintext: String): UserSession = try {
@@ -78,16 +71,9 @@ internal class KeystoreSessionManager(
         if (warnedOnce.add(message to cause?.let { it::class })) diagnostics.warn(message, cause)
     }
 
-    private fun adoptLegacySession(): String? {
-        val legacy = prefs.getString(LEGACY_SESSION_KEY, null) ?: return null
-        writeEncrypted(legacy)
-        return legacy
-    }
-
     private fun writeEncrypted(plaintext: String) {
         val encrypted: String = cipher.encrypt(plaintext)
-        val isOnDisk: Boolean =
-            prefs.edit().putString(ENCRYPTED_SESSION_KEY, encrypted).remove(LEGACY_SESSION_KEY).commit()
+        val isOnDisk: Boolean = prefs.edit().putString(ENCRYPTED_SESSION_KEY, encrypted).commit()
         if (!isOnDisk) diagnostics.warn("The session did not reach the disk; a restart may ask to sign in again")
     }
 }
