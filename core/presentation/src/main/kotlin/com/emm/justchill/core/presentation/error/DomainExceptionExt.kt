@@ -25,8 +25,6 @@ fun ValidationCode.toUserMessage(): String = when (this) {
     ValidationCode.AccountNameTaken -> "Ya tienes una cuenta con ese nombre"
     ValidationCode.CategoryNameTaken -> "Ya tienes una categoría con ese nombre"
     ValidationCode.CategoryNameReserved -> "«Sin categoría» es para lo que no tiene una. Prueba con otro nombre"
-    ValidationCode.AccountRequired -> "Selecciona una cuenta"
-    ValidationCode.AmountRequired -> "Ingresa un monto"
     ValidationCode.AmountMustBePositive -> "El monto debe ser mayor a cero"
     ValidationCode.DateInTheFuture -> "No puedes registrar un movimiento con fecha futura"
     ValidationCode.AccountHasTransactions -> "Esta cuenta tiene movimientos. Bórralos o muévelos antes de eliminarla"
