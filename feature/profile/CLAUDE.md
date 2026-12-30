@@ -21,7 +21,7 @@ Every route here is a plain `AppRoute`, listed in `profileRoutes`, which `RouteS
 - `ExportHistory` (`:core:domain`) is the export watermark seam; its Settings-backed `LocalExportHistory` is `:androidApp`'s `core/backup/`. A saved export records itself only when the whole file was written. A provider that fails after the file was closed, such as an upload to the cloud, reports nothing, so that file still reads "Listo".
 - A copy replaces everything, so `ReplaceSheet` asks first, with both sides in figures; only an Untouched ledger takes the copy with no question, and only when every row that is counted could be read (`unreadRowsOfCopy`). The file arrives through `bindings.results.pickedFile`, which only `BringCopyEntry` takes, and which is cleared as soon as it is taken, and `CopyReplacement` keeps the copy in hand until the question is answered or closed.
 - The question is about the ledger it shows. `RestoreSnapshotUseCase` compares the whole ledger with it and writes nothing when they differ, and the question comes back with the new figures (`ReplaceFailure.PhoneChanged`). It is checked when it is answered and after saving the phone first, never on coming back to the page.
-- `BringCopyViewModel.launchInTurn` makes a file, a save and a confirm wait for each other and for an upload. Ajustes holds its row "Traer una copia" while it saves a file (`ProfileUiState.isSavingFile`), because a phone replaced before its file is whole could be lost.
+- `BringCopyViewModel.launchInTurn` makes a file, a save and a confirm wait for each other. Ajustes holds its row "Traer una copia" while it saves a file (`ProfileUiState.isSavingFile`), because a phone replaced before its file is whole could be lost.
 
 ## Effects while the page is covered
 

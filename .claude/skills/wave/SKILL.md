@@ -28,7 +28,7 @@ Rows are ordered by blast radius: how much a mistake breaks and whether a gate c
 | Row | Work | Model:effort |
 |---|---|---|
 | 1 | `.md` edits, strings, renames, applying a diff already designed; every criterion is a command with empty output | sonnet:low |
-| 2 | Everything else, the owner's data included: screens, ViewModels, use cases, routes, Koin, the schema and its migrations, backup, auth, module and Gradle structure, `.github/`, `scripts/` | opus:medium |
+| 2 | Everything else, the owner's data included: screens, ViewModels, use cases, routes, Koin, the schema and its migrations, backup, module and Gradle structure, `.github/`, `scripts/` | opus:medium |
 
 The writer's model does not rise with the risk; the evidence does. What a dispatch adds, by the kind of work:
 
@@ -38,7 +38,7 @@ The writer's model does not rise with the risk; the evidence does. What a dispat
 - The trap list, where nothing catches the error (a route, a Koin binding, ViewModel purity, an atom default that changes N screens): every affected screen listed for the emulator pass, and the leak and purity checks in `.claude/rules/architecture.md`.
 - The gate, a convention plugin or a Gradle file: the `qualityGate --dry-run` task list before and after, with every task that left explained.
 - `.github/` or `scripts/`: what the code may delete and what it must never touch (the owner's checkout, a live peer, another project, `trunk`), and a run that shows both. A workflow that cannot run from its PR is reported as not run.
-- The owner's data, which is `:core:database` (the schema, its migrations, its queries and writes), the snapshot backup and its restore, sign-in, the session and account deletion: the device checks `.claude/rules/verification.md` (On a device) keeps in the ticket, the restore drill in `.claude/rules/sqldelight.md` when the schema moves, a test from the oldest version the change can meet, and a review at opus:high.
+- The owner's data, which is `:core:database` (the schema, its migrations, its queries and writes), and the snapshot backup and its restore: the device checks `.claude/rules/verification.md` (On a device) keeps in the ticket, the restore drill in `.claude/rules/sqldelight.md` when the schema moves, a test from the oldest version the change can meet, and a review at opus:high.
 
 Review tiers, `ticket-writer` and design roles are in `docs/agents/multi-session.md` `## Model and effort` and `## Review cycle`.
 

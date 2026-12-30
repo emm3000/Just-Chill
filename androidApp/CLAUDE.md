@@ -1,8 +1,8 @@
 # :androidApp — CLAUDE.md
 
-Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, the Navigation 3 host, its entry graph and the SAF host actions in `shell/`, the Koin graph in `core/AppGraph.kt` over `coreModules` and `featureWirings`, the backup orchestrator, the preference stores, the platform halves of the ports the features declare (the platform Koin module, the Crashlytics `DiagnosticsLogger` sink). Every screen, ViewModel and route belongs to a `:feature:*`.
+Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, the Navigation 3 host, its entry graph and the SAF host actions in `shell/`, the Koin graph in `core/AppGraph.kt` over `coreModules` and `featureWirings`, the export history, the preference stores, the platform halves of the ports the features declare (the platform Koin module, the Crashlytics `DiagnosticsLogger` sink). Every screen, ViewModel and route belongs to a `:feature:*`.
 
-`com.android.application` on AGP 9's built-in Kotlin, root package `com.emm.justchill`, `minSdk = 28`, `compileSdk = 37.1`. Depends on every `:feature:*` module, `:core:ui`, `:core:presentation`, `:core:domain`, `:core:database` and `:core:backup`: `core/di/DataModule.kt` binds `SnapshotStore` and every repository but `AuthRepository`, which is in `SupabaseModule.kt`, and `AndroidPlatformModule` constructs the SQLDelight driver itself.
+`com.android.application` on AGP 9's built-in Kotlin, root package `com.emm.justchill`, `minSdk = 28`, `compileSdk = 37.1`. Depends on every `:feature:*` module, `:core:ui`, `:core:presentation`, `:core:domain`, `:core:database` and `:core:backup`: `core/di/DataModule.kt` binds `SnapshotStore` and every repository, and `AndroidPlatformModule` constructs the SQLDelight driver itself.
 
 ## The shell
 
@@ -30,14 +30,14 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 `appModules()` (`core/AppGraph.kt`) is `coreModules + featureWirings + androidPlatformModule`.
 
-- `coreModules` (`core/di/CoreModules.kt`), one file each in `core/di/`: `dataModule` (`LedgerDatabase`, repositories, data sources, `SnapshotStore` and its read half `LiveLedger`, `SnapshotReader`, the shipped seeds, the backup ports, `AppPreferences`, `ThemePreference`), `backupModule` (the orchestrator, its metadata and copy-decision stores, export history, `RemoteWriteMutex`, the restore, preview, Untouched and staleness use cases), `supabaseModule` (the lazy `SupabaseClient`, `SessionBoundWork`, `AuthRepository`), `clockAndIdModule` (`UniqueIdProvider`, `TodayFlow`, the only `Clock` and `TimeZone` in the graph), `appScopeModule` (the app scope and its qualifier) and `shellModule` (`LedgerWrites`, `UndoNoticeHolder`). None of them imports an Android type; their platform inputs come from `androidPlatformModule`, except the lifecycle flows of `core/lifecycle/LifecycleEvents.kt`, which `backupModule` and `clockAndIdModule` call themselves, and the OkHttp engine `supabaseModule` builds.
+- `coreModules` (`core/di/CoreModules.kt`), one file each in `core/di/`: `dataModule` (`LedgerDatabase`, repositories, data sources, `SnapshotStore` and its read half `LiveLedger`, `SnapshotReader`, the shipped seeds, the readers and the export of the file, `AppPreferences`, `ThemePreference`), `backupModule` (export history, the restore, preview and Untouched use cases), `clockAndIdModule` (`UniqueIdProvider`, `TodayFlow`, the only `Clock` and `TimeZone` in the graph), `appScopeModule` (the app scope and its qualifier) and `shellModule` (`LedgerWrites`, `UndoNoticeHolder`). None of them imports an Android type; their platform inputs come from `androidPlatformModule`, except `resumeEvents()` of `core/lifecycle/LifecycleEvents.kt`, which `clockAndIdModule` calls itself.
 - `featureWirings` (`wiring/`): one `<Feature>Wiring.kt` per feature that binds something, binding its use cases and `includes(<feature>Module)`. Report binds only its ViewModels, so `reportModule` is listed itself; Onboarding injects nothing, so it has neither.
 - The graph's `SnapshotStore` is `FirstLaunchSeenOnRestore`: it marks the first launch as seen with the restore itself, and cancelling whoever asked for the copy does not skip the mark.
 - No Snapshot carries a preference; Android's own copy carries `justchill_prefs.xml` whole. A Snapshot leaves out the theme (`ThemeStaysOnThePhoneTest`) and the answer to the offer of a limit, `limit_offer_declined` in `AppPreferences` (`LimitOfferStaysOnThePhoneTest`).
 
 ## Platform Koin module
 
-`androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers four of these bindings, both `Settings`, `SessionManager` and `TimeSource`, and none of the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
+`androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers three of these bindings, both `Settings` and `TimeSource`, and none of the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
 
 `coreModules` needs every binding below from it; `CoreGraphKoinTest` resolves `coreModules` against `coreTestPlatformModule`, which holds exactly these.
 
@@ -45,12 +45,10 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 |---|---|
 | `SqlDriver`, `JustChillDatabase` | `provideSqlDriver(context)` |
 | `Settings` | `SharedPreferencesSettings` over `justchill_prefs` |
-| `Settings` under `durableSettingsQualifier` | `justchill_cloud_copy` with `commit = true`: each write is on disk when the call returns, and Android does not copy the file |
-| `SessionManager` | `KeystoreSessionManager` |
+| `Settings` under `durableSettingsQualifier` | `justchill_cloud_copy` with `commit = true`: each write is on disk when the call returns, and Android does not copy the file. Nothing reads it until the copy in Drive (ADR 034) |
 | `TimeSource` | `DeviceTimeSource`, which counts the time asleep |
 | `DiagnosticsLogger` | `CrashReportingDiagnosticsLogger` |
 | `named("appVersion")` | `BuildConfig.VERSION_NAME` |
-| `SupabaseConfig` | `BuildConfig` via `withOfflineFallback` |
 | `BackupAvailability` | `FlavorBackupAvailability` |
 
 
@@ -64,18 +62,9 @@ Dimension `tier`. `dev` adds `applicationIdSuffix = ".dev"`. `justchill.android.
 - `sendCrashesWithoutMessages` runs first in `EmmApp.onCreate`: it wraps the handler that Crashlytics installed from its content provider.
 - A failure that two places report is recorded once, by its root cause.
 
-## Session
+## What Android copies
 
-- The Supabase refresh token is the account. It persists only in the Android Keystore through platform APIs (`core/session/`); `androidx.security:security-crypto` is deprecated and stays out. `SharedPreferences` is not a secret store.
-- `SessionManager` is bound once, in `AndroidPlatformModule.kt`. A credential added later inherits that backing store, so the binding is what gets reviewed, never the call site.
-- Android's backup is on and copies four files by name (ADR 033, `WhatAndroidCopiesTest`). A new file is left out until both rule files name it; a file that holds a secret is never named. A Keystore key does not survive a restore, so the session has no reason to travel.
-- `KeystoreSessionManager` reads only `session_encrypted`. A clear-text session that 2.5.0 or earlier left on the phone is not read or removed, and no copy names its file (ADR 033).
-- A malformed payload is rejected in `SessionPayloadCodec`, never left to the cipher. Only `IllegalArgumentException` matches `willNeverReadBack()`; `Cipher.init` throws `InvalidAlgorithmParameterException`, which lands in the KEEP path and re-warns forever. No host test can provoke it through the cipher: the codec lets only 12 bytes through, and without that check the JVM provider still accepts other non-empty lengths.
-- `provideSupabaseClient` (`core/di/SupabaseModule.kt`) leaves the session to supabase-kt, with two settings of ours. `enableLifecycleCallbacks = false`: the library's `onStop` drops the session on the edge the backup starts on; `BackgroundBackupTest` pins it. `defaultLogLevel = LogLevel.NONE`: a request that finds the token expired logs the email and the user id; `SupabaseClientLogsNothingTest` pins it. `SessionBoundWork` is one instance, because a sign-out ends the backup registered in it.
-- `KeystoreSessionCipher.encrypt` passes no IV and no tag length: an AndroidKeyStore key refuses a caller's IV unless `setRandomizedEncryptionRequired(false)`, and its own default tag is 128 bits, which `TAG_SIZE_BITS` repeats for the decrypt.
-- `KeystoreSessionCipher` replaces an unreadable key only when it encrypts. A read that cannot load the key fails and leaves the key and the stored session in place.
-- `KeystoreSessionManager` never passes a JSON exception to the log, because its message quotes the session.
-- Host tests run `KeystoreSessionCipher` over an in-memory JCA provider; only the device check in `docs/release.md` proves the real AndroidKeyStore.
+Android's backup is on and copies four files by name (ADR 033, `WhatAndroidCopiesTest`). A new file is left out until both rule files name it; a file that holds a secret is never named.
 
 ## Launcher shortcuts
 
@@ -89,27 +78,16 @@ Dimension `tier`. `dev` adds `applicationIdSuffix = ".dev"`. `justchill.android.
 
 ## Backup
 
-The cycle lives here, in `core/backup/`; the file format and the account are `:core:backup`, the rows `:core:database`, the pages `:feature:profile`. It runs on `backgroundEvents()` and `resumeEvents()` (`core/lifecycle/LifecycleEvents.kt`), the two edges of `ProcessLifecycleOwner`, and on nothing else. Leaving the app is the cheap moment for a snapshot: nothing on screen needs the CPU or the network.
+The file format is `:core:backup`, the rows `:core:database`, the pages `:feature:profile`; `core/backup/` here holds two small bindings.
 
-- `startSnapshotBackup(koin)` (`core/backup/SnapshotBackupStart.kt`) is the one start: it calls `BackupOrchestrator.start()` only when `BackupAvailability.isAvailable`. `bootstrapAppGraph` calls it.
-- No prod install holds a backup preference key yet (`prod` keeps backup off), so renaming one is free. Keys live in `DefaultBackupMetadataStore` and `DefaultCopyDecisionStore` over the durable `Settings`, in `justchill_cloud_copy.xml`, which stays on the phone (`CloudCopyRecordStaysOnThePhoneTest`). The prefixes, the `-1L` that means a date never written and the `'|'` separator are load-bearing. `Settings` has no transaction, so what is written together shares one key: `backup_mark_<uid>` holds a `BackupMark` as `snapshotTakenAt|recordedAt|holdsWholeLedger`, and no key is no mark; the failure key holds the streak and its reason as `count|REASON`. `LocalExportHistory`'s unscoped `last_local_export_at` is the one exception, and a saved export records itself only when the SAF write succeeded.
-- `BackupOrchestrator` decides when a cycle runs, and `SnapshotCycle.run` holds its order: `SnapshotRefusals`, `LedgerUpload`, `RetentionAfterUpload`. What they share (`SignedInAccount`, `PublishedHealth`, `BackupRecord`) is a `single`: a second instance would publish a health that nobody reads.
-- A cycle checks the consent and then the due date, which a manual request skips, before `RemoteWriteMutex` and again inside it. The automatic due date is one copy a day, unless the last try failed. The Untouched check, `FirstUploadWait`, the export and the upload run only inside, so an upload that waited for a restore sends what the restore left. `DestinationUndisclosed`, `LedgerUntouched`, `CopiesUndecided` and `OwnerChanged` are refusals: no streak, no reason, no mark. Failure state is booked against the captured account and published only while it is still signed in (`PublishedHealth.publish`); the account is checked again after the upload, before the mark.
-- A stored failure makes a copy due (`SnapshotRefusals.isDue`), although there is one of that day and nothing changed since, so each time the reader leaves or comes back tries once. No timer and no saved change does. An upload that lands ends it; what is saved during that upload goes in the copy of the next day. A replaced ledger, from the cloud or from a file, clears the failures of every account (`BackupRecord.onLedgerReplaced`), because the Retention keeps one copy a day and the try would send the replaced ledger over the good copy of that day. A process killed between the commit of the replaced ledger and that call keeps the failure, and that copy can then be replaced.
-- An account deletion clears the record through `BackupRecord`, the `BackupRecordEraser`, never through `BackupMetadataStore`, or the health is not published. `forgetMark` drops the mark, on disk, once, before the first delete is sent, and keeps the consent and the decision about the copies, so a deletion that stops half way, or a process that dies in the middle, gets its next copy. When the server refused every delete, the page says that there is no copy until that one. `forget` drops all of it. A copy that starts during the deletion waits for the lock, and the consent, checked again there, stops it once the account is forgotten. A failure is recorded only while the account has its consent, under the lock `forget` takes, so a cycle that waited in vain leaves nothing on a forgotten account.
-- Nothing guarantees that a background upload finishes: there is no WorkManager and no service, and Android may freeze or kill the process first. The mark is written only after the read-back, so an interrupted cycle leaves the ledger due and the next resume uploads it.
-- `FirstUploadWait`: with no mark and no decision, no request uploads while the account holds a copy whose name this phone did not write. `DefaultCopyDecisionStore` keeps the names, the wait and the decision under three keys per account, and the name is written before the upload only while there is no mark and no decision. It answers `CopiesUndecided`.
-- `BackupOrchestrator.manualRequestSession` is `@Volatile`, not atomic: a manual tap that lands between `runBackup`'s read and its reset runs as an automatic cycle, with no due-check bypass.
-- Stale means all three: more than `BACKUP_STALE_AFTER_DAYS` since the mark's snapshot, a ledger that moved since the mark, and one that is not Untouched.
-- The `SupabaseClient` is a plain `single`, built on first resolution and never with `createdAtStart`; building it with no stored session sends no request, which keeps the app usable without an account (PRD §2 Offline).
-- `BackupAvailability` (`:core:domain`) is `FlavorBackupAvailability`, bound in `AndroidPlatformModule.kt` over the `SNAPSHOT_BACKUP_ENABLED` `buildConfigField` each flavor declares in `build.gradle.kts`: `dev` true, `prod` false. Where it is false `BackupOrchestrator` stays bound and never starts, so `canUploadToDestination` is false for every account: whoever reads the health asks for the availability first.
-- Flipping `prod` is a disclosure change first: `docs/play/privacy-policy.md`, `docs/play/listing.md`, the in-app `PrivacyPolicyScreen` and the Play Data Safety form change in the same release.
+- `LocalExportHistory` keeps `last_local_export_at`, and a saved export records itself only when the SAF write succeeded.
+- `BackupAvailability` (`:core:domain`) is `FlavorBackupAvailability`, over the `SNAPSHOT_BACKUP_ENABLED` `buildConfigField` each flavor declares in `build.gradle.kts`: `dev` true, `prod` false. Nothing reads it until the copy in Drive (ADR 034).
 
 ## Testing
 
 `./gradlew :androidApp:testDevDebugUnitTest`; no instrumented source set. A feature's ViewModel suite lives with its ViewModel; what stays here is what needs a module a feature may not see. `AppGraphKoinTest`, `CoreGraphKoinTest`, `RouteSerializationTest` and `ShortcutRoutesTest` live here because the graph and the shell do. `TransactionDateEndToEndTest` sits under its feature's package here, because it wires a real repository over in-memory SQLite.
 
-`AppGraphKoinTest` resolves the whole graph off-device against `TestPlatformModule`; a missing binding compiles clean, so it is the only net before a launch. It cannot see a definition nothing in the graph resolves: `EXPECTED_VIEW_MODELS` and `every single bootstrapAppGraph resolves is bound` plug the two ways in. With a sentinel `Clock` and `TimeZone` bound, it also asserts by identity that every `Clock` / `TimeZone` field on a `com.emm.` class is the bound instance. Every suite that builds the graph closes it through `closeGraph` (`core/CloseGraph.kt`), which cancels the Supabase client's auth scope and waits for all its jobs: one left running races `MainDispatcherRule`'s next `setMain` (#630).
+`AppGraphKoinTest` resolves the whole graph off-device against `TestPlatformModule`; a missing binding compiles clean, so it is the only net before a launch. It cannot see a definition nothing in the graph resolves: `EXPECTED_VIEW_MODELS` plugs the way in. With a sentinel `Clock` and `TimeZone` bound, it also asserts by identity that every `Clock` / `TimeZone` field on a `com.emm.` class is the bound instance.
 
 The suites that declare an `AppHostRule`, such as `AppNavHostTest`, compose the real `AppNavHost` over the whole graph on Robolectric, with in-memory SQLite, through that rule, which builds and closes the graph and takes the bindings a test overrides. Their harness is `:feature:loan`'s `## Composition tests` recipe, and `robolectric.properties` also names a plain `Application`, because `EmmApp` starts Koin itself. A host test opens its database with `inMemorySqliteDriver()`, never `JdbcSqliteDriver` directly: Robolectric's class loader has its own copy of the driver, `DriverManager` knows only the copy that loaded first, and the first test of the other kind then fails with `No suitable driver`. `waitForIdle` does not wait for `Dispatchers.IO`, so a test reaches a node whose data comes from there through `HostScreenWaits.kt`. A suite calls `waitUntilStill(hasText("Traer una copia"))` before it taps in Ajustes, because its rows arrive from the database.
 

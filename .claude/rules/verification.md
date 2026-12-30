@@ -43,7 +43,7 @@ The full gate, with lint and the dev build, runs once for each ticket: after the
 
 A ticket is code and host tests, written with no emulator. Its PR body lists, under `Not run`, each changed screen and state and every other check above that waits for the emulator pass, which the orchestrator runs once at the end (`docs/agents/multi-session.md`, The emulator pass).
 
-Three checks run on a device inside their own ticket, because the owner's data is at stake: a migration, the restore of a copy, and sign-in.
+Two checks run on a device inside their own ticket, because the owner's data is at stake: a migration and the restore of a copy.
 
 ## Reporting
 
