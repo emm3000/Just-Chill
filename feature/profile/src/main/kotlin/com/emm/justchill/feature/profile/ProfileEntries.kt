@@ -81,16 +81,13 @@ private fun ProfileEntry(
 ) {
     val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
     val vm: ProfileViewModel = koinViewModel()
-    val uriHandler: UriHandler = LocalUriHandler.current
     val profileState: ProfileUiState by vm.state.collectAsStateWithLifecycle()
 
-    ScreenVisibilityEffect(vm)
+    ScreenVisibilityEffect(vm, ProfileIntent::ScreenVisibilityChanged)
 
     EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
         bindings.handle(effect, vm)
     }
-
-    PickedFileEffect(vm, bindings.results.pickedFile)
 
     ProfileScreen(
         state = profileState,
@@ -105,20 +102,7 @@ private fun ProfileEntry(
         },
         onCsvExportClick = { vm.onIntent(ProfileIntent.CsvExportRequested) },
         onCsvFailureShow = { vm.onIntent(ProfileIntent.CsvFailureShown) },
-        onBringCopyClick = dropUnlessResumed {
-            if (profileState.isCloudBackupAvailable) {
-                nav.push(BringCopyRoute)
-            } else {
-                vm.onIntent(ProfileIntent.BringCopyClicked)
-            }
-        },
-        onChooseAnotherFile = { vm.onIntent(ProfileIntent.BringCopyClicked) },
-        onSaveFirstClick = { vm.onIntent(ProfileIntent.SavePhoneFirstClicked) },
-        onReplaceConfirm = { vm.onIntent(ProfileIntent.ReplaceConfirmed) },
-        onUpdateAppClick = {
-            vm.onIntent(ProfileIntent.DialogDismissed)
-            bindings.openInBrowser(STORE_PAGE_URL, uriHandler)
-        },
+        onBringCopyClick = { nav.push(BringCopyRoute) },
         onDialogDismiss = { vm.onIntent(ProfileIntent.DialogDismissed) },
         onPrivacyClick = { nav.push(PrivacyPolicyRoute) },
         onIdentityClick = { nav.push(IdentityRoute) },

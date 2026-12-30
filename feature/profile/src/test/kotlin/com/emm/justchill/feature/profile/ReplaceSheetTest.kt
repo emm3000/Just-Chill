@@ -32,8 +32,9 @@ class ReplaceSheetTest {
     @get:Rule
     val composeRule: ComposeContentTestRule = createComposeRule()
 
-    private var dialog: ProfileDialog by mutableStateOf(ProfileDialog.Replace(questionOf()))
-    private var taps: List<String> = emptyList()
+    private var sheet: BringCopySheet by mutableStateOf(BringCopySheet.Replace(questionOf()))
+    private var taps: List<BringCopyIntent> = emptyList()
+    private var updates: Int = 0
 
     @Test
     fun `each side is heard with its own figures`() {
@@ -51,11 +52,11 @@ class ReplaceSheetTest {
         val none = LedgerFigures(movements = 3, debts = 0)
         val one = LedgerFigures(movements = 3, debts = 1)
 
-        dialog = ProfileDialog.Replace(questionOf(phone = one, copy = none))
+        sheet = BringCopySheet.Replace(questionOf(phone = one, copy = none))
         composeRule.onNodeWithText("deudas").assertExists()
         composeRule.onNodeWithText("deuda").assertExists()
 
-        dialog = ProfileDialog.Replace(questionOf(phone = none, copy = none))
+        sheet = BringCopySheet.Replace(questionOf(phone = none, copy = none))
         composeRule.onAllNodesWithText("movimientos").assertCountEquals(2)
         composeRule.onAllNodesWithText("deudas").assertCountEquals(0)
     }
@@ -68,7 +69,14 @@ class ReplaceSheetTest {
         composeRule.onNodeWithText("Reemplazar todo").performClick()
         composeRule.onNodeWithText("Cancelar").performClick()
 
-        assertEquals(listOf("save", "replace", "dismiss"), taps)
+        assertEquals(
+            listOf(
+                BringCopyIntent.SavePhoneFirstClicked,
+                BringCopyIntent.ReplaceConfirmed,
+                BringCopyIntent.SheetDismissed,
+            ),
+            taps,
+        )
     }
 
     @Test
@@ -76,7 +84,7 @@ class ReplaceSheetTest {
         render()
         composeRule.onNodeWithText("Cancelar").assertIsEnabled()
 
-        dialog = ProfileDialog.Replace(questionOf().copy(step = ReplaceStep.Replacing))
+        sheet = BringCopySheet.Replace(questionOf().copy(step = ReplaceStep.Replacing))
 
         composeRule.onNodeWithText("Cancelar").assertIsNotEnabled()
         composeRule.onNodeWithText(SAVE_FIRST).assertHasNoClickAction()
@@ -84,7 +92,7 @@ class ReplaceSheetTest {
 
     @Test
     fun `a saved file says so in its row`() {
-        dialog = ProfileDialog.Replace(questionOf().copy(hasSavedPhoneFirst = true))
+        sheet = BringCopySheet.Replace(questionOf().copy(hasSavedPhoneFirst = true))
         render()
 
         composeRule.onNodeWithText("Listo, ya guardaste lo de ahora").assertExists()
@@ -94,23 +102,24 @@ class ReplaceSheetTest {
     fun `a refused file offers another one`() {
         for (reason: RefusedFile in RefusedFile.entries - RefusedFile.FromANewerApp) {
             taps = emptyList()
-            dialog = ProfileDialog.FileRefused(reason)
+            sheet = BringCopySheet.FileRefused(reason)
             if (reason == RefusedFile.entries.first()) render()
 
             composeRule.onNodeWithText("Elegir otro archivo").performClick()
 
-            assertEquals(listOf("import"), taps, "$reason")
+            assertEquals(listOf<BringCopyIntent>(BringCopyIntent.ChooseFileClicked), taps, "$reason")
         }
     }
 
     @Test
     fun `a copy of a newer app offers the update`() {
-        dialog = ProfileDialog.FileRefused(RefusedFile.FromANewerApp)
+        sheet = BringCopySheet.FileRefused(RefusedFile.FromANewerApp)
         render()
 
         composeRule.onNodeWithText("Actualizar JustChill").performClick()
 
-        assertEquals(listOf("update"), taps)
+        assertEquals(1, updates)
+        assertEquals(listOf<BringCopyIntent>(BringCopyIntent.SheetDismissed), taps)
     }
 
     @Test
@@ -123,13 +132,14 @@ class ReplaceSheetTest {
     private fun render() {
         composeRule.setContent {
             EmmTheme {
-                ProfileScreen(
-                    state = ProfileUiState(dialog = dialog),
-                    onChooseAnotherFile = { taps += "import" },
-                    onSaveFirstClick = { taps += "save" },
-                    onReplaceConfirm = { taps += "replace" },
-                    onUpdateAppClick = { taps += "update" },
-                    onDialogDismiss = { taps += "dismiss" },
+                BringCopyScreen(
+                    state = BringCopyUiState(isCloudBackupAvailable = false, sheet = sheet),
+                    isFileOnItsWay = false,
+                    onBack = {},
+                    onFromIdentityClick = {},
+                    onFromFileClick = {},
+                    onUpdateAppClick = { updates++ },
+                    onIntent = { intent: BringCopyIntent -> taps += intent },
                 )
             }
         }

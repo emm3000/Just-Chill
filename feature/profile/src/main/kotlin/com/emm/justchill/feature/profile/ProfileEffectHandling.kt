@@ -20,8 +20,6 @@ internal fun NavHostBindings.handle(effect: ProfileEffect, vm: ProfileViewModel)
                 vm.onIntent(ProfileIntent.ExportFinished(result))
             }
 
-        ProfileEffect.PickCopy -> platform.requestImport { vm.onIntent(ProfileIntent.PickerClosed) }
-
         is ProfileEffect.CsvReady -> platform.shareCsv(effect.fileName, effect.content) {
             vm.onIntent(ProfileIntent.CsvShareFailed)
         }
@@ -55,7 +53,5 @@ private fun ProfileMessage.tone(): EmmSnackbarTone = when (this) {
     ProfileMessage.OperationInProgress,
     -> EmmSnackbarTone.Error
 
-    ProfileMessage.ExportDone,
-    is ProfileMessage.ImportDone,
-    -> EmmSnackbarTone.Success
+    ProfileMessage.ExportDone -> EmmSnackbarTone.Success
 }

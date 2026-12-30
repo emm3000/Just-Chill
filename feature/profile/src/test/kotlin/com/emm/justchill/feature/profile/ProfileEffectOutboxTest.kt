@@ -1,9 +1,6 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.feature.profile.replace.LandedCopy
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.Month
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,7 +9,6 @@ import kotlin.test.assertTrue
 class ProfileEffectOutboxTest {
 
     private val sent: MutableList<ProfileEffect> = mutableListOf()
-    private val aDay = LocalDate(2026, Month.DECEMBER, 28)
     private val outbox = ProfileEffectOutbox(send = { effect -> sent += effect })
 
     @Test
@@ -63,15 +59,6 @@ class ProfileEffectOutboxTest {
     @Test
     fun `a success that finished while hidden is never read`() {
         assertEquals(emptyList(), readAfterHiding(ProfileEffect.Notify(ProfileMessage.ExportDone)))
-    }
-
-    @Test
-    fun `a copy that landed while hidden is told on the way back`() {
-        val landed = ProfileEffect.Notify(
-            ProfileMessage.ImportDone(LandedCopy(aDay, aDay, movements = 1, debts = 0)),
-        )
-
-        assertEquals(listOf<ProfileEffect>(landed), readAfterHiding(landed))
     }
 
     @Test

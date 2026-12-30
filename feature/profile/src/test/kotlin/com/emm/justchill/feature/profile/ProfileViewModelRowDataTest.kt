@@ -100,9 +100,6 @@ class ProfileViewModelRowDataTest {
     private val todayFlow = FakeTodayFlow(today)
 
     private fun buildViewModel() = ProfileViewModel(
-        fileReader = mockk(),
-        previewRestore = mockk(),
-        restoreSnapshot = mockk(),
         backupController = backupController,
         cloudCopyReader = cloudCopyReaderOver(),
         backupAvailability = FakeBackupAvailability(isAvailable = false),
@@ -127,7 +124,6 @@ class ProfileViewModelRowDataTest {
             accountRepository = ReadOnlyAccountRepository(accounts),
             getSessionStatus = getSessionStatus,
         ),
-        todayFlow = todayFlow,
     )
 
     @Test

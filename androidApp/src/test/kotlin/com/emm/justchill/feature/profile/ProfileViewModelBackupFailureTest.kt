@@ -222,9 +222,6 @@ class ProfileViewModelBackupFailureTest {
     )
 
     private fun buildViewModel(orchestrator: WiredBackup): ProfileViewModel = ProfileViewModel(
-        fileReader = mockk(),
-        previewRestore = mockk(),
-        restoreSnapshot = mockk(),
         backupController = orchestrator,
         cloudCopyReader = CloudCopyReader(
             getSessionStatus = getSessionStatus,
@@ -258,7 +255,6 @@ class ProfileViewModelBackupFailureTest {
             accountRepository = mockk { every { all() } returns flowOf(emptyList()) },
             getSessionStatus = getSessionStatus,
         ),
-        todayFlow = todayFlow,
     )
 }
 

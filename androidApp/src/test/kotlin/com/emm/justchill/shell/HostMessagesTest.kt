@@ -93,6 +93,7 @@ class HostMessagesTest {
         val document = HeldDocument(id = "msf:1", json = null)
         openApp()
         composeRule.openAjustes()
+        composeRule.openTheCopyPageFromAjustes()
         composeRule.openTheImportPicker()
         openThePad()
 

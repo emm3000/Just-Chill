@@ -9,8 +9,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
-import com.emm.justchill.core.domain.shared.backup.SnapshotFile
-import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.theme.ThemeChoice
@@ -91,13 +89,9 @@ class ProfileViewModelTest {
     private fun buildViewModel(
         backupAvailability: BackupAvailability = FakeBackupAvailability(isAvailable = false),
         themeSetting: ThemeSetting = HeldTheme(),
-        fileReader: SnapshotFileReader = SnapshotFileReader { SnapshotFile.NotACopy },
     ): ProfileViewModel {
         every { getSessionStatus.invoke() } returns sessionFlow
         return ProfileViewModel(
-            fileReader = fileReader,
-            previewRestore = mockk(),
-            restoreSnapshot = mockk(),
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(controller = backupController),
             backupAvailability = backupAvailability,
@@ -120,7 +114,6 @@ class ProfileViewModelTest {
                 accountRepository = ReadOnlyAccountRepository(),
                 getSessionStatus = getSessionStatus,
             ),
-            todayFlow = todayFlow,
         )
     }
 
@@ -298,36 +291,6 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `ExportRequested while a file is read is a no-op that reports OperationInProgress`() = runTest(testDispatcher) {
-        val gate: CompletableDeferred<Unit> = CompletableDeferred()
-        val vm: ProfileViewModel = buildViewModel(
-            fileReader = {
-                gate.await()
-                error("unreachable")
-            },
-        )
-
-        vm.onIntent(ProfileIntent.CopyPicked("{}"))
-        advanceUntilIdle()
-
-        assertEquals(ProfileOp.Importing, vm.state.value.op)
-
-        val effects: MutableList<ProfileEffect> = mutableListOf()
-        val job: Job = launch { vm.effect.collect { effects.add(it) } }
-
-        vm.onIntent(ProfileIntent.ExportRequested)
-        advanceUntilIdle()
-
-        assertTrue(
-            effects.singleOrNull() == ProfileEffect.Notify(ProfileMessage.OperationInProgress),
-            "Expected exactly one OperationInProgress notify, got: $effects",
-        )
-
-        gate.cancel()
-        job.cancel()
-    }
-
-    @Test
     fun `ExportRequested re-fire while in flight emits OperationInProgress and does not re-invoke`() =
         runTest(testDispatcher) {
             val gate: CompletableDeferred<Unit> = CompletableDeferred()
@@ -468,7 +431,6 @@ class ProfileViewModelTest {
     fun `nothing opens over a running operation`() = runTest(testDispatcher) {
         val openings: List<ProfileIntent> = listOf(
             ProfileIntent.ExportClicked,
-            ProfileIntent.BringCopyClicked,
             ProfileIntent.ThemeClicked,
         )
         val vm: ProfileViewModel = buildViewModel()

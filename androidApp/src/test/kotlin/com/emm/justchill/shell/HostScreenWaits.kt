@@ -62,8 +62,14 @@ internal fun ComposeTestRule.waitUntilOpen(picker: DocumentPicker) {
     }
 }
 
-internal fun ComposeTestRule.openTheImportPicker() {
+internal fun ComposeTestRule.openTheCopyPageFromAjustes() {
     onNodeWithText("Traer una copia").performScrollTo().performClick()
+    waitUntilDrawn(hasText("Desde un archivo"))
+    waitForIdle()
+}
+
+internal fun ComposeTestRule.openTheImportPicker() {
+    onNodeWithText("Desde un archivo").performClick()
     waitForIdle()
 }
 

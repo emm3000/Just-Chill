@@ -25,17 +25,23 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.profile.replace.ReplaceSheet
 
 @Composable
 internal fun BringCopyScreen(
-    isCloudBackupAvailable: Boolean,
-    isBringing: Boolean,
+    state: BringCopyUiState,
+    isFileOnItsWay: Boolean,
     onBack: () -> Unit,
     onFromIdentityClick: () -> Unit,
     onFromFileClick: () -> Unit,
+    onUpdateAppClick: () -> Unit,
+    onIntent: (BringCopyIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing: EmmSpacing = LocalEmmSpacing.current
+    val isBringing: Boolean = isFileOnItsWay || state.isBringing
+
+    OpenSheet(sheet = state.sheet, onUpdateAppClick = onUpdateAppClick, onIntent = onIntent)
 
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         ScreenHeader(title = "Traer una copia", exit = HeaderExit.Back(onBack))
@@ -46,7 +52,7 @@ internal fun BringCopyScreen(
                 color = LocalEmmColors.current.textSecondary,
                 modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s1, bottom = spacing.s2),
             )
-            if (isCloudBackupAvailable) {
+            if (state.isCloudBackupAvailable) {
                 SourceRow(
                     icon = Icons.Rounded.CloudDone,
                     title = "Desde tu cuenta",
@@ -67,6 +73,31 @@ internal fun BringCopyScreen(
 }
 
 @Composable
+private fun OpenSheet(sheet: BringCopySheet, onUpdateAppClick: () -> Unit, onIntent: (BringCopyIntent) -> Unit) {
+    val dismiss: () -> Unit = { onIntent(BringCopyIntent.SheetDismissed) }
+    when (sheet) {
+        BringCopySheet.None -> Unit
+
+        is BringCopySheet.Replace -> ReplaceSheet(
+            question = sheet.question,
+            onSaveFirst = { onIntent(BringCopyIntent.SavePhoneFirstClicked) },
+            onConfirm = { onIntent(BringCopyIntent.ReplaceConfirmed) },
+            onDismiss = dismiss,
+        )
+
+        is BringCopySheet.FileRefused -> FileRefusedSheet(
+            reason = sheet.reason,
+            onChooseAnother = { onIntent(BringCopyIntent.ChooseFileClicked) },
+            onUpdateApp = {
+                dismiss()
+                onUpdateAppClick()
+            },
+            onDismiss = dismiss,
+        )
+    }
+}
+
+@Composable
 private fun SourceRow(icon: ImageVector, title: String, secondLine: String, action: LabeledAction?) {
     ListRow(
         title = title,
@@ -82,11 +113,13 @@ private fun SourceRow(icon: ImageVector, title: String, secondLine: String, acti
 private fun BringCopyScreenPreview() {
     EmmTheme {
         BringCopyScreen(
-            isCloudBackupAvailable = true,
-            isBringing = false,
+            state = BringCopyUiState(isCloudBackupAvailable = true),
+            isFileOnItsWay = false,
             onBack = {},
             onFromIdentityClick = {},
             onFromFileClick = {},
+            onUpdateAppClick = {},
+            onIntent = {},
         )
     }
 }
@@ -96,11 +129,13 @@ private fun BringCopyScreenPreview() {
 private fun BringCopyScreenLightPreview() {
     EmmTheme(isDark = false) {
         BringCopyScreen(
-            isCloudBackupAvailable = false,
-            isBringing = true,
+            state = BringCopyUiState(isCloudBackupAvailable = false),
+            isFileOnItsWay = true,
             onBack = {},
             onFromIdentityClick = {},
             onFromFileClick = {},
+            onUpdateAppClick = {},
+            onIntent = {},
         )
     }
 }

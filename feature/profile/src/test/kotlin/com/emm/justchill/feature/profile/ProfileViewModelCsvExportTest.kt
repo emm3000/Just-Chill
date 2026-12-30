@@ -77,9 +77,6 @@ class ProfileViewModelCsvExportTest {
     private val todayFlow = FakeTodayFlow(MutableStateFlow(LocalDate(2026, 9, 25)))
 
     private fun buildViewModel(): ProfileViewModel = ProfileViewModel(
-        fileReader = mockk(),
-        previewRestore = mockk(),
-        restoreSnapshot = mockk(),
         backupController = backupController,
         cloudCopyReader = cloudCopyReaderOver(),
         backupAvailability = FakeBackupAvailability(isAvailable = false),
@@ -104,7 +101,6 @@ class ProfileViewModelCsvExportTest {
             accountRepository = ReadOnlyAccountRepository(),
             getSessionStatus = getSessionStatus,
         ),
-        todayFlow = todayFlow,
     )
 
     private fun TestScope.recordEffects(vm: ProfileViewModel, into: MutableList<ProfileEffect>): Job =
