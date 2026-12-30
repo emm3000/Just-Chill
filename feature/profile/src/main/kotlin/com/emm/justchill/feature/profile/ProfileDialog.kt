@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.profile
 
-
 sealed interface ProfileDialog {
 
     data object None : ProfileDialog

@@ -24,7 +24,7 @@ internal fun EntryProviderScope<NavKey>.bringCopyEntry(bindings: NavHostBindings
         val uriHandler: UriHandler = LocalUriHandler.current
         val state: BringCopyUiState by vm.state.collectAsStateWithLifecycle()
 
-        ScreenVisibilityEffect(vm, BringCopyIntent::ScreenVisibilityChanged)
+        ScreenVisibilityEffect { isShown: Boolean -> vm.onIntent(BringCopyIntent.ScreenVisibilityChanged(isShown)) }
         PickedFileEffect(vm, bindings.results.pickedFile)
         EffectsWhenResumed(vm.effect) { effect: BringCopyEffect ->
             when (effect) {
