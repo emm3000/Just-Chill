@@ -98,6 +98,8 @@ Measured on 2026-12-24 against trunk `84251e42`.
   before the converted app is released.
 - `multiplatform-settings` stays: it is a KMP library with an Android artifact, and replacing it
   would rewrite where the preferences live.
+  Amended 2026-12-30 (#1228): it left, because on Android it only wrapped `SharedPreferences`, which
+  the app now uses directly over the same file and keys.
 
 ### Closed by this ADR
 
