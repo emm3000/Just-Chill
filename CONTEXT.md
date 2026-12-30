@@ -201,8 +201,8 @@ _Avoid_: dirty flag, pending changes, unsynced
 **Untouched ledger**:
 What a new install holds until the user writes something of their own: the seeded Account and
 Categories as they came, and no Transaction, Loan or Monthly limit. What was written and is already
-deleted does not count. It has nothing to lose, so a Restore over it asks nothing and it is never
-uploaded.
+deleted does not count. It has nothing to lose, so a Restore over it asks nothing, unless part of
+the Snapshot could not be read, and it is never uploaded.
 _Avoid_: empty database, fresh install, first run
 
 **Stale**:
