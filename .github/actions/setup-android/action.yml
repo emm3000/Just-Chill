@@ -15,10 +15,6 @@ inputs:
     description: Base64-encoded signing key .p12 file. When empty, no key is decoded.
     required: false
     default: ''
-  supabase-properties:
-    description: Contents of supabase.properties (passed from secrets). When empty, the file is not created and builds use the non-functional placeholder URL.
-    required: false
-    default: ''
   cache-read-only:
     description: When true, Gradle cache is read-only (use for PRs to avoid pollution)
     required: false
@@ -48,13 +44,6 @@ runs:
       env:
         KEYSTORE_PROPERTIES: ${{ inputs.keystore-properties }}
       run: printf '%s\n' "$KEYSTORE_PROPERTIES" > keystore.properties
-
-    - name: Create supabase.properties file
-      if: inputs.supabase-properties != ''
-      shell: bash
-      env:
-        SUPABASE_PROPERTIES: ${{ inputs.supabase-properties }}
-      run: printf '%s\n' "$SUPABASE_PROPERTIES" > supabase.properties
 
     - name: Decode signing key
       if: inputs.signing-key-base64 != ''
