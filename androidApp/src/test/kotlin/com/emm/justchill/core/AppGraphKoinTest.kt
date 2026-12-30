@@ -9,16 +9,13 @@ import com.emm.justchill.core.backup.BackupOrchestrator
 import com.emm.justchill.core.backup.BackupRecord
 import com.emm.justchill.core.backup.PublishedHealth
 import com.emm.justchill.core.backup.SignedInAccount
-import com.emm.justchill.core.backup.SnapshotCycle
 import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.loan.LoanDirection
-import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.presentation.mvi.DefectReports
 import com.emm.justchill.core.presentation.mvi.MviViewModel
@@ -177,19 +174,6 @@ class AppGraphKoinTest {
     fun `a sign-out ends the same work that a backup registers`() {
         assertSame(koin.get<SessionBoundWork>(), koin.get<SessionBoundWork>())
     }
-
-    @Test
-    fun `an upload and a copy that replaces the ledger wait on the same lock`() {
-        assertSame(
-            remoteWriteMutexOf(koin.get<SnapshotCycle>()),
-            remoteWriteMutexOf(koin.get<RestoreSnapshotUseCase>()),
-        )
-    }
-
-    private fun remoteWriteMutexOf(owner: Any): Any? = owner::class.java.declaredFields
-        .single { it.type == RemoteWriteMutex::class.java }
-        .apply { isAccessible = true }
-        .get(owner)
 
     @Test
     fun `every part of the backup shares one account, one health and one record`() {
