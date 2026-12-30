@@ -11,10 +11,8 @@ Test-fixture module, a Kotlin JVM library (`justchill.jvm.library`, ADR 025 Deci
 - `FakePersonPaymentRepository` — keeps the `LoanBalance`s it is given in `balances`, which a test can change under an open pad. A save lowers what is left and is recorded in `savedTogether`; one whose shown Loans differ from the stored ones is refused with `LoansChangedMeanwhile`, and one whose id it already saved with `PaymentAlreadyNoted`. `brokenRead` replaces the read and `refusal` fails the save.
 - `FakeTransactionUndoRepository`, `FakeLoanUndoRepository`, `FakeLoanPaymentUndoRepository` — keep what was taken back in `undoneSaves` and the last deletion's `RecordingUndo` of each id in `undoOfDeletes`. They refuse a second undo, and a second deletion of what is still deleted. They fail with `refusal` when it is set.
 - `FakeSnapshotStore` — keeps one `ledger` and restores only over the `replacing` it is given, counted in `restoreCount`. `readFailure` and `restoreFailure` fail it, `writing` holds a restore after it wrote, and `onRead` runs on each read.
-- `FakeCloudSnapshots` — the `copies` of an account; `listFailure` fails the listing. `cloudSnapshotTakenAt(takenAt, userId)` builds one copy.
 - `FakeMonthlyLimits` — a `MonthlyLimitRepository` over `changes`. `isReadable` false fails the read, `refusal` and `heldWrite` fail and hold a write, and `writes` counts them.
-- `LedgerFixtures.kt` — `EMPTY_LEDGER`, and `touchedLedgerCheck()` and `untouchedLedgerCheck()`, a `CheckUntouchedLedgerUseCase` that always gives that answer.
-- `FakeLiveLedger` — a `LiveLedger` whose `ledger` the test sets. `FakeSnapshotReader` gives one `DatedSnapshot`, or its `failure` when set.
+- `LedgerFixtures.kt` — `EMPTY_LEDGER`.
 - `NoOpDiagnosticsLogger` — a `DiagnosticsLogger` that drops every warning, for a graph that must resolve one and never asserts on logs.
 - `PadWarnings` — a `DiagnosticsLogger` that keeps the cause of every warning in `causes`, for a pad that reports a read it can do without.
 - `ReadFixtures.kt` — `unfinishedRead()`, `failedRead()` and `readThatFailsAfter(first)`: the flow of a read that never ends, one that fails, and one that fails after its first value.

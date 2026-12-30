@@ -13,12 +13,12 @@ Clean Architecture across the module layout in `CLAUDE.md`. Gradle enforces the 
 |---|---|
 | `:core:domain` | JVM module, pure Kotlin. Models, value objects, use cases, and the **interfaces** the outer layers implement. |
 | `:core:database` | Android library. Implementations of the domain interfaces: SQLDelight, mappers, the `SnapshotStore` over the seven tables. |
-| `:core:backup` | Android library, the Ktor engine `okhttp` among its dependencies. The snapshot file and its account: DTOs, decoder, Supabase Storage, the backup cycle, auth. |
+| `:core:backup` | Android library. The snapshot file: DTOs, one frozen shape per version, the decoder, the export. |
 | `:core:presentation` | Android library, Compose-free, on `androidx.lifecycle`'s `lifecycle-viewmodel` (ADR 024 Decision 2): the MVI base in `mvi/`, the error copy (`DomainException.toUserMessage()`) in `error/`, the Spanish money and date formatters in `format/`, the presentation models `SelectableCategory` and `TransactionUi`, the theme choice (`ThemeChoice`) in `theme/`, and the category icon and colour catalog (ids, Spanish names, keywords, search) in `category/`. |
 | `:core:ui` | Compose: the navigation vocabulary (`AppRoute`, `FormRoute`, `FormAwaitingResultRoute`, `BottomBarRoute`, `TabBackStacks`, `AppNavigator`, `rememberAppNavigator`, `TabReselectedEffect`, `EffectsWhenResumed`, `ignoreDoubleTapAcrossPages`, `NavHostBindings`, `ScreenResults`, the `PlatformHostActions` interface) in `navigation/`, the design system (theme tokens, atoms, fonts), the shared sheets, the measure of the chips in `chips/` and of the pads in `pad/`, the render half of the category catalog (the icon vectors and colour tokens). |
 | `:core:testing` | JVM module. Test fixtures on `:core:domain` alone: the fakes, the read fixtures and the JUnit4 `MainDispatcherRule`; wired into feature modules, `:androidApp`, `:core:backup` and `:core:presentation` as `testImplementation`. Fixture list: `core/testing/CLAUDE.md`. |
 | `:feature:*` | One screen family: its Compose-free ViewModels, its Compose screens and nav entries, its `@Serializable` routes and its Koin module. |
-| `:androidApp` | `MainActivity`, `EmmApp`, the app shell (nav host, entry graph, shortcut routes, the SAF host actions), the Koin graph over `coreModules` (`core/di/`) and one wiring file per feature that binds something, the platform Koin module, the backup orchestrator, the preference stores, the lifecycle edges, flavors, shortcuts, the session keystore. |
+| `:androidApp` | `MainActivity`, `EmmApp`, the app shell (nav host, entry graph, shortcut routes, the SAF host actions), the Koin graph over `coreModules` (`core/di/`) and one wiring file per feature that binds something, the platform Koin module, the export history, the preference stores, the edge of coming back to the app, flavors, shortcuts. |
 
 Allowed dependencies, and nothing else:
 
@@ -34,11 +34,11 @@ core:testing      -> core:domain
 
 `checkModuleBoundaries` fails the gate on any other edge; only `:androidApp` may depend on a feature.
 
-- `:core:domain` is pure Kotlin, a JVM module: `kotlinx-coroutines-core` and `kotlinx-datetime` only. No Android, no SQLDelight, no Supabase, no Ktor. `checkModuleBoundaries` fails it on any plugin but `justchill.jvm.library`, and on that one an `android.*` import does not compile. A `java.*` import does compile and stays out by review; `rg -n '^import (java|javax)\.' core/domain/src/main` prints nothing.
+- `:core:domain` is pure Kotlin, a JVM module: `kotlinx-coroutines-core` and `kotlinx-datetime` only. No Android, no SQLDelight, no network. `checkModuleBoundaries` fails it on any plugin but `justchill.jvm.library`, and on that one an `android.*` import does not compile. A `java.*` import does compile and stays out by review; `rg -n '^import (java|javax)\.' core/domain/src/main` prints nothing.
 - Whatever asks "what day is it" takes an injected `Clock` **and** an injected `TimeZone`, and neither parameter carries a default: a default never blocks an explicit argument, so a test passing a fake clock also passes against the ambient one. `:androidApp`'s `core/di/ClockAndIdModule.kt` is the only place a clock or a zone enters the graph; `AppGraphKoinTest` asserts by identity that every graph-built `com.emm.` class holds the bound instances. `TodayFlow.today()` is the one way a ViewModel derives the date.
 - The modules in `:androidApp`'s `core/di/` bind interface to implementation in one place. `SnapshotStore` is bound there too, which is what keeps `:core:backup` off `:core:database`. A ViewModel takes `:core:domain` interfaces, never a SQLDelight type or a `Default*` implementation.
 - Binding them is `:androidApp`'s `core/di/` and `wiring/`; nothing else names one. The leak check is `rg -l 'Default[A-Z][A-Za-z]*(Repository|DataSource)' -g '{androidApp,feature}/**/src/**/*.kt' -g '!**/src/*[tT]est*/**' -g '!**/core/di/**' -g '!**/wiring/**' .`, run from the repo root, and it returns nothing.
-- SQLDelight on device is the source of truth for reads and writes. Supabase holds snapshot backups (ADR 009); nothing reads rows from it. A snapshot crosses the two modules as a `LocalSnapshot` of domain models, never as a SQLDelight row or a DTO.
+- SQLDelight on device is the source of truth for reads and writes. A snapshot crosses the two modules as a `LocalSnapshot` of domain models, never as a SQLDelight row or a DTO.
 
 ## Dependency inversion is the seam
 

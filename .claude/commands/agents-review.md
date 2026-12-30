@@ -14,7 +14,7 @@ Review the pending changes (staged + unstaged) against `CLAUDE.md` and `.claude/
    - Flat control flow: guards first, no `else` after a branch that left?
 
 1. **Layer boundaries**
-   - Any file under `core/domain/` importing Android, SQLDelight, Supabase or Ktor types?
+   - Any file under `core/domain/` importing Android, SQLDelight or network types?
    - Any `*ViewModel.kt` or `*UiState.kt` importing Compose, `BuildConfig`, `R.`, `koin.androidx` or MockK?
    - Do the leak, purity and MockK checks in `.claude/rules/architecture.md` print nothing?
    - A new project dependency outside the allowed edges in `.claude/rules/architecture.md` ("Allowed dependencies")?
