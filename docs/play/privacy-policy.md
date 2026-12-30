@@ -169,8 +169,8 @@ borres los datos de la app o la desinstales.
 
 **Si usaste una versión que sincronizaba**, puede quedar en Supabase una
 copia de los movimientos, las categorías, la lista de con qué pagas y los
-movimientos recurrentes de esa época. La app ya no sube nada nuevo. Las
-deudas nunca se subieron.
+movimientos recurrentes de esa época. Desde la 2.5.0 la app ya no sube nada
+nuevo. Las deudas nunca se subieron.
 
 No vendemos estos datos ni los usamos para nada más que tu cuenta.
 

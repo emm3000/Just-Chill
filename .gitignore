@@ -30,6 +30,7 @@ lint/tmp/
 /key
 /keystore.properties
 supabase.properties
+supabase/
 
 # Claude Code
 .claude/settings.local.json
