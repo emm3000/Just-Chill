@@ -8,7 +8,6 @@ import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
-import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -371,14 +370,11 @@ class IdentityViewModelTest {
                 }
             },
             backupRecordEraser = object : BackupRecordEraser {
+                override fun forgetMark(userId: String) = Unit
+
                 override fun forget(userId: String) {
                     forgotten += userId
                 }
-
-                override suspend fun forgetMarkUnlessRefused(
-                    userId: String,
-                    deleteCopy: suspend () -> DeleteAnswer,
-                ): DeleteAnswer = deleteCopy()
             },
             remoteWriteMutex = RemoteWriteMutex(),
             logger = NoOpDiagnosticsLogger(),

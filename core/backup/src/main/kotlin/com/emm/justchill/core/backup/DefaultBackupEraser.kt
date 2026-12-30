@@ -3,7 +3,6 @@ package com.emm.justchill.core.backup
 import com.emm.justchill.core.backup.shared.ioDispatcher
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
-import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.error.DomainException
 import io.github.jan.supabase.SupabaseClient
 import kotlinx.coroutines.withContext
@@ -20,12 +19,10 @@ class DefaultBackupEraser internal constructor(
     override suspend fun eraseOwnedBackups(userId: String): Unit = withContext(ioDispatcher) {
         val prefix: String = asNotErased(hasErasedSome = false) { ownedPrefixFor(userId) }
         val keys: List<String> = asNotErased(hasErasedSome = false) { keysUnder(prefix, depth = 0) }
+        recordEraser.forgetMark(userId)
         val failed: MutableList<String> = mutableListOf()
-        val answers: List<DeleteAnswer> = keys.map { key: String ->
-            recordEraser.forgetMarkUnlessRefused(userId) { delete(key, failed) }
-        }
-        val hasErasedSome: Boolean = answers.any { answer: DeleteAnswer -> answer != DeleteAnswer.Refused }
-        if (failed.isNotEmpty()) throw notErased(failed, hasErasedSome)
+        keys.forEach { key: String -> delete(key, failed) }
+        if (failed.isNotEmpty()) throw notErased(failed, hasErasedSome = failed.size < keys.size)
         asNotErased(hasErasedSome = keys.isNotEmpty()) { refuseIfAnythingSurvives(prefix, keys.isNotEmpty()) }
     }
 
@@ -61,14 +58,12 @@ class DefaultBackupEraser internal constructor(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun delete(key: String, failed: MutableList<String>): DeleteAnswer = try {
+    private suspend fun delete(key: String, failed: MutableList<String>): Unit = try {
         store.delete(key)
-        DeleteAnswer.Deleted
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         failed += "$key could not be deleted: ${e.message ?: e::class.simpleName}"
-        e.toDeleteAnswer()
     }
 
     private suspend fun refuseIfAnythingSurvives(prefix: String, hasErasedSome: Boolean) {

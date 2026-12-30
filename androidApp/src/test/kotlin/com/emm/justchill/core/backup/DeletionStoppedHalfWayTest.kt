@@ -17,7 +17,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.BackupUploader
-import com.emm.justchill.core.domain.shared.backup.DeleteAnswer
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshot
 import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -61,7 +60,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,17 +124,51 @@ class DeletionStoppedHalfWayTest {
     }
 
     @Test
-    fun `while no copy is gone the record stays and no other copy is made`() = runBlocking {
+    fun `when the server refuses every delete the next cycle makes another copy`() = runBlocking {
         orchestrator.start()
         val server = CopiesOnTheServer(TODAY, OLD).apply { refusesToDelete += listOf(TODAY, OLD) }
+        survivors.copies = listOf(copyNamed(OLD, Instant.parse("2026-12-01T09:00:00Z")))
 
         assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server) }
 
         assertEquals(listOf(TODAY, OLD), server.deletesAsked)
-        assertEquals(listOf(TODAY, OLD), server.copies)
-        assertEquals(healthWith(copyOfToday), orchestrator.health.value)
+        assertEquals(healthWith(mark = null), orchestrator.health.value)
+        comingBack.emit(Unit)
+        assertEquals(1, uploader.uploads)
+    }
+
+    @Test
+    fun `a copy that waited for a deletion that failed is uploaded`() = runBlocking {
+        val cycle: WiredBackup = startedOnTheTestsClock()
+        val server = CopiesOnTheServer(TODAY).apply {
+            answersLate += TODAY
+            refusesToDelete += TODAY
+        }
+        val deletion: Job = launch(Dispatchers.Default) {
+            assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server, cycle) }
+        }
+        server.isLeftWaiting.await()
+        comeBackOnTheTestsClock()
+
+        server.lateAnswer.complete(Unit)
+        deletion.join()
+        cyclesTime.runCurrent()
+
+        assertEquals(1, uploader.uploads)
+    }
+
+    @Test
+    fun `a phone that had not decided about the copies still waits after a deletion that failed`() = runBlocking {
+        metadata.clearMark(USER_ID)
+        survivors.copies = listOf(copyNamed(OLD, Instant.parse("2026-12-01T09:00:00Z")))
+        orchestrator.start()
+        val server = CopiesOnTheServer(OLD).apply { refusesToDelete += OLD }
+
+        assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server) }
+
         comingBack.emit(Unit)
         assertEquals(0, uploader.uploads)
+        assertTrue(orchestrator.health.value.isAwaitingCopyDecision)
     }
 
     @Test
@@ -144,10 +176,9 @@ class DeletionStoppedHalfWayTest {
         orchestrator.start()
         val server = CopiesOnTheServer(TODAY).apply { losesTheAnswerTo += TODAY }
 
-        val failure: DomainException.BackupsNotErased = assertFailsWith { deleteAccountOn(server) }
+        assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server) }
 
         assertEquals(emptyList(), server.copies)
-        assertTrue(failure.hasErasedSome)
         assertEquals(healthWith(mark = null), orchestrator.health.value)
     }
 
@@ -180,35 +211,6 @@ class DeletionStoppedHalfWayTest {
     }
 
     @Test
-    fun `a delete the server refused leaves the last copy to the one after it`() = runBlocking {
-        orchestrator.start()
-        val server = CopiesOnTheServer(OLD, TODAY).apply {
-            refusesToDelete += OLD
-            answersLate += TODAY
-        }
-        val deletion: Job = launch(Dispatchers.Default) { deleteAccountOn(server) }
-        server.isLeftWaiting.await()
-
-        val nextProcess: WiredBackup = orchestratorOfThisProcess()
-        nextProcess.start()
-
-        assertEquals(healthWith(mark = null), nextProcess.health.value)
-        deletion.cancelAndJoin()
-    }
-
-    @Test
-    fun `a last copy the server refused to delete is still there in the next process`() = runBlocking {
-        orchestrator.start()
-        val server = CopiesOnTheServer(TODAY).apply { refusesToDelete += TODAY }
-
-        assertFailsWith<DomainException.BackupsNotErased> { deleteAccountOn(server) }
-
-        val nextProcess: WiredBackup = orchestratorOfThisProcess()
-        nextProcess.start()
-        assertEquals(healthWith(copyOfToday), nextProcess.health.value)
-    }
-
-    @Test
     fun `a listing that fails keeps the last copy`() = runBlocking {
         orchestrator.start()
         val server = CopiesOnTheServer(TODAY).apply { refusesToList = true }
@@ -217,23 +219,6 @@ class DeletionStoppedHalfWayTest {
 
         assertEquals(emptyList(), server.deletesAsked)
         assertEquals(healthWith(copyOfToday), orchestrator.health.value)
-    }
-
-    @Test
-    fun `a deletion cancelled before a delete leaves keeps the last copy`() = runBlocking {
-        orchestrator.start()
-        var hasLeft: Boolean = false
-
-        launch(start = CoroutineStart.UNDISPATCHED) {
-            currentCoroutineContext().cancel()
-            orchestrator.forgetMarkUnlessRefused(USER_ID) {
-                hasLeft = true
-                DeleteAnswer.Deleted
-            }
-        }.join()
-
-        assertFalse(hasLeft)
-        assertEquals(copyOfToday, metadata.mark(USER_ID))
     }
 
     @Test

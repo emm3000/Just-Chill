@@ -10,14 +10,12 @@ import io.mockk.mockk
 internal fun restException(
     status: Int,
     error: String,
-    statusInTheBody: Int = status,
-    code: String = error,
 ): RestException = StorageRestException(
     error = error,
     description = "",
     response = responseWith(status),
-    statusCode = statusInTheBody,
-    code = code,
+    statusCode = status,
+    code = error,
 )
 
 internal fun responseWith(status: Int): HttpResponse {
