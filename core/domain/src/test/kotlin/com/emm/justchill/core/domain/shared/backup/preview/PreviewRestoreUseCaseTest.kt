@@ -315,6 +315,14 @@ class PreviewRestoreUseCaseTest {
     }
 
     @Test
+    fun `it says how many rows of the copy could not be read`() = runTest {
+        val previewRestore = PreviewRestoreUseCase({ newInstall }, twoSeeds, lima, Dispatchers.Unconfined)
+        val copy = DatedSnapshot(exportedAt, emptyLedger, unreadRows = 3)
+
+        assertEquals(3, previewRestore(copy).preview.unreadRowsOfCopy)
+    }
+
+    @Test
     fun `a movement saved after a preview changes the next one`() = runTest {
         var phone: LocalSnapshot = newInstall
         val previewRestore = PreviewRestoreUseCase({ phone }, twoSeeds, lima, Dispatchers.Unconfined)
