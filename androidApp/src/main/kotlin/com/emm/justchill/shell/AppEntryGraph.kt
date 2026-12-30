@@ -6,7 +6,6 @@ import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.feature.account.AccountsRoute
 import com.emm.justchill.feature.account.AddAccountRoute
 import com.emm.justchill.feature.account.accountEntries
-import com.emm.justchill.feature.auth.authEntries
 import com.emm.justchill.feature.category.CategoriesListRoute
 import com.emm.justchill.feature.category.CategoryRoute
 import com.emm.justchill.feature.category.MovementToSave
@@ -43,7 +42,6 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         onFirstSpend = { nav -> nav.push(AddTransactionRoute()) },
         onBringCopy = { nav -> nav.push(BringCopyRoute) },
     )
-    authEntries(bindings)
     homeEntries(
         bindings = bindings,
         onOpenSettings = { nav -> nav.push(ProfileRoute) },

@@ -37,7 +37,6 @@ android {
             applicationIdSuffix = ".dev"
             buildConfigField("String", "SUPABASE_URL", "\"${supabaseProperties.getProperty("dev.supabase.url", "")}\"")
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseProperties.getProperty("dev.supabase.anonKey", "")}\"")
-            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${supabaseProperties.getProperty("dev.google.webClientId", "")}\"")
             buildConfigField("boolean", "SNAPSHOT_BACKUP_ENABLED", "true")
         }
 
@@ -48,7 +47,6 @@ android {
             signingConfig = signingConfigs.findByName("release")
             buildConfigField("String", "SUPABASE_URL", "\"${supabaseProperties.getProperty("prod.supabase.url", "")}\"")
             buildConfigField("String", "SUPABASE_ANON_KEY", "\"${supabaseProperties.getProperty("prod.supabase.anonKey", "")}\"")
-            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${supabaseProperties.getProperty("prod.google.webClientId", "")}\"")
             buildConfigField("boolean", "SNAPSHOT_BACKUP_ENABLED", "false")
         }
     }
@@ -91,7 +89,6 @@ dependencies {
     implementation(projects.feature.report)
     implementation(projects.feature.loan)
     implementation(projects.feature.profile)
-    implementation(projects.feature.auth)
     implementation(projects.feature.onboarding)
 
     implementation(libs.androidx.core.ktx)
@@ -122,10 +119,6 @@ dependencies {
     implementation(libs.firebase.crashlytics)
 
     implementation(libs.androidx.activity.ktx)
-
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services.auth)
-    implementation(libs.google.identity.googleid)
 
     implementation(libs.multiplatform.settings)
 
