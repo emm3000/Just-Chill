@@ -14,9 +14,7 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
-import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
-import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
 import com.emm.justchill.core.domain.split.SpendSplit
 import com.emm.justchill.core.domain.split.SplitPerson
 import com.emm.justchill.core.domain.split.SplitSpendUseCase
@@ -34,8 +32,6 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -44,7 +40,7 @@ class SplitLedgerBackupTest {
     private val driver: SqlDriver = inMemorySqliteDriver()
     private val database: JustChillDatabase = JustChillDatabase(driver)
     private val clock: MovableClock = MovableClock(Instant.parse("2026-12-20T18:50:00Z"))
-    private val lastBackupAt: Long = Instant.parse("2026-12-21T00:00:00Z").toEpochMilliseconds()
+    private val exportedAt: Long = Instant.parse("2026-12-21T00:00:00Z").toEpochMilliseconds()
     private val store: SqlDelightSnapshotStore = SqlDelightSnapshotStore(
         LedgerDatabase(database, Dispatchers.Unconfined),
         clock,
@@ -102,7 +98,7 @@ class SplitLedgerBackupTest {
         splitTheLunch()
         val split: LocalSnapshot = store.export()
         val backup: FileCopies = FileCopies(store)
-        val file: String = backup.exportToJson(exportedAt = lastBackupAt, appVersion = "3.0.0")
+        val file: String = backup.exportToJson(exportedAt = exportedAt, appVersion = "3.0.0")
         driver.execute(null, "DELETE FROM loans", 0)
         driver.execute(null, "DELETE FROM transactions", 0)
 
@@ -115,12 +111,10 @@ class SplitLedgerBackupTest {
     }
 
     @Test
-    fun `a split is a local change the next backup owes`() = runTest {
-        assertFalse(hasLocalChangesSince(store.latestLocalChangeAt(), BackupMark.uploadedAt(lastBackupAt)))
-
+    fun `a split is a local change`() = runTest {
         splitTheLunch()
 
-        assertTrue(hasLocalChangesSince(store.latestLocalChangeAt(), BackupMark.uploadedAt(lastBackupAt)))
+        assertEquals(clock.now().toEpochMilliseconds(), store.latestLocalChangeAt())
     }
 
     private suspend fun splitTheLunch() {

@@ -9,12 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
 
-fun backgroundEvents(): Flow<Unit> = processLifecycleEvents(Lifecycle.Event.ON_STOP)
-
-fun resumeEvents(): Flow<Unit> = processLifecycleEvents(Lifecycle.Event.ON_RESUME)
-
-private fun processLifecycleEvents(edge: Lifecycle.Event): Flow<Unit> = callbackFlow {
-    val observer = LifecycleEventObserver { _, event -> if (event == edge) trySend(Unit) }
+fun resumeEvents(): Flow<Unit> = callbackFlow {
+    val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) trySend(Unit) }
     val lifecycle: Lifecycle = ProcessLifecycleOwner.get().lifecycle
     lifecycle.addObserver(observer)
     awaitClose { lifecycle.removeObserver(observer) }

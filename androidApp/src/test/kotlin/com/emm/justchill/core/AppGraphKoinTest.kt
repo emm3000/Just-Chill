@@ -5,24 +5,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import app.cash.sqldelight.Transacter
 import app.cash.sqldelight.db.SqlDriver
-import com.emm.justchill.core.backup.BackupOrchestrator
-import com.emm.justchill.core.backup.BackupRecord
-import com.emm.justchill.core.backup.PublishedHealth
-import com.emm.justchill.core.backup.SignedInAccount
-import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.loan.LoanDirection
-import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.presentation.mvi.DefectReports
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.UiEffect
 import com.emm.justchill.core.presentation.mvi.UiIntent
 import com.emm.justchill.core.presentation.mvi.UiState
-import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.category.addcategory.AddCategoryViewModel
 import com.emm.justchill.feature.category.editcategory.EditCategoryViewModel
@@ -137,11 +129,6 @@ class AppGraphKoinTest {
     }
 
     @Test
-    fun `every single bootstrapAppGraph resolves is bound`() {
-        koin.get<BackupOrchestrator>()
-    }
-
-    @Test
     fun `the start of the app sends the defects of its ViewModels to the logger of the graph`() {
         val defects: MutableList<Throwable?> = mutableListOf()
         val logger: DiagnosticsLogger = object : DiagnosticsLogger {
@@ -149,50 +136,13 @@ class AppGraphKoinTest {
                 defects += throwable
             }
         }
-        koin.loadModules(
-            listOf(
-                module {
-                    single<DiagnosticsLogger> { logger }
-                    single<BackupAvailability> { FakeBackupAvailability(isAvailable = false) }
-                },
-            ),
-        )
+        koin.loadModules(listOf(module { single<DiagnosticsLogger> { logger } }))
 
         bootstrapAppGraph(koin)
         FailingViewModel().onIntent(Fail)
         mainThatOnlyQueues.scheduler.advanceUntilIdle()
 
         assertEquals("a defect", defects.single()?.message)
-    }
-
-    @Test
-    fun `the backup controller port is the orchestrator single, not a second instance`() {
-        assertSame(koin.get<BackupOrchestrator>(), koin.get<BackupController>())
-    }
-
-    @Test
-    fun `a sign-out ends the same work that a backup registers`() {
-        assertSame(koin.get<SessionBoundWork>(), koin.get<SessionBoundWork>())
-    }
-
-    @Test
-    fun `every part of the backup shares one account, one health and one record`() {
-        val shared: Set<Class<*>> = setOf(
-            SignedInAccount::class.java,
-            PublishedHealth::class.java,
-            BackupRecord::class.java,
-        )
-
-        val holders: List<Pair<Any, Field>> = koin.ownFields { type: Class<*> -> type in shared }
-
-        assertEquals(shared, holders.map { [_, field] -> field.type }.toSet())
-        holders.forEach { [owner, field] ->
-            assertSame(
-                koin.get<Any>(field.type.kotlin),
-                field.get(owner),
-                "${owner::class.java.simpleName}.${field.name}",
-            )
-        }
     }
 
     @Test
@@ -270,17 +220,14 @@ class AppGraphKoinTest {
     private fun Field.reachesTheDatabase(): Boolean =
         Transacter::class.java.isAssignableFrom(type) || SqlDriver::class.java.isAssignableFrom(type)
 
-    private fun Koin.ownTimeFields(): List<Pair<Any, Field>> =
-        ownFields { type: Class<*> -> type == Clock::class.java || type == TimeZone::class.java }
-
-    private fun Koin.ownFields(isWanted: (Class<*>) -> Boolean): List<Pair<Any, Field>> = definitions()
+    private fun Koin.ownTimeFields(): List<Pair<Any, Field>> = definitions()
         .map { definition: BeanDefinition<*> ->
             get<Any>(definition.primaryType, definition.qualifier, runtimeParametersFor(definition.primaryType))
         }
         .filter { instance: Any -> instance::class.java.name.startsWith(OWN_PACKAGE_PREFIX) }
         .flatMap { instance: Any ->
             instance::class.java.declaredFields
-                .filter { field: Field -> isWanted(field.type) }
+                .filter { field: Field -> field.type == Clock::class.java || field.type == TimeZone::class.java }
                 .onEach { field: Field -> field.isAccessible = true }
                 .map { field: Field -> instance to field }
         }

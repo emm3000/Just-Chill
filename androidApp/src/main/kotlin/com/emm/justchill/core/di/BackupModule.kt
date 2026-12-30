@@ -1,115 +1,19 @@
 package com.emm.justchill.core.di
 
-import com.emm.justchill.core.backup.BackupOrchestrator
-import com.emm.justchill.core.backup.BackupRecord
-import com.emm.justchill.core.backup.DefaultBackupMetadataStore
-import com.emm.justchill.core.backup.DefaultCopyDecisionStore
-import com.emm.justchill.core.backup.FirstUploadWait
-import com.emm.justchill.core.backup.LedgerUpload
 import com.emm.justchill.core.backup.LocalExportHistory
-import com.emm.justchill.core.backup.PublishedHealth
-import com.emm.justchill.core.backup.RetentionAfterUpload
-import com.emm.justchill.core.backup.SignedInAccount
-import com.emm.justchill.core.backup.SnapshotCycle
-import com.emm.justchill.core.backup.SnapshotRefusals
-import com.emm.justchill.core.domain.shared.RemoteWriteMutex
-import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupMarkReader
-import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
-import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
-import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
-import com.emm.justchill.core.domain.shared.backup.GetBackupStalenessUseCase
-import com.emm.justchill.core.domain.shared.backup.LedgerReplacementListener
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
-import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
-import com.emm.justchill.core.domain.shared.backup.cloud.CopyDecisionStore
-import com.emm.justchill.core.domain.shared.backup.cloud.RestoreCloudSnapshotUseCase
-import com.emm.justchill.core.domain.shared.backup.cloud.UndecidedCopies
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
-import com.emm.justchill.core.lifecycle.backgroundEvents
-import com.emm.justchill.core.lifecycle.resumeEvents
 import kotlinx.coroutines.Dispatchers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.factoryOf
-import org.koin.core.module.dsl.singleOf
-import org.koin.core.module.dsl.withOptions
-import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val backupModule: Module = module {
     factoryOf(::RestoreSnapshotUseCase)
-
     factory { PreviewRestoreUseCase(get(), get(), get(), comparing = Dispatchers.Default) }
-
     factoryOf(::CheckUntouchedLedgerUseCase)
-
-    factoryOf(::GetBackupStalenessUseCase)
-
-    factory { DefaultBackupMetadataStore(get(durableSettingsQualifier)) } withOptions {
-        bind<BackupMetadataStore>()
-        bind<BackupMarkReader>()
-    }
-
-    factory<CopyDecisionStore> { DefaultCopyDecisionStore(get(durableSettingsQualifier)) }
-
-    factoryOf(::UndecidedCopies)
-
     factoryOf(::LocalExportHistory) { bind<ExportHistory>() }
-
-    single { RemoteWriteMutex() }
-
-    singleOf(::SignedInAccount)
-
-    singleOf(::PublishedHealth)
-
-    singleOf(::BackupRecord) {
-        bind<BackupMarkRecorder>()
-        bind<BackupRecordEraser>()
-        bind<LedgerReplacementListener>()
-    }
-
-    factoryOf(::FirstUploadWait)
-
-    factoryOf(::SnapshotRefusals)
-
-    factory {
-        LedgerUpload(
-            backupRepository = get(),
-            uploader = get(),
-            firstUploadWait = get(),
-            record = get(),
-            account = get(),
-            appVersion = get(named("appVersion")),
-            clock = get(),
-            logger = get(),
-        )
-    }
-
-    factoryOf(::RetentionAfterUpload)
-
-    factoryOf(::SnapshotCycle)
-
-    single {
-        BackupOrchestrator(
-            snapshotCycle = get(),
-            record = get(),
-            published = get(),
-            account = get(),
-            authRepository = get(),
-            sessionBoundWork = get(),
-            externalScope = get(appScopeQualifier),
-            backgroundEvents = backgroundEvents(),
-            resumeEvents = resumeEvents(),
-            logger = get(),
-        )
-    } withOptions {
-        bind<BackupController>()
-    }
-
-    factoryOf(::RestoreCloudSnapshotUseCase)
-
-    factoryOf(::CheckCopiesFromElsewhereUseCase)
 }

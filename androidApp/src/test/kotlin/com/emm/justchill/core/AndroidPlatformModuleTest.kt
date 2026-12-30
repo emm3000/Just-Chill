@@ -2,8 +2,7 @@ package com.emm.justchill.core
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.emm.justchill.core.di.backupModule
-import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
+import com.emm.justchill.core.di.durableSettingsQualifier
 import com.emm.justchill.core.platform.DeviceTimeSource
 import com.emm.justchill.core.session.KeystoreSessionManager
 import com.russhwolf.settings.Settings
@@ -62,9 +61,9 @@ class AndroidPlatformModuleTest {
     }
 
     @Test
-    fun `the last copy is forgotten on disk by the time the call returns`() {
+    fun `a durable preference is on disk, in the file that stays, by the time the call returns`() {
         val editor: SharedPreferences.Editor = mockk {
-            every { remove("backup_mark_ana") } returns this@mockk
+            every { putString("phone", "a1") } returns this@mockk
             every { commit() } returns true
             every { apply() } just Runs
         }
@@ -76,11 +75,11 @@ class AndroidPlatformModuleTest {
         }
         val koin: Koin = koinApplication {
             androidContext(context)
-            modules(androidPlatformModule, backupModule)
+            modules(androidPlatformModule)
         }.koin
 
         try {
-            koin.get<BackupMetadataStore>().clearMark("ana")
+            koin.get<Settings>(durableSettingsQualifier).putString("phone", "a1")
 
             verify(exactly = 1) { editor.commit() }
         } finally {
