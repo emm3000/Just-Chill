@@ -451,7 +451,7 @@ class ShortcutLaunchTest {
     }
 
     @Test
-    fun `a pinned combo tapped before it is retired opens the pad`() {
+    fun `a combo that an older version pinned opens the pad`() {
         val pinnedCombo: Intent = Intent("com.emm.justchill.action.ADD_TRANSACTION")
             .setClass(RuntimeEnvironment.getApplication(), MainActivity::class.java)
             .putExtra("com.emm.justchill.extra.ACCOUNT_ID", "deleted-account")

@@ -15,7 +15,6 @@ import com.emm.justchill.core.platform.CurrentActivityHolder
 import com.emm.justchill.core.platform.DeviceTimeSource
 import com.emm.justchill.core.session.KeystoreSessionCipher
 import com.emm.justchill.core.session.KeystoreSessionManager
-import com.emm.justchill.core.shortcuts.ComboShortcutRetirement
 import com.emm.justchill.feature.auth.GoogleSignInLauncher
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
@@ -74,6 +73,4 @@ val androidPlatformModule = module {
 
     factoryOf(::GoogleCredentialClient)
     factoryOf(::ActivityGoogleSignInLauncher) { bind<GoogleSignInLauncher>() }
-
-    single { ComboShortcutRetirement(androidContext()) }
 }

@@ -6,7 +6,6 @@ import com.emm.justchill.core.di.backupModule
 import com.emm.justchill.core.domain.shared.backup.BackupMetadataStore
 import com.emm.justchill.core.platform.DeviceTimeSource
 import com.emm.justchill.core.session.KeystoreSessionManager
-import com.emm.justchill.core.shortcuts.ComboShortcutRetirement
 import com.russhwolf.settings.Settings
 import io.github.jan.supabase.auth.SessionManager
 import io.mockk.Runs
@@ -118,20 +117,6 @@ class AndroidPlatformModuleTest {
 
         try {
             assertSame(DeviceTimeSource, koin.get<TimeSource>())
-        } finally {
-            koin.close()
-        }
-    }
-
-    @Test
-    fun `androidPlatformModule binds the retirement of the combo shortcuts`() {
-        val koin = koinApplication {
-            androidContext(mockk<Context>(relaxed = true))
-            modules(androidPlatformModule)
-        }.koin
-
-        try {
-            koin.get<ComboShortcutRetirement>()
         } finally {
             koin.close()
         }
