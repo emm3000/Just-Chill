@@ -27,11 +27,9 @@ import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RecurringMovementId
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.RestoredLedger
-import com.emm.justchill.core.domain.shared.backup.hasLocalChangesSince
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
@@ -278,7 +276,7 @@ class SqlDelightSnapshotStoreTest {
             checkNotNull(SqlDelightSnapshotStore(slowLedger, movingClock).restore(fullSnapshot(), replacing = read))
 
         val savedAt: Long = (clock.now() + 1.seconds).toEpochMilliseconds()
-        assertTrue(hasLocalChangesSince(savedAt, BackupMark.uploadedAt(restored.stampedAt)))
+        assertTrue(savedAt > restored.stampedAt)
     }
 
     @Test

@@ -79,28 +79,6 @@ class DomainExceptionExtTest {
     }
 
     @Test
-    fun `a rejected request never shows the user the HTTP status it carries`() {
-        val rejected = DomainException.RemoteRejected(
-            "Snapshot backup failed. The server answered HTTP 413: payload too large.",
-            statusCode = 413,
-            cause = RuntimeException("rest"),
-        )
-        val message: String = rejected.toUserMessage()
-
-        assertTrue(message.isNotBlank())
-        assertFalse(message.contains("413"), "the status code is diagnosis, not user-facing copy: $message")
-    }
-
-    @Test
-    fun `password length message states the actual minimum`() {
-        val message: String = DomainException.ValidationError(
-            diagnosticMessage,
-            ValidationCode.PasswordTooShort,
-        ).toUserMessage()
-        assertTrue(message.contains("8"), "expected the minimum length in the message, got: $message")
-    }
-
-    @Test
     fun `a failed read says the data could not be read`() {
         val unreadable: DomainException = DomainException.DatabaseReadError(
             RuntimeException("disk I/O error"),

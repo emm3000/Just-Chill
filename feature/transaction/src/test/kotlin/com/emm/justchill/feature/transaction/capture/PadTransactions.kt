@@ -21,7 +21,7 @@ internal class PadTransactions : TransactionRepository by FakeTransactionReposit
         gate.await()
         if (refusals > 0) {
             refusals--
-            throw DomainException.Busy("locked")
+            throw DomainException.DatabaseError(IllegalStateException("locked"), isDefect = false)
         }
         if (rows[transactionId] != firstWritten[transactionId]) {
             throw DomainException.ValidationError("already noted", ValidationCode.MovementAlreadyNoted)

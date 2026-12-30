@@ -36,7 +36,10 @@ class EditPaymentViewModelTest {
 
     private val ledger: EditedLedger = EditedLedger()
     private val effects: MutableList<EditPaymentEffect> = mutableListOf()
-    private val locked: DomainException = DomainException.Busy("locked")
+    private val locked: DomainException = DomainException.DatabaseError(
+        IllegalStateException("locked"),
+        isDefect = false,
+    )
     private val edited: LoanPayment = concertTickets.payments.single()
     private val changedElsewhere: LoanPayment = edited.copy(amount = Money(7_000L))
     private val saved: LoanPayment get() = ledger.rows.payments.value.single { it.id == edited.id }

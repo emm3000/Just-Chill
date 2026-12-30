@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 
 private const val UNREADABLE: String = "No pudimos leer tu data"
-private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
+private const val UNPREPARED: String = "No pudimos preparar tus datos — intenta de nuevo"
 private const val UNREADABLE_FILE: String = "No pudimos leer ese archivo"
 private const val CATEGORY_CREATED: String = "Categoría «Zapatos» creada"
 private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
@@ -58,12 +58,12 @@ class HostMessagesTest {
 
         openThePad()
         composeRule.onNodeWithText(UNREADABLE).assertDoesNotExist()
-        composeRule.onNodeWithText(UNREACHABLE).assertDoesNotExist()
+        composeRule.onNodeWithText(UNPREPARED).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
         composeRule.onNodeWithText(UNREADABLE).assertIsDisplayed()
         composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_MESSAGE_MILLIS)
 
-        composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
+        composeRule.onNodeWithText(UNPREPARED).assertIsDisplayed()
     }
 
     @Test
@@ -71,18 +71,18 @@ class HostMessagesTest {
         openApp()
         composeRule.openAjustes()
         failAnExport()
-        composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
+        composeRule.onNodeWithText(UNPREPARED).assertIsDisplayed()
 
         openThePad()
         composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_MESSAGE_MILLIS)
-        composeRule.onNodeWithText(UNREACHABLE).assertDoesNotExist()
+        composeRule.onNodeWithText(UNPREPARED).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-        composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
+        composeRule.onNodeWithText(UNPREPARED).assertIsDisplayed()
         composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_MESSAGE_MILLIS)
         openThePad()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
-        composeRule.onNodeWithText(UNREACHABLE).assertDoesNotExist()
+        composeRule.onNodeWithText(UNPREPARED).assertDoesNotExist()
     }
 
     @Test
@@ -112,7 +112,7 @@ class HostMessagesTest {
         composeRule.onNodeWithText("Categorías").performClick()
         composeRule.waitUntilDrawn(hasContentDescription("Nueva categoría"))
 
-        composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
+        composeRule.onNodeWithText(UNPREPARED).assertIsDisplayed()
     }
 
     @Test
@@ -160,7 +160,7 @@ class HostMessagesTest {
     }
 
     private fun failAnExport(
-        failure: DomainException = DomainException.NetworkUnavailable(IllegalStateException("offline")),
+        failure: DomainException = DomainException.SerializationError(IllegalStateException("json")),
     ) {
         composeRule.askForAFullBackup()
         backupRepository.failExport(failure)

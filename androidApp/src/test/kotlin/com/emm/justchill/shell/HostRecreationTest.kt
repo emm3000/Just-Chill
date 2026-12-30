@@ -23,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 private const val QUESTION: String = "¿Reemplazar todo lo de este teléfono?"
-private const val UNREACHABLE: String = "Sin conexión — revisa tu internet"
+private const val UNPREPARED: String = "No pudimos preparar tus datos — intenta de nuevo"
 private const val EXPORT_DONE: String = "Listo, tu copia quedó guardada."
 
 @RunWith(RobolectricTestRunner::class)
@@ -62,16 +62,16 @@ class HostRecreationTest {
         showTheApp()
         composeRule.openAjustes()
         composeRule.askForAFullBackup()
-        backupRepository.failExport(DomainException.NetworkUnavailable(IllegalStateException("offline")))
-        composeRule.waitUntilDrawn(hasText(UNREACHABLE))
+        backupRepository.failExport(DomainException.SerializationError(IllegalStateException("json")))
+        composeRule.waitUntilDrawn(hasText(UNPREPARED))
         composeRule.onNodeWithContentDescription("Volver").performClick()
         composeRule.onNodeWithContentDescription("Anotar movimiento").performClick()
 
         recreate()
-        composeRule.onNodeWithText(UNREACHABLE).assertDoesNotExist()
+        composeRule.onNodeWithText(UNPREPARED).assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Cerrar").performClick()
 
-        composeRule.onNodeWithText(UNREACHABLE).assertIsDisplayed()
+        composeRule.onNodeWithText(UNPREPARED).assertIsDisplayed()
     }
 
     @Test

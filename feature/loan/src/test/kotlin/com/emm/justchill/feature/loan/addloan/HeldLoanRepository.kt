@@ -22,7 +22,7 @@ internal class HeldLoanRepository : LoanRepository {
         gate.await()
         if (refusals > 0) {
             refusals--
-            throw DomainException.Busy("locked")
+            throw DomainException.DatabaseError(IllegalStateException("locked"), isDefect = false)
         }
         if (rows[loan.id] != written.lastOrNull { it.id == loan.id }) {
             throw DomainException.ValidationError("already noted", ValidationCode.LoanAlreadyNoted)

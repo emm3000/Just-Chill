@@ -122,7 +122,7 @@ class DefectReportsTest {
         val expected: List<DomainException> = listOf(
             DomainException.ValidationError("no amount"),
             DomainException.DatabaseError(RuntimeException("database is locked"), isDefect = false),
-            DomainException.NetworkUnavailable(RuntimeException("no net")),
+            DomainException.NotFound("Account"),
         )
 
         expected.forEach { failure: DomainException -> viewModel.runSafe { throw failure } }
