@@ -1,10 +1,6 @@
 package com.emm.justchill.core.di
 
-import com.emm.justchill.core.backup.DefaultBackupEraser
-import com.emm.justchill.core.backup.DefaultBackupPruner
 import com.emm.justchill.core.backup.DefaultBackupRepository
-import com.emm.justchill.core.backup.DefaultBackupUploader
-import com.emm.justchill.core.backup.DefaultCloudSnapshots
 import com.emm.justchill.core.backup.DefaultSnapshotFileReader
 import com.emm.justchill.core.backup.DefaultSnapshotReader
 import com.emm.justchill.core.database.LedgerDatabase
@@ -61,15 +57,11 @@ import com.emm.justchill.core.domain.loan.LoanUndoRepository
 import com.emm.justchill.core.domain.loan.PersonBalanceRepository
 import com.emm.justchill.core.domain.loan.PersonLoansRepository
 import com.emm.justchill.core.domain.loan.PersonPaymentRepository
-import com.emm.justchill.core.domain.shared.backup.BackupEraser
-import com.emm.justchill.core.domain.shared.backup.BackupPruner
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
-import com.emm.justchill.core.domain.shared.backup.BackupUploader
 import com.emm.justchill.core.domain.shared.backup.LiveLedger
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
 import com.emm.justchill.core.domain.shared.backup.SnapshotReader
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
-import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
 import com.emm.justchill.core.domain.split.SpendSplitRepository
 import com.emm.justchill.core.domain.transaction.MonthLedgerRepository
 import com.emm.justchill.core.domain.transaction.TransactionRepository
@@ -135,9 +127,4 @@ val dataModule: Module = module {
     factoryOf(::DefaultSnapshotFileReader) { bind<SnapshotFileReader>() }
     single { shippedLedgerSeeds() }
     factoryOf(::DefaultBackupRepository) { bind<BackupRepository>() }
-
-    factory<BackupUploader> { DefaultBackupUploader(get()) }
-    factory<BackupPruner> { DefaultBackupPruner(get(), get(), get()) }
-    factory<CloudSnapshots> { DefaultCloudSnapshots(get(), get(), get()) }
-    factory<BackupEraser> { DefaultBackupEraser(get(), get()) }
 }
