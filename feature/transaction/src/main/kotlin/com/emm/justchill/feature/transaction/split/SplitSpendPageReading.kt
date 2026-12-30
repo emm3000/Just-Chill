@@ -26,6 +26,7 @@ private fun SplitSpendPage.Splitting.over(fresh: SplitSpendPage.Splitting): Spli
         people = people,
         typed = typed,
         personWithOpenShare = personWithOpenShare,
+        isAskingToLeave = isAskingToLeave,
         saving = if (hasPartsToReview) saving.refusedWith(ValidationCode.SpendChangedMeanwhile) else saving,
     )
 }

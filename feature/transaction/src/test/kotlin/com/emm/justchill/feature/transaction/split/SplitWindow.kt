@@ -36,8 +36,6 @@ internal class SplitWindow(private val composeRule: ComposeContentTestRule) {
     val intents: MutableList<SplitSpendIntent> = mutableListOf()
     var saves: Int = 0
         private set
-    var exits: Int = 0
-        private set
     var page: SplitSpendPage by mutableStateOf(populatedSplitPage())
     private var heightDp: Int by mutableIntStateOf(PAGE_DP)
     private var isDark: Boolean by mutableStateOf(true)
@@ -51,7 +49,6 @@ internal class SplitWindow(private val composeRule: ComposeContentTestRule) {
                         state = SplitSpendUiState(page),
                         onIntent = { intents += it },
                         onSave = { saves++ },
-                        onBack = { exits++ },
                     )
                 }
             }

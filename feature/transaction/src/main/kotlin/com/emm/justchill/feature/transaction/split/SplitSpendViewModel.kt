@@ -37,6 +37,12 @@ class SplitSpendViewModel(
             SplitSpendIntent.SaveClicked -> saveSplit()
 
             SplitSpendIntent.RetryClicked -> retryReading()
+
+            is SplitSpendIntent.BackClicked -> leaveOrAsk(intent.typedName)
+
+            SplitSpendIntent.LeaveConfirmed -> leave()
+
+            SplitSpendIntent.LeaveDismissed -> updateState { withSplitting { copy(isAskingToLeave = false) } }
         }
     }
 
@@ -69,13 +75,28 @@ class SplitSpendViewModel(
 
     private fun saveSplit() {
         val page: SplitSpendPage.Splitting = currentState.splitting ?: return
-        if (!page.canSave) return
+        if (!page.canSave || page.isAskingToLeave) return
         updateState { withSplitting { copy(saving = saving.started()) } }
         launchSafe(onError = ::tellFailure) {
             splitSpend(page.split)
             updateState { withSplitting { copy(saving = saving.saved()) } }
             sendEffect(SplitSpendEffect.SplitSaved(original = page.spend.amount, lent = page.lent))
         }
+    }
+
+    private fun leaveOrAsk(typedName: String) {
+        val page: SplitSpendPage.Splitting? = currentState.splitting
+        when {
+            page?.saving?.isLocked == true -> Unit
+            page?.losesSomething(typedName) == true -> updateState { withSplitting { copy(isAskingToLeave = true) } }
+            else -> sendEffect(SplitSpendEffect.NavigateBack)
+        }
+    }
+
+    private fun leave() {
+        if (currentState.splitting?.isAskingToLeave != true) return
+        updateState { withSplitting { copy(isAskingToLeave = false) } }
+        sendEffect(SplitSpendEffect.NavigateBack)
     }
 
     private fun tellFailure(error: DomainException): SplitSpendEffect? {

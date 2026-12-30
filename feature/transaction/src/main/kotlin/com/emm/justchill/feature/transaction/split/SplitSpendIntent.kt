@@ -24,4 +24,10 @@ sealed interface SplitSpendIntent : UiIntent {
     data object SaveClicked : SplitSpendIntent
 
     data object RetryClicked : SplitSpendIntent
+
+    data class BackClicked(val typedName: String) : SplitSpendIntent
+
+    data object LeaveConfirmed : SplitSpendIntent
+
+    data object LeaveDismissed : SplitSpendIntent
 }

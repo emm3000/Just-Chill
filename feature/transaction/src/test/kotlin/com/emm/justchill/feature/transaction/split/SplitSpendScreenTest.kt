@@ -245,16 +245,11 @@ class SplitSpendScreenTest {
     }
 
     @Test
-    fun `back waits for a save under way`() {
-        val back: SemanticsMatcher = hasContentDescription("Volver")
-        window.show(equal.copy(saving = SplitSaving().started()))
-        composeRule.onNode(back).performClick()
-        assertEquals(0, window.exits)
+    fun `leaving says what is lost`() {
+        window.show(equal.copy(isAskingToLeave = true))
 
-        window.page = equal
-
-        composeRule.onNode(back).performClick()
-        assertEquals(1, window.exits)
+        composeRule.onNodeWithText("¿Salir sin guardar?").assertIsDisplayed()
+        composeRule.onNodeWithText("Se pierde el reparto. El gasto queda como estaba.").assertIsDisplayed()
     }
 
     @Test

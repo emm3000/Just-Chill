@@ -33,7 +33,10 @@ import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.LoadingState
 import com.emm.justchill.core.ui.atoms.ScreenHeader
+import com.emm.justchill.core.ui.atoms.TypedText
+import com.emm.justchill.core.ui.atoms.rememberTypedText
 import com.emm.justchill.core.ui.atoms.scrollThumb
+import com.emm.justchill.core.ui.editor.LeaveUnsavedSheet
 import com.emm.justchill.core.ui.preview.PreviewAtom
 import com.emm.justchill.core.ui.sheets.TypedAmountSheet
 import com.emm.justchill.core.ui.theme.EmmSpacing
@@ -49,20 +52,30 @@ import com.emm.justchill.feature.transaction.split.components.SplitFoot
 import com.emm.justchill.feature.transaction.split.components.rememberClickWhenStill
 import kotlin.math.roundToInt
 
+private const val PERSON_TO_ADD: String = "personToAdd"
+
 @Composable
 internal fun SplitSpendScreen(
     state: SplitSpendUiState,
     onIntent: (SplitSpendIntent) -> Unit,
     onSave: () -> Unit,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val page: SplitSpendPage = state.page
     val isLocked: Boolean = state.splitting?.saving?.isLocked == true
+    val typed: TypedPerson = state.splitting?.typed ?: TypedPerson()
+    val name: TypedText = rememberTypedText(
+        recordId = PERSON_TO_ADD,
+        startingText = typed.name,
+        onTextChange = { text -> onIntent(SplitSpendIntent.NameTyped(text, typed.rewriteCount)) },
+        canChange = { _, _ -> !isLocked },
+        rewriteCount = typed.rewriteCount,
+    )
+    val onBack: () -> Unit = { onIntent(SplitSpendIntent.BackClicked(name.text)) }
 
-    BackHandler(enabled = isLocked) {}
+    BackHandler(onBack = onBack)
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
-        ScreenHeader(title = "Repartir", exit = HeaderExit.Back { if (!isLocked) onBack() })
+        ScreenHeader(title = "Repartir", exit = HeaderExit.Back(onBack))
         when (page) {
             SplitSpendPage.Loading -> LoadingState(modifier = Modifier.weight(1f))
 
@@ -74,7 +87,7 @@ internal fun SplitSpendScreen(
 
             SplitSpendPage.Gone -> Unit
 
-            is SplitSpendPage.Splitting -> SplitOnPage(page = page, onIntent = onIntent, onSave = onSave)
+            is SplitSpendPage.Splitting -> SplitOnPage(page = page, name = name, onIntent = onIntent, onSave = onSave)
         }
     }
 }
@@ -82,6 +95,7 @@ internal fun SplitSpendScreen(
 @Composable
 private fun ColumnScope.SplitOnPage(
     page: SplitSpendPage.Splitting,
+    name: TypedText,
     onIntent: (SplitSpendIntent) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -89,7 +103,7 @@ private fun ColumnScope.SplitOnPage(
     val clickWhenStill: (() -> Unit) -> Unit = rememberClickWhenStill(page.split to page.personWithOpenShare)
     val openShare: PersonShare? = page.openShare
 
-    SplitScroll(page = page, onIntent = onIntent, modifier = Modifier.weight(1f))
+    SplitScroll(page = page, name = name, onIntent = onIntent, modifier = Modifier.weight(1f))
     SplitFoot(
         page = page,
         onSave = {
@@ -107,11 +121,19 @@ private fun ColumnScope.SplitOnPage(
             onDone = { amount -> onIntent(SplitSpendIntent.ShareTyped(amount)) },
         )
     }
+    if (page.isAskingToLeave) {
+        LeaveUnsavedSheet(
+            whatIsLost = WHAT_LEAVING_LOSES,
+            onLeave = { onIntent(SplitSpendIntent.LeaveConfirmed) },
+            onStay = { onIntent(SplitSpendIntent.LeaveDismissed) },
+        )
+    }
 }
 
 @Composable
 private fun SplitScroll(
     page: SplitSpendPage.Splitting,
+    name: TypedText,
     onIntent: (SplitSpendIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -130,10 +152,9 @@ private fun SplitScroll(
         SpendBeingSplit(page = page, modifier = inTheColumn)
         PersonField(
             typed = page.typed,
-            isLocked = page.saving.isLocked,
-            isUnderASheet = page.openShare != null,
-            onNameChange = { name -> onIntent(SplitSpendIntent.NameTyped(name, page.typed.rewriteCount)) },
-            onAdd = { name -> onIntent(SplitSpendIntent.TypedPersonAdded(name, page.typed.rewriteCount)) },
+            name = name,
+            isUnderASheet = page.openShare != null || page.isAskingToLeave,
+            onAdd = { onIntent(SplitSpendIntent.TypedPersonAdded(name.text, page.typed.rewriteCount)) },
             modifier = inTheColumn
                 .padding(top = spacing.s3)
                 .onPlaced { field: LayoutCoordinates ->
@@ -144,7 +165,7 @@ private fun SplitScroll(
         )
         KnownPeopleChips(
             page = page,
-            onClick = { name -> onIntent(SplitSpendIntent.KnownPersonClicked(name)) },
+            onClick = { person -> onIntent(SplitSpendIntent.KnownPersonClicked(person)) },
             modifier = inTheColumn.padding(top = spacing.s2),
         )
         ShareRows(page = page, onIntent = onIntent, modifier = Modifier.padding(top = spacing.s2))
@@ -174,7 +195,6 @@ private fun SplitSpendScreenPreview() {
             state = SplitSpendUiState(populatedSplitPage()),
             onIntent = {},
             onSave = {},
-            onBack = {},
         )
     }
 }

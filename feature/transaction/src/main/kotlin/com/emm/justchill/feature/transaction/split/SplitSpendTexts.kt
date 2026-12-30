@@ -7,6 +7,8 @@ import com.emm.justchill.core.presentation.format.balanceFormatted
 
 internal const val SPLIT_FAILED: String = "No se guardó. Prueba otra vez"
 
+internal const val WHAT_LEAVING_LOSES: String = "Se pierde el reparto. El gasto queda como estaba."
+
 internal const val READER_NAME: String = "Tú"
 
 internal val NameRefusal.message: String
