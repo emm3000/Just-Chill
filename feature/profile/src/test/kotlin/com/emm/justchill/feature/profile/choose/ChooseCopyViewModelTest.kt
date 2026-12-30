@@ -2,7 +2,6 @@ package com.emm.justchill.feature.profile.choose
 
 import androidx.lifecycle.ViewModelStore
 import com.emm.justchill.core.domain.auth.AuthUser
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupMark
@@ -536,7 +535,7 @@ class ChooseCopyViewModelTest {
         )
         return ChooseCopyViewModel(
             route = route,
-            getSessionStatus = GetSessionStatusUseCase(auth),
+            authRepository = auth,
             cloudSnapshots = snapshots,
             previewRestore = previewRestore,
             restoreCloudSnapshot = RestoreCloudSnapshotUseCase(

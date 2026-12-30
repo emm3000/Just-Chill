@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.profile
 
 import com.emm.justchill.core.domain.account.Account
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
@@ -85,8 +85,8 @@ class ProfileViewModelRowDataTest {
     private val august = YearMonth(2026, Month.AUGUST)
     private val today: MutableStateFlow<LocalDate> = MutableStateFlow(LocalDate(2026, 8, 28))
 
-    private val getSessionStatus: GetSessionStatusUseCase = mockk(relaxed = true) {
-        every { this@mockk.invoke() } returns MutableSharedFlow<SessionStatus>(replay = 1)
+    private val authRepository: AuthRepository = mockk(relaxed = true) {
+        every { sessionStatus } returns MutableSharedFlow<SessionStatus>(replay = 1)
     }
 
     private fun category(id: String, type: CategoryType) = Category(
@@ -122,7 +122,7 @@ class ProfileViewModelRowDataTest {
             monthlyLimitRepository = limits,
             categoryRepository = categoryRepository,
             accountRepository = ReadOnlyAccountRepository(accounts),
-            getSessionStatus = getSessionStatus,
+            authRepository = authRepository,
         ),
     )
 

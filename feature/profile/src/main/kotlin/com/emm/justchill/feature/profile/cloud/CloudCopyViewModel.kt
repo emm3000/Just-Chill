@@ -1,6 +1,6 @@
 package com.emm.justchill.feature.profile.cloud
 
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 class CloudCopyViewModel(
-    getSessionStatus: GetSessionStatusUseCase,
+    authRepository: AuthRepository,
     private val cloudCopyReader: CloudCopyReader,
     private val backupController: BackupController,
     hasCopiesFromElsewhere: CheckCopiesFromElsewhereUseCase,
@@ -46,7 +46,7 @@ class CloudCopyViewModel(
     }
 
     init {
-        getSessionStatus()
+        authRepository.sessionStatus
             .onEach { session: SessionStatus -> updateState { copy(session = session.toSessionUiState()) } }
             .launchSafeIn(onError = { null })
     }

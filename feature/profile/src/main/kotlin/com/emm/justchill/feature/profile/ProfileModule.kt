@@ -36,7 +36,7 @@ val profileModule: Module = module {
     viewModel { [route: ChooseCopyRoute] ->
         ChooseCopyViewModel(
             route = route,
-            getSessionStatus = get(),
+            authRepository = get(),
             cloudSnapshots = get(),
             previewRestore = get(),
             restoreCloudSnapshot = get(),

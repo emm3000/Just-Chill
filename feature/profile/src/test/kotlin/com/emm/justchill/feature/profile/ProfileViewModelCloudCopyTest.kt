@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeMonthlyLimits
@@ -103,7 +102,7 @@ class ProfileViewModelCloudCopyTest {
             monthlyLimitRepository = FakeMonthlyLimits(),
             categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
             accountRepository = ReadOnlyAccountRepository(),
-            getSessionStatus = GetSessionStatusUseCase(auth),
+            authRepository = auth,
         ),
     )
 }

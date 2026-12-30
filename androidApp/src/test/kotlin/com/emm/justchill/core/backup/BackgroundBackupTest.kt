@@ -13,7 +13,6 @@ import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.di.provideSupabaseClient
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
 import com.emm.justchill.core.domain.shared.backup.BackupFailureState
@@ -496,9 +495,7 @@ class BackgroundBackupTest {
             copyDecisions = copyDecisions,
             metadata = metadata,
             remoteWriteMutex = RemoteWriteMutex(),
-            getSessionStatus = GetSessionStatusUseCase(
-                RepositoryShowing(status, DefaultAuthRepository(client, sessionBoundWork)),
-            ),
+            authRepository = RepositoryShowing(status, DefaultAuthRepository(client, sessionBoundWork)),
             sessionBoundWork = sessionBoundWork,
             appVersion = "2.4.0",
             clock = FixedClock,

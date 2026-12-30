@@ -1,7 +1,6 @@
 package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.backup.auth.SessionBoundWork
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupMark
 import com.emm.justchill.core.domain.shared.backup.BackupPruneReport
@@ -173,7 +172,7 @@ class ThirtyDaysOfCopiesTest {
         copyDecisions = copyDecisions,
         metadata = metadata,
         remoteWriteMutex = RemoteWriteMutex(),
-        getSessionStatus = GetSessionStatusUseCase(SignedInAuthRepository()),
+        authRepository = SignedInAuthRepository(),
         sessionBoundWork = SessionBoundWork(),
         appVersion = "1.0",
         clock = clock,

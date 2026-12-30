@@ -1,8 +1,8 @@
 package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.backup.auth.SessionBoundWork
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupFailureReason
@@ -75,7 +75,7 @@ class BackupOrchestratorTest {
     private val cloudSnapshots = FakeCloudSnapshots()
     private val copyDecisions = DefaultCopyDecisionStore(MapSettings())
     private val metadata = mockk<BackupMetadataStore>(relaxed = true)
-    private val getSessionStatus = mockk<GetSessionStatusUseCase>(relaxed = true)
+    private val authRepository = mockk<AuthRepository>(relaxed = true)
     private val logger = mockk<DiagnosticsLogger>(relaxed = true)
     private val remoteWriteMutex = RemoteWriteMutex()
 
@@ -87,7 +87,7 @@ class BackupOrchestratorTest {
 
     @Before
     fun setUp() {
-        every { getSessionStatus.invoke() } returns sessionFlow
+        every { authRepository.sessionStatus } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
         coEvery { pruner.prune() } returns BackupPruneReport(
             kept = 1,
@@ -120,7 +120,7 @@ class BackupOrchestratorTest {
             copyDecisions = copyDecisions,
             metadata = metadata,
             remoteWriteMutex = remoteWriteMutex,
-            getSessionStatus = getSessionStatus,
+            authRepository = authRepository,
             sessionBoundWork = SessionBoundWork(),
             appVersion = APP_VERSION,
             clock = clock,
@@ -550,7 +550,7 @@ class BackupOrchestratorTest {
     @Test
     fun `a throwing session flow does not kill the trigger and a later backup still runs`() = runTest(testDispatcher) {
         var sessionCollections = 0
-        every { getSessionStatus.invoke() } answers {
+        every { authRepository.sessionStatus } answers {
             sessionCollections++
             if (sessionCollections == 1) {
                 flow { throw DomainException.DatabaseError(RuntimeException("disk full"), isDefect = false) }

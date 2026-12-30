@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.profile.identity
 
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.auth.SignOutResult
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -358,7 +357,6 @@ class IdentityViewModelTest {
     }
 
     private fun buildViewModel(isCloudBackupAvailable: Boolean = true): IdentityViewModel = IdentityViewModel(
-        getSessionStatus = GetSessionStatusUseCase(auth),
         authRepository = auth,
         deleteUserAccount = DeleteUserAccountUseCase(
             authRepository = auth,

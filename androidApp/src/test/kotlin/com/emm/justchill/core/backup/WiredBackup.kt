@@ -1,7 +1,7 @@
 package com.emm.justchill.core.backup
 
 import com.emm.justchill.core.backup.auth.SessionBoundWork
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.BackupMarkRecorder
@@ -38,7 +38,7 @@ internal fun wiredBackup(
     copyDecisions: CopyDecisionStore,
     metadata: BackupMetadataStore,
     remoteWriteMutex: RemoteWriteMutex,
-    getSessionStatus: GetSessionStatusUseCase,
+    authRepository: AuthRepository,
     sessionBoundWork: SessionBoundWork,
     appVersion: String,
     clock: Clock,
@@ -85,7 +85,7 @@ internal fun wiredBackup(
         record = record,
         published = published,
         account = account,
-        getSessionStatus = getSessionStatus,
+        authRepository = authRepository,
         sessionBoundWork = sessionBoundWork,
         externalScope = externalScope,
         backgroundEvents = backgroundEvents,

@@ -5,8 +5,8 @@ import com.emm.justchill.core.backup.DefaultCopyDecisionStore
 import com.emm.justchill.core.backup.WiredBackup
 import com.emm.justchill.core.backup.auth.SessionBoundWork
 import com.emm.justchill.core.backup.wiredBackup
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -79,7 +79,7 @@ class ProfileViewModelBackupFailureTest {
     private val remoteWriteMutex = RemoteWriteMutex()
 
     private val sessionFlow = MutableStateFlow<SessionStatus>(SessionStatus.Initializing)
-    private val getSessionStatus = mockk<GetSessionStatusUseCase>()
+    private val authRepository = mockk<AuthRepository>()
     private val backgroundFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
     private val resumeFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
 
@@ -93,7 +93,7 @@ class ProfileViewModelBackupFailureTest {
 
     @Before
     fun setUp() {
-        every { getSessionStatus.invoke() } returns sessionFlow
+        every { authRepository.sessionStatus } returns sessionFlow
         coEvery { backupRepository.exportToJson(any(), any()) } returns PAYLOAD
         coEvery { pruner.prune() } returns BackupPruneReport(
             kept = 1,
@@ -208,7 +208,7 @@ class ProfileViewModelBackupFailureTest {
         copyDecisions = copyDecisions,
         metadata = metadata,
         remoteWriteMutex = remoteWriteMutex,
-        getSessionStatus = getSessionStatus,
+        authRepository = authRepository,
         sessionBoundWork = SessionBoundWork(),
         appVersion = APP_VERSION,
         clock = object : Clock {
@@ -224,7 +224,7 @@ class ProfileViewModelBackupFailureTest {
     private fun buildViewModel(orchestrator: WiredBackup): ProfileViewModel = ProfileViewModel(
         backupController = orchestrator,
         cloudCopyReader = CloudCopyReader(
-            getSessionStatus = getSessionStatus,
+            authRepository = authRepository,
             backupController = orchestrator,
             backupRepository = backupRepository,
             getBackupStaleness = mockk<GetBackupStalenessUseCase>(relaxed = true),
@@ -253,7 +253,7 @@ class ProfileViewModelBackupFailureTest {
             monthlyLimitRepository = FakeMonthlyLimits(),
             categoryRepository = categoryRepository,
             accountRepository = mockk { every { all() } returns flowOf(emptyList()) },
-            getSessionStatus = getSessionStatus,
+            authRepository = authRepository,
         ),
     )
 }

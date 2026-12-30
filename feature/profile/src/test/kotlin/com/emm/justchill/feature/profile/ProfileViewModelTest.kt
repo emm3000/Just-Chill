@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.AuthUser
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
@@ -79,7 +79,7 @@ class ProfileViewModelTest {
     private val todayFlow = FakeTodayFlow(today)
 
     private val sessionFlow: MutableSharedFlow<SessionStatus> = MutableSharedFlow<SessionStatus>(replay = 1)
-    private val getSessionStatus: GetSessionStatusUseCase = mockk(relaxed = true)
+    private val authRepository: AuthRepository = mockk(relaxed = true)
 
     private val fixedNow: Instant = Instant.parse("2026-08-11T15:04:05Z")
     private val fixedClock: Clock = object : Clock {
@@ -90,7 +90,7 @@ class ProfileViewModelTest {
         backupAvailability: BackupAvailability = FakeBackupAvailability(isAvailable = false),
         themeSetting: ThemeSetting = HeldTheme(),
     ): ProfileViewModel {
-        every { getSessionStatus.invoke() } returns sessionFlow
+        every { authRepository.sessionStatus } returns sessionFlow
         return ProfileViewModel(
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(controller = backupController),
@@ -112,7 +112,7 @@ class ProfileViewModelTest {
                 monthlyLimitRepository = FakeMonthlyLimits(),
                 categoryRepository = categoryRepository,
                 accountRepository = ReadOnlyAccountRepository(),
-                getSessionStatus = getSessionStatus,
+                authRepository = authRepository,
             ),
         )
     }

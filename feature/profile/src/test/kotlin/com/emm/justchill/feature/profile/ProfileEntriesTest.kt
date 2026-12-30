@@ -14,7 +14,6 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
-import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.FakeMonthlyLimits
@@ -197,7 +196,7 @@ class ProfileEntriesTest {
                 monthlyLimitRepository = FakeMonthlyLimits(),
                 categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
                 accountRepository = ReadOnlyAccountRepository(),
-                getSessionStatus = GetSessionStatusUseCase(FakeAuthRepository()),
+                authRepository = FakeAuthRepository(),
             ),
         )
     }
