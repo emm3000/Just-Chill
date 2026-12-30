@@ -59,7 +59,7 @@ sandbox() {
   git init -q -b trunk "$repo"
   mkdir "$repo/scripts"
   cp "$source_scripts/justchill-wave-close" "$source_scripts/justchill-orphans" "$repo/scripts/"
-  printf '.claude/worktrees/\nsupabase.properties\nbuild/\n' >"$repo/.gitignore"
+  printf '.claude/worktrees/\nprivate.properties\nbuild/\n' >"$repo/.gitignore"
   in_repo add .
   in_repo commit -qm base
   in_repo remote add origin "$work/origin-$total.git"
@@ -68,7 +68,7 @@ sandbox() {
   in_repo worktree lock "$worktree"
   in_peer switch -q -c feat/1-queue origin/trunk
   echo work >"$worktree/work.txt"
-  echo secret >"$worktree/supabase.properties"
+  echo secret >"$worktree/private.properties"
   in_peer add work.txt
   in_peer commit -qm "feat: work"
   in_peer push -q -u origin feat/1-queue
@@ -166,10 +166,10 @@ echo x >"$worktree/app/build/deep/a.txt"
 echo x >"$worktree/app/build/b.txt"
 echo x >"$worktree/core/build/c.txt"
 close_peer --dry-run queue
-check "a dry run names the ignored files it would delete" 'rg -q "supabase.properties" "$work/output" && rg -q "build/ \(2 folders\)" "$work/output"'
+check "a dry run names the ignored files it would delete" 'rg -q "private.properties" "$work/output" && rg -q "build/ \(2 folders\)" "$work/output"'
 check "does not flood the output with a build folder" '! rg -q "a.txt|b.txt|c.txt" "$work/output"'
 close_peer queue
-check "names the ignored files it deleted" '[ "$status" -eq 0 ] && rg -q "supabase.properties" "$work/output" && rg -q "build/ \(2 folders\)" "$work/output"'
+check "names the ignored files it deleted" '[ "$status" -eq 0 ] && rg -q "private.properties" "$work/output" && rg -q "build/ \(2 folders\)" "$work/output"'
 
 sandbox
 merged

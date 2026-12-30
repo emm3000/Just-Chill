@@ -11,7 +11,6 @@ The one playbook a dispatched peer session reads, beside its issue and the docs 
 ## Isolation
 
 - Work only in your worktree, `.claude/worktrees/<name>`, on a branch made there with `git fetch` and `git switch -c <branch> origin/trunk`; `git checkout trunk` fails in a worktree. The main checkout is the owner's: no git command runs in it or with `-C` against it.
-- `supabase.properties` arrives in your worktree by copy. Never commit it.
 - Boot an emulator only when your dispatch names one (`.claude/rules/verification.md`, On a device), and scope every call to it: `adb -s <serial>`, `ANDROID_SERIAL=<serial> ./gradlew installDevDebug`. A bare `installDevDebug` installs on every connected device. Never create an AVD, seed a database into one, or install on another session's emulator.
 - An emulator that answers `error: closed` to `adb -s <serial> shell true` is hung: `adb -s <serial> emu kill`, then a cold boot with `-no-snapshot-load`, which keeps its data.
 - Stop only what you started, by PID or with `adb -s <serial> emu kill`. `pkill` and `killall` are denied because they match by name and close other sessions' programs; so is `./gradlew --stop`, because one Gradle daemon serves every checkout on the machine. Never `adb kill-server`, and never stop `netsimd`: every emulator shares both.
