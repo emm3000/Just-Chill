@@ -4,6 +4,7 @@ import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
@@ -137,7 +138,8 @@ class DefaultSnapshotReaderTest {
             loanPayments = emptyList(),
             monthlyLimits = emptyList(),
         )
-        return snapshotJson.encodeToJsonElement(empty).jsonObject.filterValues { it is JsonArray }.keys
+        val everyField = Json { encodeDefaults = true }
+        return everyField.encodeToJsonElement(empty).jsonObject.filterValues { it is JsonArray }.keys
     }
 
     private fun fileWith(section: String, vararg rows: String, version: String = "6"): String =
