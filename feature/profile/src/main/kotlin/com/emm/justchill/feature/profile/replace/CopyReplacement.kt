@@ -53,16 +53,6 @@ internal class CopyReplacement(
         )
     }
 
-    suspend fun askAgainIfPhoneChanged(question: ReplaceQuestion, isUnanswered: () -> Boolean) {
-        val held: CopyInHand = inHand ?: return
-        val current: PreviewedLedger = previewRestore(held.copy, held.shown)
-        if (current === held.shown || inHand !== held || !isUnanswered()) return
-        ask(
-            held = held.shownAgain(current),
-            question = question.askingAgain(ReplaceFailure.PhoneChanged),
-        )
-    }
-
     fun letGo() {
         inHand = null
         phoneBeingSaved = null

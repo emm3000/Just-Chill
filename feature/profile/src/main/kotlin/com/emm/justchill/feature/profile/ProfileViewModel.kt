@@ -134,7 +134,6 @@ class ProfileViewModel(
                     categoriesRead.restartIfStopped()
                     accountsRead.restartIfStopped()
                     if (currentState.cloudCopy == CloudCopyStatus.Unreadable) readCloudCopyAgain()
-                    currentState.questionAt(ReplaceStep.Asking)?.let(::askAgainIfPhoneChanged)
                 }
             }
 
@@ -288,20 +287,6 @@ class ProfileViewModel(
             is ProfileIntent.FileRefused -> updateState { withDialog(ProfileDialog.FileRefused(intent.reason)) }
 
             is ProfileIntent.AnswerToTheQuestion -> onAnswer(intent)
-        }
-    }
-
-    private fun askAgainIfPhoneChanged(question: ReplaceQuestion) {
-        val isUnanswered: () -> Boolean = { currentState.questionAt(ReplaceStep.Asking) == question }
-        launchOp(
-            op = ProfileOp.Importing,
-            onError = {
-                if (isUnanswered()) updateState { askingAgainWithPhoneNotCompared(ReplaceFailure.PhoneNotRead) }
-                null
-            },
-            canWaitItsTurn = true,
-        ) {
-            copyReplacement.askAgainIfPhoneChanged(question, isUnanswered)
         }
     }
 
