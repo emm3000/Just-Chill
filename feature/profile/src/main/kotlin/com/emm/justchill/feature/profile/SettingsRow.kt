@@ -12,8 +12,8 @@ internal fun SettingsRow(
     icon: ImageVector,
     title: String,
     secondLine: String?,
-    action: LabeledAction,
-    end: RowEnd = RowEnd.Chevron,
+    action: LabeledAction?,
+    end: RowEnd = if (action == null) RowEnd.Bare else RowEnd.Chevron,
 ) {
     ListRow(
         title = title,

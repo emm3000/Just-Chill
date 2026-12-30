@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -58,6 +59,21 @@ class ExportAfterLeavingAjustesTest {
         opening.countDown()
 
         composeRule.waitUntilDrawn(hasText("No pudimos guardar tu copia. Prueba otra vez."))
+    }
+
+    @Test
+    fun `no copy is brought from Ajustes until the one it saves is written`() {
+        documentPicker.files.hold(target, text = "")
+        val write = HeldWrite(documentPicker.files.truncated(target))
+        documentPicker.openForWriting(target) { write }
+        exportOverTheTarget()
+        write.awaitHalf()
+
+        composeRule.onNodeWithText("Traer una copia").assertExists()
+        composeRule.onNode(control("Traer una copia")).assertDoesNotExist()
+
+        write.breakIt()
+        composeRule.waitUntilDrawn(control("Traer una copia"))
     }
 
     private fun exportOverTheTarget() {
