@@ -3,10 +3,13 @@ package com.emm.justchill.shell
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -30,6 +33,10 @@ import kotlin.test.assertEquals
 private const val QUESTION: String = "¿Reemplazar todo lo de este teléfono?"
 private const val LANDED: String = "Volvió tu copia del 12 de agosto de 2025, con 1 movimiento y 2 deudas"
 private const val SAVE_FIRST: String = "Guardar antes en un archivo"
+private const val CUT_FILE: String =
+    "El archivo quedó incompleto y no sirve como copia. Lo de este teléfono no cambió."
+private const val CUT_FILE_AFTER_LEAVING: String =
+    "El archivo quedó incompleto y no sirve como copia. Guárdala otra vez."
 private const val LONGER_THAN_A_MESSAGE_MILLIS: Long = 11_000L
 
 @RunWith(RobolectricTestRunner::class)
@@ -211,6 +218,30 @@ class ReplaceFromAFileTest {
     }
 
     @Test
+    fun `a file cut halfway after leaving the page is told on Ajustes`() {
+        val write: HeldWrite = savePhoneFirstHeldHalfway()
+        composeRule.onNodeWithText("Cancelar").performClick()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.waitUntilDrawn(hasText("Guardar en un archivo"))
+
+        write.breakIt()
+
+        composeRule.waitUntilDrawn(hasText(CUT_FILE_AFTER_LEAVING))
+    }
+
+    @Test
+    fun `a file cut halfway under the open question is told only in it`() {
+        val write: HeldWrite = savePhoneFirstHeldHalfway()
+
+        write.breakIt()
+
+        composeRule.waitUntilDrawn(hasText(CUT_FILE) and hasAnyAncestor(isDialog()))
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText("El archivo quedó incompleto", substring = true) and !hasAnyAncestor(isDialog()))
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun `an amount edited after the save has to be saved again`() {
         val file: Uri = Uri.parse("content://cloud/new")
         documentPicker.files.hold(file, text = "")
@@ -248,6 +279,19 @@ class ReplaceFromAFileTest {
         composeRule.openTheImportPicker()
 
         assertEquals(2, documentPicker.openings)
+    }
+
+    private fun savePhoneFirstHeldHalfway(): HeldWrite {
+        val target: Uri = Uri.parse("content://cloud/copy")
+        documentPicker.files.hold(target, text = "")
+        val write = HeldWrite(documentPicker.files.truncated(target))
+        documentPicker.openForWriting(target) { write }
+        openAppWithTheQuestion()
+        askWhereToSaveFirst()
+        composeRule.runOnUiThread { documentPicker.saveOver(target) }
+        composeRule.waitForIdle()
+        write.awaitHalf()
+        return write
     }
 
     private fun askWhereToSaveFirst() {
