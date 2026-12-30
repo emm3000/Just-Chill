@@ -1,6 +1,5 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.shared.backup.BackupController
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.SnapshotFile
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
@@ -15,7 +14,6 @@ import com.emm.justchill.feature.profile.replace.ReplaceFailure
 import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 import com.emm.justchill.feature.profile.replace.ReplaceStep
 import com.emm.justchill.feature.profile.replace.toReplaceFailure
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -23,7 +21,6 @@ class BringCopyViewModel(
     private val fileReader: SnapshotFileReader,
     previewRestore: PreviewRestoreUseCase,
     restoreSnapshot: RestoreSnapshotUseCase,
-    private val backupController: BackupController,
     private val phoneFileExport: PhoneFileExport,
     todayFlow: TodayFlow,
 ) : MviViewModel<BringCopyUiState, BringCopyIntent, BringCopyEffect>(BringCopyUiState()) {
@@ -64,7 +61,7 @@ class BringCopyViewModel(
 
     private fun chooseFile() {
         closeSheet()
-        if (turn.isLocked || backupController.isBackingUp.value) {
+        if (turn.isLocked) {
             sendEffect(BringCopyEffect.Notify(ProfileMessage.OperationInProgress))
         } else {
             updateState { copy(isChoosingFile = true) }
@@ -142,10 +139,7 @@ class BringCopyViewModel(
 
     private fun launchInTurn(onError: () -> BringCopyEffect?, block: suspend () -> Unit) {
         launchSafe(onError = { onError() }) {
-            turn.withLock {
-                backupController.isBackingUp.first { isBackingUp: Boolean -> !isBackingUp }
-                block()
-            }
+            turn.withLock { block() }
         }
     }
 }
