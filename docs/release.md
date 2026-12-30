@@ -40,7 +40,8 @@ person actually promotes in Play Console. Nothing on this page is optional.
   [`play/privacy-policy.md`](play/privacy-policy.md) and [`play/listing.md`](play/listing.md)
   describe one app; changing one without the rest produces two official statements that contradict
   each other. Re-verify the advertising ID with [`play/advertising-id.md`](play/advertising-id.md)
-  rather than re-deriving it.
+  rather than re-deriving it, and take the form's answers from
+  [`play/data-safety.md`](play/data-safety.md).
 - **Public privacy policy URL.** `https://emm3000.github.io/Just-Chill/play/`, GitHub Pages
   serving `docs/play/privacy-policy.md` through the `permalink` in its front matter (repo Pages
   source: branch `trunk`, path `/docs`). One copy of the text; editing the `.md` file is the only
