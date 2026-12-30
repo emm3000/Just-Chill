@@ -15,7 +15,8 @@ person actually promotes in Play Console. Nothing on this page is optional.
   - sign-out
   - a real upgrade over an old APK with `adb install -r` — never a fresh install; only an upgrade
     runs the migrations against real data
-- **Session device check.** Host tests run the cipher over an in-memory JCA provider; the real
+- **Session device check**, on a `dev` build with the local Supabase up, because `prod` has no way to
+  sign in. Host tests run the cipher over an in-memory JCA provider; the real
   `AndroidKeyStore` round trip and its 128-bit GCM tag only run on a device (`androidApp/CLAUDE.md` `## Session`).
   - Round trip: plant a cleartext session under `LEGACY_SESSION_KEY` by hand (`adb push` a crafted
     `shared_prefs/justchill_auth.xml`, `run-as <applicationId> cp` it into place), cold start, and
