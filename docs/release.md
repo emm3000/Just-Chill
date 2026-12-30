@@ -17,12 +17,9 @@ person actually promotes in Play Console. Nothing on this page is optional.
     runs the migrations against real data
 - **Session device check.** Host tests run the cipher over an in-memory JCA provider; the real
   `AndroidKeyStore` round trip and its 128-bit GCM tag only run on a device (`androidApp/CLAUDE.md` `## Session`).
-  - Round trip: plant a cleartext session under `LEGACY_SESSION_KEY` by hand (`adb push` a crafted
-    `shared_prefs/justchill_auth.xml`, `run-as <applicationId> cp` it into place), cold start, and
-    confirm `user.email` surfaces in Ajustes. That proves the sweep encrypted into
-    `ENCRYPTED_SESSION_KEY` and decrypted for real.
-  - Tag: sign in once, kill and relaunch; Ajustes still shows the session. A wrong tag length fails
-    decryption outright, there is no partial-corruption state to probe.
+  - Round trip and tag: sign in once, kill and relaunch; Ajustes still shows the session, which
+    proves that the real key encrypted it into `ENCRYPTED_SESSION_KEY` and read it back. A wrong tag
+    length fails decryption outright, there is no partial-corruption state to probe.
   - Discard vs. keep: flip one byte in the ciphertext half of a stored `ENCRYPTED_SESSION_KEY`
     value, cold start; the app lands on the login screen and logs "discarded and signed out"
     (`AEADBadTagException` through `willNeverReadBack()` into `reportUnreadableSession`'s

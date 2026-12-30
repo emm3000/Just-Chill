@@ -47,7 +47,7 @@ val androidPlatformModule = module {
         )
     }
 
-    single {
+    single<SessionManager> {
         KeystoreSessionManager(
             prefs = androidContext().getSharedPreferences(AUTH_PREFS_NAME, Context.MODE_PRIVATE),
             cipher = KeystoreSessionCipher(diagnostics = get()),
@@ -55,7 +55,6 @@ val androidPlatformModule = module {
         )
     }
 
-    single<SessionManager> { get<KeystoreSessionManager>() }
     single { CurrentActivityHolder() }
     single<TimeSource> { DeviceTimeSource }
 
