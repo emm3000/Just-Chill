@@ -1,8 +1,8 @@
 # JustChill
 
 Local-first personal finance app for one person in Peru: manual capture of income and spending in
-soles in seconds, a month report, informal loans kept apart from the ledger, and an opt-in snapshot
-backup. The device is the source of truth; nothing needs an account or a network.
+soles in seconds, a month report, informal loans kept apart from the ledger, and a copy of everything
+in a file. The device is the source of truth; the app has no login and needs no network.
 
 ## Language
 
@@ -36,9 +36,8 @@ _Avoid_: timestamp, created at, date, instant
 **Account**:
 A named place money sits: bank, cash, credit card, investment or wallet. It has no opening balance,
 so it has no lifetime balance; an amount per Account is always for one Month.
-_Avoid_: wallet (as the generic), balance, user account (see Identity)
-_UI term_: "Con qué pagas" for the list, "Con qué" on a Spend, "Dónde entró" on an Income. "Cuenta" is
-the Identity on screen
+_Avoid_: wallet (as the generic), balance, user account
+_UI term_: "Con qué pagas" for the list, "Con qué" on a Spend, "Dónde entró" on an Income
 
 **Category**:
 A named label with an icon and a colour name, typed Income or Spend. A Transaction carries one
@@ -171,75 +170,39 @@ _Avoid_: trend, delta, variation
 ### Backup
 
 **Backup**:
-The opt-in copy of all local data to the signed-in Identity's cloud storage, taken as Snapshots. It
-is one device at a time: no row replication, no merge between devices.
+A copy of all local data kept outside the ledger: the file a person saves by hand, which holds one
+Snapshot. It is one device at a time: no row replication, no merge between devices.
 _Avoid_: sync, replication, cloud save
-_UI term_: "Copia en la nube"
 
 **Snapshot**:
-One complete, versioned export of every table at a point in time, uploaded as a single file.
+One complete, versioned export of every table at a point in time, held in a single file.
 _Avoid_: backup (the feature), dump, diff, delta
 _UI term_: "Copia"
 
 **Export**:
 Producing a Snapshot's content from the local database.
-_Avoid_: sync, upload (the transport), dump
+_Avoid_: sync, dump
 _UI term_: "Guardar en un archivo"
 
 **Restore**:
-Loading a Snapshot, from a file or from the Identity's cloud storage, into the local database and
-reporting how many rows of each kind landed.
+Loading a Snapshot from a file into the local database, in place of what it held, and reporting how
+many rows of each kind landed.
 _Avoid_: sync, import (in prose), merge, download
 _UI term_: "Traer una copia"
 
 **Local change**:
-Any write to the local database after the last successful Backup. It is the single predicate for
-"is there anything to back up"; the cycle and the warning on screen read the same one. An Untouched
-ledger has none, and neither has one that a Snapshot of the Identity's has just replaced whole.
+Any write to the local database. The time of the latest one says whether a Snapshot still holds
+everything.
 _Avoid_: dirty flag, pending changes, unsynced
 
 **Untouched ledger**:
 What a new install holds until the user writes something of their own: the seeded Account and
 Categories as they came, and no Transaction, Loan or Monthly limit. What was written and is already
 deleted does not count. It has nothing to lose, so a Restore over it asks nothing, unless part of
-the Snapshot could not be read, and it is never uploaded.
+the Snapshot could not be read.
 _Avoid_: empty database, fresh install, first run
-
-**Stale**:
-A Backup whose last Snapshot is more than three days old while a Local change exists.
-_Avoid_: outdated, expired, behind
 
 **Retention**:
 Which Snapshots survive pruning: the newest per day for seven days, per week for eight weeks, per
 month for twelve months.
 _Avoid_: rotation, cleanup, expiry, TTL
-
-**Verification**:
-Reading an uploaded Snapshot back and matching it with the digest of its manifest, before it counts as
-a Backup or is Restored.
-_Avoid_: validation, checksum, integrity check
-
-**Backup destination**:
-The Identity whose storage receives the Snapshots. One phone keeps one database across Identities,
-so a changed destination is disclosed on screen before its first upload.
-_Avoid_: tenant, target, remote, bucket
-
-**Erase**:
-Deleting every uploaded Snapshot an Identity owns, as part of deleting that Identity.
-_Avoid_: purge, clear, wipe (local data is never wiped)
-
-### Identity
-
-**Identity**:
-The optional email-and-password or Google login that enables Backup. The app is complete without
-one, and the state "no Identity" is permanent and supported.
-_Avoid_: account (reserved for the money container), user, user account, profile
-_UI term_: "Cuenta"
-
-**Session**:
-The signed-in state of an Identity on this device. Signing out ends it; local data survives.
-_Avoid_: login, token, auth state
-
-**Confirmation pending**:
-A freshly created Identity that cannot sign in until the emailed link is opened.
-_Avoid_: unverified, unconfirmed user, waiting
