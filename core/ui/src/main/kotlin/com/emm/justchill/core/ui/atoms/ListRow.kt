@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
@@ -60,7 +59,6 @@ fun ListRow(
     labelAbove: String? = null,
     secondLine: String? = null,
     isSecondLineWhole: Boolean = false,
-    isDanger: Boolean = false,
     action: LabeledAction? = null,
     under: (@Composable () -> Unit)? = null,
 ) {
@@ -93,7 +91,6 @@ fun ListRow(
                         labelAbove = labelAbove,
                         secondLine = secondLine,
                         isSecondLineWhole = isSecondLineWhole,
-                        isDanger = isDanger,
                     )
                     if (end is RowEnd.Amount) RowAmount(end)
                     if (end is RowEnd.Controls) {
@@ -206,14 +203,6 @@ private fun ListRowPreview() {
                 end = RowEnd.Check(isSelected = true),
                 lead = { IconPlate(icon = Icons.Rounded.Payments) },
                 action = LabeledAction(label = "Elegir", onClick = {}),
-            )
-            ListRow(
-                title = "Eliminar mi cuenta",
-                secondLine = "También borra tus copias de la nube",
-                isDanger = true,
-                end = RowEnd.Bare,
-                lead = { IconPlate(icon = Icons.Rounded.DeleteOutline, tint = LocalEmmColors.current.danger) },
-                action = LabeledAction(label = "Eliminar", onClick = {}),
             )
             ListRow(
                 title = "Ana Torres",

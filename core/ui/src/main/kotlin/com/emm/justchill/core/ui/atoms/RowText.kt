@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,17 +24,10 @@ internal fun RowText(
     labelAbove: String?,
     secondLine: String?,
     isSecondLineWhole: Boolean,
-    isDanger: Boolean,
 ) {
-    val colors: EmmColors = LocalEmmColors.current
-
     Column {
         if (labelAbove != null) SupportingText(labelAbove)
-        TitleBesideDetail(
-            title = title,
-            titleDetail = titleDetail,
-            titleColor = if (isDanger) colors.danger else colors.textPrimary,
-        )
+        TitleBesideDetail(title = title, titleDetail = titleDetail)
         if (secondLine != null) {
             SupportingText(text = secondLine, maxLines = if (isSecondLineWhole) Int.MAX_VALUE else TEXT_MAX_LINES)
         }
@@ -43,14 +35,15 @@ internal fun RowText(
 }
 
 @Composable
-private fun TitleBesideDetail(title: String, titleDetail: String?, titleColor: Color) {
+private fun TitleBesideDetail(title: String, titleDetail: String?) {
+    val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
 
     Row(horizontalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s1)) {
         Text(
             text = title,
             style = type.titleM,
-            color = titleColor,
+            color = colors.textPrimary,
             maxLines = TEXT_MAX_LINES,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false).alignBy(LastBaseline),
@@ -59,7 +52,7 @@ private fun TitleBesideDetail(title: String, titleDetail: String?, titleColor: C
             Text(
                 text = titleDetail,
                 style = type.bodyM,
-                color = LocalEmmColors.current.textSecondary,
+                color = colors.textSecondary,
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.alignBy(FirstBaseline),
