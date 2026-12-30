@@ -40,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 private const val ADD: String = "Agregar"
@@ -286,12 +287,19 @@ class SplitNameTypingTest {
     }
 
     @Test
-    fun `a letter typed in the frame of the back gesture is asked about`() {
-        open("")
+    fun `the back gesture asks about a name still in the field`() {
+        open("M")
 
-        composeRule.inOneFrame(name().typing("M"), goingBack())
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
 
         assertAskedAboutTheLetter()
+    }
+
+    @Test
+    fun `with nothing to lose the back gesture is the system's`() {
+        open("")
+
+        assertFalse(composeRule.activity.onBackPressedDispatcher.hasEnabledCallbacks())
     }
 
     private fun assertAskedAboutTheLetter() {
@@ -300,11 +308,6 @@ class SplitNameTypingTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("¿Salir sin guardar?").assertDoesNotExist()
         assertEquals("M" to "M", name().shownText() to viewModel.splitting.typed.name)
-    }
-
-    private fun goingBack(): () -> Boolean = {
-        composeRule.activity.onBackPressedDispatcher.onBackPressed()
-        true
     }
 
     private fun assertAddedOnce() {
