@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile
 
+import androidx.lifecycle.ViewModelStore
 import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
@@ -714,6 +715,24 @@ class BringCopyViewModelTest {
 
         assertEquals(BringCopySheet.None, sheetMeanwhile)
         assertIs<BringCopySheet.Replace>(vm.state.value.sheet)
+    }
+
+    @Test
+    fun `leaving while a file is read writes nothing`() = runTest(testDispatcher) {
+        store.ledger = ledgerOf()
+        fileRead = CompletableDeferred()
+        val pages = ViewModelStore()
+        val vm: BringCopyViewModel = recordedViewModel()
+        pages.put("page", vm)
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
+        advanceUntilIdle()
+
+        pages.clear()
+        fileRead.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ledgerOf(), store.ledger)
+        assertEquals(emptyList(), effects)
     }
 
     private suspend fun BringCopyViewModel.saveFirst(result: FileSaveResult) {
