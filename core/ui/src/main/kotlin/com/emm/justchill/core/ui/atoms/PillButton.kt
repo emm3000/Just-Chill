@@ -47,7 +47,7 @@ private val PillButtonHeight: Dp = 60.dp
 
 private val PillButtonCorner: Dp = PillButtonHeight / 2
 
-internal const val BUSY_STATE: String = "En curso"
+private const val BUSY_STATE: String = "En curso"
 
 @Composable
 internal fun PillButton(

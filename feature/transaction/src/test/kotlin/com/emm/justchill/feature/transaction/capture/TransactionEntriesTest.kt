@@ -133,7 +133,6 @@ private class ShownPage : LifecycleOwner {
 
 private data object NoPlatform : PlatformHostActions {
     override val onShareText: (String, String) -> Unit = { _, _ -> }
-    override val onOpenEmailApp: () -> Unit = {}
     override val requestExport: (String, String, (FileSaveResult) -> Unit) -> Unit = { _, _, _ -> }
     override val requestImport: (() -> Unit) -> Unit = {}
     override val shareCsv: (String, String, () -> Unit) -> Unit = { _, _, _ -> }

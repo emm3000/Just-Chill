@@ -13,10 +13,10 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 private val BusyRingStroke: Dp = 2.dp
 
 @Composable
-internal fun BusyRing(ink: Color, modifier: Modifier = Modifier) {
+internal fun BusyRing(ink: Color) {
     CircularProgressIndicator(
         color = ink,
         strokeWidth = BusyRingStroke,
-        modifier = modifier.clearAndSetSemantics {}.size(LocalEmmSpacing.current.s4),
+        modifier = Modifier.clearAndSetSemantics {}.size(LocalEmmSpacing.current.s4),
     )
 }

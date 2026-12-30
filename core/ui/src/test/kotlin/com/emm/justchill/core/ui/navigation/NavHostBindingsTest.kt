@@ -52,7 +52,6 @@ class NavHostBindingsTest {
 
 private object SilentPlatformHostActions : PlatformHostActions {
     override val onShareText: (title: String, text: String) -> Unit = { _, _ -> }
-    override val onOpenEmailApp: () -> Unit = { }
     override val requestExport: (fileName: String, json: String, onResult: (FileSaveResult) -> Unit) -> Unit =
         { _, _, _ -> }
     override val requestImport: (() -> Unit) -> Unit = {}
