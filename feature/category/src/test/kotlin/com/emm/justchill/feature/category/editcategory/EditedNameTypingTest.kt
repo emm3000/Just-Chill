@@ -18,7 +18,6 @@ import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.category.FakeCategoryRepository
@@ -381,7 +380,6 @@ class EditedNameTypingTest {
         categoryRepository = repository,
         movementCountsRepository = FakeMovementCountsRepository(),
         updateCategory = UpdateCategoryUseCase(repository),
-        deleteCategory = DeleteCategoryUseCase(repository),
         categoryId = food.categoryId.value,
     )
 

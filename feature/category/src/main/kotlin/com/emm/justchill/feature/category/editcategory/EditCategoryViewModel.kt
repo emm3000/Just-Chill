@@ -2,7 +2,6 @@ package com.emm.justchill.feature.category.editcategory
 
 import com.emm.justchill.core.domain.category.Category
 import com.emm.justchill.core.domain.category.CategoryRepository
-import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.MovementCounts
 import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
@@ -22,7 +21,6 @@ class EditCategoryViewModel(
     private val categoryRepository: CategoryRepository,
     private val movementCountsRepository: MovementCountsRepository,
     private val updateCategory: UpdateCategoryUseCase,
-    private val deleteCategory: DeleteCategoryUseCase,
     categoryId: String,
 ) : MviViewModel<EditCategoryUiState, EditCategoryIntent, EditCategoryEffect>(EditCategoryUiState()) {
 
@@ -128,7 +126,7 @@ class EditCategoryViewModel(
                 null
             },
         ) {
-            deleteCategory(editedId)
+            categoryRepository.delete(editedId)
             sendEffect(EditCategoryEffect.CategoryDeleted(page.form.start.name))
         }
     }

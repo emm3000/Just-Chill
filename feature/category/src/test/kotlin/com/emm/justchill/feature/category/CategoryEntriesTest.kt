@@ -25,7 +25,6 @@ import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.domain.category.CategoryRepository
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CreateCategoryUseCase
-import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.MovementCountsRepository
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.domain.shared.UniqueIdProvider
@@ -86,7 +85,6 @@ class CategoryEntriesTest {
                 single<MovementCountsRepository> { FakeMovementCountsRepository() }
                 single { CreateCategoryUseCase(get(), FixedId) }
                 single { UpdateCategoryUseCase(get()) }
-                single { DeleteCategoryUseCase(get()) }
             },
         )
     }

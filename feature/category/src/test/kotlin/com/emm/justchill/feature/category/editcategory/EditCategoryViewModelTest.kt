@@ -1,7 +1,6 @@
 package com.emm.justchill.feature.category.editcategory
 
 import com.emm.justchill.core.domain.category.CategoryUpdate
-import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.category.MovementCounts
 import com.emm.justchill.core.domain.category.UpdateCategoryUseCase
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -405,7 +404,6 @@ class EditCategoryViewModelTest {
             categoryRepository = repository,
             movementCountsRepository = counts,
             updateCategory = UpdateCategoryUseCase(repository),
-            deleteCategory = DeleteCategoryUseCase(repository),
             categoryId = food.categoryId.value,
         )
         advanceUntilIdle()

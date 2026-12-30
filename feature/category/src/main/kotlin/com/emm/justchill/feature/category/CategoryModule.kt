@@ -25,7 +25,6 @@ val categoryModule: Module = module {
             categoryRepository = get(),
             movementCountsRepository = get(),
             updateCategory = get(),
-            deleteCategory = get(),
             categoryId = parameters.get(),
         )
     }

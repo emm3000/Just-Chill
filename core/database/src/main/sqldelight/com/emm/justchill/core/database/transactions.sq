@@ -36,8 +36,8 @@
 --
 -- NO `ON DELETE` CLAUSE, deliberately. `ON DELETE SET NULL` on a composite FK nulls EVERY child
 -- column, `type` included, and `type` is NOT NULL — the clause could only ever abort the delete.
--- Dropping it changes nothing live: no code path physically deletes a category (DeleteCategoryUseCase
--- tombstones, and preserves the dangling link on purpose), so the clause never fired.
+-- Dropping it changes nothing live: no code path physically deletes a category (softDelete in
+-- categories.sq tombstones, and preserves the dangling link on purpose), so the clause never fired.
 --
 -- LOAD-BEARING AND INVISIBLE TO THE COMPILER: the two columns are compared as TEXT, and they agree
 -- only because `TransactionType.Income/Spend` and `CategoryType.Income/Spend` have the SAME enum

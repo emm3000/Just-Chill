@@ -18,7 +18,6 @@ import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.account.DeleteAccountUseCase
 import com.emm.justchill.core.domain.category.CategoryType
 import com.emm.justchill.core.domain.category.CategoryUpsert
-import com.emm.justchill.core.domain.category.DeleteCategoryUseCase
 import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
@@ -47,7 +46,6 @@ class DeleteUseCasesE2ETest {
     private lateinit var driver: AndroidSqliteDriver
     private lateinit var database: JustChillDatabase
 
-    private lateinit var deleteCategory: DeleteCategoryUseCase
     private lateinit var deleteAccount: DeleteAccountUseCase
 
     private lateinit var accountRepo: DefaultAccountRepository
@@ -81,7 +79,6 @@ class DeleteUseCasesE2ETest {
         transactionUndo = DefaultTransactionUndoRepository(
             TransactionUndoLocalDataSource(LedgerDatabase(database, Dispatchers.Unconfined), Clock.System),
         )
-        deleteCategory = DeleteCategoryUseCase(categoryRepo)
         deleteAccount = DeleteAccountUseCase(accountRepo, transactionRepo)
     }
 
@@ -221,7 +218,7 @@ class DeleteUseCasesE2ETest {
         val categoryId = insertCategory("C2")
         insertTransaction("TX2", accountId, categoryId)
 
-        deleteCategory(categoryId)
+        categoryRepo.delete(categoryId)
 
         val catDeletedAt = rawCategoryDeletedAt("C2")
         assertTrue(catDeletedAt != null && catDeletedAt > 0L, "category deletedAt must be set")
@@ -241,7 +238,7 @@ class DeleteUseCasesE2ETest {
 
         transactionUndo.deleteWithUndo(txId)
 
-        deleteCategory(categoryId)
+        categoryRepo.delete(categoryId)
 
         assertEquals("C3", rawTransactionCategoryId("TX3"), "tombstoned transaction's categoryId must not be touched")
     }
@@ -252,7 +249,7 @@ class DeleteUseCasesE2ETest {
         val categoryId = insertCategory("C4")
         insertRecurring("REC4", accountId, categoryId)
 
-        deleteCategory(categoryId)
+        categoryRepo.delete(categoryId)
 
         assertEquals("C4", rawRecurringCategoryId("REC4"), "the link to the deleted category must survive")
     }
