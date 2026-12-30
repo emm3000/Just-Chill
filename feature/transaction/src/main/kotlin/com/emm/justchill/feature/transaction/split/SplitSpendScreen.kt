@@ -73,7 +73,7 @@ internal fun SplitSpendScreen(
     )
     val onBack: () -> Unit = { onIntent(SplitSpendIntent.BackClicked(name.text)) }
 
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = isLocked || state.splitting?.losesSomething(name.text) == true, onBack = onBack)
     Column(modifier = modifier.fillMaxSize().background(LocalEmmColors.current.bg)) {
         ScreenHeader(title = "Repartir", exit = HeaderExit.Back(onBack))
         when (page) {
