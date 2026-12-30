@@ -22,7 +22,7 @@ class DefaultCloudSnapshots internal constructor(
 
     override suspend fun newestFirst(): List<CloudSnapshot> {
         val prefix: String = ownedPrefix()
-        val names: List<String> = store.wholeBucket(prefix, LIST_FAILED, LISTING_NEVER_ENDED).names
+        val names: List<String> = store.wholeBucket(prefix, LIST_FAILED, LISTING_NEVER_ENDED)
         return storedSnapshotsNewestFirst(names).filter { it.hasManifest }.map { stored ->
             CloudSnapshot(
                 userId = prefix.removeSuffix("/"),
