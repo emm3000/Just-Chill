@@ -11,7 +11,7 @@ Scaffold a new feature called **$ARGUMENTS** as its own Gradle module, `:feature
 ## Before creating anything
 
 1. Confirm the name is PascalCase and that `feature/<feature>/` does not exist yet (`fd`).
-2. Read `:feature:auth` end to end — it is the reference shape (sealed state, intent grouping, effect consumption, the re-entrancy guard in state).
+2. Read `:feature:account` end to end — it is the reference shape (sealed page state, intent grouping, effect consumption, the re-entrancy guard in state).
 3. If another feature fits better as the template, use it and say which one in your report.
 
 ## The module

@@ -25,7 +25,7 @@ The libraries, the test names and the waiting rule are root `CLAUDE.md`, Test st
 
 ## ViewModel tests
 
-- Collect `state` and `effect` into lists before the first intent, drive `onIntent`, then assert the recorded sequence. `AuthViewModelTest`'s `record` is the pattern; the repo has no Turbine.
+- Collect `state` and `effect` into lists before the first intent, drive `onIntent`, then assert the recorded sequence. `AccountsViewModelTest`'s `recordPages` and `recordEffects` are the pattern; the repo has no Turbine.
 - A final state is read once, after `runCurrent()` or `advanceUntilIdle()`.
 - Time is the test's: `runTest`'s virtual clock, a fixed `Clock`, a fixed `TimeZone`. Never `Thread.sleep`, never the device's date.
 - A ViewModel that loops on time never lets `runTest` finish: cancel its `viewModelScope` in the test, as `TransactionDateEndToEndTest` does.

@@ -70,7 +70,7 @@ The simplest design that satisfies the requirement wins. Clever wins nothing.
 In Kotlin this buys more than most classic acronyms.
 
 - Model identifiers and constrained values as value classes, not raw primitives — `AccountId`, `LoanId`, `Money`.
-- Model mutually exclusive states as a `sealed interface`, not as a set of nullable flags (`AuthUiState.Form` / `CheckEmail`, `SessionStatus`). If two booleans can never both be true, they should not both exist.
+- Model mutually exclusive states as a `sealed interface`, not as a set of nullable flags (`ReportPage`). If two booleans can never both be true, they should not both exist.
 - Never derive identity from displayed content. Two elements that render the same text are not the same element. Key shared state by an explicit id the caller owns, never by the text itself.
 - An invariant the schema can hold belongs in the schema: the category/type relation is a composite foreign key (ADR 008), because the restore path reaches the database without passing through a use case.
 

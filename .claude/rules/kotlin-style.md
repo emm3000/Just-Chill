@@ -25,7 +25,7 @@ Declare the **supertype** whenever the caller should depend on the abstraction r
 Omit the explicit type only when it would be pure noise:
 
 - The right-hand side is a constructor call that already names the type: `val insert = TransactionInsert(...)`.
-- Delegated properties where the delegate makes the annotation unwieldy: `val vm: AuthViewModel = koinViewModel()` is fine, but do not contort a `by remember` chain to satisfy this rule.
+- Delegated properties where the delegate makes the annotation unwieldy: `val vm: ReportViewModel = koinViewModel()` is fine, but do not contort a `by remember` chain to satisfy this rule.
 - Lambda parameters whose type is fixed by the receiver and obvious in context.
 
 Primary constructor parameters always carry their type — Kotlin requires it.
