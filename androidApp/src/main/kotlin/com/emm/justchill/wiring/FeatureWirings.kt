@@ -11,5 +11,4 @@ val featureWirings: List<Module> = listOf(
     reportModule,
     loanWiring,
     profileWiring,
-    authWiring,
 )

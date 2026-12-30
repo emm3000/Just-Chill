@@ -24,8 +24,6 @@ import com.emm.justchill.core.ui.navigation.rememberTabBackStacks
 import com.emm.justchill.feature.account.AccountsRoute
 import com.emm.justchill.feature.account.AddAccountRoute
 import com.emm.justchill.feature.account.accountRoutes
-import com.emm.justchill.feature.auth.AuthRoute
-import com.emm.justchill.feature.auth.authRoutes
 import com.emm.justchill.feature.category.CategoriesListRoute
 import com.emm.justchill.feature.category.CategoryRoute
 import com.emm.justchill.feature.category.EditCategoryRoute
@@ -218,7 +216,6 @@ class RouteSerializationTest {
         listOf(
             homeRoutes,
             accountRoutes,
-            authRoutes,
             categoryRoutes,
             reportRoutes,
             loanRoutes,
@@ -236,7 +233,6 @@ class RouteSerializationTest {
         LimitPadRoute,
         AccountsRoute,
         ProfileRoute,
-        AuthRoute,
         AddTransactionRoute(
             preselectedType = TransactionType.Income,
             takenBack = TakenBackMovement(
