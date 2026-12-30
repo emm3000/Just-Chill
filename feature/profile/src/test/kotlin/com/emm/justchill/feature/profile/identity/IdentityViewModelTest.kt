@@ -4,7 +4,6 @@ import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
 import com.emm.justchill.core.domain.auth.SignOutResult
-import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
@@ -360,7 +359,7 @@ class IdentityViewModelTest {
 
     private fun buildViewModel(isCloudBackupAvailable: Boolean = true): IdentityViewModel = IdentityViewModel(
         getSessionStatus = GetSessionStatusUseCase(auth),
-        signOut = SignOutUseCase(auth),
+        authRepository = auth,
         deleteUserAccount = DeleteUserAccountUseCase(
             authRepository = auth,
             backupEraser = object : BackupEraser {

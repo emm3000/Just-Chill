@@ -34,7 +34,6 @@ import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.account.CreateAccountUseCase
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
-import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupEraser
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
@@ -222,7 +221,7 @@ class UndoNoticeHostTest {
         openApp()
         send()
 
-        runBlocking { host.get<SignOutUseCase>()() }
+        runBlocking { host.get<AuthRepository>().signOut() }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(SAVED).assertIsDisplayed()

@@ -1,9 +1,9 @@
 package com.emm.justchill.feature.profile.identity
 
+import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.DeleteUserAccountUseCase
 import com.emm.justchill.core.domain.auth.GetSessionStatusUseCase
 import com.emm.justchill.core.domain.auth.SessionStatus
-import com.emm.justchill.core.domain.auth.SignOutUseCase
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.mvi.MviViewModel
@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.onEach
 
 class IdentityViewModel(
     getSessionStatus: GetSessionStatusUseCase,
-    private val signOut: SignOutUseCase,
+    private val authRepository: AuthRepository,
     private val deleteUserAccount: DeleteUserAccountUseCase,
     backupAvailability: BackupAvailability,
 ) : MviViewModel<IdentityUiState, IdentityIntent, IdentityEffect>(
@@ -55,7 +55,7 @@ class IdentityViewModel(
                 null
             },
         ) {
-            leave(signOut().toNotice())
+            leave(authRepository.signOut().toNotice())
         }
     }
 
