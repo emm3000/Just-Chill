@@ -30,6 +30,7 @@ class BringCopyScreenTest {
 
     private var pressed: List<String> = emptyList()
     private var isCloudBackupAvailable: Boolean by mutableStateOf(true)
+    private var isFileOnItsWay: Boolean by mutableStateOf(false)
     private var isBringing: Boolean by mutableStateOf(false)
     private var isDark: Boolean by mutableStateOf(true)
 
@@ -60,12 +61,25 @@ class BringCopyScreenTest {
     @Test
     fun `no source can be chosen while a copy comes`() {
         render()
-        composeRule.onAllNodes(hasText("Desde", substring = true) and hasClickAction()).assertCountEquals(2)
+        assertSourcesThatOpen(2)
+
+        isFileOnItsWay = true
+        assertNoSourceOpens()
+
+        isFileOnItsWay = false
+        assertSourcesThatOpen(2)
 
         isBringing = true
+        assertNoSourceOpens()
+    }
 
+    private fun assertNoSourceOpens() {
         composeRule.onNodeWithText("Trayendo tu copia…").assertExists()
-        composeRule.onAllNodes(hasText("Desde", substring = true) and hasClickAction()).assertCountEquals(0)
+        assertSourcesThatOpen(0)
+    }
+
+    private fun assertSourcesThatOpen(count: Int) {
+        composeRule.onAllNodes(hasText("Desde", substring = true) and hasClickAction()).assertCountEquals(count)
     }
 
     @Test
@@ -85,8 +99,11 @@ class BringCopyScreenTest {
             key(isDark) {
                 WithFontScale(LARGE_FONT_SCALE, isDark) {
                     BringCopyScreen(
-                        state = BringCopyUiState(isCloudBackupAvailable = isCloudBackupAvailable),
-                        isFileOnItsWay = isBringing,
+                        state = BringCopyUiState(
+                            isCloudBackupAvailable = isCloudBackupAvailable,
+                            isBringing = isBringing,
+                        ),
+                        isFileOnItsWay = isFileOnItsWay,
                         onBack = { pressed += "back" },
                         onFromIdentityClick = { pressed += "account" },
                         onFromFileClick = { pressed += "file" },

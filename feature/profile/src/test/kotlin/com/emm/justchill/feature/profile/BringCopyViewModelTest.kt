@@ -68,6 +68,7 @@ class BringCopyViewModelTest {
     private val store = FakeSnapshotStore(phone)
     private var file: SnapshotFile =
         SnapshotFile.Copy(DatedSnapshot(Instant.parse("2026-12-15T21:40:00Z"), copy))
+    private var fileRead: CompletableDeferred<Unit> = CompletableDeferred(Unit)
     private var exportedJson: CompletableDeferred<String> = CompletableDeferred("{}")
 
     private val isBackingUpFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
@@ -114,6 +115,20 @@ class BringCopyViewModelTest {
         assertEquals(listOf(3, 2), listOf(question.preview.copy.movements, question.preview.phone.movements))
         assertEquals(1, question.preview.onlyOnPhone.movements)
         assertEquals(phone, store.ledger)
+        assertFalse(vm.state.value.isBringing)
+    }
+
+    @Test
+    fun `a copy is on its way until its file is read`() = runTest(testDispatcher) {
+        fileRead = CompletableDeferred()
+        val vm: BringCopyViewModel = recordedViewModel()
+
+        vm.onIntent(BringCopyIntent.FilePicked("copy"))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.isBringing)
+
+        fileRead.complete(Unit)
+        advanceUntilIdle()
         assertFalse(vm.state.value.isBringing)
     }
 
@@ -703,7 +718,10 @@ class BringCopyViewModelTest {
             comparing = Dispatchers.Unconfined,
         )
         return BringCopyViewModel(
-            fileReader = { file },
+            fileReader = {
+                fileRead.await()
+                file
+            },
             previewRestore = previewRestore,
             restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store) { },
             backupController = backupController,
