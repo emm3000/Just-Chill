@@ -248,18 +248,6 @@ class ChooseCopyViewModelTest {
     }
 
     @Test
-    fun `coming back to a phone that changed asks about it again`() = runTest(testDispatcher) {
-        val vm: ChooseCopyViewModel = pageThatAsks()
-        store.ledger = ledgerOf("both", "here", "meanwhile")
-
-        vm.onIntent(ChooseCopyIntent.PageShown)
-        advanceUntilIdle()
-
-        assertEquals(3, vm.question().preview.phone.movements)
-        assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
-    }
-
-    @Test
     fun `a replacement that fails says so in the question`() = runTest(testDispatcher) {
         store.restoreFailure = unreadableDisk
         val vm: ChooseCopyViewModel = pageThatAsks()

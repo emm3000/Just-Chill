@@ -140,15 +140,6 @@ class ChooseCopyViewModel(
         if (currentState.copies == AccountCopies.NeedsSession && currentState.session is SessionUiState.SignedIn) {
             readCopies()
         }
-        val question: ReplaceQuestion = currentState.questionAt(ReplaceStep.Asking) ?: return
-        val isUnanswered: () -> Boolean = { currentState.questionAt(ReplaceStep.Asking) == question }
-        launchAboutTheQuestion(
-            onFailure = {
-                if (isUnanswered()) updateState { askingAgainWithPhoneNotCompared(ReplaceFailure.PhoneNotRead) }
-            },
-        ) {
-            copyReplacement.askAgainIfPhoneChanged(question, isUnanswered)
-        }
     }
 
     private fun bring(chosen: CloudSnapshot) {

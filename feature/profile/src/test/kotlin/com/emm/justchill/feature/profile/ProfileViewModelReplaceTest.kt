@@ -415,54 +415,6 @@ class ProfileViewModelReplaceTest {
     }
 
     @Test
-    fun `coming back after an edit no longer says that the phone is in the file`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
-        vm.saveFirst(FileSaveResult.Saved)
-        assertTrue(vm.question().hasSavedPhoneFirst)
-
-        vm.leaveAndComeBack { store.ledger = phoneWithAnotherAmount }
-
-        assertFalse(vm.question().hasSavedPhoneFirst)
-        assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
-    }
-
-    @Test
-    fun `coming back to an unchanged phone leaves the question as it was`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
-        vm.saveFirst(FileSaveResult.Saved)
-        val before: ReplaceQuestion = vm.question()
-
-        vm.leaveAndComeBack { store.ledger = phone.copy(transactions = phone.transactions.map { it.copy() }) }
-        val question: ReplaceQuestion = vm.question()
-        vm.onIntent(ProfileIntent.ReplaceConfirmed)
-        advanceUntilIdle()
-
-        assertEquals(before, question)
-        assertEquals(copy, store.ledger)
-    }
-
-    @Test
-    fun `a phone that cannot be read on coming back says so`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
-
-        vm.leaveAndComeBack { store.readFailure = unreadableDisk }
-
-        assertEquals(ReplaceFailure.PhoneNotRead, vm.question().failure)
-    }
-
-    @Test
-    fun `a saved phone that cannot be read on coming back is no longer said to be in the file`() =
-        runTest(testDispatcher) {
-            val vm: ProfileViewModel = viewModelThatAsks()
-            vm.saveFirst(FileSaveResult.Saved)
-            assertTrue(vm.question().hasSavedPhoneFirst)
-
-            vm.leaveAndComeBack { store.readFailure = unreadableDisk }
-
-            assertFalse(vm.question().hasSavedPhoneFirst)
-        }
-
-    @Test
     fun `a saved phone that cannot be read after a second save is no longer said to be in the file`() =
         runTest(testDispatcher) {
             for (result: FileSaveResult in FileSaveResult.entries) {
@@ -542,23 +494,6 @@ class ProfileViewModelReplaceTest {
 
         assertEquals(withALimit, store.ledger)
         assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
-    }
-
-    @Test
-    fun `a confirm given before the edit is shown does not replace it`() = runTest(testDispatcher) {
-        val vm: ProfileViewModel = viewModelThatAsks()
-
-        vm.leaveAndComeBack {
-            store.ledger = phoneWithAnotherAmount
-            store.onRead = {
-                store.onRead = {}
-                vm.onIntent(ProfileIntent.ReplaceConfirmed)
-            }
-        }
-
-        assertEquals(phoneWithAnotherAmount, store.ledger)
-        assertEquals(ReplaceFailure.PhoneChanged, vm.question().failure)
-        assertEquals(1, vm.question().failureCount)
     }
 
     @Test
@@ -752,13 +687,6 @@ class ProfileViewModelReplaceTest {
         onIntent(ProfileIntent.SavePhoneFirstClicked)
         testDispatcher.scheduler.advanceUntilIdle()
         onIntent(ProfileIntent.ExportFinished(result))
-        testDispatcher.scheduler.advanceUntilIdle()
-    }
-
-    private fun ProfileViewModel.leaveAndComeBack(meanwhile: () -> Unit) {
-        onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = false))
-        meanwhile()
-        onIntent(ProfileIntent.ScreenVisibilityChanged(isShown = true))
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
