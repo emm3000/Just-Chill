@@ -63,11 +63,9 @@ internal class SupabaseBackupObjectStore(private val client: SupabaseClient) : B
             this.offset = offset
             sortBy(column = NAME_COLUMN, order = SortOrder.ASC)
         }
-        val [objects, folders] = page.partition { it.id != null }
         ObjectPage(
-            names = objects.map { it.name.removePrefix(prefix) },
+            names = page.filter { it.id != null }.map { it.name.removePrefix(prefix) },
             serverReturned = page.size,
-            folders = folders.map { it.name.removePrefix(prefix) },
         )
     }
 

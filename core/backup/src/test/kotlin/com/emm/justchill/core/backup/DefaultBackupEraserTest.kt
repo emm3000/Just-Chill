@@ -1,7 +1,6 @@
 package com.emm.justchill.core.backup
 
-import com.emm.justchill.core.backup.auth.FakeBackupMetadataStore
-import com.emm.justchill.core.backup.auth.ForgettingRecordEraser
+import com.emm.justchill.core.domain.shared.backup.BackupRecordEraser
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -13,8 +12,8 @@ import kotlin.test.assertTrue
 class DefaultBackupEraserTest {
 
     @Test
-    fun `every folder the listing discovers is walked and everything under the prefix is deleted`() = runTest {
-        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, PINNED_KEY)
+    fun `the last copy is forgotten once, before the first delete`() = runTest {
+        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, OLD_KEY)
 
         eraserOver(store).eraseOwnedBackups(UID)
 
@@ -22,11 +21,10 @@ class DefaultBackupEraserTest {
             listOf(
                 "list $PREFIX from 0",
                 "list $PREFIX from 3",
-                "list $PINNED_PREFIX from 0",
-                "list $PINNED_PREFIX from 1",
+                "forget the last copy of $UID",
+                "delete $OLD_KEY",
                 "delete $PAYLOAD_KEY",
                 "delete $SIDECAR_KEY",
-                "delete $PINNED_KEY",
                 "list $PREFIX from 0",
             ),
             store.calls,
@@ -35,19 +33,18 @@ class DefaultBackupEraserTest {
     }
 
     @Test
-    fun `an object under a folder that is not pinned is found and deleted too`() = runTest {
-        val store = storeOf(EXPORTS_KEY)
+    fun `a folder still listed refuses the erase`() = runTest {
+        val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY, KEY_IN_A_FOLDER)
 
-        eraserOver(store).eraseOwnedBackups(UID)
+        val failure: DomainException.BackupsNotErased = assertFailsWith { eraserOver(store).eraseOwnedBackups(UID) }
 
-        assertTrue(store.calls.contains("list ${PREFIX}exports/ from 0"), store.calls.toString())
-        assertEquals(listOf("delete $EXPORTS_KEY"), store.calls.filter { it.startsWith("delete") })
-        assertEquals(emptyList(), store.remaining())
+        assertEquals(1, failure.failedCount)
+        assertEquals(listOf(KEY_IN_A_FOLDER), store.remaining())
     }
 
     @Test
     fun `a failed listing of the bare prefix aborts before the first delete`() = runTest {
-        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, PINNED_KEY)
+        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, OLD_KEY)
         store.failListOf += PREFIX
 
         val failure = assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
@@ -58,22 +55,7 @@ class DefaultBackupEraserTest {
         )
         assertFalse(failure.hasErasedSome)
         assertEquals(listOf("list $PREFIX from 0"), store.calls)
-        assertEquals(listOf(PAYLOAD_KEY, SIDECAR_KEY, PINNED_KEY), store.remaining())
-    }
-
-    @Test
-    fun `a failed listing of a discovered folder aborts before the first delete too`() = runTest {
-        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, PINNED_KEY)
-        store.failListOf += PINNED_PREFIX
-
-        val failure = assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
-
-        assertEquals(
-            "Account backup erase failed: the bucket could not be listed, so nothing was deleted.",
-            failure.message,
-        )
-        assertEquals(emptyList(), store.calls.filter { it.startsWith("delete") })
-        assertEquals(listOf(PAYLOAD_KEY, SIDECAR_KEY, PINNED_KEY), store.remaining())
+        assertEquals(listOf(PAYLOAD_KEY, SIDECAR_KEY, OLD_KEY), store.remaining())
     }
 
     @Test
@@ -92,19 +74,8 @@ class DefaultBackupEraserTest {
     }
 
     @Test
-    fun `a tree nested deeper than the walk allows is refused, and deletes nothing`() = runTest {
-        val store = storeOf("${PREFIX}a/b/c/d/e/f/$PAYLOAD")
-
-        val failure = assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
-
-        assertTrue(failure.message.orEmpty().contains("nests deeper than"), failure.message.orEmpty())
-        assertEquals(emptyList(), store.calls.filter { it.startsWith("delete") })
-        assertEquals(listOf("${PREFIX}a/b/c/d/e/f/$PAYLOAD"), store.remaining())
-    }
-
-    @Test
     fun `a delete that fails takes neither the run nor the remaining deletes with it`() = runTest {
-        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, PINNED_KEY)
+        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, OLD_KEY)
         store.failDeleteOf += PAYLOAD_KEY
 
         val failure = assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
@@ -116,14 +87,14 @@ class DefaultBackupEraserTest {
 
     @Test
     fun `when no delete worked nothing is said to be erased`() = runTest {
-        val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY, PINNED_KEY)
-        store.failDeleteOf += listOf(PAYLOAD_KEY, PINNED_KEY)
+        val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY, OLD_KEY)
+        store.failDeleteOf += listOf(PAYLOAD_KEY, OLD_KEY)
 
         val failure: DomainException.BackupsNotErased = assertFailsWith { eraserOver(store).eraseOwnedBackups(UID) }
 
         assertEquals(2, failure.failedCount)
         assertFalse(failure.hasErasedSome)
-        assertEquals(listOf(PAYLOAD_KEY, PINNED_KEY), store.remaining())
+        assertEquals(listOf(PAYLOAD_KEY, OLD_KEY), store.remaining())
     }
 
     @Test
@@ -138,15 +109,15 @@ class DefaultBackupEraserTest {
     }
 
     @Test
-    fun `every survivor is counted, at any depth`() = runTest {
-        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, PINNED_KEY)
+    fun `every copy that could not be deleted is counted`() = runTest {
+        val store = storeOf(PAYLOAD_KEY, SIDECAR_KEY, OLD_KEY)
         store.failDeleteOf += SIDECAR_KEY
-        store.failDeleteOf += PINNED_KEY
+        store.failDeleteOf += OLD_KEY
 
         val failure = assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
 
         assertEquals(2, failure.failedCount)
-        assertEquals(listOf(SIDECAR_KEY, PINNED_KEY), store.remaining())
+        assertEquals(listOf(SIDECAR_KEY, OLD_KEY), store.remaining())
     }
 
     @Test
@@ -163,18 +134,6 @@ class DefaultBackupEraserTest {
             listOf("delete $PAYLOAD_KEY", "delete $SIDECAR_KEY"),
             store.calls.filter { it.startsWith("delete") },
         )
-    }
-
-    @Test
-    fun `an object left inside a folder refuses the erase, though the prefix lists only the folder`() = runTest {
-        val store: FakeErasableObjectStore = storeOf(PAYLOAD_KEY, PINNED_KEY)
-        store.survivesDeleteSilently += PINNED_KEY
-
-        val failure: DomainException.BackupsNotErased =
-            assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
-
-        assertEquals(1, failure.failedCount)
-        assertEquals(listOf(PINNED_KEY), store.remaining())
     }
 
     @Test
@@ -199,7 +158,7 @@ class DefaultBackupEraserTest {
 
     @Test
     fun `the owning prefix is resolved once, not once per listing`() = runTest {
-        val store = storeOf(PAYLOAD_KEY, PINNED_KEY)
+        val store = storeOf(PAYLOAD_KEY, OLD_KEY)
 
         eraserOver(store).eraseOwnedBackups(UID)
 
@@ -208,21 +167,30 @@ class DefaultBackupEraserTest {
 
     @Test
     fun `a live session owning another prefix stops the sweep before anything is listed`() = runTest {
-        val store = storeOf(PAYLOAD_KEY, PINNED_KEY)
+        val store = storeOf(PAYLOAD_KEY, OLD_KEY)
         store.ownedPrefixValue = "$OTHER_UID/"
 
         val failure = assertFailsWith<DomainException.BackupsNotErased> { eraserOver(store).eraseOwnedBackups(UID) }
 
         assertTrue(failure.message.orEmpty().contains("not the one being deleted"), failure.message.orEmpty())
         assertEquals(emptyList(), store.calls)
-        assertEquals(listOf(PAYLOAD_KEY, PINNED_KEY), store.remaining())
+        assertEquals(listOf(PAYLOAD_KEY, OLD_KEY), store.remaining())
     }
 }
 
 private fun eraserOver(store: FakeErasableObjectStore): DefaultBackupEraser =
-    DefaultBackupEraser(store, ForgettingRecordEraser(FakeBackupMetadataStore()))
+    DefaultBackupEraser(store, RecordEraserHeardBy(store))
 
 private fun storeOf(vararg keys: String): FakeErasableObjectStore = FakeErasableObjectStore(keys.toList())
+
+private class RecordEraserHeardBy(private val store: FakeErasableObjectStore) : BackupRecordEraser {
+
+    override fun forgetMark(userId: String) {
+        store.calls += "forget the last copy of $userId"
+    }
+
+    override fun forget(userId: String): Unit = error("the sweep never forgets the whole record")
+}
 
 private class FakeErasableObjectStore(keys: List<String>) : BackupObjectStore {
 
@@ -265,7 +233,6 @@ private class FakeErasableObjectStore(keys: List<String>) : BackupObjectStore {
         return ObjectPage(
             names = page.filterNot { it.endsWith('/') },
             serverReturned = page.size,
-            folders = page.filter { it.endsWith('/') }.map { it.removeSuffix("/") },
         )
     }
 
@@ -293,14 +260,12 @@ private const val OTHER_UID = "5f1a2b3c-0000-4000-8000-000000000002"
 
 private const val PREFIX = "$UID/"
 
-private const val PINNED_PREFIX = "${PREFIX}pinned/"
-
 private const val PAYLOAD = "backup-v3-2026-08-14T12-00-00Z.json"
 
 private const val PAYLOAD_KEY = "$PREFIX$PAYLOAD"
 
 private const val SIDECAR_KEY = "$PAYLOAD_KEY.manifest.json"
 
-private const val PINNED_KEY = "${PINNED_PREFIX}backup-v3-2026-01-02T12-00-00Z.json"
+private const val OLD_KEY = "${PREFIX}backup-v3-2026-01-02T12-00-00Z.json"
 
-private const val EXPORTS_KEY = "${PREFIX}exports/$PAYLOAD"
+private const val KEY_IN_A_FOLDER = "${PREFIX}pinned/$PAYLOAD"

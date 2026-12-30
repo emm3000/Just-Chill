@@ -6,13 +6,7 @@ internal const val BACKUP_LIST_PAGE_SIZE: Int = 1000
 
 internal const val BACKUP_LIST_MAX_PAGES: Int = 10
 
-internal data class ObjectPage(
-    val names: List<String>,
-    val serverReturned: Int,
-    val folders: List<String> = emptyList(),
-)
-
-internal data class BucketListing(val names: List<String>, val folders: List<String>)
+internal data class ObjectPage(val names: List<String>, val serverReturned: Int)
 
 internal fun ownerPrefixOf(userId: String): String = "$userId/"
 
@@ -33,15 +27,13 @@ internal suspend fun BackupObjectStore.wholeBucket(
     prefix: String,
     listFailed: String,
     listingNeverEnded: String,
-): BucketListing {
+): List<String> {
     val names = mutableListOf<String>()
-    val folders = mutableListOf<String>()
     var offset = 0
     repeat(BACKUP_LIST_MAX_PAGES) {
         val page: ObjectPage = storageCall(listFailed) { list(prefix, BACKUP_LIST_PAGE_SIZE, offset) }
         names += page.names
-        folders += page.folders
-        if (page.serverReturned == 0) return BucketListing(names, folders)
+        if (page.serverReturned == 0) return names
         offset += page.serverReturned
     }
     throw DomainException.Unknown(IllegalStateException(listingNeverEnded), listingNeverEnded)

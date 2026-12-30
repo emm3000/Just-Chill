@@ -18,7 +18,7 @@ class DefaultBackupEraser internal constructor(
 
     override suspend fun eraseOwnedBackups(userId: String): Unit = withContext(ioDispatcher) {
         val prefix: String = asNotErased(hasErasedSome = false) { ownedPrefixFor(userId) }
-        val keys: List<String> = asNotErased(hasErasedSome = false) { keysUnder(prefix, depth = 0) }
+        val keys: List<String> = asNotErased(hasErasedSome = false) { ownedKeys(prefix) }
         recordEraser.forgetMark(userId)
         val failed: MutableList<String> = mutableListOf()
         keys.forEach { key: String -> delete(key, failed) }
@@ -49,13 +49,8 @@ class DefaultBackupEraser internal constructor(
         return prefix
     }
 
-    private suspend fun keysUnder(prefix: String, depth: Int): List<String> {
-        if (depth > MAX_FOLDER_DEPTH) throw tooDeep(prefix)
-        val listing: BucketListing = store.wholeBucket(prefix, LIST_FAILED, LISTING_NEVER_ENDED)
-        val here: List<String> = listing.names.map { prefix + it }
-        val nested: List<String> = listing.folders.flatMap { keysUnder(childPrefix(prefix, it), depth + 1) }
-        return here + nested
-    }
+    private suspend fun ownedKeys(prefix: String): List<String> =
+        store.wholeBucket(prefix, LIST_FAILED, LISTING_NEVER_ENDED).map { name: String -> prefix + name }
 
     @Suppress("TooGenericExceptionCaught")
     private suspend fun delete(key: String, failed: MutableList<String>): Unit = try {
@@ -71,8 +66,6 @@ class DefaultBackupEraser internal constructor(
         if (page.serverReturned != 0) throw survivorsRemain(page.serverReturned, hasErasedSome)
     }
 }
-
-private fun childPrefix(prefix: String, folder: String): String = prefix + folder.removeSuffix("/") + "/"
 
 private fun notErased(failed: List<String>, hasErasedSome: Boolean): DomainException = DomainException.BackupsNotErased(
     failedCount = failed.size,
@@ -92,16 +85,6 @@ private fun ownerChanged(owner: String, live: String): DomainException = DomainE
     hasErasedSome = false,
     message = "$OWNER_CHANGED it targets $owner and the live session owns $live, so nothing was listed or deleted.",
 )
-
-private fun tooDeep(prefix: String): DomainException = DomainException.BackupsNotErased(
-    failedCount = 0,
-    hasErasedSome = false,
-    message = "$ERASE_FAILED $prefix nests deeper than $MAX_FOLDER_DEPTH folders, so the tree cannot be read " +
-        "completely. Erasing a partial listing would report an empty prefix that is not empty, so nothing " +
-        "was deleted.",
-)
-
-private const val MAX_FOLDER_DEPTH = 5
 
 private const val ERASE_FAILED = "Account backup erase failed:"
 
