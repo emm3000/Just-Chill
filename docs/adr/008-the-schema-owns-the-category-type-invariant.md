@@ -59,7 +59,7 @@ rejects.
    abort the delete. It is structurally impossible here, not merely unwanted.
 
    The clause it replaces was **not** dead code, and an earlier draft of this ADR said it was.
-   `CategoryRepository.delete` does only tombstone, but `CategoryLocalDataSource.create` writes through
+   `DeleteCategoryUseCase` does only tombstone, but `CategoryLocalDataSource.create` writes through
    `categories.sq:insert`, which is `INSERT OR REPLACE` — and a REPLACE that hits an existing
    `categoryId` deletes the row before reinserting it, which fired `ON DELETE SET NULL` and stripped
    the category off every movement pointing at it. (Verified against SQLite 3.51; the iOS re-seed
