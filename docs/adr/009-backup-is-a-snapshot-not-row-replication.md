@@ -10,6 +10,8 @@
   [ADR 031](031-a-copy-in-the-account-can-be-brought-back.md) — Decisions 1, 3, 4, 5 and 7: a
   snapshot in the account can be restored, every restore is checked before it asks, and an untouched
   ledger is not uploaded.
+- **Superseded in part by**: [ADR 034](034-the-copies-live-in-the-persons-google-drive.md) — where the
+  copies live, the account, the manifest and the daily cycle.
 - **Amended 2026-12-29** (#1141): the manifest carries the SHA-256 and the format version, with no
   row counts (Decision 1), and the in-app "verify backup" is gone (Decision 4). A snapshot is checked
   after its upload and again when it is brought back, by hash and parse.

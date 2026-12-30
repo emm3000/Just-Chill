@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 034
 date: 2026-12-27
 ---
 # A copy in the account can be brought back
