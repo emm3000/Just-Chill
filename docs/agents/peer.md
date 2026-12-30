@@ -7,7 +7,6 @@ The one playbook a dispatched peer session reads, beside its issue and the docs 
 - The issue's `Done when` list is the contract and wins over any file list in the dispatch. Read it with `gh issue view <n> --json title,body,labels,comments`: corrections to a stale body live in the comments. Run every criterion before opening the PR.
 - One ticket, one small PR. When the work outgrows the ticket, stop and report instead of growing it. What the issue does not name goes in the PR body as a follow-up.
 - Past about 60% context without a PR: commit, open a partial PR, report.
-- The engram tools are deferred: load `mcp__plugin_engram_engram__mem_search` and `mem_save` with `ToolSearch("select:...")` before the first call. The hook that says otherwise is wrong. When they do not load (#685), say so in the reply and go on.
 
 ## Isolation
 
