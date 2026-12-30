@@ -125,7 +125,7 @@ The preview should show no data shared, and collected data only under "App info 
 | Fact | Proof |
 |---|---|
 | The app has no account | No module of `settings.gradle.kts` signs anybody in, and no screen asks for an email or a password |
-| A session from an older version is not used | Its file, `justchill_auth.xml`, can stay on the phone. No code reads it, and Android's copy leaves it out (`data_extraction_rules.xml`) |
+| A session from an older version is not used | It can stay on the phone, in `com.emm.justchill_preferences.xml` up to 2.4.0 and in `justchill_auth.xml` from 2.5.0. No code reads it, and Android's copy leaves both files out (`data_extraction_rules.xml`) |
 | No cloud copy goes out | `SNAPSHOT_BACKUP_ENABLED` is `false` for `prod` in `androidApp/build.gradle.kts` |
 
 ## Open questions
