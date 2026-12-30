@@ -25,6 +25,7 @@ sealed interface SplitSpendPage {
         val typed: TypedPerson = TypedPerson(),
         val personWithOpenShare: String? = null,
         val saving: SplitSaving = SplitSaving(),
+        val isAskingToLeave: Boolean = false,
     ) : SplitSpendPage {
 
         val split: SpendSplit get() = SpendSplit(spend, categoryName, people)
@@ -46,6 +47,8 @@ sealed interface SplitSpendPage {
         val hasAnswer: Boolean get() = people.isNotEmpty() && refusal == null
 
         val canSave: Boolean get() = hasAnswer && !typed.isPending && !saving.isLocked
+
+        fun losesSomething(typedName: String): Boolean = people.isNotEmpty() || typedName.isNotBlank()
 
         fun takesPart(name: String): Boolean = people.any { personKey(it.name) == personKey(name) }
     }

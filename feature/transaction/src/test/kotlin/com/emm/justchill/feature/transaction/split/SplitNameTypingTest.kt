@@ -276,6 +276,37 @@ class SplitNameTypingTest {
         assertEquals(listOf("Señora Inés"), storedNames())
     }
 
+    @Test
+    fun `a letter typed in the frame of the arrow is asked about`() {
+        open("")
+
+        composeRule.inOneFrame(name().typing("M"), composeRule.onNodeWithContentDescription("Volver").tapping())
+
+        assertAskedAboutTheLetter()
+    }
+
+    @Test
+    fun `a letter typed in the frame of the back gesture is asked about`() {
+        open("")
+
+        composeRule.inOneFrame(name().typing("M"), goingBack())
+
+        assertAskedAboutTheLetter()
+    }
+
+    private fun assertAskedAboutTheLetter() {
+        composeRule.onNodeWithText("¿Salir sin guardar?").assertIsDisplayed()
+        composeRule.onNodeWithText("Seguir editando").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("¿Salir sin guardar?").assertDoesNotExist()
+        assertEquals("M" to "M", name().shownText() to viewModel.splitting.typed.name)
+    }
+
+    private fun goingBack(): () -> Boolean = {
+        composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        true
+    }
+
     private fun assertAddedOnce() {
         assertEquals(listOf("María"), people())
         assertEquals("" to null, name().shownText() to viewModel.splitting.typed.refusal)
@@ -295,7 +326,6 @@ class SplitNameTypingTest {
                         state = state,
                         onIntent = viewModel::onIntent,
                         onSave = { viewModel.onIntent(SplitSpendIntent.SaveClicked) },
-                        onBack = {},
                     )
                 }
             }

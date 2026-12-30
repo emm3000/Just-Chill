@@ -22,25 +22,15 @@ import com.emm.justchill.feature.transaction.split.NameRefusal
 import com.emm.justchill.feature.transaction.split.TypedPerson
 import com.emm.justchill.feature.transaction.split.message
 
-private const val PERSON_TO_ADD: String = "personToAdd"
-
 @Composable
 internal fun PersonField(
     typed: TypedPerson,
-    isLocked: Boolean,
+    name: TypedText,
     isUnderASheet: Boolean,
-    onNameChange: (String) -> Unit,
-    onAdd: (String) -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusManager: FocusManager = LocalFocusManager.current
-    val name: TypedText = rememberTypedText(
-        recordId = PERSON_TO_ADD,
-        startingText = typed.name,
-        onTextChange = onNameChange,
-        canChange = { _, _ -> !isLocked },
-        rewriteCount = typed.rewriteCount,
-    )
 
     EmmTextField(
         label = "Agregar a alguien",
@@ -50,9 +40,9 @@ internal fun PersonField(
         failureCount = typed.refusalCount,
         isUnderASheet = isUnderASheet,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-        onKeyboardAction = { if (name.text.isBlank()) focusManager.clearFocus() else onAdd(name.text) },
+        onKeyboardAction = { if (name.text.isBlank()) focusManager.clearFocus() else onAdd() },
         trailing = if (typed.isPending) {
-            { AddButton(name = typed.name.trim(), onClick = { onAdd(name.text) }) }
+            { AddButton(name = typed.name.trim(), onClick = onAdd) }
         } else {
             null
         },
@@ -74,27 +64,18 @@ private fun AddButton(name: String, onClick: () -> Unit) {
 private fun PersonFieldPreview() {
     EmmTheme {
         Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s4)) {
-            PersonField(
-                typed = TypedPerson(),
-                isLocked = false,
-                isUnderASheet = false,
-                onNameChange = {},
-                onAdd = {},
-            )
-            PersonField(
-                typed = TypedPerson("María"),
-                isLocked = false,
-                isUnderASheet = false,
-                onNameChange = {},
-                onAdd = {},
-            )
-            PersonField(
-                typed = TypedPerson("ana torres", refusal = NameRefusal.AlreadyIn),
-                isLocked = false,
-                isUnderASheet = false,
-                onNameChange = {},
-                onAdd = {},
-            )
+            listOf(
+                TypedPerson(),
+                TypedPerson("María"),
+                TypedPerson("ana torres", refusal = NameRefusal.AlreadyIn),
+            ).forEach { typed: TypedPerson ->
+                PersonField(
+                    typed = typed,
+                    name = rememberTypedText(recordId = typed.name, startingText = typed.name, onTextChange = {}),
+                    isUnderASheet = false,
+                    onAdd = {},
+                )
+            }
         }
     }
 }

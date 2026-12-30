@@ -1,8 +1,11 @@
 package com.emm.justchill.shell
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -46,14 +49,20 @@ class SplitSpendJourneyTest {
     private val lunchId: TransactionId = TransactionId("lunch")
     private val splitMessage: SemanticsMatcher =
         hasText("Repartiste ${CURRENCY_PREFIX}80.00. Te deben ${CURRENCY_PREFIX}40.00")
+    private val leaveButton: SemanticsMatcher = hasText("Salir sin guardar") and hasClickAction()
     private val readersShare: SemanticsMatcher =
         movementRow("Almuerzo") and hasContentDescription("Gasto ${CURRENCY_PREFIX}40.00")
     private val lunchTime: LocalDateTime = LocalDateTime(2026, Month.AUGUST, 14, 13, 0)
 
+    private lateinit var systemBack: OnBackPressedDispatcher
+
     @Before
     fun openTheSplitOfTheLunch() {
         runBlocking { saveTheLunch() }
-        composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
+        composeRule.setContent {
+            systemBack = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            KoinIsolatedContext(host.app) { AppNavHost() }
+        }
         composeRule.openFromInicio("Almuerzo")
         composeRule.openTheSplit()
     }
@@ -92,8 +101,10 @@ class SplitSpendJourneyTest {
     fun `a save tapped while the page leaves writes nothing`() {
         composeRule.addToTheSplit("Ana")
 
+        goBackUntilAsked()
+
         composeRule.mainClock.autoAdvance = false
-        composeRule.onNode(hasContentDescription("Volver")).performClick()
+        composeRule.onNode(leaveButton).performClick()
         composeRule.mainClock.advanceTimeBy(DOUBLE_TAP_GAP_MILLIS)
         composeRule.onNode(saveSplitButton).performClick()
         composeRule.mainClock.autoAdvance = true
@@ -124,11 +135,32 @@ class SplitSpendJourneyTest {
     fun `back from the split changes nothing`() {
         composeRule.addToTheSplit("Ana")
 
-        composeRule.onNode(hasContentDescription("Volver")).performClick()
+        goBackUntilAsked()
+        composeRule.onNode(leaveButton).performClick()
 
         composeRule.waitUntilDrawn(hasContentDescription("Borrar gasto"))
         assertEquals(Money(8_000L), storedLunch())
         assertEquals(emptyList(), lentToAna())
+    }
+
+    @Test
+    fun `back pressed again while the page leaves does not ask again`() {
+        composeRule.addToTheSplit("Ana")
+        goBackUntilAsked()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNode(leaveButton).performClick()
+        composeRule.mainClock.advanceTimeBy(DOUBLE_TAP_GAP_MILLIS)
+        composeRule.runOnUiThread { systemBack.onBackPressed() }
+        composeRule.mainClock.advanceTimeBy(DOUBLE_TAP_GAP_MILLIS)
+
+        composeRule.onNode(leaveButton).assertDoesNotExist()
+    }
+
+    private fun goBackUntilAsked() {
+        composeRule.onNode(hasContentDescription("Volver")).performClick()
+        composeRule.waitUntilDrawn(leaveButton)
+        composeRule.waitForIdle()
     }
 
     private fun assertOneSplitFromTwoTaps(gapMillis: Long) {

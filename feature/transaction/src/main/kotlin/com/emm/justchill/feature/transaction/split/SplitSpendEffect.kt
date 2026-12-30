@@ -8,4 +8,6 @@ sealed interface SplitSpendEffect : UiEffect {
     data class SplitSaved(val original: Money, val lent: Money) : SplitSpendEffect
 
     data object SpendGone : SplitSpendEffect
+
+    data object NavigateBack : SplitSpendEffect
 }

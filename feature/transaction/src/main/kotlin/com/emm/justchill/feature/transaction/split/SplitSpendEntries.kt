@@ -21,10 +21,18 @@ fun EntryProviderScope<NavKey>.splitSpendEntries(bindings: NavHostBindings) {
         val state: SplitSpendUiState by vm.state.collectAsStateWithLifecycle()
 
         EffectsWhenResumed(vm.effect) { effect ->
-            nav.leaveTheSplit()
             when (effect) {
-                is SplitSpendEffect.SplitSaved -> bindings.showMessage(effect.notice(), EmmSnackbarTone.Success)
-                SplitSpendEffect.SpendGone -> bindings.showMessage("Ese gasto ya no está", EmmSnackbarTone.Error)
+                SplitSpendEffect.NavigateBack -> nav.pop()
+
+                is SplitSpendEffect.SplitSaved -> {
+                    nav.leaveForHome()
+                    bindings.showMessage(effect.notice(), EmmSnackbarTone.Success)
+                }
+
+                SplitSpendEffect.SpendGone -> {
+                    nav.leaveForHome()
+                    bindings.showMessage("Ese gasto ya no está", EmmSnackbarTone.Error)
+                }
             }
         }
 
@@ -32,12 +40,11 @@ fun EntryProviderScope<NavKey>.splitSpendEntries(bindings: NavHostBindings) {
             state = state,
             onIntent = vm::onIntent,
             onSave = dropUnlessResumed { vm.onIntent(SplitSpendIntent.SaveClicked) },
-            onBack = { nav.pop() },
         )
     }
 }
 
-private fun AppNavigator.leaveTheSplit() {
+private fun AppNavigator.leaveForHome() {
     pop()
     popToHome()
 }
