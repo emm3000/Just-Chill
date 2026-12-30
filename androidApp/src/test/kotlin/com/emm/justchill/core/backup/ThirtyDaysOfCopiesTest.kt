@@ -97,7 +97,7 @@ class ThirtyDaysOfCopiesTest {
         cloud.listFailure = offline
         uploader.failure = offline
         orchestrator.keepThisPhone()
-        orchestrator.acknowledgeDestination(requestCycle = true)
+        orchestrator.acknowledgeDestination()
         assertEquals(emptyList(), uploader.landed)
 
         cloud.listFailure = null
@@ -154,7 +154,8 @@ class ThirtyDaysOfCopiesTest {
         assertFalse(orchestrator.health.value.isAwaitingCopyDecision)
     }
 
-    private fun consentWithoutACopy(): Unit = orchestrator.acknowledgeDestination(requestCycle = false)
+    private fun consentWithoutACopy(): Unit =
+        metadata.setDestinationDisclosed(USER_ID, CONSENT_AT.toEpochMilliseconds())
 
     private fun liveThirtyDays(): Unit = runBlocking {
         repeat(30) {

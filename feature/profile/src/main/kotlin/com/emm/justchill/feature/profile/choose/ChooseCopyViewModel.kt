@@ -204,7 +204,7 @@ class ChooseCopyViewModel(
     private fun keepThePhone(hasConsent: Boolean = backupController.health.value.canUploadToDestination) {
         if (hasConsent) {
             if (currentState.copies is AccountCopies.Listed) backupController.keepThisPhone()
-            backupController.acknowledgeDestination(requestCycle = true)
+            backupController.acknowledgeDestination()
             leaveWith(ChooseCopyEffect.Leave)
         } else {
             updateState { copy(sheet = ChooseCopySheet.CloudConsent) }

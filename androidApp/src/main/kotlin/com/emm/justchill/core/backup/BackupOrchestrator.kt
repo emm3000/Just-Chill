@@ -72,10 +72,10 @@ class BackupOrchestrator internal constructor(
         record.keepThisPhone(userId)
     }
 
-    override fun acknowledgeDestination(requestCycle: Boolean) {
+    override fun acknowledgeDestination() {
         val userId: String = account.userId ?: return
         record.acknowledgeDestination(userId)
-        if (requestCycle) requestBackup(manual = true)
+        requestBackup(manual = true)
     }
 
     fun start() {
