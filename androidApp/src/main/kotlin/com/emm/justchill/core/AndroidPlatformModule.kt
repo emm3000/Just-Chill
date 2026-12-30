@@ -1,6 +1,7 @@
 package com.emm.justchill.core
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.emm.justchill.BuildConfig
 import com.emm.justchill.core.backup.FlavorBackupAvailability
 import com.emm.justchill.core.crash.CrashReportingDiagnosticsLogger
@@ -9,8 +10,6 @@ import com.emm.justchill.core.database.provideSqlDriver
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.platform.DeviceTimeSource
-import com.russhwolf.settings.Settings
-import com.russhwolf.settings.SharedPreferencesSettings
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
@@ -25,9 +24,7 @@ val androidPlatformModule = module {
     single { provideSqlDriver(androidContext()) }
     single { provideDb(get()) }
 
-    single<Settings> {
-        SharedPreferencesSettings(androidContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
-    }
+    single<SharedPreferences> { androidContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
 
     single<TimeSource> { DeviceTimeSource }
 

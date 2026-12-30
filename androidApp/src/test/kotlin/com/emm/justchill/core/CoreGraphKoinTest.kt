@@ -7,13 +7,16 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.koin.core.Koin
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.qualifier.Qualifier
 import org.koin.dsl.koinApplication
+import org.robolectric.RobolectricTestRunner
 import kotlin.reflect.KClass
 import kotlin.test.assertTrue
 
+@RunWith(RobolectricTestRunner::class)
 @OptIn(KoinInternalApi::class)
 class CoreGraphKoinTest {
 

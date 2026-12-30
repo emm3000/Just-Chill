@@ -28,9 +28,6 @@ detekt = "2.0.0-alpha.8"
 screenshot = "0.0.1-alpha16"
 composeRulesDetekt = "0.7.0"
 
-# multiplatform-settings: the key-value abstraction behind AppPreferences. Latest stable 1.x.
-multiplatformSettings = "1.3.0"
-
 # nav. :androidApp's shell/ renders on Google's navigation3, runtime and UI.
 nav3Core = "1.1.6"
 lifecycleViewmodelNav3 = "2.11.1"
@@ -81,16 +78,6 @@ screenshot-validation-api = { module = "com.android.tools.screenshot:screenshot-
 detekt-ktlint-wrapper = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }
 detekt-compose-rules = { module = "io.nlopez.compose.rules:detekt", version.ref = "composeRulesDetekt" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
-
-# multiplatform-settings — the Settings interface behind :androidApp's AppPreferences and
-# LocalExportHistory; AndroidPlatformModule builds the SharedPreferencesSettings that backs
-# them. KMP-branded, but NOT a leftover ADR 011 missed:
-# this coordinate resolves to multiplatform-settings-android, and swapping it for raw
-# SharedPreferences would rewrite where real preference data already lives. It stays.
-multiplatform-settings = { module = "com.russhwolf:multiplatform-settings", version.ref = "multiplatformSettings" }
-# Official in-memory Settings double (MapSettings) from the same release train. Test-only: it backs
-# :androidApp's TestPlatformModule in AppGraphKoinTest, so no SharedPreferences/Context is needed.
-multiplatform-settings-test = { module = "com.russhwolf:multiplatform-settings-test", version.ref = "multiplatformSettings" }
 
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "nav3Core" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "nav3Core" }

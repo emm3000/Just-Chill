@@ -1,5 +1,6 @@
 package com.emm.justchill.shell
 
+import android.content.SharedPreferences
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -28,7 +30,6 @@ import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
 import com.emm.justchill.core.preferences.AppPreferences
-import com.russhwolf.settings.Settings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -64,7 +65,7 @@ class FirstUseSurvivalTest {
     @Before
     fun forgetEveryPreference() {
         host.get<AppPreferences>().firstLaunchSeen = false
-        host.get<Settings>().clear()
+        host.get<SharedPreferences>().edit { clear() }
     }
 
     @Test

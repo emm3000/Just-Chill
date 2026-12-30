@@ -1,5 +1,6 @@
 package com.emm.justchill.core
 
+import android.content.SharedPreferences
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.provideDb
@@ -7,8 +8,6 @@ import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.FakeBackupAvailability
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
-import com.russhwolf.settings.MapSettings
-import com.russhwolf.settings.Settings
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -24,7 +23,7 @@ val coreTestPlatformModule: Module = module {
     } onClose { it?.close() }
     single { provideDb(get()) }
 
-    single<Settings> { MapSettings() }
+    single<SharedPreferences> { phonePreferences() }
 
     single<DiagnosticsLogger> { NoOpDiagnosticsLogger() }
 
