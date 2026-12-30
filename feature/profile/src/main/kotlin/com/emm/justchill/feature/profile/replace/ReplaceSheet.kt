@@ -49,6 +49,7 @@ private fun WhatIsReplaced(question: ReplaceQuestion, onSaveFirst: () -> Unit) {
 
     Column(verticalArrangement = Arrangement.spacedBy(spacing.s4)) {
         LedgerSides(preview = question.preview, today = question.today, modifier = inTheColumn)
+        question.unreadSentence()?.let { sentence -> LeadSentence(text = sentence, modifier = inTheColumn) }
         Loss(question = question, modifier = inTheColumn)
         question.preview.leftAlone.toText()?.let { text -> LeftAloneBlock(text = text, modifier = inTheColumn) }
         SaveFirstRow(question = question, onSaveFirst = onSaveFirst)
@@ -61,14 +62,20 @@ private fun Loss(question: ReplaceQuestion, modifier: Modifier = Modifier) {
     val named: List<String> = lost.namedLines()
 
     Column(verticalArrangement = Arrangement.spacedBy(LocalEmmSpacing.current.s2), modifier = modifier) {
-        Text(
-            text = question.lossSentence(),
-            style = LocalEmmType.current.titleM,
-            color = LocalEmmColors.current.textPrimary,
-        )
+        LeadSentence(question.lossSentence())
         if (named.isNotEmpty() && lost.hasCounts()) LossDetail("También solo está aquí:")
         named.forEach { line: String -> LossDetail(line) }
     }
+}
+
+@Composable
+private fun LeadSentence(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = LocalEmmType.current.titleM,
+        color = LocalEmmColors.current.textPrimary,
+        modifier = modifier,
+    )
 }
 
 @Composable

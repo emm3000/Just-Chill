@@ -108,6 +108,7 @@ class BringCopySheetFitTest {
             leftAlone = LeftAlone(lentDebts = 0, borrowedDebts = 12, monthsThatSetLimit = 3),
             phone = LedgerFigures(movements = 123_456, debts = 1_234),
             copy = LedgerFigures(movements = 99_999, debts = 1),
+            unreadRowsOfCopy = 12_345,
         )
         return listOf(
             questionOf(),

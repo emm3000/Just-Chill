@@ -2,6 +2,7 @@ package com.emm.justchill.feature.profile.replace
 
 import com.emm.justchill.core.domain.shared.backup.preview.OnlyOnPhone
 import com.emm.justchill.core.presentation.format.SpanishDateFormat
+import com.emm.justchill.feature.profile.phrase.countClause
 import com.emm.justchill.feature.profile.phrase.joinedClauses
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -22,6 +23,13 @@ internal fun ReplaceQuestion.lossSentence(): String {
         lost.namedLines().isNotEmpty() -> "Esto solo está aquí. ${fateOfOne()}"
         else -> "Nada de lo que tienes aquí falta en esa copia. Lo que cambiaste después vuelve a como estaba."
     }
+}
+
+internal fun ReplaceQuestion.unreadSentence(): String? {
+    val unread: Int = preview.unreadRowsOfCopy
+    if (unread == 0) return null
+    val ending: String = if (unread == 1) "No vas a traerla." else "No vas a traerlas."
+    return "No pudimos leer ${countClause(unread, "cosa", "cosas")} de esta copia. $ending"
 }
 
 internal fun ReplaceFailure.toText(): String = when (this) {

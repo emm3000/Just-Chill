@@ -74,6 +74,24 @@ class ReplaceFromAFileTest {
     }
 
     @Test
+    fun `a movement that cannot be read is told over an untouched ledger before the rest comes`() {
+        val file: String = copyFile("snapshot-v6.json").replace(
+            oldValue = "\"transactions\": [",
+            newValue = """"transactions": [{"transactionId":"tx-unread","type":"Transfer","amountCents":100,""" +
+                """"description":"","occurredAt":"2026-05-23T09:33:20","accountId":"acc-1","categoryId":null},""",
+        )
+        openApp()
+
+        pick(file)
+
+        composeRule.waitUntilDrawn(hasText("No pudimos leer 1 cosa de esta copia. No vas a traerla."))
+        assertEquals(emptyList(), movements())
+        composeRule.onNodeWithText("Reemplazar todo").performClick()
+        composeRule.waitUntilDrawn(hasText(LANDED))
+        assertEquals(listOf("tx-1"), movements())
+    }
+
+    @Test
     fun `cancelling leaves every row as it was`() {
         host.saveASpend()
         val before: LocalSnapshot = ledger()
