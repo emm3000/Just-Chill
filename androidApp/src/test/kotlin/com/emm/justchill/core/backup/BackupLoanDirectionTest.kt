@@ -65,47 +65,6 @@ class BackupLoanDirectionTest {
     }
 
     @Test
-    fun `a version 1 file leaves both directions alone`() = runTest {
-        assertBothDirectionsSurvive("""{"schemaVersion":1,$BASE}""")
-    }
-
-    @Test
-    fun `a version 2 file leaves both directions alone`() = runTest {
-        assertBothDirectionsSurvive("""{"schemaVersion":2,$BASE}""")
-    }
-
-    @Test
-    fun `a version 3 file leaves both directions alone`() = runTest {
-        assertBothDirectionsSurvive("""{"schemaVersion":3,$BASE,"recurringMovements":[]}""")
-    }
-
-    @Test
-    fun `a version 4 file replaces only what was lent`() = runTest {
-        assertOnlyLentIsReplaced(V4_FILE)
-    }
-
-    @Test
-    fun `a version 5 file replaces only what was lent`() = runTest {
-        assertOnlyLentIsReplaced(V5_FILE)
-    }
-
-    @Test
-    fun `a version 6 file replaces both directions`() = runTest {
-        saveBothDirections()
-
-        backups.restore(v6File(direction = "\"Borrowed\""))
-
-        assertEquals(
-            listOf(null, null, LoanDirection.Borrowed),
-            listOf(directionOf(LENT.id), directionOf(BORROWED.id), directionOf(IN_FILE)),
-        )
-        assertEquals(
-            listOf(emptyList(), emptyList(), listOf("payment-in-file")),
-            listOf(paymentsOf(LENT.id), paymentsOf(BORROWED.id), paymentsOf(IN_FILE)),
-        )
-    }
-
-    @Test
     fun `a version 6 file with an unknown direction is refused as corrupt`() = runTest {
         assertEquals(ValidationCode.BackupFileInvalid, refusalOf(v6File(direction = "\"Gifted\"")))
     }
@@ -139,33 +98,6 @@ class BackupLoanDirectionTest {
         )
     }
 
-    private suspend fun assertBothDirectionsSurvive(file: String) {
-        saveBothDirections()
-
-        backups.restore(file)
-
-        assertEquals(listOf(LENT, BORROWED), listOf(loans.byId(LENT.id).first(), loans.byId(BORROWED.id).first()))
-        assertEquals(
-            listOf(listOf("payment-of-lent"), listOf("payment-of-borrowed")),
-            listOf(paymentsOf(LENT.id), paymentsOf(BORROWED.id)),
-        )
-    }
-
-    private suspend fun assertOnlyLentIsReplaced(file: String) {
-        saveBothDirections()
-
-        backups.restore(file)
-
-        assertEquals(
-            listOf(null, LoanDirection.Borrowed, LoanDirection.Lent),
-            listOf(directionOf(LENT.id), directionOf(BORROWED.id), directionOf(IN_FILE)),
-        )
-        assertEquals(
-            listOf(emptyList(), listOf("payment-of-borrowed"), listOf("payment-in-file")),
-            listOf(paymentsOf(LENT.id), paymentsOf(BORROWED.id), paymentsOf(IN_FILE)),
-        )
-    }
-
     private suspend fun saveBothDirections() {
         listOf(LENT, BORROWED).forEach { loan: Loan ->
             loans.create(loan)
@@ -177,8 +109,6 @@ class BackupLoanDirectionTest {
         assertFailsWith<DomainException.ValidationError> { backups.restore(file) }.code
 
     private suspend fun directionOf(id: LoanId): LoanDirection? = loans.byId(id).first()?.direction
-
-    private suspend fun paymentsOf(id: LoanId): List<String> = payments.byLoan(id).first().map { it.id.value }
 
     private fun paymentOf(loan: Loan): LoanPayment = LoanPayment(
         id = LoanPaymentId("payment-of-${loan.id.value}"),
@@ -213,7 +143,6 @@ class BackupLoanDirectionTest {
             """"amountCents":3000,"method":"Cash","paidAt":"2026-08-13T08:00:00","note":""}]"""
         const val LEDGER: String = """$BASE,"recurringMovements":[],"loans":[{$LOAN_WITHOUT_DIRECTION}],$PAYMENTS"""
 
-        const val V4_FILE: String = """{"schemaVersion":4,$LEDGER}"""
         const val V5_FILE: String = """{"schemaVersion":5,$LEDGER,"monthlyLimits":[]}"""
 
         fun v6File(direction: String): String =

@@ -38,11 +38,17 @@ import kotlinx.datetime.TimeZoneContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+import org.junit.runners.Parameterized.Parameters
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-class RestorePreviewOfAFileTest {
+@RunWith(Parameterized::class)
+class RestorePreviewOfAFileTest(version: Int, private val told: RestorePreview) {
+
+    private val file: String = frozenFileOf(version)
 
     private var now: Instant = Instant.parse("2026-12-20T15:00:00Z")
     private val movingClock: Clock = object : Clock {
@@ -78,125 +84,29 @@ class RestorePreviewOfAFileTest {
     }
 
     @Test
-    fun `a version 1 file is told before it is restored`() = runTest {
-        assertEquals(
-            previewOfAFileOlderThanDebts(LocalDateTime(2025, Month.MAY, 23, 6, 33, 20), movements = 3),
-            preview(V1_FILE),
-        )
+    fun `a file is told before it is restored`() = runTest {
+        assertEquals(told, preview())
     }
 
     @Test
-    fun `a version 2 file is told before it is restored`() = runTest {
-        assertEquals(
-            previewOfAFileOlderThanDebts(LocalDateTime(2025, Month.MAY, 23, 6, 33, 20), movements = 3),
-            preview(V2_FILE),
-        )
-    }
+    fun `restoring a file loses what its preview said`() = runTest {
+        val before: LocalSnapshot = store.export()
 
-    @Test
-    fun `a version 3 file is told before it is restored`() = runTest {
-        assertEquals(
-            previewOfAFileOlderThanDebts(LocalDateTime(2026, Month.JULY, 25, 12, 20), movements = 1),
-            preview(V3_FILE),
-        )
-    }
+        backups.restore(file)
 
-    @Test
-    fun `a version 4 file is told before it is restored`() = runTest {
-        val expected: RestorePreview = previewOfAGoldenFile(
-            debtsInCopy = 1,
-            onlyOnPhone = ONLY_ON_PHONE.copy(debts = 1, payments = 1, paymentsOfDebtsThatStay = 1),
-            leftAlone = LeftAlone(lentDebts = 0, borrowedDebts = 1, monthsThatSetLimit = 2),
-        )
-
-        assertEquals(expected, preview(goldenFile("snapshot-v4-trunk.json")))
-    }
-
-    @Test
-    fun `a version 5 file is told before it is restored`() = runTest {
-        val expected: RestorePreview = previewOfAGoldenFile(
-            debtsInCopy = 1,
-            onlyOnPhone = ONLY_ON_PHONE.copy(
-                debts = 1,
-                payments = 1,
-                paymentsOfDebtsThatStay = 1,
-                monthsThatSetLimit = 1,
-                limitInForce = LIMIT,
-            ),
-            leftAlone = LeftAlone(lentDebts = 0, borrowedDebts = 1, monthsThatSetLimit = 0),
-        )
-
-        assertEquals(expected, preview(goldenFile("snapshot-v5.json")))
-    }
-
-    @Test
-    fun `a version 6 file is told before it is restored`() = runTest {
-        val expected: RestorePreview = previewOfAGoldenFile(
-            debtsInCopy = 2,
-            onlyOnPhone = ONLY_ON_PHONE.copy(
-                debts = 2,
-                payments = 2,
-                paymentsOfDebtsThatStay = 1,
-                monthsThatSetLimit = 1,
-                limitInForce = LIMIT,
-            ),
-            leftAlone = LeftAlone(lentDebts = 0, borrowedDebts = 0, monthsThatSetLimit = 0),
-        )
-
-        assertEquals(expected, preview(goldenFile("snapshot-v6.json")))
-    }
-
-    @Test
-    fun `restoring a version 1 file loses what its preview said`() = runTest {
-        assertRestoreLosesWhatWasTold(V1_FILE)
-    }
-
-    @Test
-    fun `restoring a version 2 file loses what its preview said`() = runTest {
-        assertRestoreLosesWhatWasTold(V2_FILE)
-    }
-
-    @Test
-    fun `restoring a version 3 file loses what its preview said`() = runTest {
-        assertRestoreLosesWhatWasTold(V3_FILE)
-    }
-
-    @Test
-    fun `restoring a version 4 file loses what its preview said`() = runTest {
-        assertRestoreLosesWhatWasTold(goldenFile("snapshot-v4-trunk.json"))
-    }
-
-    @Test
-    fun `restoring a version 5 file loses what its preview said`() = runTest {
-        assertRestoreLosesWhatWasTold(goldenFile("snapshot-v5.json"))
-    }
-
-    @Test
-    fun `restoring a version 6 file loses what its preview said`() = runTest {
-        assertRestoreLosesWhatWasTold(goldenFile("snapshot-v6.json"))
+        assertEquals(told.onlyOnPhone, rowsLostBetween(before, store.export()))
     }
 
     @Test
     fun `a preview leaves every column of every row as it was`() = runTest {
         val before: Map<String, List<List<String?>>> = driver.everyLedgerRow()
 
-        preview(goldenFile("snapshot-v6.json"))
+        preview()
 
         assertEquals(before, driver.everyLedgerRow())
     }
 
-    private suspend fun preview(file: String): RestorePreview =
-        previewRestore(DefaultSnapshotReader().read(file)).preview
-
-    private suspend fun assertRestoreLosesWhatWasTold(file: String) {
-        val told: OnlyOnPhone = preview(file).onlyOnPhone
-        val before: LocalSnapshot = store.export()
-
-        backups.restore(file)
-
-        val lost: OnlyOnPhone = rowsLostBetween(before, store.export())
-        assertEquals(lost, told)
-    }
+    private suspend fun preview(): RestorePreview = previewRestore(DefaultSnapshotReader().read(file)).preview
 
     private fun rowsLostBetween(before: LocalSnapshot, after: LocalSnapshot): OnlyOnPhone = OnlyOnPhone(
         movements = (before.transactions.map { it.transactionId } - after.transactions.map { it.transactionId }).size,
@@ -218,17 +128,66 @@ class RestorePreviewOfAFileTest {
     private fun lastLimitOf(ledger: LocalSnapshot): Money? =
         checkNotNull(ledger.monthlyLimits).sortedBy { it.month }.lastOrNull()?.amount
 
-    private fun previewOfAFileOlderThanDebts(takenAt: LocalDateTime, movements: Int): RestorePreview = RestorePreview(
-        copyTakenAt = takenAt,
-        phone = LedgerFigures(movements = 2, debts = 3),
-        copy = LedgerFigures(movements = movements, debts = 0),
-        onlyOnPhone = ONLY_ON_PHONE,
-        leftAlone = LeftAlone(lentDebts = 2, borrowedDebts = 1, monthsThatSetLimit = 2),
-        isPhoneUntouched = false,
-    )
+    companion object {
+        @JvmStatic
+        @Parameters(name = "version {0}")
+        fun versions(): List<Array<Any>> = listOf(
+            arrayOf(1, previewOfAFileOlderThanDebts(LocalDateTime(2025, Month.MAY, 23, 6, 33, 20), movements = 3)),
+            arrayOf(2, previewOfAFileOlderThanDebts(LocalDateTime(2025, Month.MAY, 23, 6, 33, 20), movements = 3)),
+            arrayOf(3, previewOfAFileOlderThanDebts(LocalDateTime(2026, Month.JULY, 25, 12, 20), movements = 1)),
+            arrayOf(
+                4,
+                previewOfAGoldenFile(
+                    debtsInCopy = 1,
+                    onlyOnPhone = ONLY_ON_PHONE.copy(debts = 1, payments = 1, paymentsOfDebtsThatStay = 1),
+                    leftAlone = LeftAlone(lentDebts = 0, borrowedDebts = 1, monthsThatSetLimit = 2),
+                ),
+            ),
+            arrayOf(
+                5,
+                previewOfAGoldenFile(
+                    debtsInCopy = 1,
+                    onlyOnPhone = ONLY_ON_PHONE.copy(
+                        debts = 1,
+                        payments = 1,
+                        paymentsOfDebtsThatStay = 1,
+                        monthsThatSetLimit = 1,
+                        limitInForce = LIMIT,
+                    ),
+                    leftAlone = LeftAlone(lentDebts = 0, borrowedDebts = 1, monthsThatSetLimit = 0),
+                ),
+            ),
+            arrayOf(
+                6,
+                previewOfAGoldenFile(
+                    debtsInCopy = 2,
+                    onlyOnPhone = ONLY_ON_PHONE.copy(
+                        debts = 2,
+                        payments = 2,
+                        paymentsOfDebtsThatStay = 1,
+                        monthsThatSetLimit = 1,
+                        limitInForce = LIMIT,
+                    ),
+                    leftAlone = LeftAlone(lentDebts = 0, borrowedDebts = 0, monthsThatSetLimit = 0),
+                ),
+            ),
+        )
 
-    private fun previewOfAGoldenFile(debtsInCopy: Int, onlyOnPhone: OnlyOnPhone, leftAlone: LeftAlone): RestorePreview =
-        RestorePreview(
+        private fun previewOfAFileOlderThanDebts(takenAt: LocalDateTime, movements: Int): RestorePreview =
+            RestorePreview(
+                copyTakenAt = takenAt,
+                phone = LedgerFigures(movements = 2, debts = 3),
+                copy = LedgerFigures(movements = movements, debts = 0),
+                onlyOnPhone = ONLY_ON_PHONE,
+                leftAlone = LeftAlone(lentDebts = 2, borrowedDebts = 1, monthsThatSetLimit = 2),
+                isPhoneUntouched = false,
+            )
+
+        private fun previewOfAGoldenFile(
+            debtsInCopy: Int,
+            onlyOnPhone: OnlyOnPhone,
+            leftAlone: LeftAlone,
+        ): RestorePreview = RestorePreview(
             copyTakenAt = LocalDateTime(2025, Month.AUGUST, 12, 7, 0),
             phone = LedgerFigures(movements = 2, debts = 3),
             copy = LedgerFigures(movements = 1, debts = debtsInCopy),
@@ -237,19 +196,12 @@ class RestorePreviewOfAFileTest {
             isPhoneUntouched = false,
         )
 
-    private fun goldenFile(name: String): String = checkNotNull(javaClass.getResource("/backup/$name")).readText()
+        private val LIMIT: Money = Money(100_000L)
+        private val NOON: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 20, 12, 0)
+        private val WALLET: Account = Account(AccountId("wallet"), "Billetera")
+        private val PETS: Category = Category(CategoryId("pets"), "Mascotas", "pets", "teal", CategoryType.Spend)
 
-    private companion object {
-        const val V1_FILE: String = BackupV1CompatibilityTest.V1_BACKUP
-        const val V2_FILE: String = BackupV2CompatibilityTest.V2_BACKUP
-        const val V3_FILE: String = BackupV3CompatibilityTest.V3_BACKUP
-
-        val LIMIT: Money = Money(100_000L)
-        val NOON: LocalDateTime = LocalDateTime(2026, Month.DECEMBER, 20, 12, 0)
-        val WALLET: Account = Account(AccountId("wallet"), "Billetera")
-        val PETS: Category = Category(CategoryId("pets"), "Mascotas", "pets", "teal", CategoryType.Spend)
-
-        val ONLY_ON_PHONE: OnlyOnPhone = OnlyOnPhone(
+        private val ONLY_ON_PHONE: OnlyOnPhone = OnlyOnPhone(
             movements = 1,
             debts = 0,
             payments = 0,
@@ -260,7 +212,7 @@ class RestorePreviewOfAFileTest {
             limitInForce = null,
         )
 
-        val PHONE: LocalSnapshot = LocalSnapshot(
+        private val PHONE: LocalSnapshot = LocalSnapshot(
             accounts = listOf(WALLET),
             categories = listOf(PETS),
             transactions = listOf(movement("tx-1"), movement("only-on-phone")),
@@ -275,7 +227,7 @@ class RestorePreviewOfAFileTest {
             monthlyLimits = listOf(limitFrom(Month.MAY), limitFrom(Month.JULY)),
         )
 
-        fun movement(id: String): Transaction = Transaction(
+        private fun movement(id: String): Transaction = Transaction(
             transactionId = TransactionId(id),
             type = TransactionType.Spend,
             amount = Money(1_800L),
@@ -285,12 +237,12 @@ class RestorePreviewOfAFileTest {
             categoryId = null,
         )
 
-        fun debt(id: String, direction: LoanDirection): Loan =
+        private fun debt(id: String, direction: LoanDirection): Loan =
             Loan(LoanId(id), "Ana", "ana", Money(10_000L), 0, Money(10_000L), "", NOON, direction)
 
-        fun payment(id: String, debtId: String): LoanPayment =
+        private fun payment(id: String, debtId: String): LoanPayment =
             LoanPayment(LoanPaymentId(id), LoanId(debtId), Money(4_000L), PaymentMethod.Cash, NOON, "")
 
-        fun limitFrom(month: Month): MonthlyLimit = MonthlyLimit(YearMonth(2026, month), LIMIT)
+        private fun limitFrom(month: Month): MonthlyLimit = MonthlyLimit(YearMonth(2026, month), LIMIT)
     }
 }

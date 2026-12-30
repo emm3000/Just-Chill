@@ -193,7 +193,7 @@ class BackupLoanRoundTripTest {
     }
 
     @Test
-    fun `a restored loan and payment come back unclaimed and Pending`() = runTest {
+    fun `a restored loan and its payment have no userId and the default syncState`() = runTest {
         roundTrip()
 
         assertNull(loan("loan-interest").userId)

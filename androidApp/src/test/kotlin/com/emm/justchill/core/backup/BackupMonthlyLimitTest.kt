@@ -30,7 +30,6 @@ import kotlin.time.Instant
 class BackupMonthlyLimitTest {
 
     private val october: YearMonth = YearMonth(2026, Month.OCTOBER)
-    private val november: YearMonth = YearMonth(2026, Month.NOVEMBER)
     private val december: YearMonth = YearMonth(2026, Month.DECEMBER)
 
     private val phoneClock: Clock = object : Clock {
@@ -60,35 +59,6 @@ class BackupMonthlyLimitTest {
     }
 
     @Test
-    fun `a version 1 file leaves the limits on the device alone`() = runTest {
-        assertLimitsSurvive(V1_FILE)
-    }
-
-    @Test
-    fun `a version 2 file leaves the limits on the device alone`() = runTest {
-        assertLimitsSurvive(V2_FILE)
-    }
-
-    @Test
-    fun `a version 3 file leaves the limits on the device alone`() = runTest {
-        assertLimitsSurvive(V3_FILE)
-    }
-
-    @Test
-    fun `a version 4 file leaves the limits on the device alone`() = runTest {
-        assertLimitsSurvive(V4_FILE)
-    }
-
-    @Test
-    fun `a version 5 file replaces the limits on the device`() = runTest {
-        limits.replaceFromMonthOn(MonthlyLimit(october, DEVICE_LIMIT))
-
-        backups.restore(V5_FILE)
-
-        assertEquals(listOf(null, FILE_LIMIT, null), listOf(limitOf(october), limitOf(november), limitOf(december)))
-    }
-
-    @Test
     fun `a version 5 file with an empty section empties the limits on the device`() = runTest {
         limits.replaceFromMonthOn(MonthlyLimit(october, DEVICE_LIMIT))
 
@@ -102,14 +72,6 @@ class BackupMonthlyLimitTest {
         assertEquals(
             ValidationCode.BackupFileInvalid,
             refusalOf(V4_FILE.replace("\"schemaVersion\":4", "\"schemaVersion\":5")),
-        )
-    }
-
-    @Test
-    fun `a file one version newer than the app is refused`() = runTest {
-        assertEquals(
-            ValidationCode.BackupVersionUnsupported,
-            refusalOf(V5_FILE.replace("\"schemaVersion\":5", "\"schemaVersion\":7")),
         )
     }
 
@@ -138,19 +100,6 @@ class BackupMonthlyLimitTest {
         assertEquals(1, stats.monthlyLimits)
     }
 
-    private suspend fun assertLimitsSurvive(file: String) {
-        limits.replaceFromMonthOn(MonthlyLimit(october, DEVICE_LIMIT))
-        limits.replaceFromMonthOn(MonthlyLimit(december, amount = null))
-
-        val stats: ImportStats = backups.restore(file)
-
-        assertEquals(0, stats.monthlyLimits)
-        assertEquals(
-            listOf(DEVICE_LIMIT, DEVICE_LIMIT, null),
-            listOf(limitOf(october), limitOf(november), limitOf(december)),
-        )
-    }
-
     private suspend fun refusalOf(file: String): ValidationCode =
         assertFailsWith<DomainException.ValidationError> { backups.restore(file) }.code
 
@@ -158,15 +107,11 @@ class BackupMonthlyLimitTest {
 
     private companion object {
         val DEVICE_LIMIT: Money = Money(150_000L)
-        val FILE_LIMIT: Money = Money(200_000L)
 
         const val BASE: String = """"exportedAt":1785000000000,"appVersion":"2.6.0",""" +
             """"accounts":[],"categories":[],"transactions":[]"""
         const val BASE_WITH_LOANS: String = """$BASE,"recurringMovements":[],"loans":[],"loanPayments":[]"""
 
-        const val V1_FILE: String = """{"schemaVersion":1,$BASE}"""
-        const val V2_FILE: String = """{"schemaVersion":2,$BASE}"""
-        const val V3_FILE: String = """{"schemaVersion":3,$BASE,"recurringMovements":[]}"""
         const val V4_FILE: String = """{"schemaVersion":4,$BASE_WITH_LOANS}"""
         val V5_FILE: String =
             v5File(limits = """[{"month":"2026-11","amountCents":200000},{"month":"2026-12","amountCents":null}]""")

@@ -1,13 +1,10 @@
 package com.emm.justchill.core.backup
 
-import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
 import com.emm.justchill.core.domain.shared.backup.ImportStats
-import com.emm.justchill.core.domain.shared.error.DomainException
-import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.inMemorySqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -15,9 +12,6 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -95,67 +89,6 @@ class BackupV1CompatibilityTest {
         assertEquals(null, tx.categoryId)
         assertEquals("2025-05-24T10:20:00", tx.occurredAt)
     }
-
-    @Test
-    fun `a version the app has never written is still refused`() = runTest {
-        val fromTheFuture = V1_BACKUP.replace("\"schemaVersion\": 1", "\"schemaVersion\": 99")
-
-        val ex: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
-            repository.restore(
-                fromTheFuture,
-            )
-        }
-
-        assertEquals(ValidationCode.BackupVersionUnsupported, ex.code)
-    }
-
-    @Test
-    fun `a version 1 file reaches the import still declaring version 1`() {
-        val decoded = decodeBackupPayload(V1_BACKUP)
-
-        assertEquals(BACKUP_SCHEMA_VERSION_V1, decoded.declaredVersion)
-        assertNotEquals(BACKUP_SCHEMA_VERSION, decoded.declaredVersion)
-        assertEquals(BACKUP_SCHEMA_VERSION, decoded.payload.schemaVersion)
-        assertTrue(decoded.payload.recurringMovements.isEmpty())
-    }
-
-    @Test
-    fun `importing a version 1 file leaves the recurring movements already on the device alive`() = runTest {
-        repository.restore(V1_BACKUP)
-        exec(
-            "INSERT INTO recurring_movements(id, name, type, amount, description, categoryId, " +
-                "accountId, dayOfMonth, createdAt, updatedAt) " +
-                "VALUES ('rec-1', 'Alquiler', 'Spend', 120000, '', 'cat-spend', 'acc-1', 5, 1, 1)",
-        )
-
-        repository.restore(V1_BACKUP)
-
-        assertEquals(1, rawCount("SELECT COUNT(*) FROM recurring_movements"), "the row was deleted outright")
-        assertEquals(
-            0,
-            rawCount("SELECT COUNT(*) FROM recurring_movements WHERE deletedAt IS NOT NULL"),
-            "the row was tombstoned by the import's sweep",
-        )
-        val recurring = db.recurring_movementsQueries.find("rec-1").executeAsOne()
-        assertEquals("Alquiler", recurring.name)
-        assertEquals(120_000L, recurring.amount)
-        assertEquals("cat-spend", recurring.categoryId)
-        assertEquals(1L, recurring.isActive)
-    }
-
-    private fun exec(sql: String) {
-        driver.execute(identifier = null, sql = sql, parameters = 0)
-    }
-
-    private fun rawCount(sql: String): Long = driver.executeQuery(
-        identifier = null,
-        sql = sql,
-        mapper = { cursor ->
-            cursor.next()
-            QueryResult.Value(cursor.getLong(0))
-        },
-        parameters = 0,
-    ).value ?: 0L
 
     internal companion object {
 

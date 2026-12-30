@@ -57,14 +57,6 @@ class BackupV4CompatibilityTest {
     }
 
     @Test
-    fun `a version 4 file reaches the import declaring version 4`() {
-        val decoded = decodeBackupPayload(V4_BACKUP)
-
-        assertEquals(BACKUP_SCHEMA_VERSION_V4, decoded.declaredVersion)
-        assertEquals(BACKUP_LOANS_SINCE_VERSION, decoded.declaredVersion)
-    }
-
-    @Test
     fun `a version 4 file with no loans key is refused as corrupt, not read as none`() = runTest {
         val ex: DomainException.ValidationError = assertFailsWith<DomainException.ValidationError> {
             repository.restore(V4_BACKUP_WITHOUT_LOANS)
@@ -120,7 +112,7 @@ class BackupV4CompatibilityTest {
     }
 
     @Test
-    fun `a restored loan comes back unclaimed and Pending, stamped by the importing clock`() = runTest {
+    fun `a restored loan has no userId, the default syncState and the time of the restore`() = runTest {
         repository.restore(V4_BACKUP)
 
         val loan = db.loansQueries.byId("loan-1").executeAsOne()

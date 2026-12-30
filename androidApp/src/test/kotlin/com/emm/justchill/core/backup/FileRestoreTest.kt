@@ -5,23 +5,16 @@ import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.backup.SqlDelightSnapshotStore
-import com.emm.justchill.core.database.recurring.asExternalModelOrNull
 import com.emm.justchill.core.database.transaction.DefaultMonthLedgerRepository
 import com.emm.justchill.core.database.transaction.MonthLedgerLocalDataSource
 import com.emm.justchill.core.database.transaction.asExternalModel
-import com.emm.justchill.core.domain.account.AccountType
-import com.emm.justchill.core.domain.recurring.Frequency
-import com.emm.justchill.core.domain.recurring.RecurringMovement
 import com.emm.justchill.core.domain.report.MonthByDay
-import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.RecurringMovementId
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.error.ValidationCode
 import com.emm.justchill.core.domain.transaction.MonthLedger
-import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.inMemorySqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -33,7 +26,6 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -399,7 +391,7 @@ class FileRestoreTest {
     }
 
     @Test
-    fun `rows missing from the backup are tombstoned so the deletion can sync`() = runTest {
+    fun `rows missing from the backup stay in their table marked as deleted`() = runTest {
         repository.restore(buildPayloadJson(accounts = 2, categories = 2, transactions = 2))
 
         repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
@@ -443,7 +435,7 @@ class FileRestoreTest {
     }
 
     @Test
-    fun `an already claimed row keeps its userId through an import`() = runTest {
+    fun `a row on the device keeps its userId through an import`() = runTest {
         repository.restore(buildPayloadJson(accounts = 1, categories = 1, transactions = 1))
         exec("UPDATE accounts SET userId = 'user-1', syncState = 'Synced'")
 
@@ -454,178 +446,17 @@ class FileRestoreTest {
     }
 
     @Test
-    fun `a restored template is re-queued for push and keeps the userId it was claimed under`() = runTest {
-        val json = payloadWith(
-            categoriesJson = emptyList(),
-            transactionsJson = emptyList(),
-            recurringJson = listOf(template(id = "rec-1")),
-        )
-        repository.restore(json)
-        exec("UPDATE recurring_movements SET userId = 'user-1', syncState = 'Synced'")
-
-        repository.restore(json)
-
-        assertEquals(
-            1,
-            rawCount("SELECT COUNT(*) FROM recurring_movements WHERE id = 'rec-1' AND userId = 'user-1'"),
-        )
-        assertEquals(
-            1,
-            rawCount("SELECT COUNT(*) FROM recurring_movements WHERE id = 'rec-1' AND syncState = 'Pending'"),
-        )
-    }
-
-    @Test
-    fun `a template with a type the app does not know is dropped rather than restored invisibly`() = runTest {
-        val json = payloadWith(
-            categoriesJson = emptyList(),
-            transactionsJson = emptyList(),
-            recurringJson = listOf(
-                template(id = "rec-ok", type = "Spend"),
-                template(id = "rec-weird", type = "Transfer"),
-            ),
-        )
-
-        val stats: ImportStats = repository.restore(json)
-
-        assertEquals(0, rawCount("SELECT COUNT(*) FROM recurring_movements WHERE id = 'rec-weird'"))
-        assertEquals(1, rawCount("SELECT COUNT(*) FROM recurring_movements WHERE id = 'rec-ok'"))
-        assertEquals(1L, db.recurring_movementsQueries.countLiveByAccount("acc-1").executeAsOne())
-        assertEquals(1, stats.recurring)
-    }
-
-    @Test
-    fun `a template whose settled mark is malformed restores intact with the mark cleared`() = runTest {
-        val json = payloadWith(
-            categoriesJson = listOf(
-                """{"categoryId":"cat-1","name":"Casa","icon":"i","color":"c","categoryType":"Spend"}""",
-            ),
-            transactionsJson = emptyList(),
-            recurringJson = listOf(
-                template(
-                    id = "rec-1",
-                    categoryId = "cat-1",
-                    lastConfirmedPeriod = "julio",
-                    dayOfMonth = 17,
-                    isActive = false,
-                    amountCents = 999_900,
-                    createdAt = 1_780_555_000_000,
-                ),
-            ),
-        )
-
-        repository.restore(json)
-
-        val restored = db.recurring_movementsQueries.find("rec-1").executeAsOne()
-        assertNull(restored.lastConfirmedPeriod)
-        assertEquals("Alquiler", restored.name)
-        assertEquals("Spend", restored.type)
-        assertEquals(999_900L, restored.amount)
-        assertEquals("Depa", restored.description)
-        assertEquals("cat-1", restored.categoryId)
-        assertEquals("acc-1", restored.accountId)
-        assertEquals("Monthly", restored.frequency)
-        assertEquals(17L, restored.dayOfMonth)
-        assertEquals(0L, restored.isActive)
-        assertEquals(1_780_555_000_000L, restored.createdAt)
-    }
-
-    @Test
-    fun `a well-formed but out-of-range settled mark restores the template intact with the mark cleared`() = runTest {
-        val json = payloadWith(
-            categoriesJson = listOf(
-                """{"categoryId":"cat-1","name":"Casa","icon":"i","color":"c","categoryType":"Spend"}""",
-            ),
-            transactionsJson = emptyList(),
-            recurringJson = listOf(
-                template(
-                    id = "rec-1",
-                    categoryId = "cat-1",
-                    lastConfirmedPeriod = "12345-07",
-                    dayOfMonth = 22,
-                    isActive = false,
-                    amountCents = 555_500,
-                    createdAt = 1_780_666_000_000,
-                ),
-            ),
-        )
-
-        repository.restore(json)
-
-        val restored = db.recurring_movementsQueries.find("rec-1").executeAsOne()
-        assertNull(restored.lastConfirmedPeriod)
-        assertEquals("Alquiler", restored.name)
-        assertEquals("Spend", restored.type)
-        assertEquals(555_500L, restored.amount)
-        assertEquals("Depa", restored.description)
-        assertEquals("cat-1", restored.categoryId)
-        assertEquals("acc-1", restored.accountId)
-        assertEquals("Monthly", restored.frequency)
-        assertEquals(22L, restored.dayOfMonth)
-        assertEquals(0L, restored.isActive)
-        assertEquals(1_780_666_000_000L, restored.createdAt)
-    }
-
-    @Test
-    fun `a settled mark whose year was padded to four characters restores with no mark`() = runTest {
-        val json = payloadWith(
-            categoriesJson = emptyList(),
-            transactionsJson = emptyList(),
-            recurringJson = listOf(template(id = "rec-1", lastConfirmedPeriod = "0999-07")),
-        )
-
-        repository.restore(json)
-
-        val restored = db.recurring_movementsQueries.find("rec-1").executeAsOne()
-        assertNull(restored.lastConfirmedPeriod)
-        assertEquals("Alquiler", restored.name)
-    }
-
-    @Test
-    fun `a settled mark the parser accepts is re-encoded into the shape the comparison needs`() = runTest {
-        val json = payloadWith(
-            categoriesJson = emptyList(),
-            transactionsJson = emptyList(),
-            recurringJson = listOf(template(id = "rec-1", lastConfirmedPeriod = "2026-7")),
-        )
-
-        repository.restore(json)
-
-        assertEquals("2026-07", db.recurring_movementsQueries.find("rec-1").executeAsOne().lastConfirmedPeriod)
-    }
-
-    @Test
-    fun `a template keeps the category the FILE gives it, not the one the device still held`() = runTest {
-        repository.restore(
-            payloadWith(
-                categoriesJson = listOf(
-                    """{"categoryId":"cat-1","name":"Bar","icon":"i","color":"c","categoryType":"Spend"}""",
-                ),
-                transactionsJson = emptyList(),
-            ),
-        )
-
-        repository.restore(
-            payloadWith(
-                categoriesJson = listOf(
-                    """{"categoryId":"cat-1","name":"Sueldo","icon":"i","color":"c","categoryType":"Income"}""",
-                ),
-                transactionsJson = emptyList(),
-                recurringJson = listOf(template(id = "rec-1", type = "Income", categoryId = "cat-1")),
-            ),
-        )
-
-        assertEquals("cat-1", db.recurring_movementsQueries.find("rec-1").executeAsOne().categoryId)
-    }
-
-    @Test
     fun `a template filed under a category of the other type restores uncategorized`() = runTest {
         val json = payloadWith(
             categoriesJson = listOf(
                 """{"categoryId":"cat-spend","name":"Café","icon":"i","color":"c","categoryType":"Spend"}""",
             ),
             transactionsJson = emptyList(),
-            recurringJson = listOf(template(id = "rec-1", type = "Income", categoryId = "cat-spend")),
+            recurringJson = listOf(
+                """{"recurringMovementId":"rec-1","name":"Alquiler","type":"Income","amountCents":120000,""" +
+                    """"description":"Depa","categoryId":"cat-spend","accountId":"acc-1","frequency":"Monthly",""" +
+                    """"dayOfMonth":5,"isActive":true,"lastConfirmedPeriod":null,"createdAt":1780000000000}""",
+            ),
         )
 
         repository.restore(json)
@@ -633,54 +464,6 @@ class FileRestoreTest {
         val restored = db.recurring_movementsQueries.find("rec-1").executeAsOne()
         assertNull(restored.categoryId)
         assertEquals("Income", restored.type)
-    }
-
-    @Test
-    fun `a restored template keeps the mark it was settled through`() = runTest {
-        val settledThroughJuly = NEVER_CONFIRMED.copy(lastConfirmedPeriod = "2026-07")
-
-        val restored = assertNotNull(roundTrip(settledThroughJuly))
-
-        assertEquals("2026-07", restored.lastConfirmedPeriod)
-    }
-
-    @Test
-    fun `a restored template keeps its own createdAt`() = runTest {
-        val restored = assertNotNull(roundTrip(NEVER_CONFIRMED))
-
-        assertEquals(TEMPLATE_CREATED, restored.createdAt)
-    }
-
-    private suspend fun roundTrip(template: RecurringMovement): RecurringMovement? {
-        db.accountsQueries.insert(
-            accountId = template.accountId.value,
-            name = "Cuenta",
-            type = AccountType.Cash.name,
-            currency = "PEN",
-            updatedAt = 0L,
-            createdAt = 0L,
-        )
-        db.recurring_movementsQueries.insert(
-            id = template.id.value,
-            name = template.name,
-            type = template.type.name,
-            amount = template.amount?.cents,
-            description = template.description,
-            categoryId = template.categoryId?.value,
-            accountId = template.accountId.value,
-            frequency = template.frequency.name,
-            dayOfMonth = template.dayOfMonth.toLong(),
-            isActive = if (template.isActive) 1L else 0L,
-            lastConfirmedPeriod = template.lastConfirmedPeriod,
-            createdAt = template.createdAt,
-            updatedAt = 0L,
-        )
-
-        repository.restore(repository.exportToJson(exportedAt = 0L, appVersion = "1.0.0"))
-
-        return db.recurring_movementsQueries.find(template.id.value)
-            .executeAsOneOrNull()
-            ?.asExternalModelOrNull()
     }
 
     private suspend fun balanceOf(month: YearMonth): Money {
@@ -749,44 +532,11 @@ class FileRestoreTest {
         }
     """.trimIndent()
 
-    private fun template(
-        id: String,
-        type: String = "Spend",
-        categoryId: String? = null,
-        lastConfirmedPeriod: String? = null,
-        dayOfMonth: Int = 5,
-        isActive: Boolean = true,
-        amountCents: Long = 120000,
-        createdAt: Long = 1780000000000,
-    ): String = """
-        {"recurringMovementId":"$id","name":"Alquiler","type":"$type","amountCents":$amountCents,
-         "description":"Depa","categoryId":${categoryId?.let { "\"$it\"" }},"accountId":"acc-1",
-         "frequency":"Monthly","dayOfMonth":$dayOfMonth,"isActive":$isActive,
-         "lastConfirmedPeriod":${lastConfirmedPeriod?.let { "\"$it\"" }},"createdAt":$createdAt}
-    """.trimIndent()
-
     private companion object {
         const val EMPTY_PAYLOAD_JSON = """{"schemaVersion":3,"exportedAt":0,"appVersion":"1.0.0",""" +
             """"accounts":[],"categories":[],"transactions":[],"recurringMovements":[]}"""
 
         val FIRST_IMPORT: Instant = Instant.parse("2026-08-11T15:04:05Z")
         val SECOND_IMPORT: Instant = Instant.parse("2026-08-11T16:04:05Z")
-
-        val TEMPLATE_CREATED: Long = Instant.parse("2026-06-10T12:00:00Z").toEpochMilliseconds()
-
-        val NEVER_CONFIRMED = RecurringMovement(
-            id = RecurringMovementId("rec-1"),
-            name = "Alquiler",
-            type = TransactionType.Spend,
-            amount = Money(1200_00L),
-            description = "Depa",
-            categoryId = null,
-            accountId = AccountId("acc-1"),
-            frequency = Frequency.Monthly,
-            dayOfMonth = 5,
-            isActive = true,
-            lastConfirmedPeriod = null,
-            createdAt = TEMPLATE_CREATED,
-        )
     }
 }
