@@ -3,7 +3,7 @@ package com.emm.justchill.core.backup
 import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 
-data class DecodedBackup(val declaredVersion: Int, val payload: ExportPayloadDto)
+data class DecodedBackup(val declaredVersion: Int, val payload: ExportPayloadDto, val rowsInFile: Int)
 
 internal fun DecodedBackup.toLocalSnapshot(): LocalSnapshot {
     val hasRecurring: Boolean = declaredVersion >= BACKUP_RECURRING_SINCE_VERSION

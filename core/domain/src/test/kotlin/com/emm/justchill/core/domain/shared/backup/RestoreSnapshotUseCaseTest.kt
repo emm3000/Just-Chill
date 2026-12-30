@@ -30,6 +30,7 @@ class RestoreSnapshotUseCaseTest {
     private val copy = DatedSnapshot(
         exportedAt = Instant.parse("2026-12-15T21:40:00Z"),
         content = emptyLedger.copy(transactions = listOf(movement("a"), movement("b"))),
+        unreadRows = 0,
     )
     private val phoneWithAnotherAmount: LocalSnapshot =
         phone.copy(transactions = phone.transactions.map { it.copy(amount = Money(990L)) })

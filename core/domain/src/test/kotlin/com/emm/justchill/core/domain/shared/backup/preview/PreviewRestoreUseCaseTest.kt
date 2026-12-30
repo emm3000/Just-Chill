@@ -318,7 +318,7 @@ class PreviewRestoreUseCaseTest {
     fun `a movement saved after a preview changes the next one`() = runTest {
         var phone: LocalSnapshot = newInstall
         val previewRestore = PreviewRestoreUseCase({ phone }, twoSeeds, lima, Dispatchers.Unconfined)
-        val copy = DatedSnapshot(exportedAt, emptyLedger)
+        val copy = DatedSnapshot(exportedAt, emptyLedger, unreadRows = 0)
         val shown: RestorePreview = previewRestore(copy).preview
 
         phone = phone.copy(transactions = listOf(movement("saved-meanwhile")))
@@ -330,7 +330,7 @@ class PreviewRestoreUseCaseTest {
     fun `a phone that did not change is the one already shown`() = runTest {
         val phone: LocalSnapshot = newInstall.copy(transactions = listOf(movement("lunch")))
         val previewRestore = PreviewRestoreUseCase({ phone.copy() }, twoSeeds, lima, Dispatchers.Unconfined)
-        val copy = DatedSnapshot(exportedAt, emptyLedger)
+        val copy = DatedSnapshot(exportedAt, emptyLedger, unreadRows = 0)
         val shown: PreviewedLedger = previewRestore(copy)
 
         assertSame(shown, previewRestore(copy, shown))
@@ -340,7 +340,7 @@ class PreviewRestoreUseCaseTest {
     fun `an amount edited with the same figures is another phone`() = runTest {
         var phone: LocalSnapshot = newInstall.copy(transactions = listOf(movement("lunch")))
         val previewRestore = PreviewRestoreUseCase({ phone }, twoSeeds, lima, Dispatchers.Unconfined)
-        val copy = DatedSnapshot(exportedAt, emptyLedger)
+        val copy = DatedSnapshot(exportedAt, emptyLedger, unreadRows = 0)
         val shown: PreviewedLedger = previewRestore(copy)
 
         phone = phone.copy(transactions = phone.transactions.map { it.copy(amount = Money(990L)) })
@@ -356,7 +356,7 @@ class PreviewRestoreUseCaseTest {
         val background = RecordingDispatcher()
         val previewRestore = PreviewRestoreUseCase({ emptyLedger }, twoSeeds, lima, background)
 
-        previewRestore(DatedSnapshot(exportedAt, emptyLedger))
+        previewRestore(DatedSnapshot(exportedAt, emptyLedger, unreadRows = 0))
 
         assertTrue(background.hasRun)
     }
@@ -366,7 +366,7 @@ class PreviewRestoreUseCaseTest {
         copy: LocalSnapshot,
         exportedAt: Instant = this.exportedAt,
     ): RestorePreview = PreviewRestoreUseCase({ phone }, twoSeeds, lima, Dispatchers.Unconfined)
-        .invoke(DatedSnapshot(exportedAt, copy))
+        .invoke(DatedSnapshot(exportedAt, copy, unreadRows = 0))
         .preview
 
     private companion object {

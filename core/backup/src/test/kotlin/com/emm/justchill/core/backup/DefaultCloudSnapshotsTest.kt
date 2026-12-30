@@ -139,6 +139,14 @@ class DefaultCloudSnapshotsTest {
     }
 
     @Test
+    fun `a snapshot of the account says how many of its rows could not be read`() = runTest {
+        val unread: String = """{"categoryId":"c","name":"Comida","icon":"food","color":"red","categoryType":"Both"}"""
+        bucket.seedPair(FILE, payload = PAYLOAD.replace(""""categories":[]""", """"categories":[$unread]"""))
+
+        assertEquals(1, snapshots.verify(LISTED).datedSnapshot.unreadRows)
+    }
+
+    @Test
     fun `a payload that is not the one its manifest describes is damaged`() = runTest {
         bucket.seedPair(FILE)
         bucket.objects["$PREFIX$FILE"] = PAYLOAD.replace("Billetera", "Cartera").encodeToByteArray()
@@ -219,7 +227,7 @@ class DefaultCloudSnapshotsTest {
 
     @Test
     fun `the payload is read as text by the reader of files`() = runTest {
-        val read = DatedSnapshot(Instant.parse("2026-12-27T10:00:00Z"), EMPTY_LEDGER)
+        val read = DatedSnapshot(Instant.parse("2026-12-27T10:00:00Z"), EMPTY_LEDGER, unreadRows = 0)
         bucket.seedPair(FILE, payload = "any text")
         val withFakeReader = DefaultCloudSnapshots(bucket, FakeSnapshotReader(read), TimeZoneContext.System.get("UTC"))
 

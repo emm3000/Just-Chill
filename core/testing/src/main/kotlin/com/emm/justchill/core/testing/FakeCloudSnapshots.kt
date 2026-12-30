@@ -11,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 class FakeCloudSnapshots(var copies: List<CloudSnapshot> = emptyList()) : CloudSnapshots {
 
     var content: LocalSnapshot = EMPTY_LEDGER
+    var unreadRows: Int = 0
     var listing: CompletableDeferred<Unit> = CompletableDeferred(Unit)
     var download: CompletableDeferred<Unit> = CompletableDeferred(Unit)
     var listFailure: DomainException? = null
@@ -28,6 +29,6 @@ class FakeCloudSnapshots(var copies: List<CloudSnapshot> = emptyList()) : CloudS
         verified += snapshot
         download.await()
         verifyFailure?.let { failure: DomainException -> throw failure }
-        return VerifiedCloudSnapshot(source = snapshot, datedSnapshot = DatedSnapshot(snapshot.takenAt, content))
+        return VerifiedCloudSnapshot(snapshot, DatedSnapshot(snapshot.takenAt, content, unreadRows))
     }
 }
