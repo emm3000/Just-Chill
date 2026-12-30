@@ -51,9 +51,9 @@ sin red, y el estado "sin cuenta" es permanente y soportado.
 | **Mínimo Android** | `minSdk` no es uniforme entre módulos, y eso es deliberado: la fuente es `build-logic/.../BuildConventions.kt`. |
 | **Idioma** | Solo español. Sin fallback a inglés, sin selector. |
 | **Accesibilidad** | Texto escalable sin breakage, contraste WCAG AA en los dos temas, content descriptions en elementos interactivos. TalkBack está comprometido en anotar, en Deshacer y en el resumen del mes; en el resto de la app, no. |
-| **Offline** | 100% funcional sin red para lectura y escritura. **Cero requests HTTP sin consentimiento explícito**: sin cuenta, la app no contacta ningún servidor. |
+| **Offline** | 100% funcional sin red para lectura y escritura. **Lo anotado no sale a ningún servidor nuestro sin consentimiento explícito**: sin cuenta, la app no lo envía. La única red sin cuenta es Crashlytics, solo en `prod`. |
 | **Persistencia** | SQLDelight local es la única fuente de verdad. Un crash o force-close no pierde data. Toda migración preserva la data del usuario. |
-| **Batería** | Sin WorkManager periódico ni servicios en segundo plano. Con sesión activa, el respaldo corre en background/resume; sin sesión, cero actividad de red. |
+| **Batería** | Sin WorkManager periódico ni servicios en segundo plano. Con sesión activa, el respaldo corre en background/resume; sin sesión, la única red es la de Crashlytics en `prod`. |
 | **Crashes** | Telemetría solo en el flavor `prod`. El flavor `dev` no reporta (`androidApp/CLAUDE.md`). |
 
 ---
