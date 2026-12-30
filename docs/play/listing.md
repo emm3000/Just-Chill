@@ -9,7 +9,8 @@ The text to paste in Play Console is in Spanish and addressed as tú; everything
 It describes the `prod` flavor of `trunk` after `v2.7.0`: Inicio, the monthly limit, Repartir and
 the debts the user owes are not in `v2.7.0`. Paste it with the release that carries them, never
 before. In `prod` the cloud copy is off (`SNAPSHOT_BACKUP_ENABLED`, `androidApp/build.gradle.kts`), so
-no text here and no picture speaks of one or of signing in.
+no text here and no picture speaks of one or of signing in. The copy that Android makes in the person's
+own Google account is another thing (ADR 033): it is not in `v2.7.0` either, and the text names it.
 
 ## Name (30 characters at most)
 
@@ -50,9 +51,10 @@ Cuentas claras con tu gente
 Tus datos se quedan contigo
 • No tienes que crear una cuenta y funciona sin internet.
 • Lo que anotas se guarda en tu teléfono. No lo subimos a ningún servidor.
+• Si tienes activada la copia de seguridad de Android y un bloqueo de pantalla, Android puede guardar lo que anotas, cifrado, en tu cuenta de Google.
 • Guarda una copia en un archivo cuando quieras y tráela de vuelta, también en otro teléfono.
 • Saca todos tus movimientos en una tabla CSV, para Excel.
-• Si desinstalas la app o cambias de teléfono sin guardar esa copia, no podemos recuperar lo que anotaste.
+• Antes de cambiar de teléfono o desinstalar la app, guarda ese archivo: la copia de Android puede estar atrasada o no existir, y nosotros no podemos recuperar lo que anotaste.
 • Para encontrar y corregir fallas usamos Firebase Crashlytics, de Google. Recibe datos técnicos, como el error que ocurrió y el modelo de tu teléfono.
 
 Lo que no hace
