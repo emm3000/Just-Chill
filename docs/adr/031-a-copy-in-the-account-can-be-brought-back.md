@@ -100,7 +100,8 @@ Decision 5. That consent is still asked before this phone's first upload.
 - **The first upload waits for a decision, and the page says so.** While a phone has no
   record of a copy made or brought back, and the account holds one whose name it did not
   write, neither an automatic Backup nor one asked for by hand uploads. Ajustes and the page
-  of the copy say "Tu cuenta ya tiene copias", with a button to the list of Decision 2.
+  of the copy say "Tu cuenta ya tiene copias": Ajustes with a button to that page, and the
+  page with a button to the list of Decision 2.
 - **A decision is remembered.** Bringing a copy back is one. "Seguir con lo de este
   teléfono" is the other, and it holds when it was pressed with no connection. A phone that
   had already made or brought back a copy keeps its decision when a deletion that stopped
