@@ -1,7 +1,7 @@
 # Data safety: what to mark in Play Console
 
-The answers for the build `prod` ships today: no sign-in, no cloud copy, Crashlytics on, Android's own
-encrypted copy on (ADR 033). Sources read on 2026-12-30.
+The answers for the `prod` build of `trunk`, the first release after 2.7.0: no account, no cloud copy,
+Crashlytics on, Android's own encrypted copy on (ADR 033). Sources read on 2026-12-30.
 
 The questions come from Google's [Data safety help page][play] and the sample CSV it links. That CSV is
 older than the form in places, so a label can differ. **Check in the form** marks what Google's pages do
@@ -15,6 +15,7 @@ closed testing, open testing or production:
 
 | Active version | What it would add |
 |---|---|
+| 2.7.0, which keeps open a session from an older version: it renews it with the account server, and signing out or deleting the account sends its token too | Email address and User IDs, collected, optional, for Account management. Our reading, the cautious one: no page of Google's names a session from an older version |
 | 2.1.0 or earlier | Google Analytics: advertising ID, approximate location, app interactions |
 | 2.2.0 to 2.6.0, where a person could create an account | Email address, User IDs, and Name for a Google sign-in |
 | 2.2.0 to 2.4.0, which synced with an account | The ledger too: Purchase history, Other financial info, Other user-generated content |
@@ -34,7 +35,7 @@ wording. **Check in the form.** What to answer from:
 
 | If it asks | Answer | Why |
 |---|---|---|
-| Whether people can create an account in the app | **No** | `prod` has no way to sign in or sign up ([below](#what-prod-can-reach)) |
+| Whether people can create an account in the app | **No** | The app has no account ([below](#what-prod-can-reach)) |
 | For a link to delete an account | `https://emm3000.github.io/Just-Chill/play/#c%C3%B3mo-eliminar-tu-cuenta-de-justchill` | Section "Cómo eliminar tu cuenta de JustChill", for accounts made with an older version. This is only about accounts, so it does not change the "No" above |
 
 ## 2. Data types
@@ -52,7 +53,7 @@ Leave these empty:
 | Category | Why it is not marked |
 |---|---|
 | Location | The app asks for none, and neither Firebase section says it infers one |
-| Personal info | No sign-in, and the app never sets a Crashlytics user id. An old open session: see [Open questions](#open-questions) |
+| Personal info | The app has no account, and it never sets a Crashlytics user id |
 | Financial info | The ledger and the debts stay on the phone: data "only processed locally on the user's device" is not collected. Android's copy: [section 4](#4-what-leaves-the-phone-and-is-not-declared) |
 | Health and fitness, Messages, Photos and videos, Audio files, Calendar, Web browsing | The app has none of it |
 | Files and docs | A copy the person brings is read on the phone |
@@ -123,34 +124,15 @@ The preview should show no data shared, and collected data only under "App info 
 
 | Fact | Proof |
 |---|---|
-| The cloud copy is off | `SNAPSHOT_BACKUP_ENABLED` is `false` for `prod` in `androidApp/build.gradle.kts`, and `startSnapshotBackup` starts nothing without it |
-| No one can sign in or sign up | `AuthRoute` opens only from "Copia en la nube" and from the account's copies. Their rows, in `DataSection.kt` and `BringCopyScreen.kt`, are drawn only when the cloud copy is available |
-| An old session can still be open | "Tu cuenta" shows only to who is signed in (`hasIdentitySection`), to sign out or delete the account |
+| The app has no account | No module of `settings.gradle.kts` signs anybody in, and no screen asks for an email or a password |
+| A session from an older version is not used | Its file, `justchill_auth.xml`, can stay on the phone. No code reads it, and Android's copy leaves it out (`data_extraction_rules.xml`) |
+| No cloud copy goes out | `SNAPSHOT_BACKUP_ENABLED` is `false` for `prod` in `androidApp/build.gradle.kts` |
 
 ## Open questions
 
 | Question | Marked here | The other answer |
 |---|---|---|
-| A person who updated with an old session open: the app renews it with Supabase, and signing out or deleting the account sends its token too. The token belongs to an account, and "collect" means "transmitting data from your app off a user's device" | Nothing: no page of Google's names a session from an older version, and a new person never has one. It is the less cautious answer | Email address and User IDs: collected, optional, for Account management |
 | Is the time of each opening "App interactions"? Google's examples are page visits and taps. Firebase calls it "usage data", used for "crash and performance metrics" | Diagnostics | Also App interactions: collected, required, for Analytics |
-
-## The day the cloud copy reaches `prod`
-
-Change the form in the same release as the flag, with the privacy policy and the listing
-([`release.md`](../release.md)).
-
-| Answer | Becomes |
-|---|---|
-| Email address, User IDs | Collected, optional, for Account management and App functionality |
-| Name | The same, if signing in with Google is offered |
-| Purchase history, Other financial info, Other user-generated content | Collected, optional, for App functionality: the copy holds movements, debts and notes, and we could read it |
-| Collected or shared | Still Collected only, while Supabase only stores it for us |
-| Encrypted in transit | Still Yes. Check that the `prod` address of Supabase is `https` |
-| Deletion | Still No for the installation ID, even if deleting the account deletes its copies |
-| Account creation | Yes, with the ways to sign in that the build offers, and the deletion link |
-
-If the copy goes to the person's own Google Drive instead, read Google's answer on Drive and Dropbox again:
-it may not need these rows.
 
 [play]: https://support.google.com/googleplay/android-developer/answer/10787469
 [deletion]: https://support.google.com/googleplay/android-developer/answer/13327111

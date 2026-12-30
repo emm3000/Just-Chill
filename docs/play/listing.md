@@ -8,9 +8,10 @@ The text to paste in Play Console is in Spanish and addressed as tú; everything
 
 It describes the `prod` flavor of `trunk` after `v2.7.0`: Inicio, the monthly limit, Repartir and
 the debts the user owes are not in `v2.7.0`. Paste it with the release that carries them, never
-before. In `prod` the cloud copy is off (`SNAPSHOT_BACKUP_ENABLED`, `androidApp/build.gradle.kts`), so
-no text here and no picture speaks of one or of signing in. The copy that Android makes in the person's
-own Google account is another thing (ADR 033): it is not in `v2.7.0` either, and the text names it.
+before. The app has no account, and in `prod` the cloud copy is off (`SNAPSHOT_BACKUP_ENABLED`,
+`androidApp/build.gradle.kts`), so no text here and no picture speaks of either. The copy that Android
+makes in the person's own Google account is another thing (ADR 033): it is not in `v2.7.0` either, and
+the text names it.
 
 ## Name (30 characters at most)
 
@@ -99,7 +100,7 @@ this file ends up published as if it were the current one.
 | In-app purchases | No |
 | Restricted access | No |
 | Privacy policy URL | https://emm3000.github.io/Just-Chill/play/ (GitHub Pages, from `docs/play/privacy-policy.md`) |
-| Account deletion URL | The same page, section "Cómo eliminar tu cuenta de JustChill" |
+| Account deletion URL | The same page, section "Cómo eliminar tu cuenta de JustChill", for accounts made with an old version |
 | Contact email | edgardo.emm20@gmail.com |
 | Target audience | 18+ |
 | First countries | Peru; the rest of Latin America if people ask for it |
@@ -144,7 +145,7 @@ drawn, and nothing important near the edges.
 ### Rules for every picture
 
 - **Build:** `prodDebug` (`./gradlew :androidApp:installProdDebug`, scoped to the pool device). The
-  `dev` flavor shows the cloud copy and the account in Ajustes and is named EMM-DEV.
+  `dev` flavor is named EMM-DEV.
 - **Data:** all of it invented and typed in the app. The people are "Ana", "Luis" and "Rosa", with no
   surname. Never the owner's device, a copy of their data or anybody's real name, email or debt.
 - **Brands:** what the user pays with is "Efectivo", "Billetera" and "Tarjeta". No bank or wallet of

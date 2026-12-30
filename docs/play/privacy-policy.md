@@ -51,8 +51,8 @@ vemos ni la recibimos. Lo que pasa con JustChill depende de tu versión.
 
 **Versiones posteriores a la 2.7.0**: si tienes esa copia activada, Android
 puede incluir lo que anotaste en JustChill, también lo que borraste y sigue
-marcado como borrado, y tus ajustes de la app. Nunca incluye tu sesión: en
-el teléfono nuevo la app no entra sola a ninguna cuenta.
+marcado como borrado, y tus ajustes de la app. Nunca incluye la sesión que
+haya dejado una versión anterior.
 
 - **En tu cuenta de Google solo se guarda cifrada.** Para eso tu teléfono
   necesita un bloqueo de pantalla, como un PIN o un patrón. Sin él, Android
@@ -83,7 +83,7 @@ teléfonos y de WhatsApp.
 **De un teléfono a otro**: cuando pasas tus cosas directamente a un teléfono
 nuevo, Android puede copiar también lo que anotaste en JustChill. Con las
 versiones posteriores a la 2.7.0 van solo lo que anotaste y tus ajustes de la
-app, nunca tu sesión. Con la 2.4.0 o una anterior puede pasar en cualquier
+app, nunca una sesión. Con la 2.4.0 o una anterior puede pasar en cualquier
 teléfono que permita ese traspaso; de la 2.5.0 a la 2.7.0, solo en los de
 algunas marcas.
 
@@ -101,8 +101,9 @@ para que podamos encontrar y corregir fallas. Google recibe:
   sirven para contar a cuántas instalaciones les pasó un error;
 - datos básicos de cada vez que abres la app, como el momento, el modelo
   del teléfono y el tipo de conexión, aunque no haya ningún error;
-- mensajes de diagnóstico que escribe la app, por ejemplo que no se pudo
-  leer la sesión guardada o en qué paso falló un borrado de cuenta.
+- mensajes de diagnóstico que escribe la app. Hasta la versión 2.7.0 podían
+  decir, por ejemplo, que no se pudo leer la sesión guardada o en qué paso
+  falló un borrado de cuenta.
 
 En los mensajes de diagnóstico, que escribimos nosotros, no ponemos tus
 montos, tus notas ni los nombres que anotaste.
@@ -141,9 +142,12 @@ la app desde el código fuente con el flavor `dev`.
 
 ## Si creaste una cuenta con una versión anterior
 
-Las versiones 2.7.0 y posteriores no ofrecen crear una cuenta ni entrar
-con una. Algunas versiones anteriores sí, con tu correo y una contraseña
-o con tu cuenta de Google. Esta sección es para quien lo hizo.
+JustChill ya no tiene cuentas. Algunas versiones anteriores a la 2.7.0
+permitían crear una, con tu correo y una contraseña o con tu cuenta de
+Google. La 2.7.0 ya no lo permite, pero mantiene la sesión que estuviera
+abierta. Las versiones posteriores a la 2.7.0 no usan ninguna cuenta. Esta
+sección es para quien creó una: esa cuenta sigue existiendo hasta que se
+elimine.
 
 Tu cuenta está en Supabase, el servicio que usamos para manejarlas. Ahí
 queda guardado:
@@ -157,8 +161,11 @@ queda guardado:
 - datos técnicos de tus sesiones, como las fechas, la dirección IP y el
   programa desde el que te conectaste.
 
-**Si tu sesión sigue abierta**, la app puede conectarse con Supabase para
-mantenerla. En esa conexión no va nada de lo que anotas.
+**Si tienes la 2.7.0 o una anterior y tu sesión sigue abierta**, la app puede
+conectarse con Supabase para mantenerla. Desde la 2.5.0, en esa conexión no
+va nada de lo que anotas. Las versiones posteriores a la 2.7.0 no se conectan:
+los datos de esa sesión pueden quedar en tu teléfono, sin uso, hasta que
+borres los datos de la app o la desinstales.
 
 **Si usaste una versión que sincronizaba**, puede quedar en Supabase una
 copia de los movimientos, las categorías, la lista de con qué pagas y los
@@ -175,11 +182,10 @@ No vendemos estos datos ni los usamos para nada más que tu cuenta.
 - **Desde la app, si tienes la 2.7.0 o una anterior y tu sesión sigue
   abierta**: entra a Más (o Perfil, en las más antiguas) y toca "Eliminar
   cuenta". Ahí mismo está "Cerrar sesión".
-- **Desde la app, en las versiones posteriores a la 2.7.0, si tu sesión
-  sigue abierta**: entra a Ajustes, toca tu correo en "Tu cuenta" y luego
-  "Eliminar mi cuenta". Ahí mismo está "Cerrar sesión".
-- **Si tu sesión ya no está abierta**, la app no muestra tu cuenta, y
-  desde la versión 2.7.0 tampoco puedes volver a entrar. Escríbenos.
+- **En las versiones posteriores a la 2.7.0**, la app ya no tiene cuentas y
+  no puede eliminarla. Escríbenos.
+- **Si tu sesión ya no está abierta**, la app no muestra tu cuenta, y en la
+  versión 2.7.0 tampoco puedes volver a entrar. Escríbenos.
 
 Al eliminarla se borran tu cuenta, con tu correo y tus datos de perfil, y
 todo lo que quede de la sincronización antigua. Lo que está en tu
