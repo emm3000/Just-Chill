@@ -3,7 +3,6 @@ package com.emm.justchill.feature.profile
 import androidx.lifecycle.ViewModelStore
 import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.Money
-import com.emm.justchill.core.domain.shared.RemoteWriteMutex
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
@@ -763,7 +762,7 @@ class BringCopyViewModelTest {
                 file
             },
             previewRestore = previewRestore,
-            restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store) { },
+            restoreSnapshot = RestoreSnapshotUseCase(previewRestore, store),
             phoneFileExport = PhoneFileExport(
                 backupRepository = backupRepository,
                 exportHistory = exportHistory,
