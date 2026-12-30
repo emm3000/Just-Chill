@@ -41,22 +41,10 @@ internal fun ChooseCopyUiState.askingAgainWithPhoneNotCompared(failure: ReplaceF
     }
 
 internal fun ChooseCopyUiState.failingToBring(copy: CloudSnapshot, error: DomainException): ChooseCopyUiState =
-    when (error) {
-        is DomainException.Unauthorized -> copy(copies = AccountCopies.NeedsSession, copyOnItsWay = null)
-
-        is DomainException.NotFound,
-        is DomainException.UndoRefused,
-        is DomainException.ValidationError,
-        is DomainException.DatabaseError,
-        is DomainException.DatabaseReadError,
-        is DomainException.Busy,
-        is DomainException.NetworkUnavailable,
-        is DomainException.RemoteRejected,
-        is DomainException.BackupsNotErased,
-        is DomainException.IdentityNotDeleted,
-        is DomainException.Unknown,
-        is DomainException.SerializationError,
-        -> refusing(copy, error.toCopyRefusal())
+    if (error is DomainException.Unauthorized) {
+        copy(copies = AccountCopies.NeedsSession, copyOnItsWay = null)
+    } else {
+        refusing(copy, error.toCopyRefusal())
     }
 
 private fun ChooseCopyUiState.refusing(copy: CloudSnapshot, reason: CopyRefusal): ChooseCopyUiState {
