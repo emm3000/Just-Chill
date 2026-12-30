@@ -28,7 +28,6 @@ import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.CopyMoment
 import com.emm.justchill.feature.profile.cloud.EarlierCopy
 import com.emm.justchill.feature.profile.identity.SessionUiState
-import com.emm.justchill.feature.profile.replace.ReplaceSheet
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
@@ -46,10 +45,6 @@ fun ProfileScreen(
     onCsvExportClick: () -> Unit = {},
     onCsvFailureShow: () -> Unit = {},
     onBringCopyClick: () -> Unit = {},
-    onChooseAnotherFile: () -> Unit = {},
-    onSaveFirstClick: () -> Unit = {},
-    onReplaceConfirm: () -> Unit = {},
-    onUpdateAppClick: () -> Unit = {},
     onPrivacyClick: () -> Unit = {},
     onIdentityClick: () -> Unit = {},
     onDialogDismiss: () -> Unit = {},
@@ -72,20 +67,6 @@ fun ProfileScreen(
                 onCsv = onCsvExportClick,
                 onCsvFailureShow = onCsvFailureShow,
             ),
-            onDismiss = onDialogDismiss,
-        )
-
-        is ProfileDialog.Replace -> ReplaceSheet(
-            question = dialog.question,
-            onSaveFirst = onSaveFirstClick,
-            onConfirm = onReplaceConfirm,
-            onDismiss = onDialogDismiss,
-        )
-
-        is ProfileDialog.FileRefused -> FileRefusedSheet(
-            reason = dialog.reason,
-            onChooseAnother = onChooseAnotherFile,
-            onUpdateApp = onUpdateAppClick,
             onDismiss = onDialogDismiss,
         )
 

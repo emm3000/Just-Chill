@@ -7,9 +7,6 @@ import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.daysAgoLabel
 import com.emm.justchill.feature.profile.identity.SessionUiState
 import com.emm.justchill.feature.profile.phrase.accountNamesLine
-import com.emm.justchill.feature.profile.replace.ReplaceFailure
-import com.emm.justchill.feature.profile.replace.ReplaceQuestion
-import com.emm.justchill.feature.profile.replace.ReplaceStep
 
 sealed interface LastExportUi {
 
@@ -18,7 +15,7 @@ sealed interface LastExportUi {
     data class DaysAgo(val days: Int) : LastExportUi
 }
 
-enum class ProfileOp { None, Exporting, Importing, BackingUp }
+enum class ProfileOp { None, Exporting, BackingUp }
 
 data class ProfileUiState(
     val op: ProfileOp = ProfileOp.None,
@@ -72,32 +69,13 @@ data class ProfileUiState(
         }
 
     val importLine: String
-        get() = when {
-            op == ProfileOp.Importing -> "Trayendo tu copia…"
-            isCloudBackupAvailable -> "Desde tu cuenta o un archivo"
-            else -> "Desde un archivo que guardaste"
-        }
+        get() = if (isCloudBackupAvailable) "Desde tu cuenta o un archivo" else "Desde un archivo que guardaste"
 }
 
 private fun categoryCountLine(count: Int): String = when (count) {
     0 -> "Todavía no tienes ninguna"
     1 -> "1 categoría"
     else -> "$count categorías"
-}
-
-internal fun ProfileUiState.questionAt(step: ReplaceStep): ReplaceQuestion? =
-    (dialog as? ProfileDialog.Replace)?.question?.takeIf { question -> question.step == step }
-
-internal fun ProfileUiState.askingAgain(failure: ReplaceFailure?): ProfileUiState = when (dialog) {
-    is ProfileDialog.Replace -> copy(dialog = ProfileDialog.Replace(dialog.question.askingAgain(failure)))
-    else -> this
-}
-
-internal fun ProfileUiState.askingAgainWithPhoneNotCompared(failure: ReplaceFailure): ProfileUiState = when (dialog) {
-    is ProfileDialog.Replace ->
-        copy(dialog = ProfileDialog.Replace(dialog.question.askingAgainWithPhoneNotCompared(failure)))
-
-    else -> this
 }
 
 internal fun ProfileUiState.withDialog(dialog: ProfileDialog): ProfileUiState =

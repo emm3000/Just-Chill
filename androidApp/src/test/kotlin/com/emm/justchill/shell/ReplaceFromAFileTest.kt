@@ -125,24 +125,18 @@ class ReplaceFromAFileTest {
     }
 
     @Test
-    fun `the last of two files picked is the one that lands`() {
+    fun `no other file can be chosen while one is being read`() {
         host.saveASpend()
-        val older = HeldDocument(id = "msf:1", json = copyFile("snapshot-v5.json"))
-        val newer = HeldDocument(id = "msf:2", json = copyFile("snapshot-v6.json"))
+        val document = HeldDocument(id = "msf:1", json = copyFile("snapshot-v6.json"))
         openApp()
         composeRule.openTheImportPicker()
-        composeRule.runOnUiThread { documentPicker.pick(older) }
-        composeRule.waitForIdle()
-        composeRule.openTheImportPicker()
-        composeRule.finishReading(older)
+        composeRule.runOnUiThread { documentPicker.pick(document) }
+        composeRule.waitUntilDrawn(hasText("Trayendo tu copia…"))
+
+        composeRule.onNode(hasText("Desde un archivo") and hasClickAction()).assertDoesNotExist()
+
+        composeRule.finishReading(document)
         composeRule.waitUntilDrawn(hasText(QUESTION))
-
-        composeRule.runOnUiThread { documentPicker.pick(newer) }
-        composeRule.finishReading(newer)
-        composeRule.waitUntilDrawn(hasText("La copia") and hasText("2"))
-        composeRule.onNodeWithText("Reemplazar todo").performClick()
-
-        composeRule.waitUntilDrawn(hasText(LANDED))
     }
 
     @Test
@@ -174,6 +168,7 @@ class ReplaceFromAFileTest {
         composeRule.waitUntilDrawn(hasText(LANDED))
         composeRule.mainClock.advanceTimeBy(LONGER_THAN_A_MESSAGE_MILLIS)
 
+        openTheCopyPage()
         pick(checkNotNull(documentPicker.files.textOf(file)))
         composeRule.waitUntilDrawn(hasText(QUESTION))
         composeRule.onNodeWithText("Reemplazar todo").performClick()
@@ -218,7 +213,7 @@ class ReplaceFromAFileTest {
     }
 
     @Test
-    fun `two quick taps on bring a copy open one picker`() {
+    fun `two quick taps on the file open one picker`() {
         openApp()
         composeRule.openTheImportPicker()
         composeRule.openTheImportPicker()
@@ -263,6 +258,11 @@ class ReplaceFromAFileTest {
 
     private fun openApp() {
         composeRule.setContent { KoinIsolatedContext(host.app) { documentPicker.Provide { AppNavHost() } } }
+        openTheCopyPage()
+    }
+
+    private fun openTheCopyPage() {
         composeRule.openAjustes()
+        composeRule.openTheCopyPageFromAjustes()
     }
 }

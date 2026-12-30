@@ -7,7 +7,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.runtime.Composable
 import com.emm.justchill.core.ui.atoms.LabeledAction
-import com.emm.justchill.core.ui.atoms.RowEnd
 import com.emm.justchill.core.ui.atoms.SectionTitle
 import com.emm.justchill.feature.profile.cloud.OPEN_CLOUD_COPY
 import com.emm.justchill.feature.profile.cloud.toLine
@@ -43,7 +42,6 @@ internal fun DataSection(
                 label = if (state.isCloudBackupAvailable) "Elegir de dónde" else "Elegir el archivo",
                 onClick = onBringCopyClick,
             ),
-            end = if (state.isCloudBackupAvailable) RowEnd.Chevron else RowEnd.Bare,
         )
     }
 }

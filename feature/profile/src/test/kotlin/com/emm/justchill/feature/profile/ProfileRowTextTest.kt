@@ -27,9 +27,9 @@ class ProfileRowTextTest {
     }
 
     @Test
-    fun `a copy being brought back says so in its row`() {
-        assertEquals("Desde un archivo que guardaste", ProfileUiState().importLine)
-        assertEquals("Trayendo tu copia…", ProfileUiState(op = ProfileOp.Importing).importLine)
+    fun `the row of a copy names where it can come from`() {
+        assertEquals("Desde un archivo que guardaste", ProfileUiState(isCloudBackupAvailable = false).importLine)
+        assertEquals("Desde tu cuenta o un archivo", ProfileUiState(isCloudBackupAvailable = true).importLine)
     }
 
     @Test

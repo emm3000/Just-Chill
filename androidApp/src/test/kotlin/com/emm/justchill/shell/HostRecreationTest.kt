@@ -153,6 +153,7 @@ class HostRecreationTest {
     private fun openTheImportPicker() {
         showTheApp()
         composeRule.openAjustes()
+        composeRule.openTheCopyPageFromAjustes()
         composeRule.openTheImportPicker()
     }
 

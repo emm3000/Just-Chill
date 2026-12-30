@@ -83,9 +83,6 @@ class ProfileViewModelCloudCopyTest {
     private val todayFlow = FakeTodayFlow(MutableStateFlow(dec27))
 
     private fun buildViewModel(): ProfileViewModel = ProfileViewModel(
-        fileReader = mockk(),
-        previewRestore = mockk(),
-        restoreSnapshot = mockk(),
         backupController = controller,
         cloudCopyReader = cloudCopyReaderOver(auth = auth, controller = controller, repository = repository),
         backupAvailability = FakeBackupAvailability(isAvailable = true),
@@ -108,6 +105,5 @@ class ProfileViewModelCloudCopyTest {
             accountRepository = ReadOnlyAccountRepository(),
             getSessionStatus = GetSessionStatusUseCase(auth),
         ),
-        todayFlow = todayFlow,
     )
 }

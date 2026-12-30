@@ -73,6 +73,7 @@ class ProfileEntriesTest {
 
     private val backStack: NavBackStack<NavKey> = NavBackStack(TabRoute, ProfileRoute)
     private val controller = FakeBackupController()
+    private var isCloudBackupAvailable: Boolean = true
     private val status: MutableStateFlow<CloudCopyStatus> = MutableStateFlow(CloudCopyStatus.Loading)
     private val graph: KoinApplication = koinApplication { modules(module { viewModel { profileViewModel() } }) }
 
@@ -96,6 +97,28 @@ class ProfileEntriesTest {
             composeRule.onNode(notice).assertDoesNotExist()
             assertOpensThePageAndStartsNothing(row, shown)
         }
+    }
+
+    @Test
+    fun `with the cloud on, bringing a copy opens its page`() {
+        isCloudBackupAvailable = true
+
+        assertBringingACopyOpensItsPage()
+    }
+
+    @Test
+    fun `with the cloud off, bringing a copy opens its page`() {
+        isCloudBackupAvailable = false
+
+        assertBringingACopyOpensItsPage()
+    }
+
+    private fun assertBringingACopyOpensItsPage() {
+        openAjustes()
+
+        composeRule.onNode(hasText("Traer una copia") and hasClickAction()).performScrollTo().performClick()
+
+        assertEquals(listOf(TabRoute, ProfileRoute, BringCopyRoute), backStack.toList())
     }
 
     private fun CloudCopyStatus.hasNotice(): Boolean = severity() != CloudCopySeverity.Normal
@@ -154,12 +177,9 @@ class ProfileEntriesTest {
         val repository = FakeBackupRepository()
         val statusReader: CloudCopyReader = mockk { every { this@mockk.invoke() } returns status }
         return ProfileViewModel(
-            fileReader = mockk(),
-            previewRestore = mockk(),
-            restoreSnapshot = mockk(),
             backupController = controller,
             cloudCopyReader = statusReader,
-            backupAvailability = FakeBackupAvailability(isAvailable = true),
+            backupAvailability = FakeBackupAvailability(isCloudBackupAvailable),
             exportTransactionsCsv = mockk(),
             themeSetting = HeldTheme(),
             phoneFileExport = PhoneFileExport(
@@ -179,7 +199,6 @@ class ProfileEntriesTest {
                 accountRepository = ReadOnlyAccountRepository(),
                 getSessionStatus = GetSessionStatusUseCase(FakeAuthRepository()),
             ),
-            todayFlow = todayFlow,
         )
     }
 }

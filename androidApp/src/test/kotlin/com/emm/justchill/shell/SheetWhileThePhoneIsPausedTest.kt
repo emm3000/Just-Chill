@@ -81,6 +81,7 @@ class SheetWhileThePhoneIsPausedTest {
     fun `a file refused while the phone is paused is told on the way back`() {
         val document = HeldDocument(id = "msf:1", json = "")
         composeRule.openAjustes()
+        composeRule.openTheCopyPageFromAjustes()
         composeRule.openTheImportPicker()
         composeRule.runOnUiThread { documentPicker.pick(document) }
         composeRule.runOnUiThread(phone::pause)

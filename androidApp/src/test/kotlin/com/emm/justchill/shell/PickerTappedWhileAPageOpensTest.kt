@@ -22,13 +22,12 @@ class PickerTappedWhileAPageOpensTest {
 
     private val ledgerIo: HoldableIo = HoldableIo()
     private val documentPicker: DocumentPicker = DocumentPicker()
-    private var availability: BackupAvailability = FakeBackupAvailability(isAvailable = false)
 
     @get:Rule(order = 0)
     val host: AppHostRule = AppHostRule(
         overrides = module {
             includes(ledgerOver(ledgerIo))
-            factory<BackupAvailability> { availability }
+            factory<BackupAvailability> { FakeBackupAvailability(isAvailable = true) }
         },
     )
 
@@ -38,16 +37,7 @@ class PickerTappedWhileAPageOpensTest {
     private val bringACopy: SemanticsMatcher = hasText("Traer una copia") and hasClickAction()
 
     @Test
-    fun `the files of Ajustes tapped while a page opens never open on the way back`() {
-        openApp()
-        composeRule.openAjustes()
-
-        assertNoPickerOpens(openingPage = hasText("Categorías") and hasClickAction(), openingPicker = bringACopy)
-    }
-
-    @Test
     fun `the files of the page of origins tapped while a page opens never open on the way back`() {
-        availability = FakeBackupAvailability(isAvailable = true)
         openApp()
         composeRule.openAjustes()
         composeRule.tapOnceDrawn(bringACopy)

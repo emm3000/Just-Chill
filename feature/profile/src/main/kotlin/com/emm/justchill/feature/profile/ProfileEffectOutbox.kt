@@ -27,7 +27,6 @@ internal class ProfileEffectOutbox(private val send: (ProfileEffect) -> Unit) {
 private fun ProfileEffect.whileHidden(): ProfileEffect? = when (this) {
     is ProfileEffect.ShowError -> this
     is ProfileEffect.ShowReadError -> null
-    ProfileEffect.PickCopy -> null
     is ProfileEffect.ExportReady -> ProfileEffect.Notify(ProfileMessage.ExportFailed)
     is ProfileEffect.CsvReady -> ProfileEffect.Notify(ProfileMessage.CsvExportFailed)
     is ProfileEffect.Notify -> takeIf { message.isWorthReadingLater() }
@@ -38,7 +37,6 @@ internal fun ProfileMessage.isWorthReadingLater(): Boolean = when (this) {
     ProfileMessage.OperationInProgress,
     -> false
 
-    is ProfileMessage.ImportDone,
     ProfileMessage.ExportFailed,
     ProfileMessage.ExportIncomplete,
     ProfileMessage.CsvExportFailed,

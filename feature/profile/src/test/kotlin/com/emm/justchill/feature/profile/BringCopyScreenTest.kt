@@ -85,11 +85,13 @@ class BringCopyScreenTest {
             key(isDark) {
                 WithFontScale(LARGE_FONT_SCALE, isDark) {
                     BringCopyScreen(
-                        isCloudBackupAvailable = isCloudBackupAvailable,
-                        isBringing = isBringing,
+                        state = BringCopyUiState(isCloudBackupAvailable = isCloudBackupAvailable),
+                        isFileOnItsWay = isBringing,
                         onBack = { pressed += "back" },
                         onFromIdentityClick = { pressed += "account" },
                         onFromFileClick = { pressed += "file" },
+                        onUpdateAppClick = {},
+                        onIntent = {},
                     )
                 }
             }
