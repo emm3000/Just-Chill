@@ -65,4 +65,6 @@ that it does not name, so the ledger can travel and the session cannot.
   created.
 - The privacy policy, the store listing, the Privacidad page and the Data Safety form describe
   this copy.
+- It was proven on an Android 16 emulator with the local test transport. Not tried: Android 9
+  to 11, Google's real transport and a transfer between two real phones.
 - ADR 009 stands: the Snapshot is still the copy the app makes, checks and brings back.
