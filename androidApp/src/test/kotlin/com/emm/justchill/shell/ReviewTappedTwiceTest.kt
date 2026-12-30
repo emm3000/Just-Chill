@@ -6,7 +6,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.cloud.CloudSnapshots
@@ -42,6 +41,7 @@ class ReviewTappedTwiceTest {
     @get:Rule(order = 1)
     val composeRule: ComposeContentTestRule = createComposeRule()
 
+    private val notice: SemanticsMatcher = hasText("Ver tu copia en la nube") and hasClickAction()
     private val reviewButton: SemanticsMatcher = hasText("Revisar") and hasClickAction()
 
     @Before
@@ -49,19 +49,18 @@ class ReviewTappedTwiceTest {
         host.saveASpend()
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
         composeRule.openAjustes()
-        composeRule.waitUntilDrawn(reviewButton)
+        composeRule.waitUntilDrawn(notice)
     }
 
     @Test
-    fun `Revisar tapped twice in Ajustes leaves one list of copies to go back from`() {
-        composeRule.assertOneBackReturnsTo(reviewButton, ledgerIo)
+    fun `the notice of the cloud tapped twice leaves one page to go back from`() {
+        composeRule.assertOneBackReturnsTo(notice, ledgerIo)
     }
 
     @Test
     fun `Revisar tapped twice in Copia en la nube leaves one list of copies to go back from`() {
-        val rowOfAjustes: SemanticsMatcher = hasText("Copia en la nube") and hasClickAction()
-        composeRule.onNode(rowOfAjustes).performScrollTo().performClick()
-        composeRule.waitUntilGone(rowOfAjustes, from = reviewButton)
+        composeRule.onNode(notice).performClick()
+        composeRule.waitUntilGone(notice, from = reviewButton)
 
         composeRule.assertOneBackReturnsTo(reviewButton, ledgerIo)
     }

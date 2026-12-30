@@ -9,7 +9,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.emm.justchill.core.domain.auth.AuthRepository
 import com.emm.justchill.core.domain.auth.SessionStatus
@@ -64,8 +63,7 @@ class LeavingSignInTest {
 
     private fun submitSignIn() {
         composeRule.setContent { KoinIsolatedContext(host.app) { AppNavHost() } }
-        composeRule.openAjustes()
-        composeRule.onNode(hasText("Copia en la nube") and hasClickAction()).performScrollTo().performClick()
+        composeRule.openSignInFromAjustes()
         composeRule.onNodeWithText(SIGN_IN_PAGE).assertIsDisplayed()
         composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("ana@example.com")
         composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("clave-segura-1")

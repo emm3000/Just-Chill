@@ -12,7 +12,6 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.BackupHealth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
@@ -24,7 +23,6 @@ import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.core.testing.RecoveringRead
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
-import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import io.mockk.coEvery
 import io.mockk.every
@@ -71,7 +69,6 @@ class ProfileViewModelRowDataTest {
 
     private val backupController: BackupController = mockk(relaxed = true) {
         every { isBackingUp } returns MutableStateFlow(false)
-        every { events } returns MutableSharedFlow<BackupEvent>()
         every { health } returns MutableStateFlow(BackupHealth.None)
     }
 
@@ -108,7 +105,6 @@ class ProfileViewModelRowDataTest {
         restoreSnapshot = mockk(),
         backupController = backupController,
         cloudCopyReader = cloudCopyReaderOver(),
-        hasCopiesFromElsewhere = copiesFromElsewhereOver(),
         backupAvailability = FakeBackupAvailability(isAvailable = false),
         exportTransactionsCsv = mockk(),
         themeSetting = HeldTheme(),

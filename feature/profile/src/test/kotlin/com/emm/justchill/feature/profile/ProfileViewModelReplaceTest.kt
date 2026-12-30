@@ -24,7 +24,6 @@ import com.emm.justchill.core.testing.FakeSnapshotStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
 import com.emm.justchill.feature.profile.cloud.cloudCopyReaderOver
-import com.emm.justchill.feature.profile.cloud.copiesFromElsewhereOver
 import com.emm.justchill.feature.profile.replace.LandedCopy
 import com.emm.justchill.feature.profile.replace.PhoneFileWriter
 import com.emm.justchill.feature.profile.replace.ReplaceFailure
@@ -79,7 +78,6 @@ class ProfileViewModelReplaceTest {
     private val isBackingUpFlow: MutableStateFlow<Boolean> = MutableStateFlow(false)
     private val backupController: BackupController = mockk(relaxed = true) {
         every { isBackingUp } returns isBackingUpFlow
-        every { events } returns emptyFlow()
         every { health } returns MutableStateFlow(BackupHealth.None)
     }
     private val backupRepository: BackupRepository = mockk(relaxed = true) {
@@ -796,7 +794,6 @@ class ProfileViewModelReplaceTest {
             restoreSnapshot = RestoreSnapshotUseCase(RemoteWriteMutex(), previewRestore, store) { },
             backupController = backupController,
             cloudCopyReader = cloudCopyReaderOver(),
-            hasCopiesFromElsewhere = copiesFromElsewhereOver(),
             backupAvailability = FakeBackupAvailability(isAvailable = false),
             exportTransactionsCsv = mockk(),
             themeSetting = HeldTheme(),

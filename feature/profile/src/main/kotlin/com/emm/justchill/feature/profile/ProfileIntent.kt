@@ -22,8 +22,6 @@ sealed interface ProfileIntent : UiIntent {
         val dialog: ProfileDialog
     }
 
-    sealed interface ActionOfADialog : ProfileIntent
-
     data class ScreenVisibilityChanged(val isShown: Boolean) : ProfileIntent
     data object ExportRequested : ProfileIntent
     data object CsvExportRequested : CsvExport
@@ -46,14 +44,7 @@ sealed interface ProfileIntent : UiIntent {
         override val failure: ReplaceFailure = ReplaceFailure.RestoreFailed
     }
 
-    data object BackUpNow : ProfileIntent
-    data object CloudCopyReadAgain : ProfileIntent
-    data object BackFromSignIn : ProfileIntent
-    data object ConsentReviewed : ProfileIntent
-
-    data object ConsentGiven : ActionOfADialog
-
-    data class ThemeChosen(val choice: ThemeChoice) : ActionOfADialog
+    data class ThemeChosen(val choice: ThemeChoice) : ProfileIntent
 
     data object ThemeClicked : DialogChange {
         override val dialog: ProfileDialog = ProfileDialog.Theme

@@ -16,9 +16,7 @@ import com.emm.justchill.core.ui.navigation.rememberAppNavigator
 import com.emm.justchill.feature.profile.choose.ChooseCopyRoute
 import com.emm.justchill.feature.profile.choose.chooseCopyEntry
 import com.emm.justchill.feature.profile.cloud.CloudCopyRoute
-import com.emm.justchill.feature.profile.cloud.cloudCopyActionHandler
 import com.emm.justchill.feature.profile.cloud.cloudCopyEntry
-import com.emm.justchill.feature.profile.cloud.rememberSignInDoor
 import com.emm.justchill.feature.profile.identity.IdentityRoute
 import com.emm.justchill.feature.profile.identity.identityEntry
 import com.emm.justchill.feature.profile.privacy.FULL_POLICY_URL
@@ -42,11 +40,14 @@ fun EntryProviderScope<NavKey>.profileEntries(
             onLimitClick = onLimitClick,
             onCategoriesClick = onCategoriesClick,
             onAccountsClick = onAccountsClick,
-            onSignInClick = onSignInClick,
         )
     }
 
-    cloudCopyEntry(bindings = bindings, onSignInClick = onSignInClick, onCopiesOffer = { nav -> nav.offerCopies() })
+    cloudCopyEntry(
+        bindings = bindings,
+        onSignInClick = onSignInClick,
+        onCopiesOffer = { nav -> nav.push(ChooseCopyRoute(isAfterSignIn = true)) },
+    )
 
     bringCopyEntry(bindings)
 
@@ -77,22 +78,16 @@ private fun ProfileEntry(
     onLimitClick: (AppNavigator) -> Unit,
     onCategoriesClick: (AppNavigator) -> Unit,
     onAccountsClick: (AppNavigator) -> Unit,
-    onSignInClick: (AppNavigator) -> Unit,
 ) {
     val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
     val vm: ProfileViewModel = koinViewModel()
     val uriHandler: UriHandler = LocalUriHandler.current
     val profileState: ProfileUiState by vm.state.collectAsStateWithLifecycle()
 
-    val openSignIn: () -> Unit = rememberSignInDoor(
-        onOpen = { onSignInClick(nav) },
-        onReturn = { vm.onIntent(ProfileIntent.BackFromSignIn) },
-    )
-
     ScreenVisibilityEffect(vm)
 
     EffectsWhenResumed(vm.effect) { effect: ProfileEffect ->
-        bindings.handle(effect, vm, onCopiesOffer = { nav.offerCopies() })
+        bindings.handle(effect, vm)
     }
 
     PickedFileEffect(vm, bindings.results.pickedFile)
@@ -126,24 +121,10 @@ private fun ProfileEntry(
         },
         onDialogDismiss = { vm.onIntent(ProfileIntent.DialogDismissed) },
         onPrivacyClick = { nav.push(PrivacyPolicyRoute) },
-        onSignInClick = openSignIn,
         onIdentityClick = { nav.push(IdentityRoute) },
         onCloudCopyClick = { nav.push(CloudCopyRoute) },
-        onCloudCopyAction = cloudCopyActionHandler(
-            onSignIn = openSignIn,
-            onReviewConsent = dropUnlessResumed { vm.onIntent(ProfileIntent.ConsentReviewed) },
-            onDecideOnCopies = { nav.offerCopies() },
-            onCopy = { vm.onIntent(ProfileIntent.BackUpNow) },
-            onReadAgain = { vm.onIntent(ProfileIntent.CloudCopyReadAgain) },
-            onOpenIdentity = { nav.push(IdentityRoute) },
-        ),
-        onConsentGive = { vm.onIntent(ProfileIntent.ConsentGiven) },
         onThemeClick = dropUnlessResumed { vm.onIntent(ProfileIntent.ThemeClicked) },
         onThemeChoose = { choice -> vm.onIntent(ProfileIntent.ThemeChosen(choice)) },
         onBack = nav::pop,
     )
-}
-
-private fun AppNavigator.offerCopies() {
-    push(ChooseCopyRoute(isAfterSignIn = true))
 }

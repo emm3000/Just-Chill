@@ -23,8 +23,6 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.profile.cloud.CloudCopyAction
-import com.emm.justchill.feature.profile.cloud.CloudCopyConsentSheet
 import com.emm.justchill.feature.profile.cloud.CloudCopyNotice
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.cloud.CopyMoment
@@ -53,12 +51,9 @@ fun ProfileScreen(
     onReplaceConfirm: () -> Unit = {},
     onUpdateAppClick: () -> Unit = {},
     onPrivacyClick: () -> Unit = {},
-    onSignInClick: () -> Unit = {},
     onIdentityClick: () -> Unit = {},
     onDialogDismiss: () -> Unit = {},
     onCloudCopyClick: () -> Unit = {},
-    onCloudCopyAction: (CloudCopyAction) -> Unit = {},
-    onConsentGive: () -> Unit = {},
     onThemeClick: () -> Unit = {},
     onThemeChoose: (ThemeChoice) -> Unit = {},
     onBack: () -> Unit = {},
@@ -94,12 +89,6 @@ fun ProfileScreen(
             onDismiss = onDialogDismiss,
         )
 
-        ProfileDialog.CloudConsent -> CloudCopyConsentSheet(
-            session = state.session,
-            onGive = onConsentGive,
-            onPostpone = onDialogDismiss,
-        )
-
         ProfileDialog.Theme -> ThemeSheet(chosen = state.theme, onChoose = onThemeChoose, onDismiss = onDialogDismiss)
     }
 
@@ -113,8 +102,7 @@ fun ProfileScreen(
         if (state.isCloudBackupAvailable) {
             CloudCopyNotice(
                 status = state.cloudCopy,
-                onAction = onCloudCopyAction,
-                isLookingForCopies = state.isLookingForCopies,
+                onOpen = onCloudCopyClick,
                 modifier = Modifier.padding(start = spacing.s5, top = spacing.s3, end = spacing.s5),
             )
         }
@@ -127,7 +115,6 @@ fun ProfileScreen(
         DataSection(
             state = state,
             onCloudCopyClick = onCloudCopyClick,
-            onSignInClick = onSignInClick,
             onExportClick = onExportClick,
             onBringCopyClick = onBringCopyClick,
         )

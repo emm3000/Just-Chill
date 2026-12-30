@@ -49,10 +49,6 @@ class ProfileScreenFitTest {
         lastExport = LastExportUi.DaysAgo(12),
     )
     private val withCloudBackup: ProfileUiState = filled.copy(isCloudBackupAvailable = true)
-    private val asksConsent: ProfileUiState = withCloudBackup.copy(
-        cloudCopy = CloudCopyStatus.ConsentPending,
-        dialog = ProfileDialog.CloudConsent,
-    )
     private val upToDate: CloudCopyStatus = CloudCopyStatus.UpToDate(momentOn(day = 27), hasSomethingToCopy = true)
 
     private val pages: List<ProfileUiState> = listOf(
@@ -102,7 +98,7 @@ class ProfileScreenFitTest {
         val sheets: List<ProfileUiState> =
             ThemeChoice.entries.map { theme: ThemeChoice ->
                 filled.copy(theme = theme, dialog = ProfileDialog.Theme)
-            } + asksConsent
+            }
 
         assertEveryStateIsWhole(sheets)
     }
@@ -129,15 +125,6 @@ class ProfileScreenFitTest {
                 composeRule.onNodeWithContentDescription(failure.toText()).assertIsDisplayed()
             }
         }
-    }
-
-    @Test
-    fun `the permission can be given without scrolling on a small phone with large letters`() {
-        render(LARGE_FONT_SCALE)
-        drawn = asksConsent to true
-
-        composeRule.onNodeWithText("Entendido, hacer la copia").assertIsDisplayed()
-        composeRule.onNodeWithText("Ahora no").assertIsDisplayed()
     }
 
     private fun assertEveryStateIsWhole(states: List<ProfileUiState>, fontScale: Float = LARGE_FONT_SCALE) {

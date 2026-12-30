@@ -62,12 +62,7 @@ class ProfileEffectOutboxTest {
 
     @Test
     fun `a success that finished while hidden is never read`() {
-        val successes: List<ProfileEffect> = listOf(
-            ProfileMessage.ExportDone,
-            ProfileMessage.BackupDone,
-        ).map { message -> ProfileEffect.Notify(message) }
-
-        assertEquals(emptyList(), readAfterHiding(*successes.toTypedArray()))
+        assertEquals(emptyList(), readAfterHiding(ProfileEffect.Notify(ProfileMessage.ExportDone)))
     }
 
     @Test

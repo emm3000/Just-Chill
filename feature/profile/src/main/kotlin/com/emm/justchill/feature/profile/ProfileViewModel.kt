@@ -3,14 +3,11 @@ package com.emm.justchill.feature.profile
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupController
-import com.emm.justchill.core.domain.shared.backup.BackupEvent
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.SnapshotFile
 import com.emm.justchill.core.domain.shared.backup.SnapshotFileReader
-import com.emm.justchill.core.domain.shared.backup.cloud.CheckCopiesFromElsewhereUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
-import com.emm.justchill.core.domain.shared.backup.toBackupFailureReason
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.time.TodayFlow
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
@@ -19,7 +16,6 @@ import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import com.emm.justchill.core.presentation.theme.ThemeChoice
-import com.emm.justchill.feature.profile.cloud.BeforeTheFirstUpload
 import com.emm.justchill.feature.profile.cloud.CloudCopyReader
 import com.emm.justchill.feature.profile.cloud.CloudCopyStatus
 import com.emm.justchill.feature.profile.identity.SessionUiState
@@ -31,16 +27,14 @@ import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 import com.emm.justchill.feature.profile.replace.ReplaceStep
 import com.emm.justchill.feature.profile.replace.toReplaceFailure
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
 class ProfileViewModel(
     private val fileReader: SnapshotFileReader,
     previewRestore: PreviewRestoreUseCase,
     private val restoreSnapshot: RestoreSnapshotUseCase,
-    private val backupController: BackupController,
+    backupController: BackupController,
     private val cloudCopyReader: CloudCopyReader,
-    hasCopiesFromElsewhere: CheckCopiesFromElsewhereUseCase,
     private val phoneFileExport: PhoneFileExport,
     rows: ProfileRowsReader,
     todayFlow: TodayFlow,
@@ -104,31 +98,14 @@ class ProfileViewModel(
 
     private val cloudCopyRead = RestartableRead {
         cloudCopyReader()
-            .onEach { status: CloudCopyStatus -> updateState { withCloudCopy(status) } }
+            .onEach { status: CloudCopyStatus -> updateState { copy(cloudCopy = status) } }
             .launchSafeIn(
                 onError = {
-                    updateState { withCloudCopy(CloudCopyStatus.Unreadable) }
+                    updateState { copy(cloudCopy = CloudCopyStatus.Unreadable) }
                     null
                 },
             )
     }
-
-    private val beforeTheFirstUpload = BeforeTheFirstUpload(
-        status = state.map { it.cloudCopy },
-        hasCopiesFromElsewhere = hasCopiesFromElsewhere,
-        launch = { onFailure: () -> Unit, block: suspend () -> Unit ->
-            launchSafe(
-                onError = {
-                    onFailure()
-                    null
-                },
-                block = block,
-            )
-        },
-        setLooking = { isLooking: Boolean -> updateState { copy(isLookingForCopies = isLooking) } },
-        offerCopies = { outbox.post(ProfileEffect.OfferCopies) },
-        askConsentIfMissing = { updateState { askingConsentOverThePage() } },
-    )
 
     init {
         phoneFileExport.lastOneAsDaysPass()
@@ -146,10 +123,6 @@ class ProfileViewModel(
         backupController.isBackingUp
             .onEach { backingUp -> updateState { withBackupProgress(backingUp) } }
             .launchSafeIn(onError = onDomainError)
-
-        backupController.events
-            .onEach { event -> outbox.post(ProfileEffect.Notify(event.toProfileMessage())) }
-            .launchSafeIn(onError = onDomainError)
     }
 
     override fun onIntent(intent: ProfileIntent) {
@@ -160,10 +133,8 @@ class ProfileViewModel(
                     limitRead.restartIfStopped()
                     categoriesRead.restartIfStopped()
                     accountsRead.restartIfStopped()
-                    cloudCopyRead.restartIfStopped()
+                    if (currentState.cloudCopy == CloudCopyStatus.Unreadable) readCloudCopyAgain()
                     currentState.questionAt(ReplaceStep.Asking)?.let(::askAgainIfPhoneChanged)
-                } else {
-                    beforeTheFirstUpload.stopWaiting()
                 }
             }
 
@@ -179,31 +150,16 @@ class ProfileViewModel(
 
             is ProfileIntent.DialogChange -> changeDialog(intent.dialog)
 
-            is ProfileIntent.ActionOfADialog -> closeDialogAndRun(intent)
-
-            ProfileIntent.BackUpNow ->
-                outbox.unlessBusy(currentState.op) { backupController.requestBackup(manual = true) }
-
-            ProfileIntent.CloudCopyReadAgain -> {
-                cloudCopyReader.readAgain()
-                cloudCopyRead.restartIfStopped()
+            is ProfileIntent.ThemeChosen -> {
+                updateState { copy(dialog = ProfileDialog.None) }
+                themeSetting.choose(intent.choice)
             }
-
-            ProfileIntent.BackFromSignIn -> beforeTheFirstUpload.decideOnceSignedIn()
-
-            ProfileIntent.ConsentReviewed ->
-                outbox.unlessBusy(currentState.op, beforeTheFirstUpload::decideNow)
         }
     }
 
-    private fun closeDialogAndRun(action: ProfileIntent.ActionOfADialog) {
-        updateState { copy(dialog = ProfileDialog.None) }
-        when (action) {
-            is ProfileIntent.ThemeChosen -> themeSetting.choose(action.choice)
-
-            ProfileIntent.ConsentGiven ->
-                backupController.acknowledgeDestination(requestCycle = currentState.op == ProfileOp.None)
-        }
+    private fun readCloudCopyAgain() {
+        cloudCopyReader.readAgain()
+        cloudCopyRead.restartIfStopped()
     }
 
     private fun changeDialog(dialog: ProfileDialog) {
@@ -372,17 +328,8 @@ class ProfileViewModel(
     }
 }
 
-private fun ProfileEffectOutbox.unlessBusy(op: ProfileOp, run: () -> Unit) {
-    if (op == ProfileOp.None) run() else post(ProfileEffect.Notify(ProfileMessage.OperationInProgress))
-}
-
 private fun ProfileUiState.withBackupProgress(backingUp: Boolean): ProfileUiState = when {
     backingUp && op == ProfileOp.None -> copy(op = ProfileOp.BackingUp)
     !backingUp && op == ProfileOp.BackingUp -> copy(op = ProfileOp.None)
     else -> this
-}
-
-private fun BackupEvent.toProfileMessage(): ProfileMessage = when (this) {
-    BackupEvent.Succeeded -> ProfileMessage.BackupDone
-    is BackupEvent.Failed -> ProfileMessage.BackupFailed(cause.toBackupFailureReason())
 }

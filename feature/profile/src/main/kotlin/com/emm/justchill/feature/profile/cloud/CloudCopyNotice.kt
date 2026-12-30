@@ -19,12 +19,13 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.Month
 
+internal const val OPEN_CLOUD_COPY: String = "Ver tu copia en la nube"
+
 @Composable
 internal fun CloudCopyNotice(
     status: CloudCopyStatus,
-    onAction: (CloudCopyAction) -> Unit,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
-    isLookingForCopies: Boolean = false,
 ) {
     val tone: NoticeBlockTone = when (status.severity()) {
         CloudCopySeverity.Normal -> return
@@ -38,9 +39,7 @@ internal fun CloudCopyNotice(
         text = text.detail,
         tone = tone,
         modifier = modifier,
-        action = status.action()?.let { action: CloudCopyAction ->
-            NoticeBlockAction(label = action.label, isBusy = isLookingForCopies, onClick = { onAction(action) })
-        },
+        action = NoticeBlockAction(label = OPEN_CLOUD_COPY, isBusy = false, onClick = onOpen),
     )
 }
 
@@ -62,7 +61,7 @@ private fun CloudCopyNoticePreview() {
             verticalArrangement = Arrangement.spacedBy(spacing.s4),
             modifier = Modifier.background(LocalEmmColors.current.bg).padding(spacing.s5),
         ) {
-            statuses.forEach { status: CloudCopyStatus -> CloudCopyNotice(status = status, onAction = {}) }
+            statuses.forEach { status: CloudCopyStatus -> CloudCopyNotice(status = status, onOpen = {}) }
         }
     }
 }
