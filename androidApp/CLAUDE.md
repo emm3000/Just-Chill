@@ -37,15 +37,14 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 ## Platform Koin module
 
-`androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers three of these bindings, both `Settings` and `TimeSource`, and none of the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
+`androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers `TimeSource`, `InstalledPreferencesTest` covers `SharedPreferences`, and nothing covers the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
 
 `coreModules` needs every binding below from it; `CoreGraphKoinTest` resolves `coreModules` against `coreTestPlatformModule`, which holds exactly these.
 
 | Binding | Implementation |
 |---|---|
 | `SqlDriver`, `JustChillDatabase` | `provideSqlDriver(context)` |
-| `Settings` | `SharedPreferencesSettings` over `justchill_prefs` |
-| `Settings` under `durableSettingsQualifier` | `justchill_cloud_copy` with `commit = true`: each write is on disk when the call returns, and Android does not copy the file. Nothing reads it until the copy in Drive (ADR 034) |
+| `SharedPreferences` | `justchill_prefs` |
 | `TimeSource` | `DeviceTimeSource`, which counts the time asleep |
 | `DiagnosticsLogger` | `CrashReportingDiagnosticsLogger` |
 | `named("appVersion")` | `BuildConfig.VERSION_NAME` |
