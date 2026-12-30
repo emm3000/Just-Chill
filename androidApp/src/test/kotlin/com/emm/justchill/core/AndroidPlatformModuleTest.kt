@@ -97,7 +97,7 @@ class AndroidPlatformModuleTest {
     }
 
     @Test
-    fun `the session is kept in the one file the extraction rules exclude`() {
+    fun `the session is kept in a file of its own, which no copy names`() {
         val context: Context = mockk(relaxed = true)
         val koin: Koin = koinApplication {
             androidContext(context)

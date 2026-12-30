@@ -31,7 +31,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import kotlin.time.TimeSource
 
-private const val PREFS_NAME = "justchill_prefs"
+internal const val PREFS_NAME = "justchill_prefs"
 internal const val AUTH_PREFS_NAME = "justchill_auth"
 private const val PREFS_MIGRATED_FLAG = "_migrated_from_build_id"
 
