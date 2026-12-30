@@ -56,6 +56,15 @@ class PrivacyNoteTest {
         }
     }
 
+    @Test
+    fun `every reader is told that opening the app sends basic data`() {
+        for (isCloudBackupAvailable: Boolean in listOf(true, false)) {
+            val said: String = everythingSaid(isCloudBackupAvailable)
+
+            assertTrue("manda a Google datos básicos cada vez que la abres" in said, said)
+        }
+    }
+
     private fun everythingSaid(isCloudBackupAvailable: Boolean): String =
         privacyNotes(isCloudBackupAvailable).joinToString(" ") { note: PrivacyNote -> "${note.title} ${note.text}" }
 }
