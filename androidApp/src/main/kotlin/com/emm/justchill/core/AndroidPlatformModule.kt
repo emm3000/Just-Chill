@@ -1,9 +1,6 @@
 package com.emm.justchill.core
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.os.Build
-import androidx.core.content.edit
 import com.emm.justchill.BuildConfig
 import com.emm.justchill.core.auth.ActivityGoogleSignInLauncher
 import com.emm.justchill.core.auth.GoogleCredentialClient
@@ -34,14 +31,15 @@ import kotlin.time.TimeSource
 internal const val PREFS_NAME: String = "justchill_prefs"
 internal const val AUTH_PREFS_NAME: String = "justchill_auth"
 internal const val CLOUD_COPY_PREFS_NAME: String = "justchill_cloud_copy"
-private const val PREFS_MIGRATED_FLAG = "_migrated_from_build_id"
 
 val androidPlatformModule = module {
 
     single { provideSqlDriver(androidContext()) }
     single { provideDb(get()) }
 
-    single<Settings> { SharedPreferencesSettings(provideSharedPreferences(androidContext())) }
+    single<Settings> {
+        SharedPreferencesSettings(androidContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+    }
 
     single<Settings>(durableSettingsQualifier) {
         SharedPreferencesSettings(
@@ -78,36 +76,4 @@ val androidPlatformModule = module {
     factoryOf(::ActivityGoogleSignInLauncher) { bind<GoogleSignInLauncher>() }
 
     single { ComboShortcutRetirement(androidContext()) }
-}
-
-private fun provideSharedPreferences(context: Context): SharedPreferences {
-    val stable = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    if (!stable.getBoolean(PREFS_MIGRATED_FLAG, false)) {
-        val legacy = context.getSharedPreferences(Build.ID, Context.MODE_PRIVATE)
-        migrateBuildIdPrefs(legacy, stable)
-    }
-    return stable
-}
-
-internal fun migrateBuildIdPrefs(legacy: SharedPreferences, target: SharedPreferences) {
-    target.edit {
-        for ([key, value] in legacy.all) {
-            when (value) {
-                is Boolean -> putBoolean(key, value)
-
-                is Int -> putInt(key, value)
-
-                is Long -> putLong(key, value)
-
-                is Float -> putFloat(key, value)
-
-                is String -> putString(key, value)
-
-                is Set<*> ->
-                    @Suppress("UNCHECKED_CAST")
-                    putStringSet(key, value as Set<String>)
-            }
-        }
-        putBoolean(PREFS_MIGRATED_FLAG, true)
-    }
 }

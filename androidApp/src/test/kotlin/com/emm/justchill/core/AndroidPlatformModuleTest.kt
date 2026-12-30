@@ -50,7 +50,6 @@ class AndroidPlatformModuleTest {
     @Test
     fun `the preferences this install already wrote are still the ones the app reads`() {
         val installed: SharedPreferences = mockk {
-            every { getBoolean("_migrated_from_build_id", any()) } returns true
             every { getBoolean("first_launch_seen", any()) } returns true
         }
         val context: Context = mockk(relaxed = true) {
