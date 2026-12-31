@@ -2,6 +2,7 @@ package com.emm.justchill.core
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.work.testing.WorkManagerTestInitHelper
 import app.cash.sqldelight.Transacter
 import app.cash.sqldelight.db.SqlDriver
 import com.emm.justchill.core.database.JustChillDatabase
@@ -48,6 +49,7 @@ import org.koin.core.qualifier.Qualifier
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import java.lang.reflect.Field
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
@@ -69,6 +71,7 @@ class AppGraphKoinTest {
 
     @Before
     fun setUp() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(RuntimeEnvironment.getApplication())
         koin = koinApplication { modules(appModules(testPlatformModule)) }.koin
     }
 
@@ -76,6 +79,7 @@ class AppGraphKoinTest {
     fun tearDown() {
         DefectReports.sendTo(null)
         koin.close()
+        WorkManagerTestInitHelper.closeWorkDatabase()
     }
 
     @Test
