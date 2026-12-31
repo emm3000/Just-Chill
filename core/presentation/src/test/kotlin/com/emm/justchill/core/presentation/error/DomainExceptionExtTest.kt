@@ -94,4 +94,28 @@ class DomainExceptionExtTest {
 
         assertEquals("Hubo un problema guardando tu data", unwritable.toUserMessage())
     }
+
+    @Test
+    fun `a copy that found no network says to look at the connection`() {
+        assertEquals(
+            "No hay internet. Revisa tu conexión y prueba otra vez",
+            DomainException.NoNetwork(RuntimeException("timeout")).toUserMessage(),
+        )
+    }
+
+    @Test
+    fun `an access that Google took away says to connect again`() {
+        assertEquals(
+            "Google ya no nos da permiso para guardar en tu Drive. Conéctalo otra vez",
+            DomainException.DriveAccessLost().toUserMessage(),
+        )
+    }
+
+    @Test
+    fun `a full Google account says to free some space`() {
+        assertEquals(
+            "Tu cuenta de Google está llena. Libera espacio y prueba otra vez",
+            DomainException.DriveFull().toUserMessage(),
+        )
+    }
 }

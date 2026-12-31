@@ -17,6 +17,9 @@ fun DomainException.toUserMessage(): String = when (this) {
     is DomainException.DatabaseReadError -> "No pudimos leer tu data"
     is DomainException.Unknown -> "Algo se rompió — capaz reinicia la app?"
     is DomainException.SerializationError -> "No pudimos preparar tus datos — intenta de nuevo"
+    is DomainException.NoNetwork -> "No hay internet. Revisa tu conexión y prueba otra vez"
+    is DomainException.DriveAccessLost -> "Google ya no nos da permiso para guardar en tu Drive. Conéctalo otra vez"
+    is DomainException.DriveFull -> "Tu cuenta de Google está llena. Libera espacio y prueba otra vez"
 }
 
 @Suppress("CyclomaticComplexMethod")
