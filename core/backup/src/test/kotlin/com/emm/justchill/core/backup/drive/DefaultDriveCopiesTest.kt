@@ -17,6 +17,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class DefaultDriveCopiesTest {
 
@@ -135,6 +136,18 @@ class DefaultDriveCopiesTest {
         assertEquals("compressed ledger", copies.read(DriveCopy("7", "a")).decodeToString())
         assertEquals(listOf("Bearer first-token", "Bearer second-token"), drive.requests.map { it.token })
         verify(exactly = 1) { google.clearToken(match { request -> request.token == "first-token" }) }
+    }
+
+    @Test
+    fun `a copy refused for an expired token is sent again whole`() = runTest {
+        drive.answers(refusal(reason = "authError"), status = 401)
+        drive.answers("""{"id":"1"}""")
+
+        copies.save("a", "compressed ledger".toByteArray())
+
+        val [refused: DriveRequest, accepted: DriveRequest] = drive.requests
+        assertTrue("compressed ledger" in accepted.body)
+        assertEquals(refused.body, accepted.body)
     }
 
     @Test
