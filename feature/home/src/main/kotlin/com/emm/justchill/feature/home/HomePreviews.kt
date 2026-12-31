@@ -7,6 +7,7 @@ import com.emm.justchill.core.domain.report.MonthByDay
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.backup.StoppedCopies
 import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.presentation.category.CategoryIcon
@@ -106,6 +107,15 @@ private fun HomeFailedPreview() {
     HomePreview(isDark = true, state = HomeUiState(today = previewDay, hasFailedRead = true))
 }
 
+@Preview
+@Composable
+private fun HomeStoppedCopiesPreview() {
+    HomePreview(
+        isDark = true,
+        state = HomeUiState(today = previewDay, lastRead = previewPage, stoppedCopies = StoppedCopies.ChangesWaiting),
+    )
+}
+
 private fun previewStateWithLimit(limit: Money): HomeUiState {
     val spent: Transaction = Transaction.Empty.copy(
         type = TransactionType.Spend,
@@ -132,6 +142,7 @@ private fun HomePreview(isDark: Boolean, state: HomeUiState) {
             onOpenTransaction = {},
             onOpenLimitPad = {},
             onBringCopy = {},
+            onOpenDriveCopy = {},
         )
     }
 }

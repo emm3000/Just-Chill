@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.emm.justchill.core.domain.shared.TransactionId
+import com.emm.justchill.core.domain.shared.backup.StoppedCopies
 import com.emm.justchill.core.ui.atoms.FailedState
 import com.emm.justchill.core.ui.atoms.HeaderButton
 import com.emm.justchill.core.ui.atoms.LabeledAction
@@ -26,6 +27,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.feature.home.components.EmptyLedgerPage
 import com.emm.justchill.feature.home.components.MonthPage
 import com.emm.justchill.feature.home.components.MonthSheet
+import com.emm.justchill.feature.home.components.StoppedCopiesLine
 import com.emm.justchill.feature.home.components.itemIndexOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -40,6 +42,7 @@ internal fun HomeScreen(
     onOpenTransaction: (TransactionId) -> Unit,
     onOpenLimitPad: () -> Unit,
     onBringCopy: () -> Unit,
+    onOpenDriveCopy: () -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberListPlaceOf(state.placeKey),
 ) {
@@ -61,6 +64,9 @@ internal fun HomeScreen(
                 HeaderButton(icon = Icons.Rounded.Settings, contentDescription = "Ajustes", onClick = onOpenSettings)
             },
         )
+        state.stoppedCopies?.let { reason: StoppedCopies ->
+            StoppedCopiesLine(reason = reason, onOpenDriveCopy = onOpenDriveCopy)
+        }
         when (val page: HomePage = state.page) {
             is HomePage.Answered -> MonthPage(
                 page = page,

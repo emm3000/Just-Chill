@@ -17,6 +17,7 @@ import com.emm.justchill.feature.loan.loanEntries
 import com.emm.justchill.feature.onboarding.onboardingEntries
 import com.emm.justchill.feature.profile.BringCopyRoute
 import com.emm.justchill.feature.profile.ProfileRoute
+import com.emm.justchill.feature.profile.drive.DriveCopyRoute
 import com.emm.justchill.feature.profile.profileEntries
 import com.emm.justchill.feature.report.reportEntries
 import com.emm.justchill.feature.transaction.AddTransactionRoute
@@ -47,6 +48,7 @@ internal fun EntryProviderScope<NavKey>.appEntryGraph(
         onOpenSettings = { nav -> nav.push(ProfileRoute) },
         onOpenTransaction = { nav, transactionId -> nav.push(EditTransactionRoute(transactionId.value)) },
         onBringCopy = { nav -> nav.push(BringCopyRoute) },
+        onOpenDriveCopy = { nav -> nav.push(DriveCopyRoute) },
     )
     accountEntries(bindings)
     loanEntries(bindings)

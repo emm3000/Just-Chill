@@ -102,6 +102,7 @@ class LimitPadEntriesTest {
                 onOpenSettings = {},
                 onOpenTransaction = { _, _ -> },
                 onBringCopy = {},
+                onOpenDriveCopy = {},
             )
         }
         val entry: NavEntry<NavKey> = resolveEntry(LimitPadRoute)
