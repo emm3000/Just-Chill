@@ -1,10 +1,10 @@
-package com.emm.justchill.core.backup.drive
+package com.emm.justchill.core.testing
 
 import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
 import com.emm.justchill.core.domain.shared.backup.DriveCopyMemory
 import kotlin.time.Instant
 
-internal class FakeDriveCopyMemory(override val phoneCode: String) : DriveCopyMemory {
+class FakeDriveCopyMemory(override val phoneCode: String = "this-phone") : DriveCopyMemory {
 
     override var isOn: Boolean = false
         private set
@@ -17,6 +17,10 @@ internal class FakeDriveCopyMemory(override val phoneCode: String) : DriveCopyMe
         isOn = true
     }
 
+    override fun turnOff() {
+        isOn = false
+    }
+
     override fun recordCopy(ledgerReadAt: Instant) {
         this.ledgerReadAt = ledgerReadAt
         lastFailure = null
@@ -24,5 +28,9 @@ internal class FakeDriveCopyMemory(override val phoneCode: String) : DriveCopyMe
 
     override fun recordFailure(failure: DriveCopyFailure) {
         lastFailure = failure
+    }
+
+    override fun forgetLastCopy() {
+        ledgerReadAt = null
     }
 }

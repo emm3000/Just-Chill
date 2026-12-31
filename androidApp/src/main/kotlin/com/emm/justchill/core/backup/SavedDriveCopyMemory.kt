@@ -34,6 +34,8 @@ class SavedDriveCopyMemory(private val preferences: SharedPreferences, private v
 
     override fun turnOn(): Unit = preferences.edit(commit = true) { putBoolean(KEY_IS_ON, true) }
 
+    override fun turnOff(): Unit = preferences.edit(commit = true) { putBoolean(KEY_IS_ON, false) }
+
     override fun recordCopy(ledgerReadAt: Instant): Unit = preferences.edit(commit = true) {
         putLong(KEY_LEDGER_READ_AT, ledgerReadAt.toEpochMilliseconds())
         remove(KEY_LAST_FAILURE)
@@ -42,6 +44,8 @@ class SavedDriveCopyMemory(private val preferences: SharedPreferences, private v
     override fun recordFailure(failure: DriveCopyFailure): Unit = preferences.edit(commit = true) {
         putString(KEY_LAST_FAILURE, failure.name)
     }
+
+    override fun forgetLastCopy(): Unit = preferences.edit(commit = true) { remove(KEY_LEDGER_READ_AT) }
 
     private fun newPhoneCode(): String {
         val code: String = ids.id

@@ -68,6 +68,32 @@ class SavedDriveCopyMemoryTest {
     }
 
     @Test
+    fun `turning copies off keeps the code of the phone and the hour of its last copy`() {
+        val memory: DriveCopyMemory = openedAgain()
+        val code: String = memory.phoneCode
+        memory.turnOn()
+        memory.recordCopy(readAt)
+
+        memory.turnOff()
+
+        assertFalse(openedAgain().isOn)
+        assertEquals(code, openedAgain().phoneCode)
+        assertEquals(readAt, openedAgain().ledgerReadAt)
+    }
+
+    @Test
+    fun `a last copy that is forgotten leaves copies on`() {
+        val memory: DriveCopyMemory = openedAgain()
+        memory.turnOn()
+        memory.recordCopy(readAt)
+
+        memory.forgetLastCopy()
+
+        assertNull(openedAgain().ledgerReadAt)
+        assertTrue(openedAgain().isOn)
+    }
+
+    @Test
     fun `nothing is left to write after the call returns`() {
         val preferences = PreferencesThatNeverWriteLater(phoneDriveCopyPreferences())
         val memory: DriveCopyMemory = SavedDriveCopyMemory(preferences, DefaultUniqueIdProvider)
@@ -76,6 +102,8 @@ class SavedDriveCopyMemoryTest {
         memory.turnOn()
         memory.recordCopy(readAt)
         memory.recordFailure(DriveCopyFailure.NoNetwork)
+        memory.forgetLastCopy()
+        memory.turnOff()
 
         assertEquals(code, openedAgain().phoneCode)
     }
