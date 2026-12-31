@@ -12,6 +12,8 @@ import com.emm.justchill.core.ui.navigation.AppNavigator
 import com.emm.justchill.core.ui.navigation.EffectsWhenResumed
 import com.emm.justchill.core.ui.navigation.NavHostBindings
 import com.emm.justchill.core.ui.navigation.rememberAppNavigator
+import com.emm.justchill.feature.profile.drive.DriveCopyRoute
+import com.emm.justchill.feature.profile.drive.driveCopyEntry
 import com.emm.justchill.feature.profile.privacy.FULL_POLICY_URL
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyScreen
@@ -35,6 +37,8 @@ fun EntryProviderScope<NavKey>.profileEntries(
     }
 
     bringCopyEntry(bindings)
+
+    driveCopyEntry(bindings)
 
     entry<PrivacyPolicyRoute> {
         val nav: AppNavigator = rememberAppNavigator(bindings.tabStacks)
@@ -77,6 +81,7 @@ private fun ProfileEntry(
         },
         onCsvExportClick = { vm.onIntent(ProfileIntent.CsvExportRequested) },
         onCsvFailureShow = { vm.onIntent(ProfileIntent.CsvFailureShown) },
+        onDriveCopyClick = { nav.push(DriveCopyRoute) },
         onBringCopyClick = { nav.push(BringCopyRoute) },
         onDialogDismiss = { vm.onIntent(ProfileIntent.DialogDismissed) },
         onPrivacyClick = { nav.push(PrivacyPolicyRoute) },

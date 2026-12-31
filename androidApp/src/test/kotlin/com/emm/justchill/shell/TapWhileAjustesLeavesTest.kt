@@ -46,6 +46,11 @@ class TapWhileAjustesLeavesTest {
     }
 
     @Test
+    fun `Copia en Google Drive tapped twice leaves one page to go back from`() {
+        assertOneBackReturnsToTheRow("Copia en Google Drive")
+    }
+
+    @Test
     fun `Traer una copia tapped twice leaves one page to go back from`() {
         assertOneBackReturnsToTheRow("Traer una copia")
     }

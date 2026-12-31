@@ -13,6 +13,7 @@ import com.emm.justchill.core.domain.shared.backup.DriveCopyMemory
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.testing.FakeDriveCopies
 import com.emm.justchill.core.testing.NoOpDiagnosticsLogger
+import com.emm.justchill.feature.profile.drive.GoogleDriveAccess
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -42,6 +43,8 @@ val testPlatformModule: Module = module {
     single<DriveCopyMemory> { SavedDriveCopyMemory(phoneDriveCopyPreferences(), get()) }
 
     single<DriveCopies> { FakeDriveCopies() }
+
+    single<GoogleDriveAccess> { GoogleScreen() }
 
     single { WorkManager.getInstance(RuntimeEnvironment.getApplication()) }
 }

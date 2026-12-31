@@ -32,6 +32,7 @@ class ProfileScreenFitTest {
         categoryCount = 15,
         accountNames = listOf("Yape", "Efectivo", "BCP"),
         lastExport = LastExportUi.DaysAgo(12),
+        driveCopyLine = "La última, 30 dic 2025, 21:40",
     )
 
     private val pages: List<ProfileUiState> = listOf(
@@ -44,6 +45,7 @@ class ProfileScreenFitTest {
         ),
         filled.copy(theme = ThemeChoice.Phone),
         filled.copy(isExporting = true),
+        filled.copy(driveCopyLine = "Todavía sin copia"),
     )
 
     private var drawn: Pair<ProfileUiState, Boolean> by mutableStateOf(filled to true)

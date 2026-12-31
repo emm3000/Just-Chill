@@ -274,6 +274,7 @@ class AppGraphKoinTest {
             "BringCopyViewModel",
             "CategoriesViewModel",
             "CategoryReportViewModel",
+            "DriveCopyViewModel",
             "EditCategoryViewModel",
             "EditLoanViewModel",
             "EditPaymentViewModel",

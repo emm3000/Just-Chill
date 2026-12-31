@@ -5,6 +5,8 @@ import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.transaction.ExportTransactionsCsvUseCase
 import com.emm.justchill.core.domain.transaction.TransactionsCsv
+import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeDriveCopyMemory
 import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -26,6 +28,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -78,6 +81,9 @@ class ProfileViewModelCsvExportTest {
             monthlyLimitRepository = FakeMonthlyLimits(),
             categoryRepository = categoryRepository,
             accountRepository = ReadOnlyAccountRepository(),
+            driveAvailability = FakeBackupAvailability(isAvailable = false),
+            driveCopyMemory = FakeDriveCopyMemory(),
+            zone = TimeZone.UTC,
         ),
     )
 
