@@ -106,7 +106,7 @@ class DomainExceptionExtTest {
     @Test
     fun `an access that Google took away says to connect again`() {
         assertEquals(
-            "Google ya no nos da permiso para guardar en tu Drive. Conéctalo otra vez",
+            "Google ya no nos da permiso para usar tu Drive. Conéctalo otra vez",
             DomainException.DriveAccessLost().toUserMessage(),
         )
     }
