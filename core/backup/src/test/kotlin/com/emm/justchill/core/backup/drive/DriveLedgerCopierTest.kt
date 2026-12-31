@@ -107,6 +107,19 @@ class DriveLedgerCopierTest {
     }
 
     @Test
+    fun `a copy made while the clock was ahead does not hide what is written once it is right`() = runTest {
+        val rightHour: Instant = phone.now
+        phone.waitFor(30.days)
+        phone.nameAccount("Yape")
+        phone.copier.copyIfPending()
+        phone.now = rightHour
+
+        phone.nameAccount("Plin")
+
+        assertTrue(phone.copier.isCopyPending())
+    }
+
+    @Test
     fun `a copy that went up and was not written down is made again`() = runTest {
         phone.nameAccount("Yape")
         drive.afterSaving = { throw CancellationException("the process dies") }
