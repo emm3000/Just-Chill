@@ -105,6 +105,7 @@ private fun CopiesOn(page: DriveCopyPage.On, state: DriveCopyUiState, onIntent: 
 
 @Composable
 private fun NextCopy(page: DriveCopyPage.Waiting, isConnecting: Boolean, onIntent: (DriveCopyIntent) -> Unit) {
+    if (!page.isUpToDate && page.failure == null) Explanation(text = WHEN_CHANGES_ARE_KEPT)
     val failure: String? = page.failureLine()
     FailureLine(
         message = failure,

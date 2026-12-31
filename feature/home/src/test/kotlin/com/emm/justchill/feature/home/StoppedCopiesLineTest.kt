@@ -37,7 +37,7 @@ class StoppedCopiesLineTest {
     private val textOfEach: Map<StoppedCopies, String> = mapOf(
         StoppedCopies.AccessLost to "Google ya no nos da permiso para guardar copias. Conéctalo otra vez",
         StoppedCopies.DriveFull to "Tu cuenta de Google está llena. Libera espacio para tus copias",
-        StoppedCopies.ChangesWaiting to "Tus cambios llevan más de un día sin copia. Mira por qué",
+        StoppedCopies.ChangesWaiting to "Tus cambios llevan más de un día sin copia. Guárdalos ahora",
     )
     private var state: HomeUiState by mutableStateOf(stateOf(comparedPage()))
     private var driveCopyOpenings: Int = 0
