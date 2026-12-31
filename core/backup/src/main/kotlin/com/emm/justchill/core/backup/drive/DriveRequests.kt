@@ -38,6 +38,7 @@ internal class DriveRequests(private val permission: DrivePermission, private va
             connection.setRequestProperty("Authorization", "Bearer $token")
             if (body != null) {
                 connection.doOutput = true
+                connection.setFixedLengthStreamingMode(body.size)
                 connection.setRequestProperty("Content-Type", "multipart/related; boundary=$PART_BOUNDARY")
                 connection.outputStream.use { stream -> stream.write(body) }
             }
