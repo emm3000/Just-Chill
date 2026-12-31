@@ -14,6 +14,8 @@ internal const val WHAT_IS_KEPT_AND_WHERE: String =
     "Cuando sales de la app y algo cambió, guardamos una copia de todo lo que anotaste. " +
         "Va a una carpeta de tu Google Drive que solo abre JustChill, y nosotros no podemos verla."
 
+internal const val WHEN_CHANGES_ARE_KEPT: String = "Se guardan solos cuando sales de la app y hay internet."
+
 internal const val WHAT_DELETING_DOES: String =
     "Se borran de tu Google Drive las de este teléfono y las de cualquier otro. No se puede deshacer. " +
         "Este teléfono deja de guardar copias, y lo que anotaste sigue aquí."

@@ -27,6 +27,7 @@ import kotlin.test.assertEquals
 private const val LAST_COPY: String = "30 dic, 21:40"
 private const val COPY_NOW: String = "Guardar ahora"
 private const val CONNECT: String = "Conectar Google"
+private const val WHEN_COPIES_GO_UP: String = "Se guardan solos cuando sales de la app y hay internet."
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -81,6 +82,29 @@ class DriveCopyScreenTest {
             listOf(DriveCopyIntent.CopyNowClicked, DriveCopyIntent.TurnOffClicked, DriveCopyIntent.DeleteClicked),
             sent,
         )
+    }
+
+    @Test
+    fun `a change that waits says when it is kept`() {
+        state = DriveCopyUiState(upToDate.copy(isUpToDate = false))
+        render()
+
+        composeRule.onNodeWithText(WHEN_COPIES_GO_UP).assertExists()
+    }
+
+    @Test
+    fun `only a change that waits with no failure says when it is kept`() {
+        render()
+        val failed: List<DriveCopyPage> = DriveCopyFailure.entries
+            .map { failure: DriveCopyFailure -> upToDate.copy(isUpToDate = false, failure = failure) }
+        val others: List<DriveCopyPage> =
+            listOf(upToDate, DriveCopyPage.Copying(LAST_COPY), DriveCopyPage.NothingToKeep(lastCopy = null))
+
+        for (page: DriveCopyPage in failed + others) {
+            state = DriveCopyUiState(page)
+
+            composeRule.onNodeWithText(WHEN_COPIES_GO_UP).assertDoesNotExist()
+        }
     }
 
     @Test

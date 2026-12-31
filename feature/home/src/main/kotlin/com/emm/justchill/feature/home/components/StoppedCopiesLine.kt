@@ -35,5 +35,5 @@ internal fun StoppedCopiesLine(reason: StoppedCopies, onOpenDriveCopy: () -> Uni
 private fun StoppedCopies.text(): String = when (this) {
     StoppedCopies.AccessLost -> "Google ya no nos da permiso para guardar copias. Conéctalo otra vez"
     StoppedCopies.DriveFull -> "Tu cuenta de Google está llena. Libera espacio para tus copias"
-    StoppedCopies.ChangesWaiting -> "Tus cambios llevan más de un día sin copia. Mira por qué"
+    StoppedCopies.ChangesWaiting -> "Tus cambios llevan más de un día sin copia. Guárdalos ahora"
 }
