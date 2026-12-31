@@ -135,7 +135,11 @@ class DriveCopyViewModel(
             val copyCount: Int = copies.all().size
             val question: DriveCopyDeletion? = if (copyCount == 0) null else DriveCopyDeletion(copyCount)
             updateState { copy(isCountingCopies = false, deletion = question) }
-            if (question == null) sendEffect(DriveCopyEffect.TellNoCopies)
+            if (question == null) {
+                memory.forgetLastCopy()
+                readPage()
+                sendEffect(DriveCopyEffect.TellNoCopies)
+            }
         }
     }
 
