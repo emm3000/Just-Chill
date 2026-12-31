@@ -9,11 +9,9 @@ import kotlin.time.Instant
 
 data class RetentionCandidate(val id: String, val takenAtEpochMillis: Long)
 
-data class RetentionDecision(val keep: List<String>, val delete: List<String>)
-
 object SnapshotRetention {
 
-    fun select(candidates: List<RetentionCandidate>, now: Instant, zone: TimeZone): RetentionDecision {
+    fun expired(candidates: List<RetentionCandidate>, now: Instant, zone: TimeZone): List<String> {
         val nowMillis: Long = now.toEpochMilliseconds()
         val [future, eligible] = candidates.partition { it.takenAtEpochMillis > nowMillis }
 
@@ -21,8 +19,7 @@ object SnapshotRetention {
         survivors += eligible.newestPerSlot(zone)
         survivors += future.newestPerSlot(zone)
 
-        val [keep, delete] = candidates.sortedWith(CHRONOLOGICAL).partition { it.id in survivors }
-        return RetentionDecision(keep = keep.map { it.id }, delete = delete.map { it.id })
+        return candidates.sortedWith(CHRONOLOGICAL).map { it.id }.filter { it !in survivors }
     }
 
     const val DAILY_SLOTS: Int = 7
