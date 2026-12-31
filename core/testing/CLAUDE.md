@@ -12,7 +12,7 @@ Test-fixture module, a Kotlin JVM library (`justchill.jvm.library`, ADR 025 Deci
 - `FakeTransactionUndoRepository`, `FakeLoanUndoRepository`, `FakeLoanPaymentUndoRepository` — keep what was taken back in `undoneSaves` and the last deletion's `RecordingUndo` of each id in `undoOfDeletes`. They refuse a second undo, and a second deletion of what is still deleted. They fail with `refusal` when it is set.
 - `FakeDriveCopies` — a `DriveCopies` in memory. `beforeSaving` and `afterSaving` run around the arrival of a copy, to cut it, hold it or write meanwhile; `listFailure` and `deleteFailure` fail the list and a deletion, `beforeDeleting` runs before each one, and `requestCount` counts what would have asked Google.
 - `FakeDriveCopyMemory` — a `DriveCopyMemory` in memory, with copies off.
-- `FakeSnapshotStore` — keeps one `ledger` and restores only over the `replacing` it is given, counted in `restoreCount`. `readFailure` and `restoreFailure` fail it, `writing` holds a restore after it wrote, and `onRead` runs on each read. `changedAt` is its latest local change.
+- `FakeSnapshotStore` — keeps one `ledger` and restores only over the `replacing` it is given, counted in `restoreCount`. `readFailure` and `restoreFailure` fail it, `writing` holds a restore after it wrote, and `onRead` runs on each read. `changedAt` is its latest local change. `changes` are the times that `oldestChangeNotCopied` picks from.
 - `FakeMonthlyLimits` — a `MonthlyLimitRepository` over `changes`. `isReadable` false fails the read, `refusal` and `heldWrite` fail and hold a write, and `writes` counts them.
 - `LedgerFixtures.kt` — `EMPTY_LEDGER`.
 - `NoOpDiagnosticsLogger` — a `DiagnosticsLogger` that drops every warning, for a graph that must resolve one and never asserts on logs.

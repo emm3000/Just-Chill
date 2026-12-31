@@ -18,6 +18,11 @@ Three packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free hal
 - Today comes from `TodayFlow` inside the read, so at midnight the month, the line and the comparison change together.
 - Reintentar and coming back to the page start the read again only after it failed. With no month to show the page goes from `Unreadable` back to `Loading`. While the Month shown does not change, it stays under `OutdatedRowsNotice` (`hasFailedRead`), without the offer of a limit, until the read answers.
 
+## The line of the stopped copies
+
+- `StoppedCopiesLine` is drawn by `HomeScreen` under the header, outside the list, so every page of Inicio has it. It opens the page `:androidApp` supplies as `onOpenDriveCopy`.
+- It is read each time Inicio is shown, on coming back to the app too. The answer is applied when it arrives, and a read that fails leaves the line as it was. While a copy is going up there is no line; one that goes up under the page takes it away on the next visit.
+
 ## The line
 
 - `monthLineShape` returns points in the pixels of a `ChartFrame`; `MonthLine` only strokes them. The curve is monotone, so it never dips between two days nor passes a total.
@@ -48,4 +53,4 @@ Three packages. `com.emm.justchill.feature.home` is Inicio: the Compose-free hal
 
 ## Testing
 
-`./gradlew :feature:home:testDebugUnitTest`. `BuildHomePageTest`, `BuildMonthAnswerTest`, `DayTransactionUiTest`, `MonthAnswerCopyTest`, `MonthLineShapeTest`, `LimitAnswerTest`, `LimitLineShapeTest`, `TopOfStartLabelTest`, `MonthSheetCopyTest`, `SideOfDotTest`, `HomeUiStateTest` and `HomeViewModelTest` need no Compose. `HomeStatesTest` renders the states of the page at 360x640dp and font scale 1.3 in both themes, and `HomeScreenTest`, `MonthSheetTest` and `HomeEntriesTest` pin what the page does. In `search/`, `SearchStatesTest`, `SearchScreenTest` and `SearchEntriesTest` do the same for Buscar, `AmountsTypingTest` types in the sheet of amounts over the real ViewModel and compares what is shown with what is searched, and `SearchTypingTest` types in Buscar and in its sheet of categories; in `limitpad/` `LimitPadStatesTest`, `LimitPadHeightsTest`, `LimitPadScreenTest` and `LimitPadEntriesTest` for the pad of the limit; the other suites need no Compose. All that compose are on `feature/loan/CLAUDE.md`'s "## Composition tests".
+`./gradlew :feature:home:testDebugUnitTest`. `BuildHomePageTest`, `BuildMonthAnswerTest`, `DayTransactionUiTest`, `MonthAnswerCopyTest`, `MonthLineShapeTest`, `LimitAnswerTest`, `LimitLineShapeTest`, `TopOfStartLabelTest`, `MonthSheetCopyTest`, `SideOfDotTest`, `HomeUiStateTest`, `HomeViewModelTest` and `StoppedCopiesInHomeTest` need no Compose. `HomeStatesTest` renders the states of the page at 360x640dp and font scale 1.3 in both themes, `StoppedCopiesLineTest` renders its line at font scale 2, and `HomeScreenTest`, `MonthSheetTest` and `HomeEntriesTest` pin what the page does. In `search/`, `SearchStatesTest`, `SearchScreenTest` and `SearchEntriesTest` do the same for Buscar, `AmountsTypingTest` types in the sheet of amounts over the real ViewModel and compares what is shown with what is searched, and `SearchTypingTest` types in Buscar and in its sheet of categories; in `limitpad/` `LimitPadStatesTest`, `LimitPadHeightsTest`, `LimitPadScreenTest` and `LimitPadEntriesTest` for the pad of the limit; the other suites need no Compose. All that compose are on `feature/loan/CLAUDE.md`'s "## Composition tests".
