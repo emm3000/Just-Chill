@@ -18,7 +18,7 @@ import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
@@ -118,7 +118,7 @@ class HalfWayRestoreTest {
 
     private suspend fun bringBackTheFile() {
         val copy: DatedSnapshot = DefaultSnapshotReader().read(frozenFileOf(version = 6))
-        restoreSnapshot(copy, previewRestore(copy), CopyOrigin.File)
+        restoreSnapshot(copy, previewRestore(copy), CopySource.File)
     }
 
     private companion object {

@@ -11,16 +11,16 @@ class RestoreSnapshotUseCase(
     private val driveCopyMemory: DriveCopyMemory,
 ) {
 
-    suspend operator fun invoke(copy: DatedSnapshot, shown: PreviewedLedger, origin: CopyOrigin): RestoreOutcome {
-        val stats: ImportStats = withContext(NonCancellable) { replaceLedger(copy, shown, origin) }
+    suspend operator fun invoke(copy: DatedSnapshot, shown: PreviewedLedger, source: CopySource): RestoreOutcome {
+        val stats: ImportStats = withContext(NonCancellable) { replaceLedger(copy, shown, source) }
             ?: return RestoreOutcome.PhoneChanged(previewRestore(copy))
         return RestoreOutcome.Restored(stats)
     }
 
-    private suspend fun replaceLedger(copy: DatedSnapshot, shown: PreviewedLedger, origin: CopyOrigin): ImportStats? {
+    private suspend fun replaceLedger(copy: DatedSnapshot, shown: PreviewedLedger, source: CopySource): ImportStats? {
         val stats: ImportStats = snapshotStore.restore(copy.content, replacing = shown.ledger) ?: return null
         driveCopyMemory.forgetLastCopy()
-        if (origin == CopyOrigin.Drive) driveCopyMemory.turnOn()
+        if (source == CopySource.Drive) driveCopyMemory.turnOn()
         return stats
     }
 }

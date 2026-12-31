@@ -5,7 +5,7 @@ import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
@@ -196,7 +196,7 @@ class BringCopyViewModelTest {
             vm.onIntent(BringCopyIntent.FilePicked("anything"))
             advanceUntilIdle()
 
-            assertEquals(BringCopySheet.FileRefused(reason, CopyOrigin.File), vm.state.value.sheet)
+            assertEquals(BringCopySheet.FileRefused(reason, CopySource.File), vm.state.value.sheet)
             assertEquals(phone, store.ledger)
         }
     }
@@ -207,7 +207,7 @@ class BringCopyViewModelTest {
 
         vm.onIntent(BringCopyIntent.FileRefused(RefusedFile.Unreadable))
 
-        assertEquals(BringCopySheet.FileRefused(RefusedFile.Unreadable, CopyOrigin.File), vm.state.value.sheet)
+        assertEquals(BringCopySheet.FileRefused(RefusedFile.Unreadable, CopySource.File), vm.state.value.sheet)
     }
 
     @Test
@@ -792,7 +792,7 @@ class BringCopyViewModelTest {
                 today = LocalDate(2026, Month.DECEMBER, 28),
                 movements = 3,
                 debts = 0,
-                origin = CopyOrigin.File,
+                source = CopySource.File,
             ),
         )
         val unreadableDisk: DomainException = DomainException.DatabaseReadError(

@@ -2,7 +2,7 @@ package com.emm.justchill.feature.profile
 
 import android.app.PendingIntent
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.domain.shared.backup.DriveCopyReader
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
@@ -72,10 +72,10 @@ class BringCopyViewModel(
 
             is BringCopyIntent.FilePicked ->
                 launchInTurn(onError = { BringCopyEffect.Notify(ProfileMessage.ImportFailed) }) {
-                    bring(CopyOrigin.File) { fileReader.read(intent.text) }
+                    bring(CopySource.File) { fileReader.read(intent.text) }
                 }
 
-            is BringCopyIntent.FileRefused -> refuse(intent.reason, CopyOrigin.File)
+            is BringCopyIntent.FileRefused -> refuse(intent.reason, CopySource.File)
 
             BringCopyIntent.SheetDismissed -> closeSheet()
 
@@ -106,7 +106,7 @@ class BringCopyViewModel(
     private suspend fun bringFromDrive(copy: DriveCopy) {
         updateState { copy(driveCopyOnItsWay = copy) }
         try {
-            bring(CopyOrigin.Drive) { driveCopyReader.read(copy) }
+            bring(CopySource.Drive) { driveCopyReader.read(copy) }
         } finally {
             updateState { copy(driveCopyOnItsWay = null) }
         }
@@ -122,19 +122,19 @@ class BringCopyViewModel(
         }
     }
 
-    private suspend fun bring(origin: CopyOrigin, read: suspend () -> SnapshotFile) {
+    private suspend fun bring(source: CopySource, read: suspend () -> SnapshotFile) {
         updateState { copy(isBringing = true) }
         try {
             val file: SnapshotFile = read()
-            file.refusal()?.let { reason: RefusedFile -> refuse(reason, origin) }
-            if (file is SnapshotFile.Copy) copyReplacement.bring(file.snapshot, origin)
+            file.refusal()?.let { reason: RefusedFile -> refuse(reason, source) }
+            if (file is SnapshotFile.Copy) copyReplacement.bring(file.snapshot, source)
         } finally {
             updateState { copy(isBringing = false) }
         }
     }
 
-    private fun refuse(reason: RefusedFile, origin: CopyOrigin) {
-        updateState { copy(sheet = BringCopySheet.FileRefused(reason, origin)) }
+    private fun refuse(reason: RefusedFile, source: CopySource) {
+        updateState { copy(sheet = BringCopySheet.FileRefused(reason, source)) }
     }
 
     private fun closeSheet() {

@@ -1,6 +1,6 @@
 package com.emm.justchill.feature.profile
 
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.feature.profile.replace.ReplaceQuestion
 
 sealed interface BringCopySheet {
@@ -9,5 +9,5 @@ sealed interface BringCopySheet {
 
     data class Replace(val question: ReplaceQuestion) : BringCopySheet
 
-    data class FileRefused(val reason: RefusedFile, val origin: CopyOrigin) : BringCopySheet
+    data class FileRefused(val reason: RefusedFile, val source: CopySource) : BringCopySheet
 }
