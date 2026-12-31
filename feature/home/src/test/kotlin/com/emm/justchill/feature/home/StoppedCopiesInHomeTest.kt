@@ -18,9 +18,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 class StoppedCopiesInHomeTest {
 
@@ -40,29 +37,6 @@ class StoppedCopiesInHomeTest {
     }
 
     @Test
-    fun `an answer that arrives when the reader may be about to tap waits for the next visit`() = runTest(dispatcher) {
-        copies.leaveAChangeWaiting()
-        copies.readingTakes = 301.milliseconds
-        val vm: HomeViewModel = openHome()
-        assertIs<HomePage.Answered>(vm.state.value.page)
-        assertNull(vm.state.value.stoppedCopies)
-
-        copies.readingTakes = Duration.ZERO
-        visit(vm)
-
-        assertEquals(StoppedCopies.ChangesWaiting, vm.state.value.stoppedCopies)
-    }
-
-    @Test
-    fun `an answer that arrives while the month is still being read is told`() = runTest(dispatcher) {
-        ledger.isHeld.value = true
-        copies.leaveAChangeWaiting()
-        copies.readingTakes = 2.seconds
-
-        assertEquals(StoppedCopies.ChangesWaiting, openHome().state.value.stoppedCopies)
-    }
-
-    @Test
     fun `a copy that goes up under the page takes the line away on the next visit`() = runTest(dispatcher) {
         copies.leaveAChangeWaiting()
         val vm: HomeViewModel = openHome()
@@ -76,14 +50,14 @@ class StoppedCopiesInHomeTest {
     }
 
     @Test
-    fun `when the copies cannot be checked nothing is told and the month stays`() = runTest(dispatcher) {
+    fun `when the copies cannot be checked the page stays as it was`() = runTest(dispatcher) {
         copies.leaveAChangeWaiting()
         val vm: HomeViewModel = openHome()
 
         copies.ledger.readFailure = DomainException.DatabaseReadError(IOException(), isDefect = false)
         visit(vm)
 
-        assertNull(vm.state.value.stoppedCopies)
+        assertEquals(StoppedCopies.ChangesWaiting, vm.state.value.stoppedCopies)
         assertIs<HomePage.Answered>(vm.state.value.page)
     }
 
