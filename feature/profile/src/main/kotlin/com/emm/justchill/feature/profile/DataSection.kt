@@ -16,9 +16,10 @@ internal fun DataSection(
     onDriveCopyClick: () -> Unit,
     onBringCopyClick: () -> Unit,
 ) {
+    val hasCopiesInDrive: Boolean = state.driveCopyLine != null
     Column {
         SectionTitle(title = "Tus datos")
-        if (state.driveCopyLine != null) {
+        if (hasCopiesInDrive) {
             SettingsRow(
                 icon = Icons.Rounded.CloudUpload,
                 title = "Copia en Google Drive",
@@ -35,9 +36,15 @@ internal fun DataSection(
         SettingsRow(
             icon = Icons.Rounded.Upload,
             title = "Traer una copia",
-            secondLine = "Desde un archivo que guardaste",
-            action = LabeledAction(label = "Elegir el archivo", onClick = onBringCopyClick)
-                .takeUnless { state.isSavingFile },
+            secondLine = if (hasCopiesInDrive) "Desde Google Drive o un archivo" else "Desde un archivo que guardaste",
+            action = LabeledAction(
+                label = if (hasCopiesInDrive) {
+                    "Buscar una copia en Google Drive o en un archivo"
+                } else {
+                    "Buscar una copia en un archivo"
+                },
+                onClick = onBringCopyClick,
+            ).takeUnless { state.isSavingFile },
         )
     }
 }

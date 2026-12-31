@@ -71,6 +71,23 @@ class ProfileScreenTest {
     }
 
     @Test
+    fun `where Drive keeps copies the row that brings one names both places`() {
+        render(ProfileUiState(driveCopyLine = "Apagada"))
+
+        composeRule.onNodeWithText("Desde Google Drive o un archivo").assertExists()
+        assertEquals("Buscar una copia en Google Drive o en un archivo", actionOfBringingACopy())
+    }
+
+    @Test
+    fun `where Drive keeps no copies the row that brings one names only the file`() {
+        render(ProfileUiState(driveCopyLine = null))
+
+        composeRule.onNodeWithText("Desde un archivo que guardaste").assertExists()
+        assertEquals("Buscar una copia en un archivo", actionOfBringingACopy())
+        composeRule.onAllNodes(speaksOf("Drive")).assertCountEquals(0)
+    }
+
+    @Test
     fun `no copy is brought while a file is being saved`() {
         var state: ProfileUiState by mutableStateOf(ProfileUiState())
         composeRule.setContent { EmmTheme { ProfileScreen(state = state) } }
@@ -96,6 +113,9 @@ class ProfileScreenTest {
     private fun press(label: String) {
         composeRule.onNode(hasText(label) and hasClickAction()).performScrollTo().performClick()
     }
+
+    private fun actionOfBringingACopy(): String? =
+        composeRule.onNodeWithText("Traer una copia").fetchSemanticsNode().config[SemanticsActions.OnClick].label
 
     private fun speaksOf(word: String): SemanticsMatcher = hasText(word, substring = true, ignoreCase = true) or
         SemanticsMatcher("its action speaks of $word") { node ->
