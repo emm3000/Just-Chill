@@ -4,9 +4,9 @@ import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.FakeDriveCopies
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
@@ -120,17 +120,17 @@ class DriveLedgerCopierTest {
     }
 
     @Test
-    fun `two orders at the same time make one copy`() = runTest {
+    fun `a copy asked while another goes up waits for it and finds nothing new`() = runTest {
         phone.nameAccount("Yape")
-        val network: CompletableDeferred<Unit> = CompletableDeferred()
-        drive.beforeSaving = { network.await() }
+        var uploads: Int = 0
+        drive.beforeSaving = {
+            uploads++
+            if (uploads == 1) launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { phone.copier.copyIfPending() }
+        }
 
-        val orders = List(2) { async { phone.copier.copyIfPending() } }
-        testScheduler.runCurrent()
-        network.complete(Unit)
-        orders.awaitAll()
+        phone.copier.copyIfPending()
 
-        assertEquals(1, drive.names.size)
+        assertEquals(1, uploads)
     }
 
     @Test
