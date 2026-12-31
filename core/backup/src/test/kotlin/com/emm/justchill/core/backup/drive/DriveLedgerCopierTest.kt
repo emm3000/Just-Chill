@@ -5,7 +5,12 @@ import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.FakeDriveCopies
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -273,6 +278,86 @@ class DriveLedgerCopierTest {
             assertEquals("day $day, visit ${VISITS_A_DAY - 1}", phone.accountInTheNewestCopy())
             phone.waitFor(9.hours)
         }
+    }
+
+    @Test
+    fun `it says that a copy goes up until its result is written down`() = runTest {
+        phone.nameAccount("Yape")
+        drive.beforeSaving = {
+            assertTrue(phone.copier.isCopying.value)
+            throw DomainException.DriveFull()
+        }
+        val failureOnceItEnds: Deferred<DriveCopyFailure?> = async(Dispatchers.Unconfined) {
+            phone.copier.isCopying.drop(1).first { isCopying: Boolean -> !isCopying }
+            phone.memory.lastFailure
+        }
+
+        assertFailsWith<DomainException.DriveFull> { phone.copier.copyIfPending() }
+
+        assertEquals(DriveCopyFailure.DriveFull, failureOnceItEnds.await())
+    }
+
+    @Test
+    fun `an order with nothing pending never says that a copy goes up`() = runTest {
+        val said: MutableList<Boolean> = mutableListOf()
+        val listening: Job = launch(Dispatchers.Unconfined) { phone.copier.isCopying.collect(said::add) }
+
+        phone.copier.copyIfPending()
+        listening.cancel()
+
+        assertEquals(listOf(false), said)
+    }
+
+    @Test
+    fun `deleting every copy reaches those of another phone and turns copies off here`() = runTest {
+        phone.nameAccount("Yape")
+        phone.copier.copyIfPending()
+        val second: CopyingPhone = phoneWithCopiesOn("another-phone", drive)
+        second.nameAccount("Plin")
+        second.copier.copyIfPending()
+
+        phone.copier.deleteEveryCopyAndTurnOff()
+
+        assertEquals(emptyList(), drive.names)
+        assertFalse(phone.memory.isOn)
+        assertNull(phone.memory.ledgerReadAt)
+    }
+
+    @Test
+    fun `a deletion that stops half way leaves copies on and the ledger pending`() = runTest {
+        copyEachDay(phone, days = 3)
+        drive.beforeDeleting = { if (drive.names.size == 1) throw DomainException.NoNetwork(IOException()) }
+
+        assertFailsWith<DomainException.NoNetwork> { phone.copier.deleteEveryCopyAndTurnOff() }
+
+        assertEquals(1, drive.names.size)
+        assertTrue(phone.memory.isOn)
+        assertTrue(phone.copier.isCopyPending())
+    }
+
+    @Test
+    fun `a deletion that never began does not forget the last copy`() = runTest {
+        copyEachDay(phone, days = 1)
+        drive.listFailure = DomainException.NoNetwork(IOException())
+
+        assertFailsWith<DomainException.NoNetwork> { phone.copier.deleteEveryCopyAndTurnOff() }
+
+        assertFalse(phone.copier.isCopyPending())
+    }
+
+    @Test
+    fun `an upload asked while the copies are deleted waits and finds copies off`() = runTest {
+        copyEachDay(phone, days = 2)
+        phone.nameAccount("Plin")
+        var asked: Job? = null
+        drive.beforeDeleting = {
+            asked = asked ?: launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { phone.copier.copyIfPending() }
+        }
+
+        phone.copier.deleteEveryCopyAndTurnOff()
+        asked?.join()
+
+        assertEquals(emptyList(), drive.names)
     }
 
     private suspend fun isUploadCut(): Boolean = try {

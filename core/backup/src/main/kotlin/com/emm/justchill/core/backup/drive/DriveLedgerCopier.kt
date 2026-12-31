@@ -4,6 +4,7 @@ import com.emm.justchill.core.backup.shared.ioDispatcher
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.DriveCopies
+import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
 import com.emm.justchill.core.domain.shared.backup.DriveCopyMemory
 import com.emm.justchill.core.domain.shared.backup.DriveCopyName
@@ -12,6 +13,9 @@ import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -33,6 +37,9 @@ class DriveLedgerCopier(
 
     private val oneAtATime: Mutex = Mutex()
 
+    private val copying: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    override val isCopying: StateFlow<Boolean> = copying.asStateFlow()
+
     private val canCopy: Boolean
         get() = availability.isAvailable && memory.isOn
 
@@ -41,6 +48,13 @@ class DriveLedgerCopier(
     override suspend fun copyIfPending(): Unit = rememberingFailure { if (isCopyPending()) copy() }
 
     override suspend fun copyNow(): Unit = rememberingFailure { if (canCopy && !isUntouched()) copy() }
+
+    override suspend fun deleteEveryCopyAndTurnOff(): Unit = oneAtATime.withLock {
+        val copies: List<DriveCopy> = drive.all()
+        memory.forgetLastCopy()
+        copies.forEach { copy: DriveCopy -> drive.delete(copy) }
+        memory.turnOff()
+    }
 
     private suspend fun hasChangedSinceLastCopy(): Boolean {
         val changedAt: Long = snapshots.latestLocalChangeAt() ?: return false
@@ -55,10 +69,13 @@ class DriveLedgerCopier(
             memory.recordFailure(e.asDriveCopyFailure())
             reportDefect("A copy to Drive failed", e)
             throw e
+        } finally {
+            copying.value = false
         }
     }
 
     private suspend fun copy() {
+        copying.value = true
         val readAt: Instant = clock.now()
         val ledger: String = backups.exportToJson(readAt.toEpochMilliseconds(), appVersion)
         drive.save(DriveCopyName(memory.phoneCode, readAt).text, ledger.compressed())
