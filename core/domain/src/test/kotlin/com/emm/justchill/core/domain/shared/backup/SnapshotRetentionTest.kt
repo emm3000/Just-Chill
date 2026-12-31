@@ -35,7 +35,7 @@ class SnapshotRetentionTest {
     fun `the eighth consecutive day falls out, because no other bucket is keeping it`() {
         val days = consecutiveDaysTo("2026-08-14", SnapshotRetention.DAILY_SLOTS + 1)
 
-        val expired = SnapshotRetention.expired(days, NOW, LIMA)
+        val expired: List<String> = SnapshotRetention.expired(days, NOW, LIMA)
 
         assertEquals(listOf(id("2026-08-07")), expired)
     }
@@ -49,7 +49,7 @@ class SnapshotRetentionTest {
 
     @Test
     fun `the ninth weekly snapshot falls out`() {
-        val expired = SnapshotRetention.expired(snapshots(*MONDAYS.toTypedArray()), NOW, LIMA)
+        val expired: List<String> = SnapshotRetention.expired(snapshots(*MONDAYS.toTypedArray()), NOW, LIMA)
 
         assertEquals(listOf(id("2026-06-15")), expired)
     }
@@ -63,7 +63,7 @@ class SnapshotRetentionTest {
 
     @Test
     fun `the thirteenth monthly snapshot falls out`() {
-        val expired = SnapshotRetention.expired(snapshots(*FIFTEENTHS.toTypedArray()), NOW, LIMA)
+        val expired: List<String> = SnapshotRetention.expired(snapshots(*FIFTEENTHS.toTypedArray()), NOW, LIMA)
 
         assertEquals(listOf(id("2025-08-15")), expired)
     }
@@ -73,7 +73,7 @@ class SnapshotRetentionTest {
         val morning = candidate("2026-08-14T13:00:00Z")
         val evening = candidate("2026-08-14T21:00:00Z")
 
-        val expired = SnapshotRetention.expired(listOf(morning, evening), NOW, LIMA)
+        val expired: List<String> = SnapshotRetention.expired(listOf(morning, evening), NOW, LIMA)
 
         assertEquals(listOf(morning.id), expired)
     }
@@ -83,7 +83,7 @@ class SnapshotRetentionTest {
         val recent = consecutiveDaysTo("2026-08-14", TEN)
         val lonely = snapshots("2026-06-03")
 
-        val expired = SnapshotRetention.expired(recent + lonely, NOW, LIMA)
+        val expired: List<String> = SnapshotRetention.expired(recent + lonely, NOW, LIMA)
 
         assertTrue(id("2026-06-03") !in expired, "the only snapshot of its week and month was deleted")
         assertEquals(listOf(id("2026-08-05"), id("2026-08-06"), id("2026-08-07")), expired)
@@ -93,7 +93,7 @@ class SnapshotRetentionTest {
     fun `the same instants bucket differently in two zones, and the injected one wins`() {
         val nearMidnight = listOf(candidate("2026-08-14T02:00:00Z"), candidate("2026-08-14T20:00:00Z"))
 
-        val inUtc = SnapshotRetention.expired(nearMidnight, NOW, TimeZone.UTC)
+        val inUtc: List<String> = SnapshotRetention.expired(nearMidnight, NOW, TimeZone.UTC)
 
         assertEquals(emptyList(), SnapshotRetention.expired(nearMidnight, NOW, LIMA))
         assertEquals(listOf(id("2026-08-14T02:00:00Z")), inUtc)
@@ -104,7 +104,11 @@ class SnapshotRetentionTest {
         val days = consecutiveDaysTo("2026-08-14", SnapshotRetention.DAILY_SLOTS + 1)
         val skewed = candidate("2026-09-20T12:00:00Z")
 
-        val expired = SnapshotRetention.expired(days + skewed, Instant.parse("2026-08-15T00:00:00Z"), LIMA)
+        val expired: List<String> = SnapshotRetention.expired(
+            days + skewed,
+            Instant.parse("2026-08-15T00:00:00Z"),
+            LIMA,
+        )
 
         assertTrue(skewed.id !in expired)
         assertEquals(listOf(id("2026-08-07")), expired)
@@ -114,7 +118,7 @@ class SnapshotRetentionTest {
     fun `a crowd of future-stamped snapshots collapses into the same slots instead of piling up`() {
         val skewed = consecutiveDaysTo("2029-01-01", MANY)
 
-        val expired = SnapshotRetention.expired(skewed, NOW, LIMA)
+        val expired: List<String> = SnapshotRetention.expired(skewed, NOW, LIMA)
 
         assertTrue(MANY - expired.size <= SLOTS_PER_SHELF, "the future shelf kept ${MANY - expired.size}")
         assertTrue(id("2029-01-01") !in expired, "the newest future-stamped snapshot was deleted")
@@ -126,8 +130,8 @@ class SnapshotRetentionTest {
         val skewed = consecutiveDaysTo("2029-01-01", MANY)
         val eligibleIds: Set<String> = days.map { it.id }.toSet()
 
-        val alone = SnapshotRetention.expired(days, NOW, LIMA)
-        val crowded = SnapshotRetention.expired(days + skewed, NOW, LIMA)
+        val alone: List<String> = SnapshotRetention.expired(days, NOW, LIMA)
+        val crowded: List<String> = SnapshotRetention.expired(days + skewed, NOW, LIMA)
 
         assertEquals(alone, crowded.filter { it in eligibleIds })
     }
@@ -137,7 +141,7 @@ class SnapshotRetentionTest {
         val eligible = consecutiveDaysTo("2026-08-14", MANY)
         val skewed = consecutiveDaysTo("2029-01-01", MANY)
 
-        val expired = SnapshotRetention.expired(eligible + skewed, NOW, LIMA)
+        val expired: List<String> = SnapshotRetention.expired(eligible + skewed, NOW, LIMA)
 
         assertTrue(2 * MANY - expired.size <= 2 * SLOTS_PER_SHELF, "kept ${2 * MANY - expired.size}")
     }
@@ -146,8 +150,8 @@ class SnapshotRetentionTest {
     fun `the answer is a function of the input set, not of the order it arrives in`() {
         val candidates = snapshots(*FIFTEENTHS.toTypedArray()) + consecutiveDaysTo("2026-08-14", 2)
 
-        val straight = SnapshotRetention.expired(candidates, NOW, LIMA)
-        val shuffled = SnapshotRetention.expired(candidates.reversed(), NOW, LIMA)
+        val straight: List<String> = SnapshotRetention.expired(candidates, NOW, LIMA)
+        val shuffled: List<String> = SnapshotRetention.expired(candidates.reversed(), NOW, LIMA)
 
         assertEquals(straight, shuffled)
     }
