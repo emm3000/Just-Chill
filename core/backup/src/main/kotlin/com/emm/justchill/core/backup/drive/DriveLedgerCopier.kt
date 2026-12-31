@@ -4,13 +4,10 @@ import com.emm.justchill.core.backup.shared.ioDispatcher
 import com.emm.justchill.core.domain.shared.backup.BackupAvailability
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.DriveCopies
-import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
 import com.emm.justchill.core.domain.shared.backup.DriveCopyMemory
 import com.emm.justchill.core.domain.shared.backup.DriveCopyName
 import com.emm.justchill.core.domain.shared.backup.LedgerCopier
-import com.emm.justchill.core.domain.shared.backup.RetentionCandidate
-import com.emm.justchill.core.domain.shared.backup.SnapshotRetention
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
@@ -18,7 +15,6 @@ import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -29,13 +25,13 @@ class DriveLedgerCopier(
     private val isUntouched: CheckUntouchedLedgerUseCase,
     private val backups: BackupRepository,
     private val drive: DriveCopies,
+    private val cleanUp: DriveCleanUp,
     private val clock: Clock,
-    private val zone: TimeZone,
     private val appVersion: String,
     private val logger: DiagnosticsLogger,
 ) : LedgerCopier {
 
-    private val oneAtATime = Mutex()
+    private val oneAtATime: Mutex = Mutex()
 
     private val canCopy: Boolean
         get() = availability.isAvailable && memory.isOn
@@ -57,7 +53,7 @@ class DriveLedgerCopier(
             withContext(ioDispatcher) { work() }
         } catch (e: DomainException) {
             memory.recordFailure(e.asDriveCopyFailure())
-            reportDefect(e)
+            reportDefect("A copy to Drive failed", e)
             throw e
         }
     }
@@ -68,27 +64,14 @@ class DriveLedgerCopier(
         drive.save(DriveCopyName(memory.phoneCode, readAt).text, ledger.compressed())
         memory.recordCopy(readAt)
         try {
-            deleteExpiredCopies(readAt)
+            cleanUp.deleteExpired(memory.phoneCode, readAt)
         } catch (e: DomainException) {
-            reportDefect(e)
+            reportDefect("The old copies in Drive could not be deleted", e)
         }
     }
 
-    private suspend fun deleteExpiredCopies(now: Instant) {
-        val copies: List<DriveCopy> = drive.all()
-        val ofThisPhone: List<RetentionCandidate> = copies.mapNotNull { copy: DriveCopy -> candidateOrNull(copy) }
-        val expired: List<String> = SnapshotRetention.expired(ofThisPhone, now, zone)
-        copies.filter { copy: DriveCopy -> copy.id in expired }.forEach { copy: DriveCopy -> drive.delete(copy) }
-    }
-
-    private fun candidateOrNull(copy: DriveCopy): RetentionCandidate? {
-        val name: DriveCopyName? = DriveCopyName.parse(copy.name)
-        if (name?.phoneCode != memory.phoneCode) return null
-        return RetentionCandidate(copy.id, name.takenAt.toEpochMilliseconds())
-    }
-
-    private fun reportDefect(failure: DomainException) {
-        if (failure.isDefect) logger.warn("A copy to Drive failed", failure)
+    private fun reportDefect(message: String, failure: DomainException) {
+        if (failure.isDefect) logger.warn(message, failure)
     }
 }
 
