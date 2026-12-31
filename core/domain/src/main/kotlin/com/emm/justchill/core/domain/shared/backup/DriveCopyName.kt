@@ -13,8 +13,7 @@ data class DriveCopyName(val phoneCode: String, val takenAt: Instant) {
 
         fun parse(text: String): DriveCopyName? {
             val [_, phoneCode: String, time: String] = PHONE_AND_TIME.matchEntire(text)?.groupValues ?: return null
-            val takenAt: Instant = Instant.parseOrNull(time) ?: return null
-            return DriveCopyName(phoneCode, takenAt)
+            return Instant.parseOrNull(time)?.let { takenAt: Instant -> DriveCopyName(phoneCode, takenAt) }
         }
     }
 }
