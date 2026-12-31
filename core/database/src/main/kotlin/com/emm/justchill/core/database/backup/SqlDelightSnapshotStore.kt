@@ -27,8 +27,10 @@ class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val cl
 
     override suspend fun restore(snapshot: LocalSnapshot, replacing: LocalSnapshot): ImportStats? = safeDbWrite {
         ledger.onIo {
-            val stampedAt: Long = clock.nowMillis()
-            transactionWithResult { if (readLive() == replacing) replaceWith(snapshot, stampedAt) else null }
+            transactionWithResult {
+                val stampedAt: Long = clock.nowMillis()
+                if (readLive() == replacing) replaceWith(snapshot, stampedAt) else null
+            }
         }
     }
 
