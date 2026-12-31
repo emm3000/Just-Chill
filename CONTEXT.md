@@ -191,6 +191,12 @@ What there is while copies are on and the ledger holds a Local change that the l
 not. A change made while a copy goes up is still pending. An Untouched ledger never is.
 _Avoid_: dirty, unsynced, queued
 
+**Stopped copies**:
+What Inicio says while copies are on and the person has to look: Google took the access away, the
+Google account is full, or a Local change has waited for more than a day. The day counts from the
+oldest change that the last Drive copy does not hold, never from that copy or from the latest change.
+_Avoid_: backup error, sync failed, overdue
+
 **Snapshot**:
 One complete, versioned export of every table at a point in time, held in a single file.
 _Avoid_: backup (the feature), dump, diff, delta
