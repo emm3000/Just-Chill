@@ -39,7 +39,7 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 `androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers `TimeSource`, `InstalledPreferencesTest` covers `SharedPreferences`, and nothing covers the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
 
-`coreModules` needs every binding below from it, but `DrivePermission`, which only `DriveCopies` and the pages that connect Google read; `CoreGraphKoinTest` resolves `coreModules` against `coreTestPlatformModule`, which holds all the others.
+`coreModules` needs every binding below from it, but `DrivePermission` and `GoogleDriveAccess`, which only `DriveCopies` and the pages that connect Google read; `CoreGraphKoinTest` resolves `coreModules` against `coreTestPlatformModule`, which holds all the others.
 
 | Binding | Implementation |
 |---|---|
@@ -52,6 +52,7 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 | `DriveCopyMemory` | `SavedDriveCopyMemory`, over `justchill_cloud_copy` |
 | `DrivePermission` | over Google's `Identity` client |
 | `DriveCopies` | `DefaultDriveCopies` |
+| `GoogleDriveAccess` | `DrivePermissionAccess`, over `DrivePermission` |
 | `WorkManager` | `WorkManager.getInstance` |
 
 
