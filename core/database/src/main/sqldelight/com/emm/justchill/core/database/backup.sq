@@ -41,3 +41,23 @@ SELECT max(m) AS updatedAt FROM (
     UNION ALL
     SELECT max(updatedAt) AS m FROM monthly_limits
 );
+
+-- The oldest `updatedAt` from `:since` on, over the same seven tables: since when something waits
+-- for a copy. Against a copy a deletion is a change, as in `latestLocalChange`. With no copy there is
+-- nothing to delete from it, so a row already deleted waits for nothing.
+oldestChangeSince:
+SELECT min(updatedAt) AS updatedAt FROM (
+    SELECT updatedAt, deletedAt FROM accounts
+    UNION ALL
+    SELECT updatedAt, deletedAt FROM categories
+    UNION ALL
+    SELECT updatedAt, deletedAt FROM transactions
+    UNION ALL
+    SELECT updatedAt, deletedAt FROM recurring_movements
+    UNION ALL
+    SELECT updatedAt, deletedAt FROM loans
+    UNION ALL
+    SELECT updatedAt, deletedAt FROM loan_payments
+    UNION ALL
+    SELECT updatedAt, deletedAt FROM monthly_limits
+) WHERE updatedAt >= :since AND (deletedAt IS NULL OR :countsDeletions);

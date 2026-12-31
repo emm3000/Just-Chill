@@ -9,6 +9,7 @@ import com.emm.justchill.core.database.limit.save
 import com.emm.justchill.core.database.loan.asEntity
 import com.emm.justchill.core.database.loan.asExternalModel
 import com.emm.justchill.core.database.recurring.asExternalModel
+import com.emm.justchill.core.database.seed.EVERY_SEEDED_ROW_IS_OLDER
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
@@ -18,6 +19,7 @@ import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val clock: Clock) : SnapshotStore {
 
@@ -36,6 +38,14 @@ class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val cl
 
     override suspend fun latestLocalChangeAt(): Long? = safeDbRead {
         ledger.onIo { backupQueries.latestLocalChange().executeAsOne().updatedAt }
+    }
+
+    override suspend fun oldestChangeNotCopied(lastReading: Instant?): Instant? = safeDbRead {
+        val since: Long = lastReading?.toEpochMilliseconds() ?: EVERY_SEEDED_ROW_IS_OLDER
+        val oldest: Long? = ledger.onIo {
+            backupQueries.oldestChangeSince(since, countsDeletions = lastReading != null).executeAsOne().updatedAt
+        }
+        oldest?.let(Instant::fromEpochMilliseconds)
     }
 }
 

@@ -9,6 +9,8 @@ import com.emm.justchill.core.domain.shared.CategoryId
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeeds
 
+internal const val EVERY_SEEDED_ROW_IS_OLDER: Long = 1_736_800_001_000L
+
 private val categoriesOfTheFirstSeed: Set<Category> = setOf(
     spend("c3c1d0a2-8f12-4b9e-9a36-1c4d2f0b2f01", "Supermercado", "groceries", "green"),
     spend("9d2a0c6e-9d3b-4a2e-9d71-1a3e8d5a6b02", "Restaurantes", "food", "orange"),

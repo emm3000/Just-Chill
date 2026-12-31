@@ -176,6 +176,8 @@ private class LedgerInMemory(var ledger: LocalSnapshot) : SnapshotStore {
     }
 
     override suspend fun latestLocalChangeAt(): Long? = null
+
+    override suspend fun oldestChangeNotCopied(lastReading: Instant?): Instant? = null
 }
 
 private class MemoryOfOneCopy : DriveCopyMemory {
