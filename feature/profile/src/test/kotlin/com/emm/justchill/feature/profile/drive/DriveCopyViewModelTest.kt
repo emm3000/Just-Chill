@@ -28,6 +28,7 @@ import com.emm.justchill.feature.profile.drive.DriveCopyIntent.TurnOffClicked
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -198,7 +199,7 @@ class DriveCopyViewModelTest {
         copier.upload = CompletableDeferred()
         val vm: DriveCopyViewModel = openPage()
 
-        val byItself = launch { copier.copyIfPending() }
+        val byItself: Job = launch { copier.copyIfPending() }
         runCurrent()
         assertEquals(DriveCopyPage.Copying(lastCopy = null), vm.state.value.page)
 
@@ -265,7 +266,7 @@ class DriveCopyViewModelTest {
     }
 
     @Test
-    fun `a deletion that stops half way keeps the question open and the page stops saying it is up to date`() =
+    fun `a deletion that stops half way keeps the question open over a page with copies off`() =
         runTest(testDispatcher) {
             copiesAreOnWithOneMade()
             val vm: DriveCopyViewModel = openPage()
@@ -277,7 +278,10 @@ class DriveCopyViewModelTest {
             val whatIsLeft: String = "No terminamos: las que faltan siguen en tu Drive. " +
                 "No hay internet. Revisa tu conexión y prueba otra vez"
             assertEquals(
-                DriveCopyUiState(page = neverCopied, deletion = DriveCopyDeletion(copyCount = 1, failure = whatIsLeft)),
+                DriveCopyUiState(
+                    page = DriveCopyPage.Off,
+                    deletion = DriveCopyDeletion(copyCount = 1, failure = whatIsLeft),
+                ),
                 vm.state.value,
             )
         }

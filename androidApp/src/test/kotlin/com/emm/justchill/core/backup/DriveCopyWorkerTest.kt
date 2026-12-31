@@ -28,7 +28,7 @@ class DriveCopyWorkerTest {
     private val copier: LedgerCopier = object : LedgerCopier {
         override val isCopying: StateFlow<Boolean> = MutableStateFlow(false)
         override suspend fun isCopyPending(): Boolean = true
-        override suspend fun deleteEveryCopyAndTurnOff(): Unit = error("the worker deletes nothing")
+        override suspend fun turnOffAndDeleteEveryCopy(): Unit = error("the worker deletes nothing")
         override suspend fun copyNow(): Unit = error("the worker copies only what is pending")
         override suspend fun copyIfPending() {
             copyCount++

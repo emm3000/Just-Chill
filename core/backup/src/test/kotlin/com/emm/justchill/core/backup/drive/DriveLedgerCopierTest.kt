@@ -19,6 +19,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -316,7 +317,7 @@ class DriveLedgerCopierTest {
         second.nameAccount("Plin")
         second.copier.copyIfPending()
 
-        phone.copier.deleteEveryCopyAndTurnOff()
+        phone.copier.turnOffAndDeleteEveryCopy()
 
         assertEquals(emptyList(), drive.names)
         assertFalse(phone.memory.isOn)
@@ -324,25 +325,28 @@ class DriveLedgerCopierTest {
     }
 
     @Test
-    fun `a deletion that stops half way leaves copies on and the ledger pending`() = runTest {
+    fun `a deletion that stops half way leaves copies off and forgets the last one`() = runTest {
         copyEachDay(phone, days = 3)
         drive.beforeDeleting = { if (drive.names.size == 1) throw DomainException.NoNetwork(IOException()) }
 
-        assertFailsWith<DomainException.NoNetwork> { phone.copier.deleteEveryCopyAndTurnOff() }
+        assertFailsWith<DomainException.NoNetwork> { phone.copier.turnOffAndDeleteEveryCopy() }
 
         assertEquals(1, drive.names.size)
-        assertTrue(phone.memory.isOn)
-        assertTrue(phone.copier.isCopyPending())
+        assertFalse(phone.memory.isOn)
+        assertNull(phone.memory.ledgerReadAt)
     }
 
     @Test
-    fun `a deletion that never began does not forget the last copy`() = runTest {
+    fun `a deletion that never began leaves copies off and remembers the last one`() = runTest {
         copyEachDay(phone, days = 1)
+        val lastCopy: Instant? = phone.memory.ledgerReadAt
         drive.listFailure = DomainException.NoNetwork(IOException())
 
-        assertFailsWith<DomainException.NoNetwork> { phone.copier.deleteEveryCopyAndTurnOff() }
+        assertFailsWith<DomainException.NoNetwork> { phone.copier.turnOffAndDeleteEveryCopy() }
 
-        assertFalse(phone.copier.isCopyPending())
+        assertFalse(phone.memory.isOn)
+        assertNotNull(lastCopy)
+        assertEquals(lastCopy, phone.memory.ledgerReadAt)
     }
 
     @Test
@@ -354,7 +358,7 @@ class DriveLedgerCopierTest {
             asked = asked ?: launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { phone.copier.copyIfPending() }
         }
 
-        phone.copier.deleteEveryCopyAndTurnOff()
+        phone.copier.turnOffAndDeleteEveryCopy()
         asked?.join()
 
         assertEquals(emptyList(), drive.names)

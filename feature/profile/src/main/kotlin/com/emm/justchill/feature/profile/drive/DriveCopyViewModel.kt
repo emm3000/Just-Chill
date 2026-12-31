@@ -150,7 +150,7 @@ class DriveCopyViewModel(
                 null
             },
         ) {
-            finishEvenIfThePageIsLeft { copier.deleteEveryCopyAndTurnOff() }
+            finishEvenIfThePageIsLeft { copier.turnOffAndDeleteEveryCopy() }
             updateState { copy(deletion = null) }
             readPage()
             sendEffect(DriveCopyEffect.TellCopiesDeleted)
