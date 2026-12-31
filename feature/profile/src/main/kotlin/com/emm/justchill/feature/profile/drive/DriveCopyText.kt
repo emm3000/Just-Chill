@@ -11,7 +11,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 internal const val WHAT_IS_KEPT_AND_WHERE: String =
-    "Cada vez que sales de la app, guardamos una copia de todo lo que anotaste si algo cambió. " +
+    "Cuando sales de la app y algo cambió, guardamos una copia de todo lo que anotaste. " +
         "Va a una carpeta de tu Google Drive que solo abre JustChill, y nosotros no podemos verla."
 
 internal const val WHAT_DELETING_DOES: String =
