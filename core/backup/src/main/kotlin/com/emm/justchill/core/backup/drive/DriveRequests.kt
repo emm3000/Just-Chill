@@ -14,7 +14,7 @@ private val SUCCESS: IntRange = 200..299
 
 internal class DriveRequests(private val permission: DrivePermission, private val address: String) {
 
-    suspend fun send(method: String, path: String, body: ByteArray? = null): ByteArray = asDomainException {
+    suspend fun send(method: String, path: String, body: ByteArray? = null): ByteArray = safeDriveCall {
         withContext(ioDispatcher) {
             val token: String = token()
             val answer: DriveAnswer = answerTo(method, path, body, token)
