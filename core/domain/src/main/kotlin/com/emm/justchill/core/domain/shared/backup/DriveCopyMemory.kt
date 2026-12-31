@@ -14,7 +14,11 @@ interface DriveCopyMemory {
 
     fun turnOn()
 
+    fun turnOff()
+
     fun recordCopy(ledgerReadAt: Instant)
 
     fun recordFailure(failure: DriveCopyFailure)
+
+    fun forgetLastCopy()
 }
