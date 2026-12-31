@@ -55,6 +55,7 @@ fun ListRow(
     end: RowEnd,
     lead: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    isTitleWhole: Boolean = false,
     titleDetail: String? = null,
     labelAbove: String? = null,
     secondLine: String? = null,
@@ -87,6 +88,7 @@ fun ListRow(
                 content = {
                     RowText(
                         title = title,
+                        isTitleWhole = isTitleWhole,
                         titleDetail = titleDetail,
                         labelAbove = labelAbove,
                         secondLine = secondLine,
