@@ -51,6 +51,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 private const val FIRST_SPEND: String = "Anotar mi primer gasto"
+private const val OF_ANOTHER_PHONE: String = "De otro teléfono, o de antes de reinstalar"
 private const val FROM_DRIVE: String = "Desde Google Drive"
 
 @RunWith(RobolectricTestRunner::class)
@@ -124,7 +125,7 @@ class FirstUseSurvivalTest {
         google.isPermissionGiven = true
         composeRule.runOnUiThread { documentPicker.cancel() }
 
-        composeRule.waitUntilDrawn(hasText("14 ago, 10:00") and hasText("De otro teléfono") and hasClickAction())
+        composeRule.waitUntilDrawn(hasText("14 ago, 10:00") and hasText(OF_ANOTHER_PHONE) and hasClickAction())
     }
 
     @Test
