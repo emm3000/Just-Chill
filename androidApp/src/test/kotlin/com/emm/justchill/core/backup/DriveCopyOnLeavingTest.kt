@@ -14,6 +14,7 @@ import com.emm.justchill.core.domain.shared.AccountId
 import com.emm.justchill.core.domain.shared.backup.DriveCopies
 import com.emm.justchill.core.domain.shared.backup.DriveCopyMemory
 import com.emm.justchill.core.domain.shared.backup.LedgerCopier
+import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.FakeDriveCopies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -134,12 +135,27 @@ class DriveCopyOnLeavingTest {
         assertFalse(installed.host.get<LedgerCopier>().isCopyPending())
     }
 
+    @Test
+    fun `an order that failed does not stop the one of the next leaving`() = runBlocking {
+        createAccount("Yape")
+        drive.beforeSaving = { throw DomainException.DriveFull() }
+        leaveTheApp()
+        runEveryOrder()
+        drive.beforeSaving = {}
+
+        leaveTheApp()
+
+        assertEquals(listOf(WorkInfo.State.ENQUEUED), orders().map { order: WorkInfo -> order.state })
+        runEveryOrder()
+        assertEquals(1, drive.names.size)
+    }
+
     private suspend fun createAccount(name: String): Unit = installed.host.get<AccountRepository>().create(
         AccountUpsert(AccountId(name), name, AccountType.Cash),
     )
 
     private suspend fun leaveTheApp() {
-        val scope = CoroutineScope(Dispatchers.Default + Job())
+        val scope: CoroutineScope = CoroutineScope(Dispatchers.Default + Job())
         DriveCopyOnLeaving(installed.host.get(), workManager, scope).onStop(ProcessLifecycleOwner.get())
         scope.coroutineContext.job.children.forEach { leaving: Job -> leaving.join() }
     }
