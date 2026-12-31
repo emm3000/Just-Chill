@@ -2,7 +2,7 @@
 
 Ajustes, the page that Inicio's gear opens, and the pages behind it. The root holds Ajustes, laid out in `ProfileScreen.kt` with one sibling file per section, and the page that brings a copy (`BringCopy*`). `replace/` is the question before a copy replaces the ledger, `drive/` the page of the copy in Google Drive, `privacy/` Privacidad and `phrase/` the words they share. The texts derived from state are plain functions, outside composables; the static labels are written in the section files. `checkComposeFreeViewModels` keeps Compose out of `*ViewModel.kt` and `*UiState.kt`, and out of no other file.
 
-The packages import one way: the root imports the rest and none imports the root; `replace/` imports `phrase/`, and `drive/` imports `replace/` for the words of a date.
+The packages import one way: the root imports the rest and none imports the root; `replace/` imports `phrase/`, and `drive/` imports `replace/` for the words of a date. The page that brings a copy takes its list from `drive/`.
 
 `justchill.android.feature`, plus `kotlinx-coroutines-core`, `kotlinx-datetime`, `androidx-lifecycle-runtime-compose` (`collectAsStateWithLifecycle`) and `androidx-material-icons-extended` (the row glyphs). `compose_stability.conf` declares `com.emm.justchill.**` stable: without it the compiler cannot prove `ProfileUiState` stable, because it holds sealed interfaces. Depends on `:core:ui`, `:core:presentation` and `:core:domain`, and on `:core:testing` in the tests; `checkModuleBoundaries` fails the gate on any other edge. The atoms and the tokens are `:core:ui`'s, `toUserMessage` is `:core:presentation`'s: consume them, never copy them here.
 
@@ -10,7 +10,7 @@ The packages import one way: the root imports the rest and none imports the root
 
 ## Koin and the graph
 
-`profileModule` is declared here and binds the three ViewModels, `ProfileRowsReader` and `PhoneFileExport`. `:androidApp`'s `wiring/ProfileWiring.kt` includes it and binds one use case of its own, `ExportTransactionsCsvUseCase`, and `ThemeSetting`, this feature's port of the theme choice, to `:androidApp`'s `ThemePreference`; `ThemeSheet` picks it. Every other port this feature injects is app-level backup, account or category vocabulary already bound in `backupModule` and `dataModule`. Every ViewModel here is listed in `AppGraphKoinTest`'s `EXPECTED_VIEW_MODELS`. `GoogleDriveAccess` is this feature's port of Google's permission; `androidPlatformModule` binds it to `DrivePermissionAccess`.
+`profileModule` is declared here and binds the three ViewModels, `ProfileRowsReader`, `PhoneFileExport` and `DriveCopyCatalog`. `:androidApp`'s `wiring/ProfileWiring.kt` includes it and binds one use case of its own, `ExportTransactionsCsvUseCase`, and `ThemeSetting`, this feature's port of the theme choice, to `:androidApp`'s `ThemePreference`; `ThemeSheet` picks it. Every other port this feature injects is app-level backup, account or category vocabulary already bound in `backupModule` and `dataModule`. Every ViewModel here is listed in `AppGraphKoinTest`'s `EXPECTED_VIEW_MODELS`. `GoogleDriveAccess` is this feature's port of Google's permission; `androidPlatformModule` binds it to `DrivePermissionAccess`.
 
 ## Routes and cross-feature navigation
 
@@ -22,6 +22,10 @@ Every route here is a plain `AppRoute`, listed in `profileRoutes`, which `RouteS
 - A copy replaces everything, so `ReplaceSheet` asks first, with both sides in figures; only an Untouched ledger takes the copy with no question, and only when every row that is counted could be read (`unreadRowsOfCopy`). The file arrives through `bindings.results.pickedFile`, which only `BringCopyEntry` takes, and which is cleared as soon as it is taken, and `CopyReplacement` keeps the copy in hand until the question is answered or closed.
 - The question is about the ledger it shows. `RestoreSnapshotUseCase` compares the whole ledger with it and writes nothing when they differ, and the question comes back with the new figures (`ReplaceFailure.PhoneChanged`). It is checked when it is answered and after saving the phone first, never on coming back to the page.
 - `BringCopyViewModel.launchInTurn` makes a file, a save and a confirm wait for each other. Ajustes holds its row "Traer una copia" while it saves a file (`ProfileUiState.isSavingFile`), because a phone replaced before its file is whole could be lost.
+- A copy from Drive and a picked file both become a `SnapshotFile` and share `BringCopyViewModel.bring`. `CopySource` travels with the copy only for the way out of a refusal, the last message and turning copies on.
+- `DriveCopyCatalog` leaves out a file whose name `DriveCopyName` cannot read: it has no day or hour to show.
+- `DriveCopiesSection` draws what `DriveSearch` found. A copy with another code says "De otro teléfono, o de antes de reinstalar", because an app installed again has a new code.
+- After Google's screen closes the page asks again, in a new process too, and a refusal keeps what was there.
 
 ## The copy in Google Drive
 
