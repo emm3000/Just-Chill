@@ -48,8 +48,8 @@ class DriveLedgerCopier(
 
     private suspend fun hasChangedSinceLastCopy(): Boolean {
         val changedAt: Long = snapshots.latestLocalChangeAt() ?: return false
-        val readAt: Long? = memory.ledgerReadAt?.toEpochMilliseconds()
-        return readAt == null || changedAt >= readAt
+        val readAt: Instant? = memory.ledgerReadAt
+        return readAt == null || readAt > clock.now() || changedAt >= readAt.toEpochMilliseconds()
     }
 
     private suspend fun rememberingFailure(work: suspend () -> Unit): Unit = oneAtATime.withLock {
