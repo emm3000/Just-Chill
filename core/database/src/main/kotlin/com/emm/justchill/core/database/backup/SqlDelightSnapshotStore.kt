@@ -1,8 +1,6 @@
 package com.emm.justchill.core.database.backup
 
-import app.cash.sqldelight.Query
 import com.emm.justchill.core.database.JustChillDatabase
-import com.emm.justchill.core.database.LatestLocalChange
 import com.emm.justchill.core.database.LedgerDatabase
 import com.emm.justchill.core.database.account.asExternalModel
 import com.emm.justchill.core.database.category.asExternalModel
@@ -11,7 +9,6 @@ import com.emm.justchill.core.database.limit.save
 import com.emm.justchill.core.database.loan.asEntity
 import com.emm.justchill.core.database.loan.asExternalModel
 import com.emm.justchill.core.database.recurring.asExternalModel
-import com.emm.justchill.core.database.shared.catchAsDomainException
 import com.emm.justchill.core.database.shared.nowMillis
 import com.emm.justchill.core.database.shared.safeDbRead
 import com.emm.justchill.core.database.shared.safeDbWrite
@@ -20,7 +17,6 @@ import com.emm.justchill.core.domain.loan.LoanDirection
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
-import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
 
 class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val clock: Clock) : SnapshotStore {
@@ -39,11 +35,6 @@ class SqlDelightSnapshotStore(private val ledger: LedgerDatabase, private val cl
     override suspend fun latestLocalChangeAt(): Long? = safeDbRead {
         ledger.onIo { backupQueries.latestLocalChange().executeAsOne().updatedAt }
     }
-
-    override fun observeLatestLocalChangeAt(): Flow<Long?> = ledger.observe(
-        { backupQueries.latestLocalChange() },
-    ) { rows: Query<LatestLocalChange> -> rows.executeAsOne().updatedAt }
-        .catchAsDomainException()
 }
 
 private fun JustChillDatabase.readLive(): LocalSnapshot = LocalSnapshot(

@@ -8,8 +8,6 @@ import com.emm.justchill.core.domain.shared.backup.preview.PreviewedLedger
 import com.emm.justchill.core.domain.shared.backup.preview.emptyLedger
 import com.emm.justchill.core.domain.shared.backup.preview.movement
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import org.junit.Test
@@ -112,6 +110,4 @@ private class LedgerInMemory(var ledger: LocalSnapshot) : SnapshotStore {
     }
 
     override suspend fun latestLocalChangeAt(): Long? = null
-
-    override fun observeLatestLocalChangeAt(): Flow<Long?> = flowOf(null)
 }

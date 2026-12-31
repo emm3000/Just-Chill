@@ -5,8 +5,6 @@ import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 
 class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
 
@@ -41,6 +39,4 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
     }
 
     override suspend fun latestLocalChangeAt(): Long? = null
-
-    override fun observeLatestLocalChangeAt(): Flow<Long?> = flowOf(null)
 }

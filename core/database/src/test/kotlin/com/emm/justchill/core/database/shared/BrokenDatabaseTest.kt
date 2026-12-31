@@ -206,7 +206,6 @@ class BrokenDatabaseTest {
         "limits.hasEverBeenSet" to { limits.hasEverBeenSet().first() },
         "snapshots.export" to { snapshots.export() },
         "snapshots.latestLocalChangeAt" to { snapshots.latestLocalChangeAt() },
-        "snapshots.observeLatestLocalChangeAt" to { snapshots.observeLatestLocalChangeAt().first() },
     )
 
     private val writes: Map<String, suspend () -> Any?> = mapOf(
