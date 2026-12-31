@@ -18,6 +18,7 @@ import com.emm.justchill.core.domain.shared.LoanId
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.TransactionId
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.backup.CopyOrigin
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
@@ -27,6 +28,7 @@ import com.emm.justchill.core.domain.transaction.Transaction
 import com.emm.justchill.core.domain.transaction.TransactionType
 import com.emm.justchill.core.registerSqliteDriverOfThisClassLoader
 import com.emm.justchill.core.testing.EMPTY_LEDGER
+import com.emm.justchill.core.testing.FakeDriveCopyMemory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -66,7 +68,7 @@ class HalfWayRestoreTest {
         JustChillDatabase.Schema.create(driver)
         store = SqlDelightSnapshotStore(LedgerDatabase(JustChillDatabase(driver), Dispatchers.Unconfined), clock)
         previewRestore = PreviewRestoreUseCase(store, shippedLedgerSeeds(), TimeZone.UTC, Dispatchers.Unconfined)
-        restoreSnapshot = RestoreSnapshotUseCase(previewRestore, store)
+        restoreSnapshot = RestoreSnapshotUseCase(previewRestore, store, FakeDriveCopyMemory())
     }
 
     @After
@@ -116,7 +118,7 @@ class HalfWayRestoreTest {
 
     private suspend fun bringBackTheFile() {
         val copy: DatedSnapshot = DefaultSnapshotReader().read(frozenFileOf(version = 6))
-        restoreSnapshot(copy, shown = previewRestore(copy))
+        restoreSnapshot(copy, previewRestore(copy), CopyOrigin.File)
     }
 
     private companion object {

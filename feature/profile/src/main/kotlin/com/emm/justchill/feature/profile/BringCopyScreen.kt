@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.IconPlate
 import com.emm.justchill.core.ui.atoms.LabeledAction
@@ -23,6 +26,7 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
+import com.emm.justchill.feature.profile.drive.DriveSearchResult
 import com.emm.justchill.feature.profile.replace.ReplaceSheet
 
 @Composable
@@ -30,6 +34,7 @@ internal fun BringCopyScreen(
     state: BringCopyUiState,
     isFileOnItsWay: Boolean,
     onBack: () -> Unit,
+    onFromDriveClick: () -> Unit,
     onFromFileClick: () -> Unit,
     onUpdateAppClick: () -> Unit,
     onIntent: (BringCopyIntent) -> Unit,
@@ -49,16 +54,47 @@ internal fun BringCopyScreen(
                 color = LocalEmmColors.current.textSecondary,
                 modifier = Modifier.padding(horizontal = spacing.s5).padding(top = spacing.s1, bottom = spacing.s2),
             )
-            ListRow(
-                title = "Desde un archivo",
-                secondLine = if (isBringing) "Trayendo tu copia…" else "El que guardaste antes",
-                end = if (isBringing) RowEnd.Bare else RowEnd.Chevron,
-                lead = { IconPlate(icon = Icons.Rounded.Description) },
-                action = LabeledAction(label = "Elegir el archivo", onClick = onFromFileClick)
-                    .takeUnless { isBringing },
+            if (state.isDriveOffered) {
+                DriveRow(isSearching = state.isSearchingDrive, isEnabled = !isBringing, onClick = onFromDriveClick)
+            }
+            FileRow(
+                isBringingIt = isBringing && state.driveCopyOnItsWay == null,
+                isEnabled = !isBringing,
+                onClick = onFromFileClick,
+            )
+            DriveSearchResult(
+                search = state.driveSearch,
+                isSearching = state.isSearchingDrive,
+                copyOnItsWay = state.driveCopyOnItsWay,
+                canChoose = !isBringing,
+                onChoose = { copy: DriveCopy -> onIntent(BringCopyIntent.DriveCopyChosen(copy)) },
+                onRetry = onFromDriveClick,
             )
         }
     }
+}
+
+@Composable
+private fun DriveRow(isSearching: Boolean, isEnabled: Boolean, onClick: () -> Unit) {
+    val canSearch: Boolean = isEnabled && !isSearching
+    ListRow(
+        title = "Desde Google Drive",
+        secondLine = if (isSearching) "Buscando tus copias…" else "Las que la app guardó sola",
+        end = if (canSearch) RowEnd.Chevron else RowEnd.Bare,
+        lead = { IconPlate(icon = Icons.Rounded.CloudDownload) },
+        action = LabeledAction(label = "Buscar tus copias", onClick = onClick).takeIf { canSearch },
+    )
+}
+
+@Composable
+private fun FileRow(isBringingIt: Boolean, isEnabled: Boolean, onClick: () -> Unit) {
+    ListRow(
+        title = "Desde un archivo",
+        secondLine = if (isBringingIt) "Trayendo tu copia…" else "El que guardaste antes",
+        end = if (isEnabled) RowEnd.Chevron else RowEnd.Bare,
+        lead = { IconPlate(icon = Icons.Rounded.Description) },
+        action = LabeledAction(label = "Elegir el archivo", onClick = onClick).takeIf { isEnabled },
+    )
 }
 
 @Composable
@@ -76,7 +112,11 @@ private fun OpenSheet(sheet: BringCopySheet, onUpdateAppClick: () -> Unit, onInt
 
         is BringCopySheet.FileRefused -> FileRefusedSheet(
             reason = sheet.reason,
-            onChooseAnother = { onIntent(BringCopyIntent.ChooseFileClicked) },
+            origin = sheet.origin,
+            onChooseAnother = when (sheet.origin) {
+                CopyOrigin.File -> ({ onIntent(BringCopyIntent.ChooseFileClicked) })
+                CopyOrigin.Drive -> dismiss
+            },
             onUpdateApp = {
                 dismiss()
                 onUpdateAppClick()
@@ -94,6 +134,7 @@ private fun BringCopyScreenPreview() {
             state = BringCopyUiState(),
             isFileOnItsWay = false,
             onBack = {},
+            onFromDriveClick = {},
             onFromFileClick = {},
             onUpdateAppClick = {},
             onIntent = {},
@@ -109,6 +150,7 @@ private fun BringCopyScreenLightPreview() {
             state = BringCopyUiState(),
             isFileOnItsWay = true,
             onBack = {},
+            onFromDriveClick = {},
             onFromFileClick = {},
             onUpdateAppClick = {},
             onIntent = {},

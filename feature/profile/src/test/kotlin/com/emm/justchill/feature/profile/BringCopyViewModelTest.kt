@@ -5,6 +5,7 @@ import com.emm.justchill.core.domain.limit.MonthlyLimit
 import com.emm.justchill.core.domain.shared.Money
 import com.emm.justchill.core.domain.shared.YearMonth
 import com.emm.justchill.core.domain.shared.backup.BackupRepository
+import com.emm.justchill.core.domain.shared.backup.CopyOrigin
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
@@ -16,9 +17,14 @@ import com.emm.justchill.core.domain.shared.backup.preview.PreviewRestoreUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.RestorePreview
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
+import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeDriveCopies
+import com.emm.justchill.core.testing.FakeDriveCopyMemory
 import com.emm.justchill.core.testing.FakeSnapshotStore
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
+import com.emm.justchill.feature.profile.drive.DriveCopyCatalog
+import com.emm.justchill.feature.profile.drive.FakeGoogleDriveAccess
 import com.emm.justchill.feature.profile.replace.LandedCopy
 import com.emm.justchill.feature.profile.replace.ReplaceFailure
 import com.emm.justchill.feature.profile.replace.ReplaceQuestion
@@ -77,6 +83,7 @@ class BringCopyViewModelTest {
     private val fixedClock: Clock = object : Clock {
         override fun now(): Instant = Instant.parse("2026-12-28T15:00:00Z")
     }
+    private val memory = FakeDriveCopyMemory()
     private val effects: MutableList<BringCopyEffect> = mutableListOf()
 
     @Test
@@ -189,7 +196,7 @@ class BringCopyViewModelTest {
             vm.onIntent(BringCopyIntent.FilePicked("anything"))
             advanceUntilIdle()
 
-            assertEquals(BringCopySheet.FileRefused(reason), vm.state.value.sheet)
+            assertEquals(BringCopySheet.FileRefused(reason, CopyOrigin.File), vm.state.value.sheet)
             assertEquals(phone, store.ledger)
         }
     }
@@ -200,7 +207,7 @@ class BringCopyViewModelTest {
 
         vm.onIntent(BringCopyIntent.FileRefused(RefusedFile.Unreadable))
 
-        assertEquals(BringCopySheet.FileRefused(RefusedFile.Unreadable), vm.state.value.sheet)
+        assertEquals(BringCopySheet.FileRefused(RefusedFile.Unreadable, CopyOrigin.File), vm.state.value.sheet)
     }
 
     @Test
@@ -761,8 +768,9 @@ class BringCopyViewModelTest {
                 fileRead.await()
                 file
             },
+            driveCopyReader = { error("No copy is brought from Drive here") },
             previewRestore = previewRestore,
-            restoreSnapshot = RestoreSnapshotUseCase(previewRestore, store),
+            restoreSnapshot = RestoreSnapshotUseCase(previewRestore, store, memory),
             phoneFileExport = PhoneFileExport(
                 backupRepository = backupRepository,
                 exportHistory = exportHistory,
@@ -770,6 +778,9 @@ class BringCopyViewModelTest {
                 clock = fixedClock,
                 appVersion = "1.0.0",
             ),
+            google = FakeGoogleDriveAccess(screen = mockk()),
+            driveCatalog = DriveCopyCatalog(FakeDriveCopies(), memory, todayFlow, TimeZone.UTC),
+            availability = FakeBackupAvailability(isAvailable = false),
             todayFlow = todayFlow,
         )
     }
@@ -781,6 +792,7 @@ class BringCopyViewModelTest {
                 today = LocalDate(2026, Month.DECEMBER, 28),
                 movements = 3,
                 debts = 0,
+                origin = CopyOrigin.File,
             ),
         )
         val unreadableDisk: DomainException = DomainException.DatabaseReadError(
