@@ -8,6 +8,7 @@ import kotlinx.coroutines.CompletableDeferred
 
 class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
 
+    var changedAt: Long? = null
     var onRead: () -> Unit = {}
     var readFailure: DomainException? = null
     var restoreFailure: DomainException? = null
@@ -38,5 +39,5 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
         )
     }
 
-    override suspend fun latestLocalChangeAt(): Long? = null
+    override suspend fun latestLocalChangeAt(): Long? = changedAt
 }
