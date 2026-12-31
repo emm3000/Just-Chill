@@ -21,6 +21,7 @@ mockk = "1.14.13"
 playServicesAuth = "22.0.0"
 # Robolectric — the Android runtime a JVM composition test renders against. Latest stable 4.x.
 robolectric = "4.18.1"
+work = "2.11.2"
 androidApplication = "9.5.3"
 kotlinVersion = "2.5.0"
 googleServicesVersion = "4.6.0"
@@ -51,6 +52,8 @@ androidx-material3 = { module = "androidx.compose.material3:material3" }
 # Compose artifacts below are BOM-managed (androidx-compose-bom) — do not add a version.ref.
 androidx-foundation = { module = "androidx.compose.foundation:foundation" }
 androidx-runtime = { module = "androidx.compose.runtime:runtime" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 androidx-ui = { module = "androidx.compose.ui:ui" }
 androidx-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 androidx-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
