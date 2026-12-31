@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.DriveCopy
+import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
 import com.emm.justchill.core.domain.shared.backup.SnapshotFile
@@ -180,6 +181,17 @@ class BringFromDriveViewModelTest {
         assertEquals(ledgerInTheCopy, store.ledger)
         assertTrue(memory.isOn)
         assertEquals(listOf<BringCopyEffect>(landedFromDrive), effects)
+    }
+
+    @Test
+    fun `a copy that landed leaves no trace of an access that was lost`() = runTest(testDispatcher) {
+        memory.recordFailure(DriveCopyFailure.AccessLost)
+        val vm: BringCopyViewModel = recordedViewModel()
+        vm.send(BringCopyIntent.DriveCopyChosen(keepOneCopy()))
+
+        vm.send(BringCopyIntent.ReplaceConfirmed)
+
+        assertNull(memory.lastFailure)
     }
 
     @Test

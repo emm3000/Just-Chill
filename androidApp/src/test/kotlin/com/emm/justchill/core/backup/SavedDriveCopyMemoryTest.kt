@@ -68,6 +68,16 @@ class SavedDriveCopyMemoryTest {
     }
 
     @Test
+    fun `turning copies on forgets the failure`() {
+        val memory: DriveCopyMemory = openedAgain()
+        memory.recordFailure(DriveCopyFailure.AccessLost)
+
+        memory.turnOn()
+
+        assertNull(openedAgain().lastFailure)
+    }
+
+    @Test
     fun `turning copies off keeps the code of the phone and the hour of its last copy`() {
         val memory: DriveCopyMemory = openedAgain()
         val code: String = memory.phoneCode

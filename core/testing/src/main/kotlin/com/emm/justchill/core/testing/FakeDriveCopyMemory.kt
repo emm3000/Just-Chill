@@ -15,6 +15,7 @@ class FakeDriveCopyMemory(override val phoneCode: String = "this-phone") : Drive
 
     override fun turnOn() {
         isOn = true
+        lastFailure = null
     }
 
     override fun turnOff() {
