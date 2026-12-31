@@ -2,8 +2,10 @@ package com.emm.justchill.core.di
 
 import com.emm.justchill.core.backup.DriveCopyOnLeaving
 import com.emm.justchill.core.backup.LocalExportHistory
+import com.emm.justchill.core.backup.drive.DefaultDriveCopyReader
 import com.emm.justchill.core.backup.drive.DriveCleanUp
 import com.emm.justchill.core.backup.drive.DriveLedgerCopier
+import com.emm.justchill.core.domain.shared.backup.DriveCopyReader
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.LedgerCopier
 import com.emm.justchill.core.domain.shared.backup.RestoreSnapshotUseCase
@@ -22,6 +24,7 @@ val backupModule: Module = module {
     factoryOf(::CheckUntouchedLedgerUseCase)
     factoryOf(::LocalExportHistory) { bind<ExportHistory>() }
     factoryOf(::DriveCleanUp)
+    factoryOf(::DefaultDriveCopyReader) { bind<DriveCopyReader>() }
     single<LedgerCopier> {
         DriveLedgerCopier(
             availability = get(),
