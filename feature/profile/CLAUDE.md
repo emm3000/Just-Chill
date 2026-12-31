@@ -32,6 +32,8 @@ Every route here is a plain `AppRoute`, listed in `profileRoutes`, which `RouteS
 - `DriveCopyPage` says "Al día" only from `LedgerCopier.isCopyPending`. The row of Ajustes exists only where `BackupAvailability` is on.
 - After Google's screen closes the page asks again and believes that answer, not the result code.
 - A copy and a deletion run in the app scope, so leaving the page does not cut them.
+- Counting before "Borrar mis copias" and finding none forgets the last copy, so the page stops saying "Al día" and the next leaving sends one.
+- The row "Traer una copia" of Ajustes names Google Drive only where `BackupAvailability` is on, known by `ProfileUiState.driveCopyLine`.
 
 ## Effects while the page is covered
 
