@@ -1,0 +1,300 @@
+package com.emm.justchill.core.backup.drive
+
+import com.emm.justchill.core.domain.shared.backup.DriveCopy
+import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
+import com.emm.justchill.core.domain.shared.error.DomainException
+import com.emm.justchill.core.testing.FakeDriveCopies
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+
+private const val VISITS_A_DAY: Int = 3
+private const val ONE_IN_THREE: Int = 3
+
+class DriveLedgerCopierTest {
+
+    private val phone: CopyingPhone = phoneWithCopiesOn("this-phone")
+    private val drive: FakeDriveCopies = phone.drive
+
+    @Test
+    fun `a change goes up whole, in a file named after the phone and the hour`() = runTest {
+        phone.nameAccount("Yape")
+
+        phone.copier.copyIfPending()
+
+        assertEquals(listOf("this-phone-2026-12-30T15:00:02Z.json.gz"), drive.names)
+        assertEquals("Yape", phone.accountInTheNewestCopy())
+        assertFalse(phone.copier.isCopyPending())
+    }
+
+    @Test
+    fun `with nothing new since the last copy nothing is sent`() = runTest {
+        phone.nameAccount("Yape")
+        phone.copier.copyIfPending()
+        phone.waitFor(1.hours)
+
+        phone.copier.copyIfPending()
+
+        assertEquals(listOf("this-phone-2026-12-30T15:00:02Z.json.gz"), drive.names)
+    }
+
+    @Test
+    fun `a copy asked by hand goes up with nothing new`() = runTest {
+        phone.nameAccount("Yape")
+        phone.copier.copyNow()
+        phone.waitFor(1.hours)
+
+        phone.copier.copyNow()
+
+        assertEquals(listOf("this-phone-2026-12-30T16:00:02Z.json.gz"), drive.names)
+    }
+
+    @Test
+    fun `a ledger nobody has touched is never sent`() = runTest {
+        assertFalse(phone.copier.isCopyPending())
+
+        phone.copier.copyIfPending()
+        phone.copier.copyNow()
+
+        assertEquals(0, drive.requestCount)
+    }
+
+    @Test
+    fun `with copies off nothing is pending and nothing asks Google`() = runTest {
+        assertNothingAsksGoogle(CopyingPhone("this-phone"))
+    }
+
+    @Test
+    fun `where copies are not available nothing is pending and nothing asks Google`() = runTest {
+        val inProd = CopyingPhone("this-phone", isAvailable = false)
+        inProd.memory.turnOn()
+
+        assertNothingAsksGoogle(inProd)
+    }
+
+    @Test
+    fun `a change written while a copy goes up is still pending afterwards`() = runTest {
+        phone.nameAccount("Yape")
+        drive.beforeSaving = { phone.nameAccount("Plin") }
+
+        phone.copier.copyIfPending()
+
+        assertEquals("Yape", phone.accountInTheNewestCopy())
+        assertTrue(phone.copier.isCopyPending())
+    }
+
+    @Test
+    fun `a change written in the millisecond of the reading is still pending`() = runTest {
+        phone.nameAccount("Yape")
+        phone.copier.copyIfPending()
+
+        phone.snapshots.changedAt = phone.memory.ledgerReadAt?.toEpochMilliseconds()
+        phone.waitFor(1.hours)
+
+        assertTrue(phone.copier.isCopyPending())
+    }
+
+    @Test
+    fun `a copy that went up and was not written down is made again`() = runTest {
+        phone.nameAccount("Yape")
+        drive.afterSaving = { throw CancellationException("the process dies") }
+        assertFailsWith<CancellationException> { phone.copier.copyIfPending() }
+        drive.afterSaving = {}
+        phone.waitFor(1.hours)
+
+        phone.copier.copyIfPending()
+
+        assertEquals(listOf("this-phone-2026-12-30T16:00:02Z.json.gz"), drive.names)
+    }
+
+    @Test
+    fun `two orders at the same time make one copy`() = runTest {
+        phone.nameAccount("Yape")
+        val network: CompletableDeferred<Unit> = CompletableDeferred()
+        drive.beforeSaving = { network.await() }
+
+        val orders = List(2) { async { phone.copier.copyIfPending() } }
+        testScheduler.runCurrent()
+        network.complete(Unit)
+        orders.awaitAll()
+
+        assertEquals(1, drive.names.size)
+    }
+
+    @Test
+    fun `each failure is remembered, thrown to who asked and leaves the change pending`() = runTest {
+        phone.nameAccount("Yape")
+        val expected: Map<DomainException, DriveCopyFailure> = mapOf(
+            DomainException.NoNetwork(IOException()) to DriveCopyFailure.NoNetwork,
+            DomainException.DriveAccessLost() to DriveCopyFailure.AccessLost,
+            DomainException.DriveFull() to DriveCopyFailure.DriveFull,
+            googleIsDown to DriveCopyFailure.Unknown,
+        )
+
+        expected.forEach { [failure: DomainException, remembered: DriveCopyFailure] ->
+            drive.beforeSaving = { throw failure }
+
+            assertFailsWith<DomainException> { phone.copier.copyIfPending() }
+
+            assertEquals(remembered, phone.memory.lastFailure)
+            assertTrue(phone.copier.isCopyPending())
+        }
+    }
+
+    @Test
+    fun `a ledger that cannot be read is a failure to remember too`() = runTest {
+        phone.nameAccount("Yape")
+        phone.snapshots.readFailure = DomainException.DatabaseReadError(IOException(), isDefect = true)
+
+        assertFailsWith<DomainException.DatabaseReadError> { phone.copier.copyIfPending() }
+
+        assertEquals(DriveCopyFailure.Unknown, phone.memory.lastFailure)
+    }
+
+    @Test
+    fun `a copy that goes up forgets the last failure`() = runTest {
+        phone.nameAccount("Yape")
+        drive.beforeSaving = { throw DomainException.DriveFull() }
+        assertFailsWith<DomainException.DriveFull> { phone.copier.copyIfPending() }
+        drive.beforeSaving = {}
+
+        phone.copier.copyIfPending()
+
+        assertNull(phone.memory.lastFailure)
+    }
+
+    @Test
+    fun `only a defect is reported`() = runTest {
+        phone.nameAccount("Yape")
+        val failures: List<DomainException> = listOf(
+            DomainException.NoNetwork(IOException()),
+            DomainException.DriveAccessLost(),
+            DomainException.DriveFull(),
+            googleIsDown,
+        )
+
+        failures.forEach { failure: DomainException ->
+            drive.beforeSaving = { throw failure }
+            assertFailsWith<DomainException> { phone.copier.copyIfPending() }
+        }
+
+        assertEquals(listOf<Throwable?>(googleIsDown), phone.reports.causes)
+    }
+
+    @Test
+    fun `a clean-up that fails is reported and leaves the copy as made`() = runTest {
+        copyEachDay(phone, days = 60)
+        phone.nameAccount("Plin")
+        drive.deleteFailure = googleIsDown
+        phone.waitFor(1.days)
+
+        phone.copier.copyIfPending()
+
+        assertNull(phone.memory.lastFailure)
+        assertFalse(phone.copier.isCopyPending())
+        assertEquals(listOf<Throwable?>(googleIsDown), phone.reports.causes)
+    }
+
+    @Test
+    fun `sixty days of copies leave seven days, eight weeks and the months`() = runTest {
+        copyEachDay(phone, days = 60)
+
+        assertEquals(
+            listOf(
+                "2026-12-31", "2027-01-10", "2027-01-17", "2027-01-24", "2027-01-31", "2027-02-07", "2027-02-14",
+                "2027-02-21", "2027-02-22", "2027-02-23", "2027-02-24", "2027-02-25", "2027-02-26", "2027-02-27",
+                "2027-02-28",
+            ),
+            drive.names.map { name: String -> name.removePrefix("this-phone-").take("2026-12-31".length) },
+        )
+    }
+
+    @Test
+    fun `sixty days of copies on a second phone leave every copy of the first`() = runTest {
+        copyEachDay(phone, days = 20)
+        val ofTheFirst: List<String> = drive.names
+        val second: CopyingPhone = phoneWithCopiesOn("this-phone-2", drive).apply { now = phone.now }
+
+        copyEachDay(second, days = 60)
+
+        assertEquals(ofTheFirst, drive.names.filterNot { name: String -> name.startsWith("this-phone-2-") })
+    }
+
+    @Test
+    fun `a file whose name is not of a copy is never deleted`() = runTest {
+        drive.save("this-phone-notes.json.gz", byteArrayOf())
+
+        copyEachDay(phone, days = 60)
+
+        assertTrue("this-phone-notes.json.gz" in drive.names)
+    }
+
+    @Test
+    fun `thirty days with one in three uploads cut end each day with nothing pending`() = runTest {
+        repeat(30) { day: Int ->
+            repeat(VISITS_A_DAY) { visit: Int ->
+                val isCut: Boolean = (day + visit) % ONE_IN_THREE == 0
+                cutTheNextUpload(isCut = isCut, hasArrived = day % 2 == 0)
+                phone.nameAccount("day $day, visit $visit")
+
+                assertEquals(isCut, isUploadCut())
+                assertEquals(isCut, phone.copier.isCopyPending())
+                phone.waitFor(5.hours)
+            }
+            cutTheNextUpload(isCut = false, hasArrived = false)
+            phone.copier.copyIfPending()
+
+            assertFalse(phone.copier.isCopyPending())
+            assertEquals("day $day, visit ${VISITS_A_DAY - 1}", phone.accountInTheNewestCopy())
+            phone.waitFor(9.hours)
+        }
+    }
+
+    private suspend fun isUploadCut(): Boolean = try {
+        phone.copier.copyIfPending()
+        false
+    } catch (_: DomainException.NoNetwork) {
+        true
+    }
+
+    private fun cutTheNextUpload(isCut: Boolean, hasArrived: Boolean) {
+        val cut: suspend () -> Unit = { throw DomainException.NoNetwork(IOException()) }
+        drive.beforeSaving = if (isCut && !hasArrived) cut else ({})
+        drive.afterSaving = if (isCut && hasArrived) cut else ({})
+    }
+
+    private suspend fun assertNothingAsksGoogle(quiet: CopyingPhone) {
+        quiet.nameAccount("Yape")
+
+        assertFalse(quiet.copier.isCopyPending())
+        quiet.copier.copyIfPending()
+        quiet.copier.copyNow()
+
+        assertEquals(0, quiet.drive.requestCount)
+    }
+
+    private suspend fun copyEachDay(owner: CopyingPhone, days: Int) = repeat(days) { day: Int ->
+        owner.waitFor(1.days)
+        owner.nameAccount("day $day")
+        owner.copier.copyIfPending()
+    }
+
+    private fun phoneWithCopiesOn(code: String, drive: FakeDriveCopies = FakeDriveCopies()): CopyingPhone =
+        CopyingPhone(code, drive).apply { memory.turnOn() }
+
+    private companion object {
+        val googleIsDown: DomainException = DomainException.Unknown(IllegalStateException("Google Drive answered 503"))
+    }
+}
