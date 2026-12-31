@@ -106,10 +106,13 @@ dependencies {
     implementation(libs.firebase.crashlytics)
 
     implementation(libs.androidx.activity.ktx)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.play.services.auth)
 
     debugImplementation(libs.androidx.ui.test.manifest)
     testImplementation(projects.core.testing)
     testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.sqlite.driver)
 }
