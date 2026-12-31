@@ -12,20 +12,12 @@ import com.emm.justchill.core.presentation.mvi.MviViewModel
 import com.emm.justchill.core.presentation.mvi.RestartableRead
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-
-private val QUICKEST_TAP: Duration = 300.milliseconds
 
 class HomeViewModel(
     private val monthLedgerRepository: MonthLedgerRepository,
@@ -82,24 +74,10 @@ class HomeViewModel(
     }
 
     private fun tellIfCopiesHaveStopped() {
-        launchSafe(
-            onError = {
-                updateState { copy(stoppedCopies = null) }
-                null
-            },
-        ) {
-            coroutineScope {
-                val untilATapCanLand: Job = launch { waitUntilATapCanLand() }
-                val stoppedCopies: StoppedCopies? = findStoppedCopies()
-                if (untilATapCanLand.isActive) updateState { copy(stoppedCopies = stoppedCopies) }
-                untilATapCanLand.cancel()
-            }
+        launchSafe(onError = { null }) {
+            val stoppedCopies: StoppedCopies? = findStoppedCopies()
+            updateState { copy(stoppedCopies = stoppedCopies) }
         }
-    }
-
-    private suspend fun waitUntilATapCanLand() {
-        state.first { shown: HomeUiState -> shown.page != HomePage.Loading }
-        delay(QUICKEST_TAP)
     }
 
     private fun showLoading() {
