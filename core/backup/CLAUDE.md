@@ -1,6 +1,6 @@
 # :core:backup — CLAUDE.md
 
-Android library (`justchill.android.library`, ADR 025 Decision 7) holding the snapshot file: the export DTOs and their frozen older generations, the payload decoder, the readers and the export. It depends on `:core:domain` and nothing else (`checkModuleBoundaries`), never on `:core:database`, plus `:core:testing` as `testImplementation`. Rows reach it through `SnapshotStore`, the port `:core:domain` declares, `:core:database` implements and `:androidApp`'s `core/di/DataModule.kt` binds.
+Android library (`justchill.android.library`, ADR 025 Decision 7) holding the snapshot file: the export DTOs and their frozen older generations, the payload decoder, the readers and the export, and the copies in Google Drive (`drive/`). Of the app's modules it depends on `:core:domain` alone (`checkModuleBoundaries`), never on `:core:database`, plus `:core:testing` as `testImplementation`. Rows reach it through `SnapshotStore`, the port `:core:domain` declares, `:core:database` implements and `:androidApp`'s `core/di/DataModule.kt` binds.
 
 Root package `com.emm.justchill.core.backup`, `minSdk = 28`. Every production source sits in `src/main` and every test in `src/test`.
 
@@ -15,6 +15,15 @@ Root package `com.emm.justchill.core.backup`, `minSdk = 28`. Every production so
 - A debt whose direction the app cannot read is never dropped: the whole file is refused, because `LoanDirectionDto` is an enum with no default.
 - The message of an exception that decodes JSON quotes the file, with its amounts and names, so it never reaches the log. `parseSnapshotJson` keeps it as the cause, so never log what it throws.
 - A table reaches a snapshot only when wired end to end: an `ExportPayloadDto` field, a `*_SINCE_VERSION` gate, a DTO mapper both ways, the `LocalSnapshot` field, both lists of `CountedRows.kt`, and the read and replace in `:core:database`'s `SqlDelightSnapshotStore`. An unwired table dies with the device and goes stale on restore.
+
+## Drive
+
+`drive/` keeps the copies in the hidden folder that Drive gives the app (ADR 034). `DefaultDriveCopies` holds the four things a copy needs, `DriveRequests` sends each one with a token and turns a refusal into a `DomainException`, and `DrivePermission` asks Google for the token.
+
+- A 401 clears the token and asks for another once. A second 401, or a permission that needs a screen, is `DriveAccessLost`.
+- The message of a failure can reach the log, so it never carries the token or the content of a copy. A refusal says only Google's status, never its answer. A list that cannot be read keeps the message of the JSON exception, which can quote the ids and names of the copies. `DriveAccess.Granted` is not a data class, so that nothing prints its token.
+- `setFixedLengthStreamingMode` keeps Android from sending an upload again by itself, which would leave two copies with one name. No host test can see it.
+- The tests run against `LocalDrive`, a server on 127.0.0.1. `isReturnDefaultValues` is on because Google's `Scope` calls `TextUtils`.
 
 ## Testing
 
