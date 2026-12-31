@@ -49,11 +49,11 @@ class DriveLedgerCopier(
 
     override suspend fun copyNow(): Unit = rememberingFailure { if (canCopy && !isUntouched()) copy() }
 
-    override suspend fun deleteEveryCopyAndTurnOff(): Unit = oneAtATime.withLock {
+    override suspend fun turnOffAndDeleteEveryCopy(): Unit = oneAtATime.withLock {
+        memory.turnOff()
         val copies: List<DriveCopy> = drive.all()
         memory.forgetLastCopy()
         copies.forEach { copy: DriveCopy -> drive.delete(copy) }
-        memory.turnOff()
     }
 
     private suspend fun hasChangedSinceLastCopy(): Boolean {

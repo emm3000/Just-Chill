@@ -12,5 +12,5 @@ interface LedgerCopier {
 
     suspend fun copyNow()
 
-    suspend fun deleteEveryCopyAndTurnOff()
+    suspend fun turnOffAndDeleteEveryCopy()
 }

@@ -44,12 +44,12 @@ internal class FakeLedgerCopier(private val memory: FakeDriveCopyMemory, private
         }
     }
 
-    override suspend fun deleteEveryCopyAndTurnOff() {
+    override suspend fun turnOffAndDeleteEveryCopy() {
+        memory.turnOff()
         val copies: List<DriveCopy> = drive.all()
         memory.forgetLastCopy()
         isPending = true
         copies.forEach { copy: DriveCopy -> drive.delete(copy) }
-        memory.turnOff()
     }
 
     companion object {
