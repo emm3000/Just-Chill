@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.previousOrSame
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 data class RetentionCandidate(val id: String, val takenAtEpochMillis: Long)
@@ -13,9 +14,11 @@ object SnapshotRetention {
 
     fun expired(candidates: List<RetentionCandidate>, now: Instant, zone: TimeZone): List<String> {
         val nowMillis: Long = now.toEpochMilliseconds()
+        val aDayAgoMillis: Long = (now - 1.days).toEpochMilliseconds()
         val [future, eligible] = candidates.partition { it.takenAtEpochMillis > nowMillis }
 
         val survivors: MutableSet<String> = mutableSetOf()
+        survivors += eligible.filter { it.takenAtEpochMillis >= aDayAgoMillis }.map { it.id }
         survivors += eligible.newestPerSlot(zone)
         survivors += future.newestPerSlot(zone)
 

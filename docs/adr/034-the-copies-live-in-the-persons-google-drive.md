@@ -29,9 +29,10 @@ permission: 13 of 13 copies went up, and so did one with the app closed.
    downloaded to be checked: gzip tells a file that is cut or damaged. The phone's name is a random
    code, kept in the file that Android's own copy leaves out (ADR 033), so that two phones never
    share one.
-5. **The clean-up of a phone deletes only that phone's old copies**, with the retention there was:
-   7 days, 8 weeks, 12 months. Copies of another phone go only when the person asks for all of them
-   to be deleted.
+5. **The clean-up of a phone deletes only that phone's old copies**, and never one of the
+   last 24 hours, so that a mistake sent today does not take the good copy with it. Older ones follow
+   the retention there was: 7 days, 8 weeks, 12 months. Copies of another phone go only when the
+   person asks for all of them to be deleted.
 6. **Connecting Google is the consent**, and so is bringing a copy from Drive: from then on that
    phone makes copies.
 7. **Besides that code, the app remembers three things: whether copies are on, when the ledger of
