@@ -32,7 +32,10 @@ class SavedDriveCopyMemory(private val preferences: SharedPreferences, private v
             return DriveCopyFailure.entries.find { failure: DriveCopyFailure -> failure.name == name }
         }
 
-    override fun turnOn(): Unit = preferences.edit(commit = true) { putBoolean(KEY_IS_ON, true) }
+    override fun turnOn(): Unit = preferences.edit(commit = true) {
+        putBoolean(KEY_IS_ON, true)
+        remove(KEY_LAST_FAILURE)
+    }
 
     override fun turnOff(): Unit = preferences.edit(commit = true) { putBoolean(KEY_IS_ON, false) }
 
