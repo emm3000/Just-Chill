@@ -22,3 +22,5 @@ interface DriveCopyMemory {
 
     fun forgetLastCopy()
 }
+
+fun DriveCopyMemory.lastReadingThatCounts(now: Instant): Instant? = ledgerReadAt?.takeIf { it <= now }

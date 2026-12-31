@@ -5,10 +5,12 @@ import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
 import com.emm.justchill.core.domain.shared.error.DomainException
 import kotlinx.coroutines.CompletableDeferred
+import kotlin.time.Instant
 
 class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
 
     var changedAt: Long? = null
+    var changes: List<Instant> = emptyList()
     var onRead: () -> Unit = {}
     var readFailure: DomainException? = null
     var restoreFailure: DomainException? = null
@@ -40,4 +42,9 @@ class FakeSnapshotStore(var ledger: LocalSnapshot) : SnapshotStore {
     }
 
     override suspend fun latestLocalChangeAt(): Long? = changedAt
+
+    override suspend fun oldestChangeNotCopied(lastReading: Instant?): Instant? {
+        readFailure?.let { failure: DomainException -> throw failure }
+        return changes.filter { change: Instant -> lastReading == null || change >= lastReading }.minOrNull()
+    }
 }

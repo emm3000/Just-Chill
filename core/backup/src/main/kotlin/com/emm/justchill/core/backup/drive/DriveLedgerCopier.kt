@@ -10,6 +10,7 @@ import com.emm.justchill.core.domain.shared.backup.DriveCopyMemory
 import com.emm.justchill.core.domain.shared.backup.DriveCopyName
 import com.emm.justchill.core.domain.shared.backup.LedgerCopier
 import com.emm.justchill.core.domain.shared.backup.SnapshotStore
+import com.emm.justchill.core.domain.shared.backup.lastReadingThatCounts
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
@@ -58,8 +59,8 @@ class DriveLedgerCopier(
 
     private suspend fun hasChangedSinceLastCopy(): Boolean {
         val changedAt: Long = snapshots.latestLocalChangeAt() ?: return false
-        val readAt: Instant? = memory.ledgerReadAt
-        return readAt == null || readAt > clock.now() || changedAt >= readAt.toEpochMilliseconds()
+        val readAt: Instant? = memory.lastReadingThatCounts(clock.now())
+        return readAt == null || changedAt >= readAt.toEpochMilliseconds()
     }
 
     private suspend fun rememberingFailure(work: suspend () -> Unit): Unit = oneAtATime.withLock {
