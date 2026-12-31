@@ -80,7 +80,7 @@ private fun DriveRow(isSearching: Boolean, isEnabled: Boolean, onClick: () -> Un
     ListRow(
         title = "Desde Google Drive",
         secondLine = if (isSearching) "Buscando tus copias…" else "Las que la app guardó sola",
-        end = if (canSearch) RowEnd.Chevron else RowEnd.Bare,
+        end = RowEnd.Bare,
         lead = { IconPlate(icon = Icons.Rounded.CloudDownload) },
         action = LabeledAction(label = "Buscar tus copias", onClick = onClick).takeIf { canSearch },
     )
