@@ -79,6 +79,28 @@ class SnapshotRetentionTest {
     }
 
     @Test
+    fun `every snapshot of the last 24 hours survives, also past midnight`() {
+        val beforeTheMistake = candidate("2026-08-15T04:50:00Z")
+        val theMistake = candidate("2026-08-15T04:55:00Z")
+        val afterMidnight = Instant.parse("2026-08-15T05:10:00Z")
+
+        val expired: List<String> = SnapshotRetention.expired(listOf(beforeTheMistake, theMistake), afterMidnight, LIMA)
+
+        assertEquals(emptyList(), expired)
+    }
+
+    @Test
+    fun `a snapshot older than 24 hours leaves its day to the newest`() {
+        val older = candidate("2026-08-14T13:00:00Z")
+        val newest = candidate("2026-08-14T21:00:00Z")
+        val aDayAfterTheOlder = Instant.parse("2026-08-15T13:00:01Z")
+
+        val expired: List<String> = SnapshotRetention.expired(listOf(older, newest), aDayAfterTheOlder, LIMA)
+
+        assertEquals(listOf(older.id), expired)
+    }
+
+    @Test
     fun `a snapshot no daily slot holds survives as its week's and its month's newest`() {
         val recent = consecutiveDaysTo("2026-08-14", TEN)
         val lonely = snapshots("2026-06-03")

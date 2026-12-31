@@ -226,6 +226,7 @@ the Snapshot could not be read.
 _Avoid_: empty database, fresh install, first run
 
 **Retention**:
-Which Drive copies of this phone survive its clean-up: the newest per day for seven days, per week for
-eight weeks, per month for twelve months. Those of another phone are never counted or deleted.
+Which Drive copies of this phone survive its clean-up: all those of the last 24 hours, and of the older
+ones the newest per day for seven days, per week for eight weeks, per month for twelve months. Those of
+another phone are never counted or deleted.
 _Avoid_: rotation, cleanup, expiry, TTL

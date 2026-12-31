@@ -2,6 +2,7 @@ package com.emm.justchill.core.backup.drive
 
 import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
+import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.testing.FakeDriveCopies
 import kotlinx.coroutines.CoroutineStart
@@ -64,7 +65,10 @@ class DriveLedgerCopierTest {
 
         phone.copier.copyNow()
 
-        assertEquals(listOf("this-phone-2026-12-30T16:00:02Z.json.gz"), drive.names)
+        assertEquals(
+            listOf("this-phone-2026-12-30T15:00:02Z.json.gz", "this-phone-2026-12-30T16:00:02Z.json.gz"),
+            drive.names,
+        )
     }
 
     @Test
@@ -135,7 +139,10 @@ class DriveLedgerCopierTest {
 
         phone.copier.copyIfPending()
 
-        assertEquals(listOf("this-phone-2026-12-30T16:00:02Z.json.gz"), drive.names)
+        assertEquals(
+            listOf("this-phone-2026-12-30T15:00:02Z.json.gz", "this-phone-2026-12-30T16:00:02Z.json.gz"),
+            drive.names,
+        )
     }
 
     @Test
@@ -237,6 +244,30 @@ class DriveLedgerCopierTest {
                 "2027-02-28",
             ),
             drive.names.map { name: String -> name.removePrefix("this-phone-").take("2026-12-31".length) },
+        )
+    }
+
+    @Test
+    fun `a good copy survives the one of an old ledger brought back minutes later`() = runTest {
+        copyAGoodLedgerThenAnOldOne()
+
+        assertEquals(
+            listOf("this-phone-2026-12-31T02:31:00Z.json.gz", "this-phone-2026-12-31T02:33:00Z.json.gz"),
+            drive.names,
+        )
+    }
+
+    @Test
+    fun `a day later only the newest copy of that day is left`() = runTest {
+        copyAGoodLedgerThenAnOldOne()
+        phone.waitFor(1.days)
+        phone.nameAccount("Plin")
+
+        phone.copier.copyIfPending()
+
+        assertEquals(
+            listOf("this-phone-2026-12-31T02:33:00Z.json.gz", "this-phone-2027-01-01T02:33:02Z.json.gz"),
+            drive.names,
         )
     }
 
@@ -362,6 +393,19 @@ class DriveLedgerCopierTest {
         asked?.join()
 
         assertEquals(emptyList(), drive.names)
+    }
+
+    private suspend fun copyAGoodLedgerThenAnOldOne() {
+        phone.nameAccount("BCP")
+        val oldLedger: LocalSnapshot = phone.snapshots.ledger
+        phone.nameAccount("Yape")
+        phone.now = Instant.parse("2026-12-31T02:31:00Z")
+        phone.copier.copyIfPending()
+
+        phone.snapshots.ledger = oldLedger
+        phone.memory.forgetLastCopy()
+        phone.now = Instant.parse("2026-12-31T02:33:00Z")
+        phone.copier.copyIfPending()
     }
 
     private suspend fun isUploadCut(): Boolean = try {
