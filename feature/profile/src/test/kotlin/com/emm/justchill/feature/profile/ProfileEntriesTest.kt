@@ -13,6 +13,8 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import com.emm.justchill.core.presentation.file.FileSaveResult
+import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeDriveCopyMemory
 import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.ui.navigation.BottomBarRoute
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -118,6 +121,9 @@ class ProfileEntriesTest {
                 monthlyLimitRepository = FakeMonthlyLimits(),
                 categoryRepository = mockk { every { all() } returns flowOf(emptyList()) },
                 accountRepository = ReadOnlyAccountRepository(),
+                driveAvailability = FakeBackupAvailability(isAvailable = false),
+                driveCopyMemory = FakeDriveCopyMemory(),
+                zone = TimeZone.UTC,
             ),
         )
     }

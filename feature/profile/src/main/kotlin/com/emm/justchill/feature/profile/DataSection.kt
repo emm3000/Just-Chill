@@ -2,6 +2,7 @@ package com.emm.justchill.feature.profile
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.runtime.Composable
@@ -9,9 +10,22 @@ import com.emm.justchill.core.ui.atoms.LabeledAction
 import com.emm.justchill.core.ui.atoms.SectionTitle
 
 @Composable
-internal fun DataSection(state: ProfileUiState, onExportClick: () -> Unit, onBringCopyClick: () -> Unit) {
+internal fun DataSection(
+    state: ProfileUiState,
+    onExportClick: () -> Unit,
+    onDriveCopyClick: () -> Unit,
+    onBringCopyClick: () -> Unit,
+) {
     Column {
         SectionTitle(title = "Tus datos")
+        if (state.driveCopyLine != null) {
+            SettingsRow(
+                icon = Icons.Rounded.CloudUpload,
+                title = "Copia en Google Drive",
+                secondLine = state.driveCopyLine,
+                action = LabeledAction(label = "Ver tu copia en Google Drive", onClick = onDriveCopyClick),
+            )
+        }
         SettingsRow(
             icon = Icons.Rounded.Download,
             title = "Guardar en un archivo",

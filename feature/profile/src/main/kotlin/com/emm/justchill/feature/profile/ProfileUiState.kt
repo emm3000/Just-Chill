@@ -23,6 +23,7 @@ data class ProfileUiState(
     val accountNames: List<String>? = null,
     val hasAccountReadFailed: Boolean = false,
     val lastExport: LastExportUi = LastExportUi.Never,
+    val driveCopyLine: String? = null,
     val theme: ThemeChoice = ThemeChoice.Dark,
     val isChoosingFile: Boolean = false,
 ) : UiState {

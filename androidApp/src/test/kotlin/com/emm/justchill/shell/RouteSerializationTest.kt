@@ -46,6 +46,7 @@ import com.emm.justchill.feature.onboarding.WelcomeRoute
 import com.emm.justchill.feature.onboarding.onboardingRoutes
 import com.emm.justchill.feature.profile.BringCopyRoute
 import com.emm.justchill.feature.profile.ProfileRoute
+import com.emm.justchill.feature.profile.drive.DriveCopyRoute
 import com.emm.justchill.feature.profile.privacy.PrivacyPolicyRoute
 import com.emm.justchill.feature.profile.profileRoutes
 import com.emm.justchill.feature.report.CategoryReportRoute
@@ -228,6 +229,7 @@ class RouteSerializationTest {
         WelcomeRoute,
         PrivacyPolicyRoute,
         BringCopyRoute,
+        DriveCopyRoute,
         HomeRoute,
         SearchRoute,
         LimitPadRoute,

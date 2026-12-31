@@ -13,12 +13,13 @@ import kotlinx.coroutines.flow.onEach
 
 class ProfileViewModel(
     private val phoneFileExport: PhoneFileExport,
-    rows: ProfileRowsReader,
+    private val rows: ProfileRowsReader,
     private val exportTransactionsCsv: ExportTransactionsCsvUseCase,
     private val themeSetting: ThemeSetting,
 ) : MviViewModel<ProfileUiState, ProfileIntent, ProfileEffect>(
     ProfileUiState(
         lastExport = phoneFileExport.lastOne(),
+        driveCopyLine = rows.driveCopyLine(),
         theme = themeSetting.choice.value,
     ),
 ) {
@@ -75,7 +76,7 @@ class ProfileViewModel(
             is ProfileIntent.ScreenVisibilityChanged -> {
                 outbox.onVisibilityChanged(intent.isShown)
                 if (intent.isShown) {
-                    updateState { copy(lastExport = phoneFileExport.lastOne()) }
+                    updateState { copy(lastExport = phoneFileExport.lastOne(), driveCopyLine = rows.driveCopyLine()) }
                     limitRead.restartIfStopped()
                     categoriesRead.restartIfStopped()
                     accountsRead.restartIfStopped()

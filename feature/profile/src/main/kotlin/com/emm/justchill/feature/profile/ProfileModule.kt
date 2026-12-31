@@ -1,7 +1,9 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.feature.profile.drive.DriveCopyViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -22,4 +24,17 @@ val profileModule: Module = module {
     viewModelOf(::ProfileViewModel)
 
     viewModelOf(::BringCopyViewModel)
+
+    viewModel {
+        DriveCopyViewModel(
+            memory = get(),
+            copier = get(),
+            copies = get(),
+            isUntouched = get(),
+            google = get(),
+            todayFlow = get(),
+            zone = get(),
+            scopeThatOutlivesThePage = get(named("appScope")),
+        )
+    }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.work.WorkManager
 import com.emm.justchill.BuildConfig
+import com.emm.justchill.core.backup.DrivePermissionAccess
 import com.emm.justchill.core.backup.FlavorBackupAvailability
 import com.emm.justchill.core.backup.SavedDriveCopyMemory
 import com.emm.justchill.core.backup.drive.DefaultDriveCopies
@@ -16,6 +17,7 @@ import com.emm.justchill.core.domain.shared.backup.DriveCopies
 import com.emm.justchill.core.domain.shared.backup.DriveCopyMemory
 import com.emm.justchill.core.domain.shared.logging.DiagnosticsLogger
 import com.emm.justchill.core.platform.DeviceTimeSource
+import com.emm.justchill.feature.profile.drive.GoogleDriveAccess
 import com.google.android.gms.auth.api.identity.Identity
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.bind
@@ -48,6 +50,7 @@ val androidPlatformModule = module {
 
     single { DrivePermission(Identity.getAuthorizationClient(androidContext())) }
     singleOf(::DefaultDriveCopies) { bind<DriveCopies>() }
+    singleOf(::DrivePermissionAccess) { bind<GoogleDriveAccess>() }
 
     single { WorkManager.getInstance(androidContext()) }
 }

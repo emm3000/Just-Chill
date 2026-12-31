@@ -13,6 +13,8 @@ import com.emm.justchill.core.domain.shared.backup.BackupRepository
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.error.DomainException
 import com.emm.justchill.core.presentation.file.FileSaveResult
+import com.emm.justchill.core.testing.FakeBackupAvailability
+import com.emm.justchill.core.testing.FakeDriveCopyMemory
 import com.emm.justchill.core.testing.FakeMonthlyLimits
 import com.emm.justchill.core.testing.FakeTodayFlow
 import com.emm.justchill.core.testing.MainDispatcherRule
@@ -35,6 +37,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.plus
 import org.junit.Rule
 import org.junit.Test
@@ -79,6 +82,8 @@ class ProfileViewModelRowDataTest {
     )
 
     private val todayFlow = FakeTodayFlow(today)
+    private val driveCopyMemory = FakeDriveCopyMemory()
+    private var isDriveAvailable: Boolean = true
 
     private fun buildViewModel() = ProfileViewModel(
         exportTransactionsCsv = mockk(),
@@ -97,8 +102,37 @@ class ProfileViewModelRowDataTest {
             monthlyLimitRepository = limits,
             categoryRepository = categoryRepository,
             accountRepository = ReadOnlyAccountRepository(accounts),
+            driveAvailability = FakeBackupAvailability(isDriveAvailable),
+            driveCopyMemory = driveCopyMemory,
+            zone = TimeZoneContext.System.get("America/Lima"),
         ),
     )
+
+    @Test
+    fun `the row of Drive says that copies are off, or when the last one was made`() = runTest(testDispatcher) {
+        val vm: ProfileViewModel = buildViewModel()
+        leaveAndReturn(vm)
+        assertEquals("Apagada", vm.state.value.driveCopyLine)
+
+        driveCopyMemory.turnOn()
+        leaveAndReturn(vm)
+        assertEquals("Todavía sin copia", vm.state.value.driveCopyLine)
+
+        driveCopyMemory.recordCopy(Instant.parse("2026-08-28T02:40:00Z"))
+        leaveAndReturn(vm)
+        assertEquals("La última, 27 ago, 21:40", vm.state.value.driveCopyLine)
+    }
+
+    @Test
+    fun `where copies in Drive are not available there is no row of Drive`() = runTest(testDispatcher) {
+        isDriveAvailable = false
+        driveCopyMemory.turnOn()
+        val vm: ProfileViewModel = buildViewModel()
+
+        leaveAndReturn(vm)
+
+        assertNull(vm.state.value.driveCopyLine)
+    }
 
     @Test
     fun `the categories row counts the ledger's own categories, whatever their type`() = runTest(testDispatcher) {

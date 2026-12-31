@@ -32,11 +32,12 @@ class ProfileScreenTest {
 
     @Test
     fun `every row opens its own thing`() {
-        render(ProfileUiState())
+        render(ProfileUiState(driveCopyLine = "Apagada"))
         val rows: List<String> = listOf(
             "Límite del mes",
             "Categorías",
             "Con qué pagas",
+            "Copia en Google Drive",
             "Guardar en un archivo",
             "Traer una copia",
             "Tema",
@@ -46,7 +47,7 @@ class ProfileScreenTest {
         for (row: String in rows) press(row)
 
         assertEquals(
-            listOf("limit", "categories", "accounts", "export", "import", "theme", "privacy"),
+            listOf("limit", "categories", "accounts", "drive", "export", "import", "theme", "privacy"),
             pressed,
         )
     }
@@ -114,6 +115,7 @@ class ProfileScreenTest {
                     onAccountsClick = { pressed += "accounts" },
                     onBack = { pressed += "back" },
                     onExportClick = { pressed += "export" },
+                    onDriveCopyClick = { pressed += "drive" },
                     onBringCopyClick = { pressed += "import" },
                     onThemeClick = { pressed += "theme" },
                     onPrivacyClick = { pressed += "privacy" },

@@ -35,6 +35,7 @@ fun ProfileScreen(
     onCopyExportClick: () -> Unit = {},
     onCsvExportClick: () -> Unit = {},
     onCsvFailureShow: () -> Unit = {},
+    onDriveCopyClick: () -> Unit = {},
     onBringCopyClick: () -> Unit = {},
     onPrivacyClick: () -> Unit = {},
     onDialogDismiss: () -> Unit = {},
@@ -77,6 +78,7 @@ fun ProfileScreen(
         DataSection(
             state = state,
             onExportClick = onExportClick,
+            onDriveCopyClick = onDriveCopyClick,
             onBringCopyClick = onBringCopyClick,
         )
         AppSection(theme = state.theme, onThemeClick = onThemeClick, onPrivacyClick = onPrivacyClick)
@@ -118,6 +120,7 @@ private fun ProfileScreenPreview(isDark: Boolean) {
                 monthlyLimit = MonthlyLimitUi.Answered(previewLimit),
                 categoryCount = 15,
                 accountNames = listOf("Yape", "Efectivo", "BCP"),
+                driveCopyLine = "La última, 30 dic, 21:40",
             ),
             appVersion = "2.7.0",
         )
