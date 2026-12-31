@@ -39,7 +39,7 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 
 `androidPlatformModule` (`core/AndroidPlatformModule.kt`) supplies only genuine platform bits. `startKoin` lives here and nowhere else: it needs `androidContext()` / `androidLogger()` from koin-android. A feature's own bindings go in its `wiring/` file, never here. `AndroidPlatformModuleTest` covers `TimeSource`, `InstalledPreferencesTest` covers `SharedPreferences`, and nothing covers the rest; `AppGraphKoinTest` builds the graph against `TestPlatformModule` and so cannot see any of them.
 
-`coreModules` needs every binding below from it; `CoreGraphKoinTest` resolves `coreModules` against `coreTestPlatformModule`, which holds exactly these.
+`coreModules` needs every binding below from it, but `DrivePermission`, which only `DriveCopies` and the pages that connect Google read; `CoreGraphKoinTest` resolves `coreModules` against `coreTestPlatformModule`, which holds all the others.
 
 | Binding | Implementation |
 |---|---|
@@ -49,6 +49,10 @@ Android entry point, app shell and composition root: `MainActivity`, `EmmApp`, t
 | `DiagnosticsLogger` | `CrashReportingDiagnosticsLogger` |
 | `named("appVersion")` | `BuildConfig.VERSION_NAME` |
 | `BackupAvailability` | `FlavorBackupAvailability` |
+| `DriveCopyMemory` | `SavedDriveCopyMemory`, over `justchill_cloud_copy` |
+| `DrivePermission` | over Google's `Identity` client |
+| `DriveCopies` | `DefaultDriveCopies` |
+| `WorkManager` | `WorkManager.getInstance` |
 
 
 ## Product flavors
@@ -77,10 +81,11 @@ Android's backup is on and copies four files by name (ADR 033, `WhatAndroidCopie
 
 ## Backup
 
-The file format is `:core:backup`, the rows `:core:database`, the pages `:feature:profile`; `core/backup/` here holds two small bindings.
+The file format is `:core:backup`, the rows `:core:database`, the pages `:feature:profile`.
 
 - `LocalExportHistory` keeps `last_local_export_at`, and a saved export records itself only when the SAF write succeeded.
-- `BackupAvailability` (`:core:domain`) is `FlavorBackupAvailability`, over the `SNAPSHOT_BACKUP_ENABLED` `buildConfigField` each flavor declares in `build.gradle.kts`: `dev` true, `prod` false. Nothing reads it until the copy in Drive (ADR 034).
+- `DriveCopyOnLeaving` orders the copy when the app is left, and `DriveCopyWorker` makes it. `APPEND_OR_REPLACE` queues an order behind an upload without cutting it. An order with nothing pending ends without asking Google. WorkManager stores the class name of the worker: after a rename, an order still waiting is lost, and the next leaving gives another.
+- `BackupAvailability` (`:core:domain`) is `FlavorBackupAvailability`, over the `SNAPSHOT_BACKUP_ENABLED` `buildConfigField` each flavor declares in `build.gradle.kts`: `dev` true, `prod` false.
 
 ## Testing
 
