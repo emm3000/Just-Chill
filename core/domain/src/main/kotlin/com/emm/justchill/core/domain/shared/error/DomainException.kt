@@ -27,4 +27,10 @@ sealed class DomainException(message: String, cause: Throwable? = null) : Except
 
     class SerializationError(cause: Throwable?, message: String = cause?.message ?: "Serialization error") :
         DomainException(message, cause)
+
+    class NoNetwork(cause: Throwable) : DomainException("No network", cause)
+
+    class DriveAccessLost : DomainException("Google does not give access to Drive")
+
+    class DriveFull : DomainException("The Google account has no space left")
 }
