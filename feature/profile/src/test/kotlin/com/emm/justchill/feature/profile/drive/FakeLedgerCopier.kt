@@ -23,7 +23,7 @@ internal class FakeLedgerCopier(private val memory: FakeDriveCopyMemory, private
 
     override suspend fun isCopyPending(): Boolean {
         readFailure?.let { failure: DomainException -> throw failure }
-        return isPending
+        return isPending || memory.ledgerReadAt == null
     }
 
     override suspend fun copyIfPending(): Unit = copyNow()

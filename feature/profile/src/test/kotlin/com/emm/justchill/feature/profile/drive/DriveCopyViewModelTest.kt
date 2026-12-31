@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.emm.justchill.core.domain.account.Account
 import com.emm.justchill.core.domain.account.AccountType
 import com.emm.justchill.core.domain.shared.AccountId
+import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.domain.shared.backup.DriveCopyFailure
 import com.emm.justchill.core.domain.shared.backup.preview.CheckUntouchedLedgerUseCase
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerSeed
@@ -313,6 +314,19 @@ class DriveCopyViewModelTest {
 
         assertEquals(DriveCopyUiState(page = neverCopied), vm.state.value)
         assertEquals(listOf<DriveCopyEffect>(DriveCopyEffect.TellNoCopies), effects)
+    }
+
+    @Test
+    fun `a Drive that is found empty leaves the changes still to be kept`() = runTest(testDispatcher) {
+        copiesAreOnWithOneMade()
+        drive.all().forEach { copy: DriveCopy -> drive.delete(copy) }
+        val vm: DriveCopyViewModel = openPage()
+        assertEquals(upToDate, vm.state.value.page)
+
+        vm.send(DeleteClicked)
+
+        assertEquals(neverCopied, vm.state.value.page)
+        assertTrue(copier.isCopyPending())
     }
 
     @Test
