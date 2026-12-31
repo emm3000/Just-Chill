@@ -8,6 +8,8 @@ class FakeDriveCopies : DriveCopies {
 
     var beforeSaving: suspend () -> Unit = {}
     var afterSaving: suspend () -> Unit = {}
+    var beforeDeleting: suspend () -> Unit = {}
+    var listFailure: DomainException? = null
     var deleteFailure: DomainException? = null
     var requestCount: Int = 0
         private set
@@ -28,6 +30,7 @@ class FakeDriveCopies : DriveCopies {
 
     override suspend fun all(): List<DriveCopy> {
         requestCount++
+        listFailure?.let { failure: DomainException -> throw failure }
         return contents.keys.toList()
     }
 
@@ -38,6 +41,7 @@ class FakeDriveCopies : DriveCopies {
 
     override suspend fun delete(copy: DriveCopy) {
         requestCount++
+        beforeDeleting()
         deleteFailure?.let { failure: DomainException -> throw failure }
         contents -= copy
     }

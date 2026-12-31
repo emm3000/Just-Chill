@@ -4,6 +4,8 @@ import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.emm.justchill.core.domain.shared.backup.LedgerCopier
 import com.emm.justchill.core.domain.shared.error.DomainException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -24,7 +26,9 @@ class DriveCopyWorkerTest {
     private var copyCount: Int = 0
 
     private val copier: LedgerCopier = object : LedgerCopier {
+        override val isCopying: StateFlow<Boolean> = MutableStateFlow(false)
         override suspend fun isCopyPending(): Boolean = true
+        override suspend fun deleteEveryCopyAndTurnOff(): Unit = error("the worker deletes nothing")
         override suspend fun copyNow(): Unit = error("the worker copies only what is pending")
         override suspend fun copyIfPending() {
             copyCount++
