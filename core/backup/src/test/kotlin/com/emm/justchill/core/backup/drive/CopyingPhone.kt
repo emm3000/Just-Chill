@@ -25,7 +25,7 @@ internal class CopyingPhone(code: String, val drive: FakeDriveCopies = FakeDrive
     var now: Instant = Instant.parse("2026-12-30T15:00:00Z")
     val memory = FakeDriveCopyMemory(code)
     val reports = PadWarnings()
-    val snapshots = FakeSnapshotStore(newInstall).apply { changedAt = now.toEpochMilliseconds() }
+    val snapshots: FakeSnapshotStore = FakeSnapshotStore(newInstall).apply { changedAt = now.toEpochMilliseconds() }
 
     val copier = DriveLedgerCopier(
         availability = FakeBackupAvailability(isAvailable),
@@ -34,10 +34,10 @@ internal class CopyingPhone(code: String, val drive: FakeDriveCopies = FakeDrive
         isUntouched = CheckUntouchedLedgerUseCase(snapshots, LedgerSeeds(listOf(LedgerSeed(setOf(cash), emptySet())))),
         backups = DefaultBackupRepository(snapshots),
         drive = drive,
+        cleanUp = DriveCleanUp(drive, lima),
         clock = object : Clock {
             override fun now(): Instant = this@CopyingPhone.now
         },
-        zone = lima,
         appVersion = "2.8.0",
         logger = reports,
     )

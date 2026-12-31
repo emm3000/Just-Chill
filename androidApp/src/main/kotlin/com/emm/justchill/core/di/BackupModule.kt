@@ -2,6 +2,7 @@ package com.emm.justchill.core.di
 
 import com.emm.justchill.core.backup.DriveCopyOnLeaving
 import com.emm.justchill.core.backup.LocalExportHistory
+import com.emm.justchill.core.backup.drive.DriveCleanUp
 import com.emm.justchill.core.backup.drive.DriveLedgerCopier
 import com.emm.justchill.core.domain.shared.backup.ExportHistory
 import com.emm.justchill.core.domain.shared.backup.LedgerCopier
@@ -20,6 +21,7 @@ val backupModule: Module = module {
     factory { PreviewRestoreUseCase(get(), get(), get(), comparing = Dispatchers.Default) }
     factoryOf(::CheckUntouchedLedgerUseCase)
     factoryOf(::LocalExportHistory) { bind<ExportHistory>() }
+    factoryOf(::DriveCleanUp)
     single<LedgerCopier> {
         DriveLedgerCopier(
             availability = get(),
@@ -28,8 +30,8 @@ val backupModule: Module = module {
             isUntouched = get(),
             backups = get(),
             drive = get(),
+            cleanUp = get(),
             clock = get(),
-            zone = get(),
             appVersion = get(named("appVersion")),
             logger = get(),
         )
