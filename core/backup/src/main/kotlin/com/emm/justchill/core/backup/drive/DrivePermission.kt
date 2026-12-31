@@ -12,7 +12,7 @@ private const val HIDDEN_FOLDER: String = "https://www.googleapis.com/auth/drive
 
 class DrivePermission(private val client: AuthorizationClient) {
 
-    suspend fun ask(): DriveAccess = asDomainException {
+    suspend fun ask(): DriveAccess = safeDriveCall {
         val request: AuthorizationRequest = AuthorizationRequest.builder()
             .setRequestedScopes(listOf(Scope(HIDDEN_FOLDER)))
             .build()
@@ -22,6 +22,6 @@ class DrivePermission(private val client: AuthorizationClient) {
     }
 
     internal suspend fun forget(token: String) {
-        asDomainException { client.clearToken(ClearTokenRequest.builder().setToken(token).build()).await() }
+        safeDriveCall { client.clearToken(ClearTokenRequest.builder().setToken(token).build()).await() }
     }
 }

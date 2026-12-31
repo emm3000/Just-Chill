@@ -12,7 +12,7 @@ private const val FIRST_PAGE: String =
     "$FILES?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name)"
 private const val UPLOAD: String = "/upload$FILES?uploadType=multipart&fields=id"
 
-private val pageJson = Json { ignoreUnknownKeys = true }
+private val pageJson: Json = Json { ignoreUnknownKeys = true }
 
 class DefaultDriveCopies internal constructor(private val requests: DriveRequests) : DriveCopies {
 
@@ -39,7 +39,7 @@ class DefaultDriveCopies internal constructor(private val requests: DriveRequest
         requests.send("DELETE", "$FILES/${copy.id}")
     }
 
-    private suspend fun pageAt(path: String): DrivePage = asDomainException {
+    private suspend fun pageAt(path: String): DrivePage = safeDriveCall {
         pageJson.decodeFromString(requests.send("GET", path).decodeToString())
     }
 }

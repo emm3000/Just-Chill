@@ -7,7 +7,7 @@ import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
 @Suppress("TooGenericExceptionCaught")
-internal suspend fun <T> asDomainException(call: suspend () -> T): T = try {
+internal suspend fun <T> safeDriveCall(call: suspend () -> T): T = try {
     call()
 } catch (e: CancellationException) {
     throw e
