@@ -13,7 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.ui.atoms.HeaderExit
 import com.emm.justchill.core.ui.atoms.IconPlate
@@ -26,7 +26,7 @@ import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.core.ui.theme.LocalEmmColors
 import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
-import com.emm.justchill.feature.profile.drive.DriveSearchResult
+import com.emm.justchill.feature.profile.drive.DriveCopiesSection
 import com.emm.justchill.feature.profile.replace.ReplaceSheet
 
 @Composable
@@ -62,7 +62,7 @@ internal fun BringCopyScreen(
                 isEnabled = !isBringing,
                 onClick = onFromFileClick,
             )
-            DriveSearchResult(
+            DriveCopiesSection(
                 search = state.driveSearch,
                 isSearching = state.isSearchingDrive,
                 copyOnItsWay = state.driveCopyOnItsWay,
@@ -112,10 +112,10 @@ private fun OpenSheet(sheet: BringCopySheet, onUpdateAppClick: () -> Unit, onInt
 
         is BringCopySheet.FileRefused -> FileRefusedSheet(
             reason = sheet.reason,
-            origin = sheet.origin,
-            onChooseAnother = when (sheet.origin) {
-                CopyOrigin.File -> ({ onIntent(BringCopyIntent.ChooseFileClicked) })
-                CopyOrigin.Drive -> dismiss
+            source = sheet.source,
+            onChooseAnother = when (sheet.source) {
+                CopySource.File -> ({ onIntent(BringCopyIntent.ChooseFileClicked) })
+                CopySource.Drive -> dismiss
             },
             onUpdateApp = {
                 dismiss()

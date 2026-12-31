@@ -29,7 +29,7 @@ import com.emm.justchill.core.ui.theme.LocalEmmSpacing
 import com.emm.justchill.core.ui.theme.LocalEmmType
 
 @Composable
-internal fun DriveSearchResult(
+internal fun DriveCopiesSection(
     search: DriveSearch,
     isSearching: Boolean,
     copyOnItsWay: DriveCopy?,
@@ -107,14 +107,14 @@ private fun ListedDriveCopy.phoneText(): String = if (isFromThisPhone) "De este 
 
 @PreviewAtom
 @Composable
-private fun DriveSearchResultPreview() {
+private fun DriveCopiesSectionPreview() {
     val copies: List<ListedDriveCopy> = listOf(
         ListedDriveCopy(DriveCopy(id = "1", name = ""), "30 dic, 21:40", isFromThisPhone = true),
         ListedDriveCopy(DriveCopy(id = "2", name = ""), "29 dic, 8:05", isFromThisPhone = false),
     )
     EmmTheme {
         Column(modifier = Modifier.background(LocalEmmColors.current.bg)) {
-            DriveSearchResult(
+            DriveCopiesSection(
                 search = DriveSearch.Done(copies),
                 isSearching = false,
                 copyOnItsWay = copies.last().copy,

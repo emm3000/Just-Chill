@@ -1,7 +1,7 @@
 package com.emm.justchill.feature.profile
 
 import android.app.PendingIntent
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.domain.shared.backup.LocalSnapshot
@@ -232,7 +232,7 @@ class BringFromDriveViewModelTest {
 
         vm.send(BringCopyIntent.DriveCopyChosen(keepOneCopy()))
 
-        assertEquals(BringCopySheet.FileRefused(RefusedFile.Damaged, CopyOrigin.Drive), vm.state.value.sheet)
+        assertEquals(BringCopySheet.FileRefused(RefusedFile.Damaged, CopySource.Drive), vm.state.value.sheet)
         assertEquals(phone, store.ledger)
     }
 
@@ -292,7 +292,7 @@ class BringFromDriveViewModelTest {
                 today = LocalDate(2026, Month.DECEMBER, 28),
                 movements = 2,
                 debts = 0,
-                origin = CopyOrigin.Drive,
+                source = CopySource.Drive,
             ),
         )
     }

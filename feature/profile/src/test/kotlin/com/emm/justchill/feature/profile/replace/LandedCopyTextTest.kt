@@ -1,6 +1,6 @@
 package com.emm.justchill.feature.profile.replace
 
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
@@ -43,7 +43,7 @@ class LandedCopyTextTest {
         assertEquals(
             "Volvió tu copia del 15 de diciembre, con 2 movimientos. " +
                 "Este teléfono ahora guarda sus copias en tu Drive",
-            textOf(movements = 2, debts = 0, origin = CopyOrigin.Drive),
+            textOf(movements = 2, debts = 0, source = CopySource.Drive),
         )
     }
 
@@ -51,6 +51,6 @@ class LandedCopyTextTest {
         movements: Int,
         debts: Int,
         copyDay: LocalDate = LocalDate(2026, Month.DECEMBER, 15),
-        origin: CopyOrigin = CopyOrigin.File,
-    ): String = LandedCopy(copyDay, today, movements, debts, origin).toText()
+        source: CopySource = CopySource.File,
+    ): String = LandedCopy(copyDay, today, movements, debts, source).toText()
 }

@@ -1,6 +1,6 @@
 package com.emm.justchill.feature.profile.replace
 
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.RestoreOutcome
@@ -20,8 +20,8 @@ internal class CopyReplacement(
     private var inHand: CopyInHand? = null
     private var phoneBeingSaved: PreviewedLedger? = null
 
-    suspend fun bring(copy: DatedSnapshot, origin: CopyOrigin) {
-        val held = CopyInHand(copy, origin, shown = previewRestore(copy), isShownPhoneSaved = false)
+    suspend fun bring(copy: DatedSnapshot, source: CopySource) {
+        val held = CopyInHand(copy, source, shown = previewRestore(copy), isShownPhoneSaved = false)
         val question = ReplaceQuestion(preview = held.shown.preview, today = today())
         if (question.preview.isPhoneUntouched && question.preview.unreadRowsOfCopy == 0) {
             replacePhone(held, question, failureIfPhoneChanged = null)
@@ -66,7 +66,7 @@ internal class CopyReplacement(
         question: ReplaceQuestion,
         failureIfPhoneChanged: ReplaceFailure?,
     ) {
-        when (val outcome: RestoreOutcome = restoreSnapshot(held.copy, held.shown, held.origin)) {
+        when (val outcome: RestoreOutcome = restoreSnapshot(held.copy, held.shown, held.source)) {
             is RestoreOutcome.PhoneChanged -> ask(
                 held = held.shownAgain(outcome.phone),
                 question = question.askingAgain(failureIfPhoneChanged),
@@ -74,7 +74,7 @@ internal class CopyReplacement(
 
             is RestoreOutcome.Restored -> {
                 letGo()
-                land(landedCopy(outcome.stats, copyDay = question.preview.copyTakenAt.date, origin = held.origin))
+                land(landedCopy(outcome.stats, copyDay = question.preview.copyTakenAt.date, source = held.source))
             }
         }
     }
@@ -84,11 +84,11 @@ internal class CopyReplacement(
         show(question.copy(preview = held.shown.preview, hasSavedPhoneFirst = held.isShownPhoneSaved))
     }
 
-    private fun landedCopy(stats: ImportStats, copyDay: LocalDate, origin: CopyOrigin): LandedCopy = LandedCopy(
+    private fun landedCopy(stats: ImportStats, copyDay: LocalDate, source: CopySource): LandedCopy = LandedCopy(
         copyDay = copyDay,
         today = today(),
         movements = stats.transactions,
         debts = stats.loans,
-        origin = origin,
+        source = source,
     )
 }

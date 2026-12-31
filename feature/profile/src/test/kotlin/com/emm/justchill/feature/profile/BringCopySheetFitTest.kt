@@ -9,7 +9,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerFigures
 import com.emm.justchill.core.domain.shared.backup.preview.LeftAlone
 import com.emm.justchill.feature.profile.replace.ReplaceFailure
@@ -52,8 +52,8 @@ class BringCopySheetFitTest {
     @Test
     fun `no text of the sheets is cut or broken on a small phone with large letters`() {
         val sheets: List<BringCopySheet> =
-            CopyOrigin.entries.flatMap { origin: CopyOrigin ->
-                RefusedFile.entries.map { reason: RefusedFile -> BringCopySheet.FileRefused(reason, origin) }
+            CopySource.entries.flatMap { source: CopySource ->
+                RefusedFile.entries.map { reason: RefusedFile -> BringCopySheet.FileRefused(reason, source) }
             } + everyQuestion().map(BringCopySheet::Replace)
 
         assertEverySheetIsWhole(sheets, LARGE_FONT_SCALE)

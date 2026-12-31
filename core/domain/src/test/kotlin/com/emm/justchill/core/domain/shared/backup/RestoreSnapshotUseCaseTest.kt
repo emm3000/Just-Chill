@@ -44,7 +44,7 @@ class RestoreSnapshotUseCaseTest {
 
     @Test
     fun `the copy replaces the phone it was compared with`() = runTest {
-        val outcome: RestoreOutcome = restoreSnapshot(copy, previewRestore(copy), CopyOrigin.File)
+        val outcome: RestoreOutcome = restoreSnapshot(copy, previewRestore(copy), CopySource.File)
 
         assertEquals(2, assertIs<RestoreOutcome.Restored>(outcome).stats.transactions)
         assertEquals(copy.content, store.ledger)
@@ -56,7 +56,7 @@ class RestoreSnapshotUseCaseTest {
         val changed: LocalSnapshot = phone.copy(transactions = phone.transactions + movement("meanwhile"))
         store.ledger = changed
 
-        val outcome: RestoreOutcome = restoreSnapshot(copy, shown, CopyOrigin.File)
+        val outcome: RestoreOutcome = restoreSnapshot(copy, shown, CopySource.File)
 
         assertEquals(changed, assertIs<RestoreOutcome.PhoneChanged>(outcome).phone.ledger)
         assertEquals(changed, store.ledger)
@@ -67,7 +67,7 @@ class RestoreSnapshotUseCaseTest {
         val shown: PreviewedLedger = previewRestore(copy)
         store.ledger = phoneWithAnotherAmount
 
-        val outcome: RestoreOutcome = restoreSnapshot(copy, shown, CopyOrigin.File)
+        val outcome: RestoreOutcome = restoreSnapshot(copy, shown, CopySource.File)
 
         val phoneNow: PreviewedLedger = assertIs<RestoreOutcome.PhoneChanged>(outcome).phone
         assertEquals(shown.preview, phoneNow.preview)
@@ -79,7 +79,7 @@ class RestoreSnapshotUseCaseTest {
         val shown: PreviewedLedger = previewRestore(copy)
         store.beforeReplacing = { store.ledger = phoneWithAnotherAmount }
 
-        assertIs<RestoreOutcome.PhoneChanged>(restoreSnapshot(copy, shown, CopyOrigin.File))
+        assertIs<RestoreOutcome.PhoneChanged>(restoreSnapshot(copy, shown, CopySource.File))
         assertEquals(phoneWithAnotherAmount, store.ledger)
     }
 
@@ -89,7 +89,7 @@ class RestoreSnapshotUseCaseTest {
         val changed: LocalSnapshot = phone.copy(transactions = phone.transactions + movement("meanwhile"))
         store.beforeReplacing = { store.ledger = changed }
 
-        val outcome: RestoreOutcome = restoreSnapshot(copy, shown, CopyOrigin.File)
+        val outcome: RestoreOutcome = restoreSnapshot(copy, shown, CopySource.File)
 
         assertEquals(changed, assertIs<RestoreOutcome.PhoneChanged>(outcome).phone.ledger)
         assertEquals(changed, store.ledger)
@@ -97,26 +97,26 @@ class RestoreSnapshotUseCaseTest {
 
     @Test
     fun `a copy from Drive turns copies on`() = runTest {
-        restoreSnapshot(copy, previewRestore(copy), CopyOrigin.Drive)
+        restoreSnapshot(copy, previewRestore(copy), CopySource.Drive)
 
         assertTrue(memory.isOn)
     }
 
     @Test
     fun `a file leaves copies off`() = runTest {
-        restoreSnapshot(copy, previewRestore(copy), CopyOrigin.File)
+        restoreSnapshot(copy, previewRestore(copy), CopySource.File)
 
         assertFalse(memory.isOn)
     }
 
     @Test
     fun `the last copy in Drive is forgotten, wherever the new ledger came from`() = runTest {
-        CopyOrigin.entries.forEach { origin: CopyOrigin ->
+        CopySource.entries.forEach { source: CopySource ->
             memory.recordCopy(lastCopyReadAt)
 
-            restoreSnapshot(copy, previewRestore(copy), origin)
+            restoreSnapshot(copy, previewRestore(copy), source)
 
-            assertNull(memory.ledgerReadAt, "$origin")
+            assertNull(memory.ledgerReadAt, "$source")
         }
     }
 
@@ -126,7 +126,7 @@ class RestoreSnapshotUseCaseTest {
         val shown: PreviewedLedger = previewRestore(copy)
         store.ledger = phoneWithAnotherAmount
 
-        assertIs<RestoreOutcome.PhoneChanged>(restoreSnapshot(copy, shown, CopyOrigin.Drive))
+        assertIs<RestoreOutcome.PhoneChanged>(restoreSnapshot(copy, shown, CopySource.Drive))
 
         assertFalse(memory.isOn)
         assertEquals(lastCopyReadAt, memory.ledgerReadAt)
@@ -135,7 +135,7 @@ class RestoreSnapshotUseCaseTest {
     @Test
     fun `copies are turned on even if nobody waits for the copy any more`() = runTest {
         val shown: PreviewedLedger = previewRestore(copy)
-        val bringing: Job = launch(start = CoroutineStart.LAZY) { restoreSnapshot(copy, shown, CopyOrigin.Drive) }
+        val bringing: Job = launch(start = CoroutineStart.LAZY) { restoreSnapshot(copy, shown, CopySource.Drive) }
         store.afterReplacing = {
             bringing.cancel()
             yield()

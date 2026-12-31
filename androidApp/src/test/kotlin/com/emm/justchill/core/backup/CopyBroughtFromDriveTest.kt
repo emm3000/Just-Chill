@@ -3,7 +3,7 @@ package com.emm.justchill.core.backup
 import com.emm.justchill.core.domain.account.AccountRepository
 import com.emm.justchill.core.domain.account.AccountUpsert
 import com.emm.justchill.core.domain.shared.AccountId
-import com.emm.justchill.core.domain.shared.backup.CopyOrigin
+import com.emm.justchill.core.domain.shared.backup.CopySource
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.DriveCopies
 import com.emm.justchill.core.domain.shared.backup.DriveCopy
@@ -66,41 +66,41 @@ class CopyBroughtFromDriveTest {
         val sent: LocalSnapshot = sendCopyWith("Yape")
         createAccount("Plin")
 
-        bring(onlyCopy(), CopyOrigin.Drive)
+        bring(onlyCopy(), CopySource.Drive)
 
         assertEquals(sent, store.export())
     }
 
     @Test
     fun `an older ledger brought back is still to be copied, though a later one was copied today`() = runBlocking {
-        CopyOrigin.entries.forEach { origin: CopyOrigin ->
-            sendCopyWith("older, $origin")
+        CopySource.entries.forEach { source: CopySource ->
+            sendCopyWith("older, $source")
             val older: DatedSnapshot = open(drive.all().last())
             now += 1.hours
-            sendCopyWith("newer, $origin")
+            sendCopyWith("newer, $source")
             now += 1.minutes
 
-            replaceWith(older, origin)
+            replaceWith(older, source)
 
-            assertTrue(copier.isCopyPending(), "$origin")
+            assertTrue(copier.isCopyPending(), "$source")
             now += 1.hours
         }
     }
 
     @Test
     fun `a ledger brought back once a fast clock is right is still to be copied`() = runBlocking {
-        CopyOrigin.entries.forEach { origin: CopyOrigin ->
-            sendCopyWith("older, $origin")
+        CopySource.entries.forEach { source: CopySource ->
+            sendCopyWith("older, $source")
             val older: DatedSnapshot = open(drive.all().last())
             val rightHour: Instant = now + 1.minutes
             now += 2.hours
-            sendCopyWith("newer, $origin")
+            sendCopyWith("newer, $source")
             now = rightHour
 
-            replaceWith(older, origin)
+            replaceWith(older, source)
             now += 3.hours
 
-            assertTrue(copier.isCopyPending(), "$origin")
+            assertTrue(copier.isCopyPending(), "$source")
         }
     }
 
@@ -112,7 +112,7 @@ class CopyBroughtFromDriveTest {
         createAccount("newer")
         drive.beforeSaving = {
             now += 1.minutes
-            replaceWith(older, CopyOrigin.Drive)
+            replaceWith(older, CopySource.Drive)
         }
 
         copier.copyIfPending()
@@ -139,11 +139,11 @@ class CopyBroughtFromDriveTest {
     private suspend fun open(copy: DriveCopy): DatedSnapshot =
         assertIs<SnapshotFile.Copy>(phone.get<DriveCopyReader>().read(copy)).snapshot
 
-    private suspend fun bring(copy: DriveCopy, origin: CopyOrigin): Unit = replaceWith(open(copy), origin)
+    private suspend fun bring(copy: DriveCopy, source: CopySource): Unit = replaceWith(open(copy), source)
 
-    private suspend fun replaceWith(copy: DatedSnapshot, origin: CopyOrigin) {
+    private suspend fun replaceWith(copy: DatedSnapshot, source: CopySource) {
         val outcome: RestoreOutcome =
-            phone.get<RestoreSnapshotUseCase>()(copy, phone.get<PreviewRestoreUseCase>()(copy), origin)
+            phone.get<RestoreSnapshotUseCase>()(copy, phone.get<PreviewRestoreUseCase>()(copy), source)
         assertIs<RestoreOutcome.Restored>(outcome)
     }
 }
