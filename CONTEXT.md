@@ -2,7 +2,8 @@
 
 Local-first personal finance app for one person in Peru: manual capture of income and spending in
 soles in seconds, a month report, informal loans kept apart from the ledger, and a copy of everything
-in a file. The device is the source of truth; the app has no login and needs no network.
+in a file or in the person's Google Drive. The device is the source of truth; the app has no login and
+needs no network.
 
 ## Language
 
@@ -170,9 +171,25 @@ _Avoid_: trend, delta, variation
 ### Backup
 
 **Backup**:
-A copy of all local data kept outside the ledger: the file a person saves by hand, which holds one
-Snapshot. It is one device at a time: no row replication, no merge between devices.
+A copy of all local data kept outside the ledger: the file a person saves by hand, or a Drive copy.
+Each holds one Snapshot. It is one device at a time: no row replication, no merge between devices.
 _Avoid_: sync, replication, cloud save
+
+**Drive copy**:
+A Backup that the app sends by itself, compressed, to the folder that the person's Google Drive hides
+for it. It is made only while copies are on, and its name says the Phone code and when its ledger was read.
+_Avoid_: cloud backup, sync, upload (the act)
+_UI term_: "Copia en Google Drive"
+
+**Phone code**:
+A random name that a phone gives itself once, so that its Drive copies are told apart from those of
+another phone. It says nothing about the person or the phone.
+_Avoid_: device id, account, user id
+
+**Pending copy**:
+What there is while copies are on and the ledger holds a Local change that the last Drive copy does
+not. A change made while a copy goes up is still pending. An Untouched ledger never is.
+_Avoid_: dirty, unsynced, queued
 
 **Snapshot**:
 One complete, versioned export of every table at a point in time, held in a single file.
@@ -191,8 +208,8 @@ _Avoid_: sync, import (in prose), merge, download
 _UI term_: "Traer una copia"
 
 **Local change**:
-Any write to the local database. The time of the latest one says whether a Snapshot still holds
-everything.
+Any write to the local database. The time of the latest one, against the hour when the ledger of the
+last Drive copy was read, says whether there is a Pending copy.
 _Avoid_: dirty flag, pending changes, unsynced
 
 **Untouched ledger**:
@@ -203,6 +220,6 @@ the Snapshot could not be read.
 _Avoid_: empty database, fresh install, first run
 
 **Retention**:
-Which Snapshots survive pruning: the newest per day for seven days, per week for eight weeks, per
-month for twelve months.
+Which Drive copies of this phone survive its clean-up: the newest per day for seven days, per week for
+eight weeks, per month for twelve months. Those of another phone are never counted or deleted.
 _Avoid_: rotation, cleanup, expiry, TTL
