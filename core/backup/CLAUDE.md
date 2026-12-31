@@ -23,6 +23,7 @@ Root package `com.emm.justchill.core.backup`, `minSdk = 28`. Every production so
 - A 401 clears the token and asks for another once. A second 401, or a permission that needs a screen, is `DriveAccessLost`.
 - The message of a failure can reach the log, so it never carries the token or the content of a copy. A refusal says only Google's status, never its answer. A list that cannot be read keeps the message of the JSON exception, which can quote the ids and names of the copies. `DriveAccess.Granted` is not a data class, so that nothing prints its token.
 - `setFixedLengthStreamingMode` keeps Android from sending an upload again by itself, which would leave two copies with one name. No host test can see it.
+- `DriveLedgerCopier` writes down a copy after it went up and before the clean-up, so a process that dies in between makes it again. It remembers the hour before the reading, never the one of arriving. It is a `single`, because its lock keeps two copies from going up together. `DriveCleanUp` deletes only what carries the code of the phone; when it fails, the copy still counts as made.
 - The tests run against `LocalDrive`, a server on 127.0.0.1. `isReturnDefaultValues` is on because Google's `Scope` calls `TextUtils`.
 
 ## Testing

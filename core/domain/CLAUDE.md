@@ -29,7 +29,7 @@ Category names are trimmed, and one already taken in the same type is refused, i
 
 ## Backup
 
-The app is local-first; a backup is a snapshot, **one device at a time** (ADR 006, ADR 009). The ports live in `shared/backup/`. Every restore goes through `SnapshotStore.restore`, which gives null and writes nothing when the ledger is not the one that was previewed (`RestoreOutcome.PhoneChanged`). `SnapshotRetention`, `CheckUntouchedLedgerUseCase`, `BackupAvailability` and the latest local change wait for the copy in Drive (ADR 034).
+The app is local-first; a backup is a snapshot, **one device at a time** (ADR 006, ADR 009). The ports live in `shared/backup/`. Every restore goes through `SnapshotStore.restore`, which gives null and writes nothing when the ledger is not the one that was previewed (`RestoreOutcome.PhoneChanged`). `LedgerCopier` makes the copy in Drive and `DriveCopyMemory` is what the phone remembers of it (ADR 034). A copy is pending while copies are on, the latest local change is not older than the reading of the last copy, and the ledger is not untouched. A last copy read later than now was made with the clock ahead: it does not count, or it would hide every change until that hour. `DriveCopyName` is the only place that writes or reads the name of a copy.
 
 ## Testing
 
