@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile.replace
 
+import com.emm.justchill.core.domain.shared.backup.CopyOrigin
 import com.emm.justchill.core.domain.shared.backup.DatedSnapshot
 import com.emm.justchill.core.domain.shared.backup.ImportStats
 import com.emm.justchill.core.domain.shared.backup.RestoreOutcome
@@ -19,8 +20,8 @@ internal class CopyReplacement(
     private var inHand: CopyInHand? = null
     private var phoneBeingSaved: PreviewedLedger? = null
 
-    suspend fun bring(copy: DatedSnapshot) {
-        val held = CopyInHand(copy, shown = previewRestore(copy), isShownPhoneSaved = false)
+    suspend fun bring(copy: DatedSnapshot, origin: CopyOrigin) {
+        val held = CopyInHand(copy, origin, shown = previewRestore(copy), isShownPhoneSaved = false)
         val question = ReplaceQuestion(preview = held.shown.preview, today = today())
         if (question.preview.isPhoneUntouched && question.preview.unreadRowsOfCopy == 0) {
             replacePhone(held, question, failureIfPhoneChanged = null)
@@ -65,7 +66,7 @@ internal class CopyReplacement(
         question: ReplaceQuestion,
         failureIfPhoneChanged: ReplaceFailure?,
     ) {
-        when (val outcome: RestoreOutcome = restoreSnapshot(held.copy, held.shown)) {
+        when (val outcome: RestoreOutcome = restoreSnapshot(held.copy, held.shown, held.origin)) {
             is RestoreOutcome.PhoneChanged -> ask(
                 held = held.shownAgain(outcome.phone),
                 question = question.askingAgain(failureIfPhoneChanged),
@@ -73,7 +74,7 @@ internal class CopyReplacement(
 
             is RestoreOutcome.Restored -> {
                 letGo()
-                land(landedCopy(outcome.stats, copyDay = question.preview.copyTakenAt.date))
+                land(landedCopy(outcome.stats, copyDay = question.preview.copyTakenAt.date, origin = held.origin))
             }
         }
     }
@@ -83,10 +84,11 @@ internal class CopyReplacement(
         show(question.copy(preview = held.shown.preview, hasSavedPhoneFirst = held.isShownPhoneSaved))
     }
 
-    private fun landedCopy(stats: ImportStats, copyDay: LocalDate): LandedCopy = LandedCopy(
+    private fun landedCopy(stats: ImportStats, copyDay: LocalDate, origin: CopyOrigin): LandedCopy = LandedCopy(
         copyDay = copyDay,
         today = today(),
         movements = stats.transactions,
         debts = stats.loans,
+        origin = origin,
     )
 }

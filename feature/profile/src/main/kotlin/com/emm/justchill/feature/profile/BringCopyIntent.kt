@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile
 
+import com.emm.justchill.core.domain.shared.backup.DriveCopy
 import com.emm.justchill.core.presentation.file.FileSaveResult
 import com.emm.justchill.core.presentation.mvi.UiIntent
 import com.emm.justchill.feature.profile.replace.ReplaceFailure
@@ -13,6 +14,9 @@ sealed interface BringCopyIntent : UiIntent {
     }
 
     data class ScreenVisibilityChanged(val isShown: Boolean) : BringCopyIntent
+    data object SearchDriveClicked : BringCopyIntent
+    data object GoogleClosed : BringCopyIntent
+    data class DriveCopyChosen(val copy: DriveCopy) : BringCopyIntent
     data object ChooseFileClicked : BringCopyIntent
     data object PickerClosed : BringCopyIntent
     data class FilePicked(val text: String) : BringCopyIntent

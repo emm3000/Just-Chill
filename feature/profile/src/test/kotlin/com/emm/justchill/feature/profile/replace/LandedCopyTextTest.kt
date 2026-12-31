@@ -1,5 +1,6 @@
 package com.emm.justchill.feature.profile.replace
 
+import com.emm.justchill.core.domain.shared.backup.CopyOrigin
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 import kotlin.test.Test
@@ -37,6 +38,19 @@ class LandedCopyTextTest {
         )
     }
 
-    private fun textOf(movements: Int, debts: Int, copyDay: LocalDate = LocalDate(2026, Month.DECEMBER, 15)): String =
-        LandedCopy(copyDay, today, movements, debts).toText()
+    @Test
+    fun `one from Drive says that this phone makes its own from now on`() {
+        assertEquals(
+            "Volvió tu copia del 15 de diciembre, con 2 movimientos. " +
+                "Este teléfono ahora guarda sus copias en tu Drive",
+            textOf(movements = 2, debts = 0, origin = CopyOrigin.Drive),
+        )
+    }
+
+    private fun textOf(
+        movements: Int,
+        debts: Int,
+        copyDay: LocalDate = LocalDate(2026, Month.DECEMBER, 15),
+        origin: CopyOrigin = CopyOrigin.File,
+    ): String = LandedCopy(copyDay, today, movements, debts, origin).toText()
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.emm.justchill.core.domain.shared.backup.CopyOrigin
 import com.emm.justchill.core.domain.shared.backup.preview.LedgerFigures
 import com.emm.justchill.core.ui.theme.EmmTheme
 import com.emm.justchill.feature.profile.replace.ReplaceStep
@@ -121,7 +122,7 @@ class ReplaceSheetTest {
     fun `a refused file offers another one`() {
         for (reason: RefusedFile in RefusedFile.entries - RefusedFile.FromANewerApp) {
             taps = emptyList()
-            sheet = BringCopySheet.FileRefused(reason)
+            sheet = BringCopySheet.FileRefused(reason, CopyOrigin.File)
             if (reason == RefusedFile.entries.first()) render()
 
             composeRule.onNodeWithText("Elegir otro archivo").performClick()
@@ -131,8 +132,18 @@ class ReplaceSheetTest {
     }
 
     @Test
+    fun `a refused copy from Drive goes back to the others`() {
+        sheet = BringCopySheet.FileRefused(RefusedFile.Damaged, CopyOrigin.Drive)
+        render()
+
+        composeRule.onNodeWithText("Elegir otra copia").performClick()
+
+        assertEquals(listOf<BringCopyIntent>(BringCopyIntent.SheetDismissed), taps)
+    }
+
+    @Test
     fun `a copy of a newer app offers the update`() {
-        sheet = BringCopySheet.FileRefused(RefusedFile.FromANewerApp)
+        sheet = BringCopySheet.FileRefused(RefusedFile.FromANewerApp, CopyOrigin.File)
         render()
 
         composeRule.onNodeWithText("Actualizar JustChill").performClick()
@@ -158,6 +169,7 @@ class ReplaceSheetTest {
                     state = BringCopyUiState(sheet = sheet),
                     isFileOnItsWay = false,
                     onBack = {},
+                    onFromDriveClick = {},
                     onFromFileClick = {},
                     onUpdateAppClick = { updates++ },
                     onIntent = { intent: BringCopyIntent -> taps += intent },
