@@ -20,6 +20,7 @@ private const val TEXT_MAX_LINES: Int = 2
 @Composable
 internal fun RowText(
     title: String,
+    isTitleWhole: Boolean,
     titleDetail: String?,
     labelAbove: String?,
     secondLine: String?,
@@ -27,7 +28,7 @@ internal fun RowText(
 ) {
     Column {
         if (labelAbove != null) SupportingText(labelAbove)
-        TitleBesideDetail(title = title, titleDetail = titleDetail)
+        TitleBesideDetail(title = title, isTitleWhole = isTitleWhole, titleDetail = titleDetail)
         if (secondLine != null) {
             SupportingText(text = secondLine, maxLines = if (isSecondLineWhole) Int.MAX_VALUE else TEXT_MAX_LINES)
         }
@@ -35,7 +36,7 @@ internal fun RowText(
 }
 
 @Composable
-private fun TitleBesideDetail(title: String, titleDetail: String?) {
+private fun TitleBesideDetail(title: String, isTitleWhole: Boolean, titleDetail: String?) {
     val colors: EmmColors = LocalEmmColors.current
     val type: EmmType = LocalEmmType.current
 
@@ -44,7 +45,7 @@ private fun TitleBesideDetail(title: String, titleDetail: String?) {
             text = title,
             style = type.titleM,
             color = colors.textPrimary,
-            maxLines = TEXT_MAX_LINES,
+            maxLines = if (isTitleWhole) Int.MAX_VALUE else TEXT_MAX_LINES,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false).alignBy(LastBaseline),
         )
