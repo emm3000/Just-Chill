@@ -54,6 +54,6 @@ class DriveCopyTextTest {
         assertEquals("¿Borrar las que faltan?", question.copy(failure = "No terminamos").title())
     }
 
-    private fun waiting(isUpToDate: Boolean, failure: DriveCopyFailure?) =
+    private fun waiting(isUpToDate: Boolean, failure: DriveCopyFailure?): DriveCopyPage.Waiting =
         DriveCopyPage.Waiting("30 dic, 21:40", isUpToDate, failure)
 }
