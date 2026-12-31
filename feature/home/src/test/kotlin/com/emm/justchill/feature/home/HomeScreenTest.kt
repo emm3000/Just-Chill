@@ -537,6 +537,7 @@ class HomeScreenTest {
                     onOpenTransaction = { openedTransactions += it },
                     onOpenLimitPad = { limitPadsOpened++ },
                     onBringCopy = { copiesAsked++ },
+                    onOpenDriveCopy = {},
                 )
             }
         }

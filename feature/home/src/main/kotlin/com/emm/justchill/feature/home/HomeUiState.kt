@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.home
 
 import com.emm.justchill.core.domain.shared.YearMonth
+import com.emm.justchill.core.domain.shared.backup.StoppedCopies
 import com.emm.justchill.core.presentation.month.pickableMonths
 import com.emm.justchill.core.presentation.mvi.UiState
 import kotlinx.datetime.LocalDate
@@ -11,6 +12,7 @@ data class HomeUiState(
     val lastRead: HomePage.Read? = null,
     val hasFailedRead: Boolean = false,
     val isMonthSheetOpen: Boolean = false,
+    val stoppedCopies: StoppedCopies? = null,
 ) : UiState {
 
     val page: HomePage

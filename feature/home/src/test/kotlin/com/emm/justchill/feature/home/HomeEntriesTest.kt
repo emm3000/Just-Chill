@@ -1,6 +1,7 @@
 package com.emm.justchill.feature.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.SaveableStateHolder
@@ -27,6 +28,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -61,6 +66,7 @@ import kotlin.test.assertEquals
 
 private const val LONGER_THAN_THE_RETRIES_MILLIS: Long = 10_000L
 private const val HOME_SCREEN: String = "home"
+private const val ACCESS_LOST: String = "Google ya no nos da permiso para guardar copias. Conéctalo otra vez"
 private const val FAILED: String = "No pudimos leer tus movimientos"
 
 @Serializable
@@ -68,6 +74,9 @@ private data object SettingsRoute : AppRoute
 
 @Serializable
 private data object CopyRoute : AppRoute
+
+@Serializable
+private data object DriveRoute : AppRoute
 
 @Serializable
 private data class TransactionRoute(val transactionId: String) : AppRoute
@@ -80,6 +89,10 @@ class HomeEntriesTest {
 
     private val ledger: FakeMonthLedgerRepository = FakeMonthLedgerRepository(spend(december(27), 1_200L))
     private val limits: FakeMonthlyLimits = FakeMonthlyLimits()
+    private val copies = CopiesOfThePhone()
+    private val app = object : LifecycleOwner {
+        override val lifecycle: LifecycleRegistry = LifecycleRegistry(this)
+    }
     private val backStack: NavBackStack<NavKey> = NavBackStack(HomeRoute)
     private val bindings: NavHostBindings = bindingsOver(backStack)
     private lateinit var navigator: AppNavigator
@@ -91,6 +104,7 @@ class HomeEntriesTest {
                 single<MonthLedgerRepository> { ledger }
                 single<MonthlyLimitRepository> { limits }
                 single<LimitOffer> { HeldLimitOffer() }
+                single { copies.findStopped }
                 single<TodayFlow> { FakeTodayFlow(MutableStateFlow(december(27))) }
             },
         )
@@ -184,6 +198,28 @@ class HomeEntriesTest {
         isPageShown = true
 
         composeRule.onNodeWithText("Te quedan", substring = true).assert(hasText("S/\u00A01,788.00"))
+    }
+
+    @Test
+    fun `the line of the stopped copies opens their page once`() {
+        copies.takeTheAccessAway()
+        render()
+
+        composeRule.onNodeWithText(ACCESS_LOST).performTouchInput { doubleClick() }
+
+        assertEquals(listOf<NavKey>(HomeRoute, DriveRoute), backStack.toList())
+    }
+
+    @Test
+    fun `coming back to the app looks at the copies again`() {
+        render()
+        composeRule.onNodeWithText(ACCESS_LOST).assertDoesNotExist()
+
+        comeBackAfter { copies.takeTheAccessAway() }
+        composeRule.onNodeWithText(ACCESS_LOST).assertIsDisplayed()
+
+        comeBackAfter { copies.copyEverything() }
+        composeRule.onNodeWithText(ACCESS_LOST).assertDoesNotExist()
     }
 
     @Test
@@ -381,6 +417,13 @@ class HomeEntriesTest {
         composeRule.waitForIdle()
     }
 
+    private fun comeBackAfter(whileAway: () -> Unit) {
+        composeRule.runOnIdle { app.lifecycle.currentState = Lifecycle.State.CREATED }
+        whileAway()
+        composeRule.runOnIdle { app.lifecycle.currentState = Lifecycle.State.RESUMED }
+        composeRule.waitForIdle()
+    }
+
     private fun pickDay(spoken: String) {
         openMonths()
         pickDayOfTheOpenSheet(spoken)
@@ -411,15 +454,19 @@ class HomeEntriesTest {
                     onOpenSettings = { nav -> nav.push(SettingsRoute) },
                     onOpenTransaction = { nav, transactionId -> nav.push(TransactionRoute(transactionId.value)) },
                     onBringCopy = { nav -> nav.push(CopyRoute) },
+                    onOpenDriveCopy = { nav -> nav.push(DriveRoute) },
                 )
             }
         val entry: NavEntry<NavKey> = resolveEntry(HomeRoute)
 
+        composeRule.runOnUiThread { app.lifecycle.currentState = Lifecycle.State.RESUMED }
         setContent {
             navigator = rememberAppNavigator(bindings.tabStacks)
             val screens: SaveableStateHolder = rememberSaveableStateHolder()
             KoinIsolatedContext(graph) {
-                EmmTheme { if (isPageShown) screens.SaveableStateProvider(HOME_SCREEN) { entry.Content() } }
+                CompositionLocalProvider(LocalLifecycleOwner provides app) {
+                    EmmTheme { if (isPageShown) screens.SaveableStateProvider(HOME_SCREEN) { entry.Content() } }
+                }
             }
         }
         composeRule.waitForIdle()

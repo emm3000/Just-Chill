@@ -48,6 +48,7 @@ class HomeViewModelTest {
         spend(december(27), 1_200L),
     )
     private val limits: FakeMonthlyLimits = FakeMonthlyLimits()
+    private val copies = CopiesOfThePhone()
     private val limitOffer: HeldLimitOffer = HeldLimitOffer()
 
     @Test
@@ -286,7 +287,7 @@ class HomeViewModelTest {
     @Test
     fun `a page still being read passes for neither empty state`() = runTest(dispatcher) {
         ledger.isHeld.value = true
-        val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today))
+        val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today), copies.findStopped)
         val pages: List<HomePage> = recordChanges(vm, HomeUiState::page)
         advanceUntilIdle()
         ledger.isHeld.value = false
@@ -526,6 +527,7 @@ class HomeViewModelTest {
             monthlyLimitRepository = limits,
             limitOffer = limitOffer,
             todayFlow = FakeTodayFlow(today),
+            findStoppedCopies = copies.findStopped,
         )
         advanceUntilIdle()
 
@@ -693,7 +695,7 @@ class HomeViewModelTest {
     @Test
     fun `a month picked is never drawn with the limit of another`() = runTest(dispatcher) {
         limits.changes = listOf(MonthlyLimit(NOVEMBER, Money(90_000L)), MonthlyLimit(DECEMBER, Money(180_000L)))
-        val vm = HomeViewModel(ledger, slowLimits(), limitOffer, FakeTodayFlow(today))
+        val vm = HomeViewModel(ledger, slowLimits(), limitOffer, FakeTodayFlow(today), copies.findStopped)
         advanceUntilIdle()
         val drawn: List<Pair<YearMonth, Money?>?> = recordChanges(vm) { state: HomeUiState ->
             state.answer()?.let { answer: MonthAnswer -> answer.month to answer.limit?.amount }
@@ -707,7 +709,7 @@ class HomeViewModelTest {
     @Test
     fun `a limit is never drawn as none before it is read`() = runTest(dispatcher) {
         limits.changes = listOf(MonthlyLimit(DECEMBER, Money(180_000L)))
-        val vm = HomeViewModel(ledger, slowLimits(), limitOffer, FakeTodayFlow(today))
+        val vm = HomeViewModel(ledger, slowLimits(), limitOffer, FakeTodayFlow(today), copies.findStopped)
         val pagesWithoutLimit: List<Boolean> =
             recordChanges(vm) { state: HomeUiState -> state.answer()?.let { it.limit == null } == true }
 
@@ -792,7 +794,7 @@ class HomeViewModelTest {
     private fun HomeUiState.dayTitles(): List<String> = assertIs<HomePage.Answered>(page).days.map(MonthDayUi::title)
 
     private fun TestScope.openHome(): HomeViewModel {
-        val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today))
+        val vm = HomeViewModel(ledger, limits, limitOffer, FakeTodayFlow(today), copies.findStopped)
         advanceUntilIdle()
         return vm
     }
