@@ -1,5 +1,6 @@
 package com.emm.justchill.core.database.backup
 
+import app.cash.sqldelight.Transacter
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
@@ -290,6 +291,26 @@ class SqlDelightSnapshotStoreTest {
     }
 
     @Test
+    fun `a ledger read just before the restore begins is older than what it restores`() = runTest {
+        store.replaceAllWith(fullSnapshot())
+        val read: LocalSnapshot = store.export()
+        var now: Instant = clock.now()
+        val movingClock: Clock = object : Clock {
+            override fun now(): Instant = now
+        }
+        var uploadReadAt: Instant? = null
+        val driverWithAnUpload = DriverWatchingBegins(driver) {
+            now += 1.seconds
+            uploadReadAt = now
+        }
+        val ledger = LedgerDatabase(JustChillDatabase(driverWithAnUpload), Dispatchers.Unconfined)
+
+        assertNotNull(SqlDelightSnapshotStore(ledger, movingClock).restore(fullSnapshot(), replacing = read))
+
+        assertEquals(uploadReadAt?.toEpochMilliseconds(), store.latestLocalChangeAt())
+    }
+
+    @Test
     fun `restore replaces the rows already on the device`() = runTest {
         store.replaceAllWith(fullSnapshot())
 
@@ -509,6 +530,15 @@ class SqlDelightSnapshotStoreTest {
         parameters = 1,
         binders = { bindString(0, id.value) },
     ).value ?: 0L
+}
+
+private class DriverWatchingBegins(private val driver: SqlDriver, private val onBegin: () -> Unit) :
+    SqlDriver by driver {
+
+    override fun newTransaction(): QueryResult<Transacter.Transaction> {
+        onBegin()
+        return driver.newTransaction()
+    }
 }
 
 private class DriverWatchingReads(private val driver: SqlDriver, private val onRead: () -> Unit) : SqlDriver by driver {
