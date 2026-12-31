@@ -28,6 +28,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.IOException
 import kotlin.test.assertEquals
 
+private const val OF_ANOTHER_PHONE: String = "De otro teléfono, o de antes de reinstalar"
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = SMALL_PHONE)
@@ -106,7 +108,7 @@ class BringCopyScreenTest {
         render()
 
         composeRule.onNode(hasText("30 dic, 21:40") and hasText("De este teléfono")).assertExists()
-        composeRule.onNode(hasText("29 dic, 8:05") and hasText("De otro teléfono")).performScrollTo().performClick()
+        composeRule.onNode(hasText("29 dic, 8:05") and hasText(OF_ANOTHER_PHONE)).performScrollTo().performClick()
 
         assertEquals(listOf<BringCopyIntent>(BringCopyIntent.DriveCopyChosen(ofAnotherPhone.copy)), sent)
     }

@@ -103,7 +103,8 @@ private fun FoundCopies(
     }
 }
 
-private fun ListedDriveCopy.phoneText(): String = if (isFromThisPhone) "De este teléfono" else "De otro teléfono"
+private fun ListedDriveCopy.phoneText(): String =
+    if (isFromThisPhone) "De este teléfono" else "De otro teléfono, o de antes de reinstalar"
 
 @PreviewAtom
 @Composable
