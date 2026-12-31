@@ -8,13 +8,14 @@ import kotlin.time.Instant
 class FindStoppedCopiesUseCase(
     private val availability: BackupAvailability,
     private val memory: DriveCopyMemory,
+    private val copier: LedgerCopier,
     private val snapshots: SnapshotStore,
     private val isUntouched: CheckUntouchedLedgerUseCase,
     private val clock: Clock,
 ) {
 
     suspend operator fun invoke(): StoppedCopies? {
-        if (!availability.isAvailable || !memory.isOn) return null
+        if (!availability.isAvailable || !memory.isOn || copier.isCopying.value) return null
         val reason: StoppedCopies? = when (memory.lastFailure) {
             DriveCopyFailure.AccessLost -> StoppedCopies.AccessLost
 

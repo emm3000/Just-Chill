@@ -12,6 +12,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +40,8 @@ class FindStoppedCopiesUseCaseTest {
         every { lastFailure } answers { this@FindStoppedCopiesUseCaseTest.lastFailure }
         every { ledgerReadAt } answers { this@FindStoppedCopiesUseCaseTest.ledgerReadAt }
     }
+    private val isCopying: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    private val copier: LedgerCopier = mockk { every { isCopying } returns this@FindStoppedCopiesUseCaseTest.isCopying }
     private val snapshots: SnapshotStore = mockk {
         coEvery { export() } answers { emptyLedger.copy(accounts = accounts) }
         coEvery { oldestChangeNotCopied(any()) } answers {
@@ -127,6 +130,19 @@ class FindStoppedCopiesUseCaseTest {
     }
 
     @Test
+    fun `a copy that is going up has not stopped`() = runTest {
+        isCopying.value = true
+        changes = listOf(now - 2.days)
+        assertNull(findStoppedCopies())
+
+        lastFailure = DriveCopyFailure.DriveFull
+        assertNull(findStoppedCopies())
+
+        isCopying.value = false
+        assertEquals(StoppedCopies.DriveFull, findStoppedCopies())
+    }
+
+    @Test
     fun `an untouched ledger has nothing to copy, whatever failed`() = runTest {
         accounts = listOf(seededCash)
         changes = listOf(now - 2.days)
@@ -163,6 +179,7 @@ class FindStoppedCopiesUseCaseTest {
             override val isAvailable: Boolean = this@FindStoppedCopiesUseCaseTest.isAvailable
         },
         memory = memory,
+        copier = copier,
         snapshots = snapshots,
         isUntouched = CheckUntouchedLedgerUseCase(
             liveLedger = snapshots,
