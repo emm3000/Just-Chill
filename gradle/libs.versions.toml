@@ -21,7 +21,7 @@ mockk = "1.14.13"
 playServicesAuth = "22.0.0"
 # Robolectric — the Android runtime a JVM composition test renders against. Latest stable 4.x.
 robolectric = "4.18.1"
-work = "2.11.2"
+work = "2.12.0"
 androidApplication = "9.5.3"
 kotlinVersion = "2.5.0"
 googleServicesVersion = "4.6.0"
